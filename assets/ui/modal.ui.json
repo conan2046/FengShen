@@ -1,0 +1,105 @@
+{
+  "type": "Panel",
+  "id": "preview_screen",
+  "width": 1080,
+  "height": 1920,
+  "children": [
+    {
+      "type": "Panel",
+      "id": "overlay",
+      "position": "absolute",
+      "left": 0,
+      "top": 0,
+      "width": "100%",
+      "height": "100%",
+      "backgroundColor": [
+        0,
+        0,
+        0,
+        165
+      ],
+      "justifyContent": "center",
+      "alignItems": "center",
+      "zIndex": 200,
+      "children": [
+        {
+          "type": "Panel",
+          "width": 640,
+          "backgroundColor": [
+            243,
+            233,
+            210,
+            255
+          ],
+          "borderRadius": 22,
+          "padding": 32,
+          "alignItems": "center",
+          "gap": 18,
+          "borderWidth": 6,
+          "borderColor": [
+            201,
+            183,
+            138,
+            255
+          ],
+          "children": [
+            {
+              "type": "Label",
+              "text": "$title",
+              "id": "title",
+              "fontSize": 36,
+              "fontColor": [
+                60,
+                45,
+                20,
+                255
+              ],
+              "fontWeight": "bold"
+            },
+            {
+              "type": "Label",
+              "text": "$body",
+              "id": "body",
+              "fontSize": 22,
+              "fontColor": [
+                60,
+                50,
+                40,
+                255
+              ],
+              "textAlign": "center",
+              "whiteSpace": "normal",
+              "maxLines": 5,
+              "lineHeight": 1.5
+            },
+            {
+              "type": "Panel",
+              "width": 320,
+              "height": 66,
+              "backgroundImage": "image/ui_btn_xuanzhong.png",
+              "backgroundFit": "fill",
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "Label",
+                  "text": "$action",
+                  "fontSize": 26,
+                  "fontColor": [
+                    42,
+                    35,
+                    24,
+                    255
+                  ],
+                  "fontWeight": "bold"
+                }
+              ],
+              "id": "action",
+              "marginTop": 6
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

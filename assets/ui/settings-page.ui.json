@@ -1,0 +1,699 @@
+{
+  "type": "Panel",
+  "id": "preview_screen",
+  "width": 1080,
+  "height": 1920,
+  "children": [
+    {
+      "type": "Panel",
+      "id": "settings_page",
+      "position": "absolute",
+      "left": 24,
+      "bottom": 160,
+      "width": 1032,
+      "height": 760,
+      "backgroundColor": [
+        40,
+        55,
+        70,
+        245
+      ],
+      "backgroundImage": "image/Panel_SkillBag_MainFrame.png",
+      "backgroundFit": "fill",
+      "paddingVertical": 24,
+      "paddingHorizontal": 64,
+      "gap": 8,
+      "children": [
+        {
+          "type": "ScrollView",
+          "id": "settings_scroll",
+          "flexGrow": 1,
+          "flexBasis": 0,
+          "scrollY": true,
+          "showScrollbar": false,
+          "scrollbarInteractive": true,
+          "overflow": "hidden",
+          "children": [
+            {
+              "type": "Panel",
+              "id": "settings_content",
+              "flexDirection": "column",
+              "gap": 10,
+              "paddingBottom": 12,
+              "children": [
+                {
+                  "type": "Panel",
+                  "id": "uid_row",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "height": 64,
+                  "gap": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "id": "user_id",
+                      "text": "$user_id:我的ID: 未获取到",
+                      "flexShrink": 1,
+                      "height": 32,
+                      "fontSize": 18,
+                      "whiteSpace": "nowrap",
+                      "verticalAlign": "middle",
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "flexGrow": 1,
+                      "minWidth": 0
+                    },
+                    {
+                      "type": "Button",
+                      "text": "复制",
+                      "width": 104,
+                      "height": 52,
+                      "fontSize": 18,
+                      "variant": "primary",
+                      "backgroundColor": [
+                        24,
+                        39,
+                        53,
+                        255
+                      ],
+                      "hoverBackgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "pressedBackgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "textColor": [
+                        245,
+                        245,
+                        245,
+                        255
+                      ],
+                      "id": "copy_user_id",
+                      "flexShrink": 0
+                    }
+                  ],
+                  "flexShrink": 0
+                },
+                {
+                  "type": "Panel",
+                  "id": "audio_section",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "flexGrow": 0,
+                  "height": 64,
+                  "gap": 18,
+                  "children": [
+                    {
+                      "type": "Panel",
+                      "id": "music",
+                      "flexDirection": "row",
+                      "alignItems": "center",
+                      "height": 64,
+                      "gap": 10,
+                      "children": [
+                        {
+                          "type": "Panel",
+                          "width": 52,
+                          "height": 52,
+                          "borderRadius": 5,
+                          "borderWidth": 2,
+                          "borderColor": [
+                            62,
+                            143,
+                            216,
+                            255
+                          ],
+                          "backgroundColor": [
+                            62,
+                            143,
+                            216,
+                            255
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "Label",
+                              "text": "✓",
+                              "width": 44,
+                              "height": 48,
+                              "fontSize": 28,
+                              "fontColor": [
+                                245,
+                                245,
+                                245,
+                                255
+                              ],
+                              "fontWeight": "bold",
+                              "textAlign": "center"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Label",
+                          "text": "背景音乐",
+                          "height": 32,
+                          "fontSize": 18,
+                          "fontWeight": "bold",
+                          "whiteSpace": "nowrap",
+                          "verticalAlign": "middle",
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "id": "sfx",
+                      "flexDirection": "row",
+                      "alignItems": "center",
+                      "height": 64,
+                      "gap": 10,
+                      "children": [
+                        {
+                          "type": "Panel",
+                          "width": 52,
+                          "height": 52,
+                          "borderRadius": 5,
+                          "borderWidth": 2,
+                          "borderColor": [
+                            62,
+                            143,
+                            216,
+                            255
+                          ],
+                          "backgroundColor": [
+                            62,
+                            143,
+                            216,
+                            255
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "Label",
+                              "text": "✓",
+                              "width": 44,
+                              "height": 48,
+                              "fontSize": 28,
+                              "fontColor": [
+                                245,
+                                245,
+                                245,
+                                255
+                              ],
+                              "fontWeight": "bold",
+                              "textAlign": "center"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Label",
+                          "text": "游戏音效",
+                          "height": 32,
+                          "fontSize": 18,
+                          "fontWeight": "bold",
+                          "whiteSpace": "nowrap",
+                          "verticalAlign": "middle",
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "id": "fps",
+                      "flexDirection": "row",
+                      "alignItems": "center",
+                      "height": 64,
+                      "gap": 10,
+                      "children": [
+                        {
+                          "type": "Panel",
+                          "width": 52,
+                          "height": 52,
+                          "borderRadius": 5,
+                          "borderWidth": 2,
+                          "borderColor": [
+                            130,
+                            119,
+                            101,
+                            255
+                          ],
+                          "backgroundColor": [
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "Label",
+                              "text": "✓",
+                              "visible": false,
+                              "width": 44,
+                              "height": 48,
+                              "fontSize": 28,
+                              "fontColor": [
+                                245,
+                                245,
+                                245,
+                                255
+                              ],
+                              "fontWeight": "bold",
+                              "textAlign": "center"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Label",
+                          "text": "显示帧率",
+                          "height": 32,
+                          "fontSize": 18,
+                          "fontWeight": "bold",
+                          "whiteSpace": "nowrap",
+                          "verticalAlign": "middle",
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "id": "cutout_screen",
+                      "flexDirection": "row",
+                      "alignItems": "center",
+                      "height": 64,
+                      "gap": 10,
+                      "children": [
+                        {
+                          "type": "Panel",
+                          "width": 52,
+                          "height": 52,
+                          "borderRadius": 5,
+                          "borderWidth": 2,
+                          "borderColor": [
+                            130,
+                            119,
+                            101,
+                            255
+                          ],
+                          "backgroundColor": [
+                            0,
+                            0,
+                            0,
+                            0
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "Label",
+                              "text": "✓",
+                              "visible": false,
+                              "width": 44,
+                              "height": 48,
+                              "fontSize": 28,
+                              "fontColor": [
+                                245,
+                                245,
+                                245,
+                                255
+                              ],
+                              "fontWeight": "bold",
+                              "textAlign": "center"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Label",
+                          "text": "挖孔屏适配",
+                          "height": 32,
+                          "fontSize": 18,
+                          "fontWeight": "bold",
+                          "whiteSpace": "nowrap",
+                          "verticalAlign": "middle",
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ]
+                        }
+                      ],
+                      "flexShrink": 0
+                    }
+                  ],
+                  "width": "100%",
+                  "flexShrink": 0,
+                  "justifyContent": "flex-start"
+                },
+                {
+                  "type": "Panel",
+                  "id": "cloud_sync",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "height": 64,
+                  "gap": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "自动云同步",
+                      "width": 130,
+                      "height": 28,
+                      "fontSize": 18,
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap",
+                      "verticalAlign": "middle",
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Dropdown",
+                      "id": "sync_mode",
+                      "flexGrow": 1,
+                      "flexBasis": 0,
+                      "height": 52,
+                      "itemHeight": 48,
+                      "fontSize": 14,
+                      "options": [
+                        {
+                          "value": "layer",
+                          "label": "进入新层时同步"
+                        },
+                        {
+                          "value": "wave",
+                          "label": "每波怪物清完后同步"
+                        },
+                        {
+                          "value": "kill",
+                          "label": "击杀一只怪物后同步"
+                        }
+                      ],
+                      "value": "wave"
+                    },
+                    {
+                      "type": "Panel",
+                      "id": "save_sync",
+                      "width": 90,
+                      "height": 52,
+                      "borderRadius": 9,
+                      "backgroundColor": [
+                        255,
+                        255,
+                        255,
+                        255
+                      ],
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "保存",
+                          "fontSize": 18,
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ],
+                          "fontWeight": "bold",
+                          "textAlign": "center"
+                        }
+                      ],
+                      "backgroundImage": "image/ui_btn_common.png",
+                      "backgroundFit": "fill"
+                    },
+                    {
+                      "type": "Panel",
+                      "id": "manual_sync",
+                      "width": 160,
+                      "height": 52,
+                      "borderRadius": 9,
+                      "backgroundColor": [
+                        255,
+                        255,
+                        255,
+                        255
+                      ],
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "手动同步存档",
+                          "fontSize": 18,
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ],
+                          "fontWeight": "bold",
+                          "textAlign": "center"
+                        }
+                      ],
+                      "backgroundImage": "image/ui_btn_common.png",
+                      "backgroundFit": "fill"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "height": 64,
+                  "gap": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "自动构筑流派",
+                      "width": 180,
+                      "height": 28,
+                      "fontSize": 18,
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap",
+                      "verticalAlign": "middle",
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "flexShrink": 0
+                    },
+                    {
+                      "type": "Dropdown",
+                      "id": "build_dropdown",
+                      "flexGrow": 1,
+                      "flexBasis": 0,
+                      "height": 52,
+                      "itemHeight": 48,
+                      "fontSize": 14,
+                      "fontWeight": "bold",
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "backgroundColor": [
+                        255,
+                        255,
+                        255,
+                        245
+                      ],
+                      "borderRadius": 8,
+                      "borderWidth": 1,
+                      "borderColor": [
+                        194,
+                        177,
+                        151,
+                        255
+                      ],
+                      "options": [
+                        {
+                          "value": "__none__",
+                          "label": "关闭自动构筑"
+                        }
+                      ],
+                      "value": "__none__",
+                      "maxVisibleItems": 8
+                    },
+                    {
+                      "type": "Panel",
+                      "id": "save_build",
+                      "width": 130,
+                      "height": 52,
+                      "borderRadius": 9,
+                      "backgroundColor": [
+                        255,
+                        255,
+                        255,
+                        255
+                      ],
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "保存流派",
+                          "fontSize": 18,
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ],
+                          "fontWeight": "bold",
+                          "textAlign": "center"
+                        }
+                      ],
+                      "backgroundImage": "image/ui_btn_common.png",
+                      "backgroundFit": "fill"
+                    }
+                  ]
+                },
+                {
+                  "type": "Label",
+                  "text": "切换流派会重新分配属性点，并询问是否替换上阵技能。",
+                  "height": 32,
+                  "fontSize": 18,
+                  "fontColor": [
+                    92,
+                    76,
+                    53,
+                    255
+                  ],
+                  "whiteSpace": "nowrap",
+                  "id": "auto_build_hint",
+                  "width": "100%",
+                  "maxLines": 1,
+                  "flexShrink": 0
+                },
+                {
+                  "type": "Label",
+                  "text": "数据统计",
+                  "height": 32,
+                  "marginTop": 8,
+                  "fontSize": 18,
+                  "fontColor": [
+                    42,
+                    35,
+                    24,
+                    255
+                  ],
+                  "fontWeight": "bold",
+                  "id": "data_stats_title"
+                },
+                {
+                  "type": "Label",
+                  "id": "traffic",
+                  "text": "今日累计流量：0 B",
+                  "height": 64,
+                  "fontSize": 18,
+                  "whiteSpace": "normal",
+                  "fontColor": [
+                    42,
+                    35,
+                    24,
+                    255
+                  ],
+                  "width": "100%",
+                  "maxLines": 2,
+                  "flexShrink": 0
+                },
+                {
+                  "type": "Label",
+                  "id": "update_rate",
+                  "text": "数据更新频率：等待采样",
+                  "height": 64,
+                  "fontSize": 18,
+                  "whiteSpace": "normal",
+                  "fontColor": [
+                    42,
+                    35,
+                    24,
+                    255
+                  ],
+                  "width": "100%",
+                  "maxLines": 2,
+                  "flexShrink": 0
+                },
+                {
+                  "type": "Panel",
+                  "id": "version_info_row",
+                  "width": "100%",
+                  "height": 72,
+                  "marginTop": 10,
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "gap": 16,
+                  "flexShrink": 0,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "id": "game_version",
+                      "text": "当前版本：未获取到",
+                      "height": 32,
+                      "fontSize": 18,
+                      "fontColor": [
+                        92,
+                        76,
+                        53,
+                        255
+                      ],
+                      "textAlign": "left",
+                      "flexShrink": 0,
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    },
+                    {
+                      "type": "Panel",
+                      "id": "gameplay_tips_icon",
+                      "width": 72,
+                      "height": 72,
+                      "backgroundImage": "image/ui_tips.png",
+                      "backgroundFit": "contain",
+                      "pointerEvents": "auto",
+                      "flexShrink": 0
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "type": "Panel",
+  "id": "preview_screen",
+  "width": 1080,
+  "height": 1920,
+  "children": [
+    {
+      "type": "Panel",
+      "id": "report_overlay",
+      "position": "absolute",
+      "left": 0,
+      "top": 0,
+      "width": "100%",
+      "height": "100%",
+      "backgroundColor": [
+        0,
+        0,
+        0,
+        175
+      ],
+      "justifyContent": "center",
+      "alignItems": "center",
+      "zIndex": 210,
+      "children": [
+        {
+          "type": "Panel",
+          "width": 960,
+          "backgroundColor": [
+            243,
+            233,
+            210,
+            255
+          ],
+          "borderRadius": 22,
+          "padding": 24,
+          "alignItems": "center",
+          "gap": 10,
+          "borderWidth": 6,
+          "borderColor": [
+            201,
+            183,
+            138,
+            255
+          ],
+          "children": [
+            {
+              "type": "Label",
+              "text": "$title",
+              "fontSize": 29,
+              "fontColor": [
+                60,
+                45,
+                20,
+                255
+              ],
+              "fontWeight": "bold"
+            },
+            {
+              "type": "Label",
+              "text": "$summary",
+              "width": 900,
+              "fontSize": 17,
+              "fontColor": [
+                80,
+                65,
+                45,
+                255
+              ],
+              "textAlign": "center",
+              "fontWeight": "bold"
+            },
+            {
+              "type": "Panel",
+              "id": "results",
+              "width": 900,
+              "flexDirection": "column",
+              "gap": 6,
+              "alignItems": "stretch"
+            },
+            {
+              "type": "Label",
+              "text": "按已清层数、波数、耗时排序；达标表示达到目标层",
+              "width": 900,
+              "fontSize": 14,
+              "fontColor": [
+                100,
+                85,
+                65,
+                255
+              ],
+              "textAlign": "center"
+            },
+            {
+              "type": "Panel",
+              "width": 280,
+              "height": 58,
+              "backgroundImage": "image/ui_btn_xuanzhong.png",
+              "backgroundFit": "fill",
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "Label",
+                  "text": "关闭",
+                  "fontSize": 23,
+                  "fontColor": [
+                    42,
+                    35,
+                    24,
+                    255
+                  ],
+                  "fontWeight": "bold"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

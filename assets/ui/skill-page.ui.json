@@ -1,0 +1,156 @@
+{
+  "type": "Panel",
+  "id": "preview_screen",
+  "width": 1080,
+  "height": 1920,
+  "children": [
+    {
+      "type": "Panel",
+      "position": "absolute",
+      "left": 24,
+      "bottom": 160,
+      "width": 1032,
+      "height": 760,
+      "backgroundColor": [
+        40,
+        55,
+        70,
+        245
+      ],
+      "backgroundImage": "image/Panel_SkillBag_MainFrame.png",
+      "backgroundFit": "fill",
+      "paddingVertical": 24,
+      "paddingHorizontal": 64,
+      "gap": 8,
+      "children": [
+        {
+          "type": "Panel",
+          "flexDirection": "row",
+          "height": 68,
+          "alignItems": "center",
+          "justifyContent": "space-between",
+          "paddingLeft": 24,
+          "paddingRight": 24,
+          "children": [
+            {
+              "type": "Label",
+              "text": "",
+              "id": "bag_title",
+              "fontSize": 24,
+              "fontColor": [
+                42,
+                35,
+                24,
+                255
+              ],
+              "fontWeight": "bold"
+            },
+            {
+              "type": "Panel",
+              "flexDirection": "row",
+              "gap": 10,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "Panel",
+                  "id": "synth_toggle",
+                  "width": 260,
+                  "height": 60,
+                  "flexDirection": "row",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "gap": 10,
+                  "children": [
+                    {
+                      "type": "Panel",
+                      "id": "synth_box",
+                      "height": 50,
+                      "flexShrink": 0,
+                      "borderRadius": 6,
+                      "borderWidth": 2,
+                      "borderColor": [
+                        90,
+                        74,
+                        48,
+                        255
+                      ],
+                      "backgroundColor": [
+                        0,
+                        0,
+                        0,
+                        0
+                      ],
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "✓",
+                          "id": "synth_tick",
+                          "visible": false,
+                          "fontSize": 48,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ],
+                      "width": 50
+                    },
+                    {
+                      "type": "Label",
+                      "text": "一键合成",
+                      "id": "synth_label",
+                      "fontSize": 28,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "VirtualList",
+          "id": "bag_list",
+          "marginLeft": -16.5,
+          "marginRight": -16.5,
+          "marginTop": -16.5,
+          "marginBottom": -16.5,
+          "width": 937,
+          "height": "100%",
+          "flexGrow": 1,
+          "flexBasis": 0,
+          "itemHeight": 157,
+          "itemGap": 0,
+          "showScrollbar": false,
+          "data": []
+        },
+        {
+          "type": "Label",
+          "text": "拖拽相同品质的技能书到彼此即可批量合成；拖到上方技能槽即可装备，拖回背包即卸下",
+          "fontSize": 15,
+          "fontColor": [
+            96,
+            80,
+            52,
+            255
+          ],
+          "whiteSpace": "normal",
+          "maxLines": 2
+        }
+      ],
+      "id": "skill_page"
+    }
+  ]
+}

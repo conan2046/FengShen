@@ -1,0 +1,263 @@
+{
+  "frames": {
+    "effect_01": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 124,
+        "h": 458
+      },
+      "spriteSourceSize": {
+        "x": 91,
+        "y": 0,
+        "w": 124,
+        "h": 458
+      },
+      "sourceSize": {
+        "w": 306,
+        "h": 581
+      },
+      "duration": 133.33333333333334
+    },
+    "effect_02": {
+      "frame": {
+        "x": 124,
+        "y": 0,
+        "w": 254,
+        "h": 568
+      },
+      "spriteSourceSize": {
+        "x": 12,
+        "y": 7,
+        "w": 254,
+        "h": 568
+      },
+      "sourceSize": {
+        "w": 306,
+        "h": 581
+      },
+      "duration": 133.33333333333334
+    },
+    "effect_03": {
+      "frame": {
+        "x": 378,
+        "y": 0,
+        "w": 306,
+        "h": 564
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 11,
+        "w": 306,
+        "h": 564
+      },
+      "sourceSize": {
+        "w": 306,
+        "h": 581
+      },
+      "duration": 133.33333333333334
+    },
+    "effect_04": {
+      "frame": {
+        "x": 684,
+        "y": 0,
+        "w": 215,
+        "h": 306
+      },
+      "spriteSourceSize": {
+        "x": 46,
+        "y": 261,
+        "w": 215,
+        "h": 306
+      },
+      "sourceSize": {
+        "w": 306,
+        "h": 581
+      },
+      "duration": 133.33333333333334
+    },
+    "effect_05": {
+      "frame": {
+        "x": 899,
+        "y": 0,
+        "w": 235,
+        "h": 311
+      },
+      "spriteSourceSize": {
+        "x": 43,
+        "y": 261,
+        "w": 235,
+        "h": 311
+      },
+      "sourceSize": {
+        "w": 306,
+        "h": 581
+      },
+      "duration": 133.33333333333334
+    },
+    "effect_06": {
+      "frame": {
+        "x": 0,
+        "y": 568,
+        "w": 245,
+        "h": 321
+      },
+      "spriteSourceSize": {
+        "x": 35,
+        "y": 260,
+        "w": 245,
+        "h": 321
+      },
+      "sourceSize": {
+        "w": 306,
+        "h": 581
+      },
+      "duration": 133.33333333333334
+    },
+    "effect_07": {
+      "frame": {
+        "x": 245,
+        "y": 568,
+        "w": 266,
+        "h": 319
+      },
+      "spriteSourceSize": {
+        "x": 27,
+        "y": 262,
+        "w": 266,
+        "h": 319
+      },
+      "sourceSize": {
+        "w": 306,
+        "h": 581
+      },
+      "duration": 133.33333333333334
+    },
+    "effect_08": {
+      "frame": {
+        "x": 511,
+        "y": 568,
+        "w": 272,
+        "h": 320
+      },
+      "spriteSourceSize": {
+        "x": 19,
+        "y": 261,
+        "w": 272,
+        "h": 320
+      },
+      "sourceSize": {
+        "w": 306,
+        "h": 581
+      },
+      "duration": 133.33333333333334
+    },
+    "effect_09": {
+      "frame": {
+        "x": 783,
+        "y": 568,
+        "w": 263,
+        "h": 316
+      },
+      "spriteSourceSize": {
+        "x": 24,
+        "y": 261,
+        "w": 263,
+        "h": 316
+      },
+      "sourceSize": {
+        "w": 306,
+        "h": 581
+      },
+      "duration": 133.33333333333334
+    },
+    "effect_10": {
+      "frame": {
+        "x": 1046,
+        "y": 568,
+        "w": 215,
+        "h": 301
+      },
+      "spriteSourceSize": {
+        "x": 46,
+        "y": 263,
+        "w": 215,
+        "h": 301
+      },
+      "sourceSize": {
+        "w": 306,
+        "h": 581
+      },
+      "duration": 133.33333333333334
+    },
+    "effect_11": {
+      "frame": {
+        "x": 0,
+        "y": 889,
+        "w": 213,
+        "h": 300
+      },
+      "spriteSourceSize": {
+        "x": 47,
+        "y": 264,
+        "w": 213,
+        "h": 300
+      },
+      "sourceSize": {
+        "w": 306,
+        "h": 581
+      },
+      "duration": 133.33333333333334
+    },
+    "effect_12": {
+      "frame": {
+        "x": 213,
+        "y": 889,
+        "w": 189,
+        "h": 107
+      },
+      "spriteSourceSize": {
+        "x": 60,
+        "y": 455,
+        "w": 189,
+        "h": 107
+      },
+      "sourceSize": {
+        "w": 306,
+        "h": 581
+      },
+      "duration": 133.33333333333334
+    }
+  },
+  "animations": [
+    {
+      "name": "effect",
+      "frames": [
+        "effect_01",
+        "effect_02",
+        "effect_03",
+        "effect_04",
+        "effect_05",
+        "effect_06",
+        "effect_07",
+        "effect_08",
+        "effect_09",
+        "effect_10",
+        "effect_11",
+        "effect_12"
+      ],
+      "repeat": 1,
+      "fps": 7.499999999999999
+    }
+  ],
+  "meta": {
+    "image": "skill_43_h.png",
+    "size": {
+      "w": 1280,
+      "h": 1189
+    },
+    "app": "Legacy ImodAnim import",
+    "timing": "ImodAnim 30Hz; tick=1 remapped to 5, as original player",
+    "geometry": "Original ANI module rectangles and frame offsets"
+  }
+}

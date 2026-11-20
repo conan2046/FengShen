@@ -1,0 +1,65 @@
+{
+  "type": "Panel",
+  "id": "report_row",
+  "width": 900,
+  "flexDirection": "column",
+  "gap": 1,
+  "alignItems": "stretch",
+  "children": [
+    {
+      "type": "Label",
+      "text": "$summary",
+      "width": 900,
+      "fontSize": 16,
+      "fontColor": [
+        60,
+        50,
+        40,
+        255
+      ],
+      "whiteSpace": "nowrap"
+    },
+    {
+      "type": "Label",
+      "text": "$points",
+      "width": 900,
+      "fontSize": 13,
+      "fontColor": [
+        105,
+        85,
+        60,
+        255
+      ],
+      "whiteSpace": "normal",
+      "maxLines": 1
+    },
+    {
+      "type": "Label",
+      "text": "$skills",
+      "width": 900,
+      "fontSize": 13,
+      "fontColor": [
+        105,
+        85,
+        60,
+        255
+      ],
+      "whiteSpace": "normal",
+      "maxLines": 2
+    },
+    {
+      "type": "Label",
+      "text": "$activeSkills",
+      "width": 900,
+      "fontSize": 13,
+      "fontColor": [
+        125,
+        95,
+        55,
+        255
+      ],
+      "whiteSpace": "normal",
+      "maxLines": 2
+    }
+  ]
+}

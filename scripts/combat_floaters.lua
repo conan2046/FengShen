@@ -1,0 +1,128 @@
+-- 战斗数字使用真实秒计时；不影响战斗、Spine 或技能提示的倍速。
+local M = {}
+
+local styles = {
+    damage = {size = 34, color = {250, 245, 225, 255}},
+    critical = {size = 46, color = {255, 190, 55, 255}},
+    hurt = {size = 34, color = {255, 125, 125, 255}},
+    hurtCritical = {size = 44, color = {255, 85, 85, 255}},
+    heal = {size = 32, color = {120, 235, 140, 255}},
+    shield = {size = 32, color = {120, 205, 255, 255}},
+}
+
+function M.New()
+    return {items = {}, serial = setmetatable({}, {__mode = "k"})}
+end
+
+local function clamp(value, low, high)
+    return math.max(low, math.min(high, value))
+end
+
+local function pose(f)
+    local t = clamp(f.elapsed / f.duration, 0, 1)
+    local drift = 1 - (1 - t) ^ 3
+    local scale
+    if t < 0.12 then
+        scale = 0.65 + 0.59 * (1 - (1 - t / 0.12) ^ 3)
+    elseif t < 0.29 then
+        scale = 1.24 - 0.24 * (1 - (1 - (t - 0.12) / 0.17) ^ 2)
+    else
+        local ending = clamp((t - 0.72) / 0.28, 0, 1)
+        scale = 1 - 0.25 * ending
+    end
+    return f.x + f.side * 18 * drift, f.y - f.rise * drift,
+        scale, 1 - clamp((t - 0.65) / 0.35, 0, 1)
+end
+
+local function remove(state, index)
+    state.items[index].widget:Destroy()
+    table.remove(state.items, index)
+end
+
+local function overlapArea(x, y, width, height, other)
+    local ox, oy = pose(other)
+    -- 预留弹出最大缩放和双方的横向漂移，不只比较当前缩小后的字框。
+    local overlapW = math.max(0, (width + other.width) * 0.62 + 36 - math.abs(x - ox))
+    local overlapH = math.max(0, (height + other.height) * 0.62 + 10
+        - math.abs(y + height / 2 - oy - other.height / 2))
+    return overlapW * overlapH
+end
+
+function M.Spawn(state, ui, scene, owner, x, y, text, kind, sceneW, sceneH)
+    if not scene then return end
+    local style = styles[kind] or styles.damage
+    -- 极端高频时回收最旧的数字，限制 UI 数量；不改变任何实际伤害。
+    local count, oldest = 0, nil
+    for i, f in ipairs(state.items) do
+        if f.owner == owner then count = count + 1; oldest = oldest or i end
+    end
+    if count >= 8 then remove(state, oldest) end
+    if #state.items >= 48 then remove(state, 1) end
+    local serial = (state.serial[owner] or 0) + 1
+    state.serial[owner] = serial
+    local side = serial % 2 == 1 and -1 or 1
+    local width = math.max(140, math.min(300, (utf8.len(text) or #text) * style.size * 0.75 + 24))
+    local height = style.size * 1.5
+    local sw, sh = sceneW or 1080, sceneH or 640
+    -- 技能名占场景顶部 60..128；数字整个上飘过程留在其下方。
+    -- 纵向只向下错开最多 24，避免群攻/追击把数字推高数百设计像素。
+    local rise = 36
+    local maxY = math.max(0, sh - height * 1.24 - 8)
+    local minY = math.min(140 + rise, maxY)
+    local baseY = clamp(y, minY, maxY)
+    rise = math.min(rise, math.max(0, baseY - 140))
+    local bestX, bestY, bestScore, bestSide
+    -- 左右交替作为首选；按已显示数字的位置挑选较空的轨道，不使用战斗随机源。
+    local stepX, stepY = width * 1.24 + 48, 12
+    for row = 0, 2 do
+        for lane = 1, 4 do
+            local direction = lane % 2 == 1 and side or -side
+            local laneOffset = lane <= 2 and 0.5 or 1.5
+            local cx = clamp(x + direction * stepX * laneOffset, width * 0.62 + 24, sw - width * 0.62 - 24)
+            local cy = clamp(baseY + row * stepY, minY, maxY)
+            local score = row * 30 + (lane - 1) * 10
+            for _, other in ipairs(state.items) do
+                score = score + overlapArea(cx, cy, width, height, other)
+            end
+            if not bestScore or score < bestScore then
+                bestX, bestY, bestScore, bestSide = cx, cy, score, direction
+            end
+        end
+    end
+    -- 所有候选都拥挤时回收挡住新数字的旧视觉，不再把新数字推到高处。
+    -- 只操作 UI 生命周期，绝不合并、延后或减少实际伤害结算。
+    for i = #state.items, 1, -1 do
+        if overlapArea(bestX, bestY, width, height, state.items[i]) > 0 then remove(state, i) end
+    end
+    local widget = ui.Label {
+        position = "absolute", left = bestX - width / 2, top = bestY,
+        width = width, height = height, text = text, textAlign = "center", maxLines = 1,
+        fontSize = style.size, fontColor = style.color, fontWeight = "bold",
+        textStroke = {width = 3, color = "#17131B"}, pointerEvents = "none",
+        scale = 0.65, transformOrigin = "center", zIndex = 110,
+    }
+    scene:AddChild(widget)
+    local f = {widget = widget, owner = owner, kind = kind, x = bestX, y = bestY,
+        width = width, height = height, side = bestSide, elapsed = 0,
+        duration = (kind == "critical" or kind == "hurtCritical") and 0.88 or 0.78,
+        rise = rise}
+    state.items[#state.items + 1] = f
+    return f
+end
+
+function M.Update(state, dt)
+    if not state then return end
+    for i = #state.items, 1, -1 do
+        local f = state.items[i]
+        f.elapsed = f.elapsed + math.max(0, dt)
+        if f.elapsed >= f.duration then
+            remove(state, i)
+        else
+            local x, y, scale, opacity = pose(f)
+            f.widget:SetStyle({translateX = x - f.x, translateY = y - f.y,
+                scale = scale, opacity = opacity})
+        end
+    end
+end
+
+return M

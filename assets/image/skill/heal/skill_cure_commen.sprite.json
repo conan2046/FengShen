@@ -1,0 +1,143 @@
+{
+  "frames": {
+    "effect_01": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 212,
+        "h": 257
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 78,
+        "w": 212,
+        "h": 257
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 335
+      },
+      "duration": 100.0
+    },
+    "effect_02": {
+      "frame": {
+        "x": 212,
+        "y": 0,
+        "w": 205,
+        "h": 288
+      },
+      "spriteSourceSize": {
+        "x": 4,
+        "y": 45,
+        "w": 205,
+        "h": 288
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 335
+      },
+      "duration": 100.0
+    },
+    "effect_03": {
+      "frame": {
+        "x": 0,
+        "y": 288,
+        "w": 194,
+        "h": 310
+      },
+      "spriteSourceSize": {
+        "x": 9,
+        "y": 20,
+        "w": 194,
+        "h": 310
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 335
+      },
+      "duration": 100.0
+    },
+    "effect_04": {
+      "frame": {
+        "x": 194,
+        "y": 288,
+        "w": 188,
+        "h": 327
+      },
+      "spriteSourceSize": {
+        "x": 12,
+        "y": 0,
+        "w": 188,
+        "h": 327
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 335
+      },
+      "duration": 100.0
+    },
+    "effect_05": {
+      "frame": {
+        "x": 0,
+        "y": 615,
+        "w": 176,
+        "h": 223
+      },
+      "spriteSourceSize": {
+        "x": 18,
+        "y": 98,
+        "w": 176,
+        "h": 223
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 335
+      },
+      "duration": 100.0
+    },
+    "effect_06": {
+      "frame": {
+        "x": 176,
+        "y": 615,
+        "w": 170,
+        "h": 156
+      },
+      "spriteSourceSize": {
+        "x": 19,
+        "y": 122,
+        "w": 170,
+        "h": 156
+      },
+      "sourceSize": {
+        "w": 212,
+        "h": 335
+      },
+      "duration": 100.0
+    }
+  },
+  "animations": [
+    {
+      "name": "effect",
+      "frames": [
+        "effect_01",
+        "effect_02",
+        "effect_03",
+        "effect_04",
+        "effect_05",
+        "effect_06"
+      ],
+      "repeat": 1,
+      "fps": 10.0
+    }
+  ],
+  "meta": {
+    "image": "skill_cure_commen.png",
+    "size": {
+      "w": 512,
+      "h": 838
+    },
+    "app": "Legacy ImodAnim import",
+    "timing": "ImodAnim 30Hz; tick=1 remapped to 5, as original player",
+    "geometry": "Original ANI module rectangles and frame offsets"
+  }
+}

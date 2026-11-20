@@ -1,0 +1,33 @@
+{
+  "type": "Panel",
+  "id": "bag_cell",
+  "width": 150,
+  "height": 150,
+  "borderRadius": 10,
+  "justifyContent": "center",
+  "alignItems": "center",
+  "children": [
+    {
+      "type": "Panel",
+      "id": "quality_frame",
+      "position": "absolute",
+      "width": 150,
+      "height": 150,
+      "backgroundImage": "image/ui_dikuang_icon_01.png",
+      "backgroundFit": "fill",
+      "pointerEvents": "none",
+      "borderRadius": 10,
+      "visible": true
+    },
+    {
+      "type": "Panel",
+      "id": "skill_icon",
+      "width": 130,
+      "height": 130,
+      "backgroundFit": "fill",
+      "pointerEvents": "none",
+      "visible": true
+    }
+  ],
+  "visible": true
+}

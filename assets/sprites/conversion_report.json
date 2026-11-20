@@ -1,0 +1,3346 @@
+{
+  "records": [
+    {
+      "folder": "001_1",
+      "source": "hero_1101.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 52,
+      "slots": 17,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Back",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Jump",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "488d954b7cf099a09ae390c2ccec72a240af1130a0b5ae0d12ed480aeb0b4175",
+      "atlas_pages": [
+        "hero_1101.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.9299999475479126
+        },
+        {
+          "name": "Back",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Die",
+          "duration": 1.7699999809265137
+        },
+        {
+          "name": "EnterScene",
+          "duration": 1.7300000190734863
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Jump",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.200000047683716
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "002_2",
+      "source": "hero_1201.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 59,
+      "slots": 27,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Atk1",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "9b40de2217f03d2ad140ad2e219323b2c350b7cf3663bd7c53ae8cb90d61a87f",
+      "atlas_pages": [
+        "hero_1201.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.5
+        },
+        {
+          "name": "Atk1",
+          "duration": 1.5
+        },
+        {
+          "name": "Die",
+          "duration": 1.6699999570846558
+        },
+        {
+          "name": "EnterScene",
+          "duration": 1.6699999570846558
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.1700000762939453
+        },
+        {
+          "name": "Win",
+          "duration": 1.3700000047683716
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "003_3",
+      "source": "hero_1202.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 51,
+      "slots": 27,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "664bc6478199412e8564e34ef58da0889a689febaf128a556e48a68beac235a1",
+      "atlas_pages": [
+        "hero_1202.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.5
+        },
+        {
+          "name": "Die",
+          "duration": 1.600000023841858
+        },
+        {
+          "name": "EnterScene",
+          "duration": 1.899999976158142
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 1.0700000524520874
+        },
+        {
+          "name": "Skill",
+          "duration": 1.5
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "004_4",
+      "source": "hero_1203.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 66,
+      "slots": 30,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "df551155c7e562650e0ccb69460a6d1c77b0b4cb881b5cb0d19b554f5cacc9b4",
+      "atlas_pages": [
+        "hero_1203.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.5700000524520874
+        },
+        {
+          "name": "Die",
+          "duration": 1.6299999952316284
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.0299999713897705
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.3299999237060547
+        },
+        {
+          "name": "Win",
+          "duration": 1.4700000286102295
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "005_5",
+      "source": "hero_1302.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 69,
+      "slots": 25,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Back",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Jump",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "b618705f3c8b12c3e75b527b559d000f05ad6acc2d69bf5c90c23a69c1c145d5",
+      "atlas_pages": [
+        "hero_1302.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.2999999523162842
+        },
+        {
+          "name": "Back",
+          "duration": 1.0700000524520874
+        },
+        {
+          "name": "Die",
+          "duration": 1.8300000429153442
+        },
+        {
+          "name": "EnterScene",
+          "duration": 1.7999999523162842
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Jump",
+          "duration": 1.0700000524520874
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 1.7000000476837158
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "006_6",
+      "source": "hero_1401.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 59,
+      "slots": 29,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Atk1",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle",
+        "animation"
+      ],
+      "source_sha256": "4d7bf017353f480f02ce65abeb6f667784b6ac123488f423412a09fce41c0ead",
+      "atlas_pages": [
+        "hero_1401.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.2999999523162842
+        },
+        {
+          "name": "Atk1",
+          "duration": 1.2999999523162842
+        },
+        {
+          "name": "Die",
+          "duration": 1.3700000047683716
+        },
+        {
+          "name": "EnterScene",
+          "duration": 1.6699999570846558
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 1.7699999809265137
+        },
+        {
+          "name": "Win",
+          "duration": 1.1299999952316284
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.2699999809265137
+        },
+        {
+          "name": "animation",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "007_7",
+      "source": "hero_1402.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 60,
+      "slots": 35,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Atk1",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "a4b609a448eaefa8860f60b7ca0b6fd777a8a15fb70a8156bb2ecf170ff6e543",
+      "atlas_pages": [
+        "hero_1402.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Atk1",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Die",
+          "duration": 1.7699999809265137
+        },
+        {
+          "name": "EnterScene",
+          "duration": 1.7000000476837158
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 1.7300000190734863
+        },
+        {
+          "name": "Win",
+          "duration": 1.2300000190734863
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "008_8",
+      "source": "hero_1501.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 54,
+      "slots": 22,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Back",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Jump",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "6d77ba545862b37cf71d22d2a1c5e48d81033b52e1d72f677f310c54ccf16026",
+      "atlas_pages": [
+        "hero_1501.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.399999976158142
+        },
+        {
+          "name": "Back",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Die",
+          "duration": 1.7000000476837158
+        },
+        {
+          "name": "EnterScene",
+          "duration": 1.6699999570846558
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.699999988079071
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Jump",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.130000114440918
+        },
+        {
+          "name": "Win",
+          "duration": 1.2999999523162842
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "009_9",
+      "source": "hero_1502.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 55,
+      "slots": 28,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Back",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Jump",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "b9a9a641399d82ad48aa9c57c879684b82df8a9f232d36fda92e68316b108238",
+      "atlas_pages": [
+        "hero_1502.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.399999976158142
+        },
+        {
+          "name": "Back",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Die",
+          "duration": 1.8300000429153442
+        },
+        {
+          "name": "EnterScene",
+          "duration": 1.6699999570846558
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Jump",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 1.7999999523162842
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "010_10",
+      "source": "hero_1601.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 49,
+      "slots": 24,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Back",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Jump",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "a5df2037d293d553a4da343994902d02b799f16b0f58ce18f998d2bd9611133f",
+      "atlas_pages": [
+        "hero_1601.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.3700000047683716
+        },
+        {
+          "name": "Back",
+          "duration": 0.9666699767112732
+        },
+        {
+          "name": "Die",
+          "duration": 1.7699999809265137
+        },
+        {
+          "name": "EnterScene",
+          "duration": 1.7999999523162842
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.7666699886322021
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Jump",
+          "duration": 0.8999999761581421
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 1.7300000190734863
+        },
+        {
+          "name": "Win",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "011_11",
+      "source": "hero_1701.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 77,
+      "slots": 42,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "07edd98eebe0bf8192331f3a256b8c867509b8791c7f8ccdcbda86bae654ba76",
+      "atlas_pages": [
+        "hero_1701.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.4700000286102295
+        },
+        {
+          "name": "Die",
+          "duration": 1.6299999952316284
+        },
+        {
+          "name": "EnterScene",
+          "duration": 1.9299999475479126
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.299999952316284
+        },
+        {
+          "name": "Win",
+          "duration": 1.3700000047683716
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "012_12",
+      "source": "hero_2101.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 57,
+      "slots": 32,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Back",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Jump",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "0f4a6fcfda64005990be2abae7c6ed27d78624b6b314157ae374bde312bef5dc",
+      "atlas_pages": [
+        "hero_2101.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.4700000286102295
+        },
+        {
+          "name": "Back",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Die",
+          "duration": 1.399999976158142
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.6700000762939453
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Jump",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.700000047683716
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "013_13",
+      "source": "hero_2102.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 55,
+      "slots": 23,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Back",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Jump",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "8630c9f4f080746030c20452244df2a8f6ee32bb370b4e7ee91a22a66844b780",
+      "atlas_pages": [
+        "hero_2102.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.5
+        },
+        {
+          "name": "Back",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Die",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.5299999713897705
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Jump",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 1.8300000429153442
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "014_14",
+      "source": "hero_2201.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 52,
+      "slots": 35,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Back",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Jump",
+        "Move",
+        "Skill1",
+        "Skill2",
+        "Skill3",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "eb432e47e395c7618955090479460c634183223d8242ca8d7dc96991888b5df9",
+      "atlas_pages": [
+        "hero_2201.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.4299999475479126
+        },
+        {
+          "name": "Back",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Die",
+          "duration": 1.600000023841858
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.2699999809265137
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Jump",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill1",
+          "duration": 0.3333300054073334
+        },
+        {
+          "name": "Skill2",
+          "duration": 1.7000000476837158
+        },
+        {
+          "name": "Skill3",
+          "duration": 0.6333299875259399
+        },
+        {
+          "name": "Win",
+          "duration": 1.2000000476837158
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "015_15",
+      "source": "hero_2202.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 64,
+      "slots": 33,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Atk1",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "47efbcf3e288c558417dd31e7b5d81e57c768c46d48b74fc3b9fadf967257455",
+      "atlas_pages": [
+        "hero_2202.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Atk1",
+          "duration": 1.2999999523162842
+        },
+        {
+          "name": "Die",
+          "duration": 1.6699999570846558
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.5299999713897705
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.700000047683716
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "016_16",
+      "source": "hero_2301.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 78,
+      "slots": 47,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "48b168e6a6f441207f79d1a8aa35450f7638bc26bb3ccd4c41505cda2f8c4a24",
+      "atlas_pages": [
+        "hero_2301.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.5
+        },
+        {
+          "name": "Die",
+          "duration": 2.1700000762939453
+        },
+        {
+          "name": "EnterScene",
+          "duration": 3.069999933242798
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.699999988079071
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.3299999237060547
+        },
+        {
+          "name": "Win",
+          "duration": 1.2699999809265137
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "017_17",
+      "source": "hero_2302.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 50,
+      "slots": 21,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Atk1",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "67383a6e9c0677ca3aad9e4d954e85c8dd9cc51f23ee525675789e21d77e5e13",
+      "atlas_pages": [
+        "hero_2302.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.2300000190734863
+        },
+        {
+          "name": "Atk1",
+          "duration": 1.2300000190734863
+        },
+        {
+          "name": "Die",
+          "duration": 2.130000114440918
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.8299999237060547
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 1.0700000524520874
+        },
+        {
+          "name": "Skill",
+          "duration": 1.899999976158142
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "018_18",
+      "source": "hero_2401.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 71,
+      "slots": 33,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Atk1",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "64b70d29f1e7631cc1b7fddf900a2b1d6c9ac5a1fb0f071bf88fb9afc0a053ab",
+      "atlas_pages": [
+        "hero_2401.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.600000023841858
+        },
+        {
+          "name": "Atk1",
+          "duration": 1.600000023841858
+        },
+        {
+          "name": "Die",
+          "duration": 1.2699999809265137
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.6700000762939453
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 3
+        },
+        {
+          "name": "Win",
+          "duration": 1.2999999523162842
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "019_19",
+      "source": "hero_2402.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 63,
+      "slots": 33,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Atk1",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "45562b78a1a6a0a9628cfea03a45c4a9e798f087bdf54a0dffa9e59bfad082e7",
+      "atlas_pages": [
+        "hero_2402.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.4700000286102295
+        },
+        {
+          "name": "Atk1",
+          "duration": 1.4700000286102295
+        },
+        {
+          "name": "Die",
+          "duration": 1.6699999570846558
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.9700000286102295
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 1.0700000524520874
+        },
+        {
+          "name": "Skill",
+          "duration": 2.430000066757202
+        },
+        {
+          "name": "Win",
+          "duration": 1.6699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "020_20",
+      "source": "hero_2501.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 67,
+      "slots": 33,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Back",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Jump",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "a1e747dde558a598f7066346e5e80c8547b10224c8c220a41b757ce6eb263c10",
+      "atlas_pages": [
+        "hero_2501.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.7000000476837158
+        },
+        {
+          "name": "Back",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Die",
+          "duration": 1.7300000190734863
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.5999999046325684
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Jump",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.130000114440918
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "021_21",
+      "source": "hero_2502.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 70,
+      "slots": 36,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Atk1",
+        "Back",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Jump",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "4e44a3a35a3fcc49d42229d6a3500422dbce6b39c0745b645944707089cdc723",
+      "atlas_pages": [
+        "hero_2502.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Atk1",
+          "duration": 1.2000000476837158
+        },
+        {
+          "name": "Back",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Die",
+          "duration": 1.6299999952316284
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.799999952316284
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Jump",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.299999952316284
+        },
+        {
+          "name": "Win",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "022_22",
+      "source": "hero_3101.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 75,
+      "slots": 46,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Back",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Jump",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "450614443eb53d547ded2fbbafce78c668740481d59e03e3c5c5297ea8accd2f",
+      "atlas_pages": [
+        "hero_3101.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.4299999475479126
+        },
+        {
+          "name": "Back",
+          "duration": 0.8666700124740601
+        },
+        {
+          "name": "Die",
+          "duration": 1.7300000190734863
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.569999933242798
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Jump",
+          "duration": 0.8999999761581421
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.5
+        },
+        {
+          "name": "Win",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "023_23",
+      "source": "hero_3102.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 84,
+      "slots": 38,
+      "skins": [
+        "1",
+        "2",
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Atk1",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "079aae44a09b64852be0ad28332638873c85cfda8da813a824d5807b1b7b7c60",
+      "atlas_pages": [
+        "hero_3102.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.5
+        },
+        {
+          "name": "Atk1",
+          "duration": 1.5
+        },
+        {
+          "name": "Die",
+          "duration": 2.0299999713897705
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.569999933242798
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.569999933242798
+        },
+        {
+          "name": "Win",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "024_24",
+      "source": "hero_3103.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 50,
+      "slots": 25,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Atk1",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "f9fc0a791b1a9d35850e54cd1a85a338a56c82fa72e37c7d1b84a87f8eef5bf3",
+      "atlas_pages": [
+        "hero_3103.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.5
+        },
+        {
+          "name": "Atk1",
+          "duration": 1.399999976158142
+        },
+        {
+          "name": "Die",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.430000066757202
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 1.399999976158142
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "025_25",
+      "source": "hero_3104.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 63,
+      "slots": 34,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "eed79fd29b032fb8529ceeed9d092cccc3d20cdc9630ee1ef5dd3b3fd9a51373",
+      "atlas_pages": [
+        "hero_3104.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.3700000047683716
+        },
+        {
+          "name": "Die",
+          "duration": 1.5
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.5999999046325684
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 3.1700000762939453
+        },
+        {
+          "name": "Win",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "026_26",
+      "source": "hero_3201.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 83,
+      "slots": 47,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Atk1",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Skill1",
+        "Skill2",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "d735edc49d40cdc4c07a1e2ce519ebe76d19de85df192ec2648e62a7d46a2839",
+      "atlas_pages": [
+        "hero_3201.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.3700000047683716
+        },
+        {
+          "name": "Atk1",
+          "duration": 1.3700000047683716
+        },
+        {
+          "name": "Die",
+          "duration": 1.3700000047683716
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.5299999713897705
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.930000066757202
+        },
+        {
+          "name": "Skill1",
+          "duration": 2.930000066757202
+        },
+        {
+          "name": "Skill2",
+          "duration": 2.930000066757202
+        },
+        {
+          "name": "Win",
+          "duration": 1.2300000190734863
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "027_27",
+      "source": "hero_3202.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 66,
+      "slots": 39,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "5c79902dfb279dbf8a58b819e0db7328158b0e30484711a2644d9d72b4b16c65",
+      "atlas_pages": [
+        "hero_3202.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.399999976158142
+        },
+        {
+          "name": "Die",
+          "duration": 2
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.569999933242798
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.700000047683716
+        },
+        {
+          "name": "Win",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Winidle",
+          "duration": 2.6700000762939453
+        }
+      ]
+    },
+    {
+      "folder": "028_28",
+      "source": "hero_3204.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 89,
+      "slots": 44,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Back",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Jump",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "426be3216bdf34013010bf36d29890ecaf459abf446090d90cebf5192c487827",
+      "atlas_pages": [
+        "hero_3204.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.6699999570846558
+        },
+        {
+          "name": "Back",
+          "duration": 0.8999999761581421
+        },
+        {
+          "name": "Die",
+          "duration": 2.200000047683716
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.700000047683716
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.833329975605011
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Jump",
+          "duration": 0.8999999761581421
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 3.130000114440918
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "029_29",
+      "source": "hero_3206.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 92,
+      "slots": 40,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Atk1",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "eaeb7070309f203f3eca71813b9efc75d657d3b7145d9460a7a299ce721e7146",
+      "atlas_pages": [
+        "hero_3206.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.3700000047683716
+        },
+        {
+          "name": "Atk1",
+          "duration": 1.3700000047683716
+        },
+        {
+          "name": "Die",
+          "duration": 1.6699999570846558
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.2699999809265137
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 1.0700000524520874
+        },
+        {
+          "name": "Skill",
+          "duration": 2.430000066757202
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "030_30",
+      "source": "hero_3206_xiugai.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 91,
+      "slots": 37,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Atk1",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "561ba03e69ac450a38ba9082539d290d19e82998299c9e9c1dfc924a9ee70018",
+      "atlas_pages": [
+        "hero_3206_xiugai.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 2
+        },
+        {
+          "name": "Atk1",
+          "duration": 2
+        },
+        {
+          "name": "Die",
+          "duration": 1.6699999570846558
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.2699999809265137
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 1.0700000524520874
+        },
+        {
+          "name": "Skill",
+          "duration": 2.430000066757202
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "031_31",
+      "source": "hero_3301.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 41,
+      "slots": 23,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Atk1",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle",
+        "animation"
+      ],
+      "source_sha256": "c7334445446d2185b4731867e257d3ba11a520fa8f335540d0f71bdaf2df952e",
+      "atlas_pages": [
+        "hero_3301.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.4700000286102295
+        },
+        {
+          "name": "Atk1",
+          "duration": 1.4700000286102295
+        },
+        {
+          "name": "Die",
+          "duration": 1.4700000286102295
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.7699999809265137
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 3.6700000762939453
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "animation",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "032_32",
+      "source": "hero_3302.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 51,
+      "slots": 28,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Idle_1",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "00dbf89c6122a434a417731a89a8c8623718eee441da9bd28c1c746b043722db",
+      "atlas_pages": [
+        "hero_3302.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.4299999475479126
+        },
+        {
+          "name": "Die",
+          "duration": 1.2699999809265137
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.700000047683716
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Idle_1",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.4700000286102295
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "033_33",
+      "source": "hero_3303.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 108,
+      "slots": 47,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "d36f7e180af2a01a35fac87e55c7072d5f39317946d2b230097ad48cf8f571bd",
+      "atlas_pages": [
+        "hero_3303.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.4299999475479126
+        },
+        {
+          "name": "Die",
+          "duration": 1.6299999952316284
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.8299999237060547
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 2.6700000762939453
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 1.9299999475479126
+        },
+        {
+          "name": "Win",
+          "duration": 1.399999976158142
+        },
+        {
+          "name": "Winidle",
+          "duration": 2.6700000762939453
+        }
+      ]
+    },
+    {
+      "folder": "034_34",
+      "source": "hero_3305.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 74,
+      "slots": 38,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Back",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Jump",
+        "Move",
+        "Move1",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "b95747a7de30a874d1d00717544857464f8d2d858021be4b00b2b238c88c3877",
+      "atlas_pages": [
+        "hero_3305.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.6299999952316284
+        },
+        {
+          "name": "Back",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Die",
+          "duration": 1.399999976158142
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.430000066757202
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Jump",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Move1",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.869999885559082
+        },
+        {
+          "name": "Win",
+          "duration": 1.5700000524520874
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "035_35",
+      "source": "hero_3307.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 63,
+      "slots": 32,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Atk1",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "d6fe06dd5503b1f311d0ae136284a5a28e40e96d3e01edc5426222c828c80c79",
+      "atlas_pages": [
+        "hero_3307.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.4700000286102295
+        },
+        {
+          "name": "Atk1",
+          "duration": 1.6699999570846558
+        },
+        {
+          "name": "Die",
+          "duration": 1.4700000286102295
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.6700000762939453
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.5299999713897705
+        },
+        {
+          "name": "Win",
+          "duration": 1.5
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "036_36",
+      "source": "hero_3308.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 67,
+      "slots": 30,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle",
+        "animation"
+      ],
+      "source_sha256": "4441392c6313dd5ed8bbb5ea0d366465a04bac83be24b528e9f828db6b7cea62",
+      "atlas_pages": [
+        "hero_3308.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.6699999570846558
+        },
+        {
+          "name": "Die",
+          "duration": 1.5
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.6700000762939453
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.2300000190734863
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "animation",
+          "duration": 2
+        }
+      ]
+    },
+    {
+      "folder": "037_37",
+      "source": "hero_3401.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 75,
+      "slots": 40,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Back",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Jump",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "156a017ff9e6863e73cde1206a3bb2cbd3e5d7ab0ca2c98655498c9025bbef5f",
+      "atlas_pages": [
+        "hero_3401.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.4299999475479126
+        },
+        {
+          "name": "Back",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Die",
+          "duration": 1.7699999809265137
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.8299999237060547
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Jump",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.430000066757202
+        },
+        {
+          "name": "Win",
+          "duration": 1.399999976158142
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "038_38",
+      "source": "hero_3405.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 79,
+      "slots": 43,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Atk1",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "3341bb35d4339e7332479bcf1ccc28b7ef0438c1f8901f436c4e9ebecb9c80b0",
+      "atlas_pages": [
+        "hero_3405.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.4700000286102295
+        },
+        {
+          "name": "Atk1",
+          "duration": 1.4700000286102295
+        },
+        {
+          "name": "Die",
+          "duration": 1.8700000047683716
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.6700000762939453
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.699999988079071
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.6700000762939453
+        },
+        {
+          "name": "Win",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "039_39",
+      "source": "hero_3408.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 67,
+      "slots": 35,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Back",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Jump",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "b7bbf0ed46e74e2d3c762136b44992e5ac0db00530d5f14c51eca2559faac21a",
+      "atlas_pages": [
+        "hero_3408.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.5299999713897705
+        },
+        {
+          "name": "Back",
+          "duration": 0.699999988079071
+        },
+        {
+          "name": "Die",
+          "duration": 1.5299999713897705
+        },
+        {
+          "name": "EnterScene",
+          "duration": 3.130000114440918
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Jump",
+          "duration": 0.699999988079071
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.2300000190734863
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "040_40",
+      "source": "hero_3410.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 65,
+      "slots": 34,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill_1",
+        "Skill_2",
+        "Skill_3",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "dafcbd180132ba027827c151c2cb4b9d30a9c0b651c6e18c85b73d123a739df4",
+      "atlas_pages": [
+        "hero_3410.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.4299999475479126
+        },
+        {
+          "name": "Die",
+          "duration": 1.4299999475479126
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.7699999809265137
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill_1",
+          "duration": 0.5
+        },
+        {
+          "name": "Skill_2",
+          "duration": 1.100000023841858
+        },
+        {
+          "name": "Skill_3",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "041_41",
+      "source": "hero_3502.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 112,
+      "slots": 51,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Back",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Jump",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "8aa64dbab3e725600a4366388b31ab32dc70786d284a5d3220f40eac18625f7b",
+      "atlas_pages": [
+        "hero_3502.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Back",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Die",
+          "duration": 1.9700000286102295
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.130000114440918
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Jump",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 4.199999809265137
+        },
+        {
+          "name": "Win",
+          "duration": 1.399999976158142
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "042_42",
+      "source": "hero_3503.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 85,
+      "slots": 34,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Back",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Jump",
+        "Move",
+        "Skill",
+        "Skill2",
+        "Skill_1",
+        "Skill_2",
+        "Skill_3",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "e64d2d565fd29aa3bd21160061dba13eef2ffdc42e5e7e04cc92038ae7bfaf00",
+      "atlas_pages": [
+        "hero_3503.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.2300000190734863
+        },
+        {
+          "name": "Back",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Die",
+          "duration": 1.6699999570846558
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.9000000953674316
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Jump",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 3.0999999046325684
+        },
+        {
+          "name": "Skill2",
+          "duration": 2.4700000286102295
+        },
+        {
+          "name": "Skill_1",
+          "duration": 1
+        },
+        {
+          "name": "Skill_2",
+          "duration": 1
+        },
+        {
+          "name": "Skill_3",
+          "duration": 1.0299999713897705
+        },
+        {
+          "name": "Win",
+          "duration": 1.4299999475479126
+        },
+        {
+          "name": "Winidle",
+          "duration": 2.6700000762939453
+        }
+      ]
+    },
+    {
+      "folder": "043_43",
+      "source": "hero_3504.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 50,
+      "slots": 25,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Back",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Jump",
+        "Move",
+        "Skill_1",
+        "Skill_2",
+        "Skill_3",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "ec95bb8de6538d50b8dc109ee784cfe07fe6c5bc5c51392df0597294589e5472",
+      "atlas_pages": [
+        "hero_3504.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.3700000047683716
+        },
+        {
+          "name": "Back",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Die",
+          "duration": 1.9299999475479126
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.8299999237060547
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.666670024394989
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Jump",
+          "duration": 0.7333300113677979
+        },
+        {
+          "name": "Move",
+          "duration": 1.0700000524520874
+        },
+        {
+          "name": "Skill_1",
+          "duration": 0.9333299994468689
+        },
+        {
+          "name": "Skill_2",
+          "duration": 0.4666700065135956
+        },
+        {
+          "name": "Skill_3",
+          "duration": 0.9666699767112732
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "044_44",
+      "source": "hero_9107.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 71,
+      "slots": 32,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle",
+        "animation"
+      ],
+      "source_sha256": "74fe9c374674c7197b472689cbbe8f90c09caa2f95e61aa03f067359e00846d5",
+      "atlas_pages": [
+        "hero_9107.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.6299999952316284
+        },
+        {
+          "name": "Die",
+          "duration": 1.7999999523162842
+        },
+        {
+          "name": "EnterScene",
+          "duration": 2.7699999809265137
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.8666700124740601
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.800000011920929
+        },
+        {
+          "name": "Skill",
+          "duration": 2.700000047683716
+        },
+        {
+          "name": "Win",
+          "duration": 1.4299999475479126
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "animation",
+          "duration": 1.3300000429153442
+        }
+      ]
+    },
+    {
+      "folder": "045_45",
+      "source": "hero_9207.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 78,
+      "slots": 51,
+      "skins": [
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Skill1"
+      ],
+      "source_sha256": "eed2b539387c347b63905ba5bf0586e41b9d421b96784f949a48a12cef6928c9",
+      "atlas_pages": [
+        "hero_9207.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 2.0999999046325684
+        },
+        {
+          "name": "Die",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "EnterScene",
+          "duration": 3.6700000762939453
+        },
+        {
+          "name": "Hurt",
+          "duration": 1
+        },
+        {
+          "name": "Idle",
+          "duration": 2
+        },
+        {
+          "name": "Move",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Skill",
+          "duration": 2.430000066757202
+        },
+        {
+          "name": "Skill1",
+          "duration": 2.299999952316284
+        }
+      ]
+    },
+    {
+      "folder": "046_46",
+      "source": "hero_9301.skel",
+      "status": "validated",
+      "source_version": "3.7.94",
+      "target_version": "4.2.00",
+      "bones": 31,
+      "slots": 14,
+      "skins": [
+        "1",
+        "2",
+        "default"
+      ],
+      "animations": [
+        "Atk",
+        "Die",
+        "EnterScene",
+        "Hurt",
+        "Idle",
+        "Move",
+        "Skill",
+        "Win",
+        "Winidle"
+      ],
+      "source_sha256": "faa56a3260a73288976eeabde748c9a6c647206076265923e82e1a23e6ebce85",
+      "atlas_pages": [
+        "hero_9301.png"
+      ],
+      "animation_durations": [
+        {
+          "name": "Atk",
+          "duration": 1.3700000047683716
+        },
+        {
+          "name": "Die",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "EnterScene",
+          "duration": 1.5
+        },
+        {
+          "name": "Hurt",
+          "duration": 0.699999988079071
+        },
+        {
+          "name": "Idle",
+          "duration": 1.3300000429153442
+        },
+        {
+          "name": "Move",
+          "duration": 0.699999988079071
+        },
+        {
+          "name": "Skill",
+          "duration": 2.4700000286102295
+        },
+        {
+          "name": "Win",
+          "duration": 1.1699999570846558
+        },
+        {
+          "name": "Winidle",
+          "duration": 1.3300000429153442
+        }
+      ]
+    }
+  ],
+  "validated": 46,
+  "validation_failed": 0,
+  "validation_runtime": "spine-core 4.2.120 CPU sampling; no rendering or device test"
+}

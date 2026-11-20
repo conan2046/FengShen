@@ -1,0 +1,1388 @@
+{
+  "type": "Panel",
+  "id": "preview_screen",
+  "width": "100%",
+  "height": "100%",
+  "children": [
+    {
+      "type": "SafeAreaView",
+      "id": "safe_area",
+      "position": "absolute",
+      "left": 0,
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "children": [
+        {
+          "type": "Panel",
+          "id": "safe_content",
+          "flexGrow": 1,
+          "minWidth": 0,
+          "minHeight": 0,
+          "children": [
+            {
+              "type": "Panel",
+              "id": "attr_page",
+              "position": "absolute",
+              "left": "50%",
+              "bottom": 106.667,
+              "width": 688,
+              "height": 506.667,
+              "backgroundColor": [
+                40,
+                55,
+                70,
+                245
+              ],
+              "backgroundImage": "image/Panel_SkillBag_MainFrame.png",
+              "backgroundFit": "fill",
+              "paddingVertical": 16,
+              "paddingHorizontal": 42.667,
+              "gap": 5.333,
+              "children": [
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "height": 41.333,
+                  "alignItems": "center",
+                  "justifyContent": "space-between",
+                  "paddingLeft": 16,
+                  "paddingRight": 16,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "属性分配",
+                      "fontSize": 17.333,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold"
+                    },
+                    {
+                      "type": "Panel",
+                      "flexDirection": "row",
+                      "gap": 6.667,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "id": "free_points",
+                          "text": "",
+                          "fontSize": 13.333,
+                          "fontColor": [
+                            152,
+                            104,
+                            22,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "reset",
+                          "width": 37.333,
+                          "height": 37.333,
+                          "backgroundImage": "image/Btn_Reset.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "ScrollView",
+                  "id": "attr_scroll",
+                  "flexGrow": 1,
+                  "flexBasis": 0,
+                  "scrollY": true,
+                  "overflow": "hidden",
+                  "showScrollbar": false,
+                  "children": [
+                    {
+                      "type": "Panel",
+                      "id": "attr_hp",
+                      "flexDirection": "row",
+                      "height": 52,
+                      "alignItems": "center",
+                      "justifyContent": "space-between",
+                      "backgroundImage": "image/Panel_Attr_RowBg_904.png",
+                      "backgroundFit": "fill",
+                      "paddingLeft": 16,
+                      "paddingRight": 16,
+                      "gap": 5.333,
+                      "children": [
+                        {
+                          "type": "Panel",
+                          "flexDirection": "row",
+                          "gap": 6.667,
+                          "alignItems": "center",
+                          "width": 160,
+                          "children": [
+                            {
+                              "type": "Panel",
+                              "width": 26.667,
+                              "height": 26.667,
+                              "backgroundImage": "image/Icons_Attr_HP_Heart.png",
+                              "backgroundFit": "contain"
+                            },
+                            {
+                              "type": "Label",
+                              "text": "生命",
+                              "fontSize": 17.333,
+                              "fontColor": [
+                                42,
+                                35,
+                                24,
+                                255
+                              ],
+                              "fontWeight": "bold"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Label",
+                          "id": "hp_value",
+                          "text": "",
+                          "width": 120,
+                          "textAlign": "right",
+                          "fontSize": 18.667,
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "hp_minus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Minus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "hp_plus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Plus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "hp_bulk",
+                          "width": 56,
+                          "height": 30.667,
+                          "borderRadius": 15.333,
+                          "backgroundColor": [
+                            90,
+                            105,
+                            120,
+                            255
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "Label",
+                              "text": "+10",
+                              "fontSize": 14.667,
+                              "fontColor": [
+                                245,
+                                245,
+                                245,
+                                255
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "id": "attr_atk",
+                      "flexDirection": "row",
+                      "height": 52,
+                      "alignItems": "center",
+                      "justifyContent": "space-between",
+                      "backgroundImage": "image/Panel_Attr_RowBg_904.png",
+                      "backgroundFit": "fill",
+                      "paddingLeft": 16,
+                      "paddingRight": 16,
+                      "gap": 5.333,
+                      "children": [
+                        {
+                          "type": "Panel",
+                          "flexDirection": "row",
+                          "gap": 6.667,
+                          "alignItems": "center",
+                          "width": 160,
+                          "children": [
+                            {
+                              "type": "Panel",
+                              "width": 26.667,
+                              "height": 26.667,
+                              "backgroundImage": "image/Icons_Attr_Attack_Sword.png",
+                              "backgroundFit": "contain"
+                            },
+                            {
+                              "type": "Label",
+                              "text": "攻击",
+                              "fontSize": 17.333,
+                              "fontColor": [
+                                42,
+                                35,
+                                24,
+                                255
+                              ],
+                              "fontWeight": "bold"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Label",
+                          "id": "atk_value",
+                          "text": "",
+                          "width": 120,
+                          "textAlign": "right",
+                          "fontSize": 18.667,
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "atk_minus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Minus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "atk_plus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Plus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "atk_bulk",
+                          "width": 56,
+                          "height": 30.667,
+                          "borderRadius": 15.333,
+                          "backgroundColor": [
+                            90,
+                            105,
+                            120,
+                            255
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "Label",
+                              "text": "+10",
+                              "fontSize": 14.667,
+                              "fontColor": [
+                                245,
+                                245,
+                                245,
+                                255
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "id": "attr_def",
+                      "flexDirection": "row",
+                      "height": 52,
+                      "alignItems": "center",
+                      "justifyContent": "space-between",
+                      "backgroundImage": "image/Panel_Attr_RowBg_904.png",
+                      "backgroundFit": "fill",
+                      "paddingLeft": 16,
+                      "paddingRight": 16,
+                      "gap": 5.333,
+                      "children": [
+                        {
+                          "type": "Panel",
+                          "flexDirection": "row",
+                          "gap": 6.667,
+                          "alignItems": "center",
+                          "width": 160,
+                          "children": [
+                            {
+                              "type": "Panel",
+                              "width": 26.667,
+                              "height": 26.667,
+                              "backgroundImage": "image/Icons_Attr_Defense_Shield.png",
+                              "backgroundFit": "contain"
+                            },
+                            {
+                              "type": "Label",
+                              "text": "防御",
+                              "fontSize": 17.333,
+                              "fontColor": [
+                                42,
+                                35,
+                                24,
+                                255
+                              ],
+                              "fontWeight": "bold"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Label",
+                          "id": "def_value",
+                          "text": "",
+                          "width": 120,
+                          "textAlign": "right",
+                          "fontSize": 18.667,
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "def_minus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Minus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "def_plus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Plus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "def_bulk",
+                          "width": 56,
+                          "height": 30.667,
+                          "borderRadius": 15.333,
+                          "backgroundColor": [
+                            90,
+                            105,
+                            120,
+                            255
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "Label",
+                              "text": "+10",
+                              "fontSize": 14.667,
+                              "fontColor": [
+                                245,
+                                245,
+                                245,
+                                255
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "id": "attr_spd",
+                      "flexDirection": "row",
+                      "height": 52,
+                      "alignItems": "center",
+                      "justifyContent": "space-between",
+                      "backgroundImage": "image/Panel_Attr_RowBg_904.png",
+                      "backgroundFit": "fill",
+                      "paddingLeft": 16,
+                      "paddingRight": 16,
+                      "gap": 5.333,
+                      "children": [
+                        {
+                          "type": "Panel",
+                          "flexDirection": "row",
+                          "gap": 6.667,
+                          "alignItems": "center",
+                          "width": 160,
+                          "children": [
+                            {
+                              "type": "Panel",
+                              "width": 26.667,
+                              "height": 26.667,
+                              "backgroundImage": "image/Icons_Attr_Speed_Boot.png",
+                              "backgroundFit": "contain"
+                            },
+                            {
+                              "type": "Label",
+                              "text": "速度",
+                              "fontSize": 17.333,
+                              "fontColor": [
+                                42,
+                                35,
+                                24,
+                                255
+                              ],
+                              "fontWeight": "bold"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Label",
+                          "id": "spd_value",
+                          "text": "",
+                          "width": 120,
+                          "textAlign": "right",
+                          "fontSize": 18.667,
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "spd_minus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Minus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "spd_plus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Plus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "spd_bulk",
+                          "width": 56,
+                          "height": 30.667,
+                          "borderRadius": 15.333,
+                          "backgroundColor": [
+                            90,
+                            105,
+                            120,
+                            255
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "Label",
+                              "text": "+10",
+                              "fontSize": 14.667,
+                              "fontColor": [
+                                245,
+                                245,
+                                245,
+                                255
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "id": "attr_crit",
+                      "flexDirection": "row",
+                      "height": 52,
+                      "alignItems": "center",
+                      "justifyContent": "space-between",
+                      "backgroundImage": "image/Panel_Attr_RowBg_904.png",
+                      "backgroundFit": "fill",
+                      "paddingLeft": 16,
+                      "paddingRight": 16,
+                      "gap": 5.333,
+                      "children": [
+                        {
+                          "type": "Panel",
+                          "flexDirection": "row",
+                          "gap": 6.667,
+                          "alignItems": "center",
+                          "width": 160,
+                          "children": [
+                            {
+                              "type": "Panel",
+                              "width": 26.667,
+                              "height": 26.667,
+                              "backgroundImage": "image/Icons_Attr_Crit_Sun.png",
+                              "backgroundFit": "contain"
+                            },
+                            {
+                              "type": "Label",
+                              "text": "暴击",
+                              "fontSize": 17.333,
+                              "fontColor": [
+                                42,
+                                35,
+                                24,
+                                255
+                              ],
+                              "fontWeight": "bold"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Label",
+                          "id": "crit_value",
+                          "text": "",
+                          "width": 120,
+                          "textAlign": "right",
+                          "fontSize": 18.667,
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "crit_minus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Minus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "crit_plus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Plus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "crit_bulk",
+                          "width": 56,
+                          "height": 30.667,
+                          "borderRadius": 15.333,
+                          "backgroundColor": [
+                            90,
+                            105,
+                            120,
+                            255
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "Label",
+                              "text": "+10",
+                              "fontSize": 14.667,
+                              "fontColor": [
+                                245,
+                                245,
+                                245,
+                                255
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "id": "attr_acc",
+                      "flexDirection": "row",
+                      "height": 52,
+                      "alignItems": "center",
+                      "justifyContent": "space-between",
+                      "backgroundImage": "image/Panel_Attr_RowBg_904.png",
+                      "backgroundFit": "fill",
+                      "paddingLeft": 16,
+                      "paddingRight": 16,
+                      "gap": 5.333,
+                      "children": [
+                        {
+                          "type": "Panel",
+                          "flexDirection": "row",
+                          "gap": 6.667,
+                          "alignItems": "center",
+                          "width": 160,
+                          "children": [
+                            {
+                              "type": "Panel",
+                              "width": 26.667,
+                              "height": 26.667,
+                              "backgroundImage": "image/Icons_Attr_Hit_Target.png",
+                              "backgroundFit": "contain"
+                            },
+                            {
+                              "type": "Label",
+                              "text": "命中",
+                              "fontSize": 17.333,
+                              "fontColor": [
+                                42,
+                                35,
+                                24,
+                                255
+                              ],
+                              "fontWeight": "bold"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Label",
+                          "id": "acc_value",
+                          "text": "",
+                          "width": 120,
+                          "textAlign": "right",
+                          "fontSize": 18.667,
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "acc_minus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Minus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "acc_plus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Plus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "acc_bulk",
+                          "width": 56,
+                          "height": 30.667,
+                          "borderRadius": 15.333,
+                          "backgroundColor": [
+                            90,
+                            105,
+                            120,
+                            255
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "Label",
+                              "text": "+10",
+                              "fontSize": 14.667,
+                              "fontColor": [
+                                245,
+                                245,
+                                245,
+                                255
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "id": "attr_evasion",
+                      "flexDirection": "row",
+                      "height": 52,
+                      "alignItems": "center",
+                      "justifyContent": "space-between",
+                      "backgroundImage": "image/Panel_Attr_RowBg_904.png",
+                      "backgroundFit": "fill",
+                      "paddingLeft": 16,
+                      "paddingRight": 16,
+                      "gap": 5.333,
+                      "children": [
+                        {
+                          "type": "Panel",
+                          "flexDirection": "row",
+                          "gap": 6.667,
+                          "alignItems": "center",
+                          "width": 160,
+                          "children": [
+                            {
+                              "type": "Panel",
+                              "width": 26.667,
+                              "height": 26.667,
+                              "backgroundImage": "image/Icons_Attr_Dodge_Wing.png",
+                              "backgroundFit": "contain"
+                            },
+                            {
+                              "type": "Label",
+                              "text": "闪避",
+                              "fontSize": 17.333,
+                              "fontColor": [
+                                42,
+                                35,
+                                24,
+                                255
+                              ],
+                              "fontWeight": "bold"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Label",
+                          "id": "evasion_value",
+                          "text": "",
+                          "width": 120,
+                          "textAlign": "right",
+                          "fontSize": 18.667,
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "evasion_minus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Minus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "evasion_plus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Plus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "evasion_bulk",
+                          "width": 56,
+                          "height": 30.667,
+                          "borderRadius": 15.333,
+                          "backgroundColor": [
+                            90,
+                            105,
+                            120,
+                            255
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "Label",
+                              "text": "+10",
+                              "fontSize": 14.667,
+                              "fontColor": [
+                                245,
+                                245,
+                                245,
+                                255
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "id": "attr_effectHit",
+                      "flexDirection": "row",
+                      "height": 52,
+                      "alignItems": "center",
+                      "justifyContent": "space-between",
+                      "backgroundImage": "image/Panel_Attr_RowBg_904.png",
+                      "backgroundFit": "fill",
+                      "paddingLeft": 16,
+                      "paddingRight": 16,
+                      "gap": 5.333,
+                      "children": [
+                        {
+                          "type": "Panel",
+                          "flexDirection": "row",
+                          "gap": 6.667,
+                          "alignItems": "center",
+                          "width": 160,
+                          "children": [
+                            {
+                              "type": "Panel",
+                              "width": 26.667,
+                              "height": 26.667,
+                              "backgroundImage": "image/Icons_Attr_Hit_Target.png",
+                              "backgroundFit": "contain"
+                            },
+                            {
+                              "type": "Label",
+                              "text": "效果命中",
+                              "fontSize": 17.333,
+                              "fontColor": [
+                                42,
+                                35,
+                                24,
+                                255
+                              ],
+                              "fontWeight": "bold"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Label",
+                          "id": "effectHit_value",
+                          "text": "",
+                          "width": 120,
+                          "textAlign": "right",
+                          "fontSize": 18.667,
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "effectHit_minus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Minus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "effectHit_plus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Plus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "effectHit_bulk",
+                          "width": 56,
+                          "height": 30.667,
+                          "borderRadius": 15.333,
+                          "backgroundColor": [
+                            90,
+                            105,
+                            120,
+                            255
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "Label",
+                              "text": "+10",
+                              "fontSize": 14.667,
+                              "fontColor": [
+                                245,
+                                245,
+                                245,
+                                255
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "id": "attr_controlResist",
+                      "flexDirection": "row",
+                      "height": 52,
+                      "alignItems": "center",
+                      "justifyContent": "space-between",
+                      "backgroundImage": "image/Panel_Attr_RowBg_904.png",
+                      "backgroundFit": "fill",
+                      "paddingLeft": 16,
+                      "paddingRight": 16,
+                      "gap": 5.333,
+                      "children": [
+                        {
+                          "type": "Panel",
+                          "flexDirection": "row",
+                          "gap": 6.667,
+                          "alignItems": "center",
+                          "width": 160,
+                          "children": [
+                            {
+                              "type": "Panel",
+                              "width": 26.667,
+                              "height": 26.667,
+                              "backgroundImage": "image/Icons_Attr_Dodge_Wing.png",
+                              "backgroundFit": "contain"
+                            },
+                            {
+                              "type": "Label",
+                              "text": "控制抵抗",
+                              "fontSize": 17.333,
+                              "fontColor": [
+                                42,
+                                35,
+                                24,
+                                255
+                              ],
+                              "fontWeight": "bold"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Label",
+                          "id": "controlResist_value",
+                          "text": "",
+                          "width": 120,
+                          "textAlign": "right",
+                          "fontSize": 18.667,
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "controlResist_minus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Minus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "controlResist_plus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Plus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "controlResist_bulk",
+                          "width": 56,
+                          "height": 30.667,
+                          "borderRadius": 15.333,
+                          "backgroundColor": [
+                            90,
+                            105,
+                            120,
+                            255
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "Label",
+                              "text": "+10",
+                              "fontSize": 14.667,
+                              "fontColor": [
+                                245,
+                                245,
+                                245,
+                                255
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "id": "attr_lifesteal",
+                      "flexDirection": "row",
+                      "height": 52,
+                      "alignItems": "center",
+                      "justifyContent": "space-between",
+                      "backgroundImage": "image/Panel_Attr_RowBg_904.png",
+                      "backgroundFit": "fill",
+                      "paddingLeft": 16,
+                      "paddingRight": 16,
+                      "gap": 5.333,
+                      "children": [
+                        {
+                          "type": "Panel",
+                          "flexDirection": "row",
+                          "gap": 6.667,
+                          "alignItems": "center",
+                          "width": 160,
+                          "children": [
+                            {
+                              "type": "Panel",
+                              "width": 26.667,
+                              "height": 26.667,
+                              "backgroundImage": "image/Icons_Attr_Crit_Sun.png",
+                              "backgroundFit": "contain"
+                            },
+                            {
+                              "type": "Label",
+                              "text": "吸血",
+                              "fontSize": 17.333,
+                              "fontColor": [
+                                42,
+                                35,
+                                24,
+                                255
+                              ],
+                              "fontWeight": "bold"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Label",
+                          "id": "lifesteal_value",
+                          "text": "",
+                          "width": 120,
+                          "textAlign": "right",
+                          "fontSize": 18.667,
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "lifesteal_minus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Minus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "lifesteal_plus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Plus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "lifesteal_bulk",
+                          "width": 56,
+                          "height": 30.667,
+                          "borderRadius": 15.333,
+                          "backgroundColor": [
+                            90,
+                            105,
+                            120,
+                            255
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "Label",
+                              "text": "+10",
+                              "fontSize": 14.667,
+                              "fontColor": [
+                                245,
+                                245,
+                                245,
+                                255
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "id": "attr_combo",
+                      "flexDirection": "row",
+                      "height": 52,
+                      "alignItems": "center",
+                      "justifyContent": "space-between",
+                      "backgroundImage": "image/Panel_Attr_RowBg_904.png",
+                      "backgroundFit": "fill",
+                      "paddingLeft": 16,
+                      "paddingRight": 16,
+                      "gap": 5.333,
+                      "children": [
+                        {
+                          "type": "Panel",
+                          "flexDirection": "row",
+                          "gap": 6.667,
+                          "alignItems": "center",
+                          "width": 160,
+                          "children": [
+                            {
+                              "type": "Panel",
+                              "width": 26.667,
+                              "height": 26.667,
+                              "backgroundImage": "image/Icons_Attr_Speed_Boot.png",
+                              "backgroundFit": "contain"
+                            },
+                            {
+                              "type": "Label",
+                              "text": "连击",
+                              "fontSize": 17.333,
+                              "fontColor": [
+                                42,
+                                35,
+                                24,
+                                255
+                              ],
+                              "fontWeight": "bold"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Label",
+                          "id": "combo_value",
+                          "text": "",
+                          "width": 120,
+                          "textAlign": "right",
+                          "fontSize": 18.667,
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "combo_minus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Minus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "combo_plus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Plus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "combo_bulk",
+                          "width": 56,
+                          "height": 30.667,
+                          "borderRadius": 15.333,
+                          "backgroundColor": [
+                            90,
+                            105,
+                            120,
+                            255
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "Label",
+                              "text": "+10",
+                              "fontSize": 14.667,
+                              "fontColor": [
+                                245,
+                                245,
+                                245,
+                                255
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "id": "attr_counter",
+                      "flexDirection": "row",
+                      "height": 52,
+                      "alignItems": "center",
+                      "justifyContent": "space-between",
+                      "backgroundImage": "image/Panel_Attr_RowBg_904.png",
+                      "backgroundFit": "fill",
+                      "paddingLeft": 16,
+                      "paddingRight": 16,
+                      "gap": 5.333,
+                      "children": [
+                        {
+                          "type": "Panel",
+                          "flexDirection": "row",
+                          "gap": 6.667,
+                          "alignItems": "center",
+                          "width": 160,
+                          "children": [
+                            {
+                              "type": "Panel",
+                              "width": 26.667,
+                              "height": 26.667,
+                              "backgroundImage": "image/Icons_Attr_Defense_Shield.png",
+                              "backgroundFit": "contain"
+                            },
+                            {
+                              "type": "Label",
+                              "text": "反击",
+                              "fontSize": 17.333,
+                              "fontColor": [
+                                42,
+                                35,
+                                24,
+                                255
+                              ],
+                              "fontWeight": "bold"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "Label",
+                          "id": "counter_value",
+                          "text": "",
+                          "width": 120,
+                          "textAlign": "right",
+                          "fontSize": 18.667,
+                          "fontColor": [
+                            42,
+                            35,
+                            24,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "counter_minus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Minus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "counter_plus",
+                          "width": 38.667,
+                          "height": 38.667,
+                          "backgroundImage": "image/Buttons_Plus_Blue.png",
+                          "backgroundFit": "contain",
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "type": "Panel",
+                          "id": "counter_bulk",
+                          "width": 56,
+                          "height": 30.667,
+                          "borderRadius": 15.333,
+                          "backgroundColor": [
+                            90,
+                            105,
+                            120,
+                            255
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "Label",
+                              "text": "+10",
+                              "fontSize": 14.667,
+                              "fontColor": [
+                                245,
+                                245,
+                                245,
+                                255
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ],
+              "marginLeft": -344
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

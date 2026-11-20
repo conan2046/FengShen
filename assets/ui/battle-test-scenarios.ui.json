@@ -1,0 +1,2575 @@
+{
+  "type": "Panel",
+  "id": "preview_screen",
+  "width": 1080,
+  "height": 1920,
+  "children": [
+    {
+      "type": "Panel",
+      "id": "scenario_page",
+      "position": "absolute",
+      "left": 24,
+      "bottom": 160,
+      "width": 1032,
+      "height": 760,
+      "backgroundColor": [
+        40,
+        55,
+        70,
+        245
+      ],
+      "backgroundImage": "image/Panel_SkillBag_MainFrame.png",
+      "backgroundFit": "fill",
+      "paddingVertical": 24,
+      "paddingHorizontal": 64,
+      "gap": 8,
+      "children": [
+        {
+          "type": "Panel",
+          "flexDirection": "row",
+          "alignItems": "center",
+          "height": 56,
+          "justifyContent": "space-between",
+          "children": [
+            {
+              "type": "Label",
+              "text": "选择战斗构筑",
+              "fontSize": 27,
+              "fontColor": [
+                42,
+                35,
+                24,
+                255
+              ],
+              "fontWeight": "bold"
+            },
+            {
+              "type": "Panel",
+              "width": 150,
+              "height": 52,
+              "backgroundImage": "image/Dropdown_Bg_176.png",
+              "backgroundFit": "fill",
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "Label",
+                  "text": "返回",
+                  "fontSize": 22,
+                  "fontColor": [
+                    42,
+                    35,
+                    24,
+                    255
+                  ],
+                  "fontWeight": "bold"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "Label",
+          "text": "可选63组测试方案、当前配装或自定义模式。",
+          "height": 34,
+          "fontSize": 18,
+          "fontColor": [
+            92,
+            76,
+            53,
+            255
+          ]
+        },
+        {
+          "type": "ScrollView",
+          "id": "scenario_scroll",
+          "flexGrow": 1,
+          "flexBasis": 0,
+          "scrollY": true,
+          "showScrollbar": false,
+          "overflow": "hidden",
+          "children": [
+            {
+              "type": "Panel",
+              "flexDirection": "column",
+              "gap": 5,
+              "paddingBottom": 10,
+              "children": [
+                {
+                  "type": "Panel",
+                  "id": "custom",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "自定义模式　·　编辑属性与技能",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "current",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "沿用当前配装",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_1",
+                  "height": 56,
+                  "backgroundColor": [
+                    62,
+                    143,
+                    216,
+                    255
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "01　稳定生存 初期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        245,
+                        245,
+                        245,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_2",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "02　稳定生存 初期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_3",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "03　稳定生存 初期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_4",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "04　稳定生存 中期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_5",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "05　稳定生存 中期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_6",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "06　稳定生存 中期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_7",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "07　稳定生存 后期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_8",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "08　稳定生存 后期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_9",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "09　稳定生存 后期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_10",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "10　攻击循环 初期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_11",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "11　攻击循环 初期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_12",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "12　攻击循环 初期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_13",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "13　攻击循环 中期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_14",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "14　攻击循环 中期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_15",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "15　攻击循环 中期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_16",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "16　攻击循环 后期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_17",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "17　攻击循环 后期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_18",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "18　攻击循环 后期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_19",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "19　暴击爆发 初期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_20",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "20　暴击爆发 初期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_21",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "21　暴击爆发 初期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_22",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "22　暴击爆发 中期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_23",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "23　暴击爆发 中期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_24",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "24　暴击爆发 中期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_25",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "25　暴击爆发 后期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_26",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "26　暴击爆发 后期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_27",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "27　暴击爆发 后期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_28",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "28　击杀续航 初期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_29",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "29　击杀续航 初期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_30",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "30　击杀续航 初期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_31",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "31　击杀续航 中期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_32",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "32　击杀续航 中期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_33",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "33　击杀续航 中期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_34",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "34　击杀续航 后期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_35",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "35　击杀续航 后期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_36",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "36　击杀续航 后期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_37",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "37　生命坦克 初期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_38",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "38　生命坦克 初期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_39",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "39　生命坦克 初期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_40",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "40　生命坦克 中期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_41",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "41　生命坦克 中期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_42",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "42　生命坦克 中期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_43",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "43　生命坦克 后期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_44",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "44　生命坦克 后期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_45",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "45　生命坦克 后期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_46",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "46　速度连击 初期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_47",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "47　速度连击 初期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_48",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "48　速度连击 初期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_49",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "49　速度连击 中期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_50",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "50　速度连击 中期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_51",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "51　速度连击 中期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_52",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "52　速度连击 后期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_53",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "53　速度连击 后期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_54",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "54　速度连击 后期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_55",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "55　破王构筑 初期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_56",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "56　破王构筑 初期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_57",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "57　破王构筑 初期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_58",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "58　破王构筑 中期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_59",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "59　破王构筑 中期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_60",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "60　破王构筑 中期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_61",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "61　破王构筑 后期档　·　1000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_62",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "62　破王构筑 后期档　·　5000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "preset_63",
+                  "height": 56,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    245
+                  ],
+                  "borderRadius": 8,
+                  "borderWidth": 1,
+                  "borderColor": [
+                    190,
+                    178,
+                    155,
+                    255
+                  ],
+                  "justifyContent": "center",
+                  "paddingLeft": 15,
+                  "paddingRight": 12,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "63　破王构筑 后期档　·　10000点",
+                      "width": "100%",
+                      "fontSize": 19,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "type": "Panel",
+  "id": "preview_screen",
+  "width": "100%",
+  "height": "100%",
+  "children": [
+    {
+      "type": "SafeAreaView",
+      "id": "safe_area",
+      "position": "absolute",
+      "left": 0,
+      "top": 0,
+      "right": 0,
+      "bottom": 0,
+      "children": [
+        {
+          "type": "Panel",
+          "id": "safe_content",
+          "flexGrow": 1,
+          "minWidth": 0,
+          "minHeight": 0,
+          "children": [
+            {
+              "type": "Panel",
+              "id": "tip",
+              "position": "absolute",
+              "left": "50%",
+              "top": 62.667,
+              "width": 720,
+              "alignItems": "center",
+              "pointerEvents": "none",
+              "zIndex": 210,
+              "children": [
+                {
+                  "type": "Panel",
+                  "backgroundColor": [
+                    0,
+                    0,
+                    0,
+                    150
+                  ],
+                  "borderRadius": 20,
+                  "paddingLeft": 24,
+                  "paddingRight": 24,
+                  "paddingTop": 10.667,
+                  "paddingBottom": 10.667,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "$text",
+                      "fontSize": 17.333,
+                      "fontColor": [
+                        255,
+                        255,
+                        255,
+                        255
+                      ],
+                      "fontWeight": "bold"
+                    }
+                  ]
+                }
+              ],
+              "marginLeft": -360
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

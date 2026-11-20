@@ -1,0 +1,1 @@
+{"jsonrpc": "2.0", "id": 2, "result": {"content": [{"type": "text", "text": "{\"ok\": true, \"result\": {\"kind\": \"full\", \"summary\": {\"files\": 35, \"total\": 1264, \"errors\": 0, \"warnings\": 1069, \"info\": 0, \"hints\": 195}, \"items\": []}}"}]}}

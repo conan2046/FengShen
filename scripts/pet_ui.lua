@@ -1,0 +1,347 @@
+-- 宠物页面；美术路径与试运行数值集中在 pet_config.lua。
+local UI = require('urhox-libs/UI')
+local UIInput = require('urhox-libs/UI/Core/Input')
+local Theme = require('urhox-libs/UI/Core/Theme')
+local GD = require('gamedata')
+local Pets = require('pets')
+local M = {selected='mouse'}
+-- 展示顺序与设计稿一致；解锁仍按 pet_config 的层数判定。
+local displayOrder={'fox','turtle','deer','falcon','rhino','beast','mouse'}
+function M.OnShown()
+    local state=M.testState or (GD.main and GD.main.pets)
+    M.visibleOrder={}
+    local equipped=state and state.equipped
+    if equipped and Pets.byId[equipped] then
+        M.visibleOrder[1]=equipped
+        M.selected=equipped
+    elseif state and (not state.pets[M.selected] or not state.pets[M.selected].owned) then
+        for _,id in ipairs(displayOrder) do
+            if state.pets[id] and state.pets[id].owned then M.selected=id; break end
+        end
+    end
+    for _,owned in ipairs({true,false}) do
+        for _,id in ipairs(displayOrder) do
+            if id~=equipped and state and state.pets[id] and state.pets[id].owned==owned then
+                M.visibleOrder[#M.visibleOrder+1]=id
+            end
+        end
+    end
+    M.portraitScrollX=0
+    M.Refresh()
+    if M.guideStep==1 then M.Guide(2) end
+end
+function M.BeginTest()
+    M.testState=Pets.NewState()
+    Pets.ActivateByLayer(M.testState,850)
+    Pets.Equip(M.testState,'mouse')
+    M.testState.essence=10000
+    M.selected='mouse'
+end
+function M.EndTest() M.testState=nil end
+local ink = {65,46,29,255}
+local green = {42,145,26,255}
+local function label(text, size, color)
+    return UI.Label{text=text,fontSize=size or 22,fontColor=color or ink,fontWeight='bold',whiteSpace='nowrap',flexShrink=0}
+end
+local function put(parent, child, x, y, w, h)
+    child:SetStyle{position='absolute',left=x,top=y,width=w,height=h}; parent:AddChild(child); return child
+end
+local function description(id, level, effect)
+    local rate = (effect or Pets.Effect(id, level)) * 100
+    if id=='turtle' then return string.format('反击值提高 %.1f%%。\n玄冰盾施放时的护盾量提高 %.1f%%。',rate,rate) end
+    if id=='deer' then return string.format('吸血值提高 %.1f%%。\n回春咒、噬魂与玄品及以上的轮回，其直接治疗量提高 %.1f%%。',rate,rate) end
+    if id=='falcon' then return string.format('速度和连击值提高 %.1f%%。\n剑刃风暴的速度伤害系数提高 %.1f%%。',rate,rate) end
+    if id=='fox' then return string.format('暴击值和闪避值提高 %.1f%%。\n装备会心诀时，该技能提供的暴击值提高 %.1f%%。',rate,rate) end
+    if id=='beast' then return string.format('攻击值提高 %.1f%%。\n破军印的破甲比例提高 %.1f%%。',rate,rate) end
+    if id=='rhino' then return string.format('生命提高 %.1f%%。\n巨力破的生命伤害系数提高 %.1f%%。',rate,rate) end
+    local defenseRate = Pets.AttributeEffect(id, level) * 100
+    return string.format('防御值提高 %.1f%%。\n本层通关或失败时，按本层击杀怪物数的 %.1f%% 获得属性点。',defenseRate,rate)
+end
+M.Description=description
+function M.Build(options)
+    M.options=options; M.page=options.page
+    -- 复用属性页的面板位置和高度，内容不足时由效果区滚动。
+    M.page:SetStyle{padding=0,gap=0}
+    M.content=UI.Panel{position='absolute',left=46,right=46,top=24,bottom=22}
+    M.page:AddChild(M.content)
+    M.details=UI.Panel{position='absolute',left=0,right=0,top=0,bottom=0,pointerEvents='box-none'}
+    M.content:AddChild(M.details)
+    M.Refresh(); return M.page
+end
+
+-- 效果描述保持单行，按宽度缩小字号并单独高亮数值。
+local function effectLines(text, width)
+    text=text:gsub('\n','')
+    local fontSize,lineHeight=20,38
+    local face=Theme.FontFace('sans','bold')
+    local tokens={}
+    local pos=1
+    while pos<=#text do
+        local numericToken=text:sub(pos):match('^(%d+%.?%d*%%?)')
+        local following=utf8.offset(text,2,pos) or (#text+1)
+        local ch=numericToken or text:sub(pos,following-1)
+        tokens[#tokens+1]={text=ch,numeric=numericToken~=nil}
+        pos=pos+#ch
+    end
+    local function measure(size)
+        local total=0
+        for _,token in ipairs(tokens) do total=total+UI.MeasureTextWidth(token.text,Theme.FontSize(size),face) end
+        return total
+    end
+    while fontSize>1 and measure(fontSize)>width do fontSize=fontSize-1 end
+    local row=UI.Row{width=width,height=lineHeight,gap=0,flexShrink=0}
+    for _,token in ipairs(tokens) do
+        local w=UI.MeasureTextWidth(token.text,Theme.FontSize(fontSize),face)
+        row:AddChild(UI.Label{text=token.text,width=w,height=lineHeight,fontSize=fontSize,fontFamily='sans',fontWeight='bold',
+            fontColor=token.numeric and green or ink,flexShrink=0,padding=0})
+    end
+    return row
+end
+
+function M.CancelUpgradeHold()
+    M.upgradeHold=nil
+end
+function M.Refresh(preserveActions)
+    if not M.content then return end
+    if not preserveActions then
+        M.CancelUpgradeHold()
+        if M.actions then M.actions:Destroy();M.actions=nil end
+    end
+    M.details:ClearChildren()
+    local state=M.testState or (GD.main and GD.main.pets)
+    if not state then return end
+    local order=M.visibleOrder or displayOrder
+    local petScroll=UI.ScrollView{id='pet_portrait_scroll',position='absolute',left=0,right=0,top=0,height=156,
+        scrollX=true,scrollY=false,showScrollbar=false,bounces=false,
+        onScroll=function(_,x) M.portraitScrollX=x end}
+    M.options.setupScroll(petScroll)
+    M.details:AddChild(petScroll)
+    local row=UI.Row{width=#order*140+(#order-1)*4,height=156,gap=4,alignItems='center',flexShrink=0}
+    petScroll:AddChild(row)
+    petScroll:SetScrollDirect(M.portraitScrollX or 0,0)
+    for _, id in ipairs(order) do
+        local def=Pets.byId[id]; local p=state.pets[id]
+        local card=UI.Panel{id='pet_card_'..id,width=140,height=140,backgroundImage='image/SkillSlot_Empty.png',backgroundFit='fill',flexShrink=0,
+            imageTint=not p.owned and {130,130,130,255} or nil}
+        if def.icon~='' then put(card,UI.Panel{backgroundImage=def.icon,backgroundFit='contain',pointerEvents='none',
+            imageTint=not p.owned and {125,125,125,255} or nil},3,3,134,134)
+        else put(card,label(def.name,18,{255,245,214,255}),8,20,96,30) end
+        if not p.owned then
+            put(card,UI.Panel{backgroundColor={95,95,95,165},pointerEvents='none'},3,3,134,134)
+        end
+        if p.owned then
+            local badge=UI.Panel{backgroundColor={24,27,27,220},borderRadius=3,pointerEvents='none'}
+            put(card,badge,38,102,94,32)
+            local level=label('Lv.'..p.level,16,{255,255,255,255})
+            level:SetStyle{textAlign='center',lineHeight=1,pointerEvents='none'};put(card,level,42,102,86,32)
+        end
+        if M.selected==id then
+            -- 叠加内缩的同一九宫框，加粗边缘并保留原美术的圆角。
+            for inset=0,8,2 do
+                put(card,UI.Panel{backgroundImage='image/item_selected.png',backgroundFit='sliced',
+                    backgroundSlice={12,12,12,12},pointerEvents='none'},inset,inset,140-inset*2,140-inset*2)
+            end
+        end
+        if state.equipped==id then
+            local active=UI.Panel{backgroundColor={48,162,29,255},borderWidth=1,borderColor={212,255,157,255},borderRadius=3,rotate=-32,
+                justifyContent='center',alignItems='center',pointerEvents='none'}
+            active:AddChild(label('已上阵',12,{255,255,255,255}));put(card,active,-4,9,70,25)
+        end
+        card.props.onClick=function()
+            if not p.owned then
+                M.options.notify('主线到达第'..def.unlockLayer..'层解锁'..def.name)
+                return
+            end
+            M.selected=id; M.Refresh()
+        end
+        M.options.bindPressFeedback(card);row:AddChild(card)
+    end
+    local def=Pets.byId[M.selected]; local p=state.pets[M.selected]
+    local effectBackground=UI.Panel{position='absolute',left=0,right=0,top=172,height=300,pointerEvents='none',
+        backgroundImage='image/evolution/Button_PickerItem_Normal.png',backgroundFit='sliced',
+        backgroundSlice={12,12,12,12}}
+    M.details:AddChild(effectBackground)
+    local scroll=UI.ScrollView{id='pet_effect_scroll',position='absolute',left=0,right=0,top=172,height=300,scrollY=true,scrollX=false,showScrollbar=false}
+    M.options.setupScroll(scroll);M.details:AddChild(scroll)
+    local body=UI.Panel{width='100%',flexDirection='column',padding=22,gap=12};scroll:AddChild(body)
+    local function heading(text)
+        local h=UI.Panel{width=165,height=40,backgroundImage='image/evolution/Badge_Unlocked_Default.png',
+            backgroundFit='fill',justifyContent='center',alignItems='center',
+            flexShrink=0,pointerEvents='none'}
+        h:AddChild(label(text,20,ink));return h
+    end
+    body:AddChild(heading('当前效果'))
+    local current=effectLines(description(def.id,p.level),840);body:AddChild(current)
+    body:AddChild(UI.Panel{height=1,width='100%',backgroundColor={174,150,112,255},flexShrink=0})
+    body:AddChild(heading('下级效果'))
+    local nextEffect=effectLines(p.level>=Pets.config.maxLevel and '已满级' or description(def.id,p.level+1),840);body:AddChild(nextEffect)
+    body:SetStyle{height=math.max(300,22*2+40*2+current.props.height+nextEffect.props.height+12*4+1)}
+    local cost=Pets.UpgradeCost(p.level)
+    local essence=UI.Panel{position='absolute',left=0,right=0,bottom=134,height=66,
+        backgroundImage='image/Panel_Attr_RowBg_904.png',backgroundFit='fill',justifyContent='center',alignItems='center'}
+    local material=UI.Row{position='absolute',left=20,right=20,top=0,bottom=0,gap=9.43,alignItems='center',justifyContent='center'}
+    local function materialLabel(text,color)
+        local w=UI.MeasureTextWidth(text,Theme.FontSize(27.11),Theme.FontFace('sans','bold'))+4
+        local result=label(text,27.11,color);result:SetStyle{width=w,height=51.86,lineHeight=1};return result
+    end
+    local title=materialLabel('升级消耗  |',ink)
+    local item=assert(GD.cfg.items[Pets.config.upgradeItemId], '宠物升级材料未配置') --[[@as any]]
+    local name=materialLabel(item.name,ink)
+    local held=materialLabel(GD.fmtNum(state.essence),cost and state.essence<cost and {204,48,38,255} or green)
+    local needed=materialLabel('/ '..(cost and GD.fmtNum(cost) or '已满级'),ink)
+    material:AddChild(title)
+    material:AddChild(UI.Panel{width=51.86,height=51.86,backgroundImage=item.icon,backgroundFit='contain',flexShrink=0})
+    material:AddChild(name);material:AddChild(held);material:AddChild(needed);essence:AddChild(material);M.details:AddChild(essence)
+    if preserveActions and M.actions then return end
+    local buttons=UI.Row{position='absolute',left=0,right=0,bottom=0,height=120,gap=14,justifyContent='space-around',alignItems='center'}
+    local function button(id, text, fn, highlighted)
+        local b
+        if highlighted then
+            b=UI.Panel{id='pet_action_'..id,width=290,height=87.5,backgroundImage='image/ui_btn_xuanzhong.png',
+                backgroundFit='fill',justifyContent='center',alignItems='center'}
+            b:AddChild(UI.Label{text=text,fontSize=28,fontWeight='bold',fontColor={255,255,255,255},
+                textStroke={width=2,color={52,33,18,255}},pointerEvents='none'})
+        else
+            local iconName=id=='rebirth' and 'rebirth' or (state.equipped==def.id and 'unequip' or 'equip')
+            b=UI.Panel{id='pet_action_'..id,width=120,height=120,flexDirection='column',gap=0,
+                justifyContent='center',alignItems='center'}
+            b:AddChild(UI.Panel{width=88,height=88,backgroundImage='image/pet-ui-icons/'..iconName..'.png',
+                backgroundFit='contain',flexShrink=0,pointerEvents='none'})
+            b:AddChild(UI.Label{text=text,height=30,fontSize=25,fontWeight='bold',fontColor={255,237,175,255},
+                textStroke={width=2,color={69,38,17,255}},textAlign='center',pointerEvents='none',flexShrink=0})
+        end
+        b.props.onClick=fn
+        M.options.bindPressFeedback(b);buttons:AddChild(b)
+        return b
+    end
+    local function action(kind, repeated)
+        local ok,msg
+        if M.testState then
+            local fn=({equip=Pets.Equip,unequip=Pets.Unequip,upgrade=Pets.Upgrade,rebirth=Pets.Rebirth})[kind]
+            ok,msg=fn(M.testState,M.selected)
+        else ok,msg=GD.ChangePet(kind,M.selected) end
+        if not ok then M.options.notify(msg) else M.options.changed(M.testState~=nil,repeated,kind); M.Refresh(repeated) end
+        return ok
+    end
+    button('equip',state.equipped==def.id and '下阵' or '上阵',function()
+        action(state.equipped==def.id and 'unequip' or 'equip')
+    end)
+    local upgrade=button('upgrade','升级',function()
+        if M.suppressUpgradeClick then M.suppressUpgradeClick=false;return end
+        action('upgrade')
+    end,true)
+    upgrade.props.onPointerDown=function(event)
+        if event:IsPrimaryAction() and not M.upgradeHold then
+            M.suppressUpgradeClick=false
+            M.upgradeHold={pointerId=event.pointerId,elapsed=0,repeated=false,selected=M.selected}
+        end
+    end
+    upgrade.props.onPointerUp=function(event)
+        local hold=M.upgradeHold
+        if hold and hold.pointerId==event.pointerId then
+            M.suppressUpgradeClick=hold.repeated
+            M.CancelUpgradeHold()
+        end
+    end
+    upgrade.props.onPointerCancel=function(event)
+        if M.upgradeHold and M.upgradeHold.pointerId==event.pointerId then
+            M.suppressUpgradeClick=M.upgradeHold.repeated;M.CancelUpgradeHold()
+        end
+    end
+    upgrade.props.onPointerLeave=function(event)
+        if M.upgradeHold and M.upgradeHold.pointerId==event.pointerId then
+            M.suppressUpgradeClick=M.upgradeHold.repeated;M.CancelUpgradeHold()
+        end
+    end
+    M.upgradeAction=function()return action('upgrade',true)end
+    button('rebirth','重生',function()M.options.confirm('宠物重生','返还该宠物全部升级消耗的基础精华，并恢复 1 级。',function()action('rebirth')end)end)
+    M.actions=buttons;M.content:AddChild(buttons)
+end
+
+function M.Tick(dt,visible)
+    local hold=M.upgradeHold
+    if not hold then return end
+    if not visible or hold.selected~=M.selected or not UIInput.GetPointer(hold.pointerId) then
+        M.CancelUpgradeHold();return
+    end
+    if hold.finished then return end
+    hold.elapsed=hold.elapsed+dt
+    if hold.elapsed<1 then return end
+    hold.repeated=true
+    hold.elapsed=0.85 -- 长按起效后每 0.15 秒升级一次；每次单独校验并保存。
+    local state=M.testState or (GD.main and GD.main.pets)
+    local pet=state and state.pets[hold.selected]
+    local cost=pet and Pets.UpgradeCost(pet.level)
+    if not cost or state.essence<cost then hold.finished=true;return end
+    if not M.upgradeAction() then hold.finished=true end
+end
+
+-- GM 预览使用与进化引导相同的遮罩和提示卡，不修改正式引导存档。
+local guideText={
+    {'宠物系统已开启','达到第300层，开启新的成长方式。这里就是宠物页面。','tab_pet',520,600},
+    {'认识你的宠物','达到指定主线层数即可解锁对应宠物。招财鼠已解锁，点击头像可查看详情。','pet_portrait_scroll',340,510},
+    {'查看宠物效果','这里展示宠物的当前效果与下级效果，升级后效果会提升。','pet_effect_scroll',340,30},
+    {'上阵与培养','点击「上阵」让宠物生效；消耗基础精华可升级。重生可返还该宠物消耗的升级材料。','pet_action_upgrade',340,150},
+}
+function M.CloseGuide(completed)
+    if M.guide then M.guide:Destroy();M.guide=nil end
+    if completed and not M.guideGM and GD.main then
+        local previous=GD.main.petGuideState
+        GD.main.petGuideState='done'
+        if not GD.SaveNow() then GD.main.petGuideState=previous end
+    end
+    M.guideStep=nil
+    M.guideGM=nil
+end
+function M.Guide(step)
+    if M.guide then M.guide:Destroy() end
+    M.guideStep=step
+    local entry=guideText[step]
+    local overlay=UI.Panel{id='pet_guide_overlay',position='absolute',left=(M.options.sw-1080)/2,
+        top=M.options.sh-1020,width=1080,height=1020,zIndex=610,pointerEvents='box-none'}
+    function overlay:Render(vg)
+        local target=UI.GetRoot():FindById(entry[3]);if not target then return end
+        local l=target:GetAbsoluteLayout();local a=self:GetAbsoluteLayout()
+        if l.w<=0 or l.h<=0 then return end
+        local radius=step==4 and 12 or 0
+        local maskTop=a.y+math.max(0,M.options.pageTop-(M.options.sh-1020))
+        nvgSave(vg);nvgIntersectScissor(vg,a.x,maskTop,a.w,math.max(0,a.y+a.h-maskTop))
+        nvgBeginPath(vg);nvgRect(vg,a.x,maskTop,a.w,math.max(0,a.y+a.h-maskTop))
+        nvgRoundedRect(vg,l.x,l.y,l.w,l.h,radius);nvgPathWinding(vg,2)
+        nvgFillColor(vg,nvgRGBA(10,23,37,170));nvgFill(vg)
+        nvgBeginPath(vg);nvgRect(vg,l.x-36,l.y-36,l.w+72,l.h+72)
+        nvgRoundedRect(vg,l.x,l.y,l.w,l.h,radius);nvgPathWinding(vg,2)
+        nvgFillPaint(vg,nvgBoxGradient(vg,l.x-8,l.y-8,l.w+16,l.h+16,radius+8,18,nvgRGBA(255,219,103,255),nvgRGBA(255,219,103,0)));nvgFill(vg)
+        nvgBeginPath(vg);nvgRoundedRect(vg,l.x-2.5,l.y-2.5,l.w+5,l.h+5,radius+2.5)
+        nvgStrokeWidth(vg,5);nvgStrokeColor(vg,nvgRGBA(255,227,148,255));nvgStroke(vg);nvgRestore(vg)
+    end
+    local box=UI.Panel{id='pet_guide',position='absolute',left=entry[4],top=entry[5],width=470,height=240,
+        backgroundGradient={type='linear',direction='to-bottom',from={255,248,222,255},to={237,219,179,255}},
+        borderWidth=4,borderColor={182,140,63,255},borderRadius=16,
+        boxShadow={{x=0,y=8,blur=30,color={0,0,0,119}},{x=0,y=0,blur=0,spread=2,color={251,231,182,255}}}}
+    local function guideLabel(text,size)
+        return UI.Label{text=text,fontSize=size*.75,fontFamily='sans',fontColor={88,67,36,255},whiteSpace='nowrap'}
+    end
+    put(box,guideLabel(entry[1],27),24,24,414,39)
+    local line,width,y='',0,72
+    for _,cp in utf8.codes(entry[2]) do
+        local ch=utf8.char(cp);local w=UI.MeasureTextWidth(ch,Theme.FontSize(15),Theme.FontFace('sans','normal'))
+        if width+w>414 then put(box,guideLabel(line,20),24,y,414,34);line='';width=0;y=y+30 end
+        line=line..ch;width=width+w
+    end
+    put(box,guideLabel(line,20),24,y,414,34)
+    local nextButton=UI.Button{id='pet_guide_next',text=step==4 and '知道了' or '下一步',width=108,height=51,fontFamily='sans',fontSize=15,
+        backgroundColor={232,197,118,255},hoverBackgroundColor={232,197,118,255},pressedBackgroundColor={232,197,118,255},
+        backgroundGradient=false,borderWidth=2,borderColor={164,123,52,255},borderRadius=7,padding=0,boxShadow=false,
+        textColor={98,71,30,255},onClick=function()
+            if step<4 then M.Guide(step+1) else M.CloseGuide(true) end
+        end}
+    M.options.bindPressFeedback(nextButton);put(box,nextButton,24,157,108,51)
+    local skip=UI.Button{id='pet_guide_skip',text='跳过引导',fontFamily='sans',fontSize=12.75,
+        textColor={162,139,101,255},backgroundColor={0,0,0,0},hoverBackgroundColor={0,0,0,0},pressedBackgroundColor={0,0,0,0},
+        backgroundGradient=false,borderWidth=0,padding=0,boxShadow=false,onClick=function()M.CloseGuide(true)end}
+    M.options.bindPressFeedback(skip);put(box,skip,326,157,112,43)
+    overlay:AddChild(box);M.options.root:AddChild(overlay);M.guide=overlay
+end
+function M.OpenGuide(gm) M.CloseGuide();M.guideGM=gm==true;M.Guide(1) end
+return M

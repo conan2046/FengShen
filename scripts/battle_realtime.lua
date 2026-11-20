@@ -1,0 +1,552 @@
+-- ============================================================================
+-- battle_realtime.lua  横版推图 · 即时制战斗引擎（纯逻辑，不含渲染）
+--
+-- 表现定位：左侧我方主角持续向右推进，右侧刷出怪物迎面走来，双方进入交战
+--   距离后各自按攻速独立出手，击杀整波后继续推进到下一波点；打完一层最后一
+--   波（Boss）→ 过场 → 进入下一层继续。
+--
+-- 时间语义（与回合制的本质区别，全部可调参数见 battle_realtime_rules.lua）：
+--   · 伤害公式、技能效果、宝石触发完全复用 battle.lua（core）；差别只在时钟：
+--     core.round = floor(core.time / rules.secondPerRound)，core 内部仍以
+--     「回合计」的数值（buff expiresAfterRound、宝石支援持续、波内延迟）经此
+--     折算为逻辑秒。
+--   · 技能 CD 已从回合折算中**独立出来**：引擎用「到期时刻」通道
+--     （refreshCdChannel / cdDisplay）登记精确秒数，数值查
+--     rules.realtimeCdSec（逐技能 skillCdSec → 档位 cdSecByRounds → 线性外推），
+--     2 回合技能即时制精确 5 秒、剩余随 core.time 逐帧连续递减，不再受回合
+--     边界取整影响（此前「施法后秒变 1s」即被此通道取代）。
+--   · 普攻（主角/怪物）走各自秒计时器；施法演出复用 core 的
+--     castQueue/pendingCast/updateCast 管线，但**只冻结玩家自己的走位与普攻**
+--     （GCD 语义）——怪物照常逼近、照常按自己的独立 CD 出手，双方真正同时行动，
+--     不再像回合制那样全场等待一条行动队列。
+--
+-- 世界坐标约定（逻辑单位 = 设计像素，屏幕宽由调用方 UI 决定）：
+--   self.distance   主角在世界中的累计里程（向右增大）
+--   mon.rt.wx       怪物在世界中的位置（向左走来，逐步减小）
+--   rel = mon.rt.wx - self.distance  怪在主角右前方的距离
+-- ============================================================================
+---@type RealtimeDataFacade
+local GD = require("battle_realtime_data")   -- 即时制独立数值 facade（玩法表物理副本）
+local RULES = require("battle_realtime_rules")
+
+---@class RealtimeMonsterAI 挂在各怪 mon.rt 上的即时制 AI 状态
+---@field wx number 世界位置（向左走）
+---@field engaged boolean 是否已进入交战
+---@field atkCd number 出手周期（秒）
+---@field atkTimer number 距下次出手的剩余时间（秒）
+---@field ranged boolean 是否远程
+---@field walkSpeed number 逼近速度（逻辑单位/秒）
+---@field spawnDt number 出场累计时间（UI 淡入）
+---@field walkAcc number 行走累计时间（UI 步频相位）
+
+---@class BattleRealtime 横版推图即时制引擎实例（由 M.new(core) 创建）
+---@field core table battle.lua 的 Battle 实例（共享结算内核）
+---@field rules table 参数表（同 M.RULES 引用）
+---@field events table<string, function|nil> 引擎级回调
+---@field distance number 主角世界里程
+---@field bossDefeatDistance number 击败 Boss 时的里程
+---@field state string advance | combat | stageClear | dead
+---@field stageTimer number stageClear 过场剩余里程
+---@field playerAtkTimer number 主角普攻秒计时器
+---@field casting boolean 本帧是否处于技能施法动画
+---@field _waveCount integer 当前层总波数
+---@field _nextWaveTrigger number 下一波的触发里程
+---@field _pendingWaveSpawn boolean 进入 combat 后待刷波
+---@field _cdSnap table<integer, number> 上一帧各槽 cdLeft 快照
+---@field _cdExpire table<integer, number> 槽位 → 冷却到期时刻（core.time 秒制）
+---@field _cdMaxSec table<integer, number> 槽位 → 本段冷却总秒数
+local M = {}
+M.__index = M
+M.RULES = RULES   -- 调试/调平入口：外部可直接改 M.RULES.* 参数（引用同一表）
+-- 即时制数值 provider（玩法表物理副本 facade）。共享内核 battle.lua 以
+-- Battle.new(run, M.DATA) 注入它，即时制结算即读独立表；回合制不传第二参数、
+-- 回落 gamedata 原表。
+M.DATA = GD
+
+--- 频率系数：即时制独立曲线 RULES.atkRateCurve（默认复刻 GD.atkSpeed ≈[1,3)），下限 0.4 防静止
+local function playerAtkRate(spd)
+    return math.max(0.4, RULES.atkRateCurve(spd or 0))
+end
+
+--- 属性速度折算行走速度（推图手感随加点提速，有上下限）
+local function heroWalkFor(spd)
+    local gain = math.min(RULES.speedWalkGainCap, (spd or 0) / RULES.speedWalkRef) * RULES.speedWalkGain
+    return RULES.heroWalkSpeed * (RULES.speedWalkBase + gain)
+end
+
+-- 引擎级事件（除 onWave/onKill/onPlayerHurt/onCritical 等沿用 core.events）：
+--   onEngage(mon)                某怪进入交战距离
+--   onPlayerStrike(mon, res)     主角一次普攻命中
+--   onMonsterStrike(mon, res)    某怪一次普攻命中主角
+--   onWaveBegin(wave, tier, mons) 一波刷出并赋予世界坐标
+--   onWaveCleared(wave)          本波全灭
+--   onStageClear(layer)          整层通关，进入过场
+--   onLayerBegin(layer, waveCount) 新一层路程开始
+
+--- 创建即时制引擎
+---@param core table battle.lua 的 Battle 实例（已可调用 setup/playerStats/...）
+---@return BattleRealtime
+function M.new(core)
+    assert(core, "battle_realtime 需要一个 core(Battle) 实例")
+    local rt = setmetatable({}, M)
+    rt.core = core
+    rt.rules = RULES
+    rt.events = {}                       -- 引擎级回调，UI 单独注册
+    rt.distance = 0.0                    -- 主角世界里程（向右推进）
+    rt.bossDefeatDistance = 0.0          -- 击败 Boss 时的里程（供 UI 显示击杀距离）
+    rt.state = "advance"                 -- advance | combat | stageClear | dead
+    rt.stageTimer = 0.0                  -- stageClear 过场剩余里程
+    rt.playerAtkTimer = 0.0              -- 主角普攻秒制计时
+    rt.casting = false                   -- 本帧是否处于技能施法动画（仅冻结玩家）
+    rt._waveCount = 0                    -- 当前层总波数
+    rt._nextWaveTrigger = 0.0            -- 下一波的触发里程
+    rt._pendingWaveSpawn = false         -- 进入 combat 后需要刷波（在 Update 里调 core，避开事件重入）
+    rt._cdSnap = {}                      -- CD 通道巡检：上一帧各槽 cdLeft 快照
+    rt._cdExpire = {}                    -- 槽位 → 冷却到期时刻（core.time 秒制，独立数值表驱动）
+    rt._cdMaxSec = {}                    -- 槽位 → 本段冷却总秒数（UI 扇形分母）
+    return rt
+end
+
+function M:emit(ev, a, b, c, d)
+    local f = self.events[ev]
+    if f then f(a, b, c, d) end
+end
+
+--- 初始化一场即时制战斗：复用 core 建玩家实体，重置为「第一段路 + 第一波」。
+function M:Begin()
+    local core = self.core
+    -- core.setup 会按属性生成 player 与 skillState，并把 state 设为 break；本模式自行接管。
+    core:setup()
+    core.round = 0
+    core.time = 0                        -- 即时制逻辑秒时钟（round 由它折算）
+    core.wave = 0                        -- 第一波将在推进到触发点时经 startNextWave 生成
+    core.state = "fighting"
+    core.turnQueue = nil                 -- 即时制不使用回合队列，清空防误用
+    core.action = nil
+    core.pendingCast = nil
+    core.castQueue = {}
+    core.monsters = {}
+    self.distance = 0.0
+    self.state = "advance"
+    self._pendingWaveSpawn = false
+    self._nextWaveTrigger = 0.0
+    self.bossDefeatDistance = 0.0
+    self.stageTimer = 0.0
+    self.playerAtkTimer = 0.0
+    self.casting = false
+    -- 当前层总波数（theme 依赖 core.layer）。第一波点从起步距离起算。
+    self:beginStage()
+    print(string.format("[RT] Begin layer=%d waveCount=%d firstTrigger=%.0f secondPerRound=%.2f",
+        core.layer, self._waveCount, self._nextWaveTrigger, RULES.secondPerRound))
+end
+
+--- 一层（一段路）的开始：解析波数、把波次归零，第一波触发点放在前方一段距离处。
+function M:beginStage()
+    local core = self.core
+    local theme = core:theme()
+    self._waveCount = tonumber(theme and theme.waveCount) or 1
+    -- 即时制每层从第 1 波打起：core.wave 归零后 startNextWave 递增为 1。
+    -- （换层时 core:clearLayer 只 +layer 不归零 wave，这里必须重置，否则
+    --   startNextWave 会命中 wave>=waveCount 分支再次 clearLayer 造成连续跳层。）
+    core.wave = 0
+    core.waveType = ""
+    -- 起步先空跑一段，营造「已经在推进」再遇到第一波
+    self._nextWaveTrigger = self.distance + RULES.baseStage
+    self:emit("onLayerBegin", core.layer, self._waveCount)
+end
+
+--- 计算某波刷出后每只怪的世界坐标（在 core:startNextWave 之后调用）。
+function M:spawnCurrentWave()
+    local core = self.core
+    local mons = core.monsters or {}
+    local base = self.distance + RULES.spawnAhead
+    local tier = core.waveType
+    -- 波内逻辑秒起点：waveRound 由此折算，供技能波内延迟判断。
+    core.waveStartRound = core.round or 0
+    for i, mon in ipairs(mons) do
+        local ahead = base + (i - 1) * RULES.monsterStride
+        -- 怪物 AI 独立 CD 通道：刷出时随机固化「个体抖动」，此后该怪的出手
+        -- 周期 = RULES.monsterAtkCadence(tier, 自身 spd, 抖动)，只随自身属性
+        -- 变化；首次出手仍错峰，避免整波同帧齐射。atkCd 一旦算定便不再从
+        -- 玩家时钟（playerAtkTimer / skillState.cdLeft / secondPerRound）取任何值。
+        local jit = RULES.monsterAtkJitter
+        mon.rt = {
+            wx = ahead,                       -- 世界位置（向左走）
+            engaged = false,                  -- 是否已进入交战
+            atkCd = RULES.monsterAtkCadence(tier, mon.spd,
+                jit.min + core.rng:float() * (jit.max - jit.min)),
+            atkTimer = 0.30 + i * 0.18,       -- 错峰首刀（之后每次出手用 atkCd 复位）
+            ranged = mon.ranged == true,
+            walkSpeed = RULES.monsterWalkFor(tier),
+            spawnDt = 0.0,                    -- 出场时间（UI 表现层用：淡入）
+            walkAcc = 0.0,                    -- 行走累计时间（UI 表现层用：步频相位）
+        }
+    end
+    self:emit("onWaveBegin", core.wave, tier, mons)
+    print(string.format("[RT] spawn layer=%d wave=%d/%d tier=%s count=%d atD=%.0f",
+        core.layer, core.wave, self._waveCount, tostring(tier), #mons, self.distance))
+end
+
+--- 判断本波是否已全部击杀
+function M:waveCleared()
+    for _, m in ipairs(self.core.monsters or {}) do
+        if m.alive then return false end
+    end
+    return true
+end
+
+--- 主角向前最近的一只存活怪（相对距离最小），供出手目标选择。
+function M:frontMonster()
+    local best, bestRel = nil, math.huge
+    for _, m in ipairs(self.core.monsters or {}) do
+        if m.alive and m.rt then
+            local rel = m.rt.wx - self.distance
+            if rel < bestRel then bestRel, best = rel, m end
+        end
+    end
+    return best, bestRel
+end
+
+--- 一次普攻结算（主角→怪 或 怪→主角），复用 core 的伤害公式与受击处理。
+--- 起手动画与命中停顿/音效通过复用 core 事件 onUnitAttackStart / onAttackImpact
+--- 交给 UI 现成回调（playAct / PauseImpact），即时制不重造这套表现。
+---@param attackerIsPlayer boolean
+function M:strike(attacker, target, attackerIsPlayer)
+    local core = self.core
+    if not target then return nil end
+    -- 起手：复用回合制的「出手动画」钩子（玩家 attack / 怪 attack）
+    core:emit("onUnitAttackStart", attacker)
+    local atkStats, defStats
+    if attackerIsPlayer then
+        atkStats = core:playerStats()
+        defStats = target   -- 怪自身属性即 defStats 所需字段
+    else
+        atkStats = { atk = attacker.atk * (1 - (attacker.attackDown or 0)), crit = attacker.crit,
+            acc = math.max(0, attacker.acc - (attacker.accDebuff or 0)) }
+        defStats = core:playerStats()
+    end
+    local res = core:resolveHit(atkStats, defStats, core.layer, nil,
+        { canCrit = true }, core.rng, attackerIsPlayer)
+    if res.dodged then
+        core:emit("onUnitDodge", target)
+        return res
+    end
+    local dmg = math.max(core.g.minDamage, res.dmg or 0)
+    if attackerIsPlayer then
+        -- 主角击杀链路复用 core：applyDamage 内部处理死亡→afterKill→pendingWaveClear，
+        -- 并在其中触发 on_kill 等技能（castSkill→castQueue 管线，由引擎当帧/后续帧
+        -- beginCast+updateCast 演出，秒制 CD）。普攻后续触发在此补齐。
+        if res.crit then core:emit("onCritical", attacker, target, res.dmg) end
+        core:applyDamage(target, dmg, GD.TXT("attack_normal"), true, nil, res.crit == true)
+        core:emit("onAttackImpact", attacker, target, res.crit)
+        -- 吸血续航（healFromDamage 读玩家吸血属性，与回合制 doStrike 对齐）
+        core:healFromDamage(dmg, atkStats, 0)
+        core.atkCounter = (core.atkCounter or 0) + 1
+        -- 普攻命中后即时判定：暴击追加 / 暴击触发 / 普攻计数触发
+        if res.crit then
+            core:checkSkillTriggers("on_basic_crit_extra", target)
+            if core.rng:float() < (core.g.critTriggerProb or 1) then
+                core:checkSkillTriggers("on_crit")
+            end
+        end
+        core:checkSkillTriggers("on_attack_count")
+        self:emit("onPlayerStrike", target, res)
+        -- 连击：即时追加一次普攻（core.tryCombo 守卫保证每轮至多一次，
+        -- 且 turnQueue 写入被 nil 判断跳过，可安全复用）。
+        core:tryCombo()
+        if core.comboAttackPending then
+            core.comboAttackPending = false
+            core:emit("onComboAttackStart", attacker)
+            if target.alive then
+                self:strike(attacker, target, true)
+            end
+        end
+    else
+        -- 怪物攻击主角：走 core 玩家受击（护盾/致命保护/死亡判定都在内部，
+        -- on_hit_taken 荆棘类直接在 doCastEffects 结算，不入演出队列）。
+        if core.player and core.player.hp > 0 then
+            core:applyDamage(target, dmg, attacker.name, false, attacker, res.crit == true)
+            core:emit("onAttackImpact", attacker, target, res.crit)
+        end
+        self:emit("onMonsterStrike", attacker, res)
+    end
+    return res
+end
+
+--- 即时制技能 CD 独立通道（数值表 rules.realtimeCdSec，精确到逻辑帧）。
+--- core 的施法路径把 cdLeft 写成表内「回合数」；引擎每帧巡检，把它翻译成
+--- 逻辑秒「到期时刻」：
+---   · expire 空而 cdLeft>0 → 刚施法落 CD，登记 expire = time + 独立表秒数
+---   · 冷却中 cdLeft 被外部写小（击杀减CD/宝石支援减CD）→ 剩余按 cur/engine 比例缩放
+---   · 外部写 0（免冷却释放/波重置 resetSkillCooldowns）→ 通道清空、槽位就绪
+--- 之后 cdLeft 由引擎按剩余反写（core 以 cdLeft<=0 判断可放），归零精确发生在
+--- expire 当帧——冷却时长不再受回合边界取整影响（此前「施法后秒变 1s」即此bug）。
+function M:refreshCdChannel()
+    local core = self.core
+    local expire, maxSec = self._cdExpire, self._cdMaxSec
+    local now = core.time or 0
+    local spr = RULES.secondPerRound
+    for slot, st in pairs(core.skillState or {}) do
+        local cur = st.cdLeft or 0
+        local exp = expire[slot]
+        if exp then
+            local rem = exp - now
+            if cur <= 0 then
+                expire[slot], maxSec[slot] = nil, nil
+                st.cdLeft = 0
+            else
+                local engineCur = rem > 0 and math.ceil(rem / spr) or 0
+                if cur < engineCur then
+                    -- 外部减CD：按剩余比例立即折算新的到期时刻
+                    rem = rem * (cur / math.max(engineCur, 1))
+                    expire[slot] = now + rem
+                end
+                st.cdLeft = rem > 0 and math.ceil(rem / spr) or 0
+                if rem <= 0 then
+                    expire[slot], maxSec[slot] = nil, nil
+                end
+            end
+        elseif cur > 0 then
+            -- 本帧刚施法落 CD：独立数值表定秒数，登记到期时刻
+            local sid = core.run.equip[slot]
+            local sec = sid and RULES.realtimeCdSec(sid, cur)
+            if not sec or sec <= 0 then sec = cur * spr end
+            expire[slot] = now + sec
+            maxSec[slot] = sec
+            st.cdLeft = math.ceil(sec / spr)
+        end
+    end
+end
+
+--- UI 冷却显示（即时制）：返回剩余秒、总秒（连续小数，扇形丝滑扫描）。
+--- 未登记通道时按剩余回合折算兜底。
+function M:cdDisplay(slot)
+    local core = self.core
+    local exp, maxSec = self._cdExpire[slot], self._cdMaxSec[slot]
+    if exp and maxSec then
+        local rem = exp - (core.time or 0)
+        return math.max(0, rem), maxSec
+    end
+    local st = core.skillState and core.skillState[slot]
+    local spr = RULES.secondPerRound
+    local left = st and st.cdLeft or 0
+    return left * spr, math.max(0, (st and st.cdMax or 0)) * spr
+end
+
+--- 推进技能演出管线（复用 core 的 castQueue/pendingCast/updateCast）。
+--- 只维护 core.pendingCast 状态与本帧 casting 标记；调用方据 casting 决定
+--- 是否暂停玩家行动。怪物与场景推进不受影响。
+function M:updateCastPipeline(dt)
+    local core = self.core
+    if core.pendingCast then
+        core:updateCast(dt)
+    end
+    if not core.pendingCast then
+        local queuedCast = core.castQueue and core.castQueue[1]
+        if queuedCast and (not queuedCast.deferUntilRound or (core.round or 0) >= queuedCast.deferUntilRound) then
+            core:beginCast()
+        end
+    end
+    self.casting = core.pendingCast ~= nil
+end
+
+--- 推进逻辑一帧。dt 已含倍速（与回合制一致，由 UI 传入 dt*GameSpeed）。
+function M:Update(dt)
+    if not dt or dt <= 0 then return end
+    local core = self.core
+
+    -- 即时制逻辑秒时钟：round 由秒数按 secondPerRound 折算。core 内部仍以
+    -- “回合计”的数值（buff 到期、宝石支援冷却、波内延迟）由此获得秒制语义。
+    -- 技能 CD 不在此递减：改由 refreshCdChannel 用「到期时刻」独立通道权威维护。
+    core.time = (core.time or 0) + dt
+    local newRound = math.floor(core.time / RULES.secondPerRound)
+    if newRound ~= (core.round or 0) then
+        core.round = newRound
+        core.castedSlotsThisRound = {}
+        core.comboTriggeredThisRound = false   -- 即时制「每轮」≡每秒：允许下一轮再触发一次连击
+        core.waveRound = core.round - (core.waveStartRound or core.round)
+        core:advanceMonsterStatuses()
+        core:expirePlayerShield()
+    end
+
+    -- 死亡：core 玩家血量归零后由 core.playerDead 置 core.state="dead"
+    if core.state == "dead" then
+        if self.state ~= "dead" then
+            self.state = "dead"
+            print(string.format("[RT] DEAD layer=%d wave=%d atD=%.0f kills=%d t=%.0fs",
+                core.layer, core.wave, self.distance, core.run.kills or 0, core.time or 0))
+        end
+        return
+    end
+    if self.state == "dead" then return end
+
+    -- 技能演出管线先行：施法只冻结玩家（casting），不再冻结全场
+    self:updateCastPipeline(dt)
+
+    -- 延后刷波：进入 combat 的当帧只置标志，下一帧再调 core，避免与 onWave 回调重入
+    if self._pendingWaveSpawn then
+        self._pendingWaveSpawn = false
+        core:startNextWave()
+        self:spawnCurrentWave()
+        self:refreshCdChannel()   -- startNextWave 已把 cdLeft 清零，同帧清空冷却通道
+        return
+    end
+
+    if self.state == "advance" then
+        self:updateAdvance(dt)
+    elseif self.state == "combat" then
+        self:updateCombat(dt)
+    elseif self.state == "stageClear" then
+        self:updateStageClear(dt)
+    end
+    -- 冷却通道统一在帧末巡检：本帧所有 cdLeft 写入（施法落 CD / 击杀减 CD /
+    -- 宝石支援减 CD）都先于此处发生，登记或折算的到期时刻精确到当前帧。
+    self:refreshCdChannel()
+end
+
+--- 推进态：主角向右走（施法时暂停走位），里程到达下一波点则切 combat 并请求刷波。
+function M:updateAdvance(dt)
+    local core = self.core
+    if not self.casting then
+        self.distance = self.distance + heroWalkFor(core.player and core.player.spd) * dt
+    end
+
+    -- advance 态永远只在中途遭遇「还有一波」；最后一波清完直接走 stageClear，
+    -- 不会再回到 advance，因此这里无需处理 wave>=waveCount 的分支。
+    if self.distance >= self._nextWaveTrigger and core.wave < self._waveCount then
+        self.state = "combat"
+        self._pendingWaveSpawn = true
+    end
+end
+
+--- 交战态：主角与怪物同时各自按 CD 出手；技能到点即放（秒制 CD），
+--- 施法动画仅暂停主角自己的走位/普攻，怪物照常逼近与攻击。
+function M:updateCombat(dt)
+    local core = self.core
+    if not core.monsters or #core.monsters == 0 then return end
+
+    -- 1) 怪物向主角逼近，直到进入各自射程（远程停在较远处，近战贴身）
+    for _, m in ipairs(core.monsters) do
+        if m.alive and m.rt then
+            m.rt.spawnDt = m.rt.spawnDt + dt
+            local stop = m.rt.ranged and RULES.rangedStopGap or RULES.engageGap
+            if m.rt.wx - self.distance > stop then
+                m.rt.wx = m.rt.wx - m.rt.walkSpeed * dt
+                m.rt.walkAcc = m.rt.walkAcc + dt   -- 行走时间：UI 用它算步频相位（bob）
+            end
+            if not m.rt.engaged and m.rt.wx - self.distance <= stop + 1 then
+                m.rt.engaged = true
+                self:emit("onEngage", m)
+            end
+        end
+    end
+
+    -- 2) 主角行动（施法动画期间暂停：普攻计时冻结、不推进、不重复触发技能）
+    if not self.casting then
+        local ps = core.player
+        if ps and ps.hp > 0 then
+            -- 冷却/血线技能检查：转好即放（进 core 演出管线，命中帧结算伤害）
+            core:checkSkillTriggers("cooldown")
+            core:checkHpTrigger()
+            -- 刚置起施法 → 本帧玩家不再行动
+            if not core.pendingCast then
+                local target, trel = self:frontMonster()
+                if target then
+                    if trel > RULES.engageGap + 24 then
+                        -- 还没贴到（含远程怪停在远处时主角主动走上去），继续推进
+                        self.distance = self.distance + heroWalkFor(ps.spd) * dt
+                        trel = target.rt.wx - self.distance
+                    end
+                    if trel <= RULES.engageGap + 24 then
+                        self.playerAtkTimer = self.playerAtkTimer - dt
+                        if self.playerAtkTimer <= 0 then
+                            self.playerAtkTimer = RULES.playerAtkBaseSec / playerAtkRate(ps.spd)
+                            self:strike(ps, target, true)
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    -- 3) 每只进入射程的怪独立出手打主角：计时器只被该怪自己的 atkCd 复位，
+    --    不在 casting 块内、不读玩家任何计时字段 → 与玩家并行判定。
+    --    未交战（还在行进）的怪同样持续充能，进入射程时可能立刻出手。
+    for _, m in ipairs(core.monsters) do
+        if m.alive and m.rt then
+            if m.rt.engaged then
+                m.rt.atkTimer = m.rt.atkTimer - dt
+                if m.rt.atkTimer <= 0 then
+                    m.rt.atkTimer = m.rt.atkCd
+                    self:strike(m, core.player, false)
+                end
+            elseif m.rt.atkTimer > 0 then
+                -- 行进中只充能不下溢：进射程那一帧即可按已就绪的 CD 出手
+                m.rt.atkTimer = math.max(0.0, m.rt.atkTimer - dt)
+            end
+        end
+    end
+
+    -- 4) 本波全灭 → 结算。波末 on_kill 触发的施法交给管线自行收敛
+    --    （updateCast 检测到无存活敌人会即时结算治疗/护盾类并清队）。
+    if self:waveCleared() then
+        self:finishWave()
+    end
+end
+
+--- 波次结算：最后一波→层末过场；否则继续推进到下一波点。
+function M:finishWave()
+    local core = self.core
+    local cleared = core.wave
+    core.pendingWaveClear = nil
+    -- 复用 core 事件：UI 侧 onWaveClear 绑定负责每波均伤统计与按波云同步，不能漏发。
+    core:emit("onWaveClear", cleared)
+    -- 每波（含 Boss 波）清空后结算该波配置的掉落箱，与回合制 completeWaveClear 对齐。
+    local wv = core:waveDef(cleared)
+    local monsterDrop = GD.cfg.skillRules.monsterDrop
+    if wv and wv.drop and (not monsterDrop or core.layer < monsterDrop.fromLayer) then
+        core:rollDrop(wv.drop)
+    end
+    self:emit("onWaveCleared", cleared)
+    if cleared >= self._waveCount then
+        self.bossDefeatDistance = self.distance
+        self:startStageClear()
+    else
+        -- 还有下一波：继续向前推进，设新触发点
+        self.state = "advance"
+        self._nextWaveTrigger = self.distance + RULES.perWave
+        print(string.format("[RT] wave %d cleared at t=%.1fs, advance to %.0f (layer %d)",
+            cleared, core.time, self._nextWaveTrigger, core.layer))
+    end
+end
+
+--- 层末过场：短暂加速冲刺，里程跑完后换层（core:clearLayer）并开新段路。
+function M:startStageClear()
+    self.state = "stageClear"
+    self.stageTimer = RULES.stageClearRun
+    self:emit("onStageClear", self.core.layer)
+    print(string.format("[RT] STAGE CLEAR layer=%d atD=%.0f", self.core.layer, self.distance))
+end
+
+function M:updateStageClear(dt)
+    local core = self.core
+    -- 过场保持推进手感（固定速度跑完预留里程）
+    local speed = RULES.heroWalkSpeed * RULES.stageClearSpeedMult
+    self.distance = self.distance + speed * dt
+    self.stageTimer = self.stageTimer - speed * dt
+    if self.stageTimer <= 0 then
+        -- 换层：core:clearLayer 会 +layer、emit onLayerClear、推进成长；重置战斗态
+        core:clearLayer()
+        core.monsters = {}
+        core.action = nil
+        core.pendingCast = nil
+        core.castQueue = {}
+        core.state = "fighting"
+        self.state = "advance"
+        self:beginStage()
+        print(string.format("[RT] LAYER-> %d waveCount=%d trigger=%.0f",
+            core.layer, self._waveCount, self._nextWaveTrigger))
+    end
+end
+
+return M

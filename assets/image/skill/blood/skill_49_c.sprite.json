@@ -1,0 +1,163 @@
+{
+  "frames": {
+    "effect_01": {
+      "frame": {
+        "x": 1,
+        "y": 1,
+        "w": 180,
+        "h": 132
+      },
+      "spriteSourceSize": {
+        "x": 27.5,
+        "y": 14.0,
+        "w": 180,
+        "h": 132
+      },
+      "sourceSize": {
+        "w": 235,
+        "h": 160
+      },
+      "duration": 100
+    },
+    "effect_02": {
+      "frame": {
+        "x": 182,
+        "y": 2,
+        "w": 170,
+        "h": 160
+      },
+      "spriteSourceSize": {
+        "x": 32.5,
+        "y": 0.0,
+        "w": 170,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 235,
+        "h": 160
+      },
+      "duration": 100
+    },
+    "effect_03": {
+      "frame": {
+        "x": 355,
+        "y": 1,
+        "w": 213,
+        "h": 159
+      },
+      "spriteSourceSize": {
+        "x": 11.0,
+        "y": 0.5,
+        "w": 213,
+        "h": 159
+      },
+      "sourceSize": {
+        "w": 235,
+        "h": 160
+      },
+      "duration": 100
+    },
+    "effect_04": {
+      "frame": {
+        "x": 570,
+        "y": 1,
+        "w": 226,
+        "h": 157
+      },
+      "spriteSourceSize": {
+        "x": 4.5,
+        "y": 1.5,
+        "w": 226,
+        "h": 157
+      },
+      "sourceSize": {
+        "w": 235,
+        "h": 160
+      },
+      "duration": 100
+    },
+    "effect_05": {
+      "frame": {
+        "x": 1,
+        "y": 166,
+        "w": 235,
+        "h": 152
+      },
+      "spriteSourceSize": {
+        "x": 0.0,
+        "y": 4.0,
+        "w": 235,
+        "h": 152
+      },
+      "sourceSize": {
+        "w": 235,
+        "h": 160
+      },
+      "duration": 100
+    },
+    "effect_06": {
+      "frame": {
+        "x": 238,
+        "y": 165,
+        "w": 127,
+        "h": 114
+      },
+      "spriteSourceSize": {
+        "x": 54.0,
+        "y": 23.0,
+        "w": 127,
+        "h": 114
+      },
+      "sourceSize": {
+        "w": 235,
+        "h": 160
+      },
+      "duration": 100
+    },
+    "effect_07": {
+      "frame": {
+        "x": 369,
+        "y": 165,
+        "w": 159,
+        "h": 110
+      },
+      "spriteSourceSize": {
+        "x": 38.0,
+        "y": 25.0,
+        "w": 159,
+        "h": 110
+      },
+      "sourceSize": {
+        "w": 235,
+        "h": 160
+      },
+      "duration": 100
+    }
+  },
+  "animations": [
+    {
+      "name": "effect",
+      "frames": [
+        "effect_01",
+        "effect_02",
+        "effect_03",
+        "effect_04",
+        "effect_05",
+        "effect_06",
+        "effect_07"
+      ],
+      "repeat": 1,
+      "fps": 10.0
+    }
+  ],
+  "meta": {
+    "image": "skill_49_c.png",
+    "size": {
+      "w": 800,
+      "h": 620
+    },
+    "app": "Legacy ImodAnim import",
+    "timing": "Trial reconstruction: 100ms/frame; source ANI missing",
+    "geometry": "Seven manually inspected alpha islands; centered trial alignment"
+  }
+}

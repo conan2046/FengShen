@@ -1,0 +1,856 @@
+{
+  "type": "Panel",
+  "id": "preview_screen",
+  "width": 1080,
+  "height": 1920,
+  "children": [
+    {
+      "type": "Panel",
+      "id": "battle_test",
+      "position": "absolute",
+      "left": 24,
+      "bottom": 160,
+      "width": 1032,
+      "height": 760,
+      "backgroundColor": [
+        40,
+        55,
+        70,
+        245
+      ],
+      "backgroundImage": "image/Panel_SkillBag_MainFrame.png",
+      "backgroundFit": "fill",
+      "paddingVertical": 24,
+      "paddingHorizontal": 64,
+      "gap": 8,
+      "children": [
+        {
+          "type": "Panel",
+          "flexDirection": "row",
+          "alignItems": "center",
+          "height": 56,
+          "justifyContent": "space-between",
+          "children": [
+            {
+              "type": "Panel",
+              "width": 150,
+              "height": 54,
+              "backgroundImage": "image/Dropdown_Bg_176.png",
+              "backgroundFit": "fill",
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "Label",
+                  "text": "返回设置",
+                  "fontSize": 20,
+                  "fontColor": [
+                    42,
+                    35,
+                    24,
+                    255
+                  ],
+                  "fontWeight": "bold"
+                }
+              ]
+            },
+            {
+              "type": "Label",
+              "text": "单场战斗测试",
+              "fontSize": 27,
+              "fontColor": [
+                42,
+                35,
+                24,
+                255
+              ],
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "Label",
+          "text": "选择构筑与层数，点击开始后播放本场战斗过程。测试不会修改正式存档。",
+          "height": 42,
+          "fontSize": 17,
+          "fontColor": [
+            92,
+            76,
+            53,
+            255
+          ],
+          "whiteSpace": "normal",
+          "maxLines": 2
+        },
+        {
+          "type": "Panel",
+          "flexDirection": "row",
+          "alignItems": "center",
+          "height": 56,
+          "gap": 10,
+          "children": [
+            {
+              "type": "Label",
+              "text": "测试构筑",
+              "fontSize": 20,
+              "fontColor": [
+                42,
+                35,
+                24,
+                255
+              ],
+              "fontWeight": "bold"
+            },
+            {
+              "type": "Panel",
+              "flexGrow": 1,
+              "height": 52,
+              "backgroundColor": [
+                255,
+                255,
+                255,
+                245
+              ],
+              "borderRadius": 9,
+              "borderWidth": 1,
+              "borderColor": [
+                180,
+                165,
+                140,
+                255
+              ],
+              "justifyContent": "center",
+              "paddingLeft": 12,
+              "paddingRight": 12,
+              "children": [
+                {
+                  "type": "Label",
+                  "text": "",
+                  "id": "scenario_label",
+                  "width": "100%",
+                  "fontSize": 18,
+                  "fontColor": [
+                    42,
+                    35,
+                    24,
+                    255
+                  ],
+                  "fontWeight": "bold",
+                  "whiteSpace": "nowrap",
+                  "overflow": "hidden"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "Panel",
+          "flexDirection": "row",
+          "alignItems": "center",
+          "height": 54,
+          "justifyContent": "center",
+          "gap": 9,
+          "children": [
+            {
+              "type": "Label",
+              "text": "选择层数",
+              "fontSize": 21,
+              "fontColor": [
+                42,
+                35,
+                24,
+                255
+              ],
+              "fontWeight": "bold"
+            },
+            {
+              "type": "Panel",
+              "width": 48,
+              "height": 46,
+              "backgroundColor": [
+                62,
+                143,
+                216,
+                255
+              ],
+              "borderRadius": 12,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "Label",
+                  "text": "−",
+                  "fontSize": 28,
+                  "fontColor": [
+                    245,
+                    245,
+                    245,
+                    255
+                  ],
+                  "fontWeight": "bold"
+                }
+              ]
+            },
+            {
+              "type": "TextField",
+              "id": "layer",
+              "value": "1",
+              "placeholder": "输入层数",
+              "width": 124,
+              "height": 46,
+              "maxLength": 8,
+              "fontSize": 21,
+              "textColor": [
+                42,
+                35,
+                24,
+                255
+              ],
+              "backgroundColor": [
+                255,
+                255,
+                255,
+                245
+              ],
+              "borderRadius": 8,
+              "borderWidth": 1,
+              "borderColor": [
+                180,
+                165,
+                140,
+                255
+              ]
+            },
+            {
+              "type": "Label",
+              "text": "层",
+              "fontSize": 20,
+              "fontColor": [
+                42,
+                35,
+                24,
+                255
+              ]
+            },
+            {
+              "type": "Panel",
+              "width": 66,
+              "height": 46,
+              "backgroundColor": [
+                24,
+                39,
+                53,
+                255
+              ],
+              "borderRadius": 9,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "Label",
+                  "text": "确定",
+                  "fontSize": 18,
+                  "fontColor": [
+                    245,
+                    245,
+                    245,
+                    255
+                  ],
+                  "fontWeight": "bold"
+                }
+              ]
+            },
+            {
+              "type": "Panel",
+              "width": 48,
+              "height": 46,
+              "backgroundColor": [
+                62,
+                143,
+                216,
+                255
+              ],
+              "borderRadius": 12,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "Label",
+                  "text": "＋",
+                  "fontSize": 28,
+                  "fontColor": [
+                    245,
+                    245,
+                    245,
+                    255
+                  ],
+                  "fontWeight": "bold"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "Panel",
+          "height": 158,
+          "flexDirection": "column",
+          "gap": 5,
+          "padding": 7,
+          "backgroundColor": [
+            255,
+            248,
+            230,
+            245
+          ],
+          "borderRadius": 9,
+          "children": [
+            {
+              "type": "Label",
+              "text": "属性点数据",
+              "height": 22,
+              "fontSize": 17,
+              "fontColor": [
+                42,
+                35,
+                24,
+                255
+              ],
+              "fontWeight": "bold"
+            },
+            {
+              "type": "Panel",
+              "flexDirection": "row",
+              "alignItems": "center",
+              "height": 36,
+              "gap": 5,
+              "children": [
+                {
+                  "type": "Panel",
+                  "id": "test_attr_1",
+                  "flexGrow": 1,
+                  "flexBasis": 0,
+                  "height": 34,
+                  "paddingLeft": 6,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    230
+                  ],
+                  "borderRadius": 6,
+                  "justifyContent": "center",
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "width": "100%",
+                      "fontSize": 14,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "test_attr_2",
+                  "flexGrow": 1,
+                  "flexBasis": 0,
+                  "height": 34,
+                  "paddingLeft": 6,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    230
+                  ],
+                  "borderRadius": 6,
+                  "justifyContent": "center",
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "width": "100%",
+                      "fontSize": 14,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "test_attr_3",
+                  "flexGrow": 1,
+                  "flexBasis": 0,
+                  "height": 34,
+                  "paddingLeft": 6,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    230
+                  ],
+                  "borderRadius": 6,
+                  "justifyContent": "center",
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "width": "100%",
+                      "fontSize": 14,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "test_attr_4",
+                  "flexGrow": 1,
+                  "flexBasis": 0,
+                  "height": 34,
+                  "paddingLeft": 6,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    230
+                  ],
+                  "borderRadius": 6,
+                  "justifyContent": "center",
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "width": "100%",
+                      "fontSize": 14,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "Panel",
+              "flexDirection": "row",
+              "alignItems": "center",
+              "height": 36,
+              "gap": 5,
+              "children": [
+                {
+                  "type": "Panel",
+                  "id": "test_attr_5",
+                  "flexGrow": 1,
+                  "flexBasis": 0,
+                  "height": 34,
+                  "paddingLeft": 6,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    230
+                  ],
+                  "borderRadius": 6,
+                  "justifyContent": "center",
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "width": "100%",
+                      "fontSize": 14,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "test_attr_6",
+                  "flexGrow": 1,
+                  "flexBasis": 0,
+                  "height": 34,
+                  "paddingLeft": 6,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    230
+                  ],
+                  "borderRadius": 6,
+                  "justifyContent": "center",
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "width": "100%",
+                      "fontSize": 14,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "test_attr_7",
+                  "flexGrow": 1,
+                  "flexBasis": 0,
+                  "height": 34,
+                  "paddingLeft": 6,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    230
+                  ],
+                  "borderRadius": 6,
+                  "justifyContent": "center",
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "width": "100%",
+                      "fontSize": 14,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "test_attr_8",
+                  "flexGrow": 1,
+                  "flexBasis": 0,
+                  "height": 34,
+                  "paddingLeft": 6,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    230
+                  ],
+                  "borderRadius": 6,
+                  "justifyContent": "center",
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "width": "100%",
+                      "fontSize": 14,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "Panel",
+              "flexDirection": "row",
+              "alignItems": "center",
+              "height": 36,
+              "gap": 5,
+              "children": [
+                {
+                  "type": "Panel",
+                  "id": "test_attr_9",
+                  "flexGrow": 1,
+                  "flexBasis": 0,
+                  "height": 34,
+                  "paddingLeft": 6,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    230
+                  ],
+                  "borderRadius": 6,
+                  "justifyContent": "center",
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "width": "100%",
+                      "fontSize": 14,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "test_attr_10",
+                  "flexGrow": 1,
+                  "flexBasis": 0,
+                  "height": 34,
+                  "paddingLeft": 6,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    230
+                  ],
+                  "borderRadius": 6,
+                  "justifyContent": "center",
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "width": "100%",
+                      "fontSize": 14,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "test_attr_11",
+                  "flexGrow": 1,
+                  "flexBasis": 0,
+                  "height": 34,
+                  "paddingLeft": 6,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    230
+                  ],
+                  "borderRadius": 6,
+                  "justifyContent": "center",
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "width": "100%",
+                      "fontSize": 14,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "id": "test_attr_12",
+                  "flexGrow": 1,
+                  "flexBasis": 0,
+                  "height": 34,
+                  "paddingLeft": 6,
+                  "backgroundColor": [
+                    255,
+                    255,
+                    255,
+                    230
+                  ],
+                  "borderRadius": 6,
+                  "justifyContent": "center",
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "width": "100%",
+                      "fontSize": 14,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "Panel",
+          "flexDirection": "row",
+          "alignItems": "center",
+          "height": 54,
+          "gap": 10,
+          "children": [
+            {
+              "type": "Panel",
+              "height": 52,
+              "backgroundColor": [
+                62,
+                143,
+                216,
+                255
+              ],
+              "borderRadius": 12,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "id": "start",
+              "flexGrow": 1,
+              "children": [
+                {
+                  "type": "Label",
+                  "text": "开始战斗",
+                  "fontSize": 23,
+                  "fontColor": [
+                    245,
+                    245,
+                    245,
+                    255
+                  ],
+                  "fontWeight": "bold"
+                }
+              ]
+            },
+            {
+              "type": "Panel",
+              "width": 126,
+              "height": 52,
+              "backgroundColor": [
+                24,
+                39,
+                53,
+                255
+              ],
+              "borderRadius": 12,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "id": "stop",
+              "children": [
+                {
+                  "type": "Label",
+                  "text": "结束测试",
+                  "fontSize": 20,
+                  "fontColor": [
+                    245,
+                    245,
+                    245,
+                    255
+                  ],
+                  "fontWeight": "bold"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "Label",
+          "text": "等待开始",
+          "id": "status",
+          "height": 28,
+          "fontSize": 16,
+          "fontColor": [
+            92,
+            76,
+            53,
+            255
+          ],
+          "whiteSpace": "nowrap"
+        },
+        {
+          "type": "Panel",
+          "flexGrow": 1,
+          "flexBasis": 0,
+          "backgroundColor": [
+            22,
+            31,
+            39,
+            245
+          ],
+          "borderRadius": 10,
+          "padding": 9,
+          "flexDirection": "column",
+          "children": [
+            {
+              "type": "ScrollView",
+              "flexGrow": 1,
+              "flexBasis": 0,
+              "scrollY": true,
+              "showScrollbar": false,
+              "overflow": "hidden",
+              "children": [
+                {
+                  "type": "Label",
+                  "text": "战斗详情将在这里逐条显示。",
+                  "fontSize": 15,
+                  "fontColor": [
+                    230,
+                    235,
+                    238,
+                    255
+                  ],
+                  "whiteSpace": "normal",
+                  "lineHeight": 1.3
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

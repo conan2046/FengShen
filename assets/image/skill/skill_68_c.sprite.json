@@ -1,0 +1,14 @@
+{
+  "frames": {
+    "shield_01": {"frame":{"x":0,"y":0,"w":303,"h":282},"spriteSourceSize":{"x":0,"y":0,"w":303,"h":282},"sourceSize":{"w":317,"h":282},"duration":100},
+    "shield_02": {"frame":{"x":303,"y":0,"w":301,"h":282},"spriteSourceSize":{"x":15,"y":0,"w":301,"h":282},"sourceSize":{"w":317,"h":282},"duration":100},
+    "shield_03": {"frame":{"x":0,"y":282,"w":289,"h":282},"spriteSourceSize":{"x":17,"y":0,"w":289,"h":282},"sourceSize":{"w":317,"h":282},"duration":100},
+    "shield_04": {"frame":{"x":289,"y":282,"w":300,"h":282},"spriteSourceSize":{"x":8,"y":0,"w":300,"h":282},"sourceSize":{"w":317,"h":282},"duration":100},
+    "shield_05": {"frame":{"x":0,"y":564,"w":312,"h":282},"spriteSourceSize":{"x":0,"y":0,"w":312,"h":282},"sourceSize":{"w":317,"h":282},"duration":100},
+    "shield_06": {"frame":{"x":312,"y":564,"w":306,"h":282},"spriteSourceSize":{"x":11,"y":0,"w":306,"h":282},"sourceSize":{"w":317,"h":282},"duration":100},
+    "shield_07": {"frame":{"x":0,"y":846,"w":293,"h":282},"spriteSourceSize":{"x":14,"y":0,"w":293,"h":282},"sourceSize":{"w":317,"h":282},"duration":100},
+    "shield_08": {"frame":{"x":293,"y":846,"w":294,"h":282},"spriteSourceSize":{"x":8,"y":0,"w":294,"h":282},"sourceSize":{"w":317,"h":282},"duration":100}
+  },
+  "animations": [{"name":"shield","frames":["shield_01","shield_02","shield_03","shield_04","shield_05","shield_06","shield_07","shield_08"],"repeat":0,"fps":10}],
+  "meta": {"image":"skill_68_c.png","size":{"w":800,"h":1128},"app":"ImodAnim atlas conversion; source skill_68_c.ani, 30 Hz x 3 ticks per frame"}
+}

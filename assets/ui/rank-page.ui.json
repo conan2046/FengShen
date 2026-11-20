@@ -1,0 +1,33 @@
+{
+  "type": "Panel", "id": "preview_screen", "width": 1080, "height": 1920,
+  "children": [
+    {
+      "type": "Panel", "id": "rank_page", "position": "absolute", "left": 24, "bottom": 160,
+      "width": 1032, "height": 760, "backgroundColor": [40, 55, 70, 245],
+      "backgroundImage": "image/Panel_SkillBag_MainFrame.png", "backgroundFit": "fill",
+      "paddingVertical": 24, "paddingHorizontal": 64, "gap": 8,
+      "children": [
+        {
+          "type": "Panel", "flexDirection": "row", "id": "rank_tabs", "height": 52, "gap": 10, "alignItems": "center", "marginTop": 30,
+          "children": [
+            {"type": "Panel", "id": "rank_main", "width": 176, "height": 60, "backgroundImage": "image/Dropdown_Bg_176.png", "backgroundFit": "fill", "justifyContent": "center", "alignItems": "center", "children": [{"type": "Label", "text": "主线", "fontSize": 22, "fontColor": [42, 35, 24, 255], "fontWeight": "bold"}]},
+            {"type": "Panel", "id": "rank_trial", "width": 176, "height": 60, "backgroundImage": "image/Dropdown_Bg_176.png", "backgroundFit": "fill", "justifyContent": "center", "alignItems": "center", "children": [{"type": "Label", "text": "极限试炼", "fontSize": 22, "fontColor": [42, 35, 24, 255], "fontWeight": "bold"}]},
+            {"type": "Panel", "flexGrow": 1},
+            {"type": "Label", "id": "rank_summary", "text": "榜单加载中...", "fontSize": 18, "fontColor": [42, 35, 24, 255]}
+          ]
+        },
+        {
+          "type": "Panel", "flexDirection": "row", "height": 36, "alignItems": "center", "paddingLeft": 24, "paddingRight": 24,
+          "children": [
+            {"type": "Label", "text": "排名", "width": "12%", "textAlign": "center", "fontSize": 17, "fontColor": [110, 96, 72, 255]},
+            {"type": "Label", "text": "玩家", "width": "40%", "textAlign": "center", "fontSize": 17, "fontColor": [110, 96, 72, 255]},
+            {"type": "Label", "text": "最高层数", "width": "24%", "textAlign": "center", "fontSize": 17, "fontColor": [110, 96, 72, 255]},
+            {"type": "Label", "text": "战力", "width": "24%", "textAlign": "center", "fontSize": 17, "fontColor": [110, 96, 72, 255]}
+          ]
+        },
+        {"type": "ScrollView", "id": "rank_scroll", "flexGrow": 1, "flexBasis": 0, "scrollY": true, "showScrollbar": false,
+          "children": [{"type": "Panel", "flexDirection": "column", "id": "rank_list", "gap": 8}]}
+      ]
+    }
+  ]
+}

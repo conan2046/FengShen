@@ -1,0 +1,279 @@
+
+hero_3410.png
+size: 672,532
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+L
+  rotate: false
+  xy: 574, 25
+  size: 39, 40
+  orig: 39, 40
+  offset: 0, 0
+  index: -1
+Lleg1
+  rotate: false
+  xy: 143, 26
+  size: 42, 121
+  orig: 42, 121
+  offset: 0, 0
+  index: -1
+Lleg1_1
+  rotate: false
+  xy: 426, 198
+  size: 45, 110
+  orig: 45, 110
+  offset: 0, 0
+  index: -1
+R
+  rotate: false
+  xy: 574, 67
+  size: 40, 40
+  orig: 40, 40
+  offset: 0, 0
+  index: -1
+Rleg1
+  rotate: true
+  xy: 476, 357
+  size: 52, 134
+  orig: 52, 134
+  offset: 0, 0
+  index: -1
+armL1
+  rotate: true
+  xy: 473, 198
+  size: 76, 80
+  orig: 76, 80
+  offset: 0, 0
+  index: -1
+armL2
+  rotate: true
+  xy: 436, 322
+  size: 57, 26
+  orig: 57, 26
+  offset: 0, 0
+  index: -1
+armR1
+  rotate: false
+  xy: 612, 308
+  size: 58, 101
+  orig: 58, 101
+  offset: 0, 0
+  index: -1
+armR2
+  rotate: false
+  xy: 626, 108
+  size: 36, 53
+  orig: 36, 53
+  offset: 0, 0
+  index: -1
+body
+  rotate: false
+  xy: 274, 72
+  size: 82, 104
+  orig: 82, 104
+  offset: 0, 0
+  index: -1
+datui00
+  rotate: true
+  xy: 358, 39
+  size: 62, 88
+  orig: 62, 88
+  offset: 0, 0
+  index: -1
+datui01
+  rotate: false
+  xy: 617, 441
+  size: 53, 89
+  orig: 53, 89
+  offset: 0, 0
+  index: -1
+face1close
+  rotate: true
+  xy: 558, 259
+  size: 96, 40
+  orig: 96, 40
+  offset: 0, 0
+  index: -1
+face2shengli
+  rotate: true
+  xy: 358, 103
+  size: 92, 66
+  orig: 92, 66
+  offset: 0, 0
+  index: -1
+face3shouji
+  rotate: true
+  xy: 426, 104
+  size: 92, 66
+  orig: 92, 66
+  offset: 0, 0
+  index: -1
+face4gongji
+  rotate: true
+  xy: 494, 106
+  size: 90, 67
+  orig: 90, 67
+  offset: 0, 0
+  index: -1
+fur1
+  rotate: true
+  xy: 600, 257
+  size: 49, 69
+  orig: 49, 69
+  offset: 0, 0
+  index: -1
+fur2
+  rotate: false
+  xy: 271, 178
+  size: 69, 130
+  orig: 69, 130
+  offset: 0, 0
+  index: -1
+hair back2
+  rotate: false
+  xy: 448, 23
+  size: 57, 79
+  orig: 57, 79
+  offset: 0, 0
+  index: -1
+hair1
+  rotate: false
+  xy: 473, 276
+  size: 83, 79
+  orig: 83, 79
+  offset: 0, 0
+  index: -1
+hairback1
+  rotate: false
+  xy: 563, 109
+  size: 61, 90
+  orig: 61, 90
+  offset: 0, 0
+  index: -1
+handL1
+  rotate: false
+  xy: 354, 2
+  size: 36, 35
+  orig: 36, 35
+  offset: 0, 0
+  index: -1
+handL2
+  rotate: false
+  xy: 616, 73
+  size: 34, 33
+  orig: 34, 33
+  offset: 0, 0
+  index: -1
+handR1
+  rotate: true
+  xy: 392, 5
+  size: 32, 36
+  orig: 32, 36
+  offset: 0, 0
+  index: -1
+handR2
+  rotate: true
+  xy: 617, 416
+  size: 23, 30
+  orig: 23, 30
+  offset: 0, 0
+  index: -1
+head
+  rotate: true
+  xy: 284, 381
+  size: 149, 190
+  orig: 149, 190
+  offset: 0, 0
+  index: -1
+kua
+  rotate: true
+  xy: 507, 22
+  size: 82, 65
+  orig: 82, 65
+  offset: 0, 0
+  index: -1
+miangsha
+  rotate: false
+  xy: 555, 201
+  size: 91, 54
+  orig: 91, 54
+  offset: 0, 0
+  index: -1
+necklace
+  rotate: false
+  xy: 616, 41
+  size: 31, 30
+  orig: 31, 30
+  offset: 0, 0
+  index: -1
+sleeveR
+  rotate: false
+  xy: 2, 2
+  size: 139, 145
+  orig: 139, 145
+  offset: 0, 0
+  index: -1
+toushi
+  rotate: true
+  xy: 626, 163
+  size: 36, 44
+  orig: 36, 44
+  offset: 0, 0
+  index: -1
+toushi01
+  rotate: true
+  xy: 195, 133
+  size: 214, 74
+  orig: 214, 74
+  offset: 0, 0
+  index: -1
+weaponR
+  rotate: false
+  xy: 2, 149
+  size: 191, 198
+  orig: 191, 198
+  offset: 0, 0
+  index: -1
+wuqi00
+  rotate: false
+  xy: 2, 349
+  size: 280, 181
+  orig: 280, 181
+  offset: 0, 0
+  index: -1
+wuqi01
+  rotate: true
+  xy: 274, 2
+  size: 68, 78
+  orig: 68, 78
+  offset: 0, 0
+  index: -1
+xiabai00
+  rotate: false
+  xy: 187, 25
+  size: 85, 106
+  orig: 85, 106
+  offset: 0, 0
+  index: -1
+xiabai01
+  rotate: false
+  xy: 342, 197
+  size: 82, 111
+  orig: 82, 111
+  offset: 0, 0
+  index: -1
+yingying
+  rotate: false
+  xy: 284, 310
+  size: 150, 69
+  orig: 150, 69
+  offset: 0, 0
+  index: -1
+yixiu00
+  rotate: false
+  xy: 476, 411
+  size: 139, 119
+  orig: 139, 119
+  offset: 0, 0
+  index: -1

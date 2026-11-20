@@ -1,0 +1,147 @@
+{
+  "type": "Panel",
+  "id": "preview_screen",
+  "width": 1080,
+  "height": 1920,
+  "children": [
+    {
+      "type": "Panel",
+      "id": "tabs",
+      "position": "absolute",
+      "left": 0,
+      "bottom": 0,
+      "width": 1080,
+      "height": 160,
+      "paddingBottom": 0,
+      "flexDirection": "row",
+      "backgroundColor": [
+        16,
+        26,
+        36,
+        255
+      ],
+      "justifyContent": "space-around",
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "Panel",
+          "id": "tab_attr",
+          "width": 330,
+          "height": 140,
+          "justifyContent": "center",
+          "alignItems": "center",
+          "gap": 4,
+          "backgroundImage": "image/Tabs_State_Selected_Gold.png",
+          "backgroundFit": "fill",
+          "children": [
+            {
+              "type": "Panel",
+              "width": 44,
+              "height": 44,
+              "backgroundImage": "image/Tabs_Icon_Attribute.png",
+              "backgroundFit": "contain",
+              "pointerEvents": "none",
+              "imageTint": [
+                42,
+                35,
+                24,
+                255
+              ]
+            },
+            {
+              "type": "Label",
+              "text": "属性",
+              "fontSize": 26,
+              "fontColor": [
+                42,
+                35,
+                24,
+                255
+              ],
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "Panel",
+          "id": "tab_skill",
+          "width": 330,
+          "height": 140,
+          "justifyContent": "center",
+          "alignItems": "center",
+          "gap": 4,
+          "backgroundImage": "image/Tabs_State_Unselected_Dark.png",
+          "backgroundFit": "fill",
+          "children": [
+            {
+              "type": "Panel",
+              "width": 44,
+              "height": 44,
+              "backgroundImage": "image/Tabs_Icon_Skill.png",
+              "backgroundFit": "contain",
+              "pointerEvents": "none"
+            },
+            {
+              "type": "Label",
+              "text": "技能",
+              "fontSize": 26,
+              "fontColor": [
+                255,
+                255,
+                255,
+                255
+              ],
+              "fontWeight": "bold"
+            },
+            {
+              "type": "Panel",
+              "id": "skill_red_dot",
+              "visible": false,
+              "position": "absolute",
+              "right": 32,
+              "top": 14,
+              "width": 28,
+              "height": 28,
+              "backgroundImage": "image/ui_tishi_hongdian.png",
+              "backgroundFit": "fill",
+              "pointerEvents": "none"
+            }
+          ]
+        },
+        {
+          "type": "Panel",
+          "id": "tab_rank",
+          "width": 330,
+          "height": 140,
+          "justifyContent": "center",
+          "alignItems": "center",
+          "gap": 4,
+          "backgroundImage": "image/Tabs_State_Unselected_Dark.png",
+          "backgroundFit": "fill",
+          "children": [
+            {
+              "type": "Panel",
+              "width": 44,
+              "height": 44,
+              "backgroundImage": "image/Tabs_Icon_Rank.png",
+              "backgroundFit": "contain",
+              "pointerEvents": "none"
+            },
+            {
+              "type": "Label",
+              "text": "榜单",
+              "fontSize": 26,
+              "fontColor": [
+                255,
+                255,
+                255,
+                255
+              ],
+              "fontWeight": "bold"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

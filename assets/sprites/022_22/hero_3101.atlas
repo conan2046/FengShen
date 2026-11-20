@@ -1,0 +1,328 @@
+
+hero_3101.png
+size: 1460,128
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+06
+  rotate: false
+  xy: 463, 15
+  size: 131, 11
+  orig: 131, 11
+  offset: 0, 0
+  index: -1
+L
+  rotate: false
+  xy: 779, 33
+  size: 49, 93
+  orig: 49, 93
+  offset: 0, 0
+  index: -1
+Larm1
+  rotate: false
+  xy: 887, 46
+  size: 75, 80
+  orig: 75, 80
+  offset: 0, 0
+  index: -1
+Larm2
+  rotate: false
+  xy: 1128, 3
+  size: 41, 52
+  orig: 41, 52
+  offset: 0, 0
+  index: -1
+Lback
+  rotate: true
+  xy: 1150, 57
+  size: 69, 49
+  orig: 69, 49
+  offset: 0, 0
+  index: -1
+Lfoot
+  rotate: false
+  xy: 808, 2
+  size: 48, 29
+  orig: 48, 29
+  offset: 0, 0
+  index: -1
+Lhand
+  rotate: false
+  xy: 421, 7
+  size: 25, 19
+  orig: 25, 19
+  offset: 0, 0
+  index: -1
+Lhandback
+  rotate: true
+  xy: 369, 4
+  size: 22, 19
+  orig: 22, 19
+  offset: 0, 0
+  index: -1
+Lleg1
+  rotate: false
+  xy: 1369, 77
+  size: 40, 49
+  orig: 40, 49
+  offset: 0, 0
+  index: -1
+Lleg2
+  rotate: false
+  xy: 1221, 2
+  size: 39, 57
+  orig: 39, 57
+  offset: 0, 0
+  index: -1
+Lmuzhi
+  rotate: false
+  xy: 448, 8
+  size: 13, 18
+  orig: 13, 18
+  offset: 0, 0
+  index: -1
+R
+  rotate: false
+  xy: 636, 32
+  size: 71, 94
+  orig: 71, 94
+  offset: 0, 0
+  index: -1
+Rarm1
+  rotate: false
+  xy: 1262, 9
+  size: 44, 50
+  orig: 44, 50
+  offset: 0, 0
+  index: -1
+Rarm2
+  rotate: false
+  xy: 561, 32
+  size: 73, 94
+  orig: 73, 94
+  offset: 0, 0
+  index: -1
+Rback
+  rotate: true
+  xy: 1012, 3
+  size: 52, 57
+  orig: 52, 57
+  offset: 0, 0
+  index: -1
+Rfoot
+  rotate: false
+  xy: 1411, 54
+  size: 40, 32
+  orig: 40, 32
+  offset: 0, 0
+  index: -1
+Rhand
+  rotate: true
+  xy: 596, 2
+  size: 28, 25
+  orig: 28, 25
+  offset: 0, 0
+  index: -1
+Rleg2
+  rotate: false
+  xy: 1171, 4
+  size: 48, 51
+  orig: 48, 51
+  offset: 0, 0
+  index: -1
+Rleg21
+  rotate: false
+  xy: 1308, 2
+  size: 43, 58
+  orig: 43, 58
+  offset: 0, 0
+  index: -1
+back
+  rotate: true
+  xy: 709, 32
+  size: 94, 68
+  orig: 94, 68
+  offset: 0, 0
+  index: -1
+belt1
+  rotate: false
+  xy: 623, 3
+  size: 55, 27
+  orig: 55, 27
+  offset: 0, 0
+  index: -1
+belt2
+  rotate: true
+  xy: 326, 3
+  size: 23, 41
+  orig: 23, 41
+  offset: 0, 0
+  index: -1
+body
+  rotate: true
+  xy: 1201, 61
+  size: 65, 63
+  orig: 65, 63
+  offset: 0, 0
+  index: -1
+coat1
+  rotate: true
+  xy: 326, 28
+  size: 98, 135
+  orig: 98, 135
+  offset: 0, 0
+  index: -1
+coat2
+  rotate: false
+  xy: 2, 2
+  size: 87, 124
+  orig: 87, 124
+  offset: 0, 0
+  index: -1
+dianahou
+  rotate: true
+  xy: 1327, 64
+  size: 62, 40
+  orig: 62, 40
+  offset: 0, 0
+  index: -1
+dragon1
+  rotate: false
+  xy: 909, 2
+  size: 38, 42
+  orig: 38, 42
+  offset: 0, 0
+  index: -1
+dragon2
+  rotate: true
+  xy: 463, 28
+  size: 98, 52
+  orig: 98, 52
+  offset: 0, 0
+  index: -1
+dragonarm
+  rotate: false
+  xy: 1428, 19
+  size: 26, 33
+  orig: 26, 33
+  offset: 0, 0
+  index: -1
+dragonhead
+  rotate: false
+  xy: 1266, 62
+  size: 59, 64
+  orig: 59, 64
+  offset: 0, 0
+  index: -1
+face1close
+  rotate: false
+  xy: 707, 4
+  size: 49, 26
+  orig: 49, 26
+  offset: 0, 0
+  index: -1
+face2shhouji
+  rotate: true
+  xy: 1353, 12
+  size: 50, 38
+  orig: 50, 38
+  offset: 0, 0
+  index: -1
+face3gongji
+  rotate: false
+  xy: 858, 3
+  size: 49, 36
+  orig: 49, 36
+  offset: 0, 0
+  index: -1
+face4shengli
+  rotate: true
+  xy: 1393, 4
+  size: 48, 33
+  orig: 48, 33
+  offset: 0, 0
+  index: -1
+front
+  rotate: false
+  xy: 517, 29
+  size: 42, 97
+  orig: 42, 97
+  offset: 0, 0
+  index: -1
+fur1
+  rotate: false
+  xy: 949, 3
+  size: 61, 41
+  orig: 61, 41
+  offset: 0, 0
+  index: -1
+fur2
+  rotate: false
+  xy: 1071, 3
+  size: 55, 52
+  orig: 55, 52
+  offset: 0, 0
+  index: -1
+fur3
+  rotate: true
+  xy: 680, 3
+  size: 27, 25
+  orig: 27, 25
+  offset: 0, 0
+  index: -1
+fur4
+  rotate: false
+  xy: 390, 7
+  size: 29, 19
+  orig: 29, 19
+  offset: 0, 0
+  index: -1
+hair
+  rotate: false
+  xy: 964, 51
+  size: 32, 75
+  orig: 32, 75
+  offset: 0, 0
+  index: -1
+hair back
+  rotate: false
+  xy: 830, 41
+  size: 55, 85
+  orig: 55, 85
+  offset: 0, 0
+  index: -1
+head
+  rotate: true
+  xy: 193, 13
+  size: 113, 131
+  orig: 113, 131
+  offset: 0, 0
+  index: -1
+sword1
+  rotate: true
+  xy: 91, 8
+  size: 118, 100
+  orig: 118, 100
+  offset: 0, 0
+  index: -1
+sword2
+  rotate: false
+  xy: 1411, 88
+  size: 44, 38
+  orig: 44, 38
+  offset: 0, 0
+  index: -1
+tail
+  rotate: true
+  xy: 758, 4
+  size: 26, 48
+  orig: 26, 48
+  offset: 0, 0
+  index: -1
+yingying
+  rotate: false
+  xy: 998, 57
+  size: 150, 69
+  orig: 150, 69
+  offset: 0, 0
+  index: -1

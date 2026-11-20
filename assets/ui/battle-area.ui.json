@@ -1,0 +1,720 @@
+{
+  "type": "Panel",
+  "id": "preview_screen",
+  "width": 1080,
+  "height": 1920,
+  "children": [
+    {
+      "type": "Panel",
+      "id": "background",
+      "position": "absolute",
+      "left": 0,
+      "top": 0,
+      "width": "100%",
+      "height": "100%",
+      "backgroundImage": "image/bg.jpg",
+      "backgroundFit": "cover",
+      "pointerEvents": "none"
+    },
+    {
+      "type": "Panel",
+      "id": "battle",
+      "position": "absolute",
+      "left": 0,
+      "top": 0,
+      "width": 1080,
+      "height": 1000,
+      "pointerEvents": "box-none",
+      "children": [
+        {
+          "type": "Panel",
+          "id": "scene",
+          "position": "absolute",
+          "left": 0,
+          "top": 140,
+          "width": 1080,
+          "height": 690,
+          "overflow": "hidden",
+          "pointerEvents": "none",
+          "children": [
+            {
+              "type": "Panel",
+              "id": "hero_hp",
+              "position": "absolute",
+              "left": 180,
+              "top": 201,
+              "width": 160,
+              "height": 26,
+              "backgroundImage": "image/HPBars_Frame_Dark_160.png",
+              "backgroundFit": "fill",
+              "children": [
+                {
+                  "type": "Panel",
+                  "id": "hero_hp_fill",
+                  "position": "absolute",
+                  "left": 8,
+                  "top": 3,
+                  "width": 144,
+                  "height": 20,
+                  "backgroundColor": [
+                    80,
+                    222,
+                    34,
+                    255
+                  ],
+                  "borderRadius": 10
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "Panel",
+          "id": "layer",
+          "position": "absolute",
+          "left": 10,
+          "top": 20,
+          "width": 300,
+          "height": 72,
+          "backgroundImage": "image/HUD_TrialButton.png",
+          "backgroundFit": "fill",
+          "justifyContent": "center",
+          "alignItems": "center",
+          "paddingLeft": 80,
+          "children": [
+            {
+              "type": "Label",
+              "text": "",
+              "id": "layer_label",
+              "fontSize": 30,
+              "fontColor": [
+                255,
+                215,
+                120,
+                255
+              ],
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "Panel",
+          "id": "wave",
+          "position": "absolute",
+          "left": 330,
+          "top": 20,
+          "width": 420,
+          "height": 72,
+          "backgroundColor": [
+            24,
+            39,
+            53,
+            235
+          ],
+          "borderRadius": 12,
+          "borderWidth": 2,
+          "borderColor": [
+            16,
+            26,
+            36,
+            255
+          ],
+          "flexDirection": "column",
+          "alignItems": "center",
+          "justifyContent": "center",
+          "gap": 4,
+          "paddingLeft": 12,
+          "paddingRight": 12,
+          "children": [
+            {
+              "type": "Label",
+              "text": "",
+              "id": "wave_label",
+              "width": "100%",
+              "fontSize": 20,
+              "fontColor": [
+                230,
+                230,
+                230,
+                255
+              ],
+              "fontWeight": "bold",
+              "textAlign": "center"
+            },
+            {
+              "type": "Panel",
+              "width": "100%",
+              "height": 12,
+              "backgroundColor": [
+                60,
+                70,
+                80,
+                255
+              ],
+              "borderRadius": 6,
+              "overflow": "hidden",
+              "children": [
+                {
+                  "type": "Panel",
+                  "id": "wave_fill",
+                  "width": 10,
+                  "height": "100%",
+                  "backgroundColor": [
+                    120,
+                    220,
+                    90,
+                    255
+                  ],
+                  "borderRadius": 6
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "Panel",
+          "id": "mode",
+          "position": "absolute",
+          "left": 760,
+          "top": 20,
+          "width": 280,
+          "height": 72,
+          "backgroundImage": "image/HUD_WavePanel.png",
+          "backgroundFit": "fill",
+          "justifyContent": "center",
+          "alignItems": "center",
+          "paddingLeft": 80,
+          "children": [
+            {
+              "type": "Label",
+              "text": "",
+              "id": "mode_label",
+              "fontSize": 24,
+              "fontColor": [
+                42,
+                35,
+                24,
+                255
+              ],
+              "fontWeight": "bold"
+            }
+          ]
+        },
+        {
+          "type": "Panel",
+          "id": "speed",
+          "position": "absolute",
+          "left": 792,
+          "top": 102,
+          "width": 84,
+          "height": 84,
+          "backgroundImage": "image/add1.png",
+          "backgroundFit": "contain",
+          "pointerEvents": "auto"
+        },
+        {
+          "type": "Panel",
+          "id": "ad",
+          "position": "absolute",
+          "left": 884,
+          "top": 102,
+          "width": 84,
+          "height": 84,
+          "backgroundImage": "image/ad.png",
+          "backgroundFit": "contain",
+          "pointerEvents": "auto"
+        },
+        {
+          "type": "Panel",
+          "id": "settings",
+          "position": "absolute",
+          "left": 976,
+          "top": 102,
+          "width": 84,
+          "height": 84,
+          "backgroundImage": "image/system.png",
+          "backgroundFit": "contain",
+          "pointerEvents": "auto"
+        },
+        {
+          "type": "Label",
+          "text": "",
+          "id": "auto_stats",
+          "position": "absolute",
+          "left": 22,
+          "top": 109,
+          "width": 730,
+          "height": 58,
+          "fontSize": 22,
+          "fontColor": [
+            245,
+            245,
+            245,
+            255
+          ],
+          "fontWeight": "bold",
+          "whiteSpace": "nowrap",
+          "textStroke": {
+            "width": 2,
+            "color": "#17232e"
+          },
+          "pointerEvents": "none"
+        },
+        {
+          "type": "Panel",
+          "id": "speed_countdown_box",
+          "position": "absolute",
+          "left": 766,
+          "top": 186,
+          "width": 136,
+          "alignItems": "center",
+          "pointerEvents": "none",
+          "children": [
+            {
+              "type": "Label",
+              "id": "speed_countdown",
+              "visible": false,
+              "text": "00:00",
+              "fontSize": 22,
+              "fontColor": [245, 245, 245, 255],
+              "fontWeight": "bold",
+              "textAlign": "center",
+              "backgroundColor": [0, 0, 0, 150],
+              "borderRadius": 10,
+              "paddingLeft": 12,
+              "paddingRight": 12,
+              "paddingTop": 3,
+              "paddingBottom": 3,
+              "pointerEvents": "none"
+            }
+          ]
+        },
+        {
+          "type": "Label",
+          "id": "fps",
+          "visible": false,
+          "position": "absolute",
+          "left": 910,
+          "top": 0,
+          "width": 158,
+          "height": 60,
+          "text": "",
+          "fontSize": 26,
+          "fontColor": [245, 245, 245, 255],
+          "fontWeight": "bold",
+          "textAlign": "center",
+          "backgroundColor": [0, 0, 0, 150],
+          "borderRadius": 12,
+          "pointerEvents": "none"
+        },
+        {
+          "type": "Panel",
+          "id": "slots",
+          "position": "absolute",
+          "left": 24,
+          "top": 830,
+          "width": 1032,
+          "height": 170,
+          "flexDirection": "row",
+          "justifyContent": "center",
+          "alignItems": "center",
+          "gap": 32,
+          "children": [
+            {
+              "type": "Panel",
+              "id": "slot_1",
+              "width": 108,
+              "height": 108,
+              "borderRadius": 14,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "Panel",
+                  "position": "absolute",
+                  "left": -15,
+                  "top": -15,
+                  "width": 138,
+                  "height": 138,
+                  "backgroundImage": "image/ui_dikuang_icon_01.png",
+                  "backgroundFit": "fill",
+                  "pointerEvents": "none"
+                },
+                {
+                  "type": "Panel",
+                  "id": "cooldown_1",
+                  "visible": false,
+                  "position": "absolute",
+                  "left": -5,
+                  "top": -5,
+                  "width": 118,
+                  "height": 118,
+                  "pointerEvents": "box-none",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "overflow": "hidden",
+                  "borderRadius": 10,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "fontSize": 40,
+                      "fontWeight": "bold",
+                      "fontColor": [
+                        255,
+                        255,
+                        255,
+                        235
+                      ],
+                      "textStroke": {
+                        "width": 3,
+                        "color": "#000000"
+                      },
+                      "pointerEvents": "none"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "Panel",
+              "id": "slot_2",
+              "width": 108,
+              "height": 108,
+              "borderRadius": 14,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "Panel",
+                  "position": "absolute",
+                  "left": -15,
+                  "top": -15,
+                  "width": 138,
+                  "height": 138,
+                  "backgroundImage": "image/ui_dikuang_icon_01.png",
+                  "backgroundFit": "fill",
+                  "pointerEvents": "none"
+                },
+                {
+                  "type": "Panel",
+                  "id": "cooldown_2",
+                  "visible": false,
+                  "position": "absolute",
+                  "left": -5,
+                  "top": -5,
+                  "width": 118,
+                  "height": 118,
+                  "pointerEvents": "box-none",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "overflow": "hidden",
+                  "borderRadius": 10,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "fontSize": 40,
+                      "fontWeight": "bold",
+                      "fontColor": [
+                        255,
+                        255,
+                        255,
+                        235
+                      ],
+                      "textStroke": {
+                        "width": 3,
+                        "color": "#000000"
+                      },
+                      "pointerEvents": "none"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "Panel",
+              "id": "slot_3",
+              "width": 108,
+              "height": 108,
+              "borderRadius": 14,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "Panel",
+                  "position": "absolute",
+                  "left": -15,
+                  "top": -15,
+                  "width": 138,
+                  "height": 138,
+                  "backgroundImage": "image/ui_dikuang_icon_01.png",
+                  "backgroundFit": "fill",
+                  "pointerEvents": "none"
+                },
+                {
+                  "type": "Panel",
+                  "id": "cooldown_3",
+                  "visible": false,
+                  "position": "absolute",
+                  "left": -5,
+                  "top": -5,
+                  "width": 118,
+                  "height": 118,
+                  "pointerEvents": "box-none",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "overflow": "hidden",
+                  "borderRadius": 10,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "fontSize": 40,
+                      "fontWeight": "bold",
+                      "fontColor": [
+                        255,
+                        255,
+                        255,
+                        235
+                      ],
+                      "textStroke": {
+                        "width": 3,
+                        "color": "#000000"
+                      },
+                      "pointerEvents": "none"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "Panel",
+              "id": "slot_4",
+              "width": 108,
+              "height": 108,
+              "borderRadius": 14,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "Panel",
+                  "position": "absolute",
+                  "left": -15,
+                  "top": -15,
+                  "width": 138,
+                  "height": 138,
+                  "backgroundImage": "image/ui_dikuang_icon_01.png",
+                  "backgroundFit": "fill",
+                  "pointerEvents": "none"
+                },
+                {
+                  "type": "Panel",
+                  "id": "cooldown_4",
+                  "visible": false,
+                  "position": "absolute",
+                  "left": -5,
+                  "top": -5,
+                  "width": 118,
+                  "height": 118,
+                  "pointerEvents": "box-none",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "overflow": "hidden",
+                  "borderRadius": 10,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "fontSize": 40,
+                      "fontWeight": "bold",
+                      "fontColor": [
+                        255,
+                        255,
+                        255,
+                        235
+                      ],
+                      "textStroke": {
+                        "width": 3,
+                        "color": "#000000"
+                      },
+                      "pointerEvents": "none"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "Panel",
+              "id": "slot_5",
+              "width": 108,
+              "height": 108,
+              "borderRadius": 14,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "Panel",
+                  "position": "absolute",
+                  "left": -15,
+                  "top": -15,
+                  "width": 138,
+                  "height": 138,
+                  "backgroundImage": "image/ui_dikuang_icon_01.png",
+                  "backgroundFit": "fill",
+                  "pointerEvents": "none"
+                },
+                {
+                  "type": "Panel",
+                  "id": "cooldown_5",
+                  "visible": false,
+                  "position": "absolute",
+                  "left": -5,
+                  "top": -5,
+                  "width": 118,
+                  "height": 118,
+                  "pointerEvents": "box-none",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "overflow": "hidden",
+                  "borderRadius": 10,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "fontSize": 40,
+                      "fontWeight": "bold",
+                      "fontColor": [
+                        255,
+                        255,
+                        255,
+                        235
+                      ],
+                      "textStroke": {
+                        "width": 3,
+                        "color": "#000000"
+                      },
+                      "pointerEvents": "none"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "Panel",
+              "id": "slot_6",
+              "width": 108,
+              "height": 108,
+              "borderRadius": 14,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "Panel",
+                  "position": "absolute",
+                  "left": -15,
+                  "top": -15,
+                  "width": 138,
+                  "height": 138,
+                  "backgroundImage": "image/ui_dikuang_icon_01.png",
+                  "backgroundFit": "fill",
+                  "pointerEvents": "none"
+                },
+                {
+                  "type": "Panel",
+                  "id": "cooldown_6",
+                  "visible": false,
+                  "position": "absolute",
+                  "left": -5,
+                  "top": -5,
+                  "width": 118,
+                  "height": 118,
+                  "pointerEvents": "box-none",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "overflow": "hidden",
+                  "borderRadius": 10,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "fontSize": 40,
+                      "fontWeight": "bold",
+                      "fontColor": [
+                        255,
+                        255,
+                        255,
+                        235
+                      ],
+                      "textStroke": {
+                        "width": 3,
+                        "color": "#000000"
+                      },
+                      "pointerEvents": "none"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "Panel",
+              "id": "slot_7",
+              "width": 108,
+              "height": 108,
+              "borderRadius": 14,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "Panel",
+                  "position": "absolute",
+                  "left": -15,
+                  "top": -15,
+                  "width": 138,
+                  "height": 138,
+                  "backgroundImage": "image/ui_dikuang_icon_01.png",
+                  "backgroundFit": "fill",
+                  "pointerEvents": "none"
+                },
+                {
+                  "type": "Panel",
+                  "id": "cooldown_7",
+                  "visible": false,
+                  "position": "absolute",
+                  "left": -5,
+                  "top": -5,
+                  "width": 118,
+                  "height": 118,
+                  "pointerEvents": "box-none",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "overflow": "hidden",
+                  "borderRadius": 10,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "",
+                      "fontSize": 40,
+                      "fontWeight": "bold",
+                      "fontColor": [
+                        255,
+                        255,
+                        255,
+                        235
+                      ],
+                      "textStroke": {
+                        "width": 3,
+                        "color": "#000000"
+                      },
+                      "pointerEvents": "none"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

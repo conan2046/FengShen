@@ -1,0 +1,223 @@
+
+hero_9107.png
+size: 1141,207
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+L1
+  rotate: true
+  xy: 442, 4
+  size: 41, 116
+  orig: 41, 116
+  offset: 0, 0
+  index: -1
+Laleeve03
+  rotate: true
+  xy: 1069, 123
+  size: 82, 70
+  orig: 82, 70
+  offset: 0, 0
+  index: -1
+Larm
+  rotate: true
+  xy: 732, 3
+  size: 76, 80
+  orig: 76, 80
+  offset: 0, 0
+  index: -1
+Lleg01
+  rotate: true
+  xy: 1069, 75
+  size: 46, 67
+  orig: 46, 67
+  offset: 0, 0
+  index: -1
+Lleg02
+  rotate: true
+  xy: 361, 5
+  size: 32, 54
+  orig: 32, 54
+  offset: 0, 0
+  index: -1
+Lsleeve01
+  rotate: false
+  xy: 398, 47
+  size: 87, 158
+  orig: 87, 158
+  offset: 0, 0
+  index: -1
+Lsleeve02
+  rotate: false
+  xy: 308, 39
+  size: 88, 166
+  orig: 88, 166
+  offset: 0, 0
+  index: -1
+R1
+  rotate: false
+  xy: 858, 82
+  size: 56, 123
+  orig: 56, 123
+  offset: 0, 0
+  index: -1
+Rarm
+  rotate: true
+  xy: 814, 7
+  size: 73, 100
+  orig: 73, 100
+  offset: 0, 0
+  index: -1
+Rhand
+  rotate: false
+  xy: 2, 5
+  size: 24, 18
+  orig: 24, 18
+  offset: 0, 0
+  index: -1
+Rleg01
+  rotate: true
+  xy: 225, 2
+  size: 32, 69
+  orig: 32, 69
+  offset: 0, 0
+  index: -1
+Rleg02
+  rotate: true
+  xy: 296, 2
+  size: 32, 63
+  orig: 32, 63
+  offset: 0, 0
+  index: -1
+back01
+  rotate: false
+  xy: 225, 36
+  size: 81, 169
+  orig: 81, 169
+  offset: 0, 0
+  index: -1
+back02
+  rotate: true
+  xy: 560, 4
+  size: 47, 143
+  orig: 47, 143
+  offset: 0, 0
+  index: -1
+body1
+  rotate: true
+  xy: 982, 121
+  size: 84, 85
+  orig: 84, 85
+  offset: 0, 0
+  index: -1
+cover
+  rotate: false
+  xy: 1062, 13
+  size: 57, 60
+  orig: 57, 60
+  offset: 0, 0
+  index: -1
+face01
+  rotate: true
+  xy: 982, 11
+  size: 62, 39
+  orig: 62, 39
+  offset: 0, 0
+  index: -1
+face02
+  rotate: false
+  xy: 982, 82
+  size: 58, 37
+  orig: 58, 37
+  offset: 0, 0
+  index: -1
+fashi
+  rotate: true
+  xy: 54, 7
+  size: 16, 61
+  orig: 16, 61
+  offset: 0, 0
+  index: -1
+hair01
+  rotate: false
+  xy: 705, 2
+  size: 25, 77
+  orig: 25, 77
+  offset: 0, 0
+  index: -1
+hair02
+  rotate: false
+  xy: 487, 53
+  size: 140, 152
+  orig: 140, 152
+  offset: 0, 0
+  index: -1
+head
+  rotate: false
+  xy: 752, 82
+  size: 104, 123
+  orig: 104, 123
+  offset: 0, 0
+  index: -1
+houfa1
+  rotate: false
+  xy: 916, 2
+  size: 64, 81
+  orig: 64, 81
+  offset: 0, 0
+  index: -1
+houfa2
+  rotate: false
+  xy: 1023, 30
+  size: 37, 50
+  orig: 37, 50
+  offset: 0, 0
+  index: -1
+middle
+  rotate: false
+  xy: 700, 81
+  size: 50, 124
+  orig: 50, 124
+  offset: 0, 0
+  index: -1
+shouzhi1
+  rotate: true
+  xy: 117, 12
+  size: 11, 23
+  orig: 11, 23
+  offset: 0, 0
+  index: -1
+shouzhi2
+  rotate: true
+  xy: 28, 5
+  size: 18, 24
+  orig: 18, 24
+  offset: 0, 0
+  index: -1
+weapon02
+  rotate: false
+  xy: 2, 25
+  size: 221, 180
+  orig: 221, 180
+  offset: 0, 0
+  index: -1
+yaodai
+  rotate: true
+  xy: 417, 2
+  size: 43, 23
+  orig: 43, 23
+  offset: 0, 0
+  index: -1
+yingying
+  rotate: true
+  xy: 629, 55
+  size: 150, 69
+  orig: 150, 69
+  offset: 0, 0
+  index: -1
+zhongguojie
+  rotate: false
+  xy: 916, 85
+  size: 64, 120
+  orig: 64, 120
+  offset: 0, 0
+  index: -1

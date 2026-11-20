@@ -1,0 +1,26 @@
+{
+  "type": "Panel",
+  "id": "preview_screen",
+  "width": 1080,
+  "height": 1920,
+  "children": [
+    {
+      "type": "Panel",
+      "id": "loading_root",
+      "width": "100%",
+      "height": "100%",
+      "backgroundColor": [16, 26, 36, 255],
+      "justifyContent": "center",
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "Label",
+          "id": "loading_message",
+          "text": "正在检查云存档…",
+          "fontSize": 24,
+          "fontColor": [245, 245, 245, 255]
+        }
+      ]
+    }
+  ]
+}

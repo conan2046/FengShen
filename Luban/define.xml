@@ -1,0 +1,431 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <module name="ktg">
+    <bean name="Task_r">
+      <var name="id" type="int"/>
+      <var name="code" type="string"/>
+      <var name="kind" type="string"/>
+      <var name="target" type="int"/>
+      <var name="reward" type="int"/>
+      <var name="description" type="string"/>
+    </bean>
+    <table name="Task" value="Task_r" input="func/R-任务_Task.xlsx" index="id"/>
+    <bean name="Attr_r">
+      <var name="id" type="int"/>
+      <var name="code" type="string"/>
+      <var name="name" type="string"/>
+      <var name="assetId" type="int"/>
+      <var name="perPoint" type="int"/>
+      <var name="order" type="int"/>
+      <var name="base" type="int"/>
+      <var name="desc" type="string"/>
+    </bean>
+    <table name="Attr" value="Attr_r" input="base/S-属性_Attr.xlsx" index="id"/>
+    <bean name="Quality_r">
+      <var name="id" type="int"/>
+      <var name="code" type="string"/>
+      <var name="name" type="string"/>
+      <var name="color" type="string"/>
+      <var name="frameAssetId" type="int"/>
+      <var name="order" type="int"/>
+      <var name="num" type="int"/>
+      <var name="ER" type="int"/>
+    </bean>
+    <table name="Quality" value="Quality_r" input="base/P-品质_Quality.xlsx" index="id"/>
+    <bean name="Text_r">
+      <var name="id" type="int"/>
+      <var name="key" type="string"/>
+      <var name="zh" type="string"/>
+    </bean>
+    <table name="Text" value="Text_r" input="base/W-文本_Text.xlsx" index="id"/>
+    <bean name="Asset_r">
+      <var name="id" type="int"/>
+      <var name="key" type="string"/>
+      <var name="type" type="string"/>
+      <var name="group" type="string"/>
+      <var name="path" type="string"/>
+    </bean>
+    <table name="Asset" value="Asset_r" input="base/Z-资源_Asset.xlsx" index="id"/>
+    <bean name="Audio_r">
+      <var name="id" type="int"/>
+      <var name="code" type="string"/>
+      <var name="path" type="string"/>
+      <var name="category" type="string"/>
+      <var name="volume" type="float"/>
+      <var name="loop" type="bool"/>
+      <var name="mixer" type="string"/>
+      <var name="enabled" type="bool"/>
+    </bean>
+    <table name="Audio" value="Audio_r" input="base/Y-音效_Audio.xlsx" index="id"/>
+    <bean name="TypeDefine_r">
+      <var name="id" type="int"/>
+      <var name="domain" type="string"/>
+      <var name="code" type="string"/>
+      <var name="value" type="int"/>
+    </bean>
+    <table name="TypeDefine" value="TypeDefine_r" input="base/L-类型定义_TypeDefine.xlsx" index="id"/>
+    <bean name="Gem_r">
+      <var name="id" type="int"/>
+      <var name="code" type="string"/>
+      <var name="kind" type="string"/>
+      <var name="name" type="string"/>
+      <var name="qualityId" type="int"/>
+      <var name="power" type="int"/>
+      <var name="assetId" type="int"/>
+      <var name="dropWeight" type="int"/>
+    </bean>
+    <table name="Gem" value="Gem_r" input="func/B-宝石_Gem.xlsx" index="id"/>
+    <bean name="GemDrop_r">
+      <var name="id" type="int"/>
+      <var name="tier" type="string"/>
+      <var name="chance" type="int"/>
+      <var name="guaranteedThroughLayer" type="int"/>
+    </bean>
+    <table name="GemDrop" value="GemDrop_r" input="func/B-宝石掉落_GemDrop.xlsx" index="id"/>
+    <bean name="GemSettings_r">
+      <var name="id" type="int"/>
+      <var name="bagCapacity" type="int"/>
+      <var name="secondSocketLayer" type="int"/>
+      <var name="thirdSocketLayer" type="int"/>
+      <var name="fourthSocketLayer" type="int"/>
+    </bean>
+    <table name="GemSettings" value="GemSettings_r" input="func/B-宝石配置_GemSettings.xlsx" index="id"/>
+    <bean name="QualityRule_r">
+      <var name="id" type="int"/>
+      <var name="fromQualityId" type="int"/>
+      <var name="count" type="int"/>
+      <var name="toQualityId" type="int"/>
+      <var name="unlockLayer" type="int"/>
+    </bean>
+    <table name="QualityRule" value="QualityRule_r" input="func/P-品质规则_QualityRule.xlsx" index="id"/>
+    <bean name="QualityUnlock_r">
+      <var name="id" type="int"/>
+      <var name="maxLayer" type="int"/>
+      <var name="maxQualityId" type="int"/>
+    </bean>
+    <table name="QualityUnlock" value="QualityUnlock_r" input="func/P-品质解锁_QualityUnlock.xlsx" index="id"/>
+    <bean name="SkillFamily_r">
+      <var name="id" type="int"/>
+      <var name="name" type="string"/>
+    </bean>
+    <table name="SkillFamily" value="SkillFamily_r" input="func/J-技能原型_SkillFamily.xlsx" index="id"/>
+    <bean name="SkillBond_r">
+      <var name="id" type="int"/>
+      <var name="name" type="string"/>
+      <var name="memberAId" type="int"/>
+      <var name="memberBId" type="int"/>
+      <var name="minQualityId" type="int"/>
+      <var name="runtimeEffects" type="string"/>
+      <var name="unit" type="int"/>
+    </bean>
+    <table name="SkillBond" value="SkillBond_r" input="func/J-技能羁绊_SkillBond.xlsx" index="id"/>
+    <bean name="Skill_r">
+      <var name="id" type="int"/>
+      <var name="code" type="string"/>
+      <var name="name" type="string"/>
+      <var name="familyId" type="int"/>
+      <var name="qualityId" type="int"/>
+      <var name="assetId" type="int"/>
+      <var name="desc" type="string"/>
+      <var name="passive" type="bool"/>
+      <var name="trigger_type" type="string"/>
+      <var name="trigger_cd" type="int"/>
+      <var name="trigger_count" type="int"/>
+      <var name="trigger_thresh" type="int"/>
+      <var name="target" type="string"/>
+      <var name="effectCount" type="int"/>
+      <var name="buff1Id" type="int"/>
+      <var name="buff1Value" type="int"/>
+      <var name="buff2Id" type="int"/>
+      <var name="buff2Value" type="int"/>
+      <var name="bondId" type="int"/>
+      <var name="bondValue" type="int"/>
+      <var name="executionStatus" type="string"/>
+    </bean>
+    <table name="Skill" value="Skill_r" input="Skill@func/J-技能_Skill.xlsx" index="id"/>
+    <bean name="SkillEffect_r">
+      <var name="id" type="int"/>
+      <var name="skillId" type="int"/>
+      <var name="effectOrder" type="int"/>
+      <var name="effectType" type="string"/>
+      <var name="param_power__atk" type="float"/>
+      <var name="param_power__hp" type="float"/>
+      <var name="param_power__def" type="float"/>
+      <var name="param_power__spd" type="float"/>
+      <var name="param_power__acc" type="float"/>
+      <var name="param_power__fixed" type="int"/>
+      <var name="param_critPower__atk" type="float"/>
+      <var name="param_attr" type="string"/>
+      <var name="param_control" type="string"/>
+      <var name="param_duration" type="int"/>
+      <var name="param_canCrit" type="int"/>
+      <var name="param_trueHit" type="int"/>
+      <var name="param_trueDamage" type="int"/>
+      <var name="param_trueHpDamage" type="int"/>
+      <var name="param_permanent" type="int"/>
+      <var name="param_targetHpBelow" type="float"/>
+      <var name="param_bonusMultiplier" type="float"/>
+      <var name="param_lifesteal" type="float"/>
+      <var name="param_ratio" type="float"/>
+      <var name="param_rounds" type="int"/>
+      <var name="param_value" type="int"/>
+      <var name="param_scale" type="float"/>
+      <var name="param_baseChance" type="float"/>
+      <var name="param_effectScale" type="float"/>
+      <var name="param_roundCapTargetHpRate" type="float"/>
+      <var name="param_nextBasicFireRate" type="float"/>
+      <var name="param_nextBasicSpeedRate" type="float"/>
+      <var name="param_allowComboFire" type="int"/>
+      <var name="param_playerHpBelowBonus__threshold" type="float"/>
+      <var name="param_playerHpBelowBonus__rate" type="float"/>
+      <var name="param_blockControlOnce" type="int"/>
+      <var name="param_shieldAbsorbBonusRate" type="float"/>
+      <var name="param_refundNextHitRate" type="float"/>
+      <var name="param_overhealToShield" type="int"/>
+      <var name="param_shieldCapHpRate" type="float"/>
+      <var name="param_absorbHealRate" type="float"/>
+      <var name="param_absorbHealCapHpRate" type="float"/>
+      <var name="param_killShieldPower__def" type="float"/>
+      <var name="param_killShieldDuration" type="int"/>
+      <var name="param_healToShield" type="float"/>
+      <var name="param_expireHealRate" type="float"/>
+      <var name="param_breakRecastRate" type="float"/>
+      <var name="param_eliteBossAllowed" type="int"/>
+      <var name="param_eliteBossKillHealRate" type="float"/>
+      <var name="param_secondaryLowestHpRate" type="float"/>
+      <var name="param_damageOnControlFailRate" type="float"/>
+      <var name="param_bossFailRate" type="float"/>
+      <var name="param_bossFailCapHpRate" type="float"/>
+      <var name="param_minHitTargets" type="int"/>
+      <var name="param_markedKillSplashRate" type="float"/>
+      <var name="param_markedStatusId" type="int"/>
+      <var name="param_burnKillSplash" type="int"/>
+      <var name="param_burnEveryNthHit" type="int"/>
+      <var name="param_burnDuration" type="int"/>
+      <var name="param_burnRate" type="float"/>
+      <var name="param_cooldownReduceOnKill" type="int"/>
+      <var name="param_cooldownKillLimit" type="string"/>
+      <var name="param_attackDownEveryNthReflect" type="int"/>
+      <var name="param_attackDownRate" type="float"/>
+      <var name="param_attackDownDuration" type="int"/>
+      <var name="param_lethalSaveOnce" type="int"/>
+      <var name="param_firstCritAttackPower" type="float"/>
+      <var name="param_freeNextActiveAfterConsecutiveKills" type="int"/>
+      <var name="param_killSplashRate" type="float"/>
+      <var name="param_debuffedTargetMaxHpRate" type="float"/>
+      <var name="param_bossCapMaxHpRate" type="float"/>
+      <var name="param_godBossNextCritRate" type="float"/>
+      <var name="param_ownCritReducesNextTriggerCount" type="int"/>
+      <var name="param_markConsumableByOtherExecuteSkills" type="int"/>
+      <var name="param_applyCritVulnerability__buffId" type="int"/>
+      <var name="param_applyCritVulnerability__duration" type="int"/>
+      <var name="param_applyCritVulnerability__rate" type="float"/>
+      <var name="param_nextCastPowerRateOnMultiHit__minTargets" type="int"/>
+      <var name="param_nextCastPowerRateOnMultiHit__rate" type="float"/>
+      <var name="param_lowestHpExtraPowerOnMultiHit__minTargets" type="int"/>
+      <var name="param_lowestHpExtraPowerOnMultiHit__power__atk" type="float"/>
+      <var name="param_primaryExtraPowerOnMultiHit__minTargets" type="int"/>
+      <var name="param_primaryExtraPowerOnMultiHit__power__spd" type="float"/>
+      <var name="param_markOnExecute__buffId" type="int"/>
+      <var name="param_markOnExecute__duration" type="int"/>
+      <var name="param_sameSkillMarkBonus__buffId" type="int"/>
+      <var name="param_sameSkillMarkBonus__rate" type="float"/>
+      <var name="param_targetStatusDamageBonus__buffId" type="int"/>
+      <var name="param_targetStatusDamageBonus__rate" type="float"/>
+      <var name="param_extendConfuseOnHit__buffId" type="int"/>
+      <var name="param_extendConfuseOnHit__rounds" type="int"/>
+      <var name="param_extendConfuseOnHit__oncePerTarget" type="int"/>
+      <var name="param_consecutiveTargetSpeedBonus__power__spd" type="float"/>
+      <var name="param_targetMarkExtraPower__buffId" type="int"/>
+      <var name="param_targetMarkExtraPower__power__atk" type="float"/>
+      <var name="param_targetMarkExtraPower__consume" type="int"/>
+      <var name="param_extendTargetStatusOnCrit__buffId" type="int"/>
+      <var name="param_extendTargetStatusOnCrit__rounds" type="int"/>
+      <var name="param_extendTargetStatusOnCrit__onceKey" type="string"/>
+    </bean>
+    <table name="SkillEffect" value="SkillEffect_r" input="技能效果@func/J-技能_Skill.xlsx" index="id"/>
+    <bean name="Monster_r">
+      <var name="id" type="int"/>
+      <var name="code" type="string"/>
+      <var name="name" type="string"/>
+      <var name="assetId" type="int"/>
+      <var name="ranged" type="bool"/>
+      <var name="hp" type="int"/>
+      <var name="atk" type="int"/>
+      <var name="def" type="int"/>
+      <var name="spd" type="int"/>
+      <var name="crit" type="int"/>
+      <var name="acc" type="int"/>
+      <var name="evasion" type="int"/>
+      <var name="counter" type="int"/>
+    </bean>
+    <table name="Monster" value="Monster_r" input="func/G-怪物_Monster.xlsx" index="id"/>
+    <bean name="Drop_r">
+      <var name="id" type="int"/>
+      <var name="BoxId" type="int"/>
+      <var name="Number" type="int"/>
+      <var name="Type" type="int"/>
+      <var name="Probability" type="int"/>
+      <var name="Reward" type="(list#sep=;),int"/>
+      <var name="RewardRandomCount" type="(list#sep=;),int"/>
+      <var name="DropUnlock" type="(list#sep=;),int"/>
+      <var name="MarqueeId" type="int"/>
+    </bean>
+    <table name="Drop" value="Drop_r" input="base/D-掉落表_Drop.xlsx" index="id"/>
+    <bean name="Item_r">
+      <var name="id" type="int"/>
+      <var name="name" type="string"/>
+      <var name="type" type="int"/>
+      <var name="parameter" type="int"/>
+      <var name="attributeIncome" type="(list#sep=,),((list#sep=;),int)"/>
+      <var name="quality" type="int"/>
+      <var name="desc" type="string"/>
+      <var name="HeadResources" type="int"/>
+    </bean>
+    <table name="Item" value="Item_r" input="base/D-道具表_Item.xlsx" index="id"/>
+    <bean name="Buff_r">
+      <var name="id" type="int"/>
+      <var name="BuffType" type="int"/>
+      <var name="Param1" type="int"/>
+      <var name="Param2" type="int"/>
+      <var name="AttrId" type="int"/>
+      <var name="BaseValue" type="int"/>
+      <var name="Maxlayer" type="int"/>
+      <var name="BuffTime" type="int"/>
+      <var name="SustainEffect" type="int"/>
+      <var name="Icon" type="int"/>
+      <var name="familyId" type="int"/>
+      <var name="sequence" type="int"/>
+      <var name="minQualityId" type="int"/>
+      <var name="unit" type="int"/>
+      <var name="eventTypeId" type="int"/>
+      <var name="countWindow" type="int"/>
+      <var name="eventCount" type="int"/>
+      <var name="minTargets" type="int"/>
+      <var name="selfHpMaxRate" type="int"/>
+      <var name="targetStatusId" type="int"/>
+      <var name="targetTypeId" type="int"/>
+      <var name="triggerControlBuffId" type="int"/>
+      <var name="controlTypeId" type="int"/>
+      <var name="investAttr1Id" type="int"/>
+      <var name="investAttr2Id" type="int"/>
+      <var name="investMinRate" type="int"/>
+      <var name="effectTypeId" type="int"/>
+      <var name="effectScope" type="int"/>
+      <var name="syncCurrentHp" type="int"/>
+      <var name="internalCooldownRounds" type="int"/>
+    </bean>
+    <table name="Buff" value="Buff_r" input="base/B-Buff表_Buff.xlsx" index="id"/>
+    <bean name="Layer_r">
+      <var name="id" type="int"/>
+      <var name="type" type="int"/>
+      <var name="code" type="string"/>
+      <var name="ruleKind" type="string"/>
+      <var name="startLayer" type="int"/>
+      <var name="endLayer" type="int"/>
+      <var name="themeCodes" type="string"/>
+      <var name="waveCount" type="int"/>
+      <var name="wavePick" type="string"/>
+      <var name="waveSwap" type="(list#sep=,),((list#sep=;),int)"/>
+      <var name="hpLinear" type="int"/>
+      <var name="hpQuad10" type="int"/>
+      <var name="atkLinear" type="int"/>
+      <var name="atkQuad10" type="int"/>
+      <var name="defLinear" type="int"/>
+      <var name="defQuad10" type="int"/>
+      <var name="spdLinear" type="int"/>
+      <var name="spdQuad10" type="int"/>
+      <var name="hpAdd" type="int"/>
+      <var name="atkAdd" type="int"/>
+      <var name="defAdd" type="int"/>
+      <var name="spdAdd" type="int"/>
+      <var name="attrAdd" type="(list#sep=,),((list#sep=;),int)"/>
+      <var name="normalAtkMultiplier" type="int"/>
+      <var name="eliteAtkMultiplier" type="int"/>
+      <var name="strongAtkMultiplier" type="int"/>
+      <var name="bossAtkMultiplier" type="int"/>
+      <var name="normalHpMultiplier" type="int"/>
+      <var name="eliteHpMultiplier" type="int"/>
+      <var name="strongHpMultiplier" type="int"/>
+      <var name="bossHpMultiplier" type="int"/>
+      <var name="normalDefMultiplier" type="int"/>
+      <var name="eliteDefMultiplier" type="int"/>
+      <var name="strongDefMultiplier" type="int"/>
+      <var name="bossDefMultiplier" type="int"/>
+    </bean>
+    <table name="Layer" value="Layer_r" input="func/C-层主题_Layer.xlsx" index="id"/>
+    <bean name="Wave_r">
+      <var name="id" type="int"/>
+      <var name="setCode" type="string"/>
+      <var name="slot" type="int"/>
+      <var name="waveType" type="string"/>
+      <var name="mons" type="(list#sep=,),((list#sep=;),int)"/>
+      <var name="hpAdd" type="int"/>
+      <var name="atkAdd" type="int"/>
+      <var name="defAdd" type="int"/>
+      <var name="spdAdd" type="int"/>
+      <var name="attrAdd" type="(list#sep=,),((list#sep=;),int)"/>
+      <var name="dropBoxId" type="int"/>
+    </bean>
+    <table name="Wave" value="Wave_r" input="base/B-波数_Wave.xlsx" index="id"/>
+    <bean name="Mode_r">
+      <var name="id" type="int"/>
+      <var name="code" type="string"/>
+      <var name="name" type="string"/>
+      <var name="inheritAttrs" type="bool"/>
+      <var name="inheritSkills" type="bool"/>
+      <var name="attrPermanent" type="bool"/>
+      <var name="deathRestartWave" type="int"/>
+      <var name="deathEnds" type="bool"/>
+      <var name="trialBasePoints" type="int"/>
+      <var name="trialBaseLayer" type="int"/>
+      <var name="unlockLayer" type="int"/>
+      <var name="backgroundWhileMain" type="bool"/>
+      <var name="defaultSpeedCode" type="string"/>
+    </bean>
+    <table name="Mode" value="Mode_r" input="func/M-模式_Mode.xlsx" index="id"/>
+    <bean name="SpeedRule_r">
+      <var name="id" type="int"/>
+      <var name="code" type="string"/>
+      <var name="multiplier" type="float"/>
+      <var name="unlockLayer" type="int"/>
+      <var name="requiresAd" type="bool"/>
+      <var name="assetId" type="int"/>
+      <var name="buffId" type="int"/>
+      <var name="lockedTextId" type="int"/>
+      <var name="grantedTextId" type="int"/>
+      <var name="expiredTextId" type="int"/>
+    </bean>
+    <table name="SpeedRule" value="SpeedRule_r" input="func/J-加速规则_SpeedRule.xlsx" index="id"/>
+    <bean name="RankRule_r">
+      <var name="id" type="int"/>
+      <var name="modeId" type="int"/>
+      <var name="cloudKey" type="string"/>
+      <var name="scoreBase" type="int"/>
+      <var name="powerCap" type="int"/>
+      <var name="fetchLimit" type="int"/>
+      <var name="powerKey" type="string"/>
+    </bean>
+    <table name="RankRule" value="RankRule_r" input="func/P-排行榜_RankRule.xlsx" index="id"/>
+    <bean name="Bot_r">
+      <var name="id" type="int"/>
+      <var name="modeId" type="int"/>
+      <var name="name" type="string"/>
+      <var name="assetId" type="int"/>
+      <var name="layer" type="int"/>
+      <var name="power" type="int"/>
+    </bean>
+    <table name="Bot" value="Bot_r" input="func/J-机器人_Bot.xlsx" index="id"/>
+    <bean name="Config_r">
+      <var name="id" type="int"/>
+      <var name="key" type="string"/>
+      <var name="type" type="string"/>
+      <var name="value" type="string"/>
+    </bean>
+    <table name="Config" value="Config_r" input="func/P-配置_Config.xlsx" index="id"/>
+    <bean name="GM_r">
+      <var name="id" type="int"/>
+    </bean>
+    <table name="GM" value="GM_r" input="base/G-白名单_GM.xlsx" mode="list"/>
+  </module>
+</root>

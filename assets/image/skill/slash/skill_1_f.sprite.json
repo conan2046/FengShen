@@ -1,0 +1,83 @@
+{
+  "frames": {
+    "effect_01": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 326,
+        "h": 166
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 7,
+        "w": 326,
+        "h": 166
+      },
+      "sourceSize": {
+        "w": 448,
+        "h": 173
+      },
+      "duration": 166.66666666666666
+    },
+    "effect_02": {
+      "frame": {
+        "x": 0,
+        "y": 166,
+        "w": 423,
+        "h": 171
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 2,
+        "w": 423,
+        "h": 171
+      },
+      "sourceSize": {
+        "w": 448,
+        "h": 173
+      },
+      "duration": 166.66666666666666
+    },
+    "effect_03": {
+      "frame": {
+        "x": 0,
+        "y": 337,
+        "w": 440,
+        "h": 168
+      },
+      "spriteSourceSize": {
+        "x": 8,
+        "y": 0,
+        "w": 440,
+        "h": 168
+      },
+      "sourceSize": {
+        "w": 448,
+        "h": 173
+      },
+      "duration": 166.66666666666666
+    }
+  },
+  "animations": [
+    {
+      "name": "effect",
+      "frames": [
+        "effect_01",
+        "effect_02",
+        "effect_03"
+      ],
+      "repeat": 1,
+      "fps": 6.0
+    }
+  ],
+  "meta": {
+    "image": "skill_1_f.png",
+    "size": {
+      "w": 512,
+      "h": 505
+    },
+    "app": "Legacy ImodAnim import",
+    "timing": "ImodAnim 30Hz; tick=1 remapped to 5, as original player",
+    "geometry": "Original ANI module rectangles and frame offsets"
+  }
+}

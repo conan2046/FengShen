@@ -1,0 +1,1872 @@
+{
+  "type": "Panel",
+  "id": "preview_screen",
+  "width": 1080,
+  "height": 1920,
+  "children": [
+    {
+      "type": "Panel",
+      "id": "custom_page",
+      "position": "absolute",
+      "left": 24,
+      "bottom": 160,
+      "width": 1032,
+      "height": 760,
+      "backgroundColor": [
+        40,
+        55,
+        70,
+        245
+      ],
+      "backgroundImage": "image/Panel_SkillBag_MainFrame.png",
+      "backgroundFit": "fill",
+      "paddingVertical": 24,
+      "paddingHorizontal": 64,
+      "gap": 8,
+      "children": [
+        {
+          "type": "Panel",
+          "flexDirection": "row",
+          "alignItems": "center",
+          "height": 54,
+          "justifyContent": "space-between",
+          "children": [
+            {
+              "type": "Label",
+              "text": "自定义战斗构筑",
+              "fontSize": 26,
+              "fontColor": [
+                42,
+                35,
+                24,
+                255
+              ],
+              "fontWeight": "bold"
+            },
+            {
+              "type": "Panel",
+              "width": 150,
+              "height": 50,
+              "backgroundColor": [
+                62,
+                143,
+                216,
+                255
+              ],
+              "borderRadius": 11,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "Label",
+                  "text": "完成设置",
+                  "fontSize": 20,
+                  "fontColor": [
+                    245,
+                    245,
+                    245,
+                    255
+                  ],
+                  "fontWeight": "bold"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "Label",
+          "text": "仅影响本场测试，不修改正式存档。",
+          "height": 30,
+          "fontSize": 17,
+          "fontColor": [
+            92,
+            76,
+            53,
+            255
+          ]
+        },
+        {
+          "type": "ScrollView",
+          "id": "custom_scroll",
+          "flexGrow": 1,
+          "flexBasis": 0,
+          "scrollY": true,
+          "showScrollbar": false,
+          "overflow": "hidden",
+          "children": [
+            {
+              "type": "Panel",
+              "flexDirection": "column",
+              "gap": 4,
+              "paddingBottom": 10,
+              "children": [
+                {
+                  "type": "Label",
+                  "text": "属性分配（每次10点）",
+                  "height": 30,
+                  "fontSize": 18,
+                  "fontColor": [
+                    42,
+                    35,
+                    24,
+                    255
+                  ],
+                  "fontWeight": "bold"
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "attr_1",
+                  "height": 44,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "生命",
+                      "width": 190,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "−10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "0",
+                      "width": 100,
+                      "textAlign": "center",
+                      "fontSize": 18,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "＋10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "attr_2",
+                  "height": 44,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "攻击",
+                      "width": 190,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "−10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "0",
+                      "width": 100,
+                      "textAlign": "center",
+                      "fontSize": 18,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "＋10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "attr_3",
+                  "height": 44,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "防御",
+                      "width": 190,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "−10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "0",
+                      "width": 100,
+                      "textAlign": "center",
+                      "fontSize": 18,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "＋10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "attr_4",
+                  "height": 44,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "速度",
+                      "width": 190,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "−10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "0",
+                      "width": 100,
+                      "textAlign": "center",
+                      "fontSize": 18,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "＋10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "attr_5",
+                  "height": 44,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "暴击",
+                      "width": 190,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "−10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "0",
+                      "width": 100,
+                      "textAlign": "center",
+                      "fontSize": 18,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "＋10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "attr_6",
+                  "height": 44,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "命中",
+                      "width": 190,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "−10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "0",
+                      "width": 100,
+                      "textAlign": "center",
+                      "fontSize": 18,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "＋10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "attr_7",
+                  "height": 44,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "闪避",
+                      "width": 190,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "−10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "0",
+                      "width": 100,
+                      "textAlign": "center",
+                      "fontSize": 18,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "＋10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "attr_8",
+                  "height": 44,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "效果命中",
+                      "width": 190,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "−10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "0",
+                      "width": 100,
+                      "textAlign": "center",
+                      "fontSize": 18,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "＋10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "attr_9",
+                  "height": 44,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "控制抵抗",
+                      "width": 190,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "−10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "0",
+                      "width": 100,
+                      "textAlign": "center",
+                      "fontSize": 18,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "＋10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "attr_10",
+                  "height": 44,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "吸血",
+                      "width": 190,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "−10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "0",
+                      "width": 100,
+                      "textAlign": "center",
+                      "fontSize": 18,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "＋10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "attr_11",
+                  "height": 44,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "连击",
+                      "width": 190,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "−10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "0",
+                      "width": 100,
+                      "textAlign": "center",
+                      "fontSize": 18,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "＋10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "attr_12",
+                  "height": 44,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "反击",
+                      "width": 190,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "−10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "0",
+                      "width": 100,
+                      "textAlign": "center",
+                      "fontSize": 18,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "＋10",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Label",
+                  "text": "技能槽（点击左右切换）",
+                  "height": 32,
+                  "fontSize": 18,
+                  "fontColor": [
+                    42,
+                    35,
+                    24,
+                    255
+                  ],
+                  "fontWeight": "bold"
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "skill_1",
+                  "height": 48,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "技能槽 1",
+                      "width": 120,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "‹",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "空槽",
+                      "flexGrow": 1,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "›",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "skill_2",
+                  "height": 48,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "技能槽 2",
+                      "width": 120,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "‹",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "空槽",
+                      "flexGrow": 1,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "›",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "skill_3",
+                  "height": 48,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "技能槽 3",
+                      "width": 120,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "‹",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "空槽",
+                      "flexGrow": 1,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "›",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "skill_4",
+                  "height": 48,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "技能槽 4",
+                      "width": 120,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "‹",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "空槽",
+                      "flexGrow": 1,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "›",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "skill_5",
+                  "height": 48,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "技能槽 5",
+                      "width": 120,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "‹",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "空槽",
+                      "flexGrow": 1,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "›",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "skill_6",
+                  "height": 48,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "技能槽 6",
+                      "width": 120,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "‹",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "空槽",
+                      "flexGrow": 1,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "›",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "Panel",
+                  "flexDirection": "row",
+                  "alignItems": "center",
+                  "id": "skill_7",
+                  "height": 48,
+                  "gap": 8,
+                  "children": [
+                    {
+                      "type": "Label",
+                      "text": "技能槽 7",
+                      "width": 120,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "‹",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "Label",
+                      "text": "空槽",
+                      "flexGrow": 1,
+                      "fontSize": 17,
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ],
+                      "whiteSpace": "nowrap",
+                      "overflow": "hidden"
+                    },
+                    {
+                      "type": "Panel",
+                      "width": 60,
+                      "height": 40,
+                      "backgroundColor": [
+                        62,
+                        143,
+                        216,
+                        255
+                      ],
+                      "borderRadius": 8,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "Label",
+                          "text": "›",
+                          "fontSize": 19,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
