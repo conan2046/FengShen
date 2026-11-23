@@ -1,0 +1,29 @@
+{
+  "$schema": "../schemas/project.schema.json",
+
+  "project_id": "<project id, auto-generated>",
+
+  "author": {
+    "id": "<author id, auto-filled>"
+  },
+
+  "entry": "<entry script, e.g. main.lua>",
+
+  "version": "1.0.0",
+
+  "taptap_publish": {
+    "title": "",
+    "description": "",
+    "category": "",
+    "screen_orientation": "landscape",
+    "collection_type": "sce",
+    "trial_note": "",
+    "app_platforms": "1,2"
+  },
+
+  "assets": {
+    "icon": "",
+    "screenshots": [],
+    "promotional_image": ""
+  }
+}
