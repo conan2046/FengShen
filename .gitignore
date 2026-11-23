@@ -68,6 +68,7 @@ CLAUDE.md
 /.opencode
 **/.pack-write-*
 /.cache/
+/.local/
 
 # >>> TapTap Maker AI dev kit (local only) >>>
 .DS_Store

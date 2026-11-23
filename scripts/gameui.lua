@@ -25,7 +25,9 @@ M.CombatFloaters = require("combat_floaters")
 M.ShieldEffect = require("shield_effect")
 M.SkillEffects = require("skill_effects")
 M.SkillPerf = require("skill_perf")
-M.BattleBackground = require("battle_background")
+M.EquipmentDetail = require("equipment_detail_ui")
+M.EquipmentUI = require("equipment_ui")
+M.EquipmentPage = require("equipment_page")
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
 M.ArenaRules = require("arena_rules")
 ]====]
@@ -253,6 +255,10 @@ local function applyConfiguredAutoBuild(run, options)
     if not settings or settings.userSelected ~= true then return false end
     local buildId = settings.selectedBuildId
     if not buildId or buildId == "" then return false end
+    if GD.Equipment.enabled and M.realtimeMode() and run.mode == 'main' then
+        options = options or {}
+        options.skipAttributes = true
+    end
     local pointsChanged, skillsChanged = GD.ApplyAutoBuild(run, buildId, options)
     if not pointsChanged and not skillsChanged then return false end
     if battle and battle.run == run then
@@ -372,11 +378,8 @@ local SLOT_GAP = 33
 -- 头顶血条：底框按档位宽度离线烘焙成 1:1 贴图（fill 单矩形），填充条纯色胶囊圆角；
 -- 均不再使用九宫，避免引擎 sliced 在非整数缩放下出现切缝暗线（真机实测）
 
--- 三页共用主框底图：Panel_SkillBag_MainFrame.png（已作者化为控件尺寸 1032x760；fill 1:1 贴图）
--- 曾用九宫（slice 64）：引擎 RenderSlicedImage 在 slice 边界拼接处会留下 1 条可见暗缝线（真机实测），
--- 故把底图重采样到控件设计尺寸，改用 backgroundFit="fill" 直贴，彻底消除接缝。
--- PAGE_FRAME_PAD = 64：四角装饰外接宽约 64px，页内容左右内缩该值即不压角
-local PAGE_FRAME_IMG   = A.ui_page_frame
+-- 页面共用紧凑九宫底框，四角外侧透明。
+local PAGE_FRAME_IMG   = 'image/fengshen_ui/panel_sliced.png'
 local PAGE_FRAME_PAD   = 64
 
 -- 页内容左右内边距 = 主框烘焙贴图左右装饰带（64）→ 内容不压到四角装饰
@@ -461,7 +464,8 @@ function M.ComputeGeometry()
     GEO.sceneTop   = GEO.hudTop + HUD_H
     GEO.sceneH     = math.max(240, GEO.slotsTop - GEO.sceneTop)
     GEO.centerY    = math.floor(GEO.sceneH / 2)
-    GEO.heroY      = math.floor(GEO.centerY - HERO_H / 2)   -- 主角盒竖直居中于战斗区
+    -- 我方与敌方共用的站位整体下移；短屏时保留脚底安全间距。
+    GEO.heroY      = math.max(0, math.min(math.floor(GEO.centerY - HERO_H / 2 + 85), GEO.sceneH - HERO_H - 24))
     GEO.groundFront = GEO.heroY + HERO_H                    -- 前排脚底对齐主角脚底
     GEO.groundBack  = GEO.groundFront - 210                  -- 后排更远（行距扩大50%）
     -- 底排更靠近镜头（贴图更大），脚底线下移但限制在战斗区内
@@ -560,7 +564,7 @@ function M.rtMonsterPos(mon, rel)
     local w, h = lay.w, lay.h
     -- 屏幕中心：随相对距离线性铺开。远处怪允许超出右屏（scene overflow=hidden 裁掉），
     -- 随主角推进 / 怪左移自然「走进」画面；同波多怪 rel 已按 MONSTER_STRIDE 错开，不会叠成一坨。
-    local cx = anchorCx + 60 + rel
+    local cx = anchorCx + M.Realtime.RULES.visualCenterOffset + rel
     if cx < anchorCx + 40 then cx = anchorCx + 40 end
     -- 脚底贴主角所在前排地线（滚动地面顶缘即在此线附近）。
     local y = math.floor(GEO.groundFront - h)
@@ -573,7 +577,7 @@ end
 --- 车道并提高前排层级，保证双方各自出手动画完整可见、互不遮挡。
 --- 每帧重算写入 m._rtLaneX/_rtLaneY，渲染循环直接读取。挂 M 字段以避开主 chunk
 --- 200 局部上限（函数自身 local 在其原型内，不占名额）。
-function M.layoutRealtimeLanes()
+function M.layoutRealtimeLanes(dt)
     if not (M.rt and battle) then return end
     local dist = M.rt.distance
     local lane = M.rtLaneBuf or {}
@@ -607,7 +611,15 @@ function M.layoutRealtimeLanes()
             local minCx = prevCx + (prevW + m._lay.w) * 0.52
             if cx < minCx then cx = minCx end
         end
-        m._rtLaneX = math.floor(cx - m._lay.w / 2)
+        local targetX = cx - m._lay.w / 2
+        local previousX = m._rtLaneCurrentX
+        if previousX == nil then previousX = targetX end
+        local maxStep = math.max(180, m.rt.walkSpeed or 0) * math.max(0, dt or 0)
+        local delta = targetX - previousX
+        local step = math.max(-maxStep, math.min(maxStep, delta))
+        m._rtLaneCurrentX = previousX + step
+        m._rtVisualMoving = math.abs(step) > 0.001
+        m._rtLaneX = math.floor(m._rtLaneCurrentX)
         m._rtLaneY = top
         prevCx, prevW = cx, m._lay.w
     end
@@ -639,29 +651,55 @@ end
 -- 图 1080x260 与控件等宽 → backgroundFit=fill 为 1:1，无缝循环（生成时左右镜像对齐）。
 function M.buildRealtimeGround(scene)
     local TILE = 1080
-    local top = GEO.groundFront - 74   -- 草皮顶缘略高于主角脚底，覆盖脚下地面
-    local band = UI.Panel { position = "absolute", left = 0, top = top, width = W, height = 260,
-        pointerEvents = "none", overflow = "hidden", zIndex = 0 }
-    local a = UI.Panel { position = "absolute", left = 0, top = 0, width = TILE, height = 260,
-        backgroundImage = "image/rt_ground.png", backgroundFit = "fill", pointerEvents = "none" }
-    local b = UI.Panel { position = "absolute", left = TILE, top = 0, width = TILE, height = 260,
-        backgroundImage = "image/rt_ground.png", backgroundFit = "fill", pointerEvents = "none" }
+    -- 背景起点独立于单位站位，移动角色时不把整片草地一起推下去。
+    local top = GEO.sceneTop + GEO.centerY + HERO_H / 2 - 74
+    local height = math.max(260, GEO.slotsTop + SLOTS_H / 2 - top)
+    local band = UI.Panel { position = "absolute", left = 0, top = top, width = W, height = height,
+        backgroundColor = { 0, 0, 0, 0 }, pointerEvents = "none", overflow = "hidden", zIndex = 0 }
+    local a = UI.Panel { position = "absolute", left = 0, top = 0, width = TILE, height = height,
+        backgroundImage = "image/fengshen_ui/ground_fade.png", backgroundFit = "fill", backgroundColor = { 0, 0, 0, 0 }, pointerEvents = "none" }
+    local b = UI.Panel { position = "absolute", left = TILE, top = 0, width = TILE, height = height,
+        backgroundImage = "image/fengshen_ui/ground_fade.png", backgroundFit = "fill", backgroundColor = { 0, 0, 0, 0 }, pointerEvents = "none" }
     band:AddChild(a); band:AddChild(b)
     band:SetVisible(M.rt ~= nil)   -- 仅即时制可见，避免回合制首帧一闪
     scene:AddChild(band)
     R.rtGround = { band = band, a = a, b = b, tile = TILE }
 end
 
+-- 远山与前景以不同速度循环，关卡之间保持同一场景。
+function M.buildRealtimeFar(scene)
+    local tile = 3240
+    local band = UI.Panel { position = 'absolute', left = 0, top = 0, width = W,
+        height = GEO.sceneTop + GEO.sceneH, backgroundColor = { 0, 0, 0, 0 }, pointerEvents = 'none', overflow = 'hidden', zIndex = 0 }
+    local a = UI.Panel { position = 'absolute', left = 0, top = 0, width = tile, height = GEO.sceneTop + GEO.sceneH,
+        backgroundImage = 'image/fengshen_ui/mountains_panorama_long.png', backgroundFit = 'fill', backgroundColor = { 0, 0, 0, 0 }, pointerEvents = 'none' }
+    local b = UI.Panel { position = 'absolute', left = tile, top = 0, width = tile, height = GEO.sceneTop + GEO.sceneH,
+        backgroundImage = 'image/fengshen_ui/mountains_panorama_long.png', backgroundFit = 'fill', backgroundColor = { 0, 0, 0, 0 }, pointerEvents = 'none' }
+    band:AddChild(a); band:AddChild(b); band:SetVisible(false); scene:AddChild(band)
+    R.rtFar = { band = band, a = a, b = b, tile = tile }
+end
+
 -- 每帧推进滚动：世界向右流动 → 贴图像左移；scroll ∈ [0, TILE)。
 function M.updateRealtimeGround()
     local g = R.rtGround
     if not g then return end
-    if not M.rt then g.band:SetVisible(false); return end
+    if not M.rt then
+        g.band:SetVisible(false)
+        if R.rtFar then R.rtFar.band:SetVisible(false) end
+        return
+    end
     g.band:SetVisible(true)
     local scroll = math.fmod(M.rt.distance or 0, g.tile)
     if scroll < 0 then scroll = scroll + g.tile end
     g.a:SetStyle({ left = -scroll })
     g.b:SetStyle({ left = g.tile - scroll })
+    local far = R.rtFar
+    if far then
+        far.band:SetVisible(true)
+        local offset = math.fmod((M.rt.distance or 0) * 0.18, far.tile)
+        if offset < 0 then offset = offset + far.tile end
+        far.a:SetStyle({ left = -offset }); far.b:SetStyle({ left = far.tile - offset })
+    end
 end
 
 -- ============================================================================
@@ -750,7 +788,7 @@ end
 local function gameRefreshSpeedBtn()
     local inTrial = GD.session.mode == "trial"
     local rule = assert(SPEED_RULES[inTrial and M.TrialSpeedIndex() or speedSel], "加速档位不存在: " .. tostring(speedSel))
-    if R.speedBtn then R.speedBtn:SetStyle({ backgroundImage = rule.icon }) end
+    if R.speedValue then R.speedValue:SetText(string.format("×%g", rule.multiplier)) end
     if R.speedCd then R.speedCd:SetVisible(not inTrial and rule.requiresAd == true and not gmSpeedOverride) end
     if R.localGmSpeedLabel then
         R.localGmSpeedLabel:SetText(localGmSpeed and ("GM X" .. localGmSpeed) or "")
@@ -1243,9 +1281,14 @@ local function buildTopBattle()
     local topH = GEO.slotsTop + SLOTS_H
     local top = UI.Panel { position = "absolute", left = 0, top = 0, width = W, height = topH, pointerEvents = "box-none" }
 
+    local scenery = UI.Panel { position = "absolute", left = 0, top = 0, width = W,
+        height = topH, zIndex = 0, backgroundColor = { 0, 0, 0, 0 }, pointerEvents = "none", overflow = "hidden" }
+    top:AddChild(scenery)
+    M.buildRealtimeFar(scenery)
+    M.buildRealtimeGround(scenery)
     local scene = UI.Panel {
         position = "absolute", left = 0, top = GEO.sceneTop, width = W, height = GEO.sceneH,
-        overflow = "hidden", pointerEvents = "box-none",
+        zIndex = 1, backgroundColor = { 0, 0, 0, 0 }, overflow = "hidden", pointerEvents = "box-none",
     }
     R.scene = scene
     top:AddChild(scene)
@@ -1261,23 +1304,20 @@ local function buildTopBattle()
     R.atlasSceneDismiss:SetVisible(false)
     top:AddChild(R.atlasSceneDismiss)
 
-    -- HUD 三块布局（屏宽1080）：层10..310 / 波330..750 / 试炼760..1040，统一高72
-    -- 层数块（底图 HUD_TrialButton.png）
-    local layerBlock = UI.Panel { position = "absolute", left = 10, top = GEO.hudTop + HUD_PAD_TOP, width = 300, height = 72,
-        backgroundImage = A.ui_hud_trial, backgroundFit = "fill", justifyContent = "center", alignItems = "center",
-        paddingLeft = 80 }   -- 底图左侧有图标，文字中心右移 40 避让
-    R.layerLabel = UI.Label { text = "", fontSize = 30, fontColor = { 255, 215, 120, 255 }, fontWeight = "bold" }
-    layerBlock:AddChild(R.layerLabel); top:AddChild(layerBlock)
-
-    -- 波次块（收窄到 420：模式按钮左移 20 后避免与其重叠盖住进度条）
-    local waveBlock = UI.Panel { id = "wave_round_panel", position = "absolute", left = 330, top = GEO.hudTop + HUD_PAD_TOP, width = 420, height = 72,
-        backgroundColor = rgba(C.navy, 235), borderRadius = 12, borderWidth = 2, borderColor = rgba(C.navyDeep), flexDirection = "column", alignItems = "center", justifyContent = "center", gap = 4, paddingLeft = 12, paddingRight = 12 }
+    -- 两端固定，中段横向伸缩；切线避开左侧剑饰和祥云。
+    local waveBlock = UI.Panel { id = "wave_round_panel", position = "absolute", left = (W - 400) / 2, top = GEO.hudTop + HUD_PAD_TOP, width = 400, height = 72,
+        alignItems = "center", justifyContent = "center", paddingLeft = 123, paddingRight = 50 }
     R.waveBlock = waveBlock
-    R.waveLabel = UI.Label { text = "", width = "100%", fontSize = 20, fontColor = { 230, 230, 230, 255 }, fontWeight = "bold", textAlign = "center" }
+    local frame = UI.Panel { position='absolute', left=0, right=0, top=0, height=72, scale=1.2, pointerEvents='none' }
+    waveBlock:AddChild(frame)
+    frame:AddChild(UI.Panel { position='absolute', left=122, right=87, top=0, height=72,
+        backgroundImage='image/fengshen_ui/hud_stage_middle.png', backgroundFit='fill', pointerEvents='none' })
+    frame:AddChild(UI.Panel { position='absolute', left=0, top=0, width=123, height=72,
+        backgroundImage='image/fengshen_ui/hud_stage_left.png', backgroundFit='fill', pointerEvents='none' })
+    frame:AddChild(UI.Panel { position='absolute', right=0, top=0, width=88, height=72,
+        backgroundImage='image/fengshen_ui/hud_stage_right.png', backgroundFit='fill', pointerEvents='none' })
+    R.waveLabel = UI.Label { text = "", width = "100%", fontSize = 27, fontColor = {255, 235, 196, 255}, fontWeight = "bold", textAlign = "center", whiteSpace = "nowrap" }
     waveBlock:AddChild(R.waveLabel)
-    local waveTrack = UI.Panel { width = "100%", height = 12, backgroundColor = { 60, 70, 80, 255 }, borderRadius = 6, overflow = "hidden" }
-    R.waveFill = UI.Panel { width = 10, height = "100%", backgroundColor = { 120, 220, 90, 255 }, borderRadius = 6 }
-    waveTrack:AddChild(R.waveFill); waveBlock:AddChild(waveTrack)
     top:AddChild(waveBlock)
 
     -- 模式切换（底图 HUD_WavePanel.png）
@@ -1290,24 +1330,12 @@ local function buildTopBattle()
     bindPressFeedback(R.modeBtn)
     top:AddChild(R.modeBtn)
 
-    R.atlasBtn = UI.Panel { id="monster_atlas_entry",position="absolute",left=760,top=GEO.hudTop+HUD_PAD_TOP,width=84,height=84,
-        backgroundImage="image/monster_atlas/entry_icon_84.png",backgroundFit="contain",justifyContent="center",alignItems="center" }
-    R.atlasDot=UI.Panel{position="absolute",right=0,top=0,width=20,height=20,borderRadius=10,backgroundColor={245,87,81,255},borderColor={255,242,213,255},borderWidth=3,pointerEvents="none"}
-    R.atlasBtn:AddChild(R.atlasDot);R.atlasDot:SetVisible(false)
-    R.atlasBtn.props.onClick=function()
-        if GD.session.mode~='main' then return end
-        if pageShown=='monster_atlas' then M.ShowPage(R.atlasReturnPage or 'attr')
-        else R.atlasReturnPage=pageShown;M.ShowPage('monster_atlas') end
-    end
-    bindPressFeedback(R.atlasBtn)
-    top:AddChild(R.atlasBtn)
-
-    -- 第二行左侧排列功能按钮，转盘有剩余机会时显示在设置旁。
-    local btnY = GEO.hudTop + HUD_PAD_TOP + 72 + 10
+    -- 功能按钮与关卡牌顶部对齐；转盘入口暂不显示。
+    local btnY = GEO.hudTop + HUD_PAD_TOP
     local btnSpec = {
-        { img = SPEED_RULES[1].icon, fn = function() M.OnSpeedBtn() end, key = "speedBtn" },
+        { img = 'image/fengshen_ui/hud_speed.png', fn = function() M.OnSpeedBtn() end, key = "speedBtn" },
         { img = A.ui_ad,     fn = function() M.OnAdBtn() end },
-        { img = A.ui_system, fn = function()
+        { img = 'image/fengshen_ui/hud_settings.png', fn = function()
             if pageShown == "auto_push_settings" then
                 M.ShowPage(R.settingsReturnPage or "attr")
             else
@@ -1319,7 +1347,7 @@ local function buildTopBattle()
     }
     local buttonLeft, buttonSize, buttonStride = 12, 84, 92
     R.hudButtonBounds = { left = buttonLeft, top = btnY,
-        width = buttonSize + (#btnSpec - 1) * buttonStride, height = buttonSize }
+        width = buttonSize + 2 * buttonStride, height = buttonSize }
     for i, b in ipairs(btnSpec) do
         local btn = UI.Panel { position = "absolute", left = buttonLeft + (i - 1) * buttonStride,
             top = btnY, width = buttonSize, height = buttonSize,
@@ -1327,6 +1355,12 @@ local function buildTopBattle()
         btn.props.onClick = b.fn
         if i ~= 2 then bindPressFeedback(btn) end
         if b.key then R[b.key] = btn end
+        if b.key == "speedBtn" then
+            R.speedValue = UI.Label { position='absolute', left=0, bottom=0, width=buttonSize, height=24,
+                text='', fontSize=20, fontColor={255,255,255,255}, fontWeight='bold', textAlign='center',
+                textStroke={width=2,color='#4b220e'}, pointerEvents='none' }
+            btn:AddChild(R.speedValue)
+        end
         if b.key == "crazyTimeBtn" then
             R.crazyTimeCount = UI.Label { position = "absolute", right = -6, top = -5, minWidth = 42, height = 30,
                 paddingHorizontal = 8, text = "0", fontSize = 20, fontColor = C.white, fontWeight = "bold",
@@ -1336,7 +1370,7 @@ local function buildTopBattle()
         end
         top:AddChild(btn)
     end
-    R.autoStatsLabel = UI.Label { position = "absolute", left = 420, top = btnY + 7, width = 638, height = 58,
+    R.autoStatsLabel = UI.Label { position = "absolute", left = 420, top = btnY + 72 + 10 + 7, width = 638, height = 58,
         text = "", fontSize = 22, fontColor = C.white, fontWeight = "bold", whiteSpace = "nowrap",
         textAlign = "right", textStroke = { width = 2, color = "#17232e" }, pointerEvents = "none" }
     top:AddChild(R.autoStatsLabel)
@@ -1395,14 +1429,15 @@ local function buildTopBattle()
     M.RefreshHudScreenLayout()
 
     -- 任务栏保留足够的触控高度；刷新时避让宿主胶囊和统计文字。
-    local taskTop = btnY + (84 - 64) / 2
+    local taskTop = GEO.hudTop + HUD_PAD_TOP + 4
     R.taskRows = {}
     for i = 1, 1 do
         local row = UI.Panel { id = "task_reward_" .. i, position = "absolute", right = 10, top = taskTop + (i - 1) * 72,
-            width = 40, height = 64, backgroundColor = { 0, 0, 0, 128 },
+            width = 40, height = 64, backgroundColor={0,0,0,128}, borderRadius=12,
             alignItems = "center", justifyContent = "center", pointerEvents = "auto" }
         local label = UI.Label { text = "", width = "100%", fontSize = 22, fontColor = {255,255,255,255},
-            textAlign = "center", fontWeight = "bold", textStroke = { width = 2, color = "#000000" },
+            textAlign = "center", fontWeight = "bold", whiteSpace = "nowrap", overflow = "hidden",
+            textStroke = { width = 2, color = "#000000" },
             pointerEvents = "none" }
         row:AddChild(label)
         row.props.onClick = function()
@@ -1411,7 +1446,8 @@ local function buildTopBattle()
             if item.complete then
                 if GD.ClaimTask(item.task.code) then
                     M.RefreshAttr(); M.RefreshTasks()
-                    M.ShowTips("获得属性点×" .. item.task.reward, nil, nil, true, nil, nil, nil, true)
+                    local suffix = GD.Equipment.enabled and M.realtimeMode() and '（可在回合制使用）' or ''
+                    M.ShowTips("获得属性点×" .. item.task.reward .. suffix, nil, nil, true, nil, nil, nil, true)
                 end
             elseif item.task.kind == "skill" then M.ShowPage("skill")
             elseif item.task.kind == "gem" then M.ShowPage("gem") end
@@ -1465,16 +1501,45 @@ end
 -- ============================================================================
 -- 页面主框（属性 / 技能 / 榜单 三页共用）
 -- ============================================================================
--- 底图不透明、自带圆角与金边；radius 参数对 sliced 无效（Widget:RenderSlicedImage），
--- 故不用 borderRadius，backgroundColor 仅兜最外 1~2px 透明边。
--- 底图为浅色 ⇒ 直接画在面板上的文字必须用深色（C.ink），深色行/按钮内的文字不受影响。
+-- 九宫块在内侧重叠少量像素，消除非整数 UI 缩放时的抗锯齿缝；外边界不外扩。
+function M.RenderPageSlices(self, nvg, handle, iw, ih, layout, slice, radius, tint, opacity)
+    local sx = { 0, slice[4], iw - slice[2], iw }
+    local sy = { 0, slice[1], ih - slice[3], ih }
+    local dx = { layout.x, layout.x + slice[4], layout.x + layout.w - slice[2], layout.x + layout.w }
+    local dy = { layout.y, layout.y + slice[1], layout.y + layout.h - slice[3], layout.y + layout.h }
+    local alpha = opacity or 1
+    local color = tint and nvgRGBA(tint[1], tint[2], tint[3], math.floor((tint[4] or 255) * alpha)) or nil
+    for row = 1, 3 do
+        for col = 1, 3 do
+            local sw, sh = sx[col + 1] - sx[col], sy[row + 1] - sy[row]
+            local dw, dh = dx[col + 1] - dx[col], dy[row + 1] - dy[row]
+            if sw > 0 and sh > 0 and dw > 0 and dh > 0 then
+                local scaleX, scaleY = dw / sw, dh / sh
+                local ox, oy = dx[col] - sx[col] * scaleX, dy[row] - sy[row] * scaleY
+                local paint = color and nvgImagePatternTinted(nvg, ox, oy, iw * scaleX, ih * scaleY, 0, handle, color)
+                    or nvgImagePattern(nvg, ox, oy, iw * scaleX, ih * scaleY, 0, handle, alpha)
+                local x0 = dx[col] - (col > 1 and 0.75 or 0)
+                local y0 = dy[row] - (row > 1 and 0.75 or 0)
+                local x1 = dx[col + 1] + (col < 3 and 0.75 or 0)
+                local y1 = dy[row + 1] + (row < 3 and 0.75 or 0)
+                nvgBeginPath(nvg)
+                nvgRect(nvg, x0, y0, x1 - x0, y1 - y0)
+                nvgFillPaint(nvg, paint)
+                nvgFill(nvg)
+            end
+        end
+    end
+end
+
+-- 共用浅色底框；四角外侧透明，内容文字使用深色。
 local function makePageFrame()
-    -- 底图已按控件尺寸 1032x760 作者化 → backgroundFit = "fill" 是 1:1 贴图，
-    -- 不经过九宫拼接（九宫在 slice 边界会产生 1 条可见暗缝线）
-    return UI.Panel { position = "absolute", left = 24, top = GEO.pageTop, width = 1032, height = PAGE_H,
-        backgroundColor = rgba(C.panel, 245),
-        backgroundImage = PAGE_FRAME_IMG, backgroundFit = "fill",
+    local page = UI.Panel { position = "absolute", left = 1, top = GEO.pageTop, width = W - 2, height = PAGE_H,
+        backgroundColor = { 0, 0, 0, 0 },
+        backgroundImage = PAGE_FRAME_IMG, backgroundFit = 'sliced',
+        backgroundSlice = { 90, 112, 90, 112 },
         paddingVertical = 24, paddingHorizontal = PAGE_PAD_H, gap = 8 }   -- 左右 = 主框边框带 64，内容不压四角装饰
+    page.RenderSlicedImage = M.RenderPageSlices
+    return page
 end
 
 -- ============================================================================
@@ -1523,8 +1588,7 @@ local function buildAttrPage()
     enableScrollInertia(attrScroll)
     R.attrRows = {}
     for _, a in ipairs(GD.attrList) do
-        -- 行底框：已离线烘焙为 904x78 精确贴图，fill 1:1 直贴（单次绘制无九宫接缝）；
-        -- 行内左右内边距 = 底图左右装饰带 24，内容不压行两端菱形装饰
+        -- 属性行沿用原有贴图。
         local row = UI.Row { height = 78, alignItems = "center", justifyContent = "space-between",
             backgroundImage = A.ui_attr_row_bg, backgroundFit = "fill",
             paddingLeft = 24, paddingRight = 24, gap = 8 }
@@ -1539,7 +1603,7 @@ local function buildAttrPage()
             if layout then M.ShowAttrDescription(a, layout) end
         end
         row:AddChild(leftBox)
-        local val = UI.Label { text = "", width = 224, flexShrink = 0, whiteSpace = "nowrap",
+        local val = UI.Label { id='attr_value_'..a.id, text = "", width = 224, flexShrink = 0, whiteSpace = "nowrap",
             textAlign = "right", fontSize = 28, fontColor = C.ink, fontWeight = "bold" }
         row:AddChild(val)
         local minus = UI.Panel { width = 58, height = 58, backgroundImage = A.ui_btn_minus, backgroundFit = "contain", justifyContent = "center", alignItems = "center" }
@@ -1559,7 +1623,7 @@ local function buildAttrPage()
         attachAttrHold(plus10, a.id, 10)
         bindPressFeedback(plus10)
         row:AddChild(plus10)
-        R.attrRows[a.id] = { val = val, plus = plus, bulk = plus10, bulkLabel = plus10Label, flash = flash }
+        R.attrRows[a.id] = { val = val, minus = minus, plus = plus, bulk = plus10, bulkLabel = plus10Label, flash = flash }
         attrScroll:AddChild(row)
     end
     page:AddChild(attrScroll)
@@ -1584,6 +1648,12 @@ local function buildSkillPage(isGem)
         end
     end
     local pageNode = assert(findNode(document, "skill_page"), "技能页 UI 缺少 skill_page")
+    pageNode.left = 1
+    pageNode.width = W - 2
+    pageNode.backgroundImage = PAGE_FRAME_IMG
+    pageNode.backgroundFit = 'sliced'
+    pageNode.backgroundSlice = { 90, 112, 90, 112 }
+    pageNode.backgroundColor = { 0, 0, 0, 0 }
     local listNode = assert(findNode(pageNode, "bag_list"), "技能页 UI 缺少 bag_list")
     if isGem then
         local hint = pageNode.children and pageNode.children[3]
@@ -1615,6 +1685,17 @@ local function buildSkillPage(isGem)
     ---@type any
     local instance = UI.UILoader.Load(pageNode, path)
     local page = assert(instance:GetRoot(), "技能页 UI 缺少根节点")
+    page.RenderSlicedImage = M.RenderPageSlices
+    -- 宝石和进化保留在技能页内，避免七项主导航替换后丢失既有入口。
+    for i, spec in ipairs({ { 'skill', '技能' }, { 'gem', '宝石' }, { 'evolution', '进化' } }) do
+        local shortcut = UI.Panel { id=spec[1]=='evolution' and 'tab_evolution' or nil,
+            position='absolute', left=355+(i-1)*90, top=26, width=82, height=48,
+            backgroundColor={245,220,178,255}, borderRadius=12, justifyContent='center', alignItems='center' }
+        shortcut:AddChild(UI.Label { text=spec[2], fontSize=21, fontColor=C.ink, fontWeight='bold' })
+        shortcut.props.onClick = function() M.ShowPage(spec[1]) end
+        bindPressFeedback(shortcut)
+        page:AddChild(shortcut)
+    end
     local title = assert(instance:Find("bag_title"), "技能页 UI 缺少 bag_title")
     if isGem then R.gemTitle = title else R.bagTitle = title end
     local synthBox = assert(instance:Find("synth_toggle"), "技能页 UI 缺少 synth_toggle")
@@ -1812,12 +1893,19 @@ local function buildAutoPushSettingsPage()
     buildNode.options, buildNode.value = options, pendingBuildId
     local allocationHint
     local function refreshAllocationHint()
-        if allocationHint then allocationHint:SetText("切换流派时重新分配属性点，并选择是否替换上阵技能。\n" .. GD.AutoBuildAllocationText(GD.session.run or {layer=1}, pendingBuildId)) end
+        if allocationHint then
+            if GD.Equipment.enabled and M.realtimeMode() then
+                allocationHint:SetText('即时制流派只配置技能；属性通过装备和境界成长。')
+            else
+                allocationHint:SetText("切换流派时重新分配属性点，并选择是否替换上阵技能。\n" .. GD.AutoBuildAllocationText(GD.session.run or {layer=1}, pendingBuildId))
+            end
+        end
     end
     buildNode.onChange = function(_, value) pendingBuildId = value; refreshAllocationHint() end
     ---@type any
     local instance = UI.UILoader.Load(pageNode, path)
     local page = assert(instance:GetRoot(), "设置页 UI 缺少根节点")
+    page.RenderSlicedImage = M.RenderPageSlices
     local scroll = assert(instance:Find("settings_scroll"), "设置页 UI 缺少 settings_scroll")
     do
         local basePanStart = scroll.OnPanStart
@@ -1983,7 +2071,10 @@ local function buildAutoPushSettingsPage()
             M.ShowTips("保存成功：" .. (buildNames[selectedBuildId] or "关闭自动构筑"), nil, nil, true)
         end
         if changedBuild then
-            M.ShowChoice("切换流派", "切换为「" .. buildNames[selectedBuildId] .. "」后，全部属性点将按新流派重新分配。\n是否同时替换上阵技能？\n替换仅使用已拥有的技能，换下的技能返回背包。",
+            local explanation = GD.Equipment.enabled and M.realtimeMode()
+                and ('切换为「'..buildNames[selectedBuildId]..'」。\n是否同时替换上阵技能？\n替换仅使用已拥有的技能，换下的技能返回背包。')
+                or ("切换为「" .. buildNames[selectedBuildId] .. "」后，全部属性点将按新流派重新分配。\n是否同时替换上阵技能？\n替换仅使用已拥有的技能，换下的技能返回背包。")
+            M.ShowChoice("切换流派", explanation,
                 "替换上阵技能", function() saveBuild(true) end,
                 { cancelLabel = "保留当前技能", onCancel = function() saveBuild(false) end })
         else
@@ -2085,11 +2176,12 @@ local function buildAutoPushSettingsPage()
     end)
         assert(instance:Find("gm_reset")).props.onClick = function()
             if not CloudSave.IsGM() then return end
-            M.ShowChoice("确认重置进度", "将清除主线与试炼进度、属性分配、技能、宝石及主线击杀和死亡计数，此操作无法撤销。", "确认重置", function()
+            M.ShowChoice("确认重置进度", "将清除主线与试炼进度、境界、装备、属性分配、技能、宝石及主线击杀和死亡计数，此操作无法撤销。", "确认重置", function()
                 if not CloudSave.IsGM() then return end
                 if battleTestActive then M.StopBattleTest() end
                 if M.PetUI.testState then M.GMEndPetTest() end
-                GD.ResetPlayerProgress()
+                local reset, reason = GD.ResetPlayerProgress()
+                if not reset then gameToast(reason or '重置失败', {duration=2}); return end
                 resetAutoPushStats()
                 M.NewBattle(); M.InitScene(); rebuildMonsters(); M.RefreshAll()
                 R.currentLayerField:SetValue("1")
@@ -2521,10 +2613,15 @@ local function buildBottomTabs()
     -- paddingBottom = 安全区 → 内容盒仍是 TABS_H，页签按钮居中在安全区内不被 Home 指示条压住
     local bar = UI.Row { position = "absolute", left = 0, top = GEO.tabsTop, width = W,
         height = TABS_H + GEO.bottomInset, paddingBottom = GEO.bottomInset,
-        backgroundColor = rgba(C.navyDeep), justifyContent = "space-around", alignItems = "center" }
+        backgroundImage = 'image/fengshen_ui/nav_backdrop_fade.png', backgroundFit='fill',
+        backgroundColor = {0, 0, 0, 0}, justifyContent = "space-around", alignItems = "center" }
+    -- 沿用底图的透明渐变作为遮罩，避免在背景上形成一块生硬的黑色矩形。
+    bar:AddChild(UI.Panel { position='absolute', left=0, top=0, width=W,
+        height=TABS_H + GEO.bottomInset, backgroundImage='image/fengshen_ui/nav_backdrop_fade.png',
+        backgroundFit='fill', imageTint={0,0,0,150}, pointerEvents='none' })
     R.tabBtns = {};R.evolutionRedDot=nil;R.petRedDot=nil
     local evolutionLayout=M.Evolution.Unlocked(GD.session.run)
-    if evolutionLayout then bar:SetStyle{top=SH-140-GEO.bottomInset,height=140+GEO.bottomInset,paddingTop=10,paddingHorizontal=13,paddingBottom=12+GEO.bottomInset,borderTopWidth=3,borderColor={83,84,75,255}}end
+    if evolutionLayout then bar:SetStyle{paddingHorizontal=8} end
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     local tabIconPath = { attr = A.ui_tab_attr, skill = A.ui_tab_skill, gem = A.ui_tab_gem,
         arena = A.ui_tab_arena, rank = A.ui_tab_rank }
@@ -2534,11 +2631,17 @@ local function buildBottomTabs()
 ]====]
     local tabIconPath = { attr = A.ui_tab_attr, skill = A.ui_tab_skill, gem = A.ui_tab_gem, rank = A.ui_tab_rank,
         evolution='image/Tabs_Icon_Evolution.png',pet=A.ui_tab_attr }
-    local tabs={{'attr',GD.TXT('tab_attr')}}
-    if M.Pets.Unlocked(GD.main and GD.main.bestLayer) or M.PetUI.testState then tabs[#tabs+1]={'pet','宠物'} end
-    tabs[#tabs+1]={'skill',GD.TXT('tab_skill')};tabs[#tabs+1]={'gem','宝石'}
-    if M.Evolution.Unlocked(GD.session.run)then tabs[#tabs+1]={'evolution','进化'}end
-    tabs[#tabs+1]={'rank',GD.TXT('tab_rank')}
+    local newNav = {
+        attr={'image/fengshen_ui/nav_attr_normal.png','image/fengshen_ui/nav_attr_selected.png'},
+        equipment={'image/fengshen_ui/nav_equipment_normal.png','image/fengshen_ui/nav_equipment_selected.png'},
+        skill={'image/fengshen_ui/nav_skill_normal.png','image/fengshen_ui/nav_skill_selected.png'},
+        battle={'image/fengshen_ui/nav_battle_normal.png','image/fengshen_ui/nav_battle_selected.png'},
+        monster_atlas={'image/fengshen_ui/nav_atlas_normal.png','image/fengshen_ui/nav_atlas_selected.png'},
+        pet={'image/fengshen_ui/nav_pet_normal.png','image/fengshen_ui/nav_pet_selected.png'},
+        rank={'image/fengshen_ui/nav_rank_normal.png','image/fengshen_ui/nav_rank_selected.png'},
+    }
+    local tabs={{'attr','属性'},{'equipment','装备'},{'skill','技能'},{'battle','战斗'},
+        {'monster_atlas','图鉴'},{'pet','宠物'},{'rank','排行'}}
     for _, it in ipairs(tabs) do
         -- 四个页签临时复用现有底图；宽度从原 330 压到 256，待正式宝石资源统一替换。
         -- 不用 sliced：引擎 RenderSlicedImage 把 9 块各自 nvgRect+pattern 独立填充，
@@ -2546,17 +2649,21 @@ local function buildBottomTabs()
         -- 抗锯齿覆盖率无法合成到 1 → 该像素 alpha<1 → 透出底下页签栏底色，
         -- 于是在 slice 边界（设计 x=34/296、y=40/100）出现一圈可见暗线（"九宫线"）。
         -- fill 只画 1 个矩形，内部无九宫拼接接缝；当前宽度存在横向缩放。
-        local tabWidth=#tabs==6 and 164 or (#tabs==5 and 201 or TABS_BTN_W)
-        local btn = UI.Panel { id='tab_'..it[1],width=tabWidth, height = #tabs>=5 and 113 or TABS_BTN_H,
+        local tabWidth=146
+        local btn = UI.Panel { id='tab_'..it[1],width=tabWidth, height = 150,
             flexShrink=0,justifyContent = "center", alignItems = "center", gap = #tabs>=5 and 5 or 4 }
-        local tabBackground=UI.Panel{position='absolute',left=0,right=0,top=0,bottom=0,
-            backgroundImage=A.ui_tab_unselected,backgroundFit='fill',pointerEvents='none'}
+        local tabBackground=UI.Panel{position='absolute',left=18,right=18,top=0,bottom=40,
+            backgroundColor={0,0,0,0},pointerEvents='none'}
         btn:AddChild(tabBackground)
-        local iconSize=#tabs>=5 and 40 or 44
+        local iconSize=100
         local pawParts
-        local ic=UI.Panel{width=iconSize,height=iconSize,flexShrink=0,pointerEvents='none'}
+        local ic=UI.Panel{width=140,height=150,flexShrink=0,pointerEvents='none'}
         local iconVisual
-        if it[1]=='pet' then
+        if newNav[it[1]] then
+            iconVisual=UI.Panel { position='absolute', left=0, top=0, width=140, height=150,
+                backgroundImage=newNav[it[1]][1], backgroundFit='contain', pointerEvents='none' }
+            ic:AddChild(iconVisual)
+        elseif it[1]=='pet' then
             pawParts={}
             for _,part in ipairs({{3,10,8,11},{12,4,8,11},{22,4,8,11},{31,10,8,11},{10,19,23,17}}) do
                 local scale=iconSize*0.8/40
@@ -2577,8 +2684,7 @@ local function buildBottomTabs()
                 backgroundImage=tabIconPath[it[1]],backgroundFit='fill',pointerEvents='none'}
             ic:AddChild(iconVisual)
         end
-        local tx = UI.Label { text = it[2], fontSize = #tabs>=5 and 21.75 or 26, fontColor = { 255, 255, 255, 255 }, fontWeight = "bold" }
-        btn:AddChild(ic); btn:AddChild(tx)
+        btn:AddChild(ic)
         if it[1] == "skill" or it[1] == "gem" or it[1] == "pet" then
             local dot = UI.Panel { id=it[1]..'_red_dot', position = "absolute", right = 32, top = 14,
                 width = 28, height = 28, backgroundImage = A.ui_red_dot,
@@ -2593,12 +2699,51 @@ local function buildBottomTabs()
             R.evolutionRedDot:SetVisible(false);btn:AddChild(R.evolutionRedDot)
         end
         btn.props.onClick = function()
+            if it[1]=='equipment' then
+                if GD.Equipment.enabled and GD.session.mode == 'main' and M.realtimeMode() then
+                    M.ShowPage('equipment')
+                    M.EquipmentPage.Open{root=R.root,sw=SW,sh=SH,pageLeft=OX,pageTop=GEO.pageTop,
+                        pageHeight=PAGE_H,renderSlices=M.RenderPageSlices,
+                        setupScroll=function(scroll)enableMousePanScroll(scroll);enableScrollInertia(scroll)end,
+                        notify=function(text)M.ShowTips(text,nil,nil,true)end,
+                        getState=function() return GD.main.equipmentState end,
+                        change=function(...) return GD.ChangeEquipment(...) end,
+                        layerInfo=function() return GD.session.run.layer,GD.session.run.bestLayer end,
+                        changeLayer=function(layer)
+                            local run=GD.session.run
+                            local attempt=battle and battle.run==run and battle.petAttempt
+                            ---@type any
+                            local petState=run.petState
+                            local oldFree,oldRemainder,oldSettled=run.free,petState and petState.growthRemainder,attempt and attempt.settled
+                            if attempt and not attempt.settled then battle:settlePetAttempt() end
+                            local ok,message=GD.ChangeEquipmentLayer(layer)
+                            if not ok then
+                                run.free=oldFree
+                                if petState then petState.growthRemainder=oldRemainder end
+                                if attempt then attempt.settled=oldSettled end
+                                return false,message
+                            end
+                            M.NewBattle();M.InitScene();rebuildMonsters();M.RefreshAll()
+                            gameToast(message,{duration=1.8})
+                            return true,message
+                        end,
+                        changed=function()
+                            if battle and M.rt and battle.player then
+                                battle.evolvedSkills = {}
+                                battle:applyPassives()
+                            end
+                            M.EquipmentPage.Refresh()
+                        end}
+                else M.ShowTips('装备系统仅在即时制主线开放',nil,nil,true) end
+                return
+            end
+            if it[1]=='battle' then M.ShowPage('attr'); return end
             M.ShowPage(it[1])
             if it[1]=='pet' and GD.session.mode=='main' and GD.main and GD.main.petGuideState=='legacy'
                 and not M.PetUI.testState and not M.PetUI.guide then M.PetUI.OpenGuide(false) end
         end
         bindPressFeedback(btn)
-        R.tabBtns[it[1]] = { btn = btn, bg = tabBackground, width = tabWidth, ic = iconVisual or ic, tx = tx, pawParts = pawParts }
+        R.tabBtns[it[1]] = { btn = btn, bg = tabBackground, width = tabWidth, ic = iconVisual or ic, pawParts = pawParts, asset = newNav[it[1]], colorIcon = newNav[it[1]] ~= nil }
         bar:AddChild(btn)
     end
     R.tabBar=bar
@@ -3529,14 +3674,19 @@ end
 -- ============================================================================
 -- 战斗场景实体
 -- ============================================================================
--- 普通怪按波次移动资源池起点，避免资源数超过单波槽位后永远无法出场。
--- 精英/强敌维持原占位规则，boss 单资源。
-local function pickSpineSrc(tier, slot, wave)
+-- 按层数、波次和槽位轮换各分类的素材；Boss 按层数轮换。
+local function pickSpineSrc(tier, slot, wave, layer)
     local sp = GD.cfg.monsters.spine
-    if tier == "boss" then return sp.boss end
+    layer = math.max(1, math.floor(tonumber(layer) or 1))
+    wave = math.max(1, math.floor(tonumber(wave) or 1))
+    if tier == "boss" then
+        local bosses = sp.bossPool
+        if bosses and #bosses > 0 then return bosses[((layer - 1) % #bosses) + 1] end
+        return sp.boss
+    end
     ---@type any[]
     local list = (tier == "elite" or tier == "strong") and sp.elite or sp.normal
-    local offset = tier == "normal" and ((wave or 1) - 1) or 0
+    local offset = tier == "normal" and (layer + wave - 2) or ((layer - 1) * 3 + wave - 1)
     local idx = ((offset + slot - 1) % #list) + 1
     return list[idx]
 end
@@ -3571,30 +3721,34 @@ local function applySpineSkin(spine, animName)
     end)
 end
 
+-- 双色骨骼是原资源的派生版本，布局仍按原资源的包围盒读取。
+M.whiteSpineSources = require("spine_white_sources")
+
 -- 新骨骼可能在 UI.Update 之后创建；首次绘制前先应用布局变换和动画姿势，
 -- 避免 Spine 以未更新的世界坐标及原始尺寸闪出一帧。
 local function guardSpineUntilSized(spine)
-    M.PrepareSpineFeedback(spine)
     local render = spine.Render
     function spine:Render(nvg)
+        local bounds = require("spine_bounds")[self._boundsSrc or self.props.src]
+        if not bounds then return render(self, nvg) end
         local inst = self.spineInstance_
         if not inst or not inst:IsLoaded() then return end
-        local width, height = inst:GetDataWidth(), inst:GetDataHeight()
-        if not width or not height or width <= 0 or height <= 0 then return end
+        local width, height = bounds.w, bounds.h
         local l = self:GetAbsoluteLayout()
         if not l or l.w <= 0 or l.h <= 0 then return end
         local scale = math.min(l.w / width, l.h / height)
-        local dataX, dataY = inst:GetDataX(), inst:GetDataY()
+        local dataX, dataY = bounds.x, bounds.y
         local flipX = self.props.flipX == true
         local cx = l.x + (l.w - width * scale) * 0.5
         local cy = l.y + (l.h - height * scale) * 0.5
         inst:SetScale(flipX and -scale or scale, -scale)
         inst:SetPosition(cx + (flipX and (width + dataX) or -dataX) * scale,
             cy + (height + dataY) * scale)
-        inst:Update(0)
-        self.Render = render
-        render(self, nvg)
+        if not self._boundsPoseReady then inst:Update(0); self._boundsPoseReady = true end
+        self:RenderFullBackground(nvg)
+        nvgSpineRender(nvg, inst)
     end
+    M.PrepareSpineFeedback(spine)
 end
 
 -- 大小统一：contain 按包围盒适配，各资源包围盒差异巨大（Berton 3074x1729 vs
@@ -3607,7 +3761,8 @@ local function fitSpineSize(spine, targetH, cx, bottom, offX)
     pcall(function()
         local inst = spine.spineInstance_
         if not inst or not inst:IsLoaded() then return end
-        local dw, dh = inst:GetDataWidth(), inst:GetDataHeight()
+        local bounds = require("spine_bounds")[spine._boundsSrc or spine.props.src]
+        local dw, dh = bounds and bounds.w or inst:GetDataWidth(), bounds and bounds.h or inst:GetDataHeight()
         if not dw or dw <= 0 or not dh or dh <= 0 then return end
         boxW = math.floor(dw * targetH / dh)
         spine:SetStyle({ width = boxW, height = targetH,
@@ -3632,16 +3787,17 @@ function M.makeMonsterWidget(m)
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     local src = m.__arenaPlayer and GD.cfg.monsters.spine.player or pickSpineSrc(m.tier, m.slot)
 ]====]
-    local src = pickSpineSrc(m.tier, m.slot, battle.wave)
+    local src = pickSpineSrc(m.tier, m.slot, battle.wave, battle.layer)
     local visualH = lay.h
     if spineUsable(src) then
         local spine = UI.Spine {
-            src = src, animation = GD.cfg.monsters.spine.animMonster.idle, loop = true,
+            src = M.whiteSpineSources[src] or src, animation = GD.cfg.monsters.spine.animMonster.idle, loop = true,
             objectFit = "contain", flipX = MONSTER_FLIP, pma = false,
             position = "absolute", left = 0, top = 0, width = lay.w, height = lay.h,
             pointerEvents = "none",
             speed = GameSpeed,   -- 按当前战斗档位初始化动画播放速度
         }
+        spine._boundsSrc = src
         guardSpineUntilSized(spine)
         applySpineSkin(spine, GD.cfg.monsters.spine.animMonster.idle)
         -- 包围盒高度归一到档位尺寸，消除各资源包围盒差异；
@@ -3655,7 +3811,9 @@ function M.makeMonsterWidget(m)
         local sizeScale = (GD.cfg.monsters.spine.sizeScales or {})[src] or 1
         visualH = lay.h * sizeScale
         local boxW = fitSpineSize(spine, visualH, lay.w / 2, lay.h)
-        local bf = GD.cfg.monsters.spine.bodyFracs and GD.cfg.monsters.spine.bodyFracs[src]
+        local bounds = require("spine_bounds")[src]
+        local bf = bounds and (MONSTER_FLIP and (1 - bounds.rootFrac) or bounds.rootFrac)
+            or (GD.cfg.monsters.spine.bodyFracs and GD.cfg.monsters.spine.bodyFracs[src])
         if bf then spine:SetStyle({ left = lay.w / 2 - boxW * bf }) end
         w:AddChild(spine)
         m._spine = spine
@@ -3949,10 +4107,13 @@ function M.ShowTips(text, color, top, center, duration, skillId, gemId, allowRep
     showNextTip()
 end
 
-function M.RefreshPetMascot()
+function M.RefreshPetMascot(activePet, fromBattle)
     if R.petMascot then R.petMascot:Destroy(); R.petMascot=nil end
+    R.petHpFill,R.petHpLabel=nil,nil
     local state=M.PetUI.testState or (GD.main and GD.main.pets)
-    local petId=state and state.equipped
+    if not fromBattle then activePet=M.rt and M.rt.activePet end
+    local petId=(fromBattle or M.rt) and battle and battle.petId or (state and state.equipped)
+    if activePet then petId=activePet.id end
     local def = M.Pets.byId[petId]
     if not R.scene or not def or GD.session.mode~='main' then return end
     local mascot=UI.Panel{id='pet_mascot',position='absolute',left=HERO_X-125,top=GEO.heroY-67.5,width=150,height=135,
@@ -3960,6 +4121,16 @@ function M.RefreshPetMascot()
     if def.mascot~='' then mascot:SetStyle{backgroundImage=def.mascot,backgroundFit='contain'}
     else mascot:AddChild(UI.Label{text=def.name,fontSize=18,fontColor={255,255,255,255},fontWeight='bold'}) end
     R.petMascot=mascot;R.scene:AddChild(mascot)
+    if activePet then
+        local track=UI.Panel{position='absolute',left=19,top=116,width=112,height=12,
+            backgroundColor={55,37,31,230},borderRadius=6,pointerEvents='none'}
+        R.petHpFill=UI.Panel{id='pet_active_hp_fill',position='absolute',left=1,top=1,width=110*activePet.hp/activePet.maxHp,height=10,
+            backgroundColor={80,222,34,255},borderRadius=5,pointerEvents='none'}
+        track:AddChild(R.petHpFill);mascot:AddChild(track)
+        R.petHpLabel=UI.Label{id='pet_active_state',position='absolute',left=29,top=94,width=92,height=22,
+            text=activePet.alive and '' or '复活中',fontSize=17,fontColor={255,224,190,255},pointerEvents='none'}
+        mascot:AddChild(R.petHpLabel)
+    end
     mascot.props.onClick=function()
         local effect=state and state.pets[petId] and M.Pets.Effect(petId,state.pets[petId].level)
             or (battle and battle.petId==petId and battle.petRate)
@@ -4011,19 +4182,19 @@ function M.InitScene()
     R.skillEffects = M.SkillEffects.New(UI,R.scene,M.SkillEffectPose)
     M.SkillEffects.Warm(R.skillEffects)   -- 排队预热：后续帧逐张解码特效图集，避免首次命中同步解码卡顿
     -- 凤凰装饰资源使用 A.phoenix；需要恢复时从资源表读取，不写路径字面量。
-    -- 即时制滚动地面（回合制下 updateRealtimeGround 自动隐藏，创建无副作用）
-    M.buildRealtimeGround(R.scene)
+    -- 远山和草地位于独立背景层，不随角色场景重建而清除。
     -- 主角：Spine 骨骼动画（Berton，含 idle/attack/get_hurt）；版本不支持则回退静态图
     local psrc = GD.cfg.monsters.spine.player
     if spineUsable(psrc) then
         -- 先给一个占位大框（Load 后由 fitSpineSize 按包围盒归一化真实尺寸）
         R.heroSpine = UI.Spine {
-            src = psrc, animation = GD.cfg.monsters.spine.animPlayer.idle, loop = true,
+            src = M.whiteSpineSources[psrc] or psrc, animation = GD.cfg.monsters.spine.animPlayer.idle, loop = true,
             objectFit = "contain", flipX = HERO_FLIP, pma = false,
             position = "absolute", left = HERO_X, top = GEO.heroY, width = HERO_W, height = HERO_H,
             pointerEvents = "none",
             speed = GameSpeed,   -- 按当前战斗档位初始化动画播放速度
         }
+        R.heroSpine._boundsSrc = psrc
         guardSpineUntilSized(R.heroSpine)
         applySpineSkin(R.heroSpine, GD.cfg.monsters.spine.animPlayer.idle)
         local sp = GD.cfg.monsters.spine
@@ -4037,7 +4208,7 @@ function M.InitScene()
         local left0 = restCx - boxW * fracBody
         R.heroSpine:SetStyle({ left = left0, top = GEO.heroY + HERO_H - targetH })
         R.heroFit = { boxW = boxW, frac = fracBody, restCx = restCx,
-            restBottom = GEO.heroY + HERO_H, targetH = targetH, hpTop = GEO.heroY + M.HERO_HP_Y_OFFSET }
+            restBottom = GEO.heroY + HERO_H, targetH = targetH, hpTop = GEO.heroY + HERO_H - targetH - 30 }
         R.heroNode = R.heroSpine
     else
         R.heroNode = icon(A.hero, HERO_W, HERO_H)
@@ -4115,14 +4286,15 @@ end
 
 function M.RefreshExchangeEntry()
     if R.exchangeButton then
-        R.exchangeButton:SetVisible(not battleTestActive and GD.main and GD.main.exchangeUnlocked == true)
+        R.exchangeButton:SetVisible(not battleTestActive and GD.main and GD.main.exchangeUnlocked == true
+            and not (GD.Equipment.enabled and M.realtimeMode()))
     end
 end
 
 function M.RefreshCrazyTimeEntry()
     local count = GD.CrazyTimeChanceCount()
     if R.crazyTimeBtn then
-        local visible = not battleTestActive and GD.session.mode == "main" and CrazyTime.Config() ~= nil and count > 0
+        local visible = false -- 转盘入口暂时隐藏，保留原功能以便后续恢复。
         if R.crazyTimeEntryVisible ~= visible then
             R.crazyTimeEntryVisible = visible
             R.crazyTimeBtn:SetVisible(visible)
@@ -4146,12 +4318,6 @@ function M.OpenCrazyTime()
         function() M.RefreshTop() end)
 end
 
-function M.RefreshBattleBackground(layer)
-    local path,index=M.BattleBackground.Get(layer)
-    if R.bg and R.bg.props.backgroundImage~=path then R.bg:SetStyle{backgroundImage=path} end
-    return path,index
-end
-
 function M.RefreshTop()
     if M.frameRefreshPending then M.frameRefreshPending.top = true; return end
     return M.RefreshTopImmediate()
@@ -4168,17 +4334,12 @@ function M.RefreshTopImmediate()
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     local showHelp = not battleTestActive and not arenaTestActive and GD.session.mode == "main"
 ]====]
-    local hideTrialButton = not battleTestActive and GD.session.mode == "main"
-        and (GD.main.bestLayer or 0) < assert(GD.cfg.modes.trial.unlockLayer, "trial 模式缺少 unlockLayer")
+    local hideTrialButton = M.rt ~= nil or (not battleTestActive and GD.session.mode == "main"
+        and (GD.main.bestLayer or 0) < assert(GD.cfg.modes.trial.unlockLayer, "trial 模式缺少 unlockLayer"))
     if R.modeBtn then R.modeBtn:SetVisible(not hideTrialButton) end
-    local atlasUnlocked=M.MonsterAtlasUI.Unlocked(GD.main and GD.main.bestLayer)
-    if R.atlasBtn then R.atlasBtn:SetVisible(not battleTestActive and GD.session.mode=='main' and atlasUnlocked) end
-    if R.atlasDot then R.atlasDot:SetVisible(atlasUnlocked and GD.session.mode=='main' and M.MonsterAtlasUI.HasReward()) end
     M.RefreshFpsLayout()
     local clearedLayer = battle.state == "crazyTime" and run.crazyTimePendingLayer or nil
     local displayLayer = clearedLayer or run.layer
-    M.RefreshBattleBackground(displayLayer)
-    R.layerLabel:SetText(GD.TXT("layer_fmt", displayLayer))
     local stats = GD.computeFinals(run.alloc, battle.playerBuff)
     -- 本层总波数 = Layer.waveIds 数组长度（同一层内固定，不读全局常量）
     local waveCount = assert(GD.resolveLayer(run.mode, displayLayer).waveCount, "Layer 缺少 waveIds")
@@ -4190,17 +4351,18 @@ function M.RefreshTopImmediate()
             GD.TXT("wave_fmt", displayWave, waveCount, waveTypeLabel(displayWaveType)), battle.waveRound or 0))
     R.waveFill:SetStyle({ width = arenaTestActive and 396 or math.max(6, math.floor(396 * displayWave / waveCount)) })
 ]====]
-    local waveText = GD.TXT("wave_fmt", displayWave, waveCount, waveTypeLabel(displayWaveType))
-    -- 挖孔屏下的窄面板只保留波次，避免回合信息挤出边界。
-    if M.rt then
-        -- 即时制没有回合：右侧改显示推进里程（逻辑距离/10 ≈ 米）。
-        R.waveLabel:SetText(M.IsCutoutScreenLayout() and waveText
-            or string.format("%s　·　推进 %dm", waveText, math.floor((M.rt.distance or 0) / 10)))
-    else
-        R.waveLabel:SetText(M.IsCutoutScreenLayout() and waveText
-            or string.format("%s　·　第%d回合", waveText, battle.waveRound or 0))
+    local title = string.format("第%d关  %d/%d波", displayLayer, displayWave, waveCount)
+    R.waveLabel:SetText(title)
+    local titleSize = M.IsCutoutScreenLayout() and 24 or 27
+    local textWidth = UI.MeasureTextWidth(title, Theme.FontSize(titleSize), Theme.FontFace(nil, "bold"))
+    if textWidth > 0 then
+        local titleWidth = math.max(320, math.min(W - 40, math.ceil(textWidth) + 205))
+        if R.waveBlock.props.width ~= titleWidth then
+            R.waveBlock:SetStyle({width=titleWidth, left=math.floor((W-titleWidth)/2)})
+            M.RefreshFpsLayout()
+            if R.taskRows then M.RefreshTasks() end
+        end
     end
-    R.waveFill:SetStyle({ width = math.max(6, math.floor((R.waveProgressWidth or 396) * displayWave / waveCount)) })
     -- 底图 HUD_WavePanel.png 内部为深色，文字必须用浅色（C.ink 深棕会不可见）
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     if arenaTestActive then
@@ -4229,11 +4391,6 @@ function M.RefreshTasks()
                 and math.max(0, math.ceil(rect.bottom * graphics:GetHeight() / scale)) or 0
         end
     end
-    if R.atlasBtn then
-        -- 图鉴与常规回合栏共用顶部基线，不单独避让胶囊或系统安全区。
-        local x,y=760,GEO.hudTop+HUD_PAD_TOP
-        if R.atlasBtn.props.left~=x or R.atlasBtn.props.top~=y then R.atlasBtn:SetStyle{left=x,top=y} end
-    end
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     local visible = GD.session.mode == "main" and not battleTestActive and not arenaTestActive and GD.TaskVisible() or {}
 ]====]
@@ -4244,10 +4401,6 @@ function M.RefreshTasks()
         row.panel:SetVisible(item ~= nil)
         if item then
             local top = math.max(row.baseTop, menuBottom + 16)
-            if R.autoStatsLabel and R.autoStatsLabel:IsVisible() then
-                local stats = R.autoStatsLabel.props
-                top = math.max(top, stats.top + stats.height + 8)
-            end
             local text
             if item.task.kind == "kill" then
                 text = string.format("击杀%d/%d只怪物", item.current, item.total)
@@ -4258,22 +4411,30 @@ function M.RefreshTasks()
             else
                 text = string.format("%s %d/%d", item.task.description, item.current, item.total)
             end
-            if row.lastText ~= text then
+            local wave = R.waveBlock and R.waveBlock.props
+            local available = math.max(80, W - 10 - (wave and (wave.left + wave.width * 1.1 + 10) or 0))
+            if row.lastText ~= text or row.lastAvailable ~= available then
                 local width = UI.MeasureTextWidth(text, Theme.FontSize(22), Theme.FontFace(nil, "bold"))
                 if width > 0 then
-                    row.panel:SetStyle({width = math.ceil(width) + 40})
+                    local fontSize = math.max(14, math.min(22, math.floor(22 * (available - 24) / width)))
+                    row.panel:SetStyle({width = math.min(available, math.ceil(width * fontSize / 22) + 24)})
+                    row.label:SetStyle({fontSize = fontSize})
                     row.lastText = text
+                    row.lastAvailable = available
                 end
                 row.label:SetText(text)
             end
-            if R.atlasBtn and R.atlasBtn:IsVisible() then
-                local b=R.atlasBtn.props;local taskLeft=W-10-(row.panel.props.width or 40)
-                if b.left+b.width>taskLeft and b.left<W-10 and b.top<top+64 and b.top+b.height>top then
-                    top=b.top+b.height+8
+            local taskLeft = W - 10 - (row.panel.props.width or 40)
+            for _, widget in ipairs({R.autoStatsLabel, R.modeBtn}) do
+                if widget and widget:IsVisible() then
+                    local b = widget.props
+                    if b.left + b.width > taskLeft and b.left < W - 10
+                        and b.top < top + 64 and b.top + b.height > top then
+                        top = b.top + b.height + 8
+                    end
                 end
             end
             -- Buff 图标有可能与右对齐的长任务文本相交；仅相交时将任务移到图标下方。
-            local taskLeft = W - 10 - (row.panel.props.width or 40)
             local taskHeight = row.panel.props.height or 64
             for _, buff in ipairs(R.adBuffIcons or {}) do
                 if buff.widget:IsVisible() then
@@ -4307,12 +4468,18 @@ function M.RefreshAttrImmediate()
     local autoBuildEnabled = not battleTestActive and buildSettings ~= nil
         and buildSettings.userSelected == true
         and buildSettings.selectedBuildId ~= nil and buildSettings.selectedBuildId ~= ""
-    R.freeLabel:SetText(autoBuildEnabled and "自动构建属性分配中..."
+    local realtimeEquipment = GD.Equipment.enabled and M.rt ~= nil and run.mode == 'main'
+    R.freeLabel:SetText(realtimeEquipment and '属性由装备、境界和宠物提升' or autoBuildEnabled and "自动构建属性分配中..."
         or GD.TXT("attr_remaining", GD.fmtNum(run.free)))
-    local stats = GD.computeFinals(run.alloc, battle and battle.run == run and battle.playerBuff or nil)
-    if run.mode == "main" and not battleTestActive then
-        if GD.AdBuffSeconds("health") > 0 then stats.hp = (stats.hp or 0) * 1.5 end
-        if GD.AdBuffSeconds("defense") > 0 then stats.def = (stats.def or 0) * 1.5 end
+    local stats
+    if realtimeEquipment and battle and battle.run==run then
+        stats=battle:playerStats()
+    else
+        stats=GD.computeFinals(run.alloc, battle and battle.run == run and battle.playerBuff or nil)
+        if run.mode == "main" and not battleTestActive then
+            if GD.AdBuffSeconds("health") > 0 then stats.hp = (stats.hp or 0) * 1.5 end
+            if GD.AdBuffSeconds("defense") > 0 then stats.def = (stats.def or 0) * 1.5 end
+        end
     end
     -- 批量加点按钮随剩余点数切换档位，显示和点击共用同一计算。
     local bulk = GD.cfg.monsters.bulkAdd
@@ -4328,9 +4495,11 @@ function M.RefreshAttrImmediate()
             if animate then row.flash:Play() end
             row.lastAllocRun, row.lastAllocated = run, allocated
             row.flash:UpdateValue(row.val, M.dispAttr(a, stats[a.id]), animate)
+            row.plus:SetVisible(not realtimeEquipment)
+            row.minus:SetVisible(not realtimeEquipment)
             row.plus:SetStyle({ imageTint = run.free <= 0 and { 120, 130, 145, 255 } or { 255, 255, 255, 255 } })
             if row.bulk then
-                row.bulk:SetVisible(showBulk)
+                row.bulk:SetVisible(showBulk and not realtimeEquipment)
                 if showBulk then
                     row.bulk:SetStyle({ width = step >= 10000 and 128 or step >= 1000 and 112 or step >= 100 and 96 or 84 })
                     row.bulkLabel:SetText("+" .. step)
@@ -4598,6 +4767,7 @@ local function renderRankRows(rows, myRank, myLayer, myPower, metric, localOnly)
         local bg = rgba(C.row)
         if i == 1 then bg = { 232, 184, 75, 220 } elseif i == 2 then bg = { 160, 180, 200, 210 } elseif i == 3 then bg = { 200, 140, 90, 210 } end
         if r.self then bg = rgba(C.blue, 230) end
+        ---@type any
         local txtCol = r.self and C.white or (i <= 3 and { 60, 45, 20, 255 } or { 235, 235, 235, 255 })
         -- 计数榜不占用空战力列，把空间留给姓名与次数。
         local row = UI.Row { height = 68, alignItems = "center", backgroundColor = bg, borderRadius = 10, paddingLeft = 24, paddingRight = 24 }
@@ -4795,24 +4965,18 @@ function M.RefreshHudScreenLayout()
     if not R.waveBlock or not R.fpsLabel or not R.hudButtonBounds then return end
     local cutout = M.IsCutoutScreenLayout()
     local buttons = R.hudButtonBounds
-    local left = cutout and buttons.left or 330
+    local width = R.waveBlock.props.width or 400
+    local left = math.floor((W - width) / 2)
     local top = cutout and math.max(buttons.top + buttons.height + 10, GEO.sysTopInset + 10)
         or GEO.hudTop + HUD_PAD_TOP
-    local width = cutout and buttons.width or 420
     R.waveBlock:SetStyle({ left = left, top = top, width = width })
-    if R.atlasBtn then
-        local x,y=760,GEO.hudTop+HUD_PAD_TOP
-        R.atlasBtn:SetStyle{left=x,top=y}
-    end
-    R.waveLabel:SetStyle({ fontSize = cutout and 18 or 20 })
-    R.waveProgressWidth = width - 24
+    R.waveLabel:SetStyle({ fontSize = cutout and 24 or 27 })
     M.RefreshFpsLayout()
     M.RefreshAdBuffIcons()
     if R.taskRows then M.RefreshTasks() end
     if R.speedCdBox then
         -- X3/GM 速度提示挪到窄面板右侧，避免压住移下来的回合信息。
         local cdTop=buttons.top+buttons.height
-        if cutout and R.atlasBtn then cdTop=math.max(cdTop,R.atlasBtn.props.top+R.atlasBtn.props.height+8) end
         R.speedCdBox:SetStyle({ left = cutout and left + width + 12 or 0, top = cdTop })
     end
     M.RefreshGmHitStopControls()
@@ -4863,6 +5027,7 @@ end
 -- 交互
 -- ============================================================================
 function M.ChangeAttr(id, delta)
+    if M.rt and GD.Equipment.enabled then gameToast('即时制不使用属性加点', {duration=1}); return end
     local run = GD.session.run
     if delta > 0 then
         delta = math.min(delta, run.free)
@@ -4946,6 +5111,7 @@ attachAttrHold = function(btn, id, dir)
 end
 
 function M.ResetAttr()
+    if M.rt and GD.Equipment.enabled then gameToast('即时制不使用属性加点', {duration=1}); return end
     local run = GD.session.run
     local used = GD.allocUsed(run)
     for _, a in ipairs(GD.attrList) do run.alloc[a.id] = 0 end
@@ -5010,7 +5176,8 @@ function M.ToggleMode()
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     if battleTestActive or arenaTestActive then return end
 ]====]
-    if battleTestActive or adInFlight then return end
+    -- 即时制主线没有极限试炼入口，也不执行该入口的模式切换。
+    if M.rt or battleTestActive or adInFlight then return end
     if GD.session.mode == "main" then
         -- 解锁条件：主线最高层达到配置层数
         local need = assert(GD.cfg.modes.trial.unlockLayer, "trial 模式缺少 unlockLayer")
@@ -5077,6 +5244,7 @@ function M.ShowPage(id)
     if id ~= "attr" then
         for _, row in pairs(R.attrRows or {}) do row.flash:Stop() end
     end
+    if id~='equipment' then M.EquipmentPage.Close() end
     pageShown = id
     if R.atlasSceneDismiss then R.atlasSceneDismiss:SetVisible(id == "monster_atlas") end
     -- The evolution prototype is taller than the original pages. Keep the
@@ -5096,12 +5264,12 @@ function M.ShowPage(id)
         local sel = pid == id
         -- 选中底图的透明左右边距较宽，补偿后两种状态的可见边框等宽。
         local inset=sel and -t.width*0.023 or 0
-        t.bg:SetStyle({backgroundImage=sel and A.ui_tab_selected or A.ui_tab_unselected,left=inset,right=inset})
-        t.ic:SetStyle({ imageTint = sel and(pid=='evolution'and{101,71,25,255}or C.ink)or { 255, 255, 255, 255 } })
+        if t.asset then
+            t.ic:SetStyle({backgroundImage=t.asset[sel and 2 or 1], scale=sel and 1.1 or 0.9})
+        end
         if t.pawParts then
             for _,part in ipairs(t.pawParts) do part:SetStyle({backgroundColor=sel and C.ink or {255,255,255,255}}) end
         end
-        t.tx:SetStyle({ fontColor = sel and C.ink or { 255, 255, 255, 255 } })
     end
     local pt2 = time:GetElapsedTime()
     if id == "rank" then M.RefreshRank() end
@@ -5292,24 +5460,55 @@ function M.PrepareSpineFeedback(spine)
     end
     function spine:Update(dt)
         self:RestoreFlashColors()
-        local before = self._whiteFlashRemaining and self:GetTrackTime(0)
+        local before = not self._whiteFlashIndependent and self._whiteFlashRemaining
+            and self:GetTrackTime(self._whiteFlashTrack or 0)
         update(self, dt)
-        if before and self._whiteFlashRemaining then
-            local advanced = math.max(0, self:GetTrackTime(0) - before)
+        if self._whiteFlashIndependent and self._whiteFlashRemaining then
+            local advanced = math.max(0, dt) * math.max(0, self.props.speed or 1)
+            self._whiteFlashRemaining = math.max(0, self._whiteFlashRemaining - advanced)
+            self._hitFlashStrength = self._whiteFlashRemaining / GD.cfg.global.hitFlashSec
+            if self._whiteFlashRemaining <= 0 then self._whiteFlashIndependent = false end
+        elseif before and self._whiteFlashRemaining then
+            local advanced = math.max(0, self:GetTrackTime(self._whiteFlashTrack or 0) - before)
             self._whiteFlashRemaining = math.max(0, self._whiteFlashRemaining - advanced)
             self._hitFlashStrength = self._whiteFlashRemaining / GD.cfg.global.hitFlashSec
         end
     end
     spine:SetStartListener(function(track, animation)
-        if track ~= 0 then return end
-        spine._currentAnimation = animation
-        spine._neutralHurt = animation == GD.cfg.monsters.spine.animMonster.hurt or animation == GD.cfg.monsters.spine.animPlayer.hurt
-        if spine._neutralHurt then
+        if track == 1 and animation == GD.cfg.monsters.spine.animPlayer.hurt then
+            spine._overlayHurt = true
+            spine._neutralHurt = true
+            spine._whiteFlashTrack = 1
             spine._whiteFlashRemaining = GD.cfg.global.hitFlashSec
             spine._hitFlashStrength = 1
-        elseif animation ~= GD.cfg.monsters.spine.animMonster.die then
+            return
+        end
+        if track ~= 0 then return end
+        spine._currentAnimation = animation
+        spine._completedAnimation = nil
+        spine._neutralHurt = spine._overlayHurt or animation == GD.cfg.monsters.spine.animMonster.hurt or animation == GD.cfg.monsters.spine.animPlayer.hurt
+        if spine._neutralHurt then
+            if not spine._overlayHurt then
+                spine._whiteFlashTrack = 0
+                spine._whiteFlashRemaining = GD.cfg.global.hitFlashSec
+                spine._hitFlashStrength = 1
+            end
+        elseif animation ~= GD.cfg.monsters.spine.animMonster.die and not spine._whiteFlashIndependent then
             spine._whiteFlashRemaining = nil
             spine._hitFlashStrength = 0
+        end
+    end)
+    spine:SetEndListener(function(track, animation)
+        if track == 1 and animation == GD.cfg.monsters.spine.animPlayer.hurt and not spine._whiteFlashIndependent then
+            spine._overlayHurt = false
+            spine._neutralHurt = false
+            spine._whiteFlashRemaining = nil
+            spine._hitFlashStrength = 0
+        end
+    end)
+    spine:SetCompleteListener(function(track, animation)
+        if track == 0 and spine._currentAnimation == animation then
+            spine._completedAnimation = animation
         end
     end)
     function spine:Render(nvg)
@@ -5361,8 +5560,8 @@ end
 
 local function locomotionAnimation(who)
     local config = who.__isPlayer and GD.cfg.monsters.spine.animPlayer or GD.cfg.monsters.spine.animMonster
-    local moving = M.rt and ((who.__isPlayer and M.rt.state == "advance")
-        or (not who.__isPlayer and who.rt and not who.rt.engaged and who.alive))
+    local moving = M.rt and ((who.__isPlayer and M.rt._playerMoving)
+        or (not who.__isPlayer and who.rt and who._rtVisualMoving and who.alive))
     return moving and config.move or config.idle
 end
 
@@ -5372,11 +5571,21 @@ local function playAnim(who, animName)
     if not sp or not animName or animName == "" then return end
     pcall(function()
         local hurt = animName == GD.cfg.monsters.spine.animMonster.hurt or animName == GD.cfg.monsters.spine.animPlayer.hurt
+        -- 即时制我方受击只触发独立白闪，不改变任何动作轨道。
+        if M.rt and who.__isPlayer and hurt then
+            sp._whiteFlashIndependent = true
+            sp._whiteFlashRemaining = GD.cfg.global.hitFlashSec
+            sp._hitFlashStrength = 1
+            return
+        end
         if hurt then
             for _, previous in ipairs(sp:GetAnimationNames() or {}) do sp:SetMix(previous, animName, 0) end
         end
         sp:SetAnimation(animName, false)
-        sp:AddAnimation(locomotionAnimation(who), true)
+        -- 即时制主角动作结束后由当前位移决定后续动画，避免提前排入过期的待机。
+        if not (M.rt and who.__isPlayer) then
+            sp:AddAnimation(locomotionAnimation(who), true)
+        end
         if hurt then sp:Update(0) end -- 先应用受击首帧，再允许 onAttackImpact 暂停双方。
     end)
 end
@@ -5481,7 +5690,6 @@ function M.BindBattleEvents()
         M.RefreshTop()
     end
     battle.events.onMonsterAtlasDrop = function()
-        if R.atlasDot then R.atlasDot:SetVisible(M.MonsterAtlasUI.HasReward()) end
         if pageShown=='monster_atlas' then M.MonsterAtlasUI.Refresh(false) end
     end
     battle.events.onWaveClear = function(w)
@@ -5519,6 +5727,7 @@ function M.BindBattleEvents()
     battle.events.onAttackAnimationEnd = function(who, action)
         clearCombatIconsForAction(action)
         if not action.struck then
+            if who and who.__isPlayer and battle.state == "dead" then return end
             local spine = unitSpine(who)
             if spine then spine:SetAnimation(locomotionAnimation(who), true) end
         end
@@ -5605,6 +5814,7 @@ function M.BindBattleEvents()
             end
         end
         if sk then appendBattleTestLog(sk.name .. (reason == "target_dead" and "：原目标已死亡，取消施法" or "：本波已结束，取消施法")) end
+        if who and who.__isPlayer and battle.state == "dead" then return end
         local spine = unitSpine(who)
         if spine then spine:SetAnimation(locomotionAnimation(who), true) end
     end
@@ -5635,8 +5845,28 @@ function M.BindBattleEvents()
     battle.events.onGemDropFailed = function(reason)
         if not battleTestActive then gameToast(reason, { duration = 2 }) end
     end
+    battle.events.onEquipmentDrop = function(result)
+        if result.error then gameToast(result.error, {duration=2})
+        elseif result.items and #result.items > 0 then gameToast('获得装备', {duration=2}) end
+    end
     battle.events.onPetEssence = function()
         if not battleTestActive and pageShown=='pet' then M.PetUI.Refresh() end
+    end
+    battle.events.onActivePet = function(kind,pet,other,hit)
+        if kind=='begin' then M.RefreshPetMascot(pet,true);return end
+        if pet and R.petHpFill then R.petHpFill:SetStyle({width=110*math.max(0,pet.hp)/pet.maxHp}) end
+        if pet and R.petHpLabel then R.petHpLabel:SetText(pet.alive and '' or '复活中') end
+        if kind=='enemy_attack' and hit and R.petMascot then
+            local bounds=R.petMascot:GetAbsoluteLayout()
+            M.SpawnFloat(bounds.x+bounds.w/2,bounds.y,hit.dodged and '闪避' or ('-'..GD.fmtNum(hit.dmg)),
+                hit.dodged and {210,230,255,255} or {255,90,90,255},false,false,nil,true)
+        end
+    end
+    battle.events.onBossSkill = function(monster)
+        if monster and monster._w then
+            local bounds=monster._w:GetAbsoluteLayout()
+            M.SpawnFloat(bounds.x+bounds.w/2,bounds.y,'猛击',{255,190,90,255},true,false,nil,true)
+        end
     end
     battle.events.onLayerClear = function(newLayer)
         if battleTestActive then
@@ -5676,6 +5906,27 @@ function M.BindBattleEvents()
         if not battleTestActive then gameToast("极限转盘机会已累积" .. count .. "次，失败时结算至主线。") end
     end
     battle.events.onPlayerDead = function(wave)
+        -- 先结束碰撞停顿，播放完整死亡动作；监听器会记录动画完成。
+        M.ResetImpactFeedback()
+        local deathSpine, deathAnimation, deathDuration
+        if R.heroSpine and R.heroSpine:IsLoaded() then
+            local candidate = GD.cfg.monsters.spine.animPlayer.die or GD.cfg.monsters.spine.animMonster.die
+            for _, name in ipairs(R.heroSpine:GetAnimationNames() or {}) do
+                if name == candidate then deathAnimation = name; break end
+            end
+            if deathAnimation then
+                deathSpine = R.heroSpine
+                deathSpine._whiteFlashIndependent = false
+                deathSpine._whiteFlashRemaining = nil
+                deathSpine._hitFlashStrength = 0
+                deathSpine:RestoreFlashColors()
+                if deathSpine._currentAnimation then deathSpine:SetMix(deathSpine._currentAnimation, deathAnimation, 0) end
+                deathSpine:SetAnimation(deathAnimation, false)
+                deathDuration = deathSpine:GetAnimationDuration(0)
+                print(string.format('[death-feedback] start animation=%s duration=%.3f', deathAnimation, deathDuration or 0))
+            end
+        end
+        if not deathSpine then print('[death-feedback] missing player death animation; use retry delay') end
         if battleTestActive then
             R.battleTestStatus:SetText("战斗失败：第" .. wave .. "波")
             appendBattleTestLog("玩家倒下，本场战斗结束")
@@ -5697,7 +5948,8 @@ function M.BindBattleEvents()
         end
         M.ShowTips(message, nil, nil, true, 2, nil, nil, true)
         retryCountdown = { left = tonumber(GD.cfg.global.deathRetryDelaySec) or 3,
-            battle = battle, run = run }
+            battle = battle, run = run, deathSpine = deathSpine,
+            deathAnimation = deathAnimation, deathDuration = deathDuration }
     end
     battle.events.onLog = function(s)
         if battleTestActive then
@@ -5939,10 +6191,14 @@ function M.ShowGameplayTips(parent, options)
             addTrialRules()
         elseif id == "gameplay" then
             add("主线成长", true)
-            add("击杀怪物获得属性点，在属性页自由分配。")
+            if GD.Equipment.enabled and M.realtimeMode() then
+                add('击杀怪物获得修为与装备材料；在装备页穿戴、强化和镶嵌，修为足够时突破。')
+            else add("击杀怪物获得属性点，在属性页自由分配。") end
             add("挑战当前层的波次，失败后可重新挑战并继续成长。")
             add("转盘奖励", true, "reward")
-            add("击败 Boss 通关后获得 1 次转盘机会，转动转盘可领取额外属性点。", false, "reward")
+            add(GD.Equipment.enabled and M.realtimeMode()
+                and '击败 Boss 通关后可获得转盘机会；属性点奖励可在回合制使用。'
+                or '击败 Boss 通关后获得 1 次转盘机会，转动转盘可领取额外属性点。', false, "reward")
             add("转盘机会可累积；在主线点击设置旁的转盘按钮领取，战斗会继续进行。", false, "reward")
             add("技能与宝石", true, "feature")
             add("技能书可装备和合成；技能槽随主线层数逐步解锁。")
@@ -5953,8 +6209,12 @@ function M.ShowGameplayTips(parent, options)
             add("勾选后，每次获得对应资源都会检查合成，并连续合成至当前可达到的最高品质；开启时也会检查已有背包。材料数量和品质解锁条件沿用原合成规则。")
             add("自动合成只消耗背包中未锁定的物品，已装备技能和已镶嵌宝石不参与；取消勾选即可停止。30层前勾选只影响拖拽批量合成。", false, "warning")
             add("离线收益", true, "reward")
-            add(string.format("离线前 %d 分钟无收益，之后每分钟获得 1 点。", OfflineReward.graceSeconds / 60), false, "reward")
-            add("离线收益最多累积 " .. tostring(OfflineReward.maxPoints) .. " 点属性点。", false, "reward")
+            if GD.Equipment.enabled and M.realtimeMode() then
+                add('即时制不产生离线属性点，之前未领取的回合制收益仍会保留。',false,'reward')
+            else
+                add(string.format("离线前 %d 分钟无收益，之后每分钟获得 1 点。", OfflineReward.graceSeconds / 60), false, "reward")
+                add("离线收益最多累积 " .. tostring(OfflineReward.maxPoints) .. " 点属性点。", false, "reward")
+            end
             add("排行榜", true)
             add("主线达到第 " .. tostring(RankCounters.unlockLayer) .. " 层后可查看排行榜。")
             add("主线榜包含层数榜、死亡榜和杀怪榜；死亡与击杀按主线累计次数从高到低排列。")
@@ -5962,7 +6222,9 @@ function M.ShowGameplayTips(parent, options)
         elseif id == "builds" then
             add("流派构建", true)
             add("不同流派各有所长，可根据喜欢的战斗风格选择。")
-            add("切换流派会重新分配全部属性点，可选择保留当前技能或按新流派替换；日常自动构筑只补齐空槽。")
+            add(GD.Equipment.enabled and M.realtimeMode()
+                and '即时制流派用于选择技能，不自动分配属性点；日常自动构筑只补齐空槽。'
+                or '切换流派会重新分配全部属性点，可选择保留当前技能或按新流派替换；日常自动构筑只补齐空槽。')
             local descriptions = {
                 starter_safe = "兼顾生存与输出，依靠护盾、回复和反伤稳步推进。",
                 attack_cycle = "以快速普攻衔接连击和技能，持续压制敌人。",
@@ -5975,7 +6237,9 @@ function M.ShowGameplayTips(parent, options)
             for _, build in ipairs(GD.autoBuilds) do
                 add(build.name, true)
                 add(descriptions[build.id] or "暂无说明。")
-                add("自动加点：" .. GD.AutoBuildAllocationText(GD.session.run or {layer=1}, build.id))
+                if not (GD.Equipment.enabled and M.realtimeMode()) then
+                    add("自动加点：" .. GD.AutoBuildAllocationText(GD.session.run or {layer=1}, build.id))
+                end
             end
         elseif id == "attributes" then
             add("属性", true)
@@ -6104,6 +6368,7 @@ function M.ShowNewPlayerGuide()
 end
 
 function M.ShowOfflineReward()
+    if GD.Equipment.enabled and M.realtimeMode() then return false end
     local points = GD.main and tonumber(GD.main.pendingOfflinePoints) or 0
     if points <= 0 or not R.root then return false end
     if offlineRewardOverlay then
@@ -6152,6 +6417,7 @@ end
 
 -- 两类物品使用同一品质兑换比例，仅处理主线背包中的未锁定实例。
 function M.ShowExchange()
+    if GD.Equipment.enabled and M.realtimeMode() then M.ShowTips('即时制不使用属性点兑换',nil,nil,true);return end
     if not R.root or not GD.main or not GD.main.exchangeUnlocked then return end
     if GD.session.mode ~= "main" then M.ShowTips("请返回主线后兑换", nil, nil, true); return end
     local overlay = UI.Panel { position = "absolute", left = 0, top = 0, width = SW, height = SH,
@@ -6239,7 +6505,8 @@ function M.NewBattle()
     else
         M.rt = nil
     end
-    if not (GD.main and (GD.main.pendingOfflinePoints or 0) > 0 and GD.session.mode == "main") then
+    if not (GD.main and (GD.main.pendingOfflinePoints or 0) > 0 and GD.session.mode == "main"
+        and not (GD.Equipment.enabled and M.realtimeMode())) then
         battle:restoreCrazyTime()
     end
     return battle
@@ -6568,8 +6835,12 @@ function M.UpdateImmediate(dt)
         and not UIInput.GetPointer(dragPointerId) then
         cancelActiveDrag()
     end
-    if newPlayerGuideOverlay or offlineRewardOverlay then return end
-    if not battleTestActive then
+    if newPlayerGuideOverlay or offlineRewardOverlay then
+        M.updateRealtimeGround()
+        return
+    end
+    -- 即时制不再运行极限试炼后台；暂停而不丢弃已有挑战状态。
+    if not battleTestActive and not M.rt then
         local ended = M.TrialBackground.Update(dt)
         if ended then
             local reward = ended.reward
@@ -6637,7 +6908,13 @@ function M.UpdateImmediate(dt)
             retryCountdown = nil
         else
             rc.left = rc.left - dt
-            if rc.left <= 0 then
+            local animationDone = not rc.deathSpine or rc.deathSpine._completedAnimation == rc.deathAnimation
+            if not animationDone and rc.deathDuration and rc.deathDuration > 0
+                and rc.deathSpine._currentAnimation == rc.deathAnimation then
+                animationDone = rc.deathSpine:GetTrackTime(0) >= rc.deathDuration
+            end
+            if rc.left <= 0 and animationDone then
+                print('[death-feedback] animation complete; retrying')
                 retryCountdown = nil
                 GD.RestartCurrentRun()
                 M.NewBattle(); M.InitScene(); rebuildMonsters(); M.RefreshAll()
@@ -6645,6 +6922,15 @@ function M.UpdateImmediate(dt)
         end
     end
     gameTickSpeed(dt)   -- X3 到期检查（与战斗存在与否无关）
+    if M.rt and GD.main and GD.main.equipmentState and GD.main.equipmentState.meditating
+        and GD.session.mode == 'main' then
+        M.equipmentMeditationElapsed = (M.equipmentMeditationElapsed or 0) + dt
+        if M.equipmentMeditationElapsed >= GD.Equipment.rules.meditationSeconds then
+            M.equipmentMeditationElapsed = 0
+            local ok, reason = GD.ChangeEquipment('meditationReward')
+            if not ok and reason then gameToast(reason, {duration=2}) end
+        end
+    else M.equipmentMeditationElapsed = 0 end
     attrHoldTick(dt)    -- 属性 +/- 按钮长按连发
     updateFps(dt)
     updateTelemetry(dt)
@@ -6676,7 +6962,13 @@ function M.UpdateImmediate(dt)
         require("monster_atlas").Tick(GD.main.monsterAtlas, dt) -- 实际运行时间，不受战斗倍速影响
     end
     if M.rt then
-        M.rt:Update(dt * GameSpeed)   -- 即时制引擎驱动（内部推进 core 的技能/结算）
+        local realtime = M.rt
+        local previousDistance = realtime.distance or 0
+        realtime:Update(dt * GameSpeed)   -- 即时制引擎驱动（内部推进 core 的技能/结算）
+        -- 交战追赶、波间推进和过关冲刺都按实际位移驱动跑步；施法停步时保持静止。
+        if M.rt == realtime then
+            realtime._playerMoving = (realtime.distance or 0) > previousDistance + 0.001
+        end
     else
         battle:Update(dt * GameSpeed)   -- 回合制逻辑时钟按档位倍率推进
     end
@@ -6697,13 +6989,18 @@ function M.UpdateImmediate(dt)
     -- 即时制：推进出手前冲计时 + 重算车道（并行攻击不重叠的关键步）
     if M.rt then
         M.advanceRealtimeLunge(visualDt)
-        M.layoutRealtimeLanes()
+        M.layoutRealtimeLanes(visualDt)
         local function syncLocomotion(who, spine)
             if not who or not spine or not spine:IsLoaded() then return end
+            if who.__isPlayer and battle.state == "dead" then return end
             local anim = locomotionAnimation(who)
             local config = who.__isPlayer and GD.cfg.monsters.spine.animPlayer or GD.cfg.monsters.spine.animMonster
             local current = spine._currentAnimation
-            if anim and current ~= anim and (not current or current == config.idle or current == config.move) then
+            local actionFinished = current and spine._completedAnimation == current
+            local movingPlayer = who.__isPlayer and M.rt._playerMoving
+            if anim and current ~= anim and (not current or current == config.idle or current == config.move
+                or (who.__isPlayer and (actionFinished or movingPlayer))) then
+                if movingPlayer and current then spine:SetMix(current, anim, 0) end
                 spine:SetAnimation(anim, true)
             end
         end
@@ -6735,8 +7032,8 @@ function M.UpdateImmediate(dt)
                 bottom = fit.restBottom + ((tl.y + tl.h) - fit.restBottom) * adv  -- 深度：走到目标所在行地线
             end
             bodyCx = bodyCx + dodgeOff(battle.player) + (M.rt and M.rtLungeOff(battle.player) or 0)
-            -- 即时制推进：主角随行走节奏轻微上下起伏（仅推进中，交战站桩不 bob）。
-            if M.rt and M.rt.state == "advance" then
+            -- 实际移动时随行走节奏轻微起伏，原地攻击或施法不抖动。
+            if M.rt and M.rt._playerMoving then
                 bottom = bottom - math.floor(3 + 4 * (0.5 + 0.5 * math.sin((M.rt.core.time or 0) * 10)))
             end
             R.heroSpine:SetStyle({ left = bodyCx - fit.boxW * fit.frac, top = bottom - fit.targetH })
@@ -6775,7 +7072,7 @@ function M.UpdateImmediate(dt)
                 if m.alive then
                     left, top = m._rtLaneX, m._rtLaneY
                     -- 走动 bob：未交战（仍在逼近）时按步频相位上下起伏，脚底不脱地线。
-                    if not m.rt.engaged then
+                    if m._rtVisualMoving then
                         top = top - math.floor(3 + 4 * (0.5 + 0.5 * math.sin(m.rt.walkAcc * 9 + m.slot)))
                     end
                     -- 出手前冲：近战怪向左扑 30px、远程怪后坐 14px，与主角前冲同步可读
@@ -6943,7 +7240,7 @@ function M.Build(rootPanel)
         id = "battle_background",
         position = "absolute", left = 0, top = 0, width = SW, height = SH,
         zIndex = 0,
-        backgroundImage = M.BattleBackground.Get(GD.session.run and GD.session.run.layer), backgroundFit = "cover",
+        backgroundImage = 'image/fengshen_ui/approved_background.png', backgroundFit = "cover",
         pointerEvents = "none",
     }
     R.bg = bg
@@ -6960,6 +7257,7 @@ function M.Build(rootPanel)
     R.page_skill = buildSkillPage(false); stage:AddChild(R.page_skill)
     R.page_gem = buildSkillPage(true); stage:AddChild(R.page_gem)
     R.page_pet=M.PetUI.Build{page=makePageFrame(),pageTop=GEO.pageTop,root=rootPanel,sw=SW,sh=SH,
+        isRealtime=function() return M.realtimeMode() and GD.session.mode=='main' end,
         showPage=function(id)M.ShowPage(id)end,bindPressFeedback=bindPressFeedback,
         setupScroll=function(scroll)enableMousePanScroll(scroll);enableScrollInertia(scroll)end,
         notify=function(message)M.ShowTips(message,nil,nil,true)end,
