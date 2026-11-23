@@ -22,5 +22,10 @@
       "../scripts"
     ],
     "asset_ignores": []
+  },
+  "@runtime": {
+    "multiplayer": {
+      "enabled": false
+    }
   }
 }

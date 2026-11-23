@@ -1,26 +1,23 @@
 {
   "$schema": "../schemas/project.schema.json",
-
-  "project_id": "<project id, auto-generated>",
-
+  "project_id": "m_z3ej",
   "author": {
-    "id": "<author id, auto-filled>"
+    "id": "1931295205"
   },
-
-  "entry": "<entry script, e.g. main.lua>",
-
+  "entry": "main.lua",
   "version": "1.0.0",
-
   "taptap_publish": {
-    "title": "",
+    "title": "这一次由我来封神",
     "description": "",
-    "category": "",
+    "category": "casual",
     "screen_orientation": "landscape",
     "collection_type": "sce",
     "trial_note": "",
-    "app_platforms": "1,2"
+    "app_platforms": "1,2",
+    "app_id": 1080436,
+    "developer_id": 423015,
+    "miniapp_id": "tapmcbdzo7kodi5iaq"
   },
-
   "assets": {
     "icon": "",
     "screenshots": [],
