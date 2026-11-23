@@ -58,6 +58,21 @@ local function description(id, level, effect)
     return string.format('防御值提高 %.1f%%。\n本层通关或失败时，按本层击杀怪物数的 %.1f%% 获得属性点。',defenseRate,rate)
 end
 M.Description=description
+local function activeDescription(id,level)
+    if not M.options or not M.options.isRealtime or not M.options.isRealtime() or not GD.Equipment.enabled then return '' end
+    local cfg=require('realtime_progression_config')
+    local def;for _,row in ipairs(cfg.pets) do if row.id==id then def=row;break end end
+    if not def then return '\n即时制：当前仅提供原有被动效果。' end
+    local rules={};for _,row in ipairs(cfg.petRules) do rules[row.key]=row.value end
+    local progress=math.max(0,math.min(1,(level-1)/(rules.attackGrowthMaxLevel-1)))
+    local attack=(rules.startAttackBp+(rules.endAttackBp-rules.startAttackBp)*progress)/100
+    local aura=(rules.startAuraBp+(rules.endAuraBp-rules.startAuraBp)*progress)/100
+    local action=def.effect=='enemyDefenseDown' and ('使敌人防御降低'..(def.skillValueBp/100)..'%')
+        or def.effect=='extraPetAttack' and ('追加一次'..(def.skillValueBp/100)..'%伤害的攻击')
+        or ('为主角提供最大生命'..(def.skillValueBp/100)..'%的护盾')
+    return string.format('\n即时制：装备和境界成长提高%.1f%%。\n每%.1f秒攻击，攻击为角色非临时增益攻击的%.1f%%。\n倒地%.1f秒后复活。\n每%.1f秒%s。',
+        aura,def.attackIntervalSecBp/10000,attack,rules.reviveDelaySecBp/10000,def.skillIntervalSecBp/10000,action)
+end
 function M.Build(options)
     M.options=options; M.page=options.page
     -- 复用属性页的面板位置和高度，内容不足时由效果区滚动。
@@ -171,10 +186,10 @@ function M.Refresh(preserveActions)
         h:AddChild(label(text,20,ink));return h
     end
     body:AddChild(heading('当前效果'))
-    local current=effectLines(description(def.id,p.level),840);body:AddChild(current)
+    local current=effectLines(description(def.id,p.level)..activeDescription(def.id,p.level),840);body:AddChild(current)
     body:AddChild(UI.Panel{height=1,width='100%',backgroundColor={174,150,112,255},flexShrink=0})
     body:AddChild(heading('下级效果'))
-    local nextEffect=effectLines(p.level>=Pets.config.maxLevel and '已满级' or description(def.id,p.level+1),840);body:AddChild(nextEffect)
+    local nextEffect=effectLines(p.level>=Pets.config.maxLevel and '已满级' or (description(def.id,p.level+1)..activeDescription(def.id,p.level+1)),840);body:AddChild(nextEffect)
     body:SetStyle{height=math.max(300,22*2+40*2+current.props.height+nextEffect.props.height+12*4+1)}
     local cost=Pets.UpgradeCost(p.level)
     local essence=UI.Panel{position='absolute',left=0,right=0,bottom=134,height=66,
@@ -278,7 +293,7 @@ end
 
 -- GM 预览使用与进化引导相同的遮罩和提示卡，不修改正式引导存档。
 local guideText={
-    {'宠物系统已开启','达到第300层，开启新的成长方式。这里就是宠物页面。','tab_pet',520,600},
+    {'宠物系统已开启','从第1层开启新的成长方式。这里就是宠物页面。','tab_pet',520,600},
     {'认识你的宠物','达到指定主线层数即可解锁对应宠物。招财鼠已解锁，点击头像可查看详情。','pet_portrait_scroll',340,510},
     {'查看宠物效果','这里展示宠物的当前效果与下级效果，升级后效果会提升。','pet_effect_scroll',340,30},
     {'上阵与培养','点击「上阵」让宠物生效；消耗基础精华可升级。重生可返还该宠物消耗的升级材料。','pet_action_upgrade',340,150},

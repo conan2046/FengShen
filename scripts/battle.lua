@@ -74,6 +74,8 @@ function M.new(run, data)
     b.gemProcRng = Rng.new((b.seed ~ 0x31C7A5E9) & 0x7FFFFFFF)
     b.trialRewardRng = Rng.new((b.seed ~ 0x126A7D39) & 0x7FFFFFFF)
     b.petRng = Rng.new((b.seed ~ 0x4D327AC1) & 0x7FFFFFFF)
+    b.activePetRng = Rng.new((b.seed ~ 0x78A49C5D) & 0x7FFFFFFF)
+    b.equipmentRng = Rng.new((b.seed ~ 0x24B7A193) & 0x7FFFFFFF)
     b.g = b.data.cfg.global
     b.time = 0
     b.layer = run.layer
@@ -121,6 +123,27 @@ function Battle:skill(id)
     if not base then return nil end
     if not self.evolvedSkills[id]then
         local effective = Evolution.Effective(self.run,base,self.evolutionSnapshot)
+        local equipment = self.data.EquipmentEffects and self.data.EquipmentEffects(self.run)
+        local familyNames = {[1]='slash',[2]='flame',[3]='blood',[4]='shield',[7]='heal'}
+        local extra = equipment and equipment.skillLevels[familyNames[base.familyId]] or 0
+        if extra and extra > 0 then
+            local skill = {}; for k,v in pairs(effective) do skill[k]=v end
+            skill.effects = {}
+            local progress = Evolution.Unlocked(self.run) and Evolution.Progress(self.evolutionSnapshot,base) or {level=1}
+            local current = progress.level or 1
+            local increase = math.max(0, math.min(extra, Evolution.config.maxLevel-current))
+            local ratio = (1+Evolution.config.perLevel*(current+increase-1)) / (1+Evolution.config.perLevel*(current-1))
+            for i,effect in ipairs(effective.effects or {}) do
+                local out={}; for k,v in pairs(effect) do out[k]=v end
+                for _,field in ipairs({'power','critPower'}) do
+                    if effect[field] then
+                        out[field]={}; for k,v in pairs(effect[field]) do out[field][k]=v*ratio end
+                    end
+                end
+                skill.effects[i]=out
+            end
+            effective = skill
+        end
         local family = effective.familyId
         local modify = (self.petId == "fox" and family == 9)
             or (self.petId == "falcon" and family == 12)
@@ -150,7 +173,7 @@ function Battle:skill(id)
 end
 
 function Battle:playerStats()
-    local stats = self.data.computeBattleFinals(self.run, self.playerBuff)
+    local stats = self.data.computeBattleFinals(self.run, self.playerBuff, self.petId, self.petLevel)
     local petAttrs = {turtle={"counter"}, deer={"lifesteal"}, falcon={"spd", "combo"},
         fox={"crit", "evasion"}, rhino={"hp"}, beast={"atk"}, mouse={"def"}}
     for _, attr in ipairs(petAttrs[self.petId] or {}) do
@@ -177,6 +200,10 @@ function Battle:playerStats()
     for attr, amount in pairs(flatAdds) do
         if rateAdds[attr] == nil then stats[attr] = (stats[attr] or 0) + amount end
     end
+    local equipment = self.data.EquipmentEffects and self.data.EquipmentEffects(self.run)
+    if self:hasPlayerShield() and equipment then
+        stats.spd = (stats.spd or 0) + (equipment.speedWhileShielded or 0)
+    end
     if self.run and self.run.mode == "main" then
         if self.data.AdBuffSeconds("defense") > 0 then stats.def = (stats.def or 0) * 1.5 end
         if self.data.AdBuffSeconds("health") > 0 then stats.hp = (stats.hp or 0) * 1.5 end
@@ -187,13 +214,21 @@ end
 -- 怪物状态以 Buff.id 保存，回合到期后统一失效；旧字段仍给行动和界面读取。
 function Battle:hasMonsterStatus(monster, buffId)
     local state = monster and monster.statuses and monster.statuses[buffId]
-    return state ~= nil and (self.round or 0) <= state.expiresAfterRound
+    return state ~= nil and ((self.round or 0) <= state.expiresAfterRound
+        or (state.burnBonusEnd and (self.time or 0) < state.burnBonusEnd)) or false
 end
 
 function Battle:extendMonsterStatus(monster, buffId, rounds)
     local state = monster and monster.statuses and monster.statuses[buffId]
     if not state or not self:hasMonsterStatus(monster, buffId) then return false end
-    state.expiresAfterRound = state.expiresAfterRound + math.max(0, math.floor(rounds or 0))
+    local extension = math.max(0, math.floor(rounds or 0))
+    state.expiresAfterRound = state.expiresAfterRound + extension
+    local seconds = state.burnBonusSeconds
+    if seconds then
+        state.burnBonusBase = state.burnBonusBase + extension * seconds
+        state.burnBonusEnd = state.burnBonusEnd + extension * seconds
+        state.burnBonusPaidUntil = state.burnBonusPaidUntil + extension * seconds
+    end
     local def = self.data.cfg.buffs[buffId] --[[@as any]]
     if def and def.type == self.data.cfg.types.buff.armor_break then
         monster.armorBreak = math.max(monster.armorBreak or 0, state.value or 0)
@@ -201,6 +236,21 @@ function Battle:extendMonsterStatus(monster, buffId, rounds)
             state.expiresAfterRound - (self.round or 0) + 1)
     end
     return true
+end
+
+-- 延长灼烧按完整间隔跳伤；不足一个间隔的尾段在到期时按比例结算。
+function Battle:extendEquipmentBurn(monster, buffId, duration)
+    local seconds = self.data.EquipmentRoundSeconds and self.data.EquipmentRoundSeconds(self.run)
+    local effects = seconds and self.data.EquipmentEffects and self.data.EquipmentEffects(self.run)
+    local state = monster.statuses and monster.statuses[buffId]
+    if not state or not effects or (effects.flameDuration or 0) <= 0 then return end
+    local base = ((self.round or 0) + duration + 1) * seconds
+    local finish = base + duration * seconds * effects.flameDuration / 10000
+    if not state.burnBonusEnd or finish > state.burnBonusEnd then
+        state.burnBonusBase, state.burnBonusEnd = base, finish
+        state.burnBonusPaidUntil, state.burnBonusSeconds = base, seconds
+        self.hasExtendedBurn = true
+    end
 end
 
 function Battle:claimMonsterQualityUse(monster, key)
@@ -217,10 +267,25 @@ function Battle:shieldEffect(skill, field)
     end
 end
 
+function Battle:hasPlayerShield()
+    local p=self.player
+    local petShield=p and p.petShield
+    return p and ((p.shield or 0)>0 or (petShield and petShield.amount>0 and (self.time or 0)<petShield.expiresAt)) or false
+end
+
+-- 持盾治疗增益只作用于战斗中的治疗，不影响生命上限同步和关卡恢复。
+function Battle:healingAmount(amount)
+    local equipment = self.data.EquipmentEffects and self.data.EquipmentEffects(self.run)
+    if self:hasPlayerShield() and equipment then
+        return amount * (1 + (equipment.healWhileShielded or 0) / 10000)
+    end
+    return amount
+end
+
 function Battle:healPlayer(amount, sourceSkill, eventName)
     local p = self.player
     local before = p.hp
-    p.hp = math.min(p.maxHp, p.hp + math.max(0, math.floor(amount or 0)))
+    p.hp = math.min(p.maxHp, p.hp + math.max(0, math.floor(self:healingAmount(amount or 0))))
     local actual = p.hp - before
     if actual > 0 then
         self:emit("onPlayerHeal", actual)
@@ -229,13 +294,29 @@ function Battle:healPlayer(amount, sourceSkill, eventName)
     return actual
 end
 
+function Battle:setShieldDuration(duration)
+    local p = self.player
+    duration = math.max(1, duration or 1)
+    p.shieldDurationRounds = duration
+    p.shieldExpiresAfterRound = (self.round or 0) + duration - 1
+    p.shieldBonusExpiresAt = nil
+    local seconds = self.data.EquipmentRoundSeconds and self.data.EquipmentRoundSeconds(self.run)
+    local effects = seconds and self.data.EquipmentEffects and self.data.EquipmentEffects(self.run)
+    if effects and (effects.shieldDuration or 0) > 0 then
+        p.shieldBonusExpiresAt = (p.shieldExpiresAfterRound + 1) * seconds
+            + duration * seconds * effects.shieldDuration / 10000
+    end
+end
+
 function Battle:expirePlayerShield()
     local p = self.player
-    if not p or (p.shield or 0) <= 0 or not p.shieldExpiresAfterRound
-        or (self.round or 0) <= p.shieldExpiresAfterRound then return false end
+    if not p or (p.shield or 0) <= 0 or not p.shieldExpiresAfterRound then return false end
+    if p.shieldBonusExpiresAt then
+        if (self.time or 0) < p.shieldBonusExpiresAt then return false end
+    elseif (self.round or 0) <= p.shieldExpiresAfterRound then return false end
     local remaining, sourceSkill = p.shield, p.shieldSourceSkill
     local expireEffect = self:shieldEffect(sourceSkill, "expireHealRate")
-    p.shield, p.shieldSourceSkill, p.shieldExpiresAfterRound = 0, nil, nil
+    p.shield, p.shieldSourceSkill, p.shieldExpiresAfterRound, p.shieldBonusExpiresAt = 0, nil, nil, nil
     p.shieldOriginalAmount, p.shieldRecastUsed = 0, false
     if expireEffect then
         self:healPlayer(math.floor(remaining * expireEffect.expireHealRate), sourceSkill, "shield_expired_heal")
@@ -315,7 +396,7 @@ function Battle:advanceMonsterStatuses()
     local burnTicks = {}
     for _, monster in ipairs(self.monsters or {}) do
         for id, state in pairs(monster.statuses or {}) do
-            if self.round > state.expiresAfterRound then monster.statuses[id] = nil end
+            if self.round > state.expiresAfterRound and not state.burnBonusEnd then monster.statuses[id] = nil end
         end
         monster.stunRounds, monster.confuseRounds = 0, 0
         monster.armorBreak, monster.armorBreakRounds = 0, 0
@@ -332,7 +413,7 @@ function Battle:advanceMonsterStatuses()
             elseif kind == self.data.cfg.types.buff.attack_down or kind == 307 then
                 monster.attackDown = math.max(monster.attackDown, state.value or 0)
                 monster.attackDownRounds = math.max(monster.attackDownRounds or 0, left)
-            elseif kind == self.data.cfg.types.buff.burn or kind == 305 then
+            elseif (kind == self.data.cfg.types.buff.burn or kind == 305) and self.round <= state.expiresAfterRound then
                 burnTicks[#burnTicks + 1] = {target = monster, damage = state.value or 0,
                     sourceGemSlot = state.sourceGemSlot, sourceSkillId = state.sourceSkillId}
             end
@@ -343,7 +424,10 @@ function Battle:advanceMonsterStatuses()
             if monster.accDebuffRounds <= 0 then monster.accDebuff = 0 end
         end
     end
-    for _, tick in ipairs(burnTicks) do
+    for _, tick in ipairs(burnTicks) do self:applyBurnTick(tick) end
+end
+
+function Battle:applyBurnTick(tick)
         if tick.target.alive and tick.damage > 0 then
             local previousSlot, previousSkill = self.gemSourceSlot, self.gemSourceSkill
             if tick.sourceGemSlot and self.run.equip[tick.sourceGemSlot] == tick.sourceSkillId
@@ -356,7 +440,37 @@ function Battle:advanceMonsterStatuses()
             self.gemSourceSlot, self.gemSourceSkill = previousSlot, previousSkill
             self:emit("onBattleEvent", "burn_tick", {target = tick.target, damage = tick.damage, round = self.round})
         end
+end
+
+function Battle:advanceExtendedBurns()
+    if not self.hasExtendedBurn then return end
+    local pending, remaining = {}, false
+    local now = self.time or 0
+    for _, monster in ipairs(self.monsters or {}) do
+        for id, state in pairs(monster.statuses or {}) do
+            if state.burnBonusEnd then
+                if monster.alive then
+                    local last, seconds, finish = state.burnBonusPaidUntil, state.burnBonusSeconds, state.burnBonusEnd
+                    while last + seconds <= math.min(now, finish) do
+                        last = last + seconds
+                        pending[#pending+1] = {target=monster, damage=state.value or 0,
+                            sourceGemSlot=state.sourceGemSlot, sourceSkillId=state.sourceSkillId}
+                    end
+                    state.burnBonusPaidUntil = last
+                    if now >= finish and finish > last then
+                        pending[#pending+1] = {target=monster, damage=math.floor((state.value or 0)*(finish-last)/seconds),
+                            sourceGemSlot=state.sourceGemSlot, sourceSkillId=state.sourceSkillId}
+                    end
+                end
+                if not monster.alive or now >= state.burnBonusEnd then
+                    state.burnBonusBase, state.burnBonusEnd, state.burnBonusPaidUntil, state.burnBonusSeconds = nil, nil, nil, nil
+                    if not monster.alive or self.round > state.expiresAfterRound then monster.statuses[id] = nil end
+                else remaining = true end
+            end
+        end
     end
+    self.hasExtendedBurn = remaining
+    for _, tick in ipairs(pending) do self:applyBurnTick(tick) end
 end
 
 --- 技能的条件 buff 按事件类型建索引（首次访问时构建，挂在只读的 skill 表上）。
@@ -991,10 +1105,12 @@ function Battle:makeMonster(mid, wave, tier, slotIdx)
             s[stat] = math.floor(s[stat] * multiplier + 0.5)
         end
     end
+    local growthStats = self.data.CandidateMonsterStats and self.data.CandidateMonsterStats(self.run, self.layer, tier)
+    if growthStats then s.hp, s.atk, s.def = growthStats.hp, growthStats.atk, growthStats.def end
     return {
         tid = mid, name = tmpl.name, icon = tmpl.icon, tier = tier, slot = slotIdx,
         ranged = tmpl.ranged or false,
-        __isMonster = true,
+        __isMonster = true, equipmentGrowthModel = growthStats ~= nil,
         hp = s.hp, maxHp = s.hp, atk = s.atk, def = s.def, spd = s.spd,
         crit = s.crit, acc = s.acc, evasion = s.evasion,
         effectHit = s.effectHit or 0, controlResist = s.controlResist or 0,
@@ -1034,8 +1150,15 @@ function Battle:startNextWave()
     -- waveRound 只供界面显示；round 保持整场逻辑计数，避免影响回合队列和技能时序。
     self.waveRound = 0
     self.waveStartedAt = self.time
-    self.run.bestWave = self.wave
-    if self.run.mode == "main" then self.data.main.bestWave = self.wave end
+    -- 回到旧层刷装备时不能覆盖最高层的波次纪录。
+    local equipmentMode = self.data.UsesEquipmentProgression and self.data.UsesEquipmentProgression(self.run)
+    if not equipmentMode then
+        self.run.bestWave = self.wave
+        if self.run.mode=='main' then self.data.main.bestWave=self.wave end
+    elseif self.run.layer >= (self.run.bestLayer or 1) then
+        self.run.bestWave = math.max(self.run.bestWave or 0,self.wave)
+        self.data.main.bestWave = self.run.bestWave
+    end
     local tier = self:waveTypeOf(self.wave)
     self.waveType = tier
     self.monsters = {}
@@ -1106,6 +1229,16 @@ function Battle:resolveHit(atkStats, defStats, defLayer, powerTable, opts, rng, 
     end
     -- 7 乘区（普攻与技能同区相加，独立乘区另乘）
     local dmg = raw * (1 - red) + (opts.trueExtra or 0)
+    local equipment = attackerIsPlayer and self.data.EquipmentEffects and self.data.EquipmentEffects(self.run)
+    if equipment then
+        dmg = dmg * (1 + (equipment.damage or 0)/10000)
+        if not powerTable then
+            dmg = dmg * (1 + (equipment.basicDamage or 0)/10000)
+            if (equipment.basicDamageVsBurning or 0)>0 and self:hasMonsterStatus(defStats,self:statusBuffId('burn')) then
+                dmg = dmg * (1 + equipment.basicDamageVsBurning/10000)
+            end
+        end
+    end
     if attackerIsPlayer and self.dealtBonus then dmg = dmg * self.dealtBonus end
     if attackerIsPlayer and (self.missingHpAmp or 0) > 0 and self.player and self.player.maxHp > 0 then
         local missing = math.max(0, 1 - math.max(0, self.player.hp) / self.player.maxHp)
@@ -1117,7 +1250,7 @@ function Battle:resolveHit(atkStats, defStats, defLayer, powerTable, opts, rng, 
         if not self.missingHpAmpSources then bonus = missing * self.missingHpAmp end
         dmg = dmg * (1 + bonus)
     end
-    if (not attackerIsPlayer) and self.takenBonus then dmg = dmg * self.takenBonus end
+    if (not attackerIsPlayer) and not opts.petAttacker and not opts.petTarget and self.takenBonus then dmg = dmg * self.takenBonus end
     if opts.independent then dmg = dmg * opts.independent end
     -- 8/9 暴击
     local crit = false
@@ -1125,7 +1258,7 @@ function Battle:resolveHit(atkStats, defStats, defLayer, powerTable, opts, rng, 
         local cr = math.min(1, self.data.critRate(atkStats.crit or 0) + (opts.critRateBonus or 0))
         if rng:float() < cr then
             crit = true
-            local critMultiplier = g.critDmgBase + (self.critDmgBonus or 0)
+            local critMultiplier = g.critDmgBase + (self.critDmgBonus or 0) + (equipment and (equipment.critDamage or 0)/10000 or 0)
             if critRaw > 0 and raw > 0 then
                 -- 混合伤害可指定仅部分属性参与暴击，其余伤害仍按普通伤害结算。
                 dmg = dmg * (1 + math.min(1, critRaw / raw) * (critMultiplier - 1))
@@ -1148,6 +1281,7 @@ function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical)
         local mainline = self:usesMainlineMonsterRules()
         local balance = self.data.cfg.mainlineBalance
         local growth = mainline and srcMon and balance.outgoingDamageGrowthByTier[srcMon.tier]
+        if srcMon and srcMon.equipmentGrowthModel then growth = nil end
         local outgoingRate = growth and math.min(growth.maxMultiplier,
             1 + math.max(0, self.layer - growth.baseLayer) / growth.layersPerUnit) or 1
         local lateBonus = growth and math.max(0, self.layer - growth.lateGrowthStartLayer)
@@ -1165,6 +1299,15 @@ function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical)
                 local absorbed = math.min(dmg, shield.amount)
                 shield.amount, dmg = shield.amount - absorbed, dmg - absorbed
                 if shield.amount <= 0 then table.remove(gemShields, i) end
+            end
+        end
+        local petShield=self.player.petShield
+        if petShield then
+            if (self.time or 0)>=petShield.expiresAt then self.player.petShield=nil
+            elseif dmg>0 then
+                local absorbed=math.min(dmg,petShield.amount)
+                petShield.amount,dmg=petShield.amount-absorbed,dmg-absorbed
+                if petShield.amount<=0 then self.player.petShield=nil end
             end
         end
         -- 护盾
@@ -1200,7 +1343,7 @@ function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical)
                         self:addShield(amount)
                         if amount > 0 then
                             self.player.shieldSourceSkill = shieldSkill
-                            self.player.shieldExpiresAfterRound = (self.round or 0) + math.max(1, recast.duration or 1) - 1
+                            self:setShieldDuration(recast.duration)
                         end
                     end
                 end
@@ -1257,7 +1400,7 @@ function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical)
         local refund = self.player.healRefund
         if refund and refund.pending and (self.round or 0) <= refund.expiresRound then
             refund.pending = false
-            local amount = math.floor(dmg * refund.rate)
+            local amount = math.floor(self:healingAmount(dmg * refund.rate))
             local beforeHeal = self.player.hp
             self.player.hp = math.min(self.player.maxHp, self.player.hp + amount)
             local healed = self.player.hp - beforeHeal
@@ -1350,7 +1493,12 @@ end
 function Battle:afterKill(mon)
     self:resolveBurnDeathSplash(mon)
     local run = self.run
-    local reward = self.data.KillRewardAttrPoints(mon.tier)
+    if self.data.EquipmentKill then
+        local equipmentDrop = self.data.EquipmentKill(run, mon, self.equipmentRng)
+        if equipmentDrop then self:emit('onEquipmentDrop', equipmentDrop) end
+    end
+    local equipmentMode = self.data.UsesEquipmentProgression and self.data.UsesEquipmentProgression(run)
+    local reward = equipmentMode and 0 or self.data.KillRewardAttrPoints(mon.tier)
     run.free = run.free + reward
     run.killRewardAttrPoints = (run.killRewardAttrPoints or 0) + reward
     run.kills = (run.kills or 0) + 1
@@ -1441,7 +1589,10 @@ function Battle:clearLayer()
     run.layer = run.layer + 1
     -- 同一场战斗继续推图时，主题、波次和怪物成长必须跟随运行态层数。
     self.layer = run.layer
-    if run.layer > run.bestLayer then run.bestLayer = run.layer end
+    if run.layer > run.bestLayer then
+        run.bestLayer = run.layer
+        if self.data.UsesEquipmentProgression and self.data.UsesEquipmentProgression(run) then run.bestWave = 0 end
+    end
     local addedTicket = crazyEnabled and run.mode == "main" and self.data.AddCrazyTimeChance(run, clearedLayer)
     local addedTrialSpin = crazyEnabled and run.mode == "trial" and TrialRewards.Earn(run, clearedLayer)
     if run.mode == "main" then
@@ -1490,6 +1641,22 @@ function Battle:afterPlayerHit(srcMon)
         end
     end
     self:checkSkillTriggers("on_hit_taken", srcMon)
+    local equipment = self.data.EquipmentEffects and self.data.EquipmentEffects(self.run)
+    if equipment and (equipment.thornsDamage or 0)>0 and srcMon and srcMon.alive and self.player.hp>0
+        and not self.processingDamageReflection then
+        local now = self.time or 0
+        local cooldown = self.data.EquipmentThornsCooldown()
+        if now >= (self.equipmentThornsNextTime or 0) then
+            self.equipmentThornsNextTime = now + cooldown
+            local result = self:resolveHit(self:playerStats(),srcMon,self.layer,
+                {atk=equipment.thornsDamage/10000},{trueHit=true,canCrit=false},self.rng,true)
+            self.processingDamageReflection = true
+            local ok, err = pcall(self.applyDamage,self,srcMon,result.dmg,'装备·反伤',true)
+            self.processingDamageReflection = false
+            if not ok then error(err,0) end
+            self:emit('onBattleEvent','equipment_thorns',{target=srcMon,damage=result.dmg})
+        end
+    end
     if self.player.hp <= 0 then
         self.player.hp = 0
         self:playerDead()
@@ -1802,7 +1969,10 @@ function Battle:controlChance(stats, target, ef)
 end
 
 function Battle:healFromDamage(damage, stats, fixedRate, sourceSkill, effect)
-    local rate = math.min(self.g.lifestealCap, (fixedRate or 0) + self.data.lifestealRate(stats.lifesteal or 0))
+    local equipment = self.data.EquipmentEffects and self.data.EquipmentEffects(self.run)
+    local bloodBonus = sourceSkill and sourceSkill.familyId == 3 and equipment
+        and (equipment.bloodLifesteal or 0) / 10000 or 0
+    local rate = math.min(self.g.lifestealCap, (fixedRate or 0) + bloodBonus + self.data.lifestealRate(stats.lifesteal or 0))
     if sourceSkill and sourceSkill.familyId == 3 and self.player.maxHp > 0
         and self.player.hp / self.player.maxHp <= .5 then
         for _, bond in ipairs(self:activeSkillBonds()) do
@@ -1813,7 +1983,7 @@ function Battle:healFromDamage(damage, stats, fixedRate, sourceSkill, effect)
             end
         end
     end
-    local heal = math.floor(damage * rate)
+    local heal = math.floor(self:healingAmount(damage * rate))
     if heal > 0 then
         local before = self.player.hp
         self.player.hp = math.min(self.player.maxHp, self.player.hp + heal)
@@ -1966,7 +2136,15 @@ function Battle:doCastEffects(slot, sk, ctx, wave, effectRate)
                     and markState.sourceSkillId == sk.id and not markState.sameSkillBonusUsed
                 local markBefore = ef.markedStatusId and self:hasMonsterStatus(m, ef.markedStatusId)
                 local markExtra = 0
-                local multiplier = effectRate
+                local equipment = self.data.EquipmentEffects and self.data.EquipmentEffects(self.run)
+                local skillBonus = equipment and (sk.familyId == 1 and equipment.slashDamage
+                    or sk.familyId == 2 and equipment.flameDamage or sk.familyId == 3 and equipment.bloodDamage
+                    or sk.familyId == 8 and equipment.meteorDamage) or 0
+                local multiplier = effectRate * (1 + (skillBonus or 0)/10000)
+                if equipment and sk.familyId==1 and (equipment.slashBonusVsBurning or 0)>0
+                    and self:hasMonsterStatus(m,self:statusBuffId('burn')) then
+                    multiplier=multiplier*(1+equipment.slashBonusVsBurning/10000)
+                end
                 local executeHit = ef.targetHpBelow and m.maxHp > 0 and m.hp / m.maxHp <= ef.targetHpBelow
                 if executeHit then
                     multiplier = multiplier * (ef.bonusMultiplier or 1)
@@ -2021,7 +2199,7 @@ function Battle:doCastEffects(slot, sk, ctx, wave, effectRate)
                 end
                 local res = self:resolveHit(stats, m, self.layer, resolvePower,
                     { canCrit = ef.canCrit, critPower = ef.critPower,
-                      critRateBonus = nextGodCritRate,
+                      critRateBonus = nextGodCritRate + (sk.familyId == 8 and equipment and (equipment.meteorCritChance or 0)/10000 or 0),
                       trueDamage = ef.trueDamage, trueHit = ef.trueHit,
                       extra = markExtra,
                       trueExtra = trueExtra,
@@ -2151,7 +2329,9 @@ function Battle:doCastEffects(slot, sk, ctx, wave, effectRate)
                             local existing = m.statuses and m.statuses[burnId]
                             local source = (not existing or dot >= (existing.value or 0))
                                 and {sourceGemSlot = slot, sourceSkillId = sk.id} or nil
-                            self:applyMonsterStatus(m, burnId, ef.burnDuration or 1, dot, source)
+                            local duration = ef.burnDuration or 1
+                            self:applyMonsterStatus(m, burnId, duration, dot, source)
+                            if sk.familyId == 2 then self:extendEquipmentBurn(m,burnId,duration) end
                         end
                     end
                     if wasAlive and not m.alive and ef.cooldownReduceOnKill
@@ -2257,21 +2437,24 @@ function Battle:doCastEffects(slot, sk, ctx, wave, effectRate)
         elseif ef.type == "shield" then
             local sh = 0
             for attr, coef in pairs(ef.power) do sh = sh + (stats[attr] or 0) * coef end
+            local equipment = self.data.EquipmentEffects and self.data.EquipmentEffects(self.run)
+            if equipment then sh = sh * (1 + (equipment.shieldEffect or 0)/10000) end
             p.shieldOriginalAmount = self:addShield(sh * effectRate * self:gemSupportMultiplier(slot, sk) * (self.petId == "turtle" and (1 + self.petRate) or 1))
             utilitySucceeded = utilitySucceeded or p.shieldOriginalAmount > 0
             p.shieldSourceSkill = sk
-            p.shieldDurationRounds = assert(ef.duration, sk.id .. " 的 shield 效果缺少 duration")
-            p.shieldExpiresAfterRound = (self.round or 0) + p.shieldDurationRounds - 1
+            self:setShieldDuration(assert(ef.duration, sk.id .. " 的 shield 效果缺少 duration"))
             p.shieldRecastUsed, p.shieldControlBlocked = false, false
         elseif ef.type == "heal" then
             local h = 0
             for attr, coef in pairs(ef.power) do
                 if attr == "hp" then h = h + p.maxHp * coef else h = h + (stats[attr] or 0) * coef end
             end
+            local equipment = self.data.EquipmentEffects and self.data.EquipmentEffects(self.run)
+            if equipment then h = h * (1 + (equipment.healEffect or 0)/10000) end
             if ctx and ctx.__isMonster and (ctx.tier == "elite" or ctx.tier == "boss") then
                 h = h + p.maxHp * (ef.eliteBossKillHealRate or 0)
             end
-            h = math.floor(h * effectRate * self:gemSupportMultiplier(slot, sk) * (self.petId == "deer" and (1 + self.petRate) or 1))
+            h = math.floor(self:healingAmount(h * effectRate * self:gemSupportMultiplier(slot, sk) * (self.petId == "deer" and (1 + self.petRate) or 1)))
             local before = p.hp
             p.hp = math.min(p.maxHp, p.hp + h)
             local actual = p.hp - before
@@ -2348,8 +2531,7 @@ function Battle:doCastEffects(slot, sk, ctx, wave, effectRate)
                         for attr, coef in pairs(ef.killShieldPower) do shield = shield + (stats[attr] or 0) * coef end
                         self:addShield(math.floor(shield))
                         self.player.shieldSourceSkill = sk
-                        self.player.shieldDurationRounds = ef.killShieldDuration
-                        self.player.shieldExpiresAfterRound = (self.round or 0) + ef.killShieldDuration - 1
+                        self:setShieldDuration(ef.killShieldDuration)
                     end
                     if ctx.alive and ef.attackDownEveryNthReflect
                         and bySkill.reflectCount % ef.attackDownEveryNthReflect == 0 then

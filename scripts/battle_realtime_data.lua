@@ -28,11 +28,18 @@
 -- ============================================================================
 local GD = require("gamedata")
 local RULES = require("battle_realtime_rules")
+local PROGRESSION = require("realtime_progression_config")
 
 ---@class RealtimeDataFacade 即时制独立数值表（深拷贝域 + __index 透传 gamedata）
 ---@field TXT fun(key: string, ...: unknown): string
 ---@field cfg table
+---@field candidateGrowthOverride boolean|nil 测试覆盖；正常运行使用配置
 local T = {}
+T.equipmentProgression = GD.Equipment.enabled
+function T.UsesEquipmentProgression(run)
+    return T.equipmentProgression and GD.session and GD.session.mode == 'main'
+        and GD.session.run == run and run and run.mode == 'main'
+end
 
 -- ---------------------------------------------------------------------------
 -- 深拷贝（只处理 table/array 数据，函数与标量原样引用；types 等只读表不复制）
@@ -76,6 +83,8 @@ function T.build()
     T.tables.mainlineBalance = deepCopy(c.mainlineBalance)
     T.tables.trialBalance = deepCopy(c.trialBalance)
     T.tables.quality = deepCopy(c.quality)
+    -- 独立候选表供即时制读取；装备部分已接线，完整战斗与宠物模型仍待验证。
+    T.tables.realtimeProgression = deepCopy(PROGRESSION)
     resolvedMode, resolvedFloor, resolvedLayer = nil, nil, nil
     monsterReferenceAdds = nil
     -- 攻速曲线数据源切到即时制 global 副本（表引用、读取实时生效：改副本即改手感）。
@@ -162,9 +171,46 @@ function T.lifestealRate(value)
     local g = T.cfg.global
     return g.lifestealCap * value / (value + g.effectBase)
 end
-function T.defReduction(def, _layer)
+-- 关卡到成长阶的映射独立于玩家境界：装备落后仍会受到关卡压力。
+function T.CandidateLevelForLayer(layer)
+    return GD.Equipment.LevelForLayer(layer)
+end
+
+function T.CandidateGrowthActive(run)
+    local enabled = GD.Equipment.rules.growthCombatEnabled == 1
+    if T.candidateGrowthOverride ~= nil then enabled = T.candidateGrowthOverride == true end
+    return T.UsesEquipmentProgression(run) and enabled
+end
+
+function T.CandidateMonsterStats(run, layer, tier)
+    if not T.CandidateGrowthActive(run) then return nil end
+    local config = T.cfg.realtimeProgression
+    local kind = tier == 'strong' and 'elite' or tier
+    local row
+    for _, candidate in ipairs(config.monsters) do if candidate.id == kind then row = candidate; break end end
+    if not row then return nil end
+    local growth = config.growth[T.CandidateLevelForLayer(layer)]
+    return {hp=math.max(1,math.floor(row.hpCoefBp*growth.gBp/100000000+0.5)),
+        atk=math.max(0,math.floor(row.atkCoefBp*growth.gBp/100000000+0.5)),
+        def=math.max(0,math.floor(row.defCoefBp*growth.gBp/100000000+0.5))}
+end
+
+function T.CandidateMonsterSkill(run,tier)
+    if not T.CandidateGrowthActive(run) then return nil end
+    local kind=tier=='strong' and 'elite' or tier
+    for _,row in ipairs(T.cfg.realtimeProgression.monsters) do
+        if row.id==kind and row.skillIntervalSecBp>0 and row.skillAttackBp>0 then
+            return {interval=row.skillIntervalSecBp/10000,attackRate=row.skillAttackBp/10000}
+        end
+    end
+end
+
+function T.defReduction(def, layer)
     local g = T.cfg.global
     local base = assert(g.defBase, "Config.defBase 缺失")
+    if GD.session and T.CandidateGrowthActive(GD.session.run) then
+        base = T.cfg.realtimeProgression.growth[T.CandidateLevelForLayer(layer)].defBaseTarget
+    end
     return math.min(def / (def + base), g.dmgReductionCap)
 end
 
@@ -231,12 +277,67 @@ function T.computeFinals(alloc, buffs)
     return f
 end
 
-function T.computeBattleFinals(run, passiveBuffs)
+function T.computeBattleFinals(run, passiveBuffs, petId, petLevel)
     local f = T.computeFinals(run.alloc, passiveBuffs)
+    if T.equipmentProgression and GD.main and GD.main.equipmentState and GD.session and GD.session.mode == 'main'
+        and GD.session.run == run then
+        local equipmentStats=GD.Equipment.Stats(GD.main.equipmentState)
+        local aura=T.ActivePetAuraRate(run,petId,petLevel)
+        for attr, value in pairs(equipmentStats) do
+            if aura and (attr=='hp' or attr=='atk' or attr=='def') then value=value*(1+aura) end
+            f[attr] = (f[attr] or 0) + value
+        end
+    end
     local flat, percent = T.buffModifiers(run)
     for attr, value in pairs(flat) do f[attr] = (f[attr] or 0) + value end
     for attr, value in pairs(percent) do f[attr] = (f[attr] or 0) * (1 + value) end
     return f
+end
+
+-- 仅正式主线即时制结算掉落；独立模拟和回合制不得写玩家背包。
+function T.EquipmentKill(run, monster, rng)
+    if not T.equipmentProgression or GD.EquipmentSaveError() or not GD.main or not GD.main.equipmentState
+        or not GD.session or GD.session.mode ~= 'main' or GD.session.run ~= run then return end
+    if not monster or monster.alive ~= false or monster.equipmentRewarded then return end
+    monster.equipmentRewarded = true
+    local result = GD.Equipment.Kill(GD.main.equipmentState, monster.tier, rng)
+    GD.RequestCombatSave(run)
+    return result
+end
+
+function T.EquipmentEffects(run)
+    if not T.equipmentProgression or not GD.main or not GD.main.equipmentState or not GD.session
+        or GD.session.mode ~= 'main' or GD.session.run ~= run then return nil end
+    return GD.Equipment.Effects(GD.main.equipmentState)
+end
+function T.EquipmentThornsCooldown() return GD.Equipment.rules.thornsCooldownMs / 1000 end
+function T.EquipmentLowHpThreshold() return GD.Equipment.rules.lowHpThresholdBp / 10000 end
+function T.EquipmentRoundSeconds(run) return T.UsesEquipmentProgression(run) and RULES.secondPerRound or nil end
+
+-- 主动宠物的参考面板排除临时 Buff 与宠物自身加成，避免互相放大。
+function T.ActivePetSpec(run, id)
+    if not T.UsesEquipmentProgression(run) or not GD.main or not GD.main.equipmentState then return nil end
+    local cfg = T.cfg.realtimeProgression
+    local def
+    for _, row in ipairs(cfg.pets) do if row.id == id and (run.bestLayer or 0) >= row.unlockLayer then def=row;break end end
+    if not def then return nil end
+    local rules={}
+    for _, row in ipairs(cfg.petRules) do rules[row.key]=row.value end
+    local stats=T.computeFinals(run.alloc,{})
+    for attr, value in pairs(GD.Equipment.Stats(GD.main.equipmentState)) do stats[attr]=(stats[attr] or 0)+value end
+    return def,rules,stats
+end
+
+-- 光环只放大装备和境界的基础成长，不放大角色初始值、旧属性点或临时 Buff。
+function T.ActivePetAuraRate(run,id,level)
+    if not level or not T.UsesEquipmentProgression(run) then return nil end
+    local cfg=T.cfg.realtimeProgression
+    local valid=false
+    for _,row in ipairs(cfg.pets) do if row.id==id and (run.bestLayer or 0)>=row.unlockLayer then valid=true;break end end
+    if not valid then return nil end
+    local rules={};for _,row in ipairs(cfg.petRules) do rules[row.key]=row.value end
+    local progress=math.max(0,math.min(1,(level-1)/(rules.attackGrowthMaxLevel-1)))
+    return (rules.startAuraBp+(rules.endAuraBp-rules.startAuraBp)*progress)/10000
 end
 
 -- ---------------------------------------------------------------------------

@@ -13,13 +13,13 @@
       "width": 1032,
       "height": 760,
       "backgroundColor": [
-        40,
-        55,
-        70,
-        245
+        0,
+        0,
+        0,
+        0
       ],
-      "backgroundImage": "image/Panel_SkillBag_MainFrame.png",
-      "backgroundFit": "fill",
+      "backgroundImage": "image/fengshen_ui/panel_sliced.png",
+      "backgroundFit": "sliced",
       "paddingVertical": 24,
       "paddingHorizontal": 64,
       "gap": 8,
@@ -693,6 +693,12 @@
             }
           ]
         }
+      ],
+      "backgroundSlice": [
+        90,
+        112,
+        90,
+        112
       ]
     }
   ]

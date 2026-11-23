@@ -18,6 +18,8 @@ local Evolution = require("evolution")
 local MonsterAtlas = require("monster_atlas")
 local Pets = require("pets")
 local SkillPerf = require("skill_perf")
+local Equipment = require("equipment")
+local SafeSave = require("safe_save")
 local M = {}
 local EMPTY_SKILL_RULE = {}
 
@@ -96,6 +98,7 @@ local SAVE_MAIN = "tower_save_main.json"
 local SAVE_TRIAL = "tower_save_trial.json"
 local SAVE_SETTINGS = "tower_settings.json"
 local DAY_TZ_OFFSET = 8 * 3600
+local mainSaveBlocked
 
 --- 当前 UTC+8 自然日序号；用于每日统计和每日广告计数。
 function M.DayIndexUTC8()
@@ -106,19 +109,32 @@ end
 -- 存档 JSON 读写（沙箱路径；配置不走文件）
 -- ---------------------------------------------------------------------------
 local function writeJSON(path, t)
+    if path == SAVE_MAIN and mainSaveBlocked then
+        print("[gamedata] 主存档只读: " .. mainSaveBlocked)
+        return false
+    end
     local ok, s = pcall(cjson.encode, t)
     if not ok then print("[gamedata] 存档编码失败: " .. tostring(s)) return false end
+    if path == SAVE_MAIN then
+        local saved, reason, mustBlock = SafeSave.Write(path,s,fileSystem,File,FILE_READ,FILE_WRITE)
+        if not saved then
+            print('[gamedata] 主存档保存失败: '..tostring(reason))
+            if mustBlock then mainSaveBlocked = reason end
+        end
+        return saved
+    end
     local f = File(path, FILE_WRITE)
-    if not f:IsOpen() then print("[gamedata] 无法写入存档: " .. path) return false end
-    f:WriteString(s)
+    if not f or not f:IsOpen() then print("[gamedata] 无法写入存档: " .. path) return false end
+    local wrote = f:WriteString(s)
     f:Close()
-    return true
+    if not wrote then print("[gamedata] 存档写入未完成: " .. path) end
+    return wrote == true
 end
 
 local function readJSON(path)
     if not fileSystem:FileExists(path) then return nil end
     local f = File(path, FILE_READ)
-    if not f:IsOpen() then return nil end
+    if not f or not f:IsOpen() then return nil end
     local s = f:ReadString()
     f:Close()
     local ok, v = pcall(cjson.decode, s)
@@ -734,7 +750,14 @@ function M.LoadSaves(isGM)
     if rewards then rewards.Reset() end
     M.offlineSessionActive = false
     if isGM ~= nil then defaultAutoRecordOn = isGM == true end
-    local d = readJSON(SAVE_MAIN) or {}
+    local loaded = readJSON(SAVE_MAIN)
+    mainSaveBlocked = nil
+    if fileSystem:FileExists(SAVE_MAIN) and type(loaded) ~= 'table' then
+        mainSaveBlocked = '主存档读取或解码失败，禁止覆盖'
+    end
+    local d = type(loaded) == 'table' and loaded or {}
+    local equipmentState, equipmentError = Equipment.NewState(d.equipmentState)
+    if not equipmentState then mainSaveBlocked = equipmentError end
     local savedSettings = readJSON(SAVE_SETTINGS) or d
     local savedAutoPush = savedSettings.autoPushSettings or {}
     local savedAutoBuild = savedSettings.autoBuildSettings or {}
@@ -744,6 +767,11 @@ function M.LoadSaves(isGM)
     local today = M.DayIndexUTC8()
     local saveUpdatedAt = math.max(0, tonumber(d.savedAt) or 0, tonumber(savedSettings.savedAt) or 0)
     local hasLocalMain = fileSystem:FileExists(SAVE_MAIN)
+    if hasLocalMain and type(loaded)=='table' and d.equipmentState==nil and equipmentState
+        and Equipment.rules.legacyRealmMigration==1 then
+        -- 旧档只按已到达层数迁移境界，不凭空创建或授予装备实例。
+        equipmentState.realm=Equipment.LevelForLayer(tonumber(d.curLayer) or 1)
+    end
     local hasLocalSave = hasLocalMain
         or fileSystem:FileExists(SAVE_SETTINGS) or fileSystem:FileExists(SAVE_TRIAL)
     local lastExitAt = math.max(0, tonumber(d.lastExitAt) or 0)
@@ -761,6 +789,7 @@ function M.LoadSaves(isGM)
         bestLayer = d.bestLayer or 1,
         skillEvolution = Evolution.NewState(d.skillEvolution),
         pets = Pets.NewState(d.pets),
+        equipmentState = equipmentState,
         monsterAtlas = MonsterAtlas.NewState(d.monsterAtlas, os.time()),
         curLayer = d.curLayer or 1,
         bestWave = d.bestWave or 1,
@@ -1072,6 +1101,7 @@ local function mainSaveData()
         bag = M.main.bag, equip = M.main.equip, locked = M.main.locked, dex = M.main.dex,
         skillEvolution = M.main.skillEvolution,
         pets = M.main.pets,
+        equipmentState = M.main.equipmentState,
         monsterAtlas = M.main.monsterAtlas,
         gemBag = M.main.gemBag, gemSlots = M.main.gemSlots,
         gemSlotLocks = M.main.gemSlotLocks, equipLocks = M.main.equipLocks,
@@ -1126,6 +1156,7 @@ function M.BuildCloudSaveSnapshot()
 end
 
 function M.ApplyCloudSaveSnapshot(snapshot)
+    if mainSaveBlocked then return false, mainSaveBlocked end
     if type(snapshot) ~= "table" or snapshot.schemaVersion ~= 1
         or type(snapshot.main) ~= "table" or type(snapshot.trial) ~= "table"
         or type(snapshot.settings) ~= "table" then
@@ -1133,6 +1164,8 @@ function M.ApplyCloudSaveSnapshot(snapshot)
     end
     local savedAt = tonumber(snapshot.savedAt)
     if not savedAt or savedAt <= 0 then return false, "云存档缺少有效时间戳" end
+    local _, equipmentError = Equipment.NewState(snapshot.main.equipmentState)
+    if equipmentError then return false, equipmentError end
 
     local mainData, trialData, settingsData = {}, {}, {}
     for key, value in pairs(snapshot.main) do mainData[key] = value end
@@ -1171,6 +1204,7 @@ local function prepareMainSave()
 end
 
 function M.SaveNow()
+    if mainSaveBlocked then return false end
     local perfStarted=SkillPerf.Begin()
     prepareMainSave()
     local success = writeJSON(SAVE_MAIN, mainSaveData())
@@ -1180,6 +1214,56 @@ function M.SaveNow()
         if combatSaveRetry == M.main then combatSaveRetry = nil end
     end
     return SkillPerf.Finish("save",perfStarted,success)
+end
+
+M.Equipment = Equipment
+function M.EquipmentSaveError() return mainSaveBlocked end
+
+-- 已到达的主线关卡可重新挑战；最高进度不回退，保存失败时恢复当前会话。
+function M.ChangeEquipmentLayer(value)
+    local run=M.session and M.session.mode=='main' and M.session.run
+    if mainSaveBlocked or not Equipment.enabled or not M.main or M.main.battleMode~='realtime' or not run then
+        return false,mainSaveBlocked or '请在即时制主线中选择关卡'
+    end
+    local layer=tonumber(value)
+    if not layer or layer~=layer or layer==math.huge or layer<1 or layer~=math.floor(layer)
+        or layer>(run.bestLayer or 1) then return false,'请输入已到达的关卡' end
+    if not pcall(M.resolveLayer,'main',layer) then return false,'该关卡没有可用配置' end
+    local oldRunLayer,oldStartWave=run.layer,run.startWave
+    local oldMain={curLayer=M.main.curLayer,bestLayer=M.main.bestLayer,bestWave=M.main.bestWave,
+        totalFree=M.main.totalFree,saveUpdatedAt=M.main.saveUpdatedAt,lastActivityAt=M.main.lastActivityAt}
+    run.layer,run.startWave=layer,1
+    M.main.curLayer=layer
+    if not M.SaveNow() then
+        run.layer,run.startWave=oldRunLayer,oldStartWave
+        for _,key in ipairs({'curLayer','bestLayer','bestWave','totalFree','saveUpdatedAt','lastActivityAt'}) do M.main[key]=oldMain[key] end
+        return false,'保存失败，关卡未切换'
+    end
+    return true,'已从第'..tostring(layer)..'层开始'
+end
+
+-- 玩家主动操作必须先写盘；写失败时完整回滚材料与装备实例。
+function M.ChangeEquipment(action, ...)
+    if mainSaveBlocked or not Equipment.enabled or not M.main or not M.main.equipmentState or not M.session
+        or M.session.mode ~= 'main' or M.main.battleMode ~= 'realtime' then
+        return false, mainSaveBlocked or '请在即时制主线中操作装备'
+    end
+    local fn = ({equip=Equipment.Equip, unequip=Equipment.Unequip, enhance=Equipment.Enhance,
+        insert=Equipment.Insert, remove=Equipment.Remove, unlockSocket=Equipment.UnlockSocket, breakthrough=Equipment.Breakthrough,
+        quality=Equipment.UpgradeQuality, lock=Equipment.ToggleLock, dismantle=Equipment.Dismantle,
+        inherit=Equipment.InheritAndEquip,
+        meditation=Equipment.ToggleMeditation, meditationReward=Equipment.MeditationReward})[action]
+    if not fn then return false, '装备操作无效' end
+    local old = Equipment.Copy(M.main.equipmentState)
+    local oldUpdated, oldActivity = M.main.saveUpdatedAt, M.main.lastActivityAt
+    local ok, message = fn(M.main.equipmentState, ...)
+    if not ok then return false, message end
+    if not M.SaveNow() then
+        M.main.equipmentState = old
+        M.main.saveUpdatedAt, M.main.lastActivityAt = oldUpdated, oldActivity
+        return false, '保存失败，操作已撤销'
+    end
+    return true, message
 end
 
 -- 仅替代不检查保存返回值的战斗请求；排队不冒充保存成功。
@@ -1254,7 +1338,9 @@ end
 function M.MarkSessionStarted()
     local st = M.main
     local oldPending, oldExit, oldActivity, oldSeconds = st.pendingOfflinePoints, st.lastExitAt, st.lastActivityAt, st.offlineSeconds
-    st.pendingOfflinePoints = OfflineReward.Pending(oldPending, oldSeconds)
+    -- 属性点属于旧回合制成长；即时制不再产生新属性点，已有未领取收益原样保留。
+    st.pendingOfflinePoints = OfflineReward.Pending(oldPending,
+        Equipment.enabled and st.battleMode == 'realtime' and 0 or oldSeconds)
     M.main.lastExitAt = 0
     st.lastActivityAt = math.max(os.time(), st.lastActivityAt or 0, oldExit or 0)
     st.offlineSeconds = 0
@@ -1308,6 +1394,13 @@ function M.NewPlayerGuideConfig()
     if build then guide.recommendedText = "推荐：" .. build.name end
     if first then guide.rewardNote = guide.rewardNote .. "首本技能书固定为「" .. first.name .. "」。" end
     if build and build.openingDescription then guide.battleTips = build.openingDescription .. "可在设置中切换流派或关闭自动加点。" end
+    if M.main and M.main.battleMode == 'realtime' and Equipment.enabled then
+        guide.body = '击败怪物可获得修为，还有机会掉落装备与材料。'
+        guide.rewardNote = '穿戴、强化和镶嵌装备，提升境界与品质上限。'
+        guide.manualText = '开始冒险'
+        guide.recommendedText = build and ('推荐技能：'..build.name) or '推荐技能'
+        guide.battleTips = '点击装备查看背包与境界；达到修为要求后可突破。'
+    end
     return guide
 end
 
@@ -1335,8 +1428,12 @@ end
 --- 重置玩家进度；保留声音、推图和记录偏好，以及广告每日计次。
 function M.ResetPlayerProgress()
     local rewards = package.loaded["trial_rewards"]
-    if rewards then rewards.Reset() end
     local st = M.main
+    if not st or mainSaveBlocked then return nil,mainSaveBlocked or '存档不可用' end
+    local old={}
+    for key,value in pairs(st) do old[key]=value end
+    local oldTrial,oldRun,oldMode,oldBackground = M.trial,M.session.run,M.session.mode,M.session.backgroundTrialRun
+    local oldUid,oldGemUid,oldTestUnlocked = M.nextUid,M.nextGemUid,Evolution.testUnlocked
     st.bestLayer, st.curLayer, st.bestWave, st.totalFree = 1, 1, 1, 0
     st.tasks = Tasks.newState()
     st.petGuideState = 'waiting'
@@ -1355,6 +1452,7 @@ function M.ResetPlayerProgress()
     st.autoBuildHoldEmpty = {}
     st.locked, st.dex = {}, {}
     st.skillEvolution = Evolution.NewState()
+    st.equipmentState = assert(Equipment.NewState())
     st.monsterAtlas = MonsterAtlas.NewState(nil, os.time())
     Evolution.testUnlocked = false
     st.synthTipAck, st.speed3End = false, 0
@@ -1365,7 +1463,14 @@ function M.ResetPlayerProgress()
     M.session.mode = "main"
     M.session.backgroundTrialRun = nil
     M.session.run = M.BuildMainRun()
-    M.SaveNow()
+    if not M.SaveNow() then
+        for key in pairs(st) do st[key]=nil end
+        for key,value in pairs(old) do st[key]=value end
+        M.trial,M.session.run,M.session.mode,M.session.backgroundTrialRun=oldTrial,oldRun,oldMode,oldBackground
+        M.nextUid,M.nextGemUid,Evolution.testUnlocked=oldUid,oldGemUid,oldTestUnlocked
+        return nil,'主存档保存失败，进度重置已撤销'
+    end
+    if rewards then rewards.Reset() end
     M.SaveTrial()
     if M.SyncPendingCounterResets then M.SyncPendingCounterResets() end
     return M.session.run
@@ -2319,14 +2424,14 @@ function M.ApplyAutoBuild(run, buildId, options)
     options = options or {}
 
     local changedAlloc = false
-    if options.resetAttributes then
+    if options.resetAttributes and not options.skipAttributes then
         local used = M.allocUsed(run)
         for _, attr in ipairs(M.attrList) do run.alloc[attr.id] = 0 end
         run.free = (run.free or 0) + used
         changedAlloc = used > 0
     end
     local weights = M.AutoBuildWeights(run, buildId)
-    while (run.free or 0) > 0 do
+    while not options.skipAttributes and (run.free or 0) > 0 do
         local bestAttr, bestRatio
         for _, definition in ipairs(M.attrList) do
             local attr, weight = definition.id, weights[definition.id] or 0

@@ -32,16 +32,17 @@ V.atFrame(145,function()
     if not root then return end
     if click('equipment_page_enhance') then
         V.assert(root:FindById('equipment_page_enhance')==nil,'强化页隐藏强化入口')
-        V.assert(root:FindById('equipment_page_gem')~=nil,'强化页保留宝石入口')
+        V.assert(root:FindById('equipment_page_gem')==nil,'强化页隐藏宝石入口')
         click('equipment_page_action')
         V.assert(sample.enhancement==1,'强化按钮作用于装备实例')
+        click('equipment_page_return')
     end
 end)
 V.atFrame(170,function()
     if not root then return end
     if click('equipment_page_gem') then
         V.assert(root:FindById('equipment_page_gem')==nil,'宝石页隐藏宝石入口')
-        V.assert(root:FindById('equipment_page_enhance')~=nil,'宝石页保留强化入口')
+        V.assert(root:FindById('equipment_page_enhance')==nil,'宝石页隐藏强化入口')
         V.assert(root:FindById('equipment_page_socket_4')~=nil,'第四个展示位置存在')
         V.assert(#sample.sockets<=3,'保持当前孔位规则')
         click('equipment_page_return')

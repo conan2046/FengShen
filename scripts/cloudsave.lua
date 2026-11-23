@@ -110,7 +110,11 @@ submit = function(request)
 end
 
 function M.Push(reason, callback)
-    GD.SaveNow()
+    if not GD.SaveNow() then
+        print('[cloudsave] 本地保存失败，取消云存档推送')
+        if callback then pcall(callback, false, '本地存档保存失败') end
+        return false
+    end
     local request = {
         reason = reason == "manual" and "manual" or "auto",
         snapshot = GD.BuildCloudSaveSnapshot(),

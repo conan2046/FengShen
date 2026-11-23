@@ -28,6 +28,7 @@
 ---@type RealtimeDataFacade
 local GD = require("battle_realtime_data")   -- 即时制独立数值 facade（玩法表物理副本）
 local RULES = require("battle_realtime_rules")
+local PetSystem = require("realtime_pet_system")
 
 ---@class RealtimeMonsterAI 挂在各怪 mon.rt 上的即时制 AI 状态
 ---@field wx number 世界位置（向左走）
@@ -52,6 +53,7 @@ local RULES = require("battle_realtime_rules")
 ---@field _waveCount integer 当前层总波数
 ---@field _nextWaveTrigger number 下一波的触发里程
 ---@field _pendingWaveSpawn boolean 进入 combat 后待刷波
+---@field _waveApproachComplete boolean 本波已接近到预定距离，之后站定直到清波
 ---@field _cdSnap table<integer, number> 上一帧各槽 cdLeft 快照
 ---@field _cdExpire table<integer, number> 槽位 → 冷却到期时刻（core.time 秒制）
 ---@field _cdMaxSec table<integer, number> 槽位 → 本段冷却总秒数
@@ -72,6 +74,14 @@ end
 local function heroWalkFor(spd)
     local gain = math.min(RULES.speedWalkGainCap, (spd or 0) / RULES.speedWalkRef) * RULES.speedWalkGain
     return RULES.heroWalkSpeed * (RULES.speedWalkBase + gain)
+end
+
+local function heroMoveMultiplier(core)
+    local p = core.player
+    local threshold = core.data.EquipmentLowHpThreshold and core.data.EquipmentLowHpThreshold()
+    if not p or not threshold or not p.maxHp or p.maxHp <= 0 or p.hp / p.maxHp > threshold then return 1 end
+    local effects = core.data.EquipmentEffects and core.data.EquipmentEffects(core.run)
+    return 1 + (effects and effects.lowHpMoveSpeed or 0) / 10000
 end
 
 -- 引擎级事件（除 onWave/onKill/onPlayerHurt/onCritical 等沿用 core.events）：
@@ -143,6 +153,7 @@ end
 --- 一层（一段路）的开始：解析波数、把波次归零，第一波触发点放在前方一段距离处。
 function M:beginStage()
     local core = self.core
+    self.activePet = PetSystem.Begin(core)
     local theme = core:theme()
     self._waveCount = tonumber(theme and theme.waveCount) or 1
     -- 即时制每层从第 1 波打起：core.wave 归零后 startNextWave 递增为 1。
@@ -159,6 +170,7 @@ end
 function M:spawnCurrentWave()
     local core = self.core
     local mons = core.monsters or {}
+    self._waveApproachComplete = false
     local base = self.distance + RULES.spawnAhead
     local tier = core.waveType
     -- 波内逻辑秒起点：waveRound 由此折算，供技能波内延迟判断。
@@ -170,12 +182,15 @@ function M:spawnCurrentWave()
         -- 变化；首次出手仍错峰，避免整波同帧齐射。atkCd 一旦算定便不再从
         -- 玩家时钟（playerAtkTimer / skillState.cdLeft / secondPerRound）取任何值。
         local jit = RULES.monsterAtkJitter
+        local special=core.data.CandidateMonsterSkill and core.data.CandidateMonsterSkill(core.run,tier)
         mon.rt = {
             wx = ahead,                       -- 世界位置（向左走）
             engaged = false,                  -- 是否已进入交战
             atkCd = RULES.monsterAtkCadence(tier, mon.spd,
                 jit.min + core.rng:float() * (jit.max - jit.min)),
             atkTimer = 0.30 + i * 0.18,       -- 错峰首刀（之后每次出手用 atkCd 复位）
+            skill = special,
+            skillTimer = special and special.interval or nil,
             ranged = mon.ranged == true,
             walkSpeed = RULES.monsterWalkFor(tier),
             spawnDt = 0.0,                    -- 出场时间（UI 表现层用：淡入）
@@ -185,6 +200,19 @@ function M:spawnCurrentWave()
     self:emit("onWaveBegin", core.wave, tier, mons)
     print(string.format("[RT] spawn layer=%d wave=%d/%d tier=%s count=%d atD=%.0f",
         core.layer, core.wave, self._waveCount, tostring(tier), #mons, self.distance))
+end
+
+-- 候选首领技能走普通伤害/护盾/死亡链；伤害为配置中的攻击倍率，不触发普攻词条。
+function M:monsterSpecialStrike(monster)
+    local core=self.core
+    if not monster.alive or not core.player or core.player.hp<=0 or not monster.rt.skill then return end
+    local stats={atk=monster.atk*(1-(monster.attackDown or 0)),acc=monster.acc or 0,crit=0}
+    local hit=core:resolveHit(stats,core:playerStats(),core.layer,nil,
+        {trueHit=true,independent=monster.rt.skill.attackRate},core.rng,false)
+    core:emit('onBossSkill',monster,hit)
+    core:emit('onUnitAttackStart',monster)
+    core:applyDamage(core.player,hit.dmg,monster.name..'·猛击',false,monster,false)
+    core:emit('onAttackImpact',monster,core.player,false)
 end
 
 --- 判断本波是否已全部击杀
@@ -214,6 +242,12 @@ end
 function M:strike(attacker, target, attackerIsPlayer)
     local core = self.core
     if not target then return nil end
+    if not attackerIsPlayer and PetSystem.ShouldTarget(core,self.activePet) then
+        core:emit('onUnitAttackStart',attacker)
+        local hit=PetSystem.ReceiveAttack(core,self.activePet,attacker)
+        self:emit('onMonsterStrike',attacker,hit)
+        return hit
+    end
     -- 起手：复用回合制的「出手动画」钩子（玩家 attack / 怪 attack）
     core:emit("onUnitAttackStart", attacker)
     local atkStats, defStats
@@ -368,6 +402,8 @@ function M:Update(dt)
         core:advanceMonsterStatuses()
         core:expirePlayerShield()
     end
+    if core.player and core.player.shieldBonusExpiresAt then core:expirePlayerShield() end
+    core:advanceExtendedBurns()
 
     -- 死亡：core 玩家血量归零后由 core.playerDead 置 core.state="dead"
     if core.state == "dead" then
@@ -379,6 +415,11 @@ function M:Update(dt)
         return
     end
     if self.state == "dead" then return end
+
+    local petTarget,petDistance
+    if self.state=='combat' then petTarget,petDistance=self:frontMonster() end
+    if not petDistance or petDistance>RULES.engageGap+24 then petTarget=nil end
+    PetSystem.Update(core,self.activePet,dt,petTarget)
 
     -- 技能演出管线先行：施法只冻结玩家（casting），不再冻结全场
     self:updateCastPipeline(dt)
@@ -408,7 +449,7 @@ end
 function M:updateAdvance(dt)
     local core = self.core
     if not self.casting then
-        self.distance = self.distance + heroWalkFor(core.player and core.player.spd) * dt
+        self.distance = self.distance + heroWalkFor(core.player and core:playerStats().spd) * heroMoveMultiplier(core) * dt
     end
 
     -- advance 态永远只在中途遭遇「还有一波」；最后一波清完直接走 stageClear，
@@ -424,12 +465,17 @@ end
 function M:updateCombat(dt)
     local core = self.core
     if not core.monsters or #core.monsters == 0 then return end
+    local aliveCount = 0
+    for _, m in ipairs(core.monsters) do
+        if m.alive and m.rt then aliveCount = aliveCount + 1 end
+    end
 
     -- 1) 怪物向主角逼近，直到进入各自射程（远程停在较远处，近战贴身）
     for _, m in ipairs(core.monsters) do
         if m.alive and m.rt then
             m.rt.spawnDt = m.rt.spawnDt + dt
-            local stop = m.rt.ranged and RULES.rangedStopGap or RULES.engageGap
+            -- 最后一只远程怪继续靠近，确保站定的主角也能命中并结束本波。
+            local stop = m.rt.ranged and aliveCount > 1 and RULES.rangedStopGap or RULES.engageGap
             if m.rt.wx - self.distance > stop then
                 m.rt.wx = m.rt.wx - m.rt.walkSpeed * dt
                 m.rt.walkAcc = m.rt.walkAcc + dt   -- 行走时间：UI 用它算步频相位（bob）
@@ -452,15 +498,24 @@ function M:updateCombat(dt)
             if not core.pendingCast then
                 local target, trel = self:frontMonster()
                 if target then
-                    if trel > RULES.engageGap + 24 then
-                        -- 还没贴到（含远程怪停在远处时主角主动走上去），继续推进
-                        self.distance = self.distance + heroWalkFor(ps.spd) * dt
-                        trel = target.rt.wx - self.distance
+                    -- 新波只接近一次，最近敌人的画面中心距约 300 后站定，直至清波。
+                    if not self._waveApproachComplete then
+                        local stop = math.max(0, RULES.approachStopScreenGap - RULES.visualCenterOffset)
+                        if trel > stop then
+                            local step = math.min(trel - stop, heroWalkFor(core:playerStats().spd) * heroMoveMultiplier(core) * dt)
+                            self.distance = self.distance + step
+                            trel = trel - step
+                        end
+                        if trel <= stop then
+                            self._waveApproachComplete = true
+                            print(string.format('[RT] approach-stop visualGap=%.0f layer=%d wave=%d',
+                                trel + RULES.visualCenterOffset, core.layer, core.wave))
+                        end
                     end
                     if trel <= RULES.engageGap + 24 then
                         self.playerAtkTimer = self.playerAtkTimer - dt
                         if self.playerAtkTimer <= 0 then
-                            self.playerAtkTimer = RULES.playerAtkBaseSec / playerAtkRate(ps.spd)
+                            self.playerAtkTimer = RULES.playerAtkBaseSec / playerAtkRate(core:playerStats().spd)
                             self:strike(ps, target, true)
                         end
                     end
@@ -474,11 +529,16 @@ function M:updateCombat(dt)
     --    未交战（还在行进）的怪同样持续充能，进入射程时可能立刻出手。
     for _, m in ipairs(core.monsters) do
         if m.alive and m.rt then
+            if m.rt.skillTimer then m.rt.skillTimer=math.max(0,m.rt.skillTimer-dt) end
             if m.rt.engaged then
                 m.rt.atkTimer = m.rt.atkTimer - dt
                 if m.rt.atkTimer <= 0 then
                     m.rt.atkTimer = m.rt.atkCd
                     self:strike(m, core.player, false)
+                end
+                if m.rt.skillTimer and m.rt.skillTimer<=0 and core.player.hp>0 then
+                    m.rt.skillTimer=m.rt.skill.interval
+                    self:monsterSpecialStrike(m)
                 end
             elseif m.rt.atkTimer > 0 then
                 -- 行进中只充能不下溢：进射程那一帧即可按已就绪的 CD 出手
@@ -530,8 +590,9 @@ end
 
 function M:updateStageClear(dt)
     local core = self.core
+    if self.casting then return end
     -- 过场保持推进手感（固定速度跑完预留里程）
-    local speed = RULES.heroWalkSpeed * RULES.stageClearSpeedMult
+    local speed = RULES.heroWalkSpeed * RULES.stageClearSpeedMult * heroMoveMultiplier(core)
     self.distance = self.distance + speed * dt
     self.stageTimer = self.stageTimer - speed * dt
     if self.stageTimer <= 0 then

@@ -1,0 +1,237 @@
+
+hero_3104.png
+size: 672,280
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+L
+  rotate: false
+  xy: 439, 135
+  size: 51, 37
+  orig: 51, 37
+  offset: 0, 0
+  index: -1
+L1
+  rotate: false
+  xy: 465, 42
+  size: 55, 91
+  orig: 55, 91
+  offset: 0, 0
+  index: -1
+Larm1
+  rotate: true
+  xy: 545, 137
+  size: 59, 43
+  orig: 59, 43
+  offset: 0, 0
+  index: -1
+Larm2
+  rotate: false
+  xy: 627, 127
+  size: 43, 39
+  orig: 43, 39
+  offset: 0, 0
+  index: -1
+Lhand
+  rotate: false
+  xy: 590, 137
+  size: 35, 29
+  orig: 35, 29
+  offset: 0, 0
+  index: -1
+R
+  rotate: false
+  xy: 58, 75
+  size: 43, 32
+  orig: 43, 32
+  offset: 0, 0
+  index: -1
+R1
+  rotate: false
+  xy: 456, 190
+  size: 58, 88
+  orig: 58, 88
+  offset: 0, 0
+  index: -1
+Rarm1
+  rotate: true
+  xy: 492, 136
+  size: 52, 51
+  orig: 52, 51
+  offset: 0, 0
+  index: -1
+Rarm2
+  rotate: false
+  xy: 606, 168
+  size: 61, 43
+  orig: 61, 43
+  offset: 0, 0
+  index: -1
+Rhand
+  rotate: false
+  xy: 562, 198
+  size: 42, 26
+  orig: 42, 26
+  offset: 0, 0
+  index: -1
+backhair
+  rotate: true
+  xy: 358, 174
+  size: 104, 96
+  orig: 104, 96
+  offset: 0, 0
+  index: -1
+body
+  rotate: false
+  xy: 545, 2
+  size: 67, 56
+  orig: 67, 56
+  offset: 0, 0
+  index: -1
+cloud1
+  rotate: true
+  xy: 58, 109
+  size: 169, 40
+  orig: 169, 40
+  offset: 0, 0
+  index: -1
+cloud2
+  rotate: true
+  xy: 2, 75
+  size: 203, 54
+  orig: 203, 54
+  offset: 0, 0
+  index: -1
+doup
+  rotate: false
+  xy: 171, 134
+  size: 142, 144
+  orig: 142, 144
+  offset: 0, 0
+  index: -1
+down
+  rotate: true
+  xy: 108, 2
+  size: 124, 109
+  orig: 124, 109
+  offset: 0, 0
+  index: -1
+face1close
+  rotate: false
+  xy: 407, 2
+  size: 51, 33
+  orig: 51, 33
+  offset: 0, 0
+  index: -1
+face2hurt
+  rotate: false
+  xy: 614, 42
+  size: 51, 40
+  orig: 51, 40
+  offset: 0, 0
+  index: -1
+face3fight
+  rotate: false
+  xy: 614, 84
+  size: 52, 41
+  orig: 52, 41
+  offset: 0, 0
+  index: -1
+face4win
+  rotate: false
+  xy: 492, 3
+  size: 51, 37
+  orig: 51, 37
+  offset: 0, 0
+  index: -1
+fur
+  rotate: true
+  xy: 522, 60
+  size: 74, 73
+  orig: 74, 73
+  offset: 0, 0
+  index: -1
+hair1
+  rotate: true
+  xy: 315, 134
+  size: 36, 86
+  orig: 36, 86
+  offset: 0, 0
+  index: -1
+hair2
+  rotate: false
+  xy: 516, 198
+  size: 44, 80
+  orig: 44, 80
+  offset: 0, 0
+  index: -1
+hand1
+  rotate: false
+  xy: 460, 5
+  size: 30, 30
+  orig: 30, 30
+  offset: 0, 0
+  index: -1
+hand2
+  rotate: false
+  xy: 403, 134
+  size: 34, 38
+  orig: 34, 38
+  offset: 0, 0
+  index: -1
+hat
+  rotate: false
+  xy: 305, 16
+  size: 100, 116
+  orig: 100, 116
+  offset: 0, 0
+  index: -1
+head
+  rotate: true
+  xy: 614, 213
+  size: 65, 55
+  orig: 65, 55
+  offset: 0, 0
+  index: -1
+inside
+  rotate: false
+  xy: 2, 3
+  size: 104, 70
+  orig: 104, 70
+  offset: 0, 0
+  index: -1
+mid
+  rotate: false
+  xy: 562, 226
+  size: 46, 52
+  orig: 46, 52
+  offset: 0, 0
+  index: -1
+middle
+  rotate: false
+  xy: 407, 37
+  size: 56, 95
+  orig: 56, 95
+  offset: 0, 0
+  index: -1
+neck
+  rotate: true
+  xy: 315, 172
+  size: 106, 41
+  orig: 106, 41
+  offset: 0, 0
+  index: -1
+weapon
+  rotate: false
+  xy: 219, 5
+  size: 84, 127
+  orig: 84, 127
+  offset: 0, 0
+  index: -1
+yingying
+  rotate: true
+  xy: 100, 128
+  size: 150, 69
+  orig: 150, 69
+  offset: 0, 0
+  index: -1

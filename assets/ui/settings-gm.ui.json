@@ -13,13 +13,13 @@
       "width": 1032,
       "height": 760,
       "backgroundColor": [
-        40,
-        55,
-        70,
-        245
+        0,
+        0,
+        0,
+        0
       ],
-      "backgroundImage": "image/Panel_SkillBag_MainFrame.png",
-      "backgroundFit": "fill",
+      "backgroundImage": "image/fengshen_ui/panel_sliced.png",
+      "backgroundFit": "sliced",
       "paddingVertical": 24,
       "paddingHorizontal": 64,
       "gap": 8,
@@ -955,22 +955,58 @@
                   "gap": 6,
                   "children": [
                     {
-                      "type": "Panel", "width": 28, "height": 28,
-                      "borderRadius": 5, "borderWidth": 2,
-                      "borderColor": [130, 119, 101, 255], "backgroundColor": [0, 0, 0, 0],
-                      "justifyContent": "center", "alignItems": "center",
+                      "type": "Panel",
+                      "width": 28,
+                      "height": 28,
+                      "borderRadius": 5,
+                      "borderWidth": 2,
+                      "borderColor": [
+                        130,
+                        119,
+                        101,
+                        255
+                      ],
+                      "backgroundColor": [
+                        0,
+                        0,
+                        0,
+                        0
+                      ],
+                      "justifyContent": "center",
+                      "alignItems": "center",
                       "children": [
                         {
-                          "type": "Label", "text": "✓", "visible": false,
-                          "width": 24, "height": 26, "fontSize": 15,
-                          "fontColor": [245, 245, 245, 255], "fontWeight": "bold", "textAlign": "center"
+                          "type": "Label",
+                          "text": "✓",
+                          "visible": false,
+                          "width": 24,
+                          "height": 26,
+                          "fontSize": 15,
+                          "fontColor": [
+                            245,
+                            245,
+                            245,
+                            255
+                          ],
+                          "fontWeight": "bold",
+                          "textAlign": "center"
                         }
                       ]
                     },
                     {
-                      "type": "Label", "text": "调节顿帧（战斗区输入，下一波生效）",
-                      "height": 28, "fontSize": 14, "fontWeight": "bold", "whiteSpace": "nowrap",
-                      "verticalAlign": "middle", "fontColor": [42, 35, 24, 255]
+                      "type": "Label",
+                      "text": "调节顿帧（战斗区输入，下一波生效）",
+                      "height": 28,
+                      "fontSize": 14,
+                      "fontWeight": "bold",
+                      "whiteSpace": "nowrap",
+                      "verticalAlign": "middle",
+                      "fontColor": [
+                        42,
+                        35,
+                        24,
+                        255
+                      ]
                     }
                   ]
                 },
@@ -1491,6 +1527,12 @@
             }
           ]
         }
+      ],
+      "backgroundSlice": [
+        90,
+        112,
+        90,
+        112
       ]
     }
   ]

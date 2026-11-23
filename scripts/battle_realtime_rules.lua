@@ -92,6 +92,9 @@ M.monsterWalkSpeed = 210
 M.monsterWalkSpeedByTier = { boss = 0.7 }
 --- 近战交战距离：敌我中心间距小于此值即可互相出手。
 M.engageGap = 150
+--- 战斗画面中怪物中心相对世界距离的额外偏移，以及新波接近时的目标中心间距。
+M.visualCenterOffset = 60
+M.approachStopScreenGap = 300
 --- 远程怪停步施法距离。
 M.rangedStopGap = 470
 --- 新波首只怪出现在主角右前方的距离（屏幕外入场由渲染层裁切兜底）。
@@ -101,7 +104,7 @@ M.monsterStride = 150
 --- 每层起步到第一波点的路程。
 M.baseStage = 1400
 --- 清一波后到下一波点的路程。
-M.perWave = 1650
+M.perWave = 900
 --- 层末过场额外冲刺里程（跑完即换层）。
 M.stageClearRun = 900
 --- 过场冲刺速度倍率。

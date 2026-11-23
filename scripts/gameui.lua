@@ -2239,6 +2239,11 @@ local function buildAutoPushSettingsPage()
             backgroundColor=rgba(C.navy),fontColor=rgba(C.white),onClick=function()M.GMEndPetTest()end}
         bindPressFeedback(petTestEndButton);petTests:AddChild(petTestEndButton)
         assert(instance:Find('settings_content')):AddChild(petTests)
+        local equipmentTests=UI.Row{height=64,gap=14,flexShrink=0}
+        local equipmentTestButton=UI.Button{id='gm_equipment_test',text='生成一套装备测试数据',width=430,height=58,fontSize=22,
+            backgroundColor=rgba(C.navy),fontColor=rgba(C.white),onClick=function()M.GMAddEquipmentFixture()end}
+        bindPressFeedback(equipmentTestButton);equipmentTests:AddChild(equipmentTestButton)
+        assert(instance:Find('settings_content')):AddChild(equipmentTests)
         R.gmSpeedButtons = {}
         for index, rule in ipairs(SPEED_RULES) do
             local speedIndex, speedLabel = index, speedMultiplierText(rule)
@@ -2783,6 +2788,25 @@ function M.GMEndPetTest()
     M.RefreshPetMascot()
     M.RefreshEvolutionTabs()
     return true
+end
+
+function M.GMAddEquipmentFixture()
+    if not CloudSave.IsLocalPreview() or not CloudSave.IsGM() or not GD.main
+        or GD.session.mode~='main' or battleTestActive then return false end
+    local previous=GD.main.equipmentState
+    local fixture,reason=require('local_equipment_fixture').Create(previous)
+    if not fixture then gameToast(reason or '生成测试装备失败');return false end
+    GD.main.equipmentState=fixture
+    if not GD.SaveNow() then
+        GD.main.equipmentState=previous
+        gameToast('保存失败，未生成测试装备');return false
+    end
+    if battle and M.rt and battle.player then
+        battle.evolvedSkills={}
+        battle:applyPassives()
+    end
+    M.RefreshAttr();M.RefreshTop()
+    gameToast('已生成八件测试装备和镶嵌材料');return true
 end
 
 function M.GMAddSkillBooks()
