@@ -20,14 +20,41 @@ local OfflineReward = require("offline_reward")
 local RankCounters = require("rank_counters")
 local AttrFlash = require("attr_flash")
 local M = {Evolution=require("evolution"),EvolutionUI=require("evolution_ui"),TrialBackground=require("trial_background"),TrialRewards=require("trial_rewards"),Pets=require("pets"),PetUI=require("pet_ui")}
+function M.InitializeEquipment()
+    local equipment = GD.Equipment
+    if type(equipment) ~= "table" or equipment.enabled ~= true then return false end
+    if type(GD.ChangeEquipment) ~= "function" or type(GD.ChangeEquipmentLayer) ~= "function"
+        or type(equipment.rules) ~= "table" or type(equipment.rules.meditationSeconds) ~= "number" then
+        print("[gameui] 装备后端接口不完整，暂不加载装备界面")
+        return false
+    end
+    local ok, modules = pcall(function()
+        return {
+            detail = require("equipment_detail_ui"),
+            inventory = require("equipment_ui"),
+            page = require("equipment_page"),
+        }
+    end)
+    if not ok then
+        M.equipmentLoadError = tostring(modules)
+        print("[gameui] 装备界面依赖加载失败，已禁用装备页: " .. M.equipmentLoadError)
+        return false
+    end
+    M.EquipmentDetail, M.EquipmentUI, M.EquipmentPage = modules.detail, modules.inventory, modules.page
+    M.equipmentEnabled = true
+    return true
+end
+function M.EquipmentEnabled()
+    return M.equipmentEnabled == true
+end
+M.InitializeEquipment()
 M.MonsterAtlasUI = require("monster_atlas_ui")
 M.CombatFloaters = require("combat_floaters")
 M.ShieldEffect = require("shield_effect")
 M.SkillEffects = require("skill_effects")
 M.SkillPerf = require("skill_perf")
-M.EquipmentDetail = require("equipment_detail_ui")
-M.EquipmentUI = require("equipment_ui")
-M.EquipmentPage = require("equipment_page")
+-- 装备规则与存档模块尚未接入；未启用时不加载不完整的装备界面模块。
+-- M.EquipmentDetail / M.EquipmentUI / M.EquipmentPage 在功能完整接入后再注册。
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
 M.ArenaRules = require("arena_rules")
 ]====]
@@ -255,7 +282,7 @@ local function applyConfiguredAutoBuild(run, options)
     if not settings or settings.userSelected ~= true then return false end
     local buildId = settings.selectedBuildId
     if not buildId or buildId == "" then return false end
-    if GD.Equipment.enabled and M.realtimeMode() and run.mode == 'main' then
+    if M.EquipmentEnabled() and M.realtimeMode() and run.mode == 'main' then
         options = options or {}
         options.skipAttributes = true
     end
@@ -1446,7 +1473,7 @@ local function buildTopBattle()
             if item.complete then
                 if GD.ClaimTask(item.task.code) then
                     M.RefreshAttr(); M.RefreshTasks()
-                    local suffix = GD.Equipment.enabled and M.realtimeMode() and '（可在回合制使用）' or ''
+                    local suffix = M.EquipmentEnabled() and M.realtimeMode() and '（可在回合制使用）' or ''
                     M.ShowTips("获得属性点×" .. item.task.reward .. suffix, nil, nil, true, nil, nil, nil, true)
                 end
             elseif item.task.kind == "skill" then M.ShowPage("skill")
@@ -1894,7 +1921,7 @@ local function buildAutoPushSettingsPage()
     local allocationHint
     local function refreshAllocationHint()
         if allocationHint then
-            if GD.Equipment.enabled and M.realtimeMode() then
+            if M.EquipmentEnabled() and M.realtimeMode() then
                 allocationHint:SetText('即时制流派只配置技能；属性通过装备和境界成长。')
             else
                 allocationHint:SetText("切换流派时重新分配属性点，并选择是否替换上阵技能。\n" .. GD.AutoBuildAllocationText(GD.session.run or {layer=1}, pendingBuildId))
@@ -2071,7 +2098,7 @@ local function buildAutoPushSettingsPage()
             M.ShowTips("保存成功：" .. (buildNames[selectedBuildId] or "关闭自动构筑"), nil, nil, true)
         end
         if changedBuild then
-            local explanation = GD.Equipment.enabled and M.realtimeMode()
+            local explanation = M.EquipmentEnabled() and M.realtimeMode()
                 and ('切换为「'..buildNames[selectedBuildId]..'」。\n是否同时替换上阵技能？\n替换仅使用已拥有的技能，换下的技能返回背包。')
                 or ("切换为「" .. buildNames[selectedBuildId] .. "」后，全部属性点将按新流派重新分配。\n是否同时替换上阵技能？\n替换仅使用已拥有的技能，换下的技能返回背包。")
             M.ShowChoice("切换流派", explanation,
@@ -2647,6 +2674,7 @@ local function buildBottomTabs()
     }
     local tabs={{'attr','属性'},{'equipment','装备'},{'skill','技能'},{'battle','战斗'},
         {'monster_atlas','图鉴'},{'pet','宠物'},{'rank','排行'}}
+    if not M.EquipmentEnabled() then table.remove(tabs, 2) end
     for _, it in ipairs(tabs) do
         -- 四个页签临时复用现有底图；宽度从原 330 压到 256，待正式宝石资源统一替换。
         -- 不用 sliced：引擎 RenderSlicedImage 把 9 块各自 nvgRect+pattern 独立填充，
@@ -2705,7 +2733,7 @@ local function buildBottomTabs()
         end
         btn.props.onClick = function()
             if it[1]=='equipment' then
-                if GD.Equipment.enabled and GD.session.mode == 'main' and M.realtimeMode() then
+                if M.EquipmentEnabled() and GD.session.mode == 'main' and M.realtimeMode() then
                     M.ShowPage('equipment')
                     M.EquipmentPage.Open{root=R.root,sw=SW,sh=SH,pageLeft=OX,pageTop=GEO.pageTop,
                         pageHeight=PAGE_H,renderSlices=M.RenderPageSlices,
@@ -2739,7 +2767,7 @@ local function buildBottomTabs()
                             end
                             M.EquipmentPage.Refresh()
                         end}
-                else M.ShowTips('装备系统仅在即时制主线开放',nil,nil,true) end
+                else M.ShowTips('装备系统暂未启用',nil,nil,true) end
                 return
             end
             if it[1]=='battle' then M.ShowPage('attr'); return end
@@ -4311,7 +4339,7 @@ end
 function M.RefreshExchangeEntry()
     if R.exchangeButton then
         R.exchangeButton:SetVisible(not battleTestActive and GD.main and GD.main.exchangeUnlocked == true
-            and not (GD.Equipment.enabled and M.realtimeMode()))
+            and not (M.EquipmentEnabled() and M.realtimeMode()))
     end
 end
 
@@ -4492,7 +4520,7 @@ function M.RefreshAttrImmediate()
     local autoBuildEnabled = not battleTestActive and buildSettings ~= nil
         and buildSettings.userSelected == true
         and buildSettings.selectedBuildId ~= nil and buildSettings.selectedBuildId ~= ""
-    local realtimeEquipment = GD.Equipment.enabled and M.rt ~= nil and run.mode == 'main'
+    local realtimeEquipment = M.EquipmentEnabled() and M.rt ~= nil and run.mode == 'main'
     R.freeLabel:SetText(realtimeEquipment and '属性由装备、境界和宠物提升' or autoBuildEnabled and "自动构建属性分配中..."
         or GD.TXT("attr_remaining", GD.fmtNum(run.free)))
     local stats
@@ -5051,7 +5079,7 @@ end
 -- 交互
 -- ============================================================================
 function M.ChangeAttr(id, delta)
-    if M.rt and GD.Equipment.enabled then gameToast('即时制不使用属性加点', {duration=1}); return end
+    if M.rt and M.EquipmentEnabled() then gameToast('即时制不使用属性加点', {duration=1}); return end
     local run = GD.session.run
     if delta > 0 then
         delta = math.min(delta, run.free)
@@ -5135,7 +5163,7 @@ attachAttrHold = function(btn, id, dir)
 end
 
 function M.ResetAttr()
-    if M.rt and GD.Equipment.enabled then gameToast('即时制不使用属性加点', {duration=1}); return end
+    if M.rt and M.EquipmentEnabled() then gameToast('即时制不使用属性加点', {duration=1}); return end
     local run = GD.session.run
     local used = GD.allocUsed(run)
     for _, a in ipairs(GD.attrList) do run.alloc[a.id] = 0 end
@@ -5268,7 +5296,7 @@ function M.ShowPage(id)
     if id ~= "attr" then
         for _, row in pairs(R.attrRows or {}) do row.flash:Stop() end
     end
-    if id~='equipment' then M.EquipmentPage.Close() end
+    if M.EquipmentEnabled() and id~='equipment' then M.EquipmentPage.Close() end
     pageShown = id
     if R.atlasSceneDismiss then R.atlasSceneDismiss:SetVisible(id == "monster_atlas") end
     -- The evolution prototype is taller than the original pages. Keep the
@@ -6215,12 +6243,12 @@ function M.ShowGameplayTips(parent, options)
             addTrialRules()
         elseif id == "gameplay" then
             add("主线成长", true)
-            if GD.Equipment.enabled and M.realtimeMode() then
+            if M.EquipmentEnabled() and M.realtimeMode() then
                 add('击杀怪物获得修为与装备材料；在装备页穿戴、强化和镶嵌，修为足够时突破。')
             else add("击杀怪物获得属性点，在属性页自由分配。") end
             add("挑战当前层的波次，失败后可重新挑战并继续成长。")
             add("转盘奖励", true, "reward")
-            add(GD.Equipment.enabled and M.realtimeMode()
+            add(M.EquipmentEnabled() and M.realtimeMode()
                 and '击败 Boss 通关后可获得转盘机会；属性点奖励可在回合制使用。'
                 or '击败 Boss 通关后获得 1 次转盘机会，转动转盘可领取额外属性点。', false, "reward")
             add("转盘机会可累积；在主线点击设置旁的转盘按钮领取，战斗会继续进行。", false, "reward")
@@ -6233,7 +6261,7 @@ function M.ShowGameplayTips(parent, options)
             add("勾选后，每次获得对应资源都会检查合成，并连续合成至当前可达到的最高品质；开启时也会检查已有背包。材料数量和品质解锁条件沿用原合成规则。")
             add("自动合成只消耗背包中未锁定的物品，已装备技能和已镶嵌宝石不参与；取消勾选即可停止。30层前勾选只影响拖拽批量合成。", false, "warning")
             add("离线收益", true, "reward")
-            if GD.Equipment.enabled and M.realtimeMode() then
+            if M.EquipmentEnabled() and M.realtimeMode() then
                 add('即时制不产生离线属性点，之前未领取的回合制收益仍会保留。',false,'reward')
             else
                 add(string.format("离线前 %d 分钟无收益，之后每分钟获得 1 点。", OfflineReward.graceSeconds / 60), false, "reward")
@@ -6246,7 +6274,7 @@ function M.ShowGameplayTips(parent, options)
         elseif id == "builds" then
             add("流派构建", true)
             add("不同流派各有所长，可根据喜欢的战斗风格选择。")
-            add(GD.Equipment.enabled and M.realtimeMode()
+            add(M.EquipmentEnabled() and M.realtimeMode()
                 and '即时制流派用于选择技能，不自动分配属性点；日常自动构筑只补齐空槽。'
                 or '切换流派会重新分配全部属性点，可选择保留当前技能或按新流派替换；日常自动构筑只补齐空槽。')
             local descriptions = {
@@ -6261,7 +6289,7 @@ function M.ShowGameplayTips(parent, options)
             for _, build in ipairs(GD.autoBuilds) do
                 add(build.name, true)
                 add(descriptions[build.id] or "暂无说明。")
-                if not (GD.Equipment.enabled and M.realtimeMode()) then
+                if not (M.EquipmentEnabled() and M.realtimeMode()) then
                     add("自动加点：" .. GD.AutoBuildAllocationText(GD.session.run or {layer=1}, build.id))
                 end
             end
@@ -6392,7 +6420,7 @@ function M.ShowNewPlayerGuide()
 end
 
 function M.ShowOfflineReward()
-    if GD.Equipment.enabled and M.realtimeMode() then return false end
+    if M.EquipmentEnabled() and M.realtimeMode() then return false end
     local points = GD.main and tonumber(GD.main.pendingOfflinePoints) or 0
     if points <= 0 or not R.root then return false end
     if offlineRewardOverlay then
@@ -6441,7 +6469,7 @@ end
 
 -- 两类物品使用同一品质兑换比例，仅处理主线背包中的未锁定实例。
 function M.ShowExchange()
-    if GD.Equipment.enabled and M.realtimeMode() then M.ShowTips('即时制不使用属性点兑换',nil,nil,true);return end
+    if M.EquipmentEnabled() and M.realtimeMode() then M.ShowTips('即时制不使用属性点兑换',nil,nil,true);return end
     if not R.root or not GD.main or not GD.main.exchangeUnlocked then return end
     if GD.session.mode ~= "main" then M.ShowTips("请返回主线后兑换", nil, nil, true); return end
     local overlay = UI.Panel { position = "absolute", left = 0, top = 0, width = SW, height = SH,
@@ -6530,7 +6558,7 @@ function M.NewBattle()
         M.rt = nil
     end
     if not (GD.main and (GD.main.pendingOfflinePoints or 0) > 0 and GD.session.mode == "main"
-        and not (GD.Equipment.enabled and M.realtimeMode())) then
+        and not (M.EquipmentEnabled() and M.realtimeMode())) then
         battle:restoreCrazyTime()
     end
     return battle
@@ -6946,7 +6974,7 @@ function M.UpdateImmediate(dt)
         end
     end
     gameTickSpeed(dt)   -- X3 到期检查（与战斗存在与否无关）
-    if M.rt and GD.main and GD.main.equipmentState and GD.main.equipmentState.meditating
+    if M.EquipmentEnabled() and M.rt and GD.main and GD.main.equipmentState and GD.main.equipmentState.meditating
         and GD.session.mode == 'main' then
         M.equipmentMeditationElapsed = (M.equipmentMeditationElapsed or 0) + dt
         if M.equipmentMeditationElapsed >= GD.Equipment.rules.meditationSeconds then
