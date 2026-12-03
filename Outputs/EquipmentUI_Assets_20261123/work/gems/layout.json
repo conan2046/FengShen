@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "purpose": "layout-reference-only",
+  "warning": "Do not copy visible guide lines, labels, colors, or center marks into generated art.",
+  "image": "D:\\CodeProjects\\FengShen\\Outputs\\EquipmentUI_Assets_20261123\\work\\gems\\layout.png",
+  "layout": {
+    "width": 1312,
+    "height": 1199,
+    "columns": 2,
+    "rows": 2,
+    "outer_margin": 5,
+    "gutter": 5,
+    "safe_padding": 2
+  },
+  "slots": [
+    {
+      "index": 1,
+      "row": 0,
+      "column": 0,
+      "slot": {
+        "left": 5,
+        "top": 5,
+        "right": 654,
+        "bottom": 597
+      },
+      "safe_box": {
+        "left": 7,
+        "top": 7,
+        "right": 652,
+        "bottom": 595
+      },
+      "center": [
+        329,
+        301
+      ]
+    },
+    {
+      "index": 2,
+      "row": 0,
+      "column": 1,
+      "slot": {
+        "left": 659,
+        "top": 5,
+        "right": 1307,
+        "bottom": 597
+      },
+      "safe_box": {
+        "left": 661,
+        "top": 7,
+        "right": 1305,
+        "bottom": 595
+      },
+      "center": [
+        983,
+        301
+      ]
+    },
+    {
+      "index": 3,
+      "row": 1,
+      "column": 0,
+      "slot": {
+        "left": 5,
+        "top": 602,
+        "right": 654,
+        "bottom": 1194
+      },
+      "safe_box": {
+        "left": 7,
+        "top": 604,
+        "right": 652,
+        "bottom": 1192
+      },
+      "center": [
+        329,
+        898
+      ]
+    },
+    {
+      "index": 4,
+      "row": 1,
+      "column": 1,
+      "slot": {
+        "left": 659,
+        "top": 602,
+        "right": 1307,
+        "bottom": 1194
+      },
+      "safe_box": {
+        "left": 661,
+        "top": 604,
+        "right": 1305,
+        "bottom": 1192
+      },
+      "center": [
+        983,
+        898
+      ]
+    }
+  ]
+}

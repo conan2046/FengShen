@@ -45,7 +45,7 @@ local function run()return GD.session.mode=='main'and GD.session.run end
 local function target()
     local r=run();return r and GD.skillsById[(r.equip or{})[M.slot]]
 end
-local function toast(text)M.options.notify(text)end
+local function toast(text,kind)M.options.notify(text,kind or 'warning')end
 local function icon(skill,size)
     local p=UI.Panel{width=size,height=size,flexShrink=0}
     p:AddChild(UI.Panel{position='absolute',left=0,top=0,width=size,height=size,backgroundImage=GD.qById[skill.quality].frame,backgroundFit='fill',pointerEvents='none'})
@@ -125,7 +125,7 @@ function M.Build(options)
     place(M.page,label('技能进化',38,{53,41,28,255}),48,35,650,55)
     place(M.page,label('吞噬多余技能书积累经验，经验满后进化技能',19,{140,121,91,255}),50,91,760,28)
     local badge=image('Badge_Unlocked_Default',137,44,{justifyContent='center',alignItems='center'})
-    badge:AddChild(label('500层已解锁',18,{97,115,59,255}));place(M.page,badge,855,41)
+    badge:AddChild(label('第1层已解锁',18,{97,115,59,255}));place(M.page,badge,855,41)
     local body=UI.Panel{position='absolute',left=47,right=47,top=133,bottom=39,flexDirection='row',gap=26}
     M.page:AddChild(body)
     local left=UI.Panel{width=246,flexShrink=0,minHeight=0};body:AddChild(left)
@@ -256,7 +256,7 @@ function M.Refresh()
         if full then ok,result,undo=E.Advance(r,s)else ok,result,undo=E.Consume(r,s,M.selected,GD.skillsById)end
         if not ok then toast(result);M.selected={};M.Refresh();return end
         if not GD.SaveNow()then undo();toast('保存失败，材料与经验已恢复');M.Refresh();return end
-        M.selected={};M.Refresh();M.options.changed();toast(full and('进化成功：Lv.'..result)or('吞噬成功，经验+'..result))
+        M.selected={};M.Refresh();M.options.changed();toast(full and('进化成功：Lv.'..result)or('吞噬成功，经验+'..result),'success')
     end,552.67,full and'Evolve'or'Feed',72.53,35)
     action:SetDisabled(max or(not full and n==0));action:SetStyle{position='absolute',left=60.66,top=575};M.right:AddChild(action)
     local note=label(max and'当前等级上限 Lv.20'or full and'进化保留溢出经验，下一波生效'or'屏蔽锁定书籍 · 点击吞噬后消耗材料',16,muted)
@@ -334,7 +334,7 @@ function M.OpenPicker()
     if M.guideStep==3 or M.guideStep==4 then M.Guide(4)end
 end
 local guideText={
-    {'技能进化已开启','达到第500层，开启新的成长方式。点击底部「进化」进入页面。','下一步',520,600,'tab_evolution'},
+    {'技能进化已开启','从第1层开启新的成长方式。在技能页点击「进化」进入页面。','下一步',520,600,'tab_evolution'},
     {'选择要进化的技能','这里仅显示已上阵技能。一行一个，向上滑动可查看下方技能；点击切换培养目标。','下一步',340,235,'evolution_skills'},
     {'放入多余技能书','点击「添加」选择吞噬材料。已装备、已锁定的书籍不会进入可选列表。','下一步',455,140,'evolution_add'},
     {'材料按品质从低到高','可逐本放入，也可使用「低品质优先」。选择材料只作预览，尚未扣除。选好后返回页面。','下一步',510,150,'evolution_picker_scroll'},
@@ -417,6 +417,6 @@ function M.Tick(dt)
     if not GD.main or not M.page then return end
     local unlocked=E.Unlocked(run())
     if M.lastUnlocked~=unlocked then M.lastUnlocked=unlocked;M.options.refreshTabs()end
-    if run()and(GD.main.bestLayer or 0)>=E.config.unlockLayer and not GD.main.skillEvolution.guideDone and not M.guide and GD.main.newPlayerGuideDone then M.OpenGuide(false)end
+    if M.options.guideEnabled~=false and run()and(GD.main.bestLayer or 0)>=E.config.unlockLayer and not GD.main.skillEvolution.guideDone and not M.guide and GD.main.newPlayerGuideDone then M.OpenGuide(false)end
 end
 return M

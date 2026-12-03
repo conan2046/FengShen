@@ -1,0 +1,16 @@
+{
+  "type":"Panel","id":"equipment_detail_header","flexDirection":"row","height":180,"gap":20,"alignItems":"center","flexShrink":0,
+  "children":[
+    {"type":"Panel","id":"equipment_detail_quality_icon","width":150,"height":150,"flexShrink":0,"backgroundImage":"image/ui_dikuang_icon_01.png","backgroundFit":"fill","justifyContent":"center","alignItems":"center"},
+    {"type":"Panel","id":"equipment_detail_info","width":640,"height":155,"justifyContent":"center","gap":8,"flexShrink":0,"children":[
+      {"type":"Panel","id":"equipment_detail_name_row","flexDirection":"row","height":48,"gap":12,"alignItems":"center","flexShrink":0,"children":[
+        {"type":"Label","id":"equipment_detail_item_name","text":"装备","fontSize":30,"fontColor":[184,196,206,255],"fontFamily":"sans","flexShrink":1,"minWidth":0,"whiteSpace":"nowrap"},
+        {"type":"Panel","id":"equipment_detail_lock","width":56,"height":48,"flexShrink":0,"justifyContent":"center","alignItems":"center","visible":false,"children":[
+          {"type":"Panel","id":"equipment_detail_lock_image","width":56,"height":33.25,"backgroundImage":"image/df_ys_21_2.png","backgroundFit":"fill","pointerEvents":"none"}
+        ]}
+      ]},
+      {"type":"Label","id":"equipment_detail_realm","text":"","visible":false,"fontSize":23,"fontColor":[244,235,214,255],"fontFamily":"sans","flexShrink":0,"whiteSpace":"nowrap"},
+      {"type":"Label","id":"equipment_detail_main_text","text":"","fontSize":38,"fontColor":[244,235,214,255],"fontFamily":"sans","flexShrink":0,"whiteSpace":"nowrap"}
+    ]}
+  ]
+}

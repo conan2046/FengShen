@@ -501,7 +501,7 @@ for _table in TABLES:
 # Config.spine 结构里「值为 Asset.id」的键：标量键 + 数组键
 #   enabled(bool) / animPlayer / animMonster 不是资源引用，原样保留
 ASSET_SPINE_SCALAR_KEYS = ("player", "boss")
-ASSET_SPINE_ARRAY_KEYS  = ("ready", "normal", "elite")
+ASSET_SPINE_ARRAY_KEYS  = ("ready", "normal", "elite", "bossPool")
 
 # ---------------------------------------------------------------------------
 # 外键清单（单一事实来源）：{表名: {列名: 被引用表}}

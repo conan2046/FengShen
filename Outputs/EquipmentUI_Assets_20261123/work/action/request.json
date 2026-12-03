@@ -1,0 +1,16 @@
+{
+  "alignment": "center",
+  "padding": 4,
+  "target_size": [
+    640,
+    192
+  ],
+  "assets": [
+    {
+      "state": "Default",
+      "semantic_name": "PrimaryAction"
+    }
+  ],
+  "category": "Button",
+  "project_id": "fengshen-equipment"
+}

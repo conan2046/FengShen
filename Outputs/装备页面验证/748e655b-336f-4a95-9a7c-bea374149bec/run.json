@@ -1,0 +1,11 @@
+{
+  "run_id": "748e655b-336f-4a95-9a7c-bea374149bec",
+  "project_realpath": "D:\\CodeProjects\\FengShen",
+  "started_at": "2026-11-23T08:10:22.473Z",
+  "phase": "finished",
+  "owner_pid": 11348,
+  "runtime_launch_pending": false,
+  "finished_at": "2026-11-23T08:10:52.513Z",
+  "result": "COMPLETED",
+  "game_result": "FAIL"
+}

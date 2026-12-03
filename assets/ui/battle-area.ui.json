@@ -12,7 +12,7 @@
       "top": 0,
       "width": "100%",
       "height": "100%",
-      "backgroundImage": "image/bg.jpg",
+      "backgroundImage": "image/fengshen_ui/approved_background.png",
       "backgroundFit": "cover",
       "pointerEvents": "none"
     },
@@ -76,7 +76,7 @@
           "top": 20,
           "width": 300,
           "height": 72,
-          "backgroundImage": "image/HUD_TrialButton.png",
+          "backgroundImage": "image/fengshen_ui/hud_stage.png",
           "backgroundFit": "fill",
           "justifyContent": "center",
           "alignItems": "center",
@@ -179,7 +179,7 @@
           "top": 20,
           "width": 280,
           "height": 72,
-          "backgroundImage": "image/HUD_WavePanel.png",
+          "backgroundImage": "image/fengshen_ui/hud_wave.png",
           "backgroundFit": "fill",
           "justifyContent": "center",
           "alignItems": "center",
@@ -208,7 +208,7 @@
           "top": 102,
           "width": 84,
           "height": 84,
-          "backgroundImage": "image/add1.png",
+          "backgroundImage": "image/fengshen_ui/hud_speed.png",
           "backgroundFit": "contain",
           "pointerEvents": "auto"
         },
@@ -232,7 +232,7 @@
           "top": 102,
           "width": 84,
           "height": 84,
-          "backgroundImage": "image/system.png",
+          "backgroundImage": "image/fengshen_ui/hud_settings.png",
           "backgroundFit": "contain",
           "pointerEvents": "auto"
         },
@@ -276,10 +276,20 @@
               "visible": false,
               "text": "00:00",
               "fontSize": 22,
-              "fontColor": [245, 245, 245, 255],
+              "fontColor": [
+                245,
+                245,
+                245,
+                255
+              ],
               "fontWeight": "bold",
               "textAlign": "center",
-              "backgroundColor": [0, 0, 0, 150],
+              "backgroundColor": [
+                0,
+                0,
+                0,
+                150
+              ],
               "borderRadius": 10,
               "paddingLeft": 12,
               "paddingRight": 12,
@@ -300,10 +310,20 @@
           "height": 60,
           "text": "",
           "fontSize": 26,
-          "fontColor": [245, 245, 245, 255],
+          "fontColor": [
+            245,
+            245,
+            245,
+            255
+          ],
           "fontWeight": "bold",
           "textAlign": "center",
-          "backgroundColor": [0, 0, 0, 150],
+          "backgroundColor": [
+            0,
+            0,
+            0,
+            150
+          ],
           "borderRadius": 12,
           "pointerEvents": "none"
         },

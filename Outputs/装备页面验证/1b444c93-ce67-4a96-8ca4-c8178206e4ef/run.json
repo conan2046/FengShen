@@ -1,0 +1,10 @@
+{
+  "run_id": "1b444c93-ce67-4a96-8ca4-c8178206e4ef",
+  "project_realpath": "D:\\CodeProjects\\FengShen",
+  "started_at": "2026-11-23T07:20:50.053Z",
+  "phase": "finished",
+  "owner_pid": 21292,
+  "finished_at": "2026-11-23T07:20:50.150Z",
+  "result": "FAIL",
+  "runtime_launch_pending": false
+}

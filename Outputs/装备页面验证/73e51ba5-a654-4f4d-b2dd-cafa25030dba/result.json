@@ -1,0 +1,20 @@
+{
+  "ok": false,
+  "result": "FAIL",
+  "error": "Local preview needs a Lua entry in .project/project.json or resources.json.",
+  "run_id": "73e51ba5-a654-4f4d-b2dd-cafa25030dba",
+  "evidence_directory": "D:\\CodeProjects\\FengShen\\Outputs\\装备页面验证\\73e51ba5-a654-4f4d-b2dd-cafa25030dba",
+  "log_path": "D:\\CodeProjects\\FengShen\\Outputs\\装备页面验证\\73e51ba5-a654-4f4d-b2dd-cafa25030dba\\runtime.log",
+  "invocation_path": "D:\\CodeProjects\\FengShen\\Outputs\\装备页面验证\\73e51ba5-a654-4f4d-b2dd-cafa25030dba\\invocation.json",
+  "started_at": "2026-11-23T07:28:29.205Z",
+  "project_realpath": "D:\\CodeProjects\\FengShen",
+  "finished_at": "2026-11-23T07:28:29.310Z",
+  "attempt_run_ids": [
+    "73e51ba5-a654-4f4d-b2dd-cafa25030dba"
+  ],
+  "next_step": "AI must inspect every PNG for arbitrary in-game loading and gameplay; automatic checks only detect near-total black/transparent pixels and known bootstrap ordering.",
+  "warnings": [],
+  "source_evidence_directory": "E:\\UserData-Migrated\\taptap-maker\\preview\\74ecf5f4982aca568604281e18506edb929652278c8edc4bf4acfb51dd3e00cb\\validation\\73e51ba5-a654-4f4d-b2dd-cafa25030dba",
+  "archive_directory": "D:\\CodeProjects\\FengShen\\Outputs\\装备页面验证\\73e51ba5-a654-4f4d-b2dd-cafa25030dba",
+  "artifacts": []
+}

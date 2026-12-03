@@ -12,7 +12,6 @@
 -- ============================================================================
 local GD = require("gamedata")
 local Evolution = require("evolution")
-local TrialRewards = require("trial_rewards")
 local MonsterAtlas = require("monster_atlas")
 local Pets = require("pets")
 
@@ -179,7 +178,11 @@ function Battle:playerStats()
     for _, attr in ipairs(petAttrs[self.petId] or {}) do
         -- 招财鼠的属性点成长上限为 30%，防御加成独立成长至 50%。
         local rate = self.petId == "mouse" and Pets.AttributeEffect(self.petId, self.petLevel) or self.petRate
-        stats[attr] = (stats[attr] or 0) * (1 + rate)
+        if not (stats.equipmentOdds and
+            (attr=="crit" or attr=="evasion" or attr=="spd" or attr=="lifesteal"
+                or attr=="hp" or attr=="atk" or attr=="def")) then
+            stats[attr] = (stats[attr] or 0) * (1 + rate)
+        end
     end
     local flatAdds, rateAdds = {}, {}
     for id, state in pairs(self.conditionState or {}) do
@@ -208,6 +211,7 @@ function Battle:playerStats()
         if self.data.AdBuffSeconds("defense") > 0 then stats.def = (stats.def or 0) * 1.5 end
         if self.data.AdBuffSeconds("health") > 0 then stats.hp = (stats.hp or 0) * 1.5 end
     end
+    if self.data.FinalizeEquipmentRatings then self.data.FinalizeEquipmentRatings(stats,rateAdds) end
     return stats
 end
 
@@ -758,7 +762,7 @@ function Battle:gemUtilityStar(slot, skill, target)
     local state, round = self:gemStateFor(slot), self.round or 0
     if power <= 0 or not target or not target.alive or state.starRound == round then return end
     local stats = self:playerStats()
-    if self.gemProcRng:float() < self.data.critRate(stats.crit or 0) then
+    if self.gemProcRng:float() < self.data.critRate(stats.crit or 0,stats.equipmentRatings and stats.equipmentRatings.crit) then
         state.starRound = round
         self:gemFollowup(slot, skill, target, "gem_critical_followup", power, stats)
     end
@@ -1029,7 +1033,7 @@ function Battle:usesMainlineMonsterRules()
 end
 
 function Battle:mainlineWaveReference(wave, tier)
-    local layer = self.data.resolveLayer("main", self.layer)
+    local layer = self.data.resolveLayer("main", self.layer, true)
     local reference = self.data.cfg.waves[layer.waveIds[wave]] --[[@as any]]
     if reference and reference.type == tier then return reference end
     for _, id in ipairs(layer.waveIds) do
@@ -1045,7 +1049,7 @@ function Battle:makeMonster(mid, wave, tier, slotIdx)
     local theme = self:theme()
     local mainline = self:usesMainlineMonsterRules()
     -- 极限保留原波次/出怪，只把血攻防基准改为最新主线层成长与强化。
-    local statTheme = self.run.mode == "trial" and mainline and self.data.resolveLayer("main", self.layer) or theme
+    local statTheme = self.run.mode == "trial" and mainline and self.data.resolveLayer("main", self.layer, true) or theme
     -- 属性加成两处来源，乘算叠加：Wave.attrAdd（本波）× Layer.attrAdd（层间）
     -- 均为放大 10000 倍的整数增量（1000 = +10%，即 值/10000）
     local wv = self:waveDef(wave)
@@ -1255,7 +1259,8 @@ function Battle:resolveHit(atkStats, defStats, defLayer, powerTable, opts, rng, 
     -- 8/9 暴击
     local crit = false
     if opts.canCrit or critRaw > 0 then
-        local cr = math.min(1, self.data.critRate(atkStats.crit or 0) + (opts.critRateBonus or 0))
+        local rating=atkStats.equipmentRatings and atkStats.equipmentRatings.crit
+        local cr = math.min(1, self.data.critRate(atkStats.crit or 0,rating) + (opts.critRateBonus or 0))
         if rng:float() < cr then
             crit = true
             local critMultiplier = g.critDmgBase + (self.critDmgBonus or 0) + (equipment and (equipment.critDamage or 0)/10000 or 0)
@@ -1494,8 +1499,16 @@ function Battle:afterKill(mon)
     self:resolveBurnDeathSplash(mon)
     local run = self.run
     if self.data.EquipmentKill then
+        local beforeEquipment = self.events.onEquipmentDrop and self:playerStats()
         local equipmentDrop = self.data.EquipmentKill(run, mon, self.equipmentRng)
-        if equipmentDrop then self:emit('onEquipmentDrop', equipmentDrop) end
+        if equipmentDrop and equipmentDrop.autoEquipped then
+            self.evolvedSkills = {}
+            self:applyPassives()
+        end
+        if equipmentDrop then
+            local afterEquipment = equipmentDrop.autoEquipped and self:playerStats() or nil
+            self:emit('onEquipmentDrop', equipmentDrop, mon, beforeEquipment, afterEquipment)
+        end
     end
     local equipmentMode = self.data.UsesEquipmentProgression and self.data.UsesEquipmentProgression(run)
     local reward = equipmentMode and 0 or self.data.KillRewardAttrPoints(mon.tier)
@@ -1520,16 +1533,23 @@ function Battle:afterKill(mon)
         if entry then self.data.RequestCombatSave(run) end
         if isNew then self:emit("onMonsterAtlasDrop", entry, index) end
     end
-    local books = self.data.rollLateSkillDrop(run, mon.tier, self.layer, self.skillDropRng)
-    if books then
-        for _, g in ipairs(books) do self:emit("onDrop", g.itemId, g.count, g.marqueeId) end
+    local granted,firstUnlock
+    if self.data.GrantBossSkillPoint then granted,firstUnlock=self.data.GrantBossSkillPoint(run,mon) end
+    if granted then
+        self:emit('onSkillPoint',1,mon,firstUnlock)
     end
-    local gemDropped, gemResult = self.data.rollGemDrop(run, mon.tier, self.layer, self.gemRng)
-    if gemDropped then
-        if run.mode == "main" and self.data.main and self.data.session.run == run then self.data.RequestCombatSave(run) end
-        self:emit("onGemDrop", gemResult)
-    elseif gemResult then
-        self:emit("onGemDropFailed", gemResult)
+    local session = self.data.session --[[@as {mode: string, run: table|nil, backgroundTrialRun: table|nil}]]
+    local liveMain = run.mode == "main" and session.mode == "main" and session.run == run
+    local liveTrial = run.mode == "trial" and (session.run == run or session.backgroundTrialRun == run)
+    if (liveMain or liveTrial) and not mon.skillGemRewarded then
+        mon.skillGemRewarded = true
+        local dropped, gemIdOrReason = self.data.rollGemDrop(run, mon.tier, self.layer, self.gemRng)
+        if dropped then
+            if liveMain then self.data.RequestCombatSave(run) end
+            self:emit("onGemDrop", gemIdOrReason)
+        elseif gemIdOrReason then
+            self:emit("onGemDropFailed", gemIdOrReason)
+        end
     end
     for slot = 1, self.data.skillSlotCount() do
         local skill = self:skill(run.equip[slot])
@@ -1570,7 +1590,7 @@ end
 
 function Battle:rollDrop(boxId)
     if not boxId then return end
-    local granted = self.data.rollDropBox(self.rng, self.run, boxId, 0)
+    local granted = self.data.rollDropBox(self.rng, self.run, boxId, 0, true)
     for _, g in ipairs(granted) do
         self:emit("onDrop", g.itemId, g.count, g.marqueeId)
         if g.marqueeId then self:emit("onMarquee", g.marqueeId, g.itemId, g.count) end
@@ -1579,12 +1599,7 @@ end
 
 function Battle:clearLayer()
     local run = self.run
-    local clearedLayer = run.layer
     self:settlePetAttempt()
-    local crazyConfig = self.data.cfg.global.crazyTime
-    local crazyEnabled = crazyConfig and crazyConfig.enabled == true
-        and type(crazyConfig.slots) == "table" and #crazyConfig.slots == 32
-        and self.waveType == "boss" and (run.mode == "main" or run.mode == "trial")
     self.state = "layerClear"
     run.layer = run.layer + 1
     -- 同一场战斗继续推图时，主题、波次和怪物成长必须跟随运行态层数。
@@ -1593,8 +1608,6 @@ function Battle:clearLayer()
         run.bestLayer = run.layer
         if self.data.UsesEquipmentProgression and self.data.UsesEquipmentProgression(run) then run.bestWave = 0 end
     end
-    local addedTicket = crazyEnabled and run.mode == "main" and self.data.AddCrazyTimeChance(run, clearedLayer)
-    local addedTrialSpin = crazyEnabled and run.mode == "trial" and TrialRewards.Earn(run, clearedLayer)
     if run.mode == "main" then
         self.data.main.curLayer = run.layer
         self.data.main.bestLayer = run.bestLayer
@@ -1608,8 +1621,6 @@ function Battle:clearLayer()
     if run.petState then self:beginPetAttempt(); self:applyPassives() end
     local p = self.player
     p.hp = math.min(p.maxHp, p.hp + math.floor(p.maxHp * self.g.layerHealPct))
-    if addedTicket then self:emit("onCrazyTimeChance", self.data.CrazyTimeChanceCount(), clearedLayer) end
-    if addedTrialSpin then self:emit("onTrialWheelChance", run.trialWheelReward.spins, clearedLayer) end
     self:emit("onLayerClear", run.layer)
     self:emit("onLog", self.data.TXT("battle_log_clear", run.layer))
     self.breakTimer = self.g.layerBreakSec
@@ -1674,7 +1685,6 @@ function Battle:playerDead()
         t.runs = (t.runs or 0) + 1
         -- 通关时已记榜；死亡仍补记同层更高波次及对应战力。
         self.data.RecordTrialProgress(run, run.layer, self.wave)
-        TrialRewards.Settle(run, self.trialRewardRng)
     end
     self:emit("onPlayerDead", self.wave)
     self:emit("onLog", self.data.TXT("battle_log_dead"))
@@ -1972,7 +1982,8 @@ function Battle:healFromDamage(damage, stats, fixedRate, sourceSkill, effect)
     local equipment = self.data.EquipmentEffects and self.data.EquipmentEffects(self.run)
     local bloodBonus = sourceSkill and sourceSkill.familyId == 3 and equipment
         and (equipment.bloodLifesteal or 0) / 10000 or 0
-    local rate = math.min(self.g.lifestealCap, (fixedRate or 0) + bloodBonus + self.data.lifestealRate(stats.lifesteal or 0))
+    local rating=stats.equipmentRatings and stats.equipmentRatings.lifesteal
+    local rate = math.min(self.g.lifestealCap, (fixedRate or 0) + bloodBonus + self.data.lifestealRate(stats.lifesteal or 0,rating))
     if sourceSkill and sourceSkill.familyId == 3 and self.player.maxHp > 0
         and self.player.hp / self.player.maxHp <= .5 then
         for _, bond in ipairs(self:activeSkillBonds()) do

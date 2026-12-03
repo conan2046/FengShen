@@ -49,6 +49,9 @@ function M.EquipmentEnabled()
 end
 M.InitializeEquipment()
 M.MonsterAtlasUI = require("monster_atlas_ui")
+M.SkillTreeUI = require("skill_tree_ui")
+M.SkillPointFly = require("skill_point_fly")
+M.SkillDetailText = require("skill_detail_text")
 M.CombatFloaters = require("combat_floaters")
 M.ShieldEffect = require("shield_effect")
 M.SkillEffects = require("skill_effects")
@@ -70,8 +73,9 @@ M.RealtimeMode = M.realtimeMode
 -- 仅本地预览显示 GM 设置页。
 local function showGmSettings() return CloudSave.IsLocalPreview() end
 -- 项目消息统一使用游戏 Tips，保留原消息的显示时长。
+local TipStyle = require('tips_style')
 local function gameToast(text, options)
-    M.ShowTips(text, nil, nil, true, options and options.duration, options and options.skillId, options and options.gemId)
+    M.ShowTips(text, TipStyle.Color(options and options.variant), nil, true, options and options.duration, options and options.skillId, options and options.gemId)
 end
 local A = GD.cfg.assets
 
@@ -296,6 +300,7 @@ local function applyConfiguredAutoBuild(run, options)
     if (pointsChanged or skillsChanged) and M.RefreshAttr then M.RefreshAttr() end
     if skillsChanged and M.RefreshEquip then M.RefreshEquip() end
     if skillsChanged and M.RefreshBag then M.RefreshBag() end
+    if skillsChanged and pageShown == 'skill_tree' and M.SkillTreeUI then M.SkillTreeUI.Refresh() end
     if M.RefreshTop then M.RefreshTop() end
     return true
 end
@@ -534,6 +539,14 @@ function M.dispAttr(a, val)
         if val > 1e8 then return GD.TXT("number_wan_fmt", val / 1e4) end
         return string.format("%d", math.floor(val + 0.5))
     end
+end
+
+local function displayEquipmentRating(attr, value)
+    local balance=GD.Equipment.rules.attributeBalance
+    if attr.id=='crit' or attr.id=='lifesteal' then
+        return GD.fmtNum(math.floor(value+0.5))..' · '..GD.fmtPct(balance.RatingChance(attr.id,value,0.30))
+    end
+    return GD.fmtNum(math.floor(value+0.5))
 end
 
 -- 怪物布局（战斗场景局部坐标，场景 1080x560，地面基线约 y=500）
@@ -1097,7 +1110,7 @@ local function gameShowAd()
     end
     if not (sdk and sdk.ShowRewardVideoAd) then
         pendingAdAction, pendingSpeedIndex = nil, nil
-        M.ShowTips(GD.TXT("tip_feature_locked"), nil, nil, true) return
+        M.ShowWarning(GD.TXT("tip_feature_locked"), nil, nil, true) return
     end
     adInFlight = true
     adWatchT = GD.cfg.global.adWatchdogSec
@@ -1196,11 +1209,11 @@ function M.OnAdBtn()
         button:AddChild(UI.Label { text = string.format("%s %d/%d", buttonText, limit - remaining, limit),
             fontSize = 24, fontColor = C.ink, fontWeight = "bold" })
         button.props.onClick = function()
-            if entry.buff and GD.session.mode ~= "main" then M.ShowTips("请在主线使用增益", nil, nil, true); return end
+            if entry.buff and GD.session.mode ~= "main" then M.ShowWarning("请在主线使用增益", nil, nil, true); return end
             local left = entry.buff and GD.AdBuffRemainingToday(entry.kind) or GD.AdChestRemainingToday(entry.kind)
             if left <= 0 then M.ShowTips(GD.TXT("ad_limit_reached"), nil, nil, true); return end
             if entry.kind == "gem" and #(GD.main.gemBag or {}) >= GD.cfg.gems.settings.bagCapacity then
-                M.ShowTips("宝石背包已满", nil, nil, true); return
+                M.ShowWarning("宝石背包已满", nil, nil, true); return
             end
             pendingSpeedIndex, pendingAdAction = nil, entry.buff and "buff_" .. entry.kind or entry.kind
             overlay:Destroy()
@@ -1684,7 +1697,7 @@ local function buildSkillPage(isGem)
     local listNode = assert(findNode(pageNode, "bag_list"), "技能页 UI 缺少 bag_list")
     if isGem then
         local hint = pageNode.children and pageNode.children[3]
-        if hint then hint.text = "先点宝石查看适用技能，再拖到技能槽镶嵌；同品质可合成，每槽类型不重复" end
+        if hint then hint.text = "点击上阵技能的空孔选择宝石，同槽类型不可重复" end
     end
     -- 预览屏幕不进入游戏树；底部安全区仍由当前设备决定。
     if type(pageNode.bottom) == "number" then pageNode.bottom = pageNode.bottom + GEO.bottomInset end
@@ -1714,7 +1727,7 @@ local function buildSkillPage(isGem)
     local page = assert(instance:GetRoot(), "技能页 UI 缺少根节点")
     page.RenderSlicedImage = M.RenderPageSlices
     -- 宝石和进化保留在技能页内，避免七项主导航替换后丢失既有入口。
-    for i, spec in ipairs({ { 'skill', '技能' }, { 'gem', '宝石' }, { 'evolution', '进化' } }) do
+    for i, spec in ipairs({ { 'skill', '技能' }, { 'gem', '宝石' }, { 'evolution', '进化' }, { 'skill_tree', '技能树' } }) do
         local shortcut = UI.Panel { id=spec[1]=='evolution' and 'tab_evolution' or nil,
             position='absolute', left=355+(i-1)*90, top=26, width=82, height=48,
             backgroundColor={245,220,178,255}, borderRadius=12, justifyContent='center', alignItems='center' }
@@ -1742,7 +1755,7 @@ local function buildSkillPage(isGem)
     refreshSynthBox()
     synthBox.props.onClick = function()
         if not GD.SetSynthesisEnabled(synthKind, not GD.SynthesisEnabled(synthKind)) then
-            M.ShowTips("合成设置保存失败，请重试。", nil, nil, true)
+            M.ShowWarning("合成设置保存失败，请重试。", nil, nil, true)
             return
         end
         refreshSynthBox()
@@ -1957,7 +1970,7 @@ local function buildAutoPushSettingsPage()
     local copyButton = assert(instance:Find("copy_user_id"), "设置页 UI 缺少复制按钮")
     copyButton.props.onClick = function()
         if not uidText then
-            gameToast("当前未获取到登录用户 ID。", { duration = 1.8 })
+            gameToast("当前未获取到登录用户 ID。", { duration = 1.8, variant = 'warning' })
             return
         end
         local copied, err = pcall(function()
@@ -1968,7 +1981,7 @@ local function buildAutoPushSettingsPage()
             gameToast("用户 ID 已复制。", { duration = 1.5 })
         else
             print("[settings] 复制用户 ID 失败: " .. tostring(err))
-            gameToast("复制失败，当前用户 ID：" .. uidText, { duration = 3 })
+            gameToast("复制失败，当前用户 ID：" .. uidText, { duration = 3, variant = 'warning' })
         end
     end
     bindPressFeedback(copyButton)
@@ -2061,7 +2074,7 @@ local function buildAutoPushSettingsPage()
             if success then
                 gameToast("云存档同步成功。", { duration = 1.8, variant = "success" })
             else
-                gameToast("云存档同步失败：" .. tostring(message or "未知错误"), { duration = 2.5 })
+                gameToast("云存档同步失败：" .. tostring(message or "未知错误"), { duration = 2.5, variant = 'warning' })
             end
         end)
     end
@@ -2090,7 +2103,7 @@ local function buildAutoPushSettingsPage()
             buildSettings.selectedBuildId, buildSettings.userSelected = selectedBuildId, true
             if not GD.SaveSettingsNow() then
                 buildSettings.selectedBuildId, buildSettings.userSelected = previousBuildId, previousUserSelected
-                M.ShowTips("流派保存失败，请重试", nil, nil, true)
+                M.ShowWarning("流派保存失败，请重试", nil, nil, true)
                 return
             end
             applyConfiguredAutoBuild(GD.session.run, { resetAttributes = changedBuild, replaceSkills = replaceSkills })
@@ -2133,7 +2146,7 @@ local function buildAutoPushSettingsPage()
             button.props.onClick = function()
                 local trialRule = GD.cfg.modes.trial
                 if selectedMode == "trial" and (GD.main.bestLayer or 0) < trialRule.unlockLayer then
-                    gameToast("试炼模式需主线达到第" .. trialRule.unlockLayer .. "层解锁", { duration = 2 })
+                    gameToast("试炼模式需主线达到第" .. trialRule.unlockLayer .. "层解锁", { duration = 2, variant = 'warning' })
                     return
                 end
                 if not CloudSave.IsGM() then return end
@@ -2165,7 +2178,7 @@ local function buildAutoPushSettingsPage()
             local function submit()
                 local value = tonumber(field:GetValue())
                 if not value or value < 1 or value % 1 ~= 0 then
-                    gameToast("请输入大于 0 的整数。", { duration = 1.6 })
+                    gameToast("请输入大于 0 的整数。", { duration = 1.6, variant = 'warning' })
                     return
                 end
                 apply(value, field)
@@ -2178,7 +2191,7 @@ local function buildAutoPushSettingsPage()
         R.currentLayerField = bindInputAction("current_layer", "gm_change_layer", GD.session.run.layer, function(value, field)
         local run = GD.session.run
         local ok = pcall(GD.resolveLayer, run.mode or GD.session.mode, value)
-        if not ok then gameToast("该层没有可用的关卡配置。", { duration = 1.6 }); return end
+        if not ok then gameToast("该层没有可用的关卡配置。", { duration = 1.6, variant = 'warning' }); return end
         if battleTestActive then M.StopBattleTest() end
         run.layer, run.startWave = value, 1
         if GD.session.mode == "main" then GD.main.curLayer = value end
@@ -2208,7 +2221,7 @@ local function buildAutoPushSettingsPage()
                 if battleTestActive then M.StopBattleTest() end
                 if M.PetUI.testState then M.GMEndPetTest() end
                 local reset, reason = GD.ResetPlayerProgress()
-                if not reset then gameToast(reason or '重置失败', {duration=2}); return end
+                if not reset then gameToast(reason or '重置失败', {duration=2,variant='warning'}); return end
                 resetAutoPushStats()
                 M.NewBattle(); M.InitScene(); rebuildMonsters(); M.RefreshAll()
                 R.currentLayerField:SetValue("1")
@@ -2216,40 +2229,6 @@ local function buildAutoPushSettingsPage()
             end)
         end
         bindPressFeedback(assert(instance:Find("gm_reset")))
-        local crazyTimeButton = assert(instance:Find("gm_crazy_time"), "GM 设置 UI 缺少 gm_crazy_time")
-        crazyTimeButton.props.onClick = function()
---[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
-            if not CloudSave.IsGM() or battleTestActive or arenaTestActive then return end
-]====]
-            if not CloudSave.IsGM() or battleTestActive then return end
-            local run = GD.session.run
-            if not run or run.crazyTimePendingLayer then
-                gameToast("请先完成当前 Boss 的 Crazy Time。", { duration = 1.8 })
-                return
-            end
-            if not CrazyTime.Config() then
-                gameToast("Crazy Time 当前未启用。", { duration = 1.8 })
-                return
-            end
-            local activeBattle = battle
-            local previousState = activeBattle and activeBattle.state
-            if activeBattle and activeBattle.run == run then activeBattle.state = "crazyTime" end
-            M.ShowPage("attr")
-            if not CrazyTime.Open(R.root, SW, SH, run, function()
-                applyConfiguredAutoBuild(run)
-                M.RefreshAttr(); M.RefreshTop()
-            end, function()
-                if battle == activeBattle and activeBattle.state == "crazyTime" then
-                    activeBattle.state = previousState
-                end
-            end, true) then
-                if activeBattle and activeBattle.state == "crazyTime" then
-                    activeBattle.state = previousState
-                end
-                gameToast("转盘打开失败。", { duration = 1.8 })
-            end
-        end
-        bindPressFeedback(crazyTimeButton)
         local evolutionTests=UI.Row{height=64,gap=14,flexShrink=0}
         for _,test in ipairs({{'gm_evolution_guide','测试进化引导',function()M.GMTestEvolutionGuide()end},
             {'gm_skill_books_10','随机增加10本技能书',function()M.GMAddSkillBooks()end}})do
@@ -2267,7 +2246,7 @@ local function buildAutoPushSettingsPage()
         bindPressFeedback(petTestEndButton);petTests:AddChild(petTestEndButton)
         assert(instance:Find('settings_content')):AddChild(petTests)
         local equipmentTests=UI.Row{height=64,gap=14,flexShrink=0}
-        local equipmentTestButton=UI.Button{id='gm_equipment_test',text='生成一套装备测试数据',width=430,height=58,fontSize=22,
+        local equipmentTestButton=UI.Button{id='gm_equipment_test',text='生成装备宝石测试套装',width=430,height=58,fontSize=22,
             backgroundColor=rgba(C.navy),fontColor=rgba(C.white),onClick=function()M.GMAddEquipmentFixture()end}
         bindPressFeedback(equipmentTestButton);equipmentTests:AddChild(equipmentTestButton)
         assert(instance:Find('settings_content')):AddChild(equipmentTests)
@@ -2551,7 +2530,7 @@ local function buildRankPage()
         btn.props.onClick = function()
             local locked, need = trialRankLocked()
             if md[1] == "trial" and locked then
-                M.ShowTips(GD.TXT("trial_locked_body", need), nil, nil, true)
+                M.ShowWarning(GD.TXT("trial_locked_body", need), nil, nil, true)
                 return
             end
             rankMode = md[1]; M.RefreshRank()
@@ -2664,7 +2643,7 @@ local function buildBottomTabs()
     local tabIconPath = { attr = A.ui_tab_attr, skill = A.ui_tab_skill, gem = A.ui_tab_gem, rank = A.ui_tab_rank,
         evolution='image/Tabs_Icon_Evolution.png',pet=A.ui_tab_attr }
     local newNav = {
-        attr={'image/fengshen_ui/nav_attr_normal.png','image/fengshen_ui/nav_attr_selected.png'},
+        bag={'image/fengshen_ui/nav_bag_normal.png','image/fengshen_ui/nav_bag_selected.png'},
         equipment={'image/fengshen_ui/nav_equipment_normal.png','image/fengshen_ui/nav_equipment_selected.png'},
         skill={'image/fengshen_ui/nav_skill_normal.png','image/fengshen_ui/nav_skill_selected.png'},
         battle={'image/fengshen_ui/nav_battle_normal.png','image/fengshen_ui/nav_battle_selected.png'},
@@ -2672,7 +2651,7 @@ local function buildBottomTabs()
         pet={'image/fengshen_ui/nav_pet_normal.png','image/fengshen_ui/nav_pet_selected.png'},
         rank={'image/fengshen_ui/nav_rank_normal.png','image/fengshen_ui/nav_rank_selected.png'},
     }
-    local tabs={{'attr','属性'},{'equipment','装备'},{'skill','技能'},{'battle','战斗'},
+    local tabs={{'bag','背包'},{'equipment','装备'},{'skill','技能'},{'battle','战斗'},
         {'monster_atlas','图鉴'},{'pet','宠物'},{'rank','排行'}}
     if not M.EquipmentEnabled() then table.remove(tabs, 2) end
     for _, it in ipairs(tabs) do
@@ -2693,7 +2672,8 @@ local function buildBottomTabs()
         local ic=UI.Panel{width=140,height=150,flexShrink=0,pointerEvents='none'}
         local iconVisual
         if newNav[it[1]] then
-            iconVisual=UI.Panel { position='absolute', left=0, top=0, width=140, height=150,
+            iconVisual=UI.Panel { position='absolute', left=0,
+                top=0, width=140, height=150,
                 backgroundImage=newNav[it[1]][1], backgroundFit='contain', pointerEvents='none' }
             ic:AddChild(iconVisual)
         elseif it[1]=='pet' then
@@ -2718,7 +2698,7 @@ local function buildBottomTabs()
             ic:AddChild(iconVisual)
         end
         btn:AddChild(ic)
-        if it[1] == "skill" or it[1] == "gem" or it[1] == "pet" then
+        if it[1] == "skill" or it[1] == "bag" or it[1] == "pet" then
             local dot = UI.Panel { id=it[1]..'_red_dot', position = "absolute", right = 32, top = 14,
                 width = 28, height = 28, backgroundImage = A.ui_red_dot,
                 backgroundFit = "fill", pointerEvents = "none" }
@@ -2726,20 +2706,27 @@ local function buildBottomTabs()
             dot:SetVisible(false)
             btn:AddChild(dot)
         end
+        if it[1]=='skill' then
+            if iconVisual then
+                local unlocked=GD.IsSkillTreeUnlocked(GD.session.run)
+                iconVisual:SetStyle{opacity=unlocked and 1 or 0.55,
+                    imageTint=unlocked and {255,255,255,255} or {135,135,135,255}}
+            end
+        end
         if it[1]=='evolution'then
             R.evolutionRedDot=UI.Panel{id='evolution_red_dot',position='absolute',right=31,top=4,width=21,height=21,
                 backgroundColor={245,87,81,255},borderWidth=3,borderColor={255,242,213,255},borderRadius=11,pointerEvents='none'}
             R.evolutionRedDot:SetVisible(false);btn:AddChild(R.evolutionRedDot)
         end
         btn.props.onClick = function()
-            if it[1]=='equipment' then
-                if M.EquipmentEnabled() and GD.session.mode == 'main' and M.realtimeMode() then
-                    M.ShowPage('equipment')
-                    M.EquipmentPage.Open{root=R.root,sw=SW,sh=SH,pageLeft=OX,pageTop=GEO.pageTop,
+            if it[1]=='equipment' or it[1]=='bag' then
+                if M.EquipmentEnabled() and (it[1]=='bag' or (GD.session.mode == 'main' and M.realtimeMode())) then
+                    M.ShowPage(it[1])
+                    local equipmentOptions={root=R.root,sw=SW,sh=SH,pageLeft=OX,pageTop=GEO.pageTop,modalTop=M.EquipmentModalTop,
                         pageHeight=PAGE_H,renderSlices=M.RenderPageSlices,
                         setupScroll=function(scroll)enableMousePanScroll(scroll);enableScrollInertia(scroll)end,
-                        notify=function(text)M.ShowTips(text,nil,nil,true)end,
-                        getState=function() return GD.main.equipmentState end,
+                        notify=function(text,kind)M.ShowTips(text,TipStyle.Color(kind or 'warning'),nil,true)end,
+                        getState=function() return GD.main and GD.main.equipmentState end,
                         change=function(...) return GD.ChangeEquipment(...) end,
                         layerInfo=function() return GD.session.run.layer,GD.session.run.bestLayer end,
                         changeLayer=function(layer)
@@ -2767,7 +2754,26 @@ local function buildBottomTabs()
                             end
                             M.EquipmentPage.Refresh()
                         end}
-                else M.ShowTips('装备系统暂未启用',nil,nil,true) end
+                    equipmentOptions.bagChanged=function() M.EquipmentUI.RefreshBag() end
+                    equipmentOptions.openItemUse=function(kind,id)
+                        if kind=='material' and id=='quality' then
+                            M.EquipmentUI.OpenDropUpgrade()
+                        elseif GD.session.mode=='main' and M.realtimeMode() then
+                            M.ShowPage('equipment')
+                            M.EquipmentPage.Open(equipmentOptions,id=='enhance' and 'enhance' or 'gem')
+                        else
+                            M.ShowWarning('请在主线实时战斗中使用',nil,nil,true)
+                        end
+                    end
+                    if it[1]=='bag' then
+                        if R.page_bag then R.page_bag:Destroy() end
+                        equipmentOptions.pageWidth=W;equipmentOptions.bottomInset=GEO.bottomInset
+                        equipmentOptions.openSkillGemBag=function() M.ShowPage('gem') end
+                        R.page_bag,R.skillGemBagRedDot=M.EquipmentUI.BuildBag(equipmentOptions)
+                        R.stage:AddChild(R.page_bag)
+                        M.RefreshSkillRedDot()
+                    else M.EquipmentPage.Open(equipmentOptions) end
+                else M.ShowWarning('装备系统暂未启用',nil,nil,true) end
                 return
             end
             if it[1]=='battle' then M.ShowPage('attr'); return end
@@ -2823,24 +2829,24 @@ function M.GMAddEquipmentFixture()
         or GD.session.mode~='main' or battleTestActive then return false end
     local previous=GD.main.equipmentState
     local fixture,reason=require('local_equipment_fixture').Create(previous)
-    if not fixture then gameToast(reason or '生成测试装备失败');return false end
+    if not fixture then gameToast(reason or '生成测试装备失败',{variant='warning'});return false end
     GD.main.equipmentState=fixture
     if not GD.SaveNow() then
         GD.main.equipmentState=previous
-        gameToast('保存失败，未生成测试装备');return false
+        gameToast('保存失败，未生成测试装备',{variant='warning'});return false
     end
     if battle and M.rt and battle.player then
         battle.evolvedSkills={}
         battle:applyPassives()
     end
     M.RefreshAttr();M.RefreshTop()
-    gameToast('已生成八件测试装备和镶嵌材料');return true
+    gameToast('已生成八件测试装备、八种 1 级宝石各 20 颗和 1000 宝石精华');return true
 end
 
 function M.GMAddSkillBooks()
     if not CloudSave.IsGM()or GD.session.mode~='main'or battleTestActive then return false end
     local run=GD.session.run
-    if #run.bag+10>GD.cfg.global.bagCapacity then gameToast('请先留出10个技能背包空位');return false end
+    if #run.bag+10>GD.cfg.global.bagCapacity then gameToast('请先留出10个技能背包空位',{variant='warning'});return false end
     local pool,total={},0
     for _,entry in ipairs(GD.cfg.monsters.boxes[1001])do
         local item=entry.reward and GD.cfg.items[entry.reward[1]]
@@ -2862,7 +2868,7 @@ function M.GMAddSkillBooks()
         for i=#run.bag,oldCount+1,-1 do table.remove(run.bag,i)end
         for k in pairs(run.dex)do run.dex[k]=nil end;for k,v in pairs(oldDex)do run.dex[k]=v end
         GD.nextUid=oldUid;run.skillBagUnread=oldUnread;GD.main.skillBagUnread=oldMainUnread;GD.main.exchangeUnlocked=oldExchange
-        gameToast('保存失败，未增加技能书');return false
+        gameToast('保存失败，未增加技能书',{variant='warning'});return false
     end
     M.RefreshBag();M.RefreshSkillRedDot();M.EvolutionUI.Refresh()
     gameToast('已随机增加10本技能书（本次不触发自动合成）');return true
@@ -2963,7 +2969,7 @@ function M.SetupDrag()
             if not td then return end
             local run = GD.session.run
             if data.kind == "bag" and td.kind == "bag" then
-                if data.locked or td.locked then M.ShowTips("锁定物品不能合成", nil, nil, true); return end
+                if data.locked or td.locked then M.ShowWarning("锁定物品不能合成", nil, nil, true); return end
                 if data.quality == td.quality then
                     -- 拖拽同品质触发合成：未勾选一键=只合成一组，勾选=这种品质全合成；失败提示原因
                     local ok, n, _, reason = GD.batchSynthesize(run, data.quality, SynthRng, not GD.SynthesisEnabled("skill"))
@@ -2972,15 +2978,15 @@ function M.SetupDrag()
                         animateDrop()
                         M.ShowTips(GD.TXT("toast_synth", n, ""), nil, nil, true)
                     else
-                        M.ShowTips(reason or GD.TXT("toast_no_synth"), nil, nil, true)
+                        M.ShowWarning(reason or GD.TXT("toast_no_synth"), nil, nil, true)
                     end
                 else
-                    M.ShowTips(GD.TXT("synth_fail_diff"), nil, nil, true)
+                    M.ShowWarning(GD.TXT("synth_fail_diff"), nil, nil, true)
                 end
             elseif data.kind == "gem" and td.kind == "gem" and data.uid ~= td.uid then
-                if data.locked or td.locked then M.ShowTips("锁定物品不能合成", nil, nil, true); return end
+                if data.locked or td.locked then M.ShowWarning("锁定物品不能合成", nil, nil, true); return end
                 if data.quality ~= td.quality then
-                    M.ShowTips("只能合成同品质的宝石", nil, nil, true)
+                    M.ShowWarning("只能合成同品质的宝石", nil, nil, true)
                 else
                     local ok, result = GD.synthesizeGems(run, data.quality, SynthRng, not GD.SynthesisEnabled("gem"))
                     if ok then
@@ -2989,20 +2995,32 @@ function M.SetupDrag()
                         M.SaveCheck(); M.RefreshGemBag()
                         animateDrop()
                         M.ShowTips("宝石合成成功：" .. #result .. "颗", nil, nil, true)
-                    else M.ShowTips(result, nil, nil, true) end
+                    else M.ShowWarning(result, nil, nil, true) end
                 end
-            elseif data.kind == "gem" and td.kind == "equip" then
-                local ok, reason = GD.insertGem(run, data.uid, td.idx)
-                if ok then
-                    M.SaveCheck(); M.RefreshGemBag(); M.RefreshEquip()
-                    animateDrop()
-                    local gem = GD.gemsById[data.gemId]
-                    M.ShowTips("已镶嵌" .. gem.name, nil, nil, true)
-                else M.ShowTips(reason, nil, nil, true) end
             elseif data.kind == "bag" and td.kind == "equip" then
                 local ok, reason = GD.equipSkill(run, data.skillId, td.idx, data.uid)
                 if ok then M.OnEquipChanged(); animateDrop()
-                elseif reason then M.ShowTips(reason, { 255, 210, 64, 255 }, nil, true) end
+                elseif reason then M.ShowWarning(reason, { 255, 210, 64, 255 }, nil, true) end
+            elseif data.kind == 'tree_skill' and td.kind == 'equip' then
+                local ok, reason = GD.equipTreeSkill(run,data.skillId,td.idx)
+                if ok then M.OnEquipChanged(); animateDrop()
+                elseif reason then M.ShowWarning(reason,{255,210,64,255},nil,true) end
+            elseif data.kind == "tree_equipped" and td.kind == "equip" then
+                local from, to = data.idx, td.idx
+                if from ~= to and GD.isSlotUnlocked(run, to) and run.equip[from] == data.skillId then
+                    run.equip[from], run.equip[to] = run.equip[to], run.equip[from]
+                    run.equipLocks = run.equipLocks or {}
+                    local fromKey, toKey = tostring(from), tostring(to)
+                    run.equipLocks[fromKey], run.equipLocks[toKey] = run.equipLocks[toKey], run.equipLocks[fromKey]
+                    if run.treeEquipSlots then
+                        run.treeEquipSlots[fromKey],run.treeEquipSlots[toKey]=run.treeEquipSlots[toKey],run.treeEquipSlots[fromKey]
+                    end
+                    if run.autoBuildHoldEmpty then
+                        run.autoBuildHoldEmpty[fromKey] = not run.equip[from] or run.equip[from] == '' or nil
+                        run.autoBuildHoldEmpty[toKey] = nil
+                    end
+                    M.OnEquipChanged(); animateDrop()
+                end
             elseif data.kind == "equip" and td.kind == "bag" then
                 if GD.unequipSkill(run, data.idx) then M.OnEquipChanged(); animateDrop() end
             end
@@ -3110,30 +3128,6 @@ local function gemEffectText(gem, skill)
     return GD.gemEffectText(gem, skill)
 end
 
-local function gemSocketInfo(run, slotIndex, sockets, empty)
-    local settings = GD.cfg.gems.settings
-    local bestLayer = run.bestLayer or 1
-    local row = UI.Row { height = math.ceil(Theme.FontSize(empty and 20 or 19) * 1.4), padding = 0,
-        gap = 0, alignItems = "center", flexShrink = 0 }
-    local blue, yellow = { 150, 200, 235, 255 }, { 255, 196, 86, 255 }
-    local function part(text, color)
-        row:AddChild(UI.Label { text = text, fontSize = empty and 20 or 19, fontColor = color, flexShrink = 0 })
-    end
-    part((empty and "技能槽为空；宝石孔 " or "宝石孔 ") .. #sockets .. "/"
-        .. GD.gemSocketCount(run, slotIndex) .. "（", blue)
-    part("二孔第" .. settings.secondSocketLayer .. "层", bestLayer >= settings.secondSocketLayer and blue or yellow)
-    part("，", blue)
-    if settings.thirdSocketLayer == settings.fourthSocketLayer then
-        part("三、四孔第" .. settings.thirdSocketLayer .. "层", bestLayer >= settings.thirdSocketLayer and blue or yellow)
-    else
-        part("三孔第" .. settings.thirdSocketLayer .. "层", bestLayer >= settings.thirdSocketLayer and blue or yellow)
-        part("，", blue)
-        part("四孔第" .. settings.fourthSocketLayer .. "层", bestLayer >= settings.fourthSocketLayer and blue or yellow)
-    end
-    part("）", blue)
-    return row
-end
-
 local function qualityDetailIcon(image, quality, size, imageSize)
     local frame = UI.Panel { width = size, height = size, flexShrink = 0,
         backgroundImage = quality.frame, backgroundFit = "fill", pointerEvents = "none",
@@ -3142,69 +3136,147 @@ local function qualityDetailIcon(image, quality, size, imageSize)
     return frame
 end
 
-local function gemDetailIcon(gem)
-    return qualityDetailIcon(gem.icon, GD.qById[gem.quality], 42, 36)
-end
-
--- 宝石名称占第一行，效果文字按可用宽度分行；按钮始终占用独立宽度。
-local function gemDetailLines(gem, skill, width)
-    local normalText = "：" .. gemEffectText(gem, skill)
-    local text = normalText .. (GD.gemAppliesToSkill(gem, skill) and "" or "（当前技能无法触发，请卸下或换到适用技能）")
-    local size, face = Theme.FontSize(20), Theme.FontFace(nil, "normal")
-    local nameWidth = math.ceil(UI.MeasureTextWidth(gem.name, size, face)) + 6
-    local lines, line, normal, warning, pos = {}, "", "", "", 1
-    while pos <= #text do
-        local b = string.byte(text, pos)
-        local step = (b < 0x80) and 1 or (b < 0xE0) and 2 or (b < 0xF0) and 3 or 4
-        local ch = string.sub(text, pos, pos + step - 1)
-        local limit = #lines == 0 and math.max(1, width - nameWidth) or width
-        if line ~= "" and UI.MeasureTextWidth(line .. ch, size, face) + 8 > limit then
-            lines[#lines + 1] = { normal = normal, warning = warning }
-            line, normal, warning = "", "", ""
+function M.SkillGemSockets(run, slot, skill)
+    local sockets=(run.gemSlots or {})[tostring(slot)] or {}
+    local count=GD.gemSocketCount(run,slot)
+    local settings=GD.cfg.gems.settings
+    local unlockLayers={0,settings.secondSocketLayer,settings.thirdSocketLayer,settings.fourthSocketLayer}
+    local row=UI.Row{id='skill_gem_sockets',height=96,gap=12,alignItems='center',flexShrink=0}
+    row:AddChild(UI.Label{text='宝石孔',fontSize=22,fontColor=C.white,flexShrink=0})
+    for index,layer in ipairs(unlockLayers) do
+        local entry=sockets[index]
+        local gem=GD.gemsById[GD.skillGemId(entry)]
+        local unlocked=index<=count
+        local frame=UI.Panel{id='skill_gem_socket_'..index,width=96,height=96,flexShrink=0,
+            backgroundImage=GD.qById[gem and gem.quality or 'q1'].frame,backgroundFit='fill',
+            justifyContent='center',alignItems='center'}
+        local level=gem and (type(entry)=='table' and (entry.level or 1) or 1)
+        M.EquipmentUI.RenderGemSocket(frame,index,gem and 'gem' or (unlocked and 'empty' or 'locked'),
+            gem and gem.icon,level,gem and not GD.gemAppliesToSkill(gem,skill))
+        frame.props.onClick=function()
+            if gem then M.ShowSlottedSkillGem(run,slot,index,entry,skill)
+            elseif not unlocked then M.ShowWarning('第'..layer..'层解锁此宝石孔',nil,nil,true)
+            elseif skill then M.OpenSkillGemPicker(run,slot,index)
+            else M.ShowWarning('上阵技能后可镶嵌',nil,nil,true) end
         end
-        if pos <= #normalText then normal = normal .. ch else warning = warning .. ch end
-        line, pos = line .. ch, pos + step
+        row:AddChild(frame)
     end
-    lines[#lines + 1] = { normal = normal, warning = warning }
-    return lines, nameWidth
+    return row
 end
 
-function M.ShowSkillTip(sid, cx, cy, iconHeight, slotIndex, entry)
+function M.SkillGemModalOptions()
+    return {root=R.root,sw=SW,sh=SH,modalTop=M.EquipmentModalTop,renderSlices=M.RenderPageSlices,
+        setupScroll=function(scroll) enableMousePanScroll(scroll);enableScrollInertia(scroll) end}
+end
+
+function M.OpenSkillGemPicker(run,slot,position)
+    if run~=GD.session.run or not M.EquipmentUI then return end
+    local skillId=(run.equip or {})[slot]
+    local skill=GD.skillsById[skillId]
+    if not skill then return end
+    local options=M.SkillGemModalOptions()
+    local entries, groups={},{}
+    for _,entry in ipairs(run.gemBag or {}) do
+        if GD.canInsertSkillGem(run,entry,slot,position,skillId) then
+            local gem=GD.gemsById[entry.gemId]
+            local level=entry.level or 1
+            local key=gem.id..':'..level
+            local group=groups[key]
+            if not group then
+                group={kind='gem',id=key,uid=entry.uid,gem=gem,icon=gem.icon,
+                    level=level,quality=GD.qOrder[gem.quality],count=0,locked=entry.locked}
+                groups[key]=group
+                entries[#entries+1]=group
+            elseif group.locked and not entry.locked then
+                group.uid,group.locked=entry.uid,entry.locked
+            end
+            group.count=group.count+1
+            if group.count>1 then group.badge='×'..group.count end
+        end
+    end
+    M.EquipmentUI.OpenGemPicker(options,entries,function(entry)
+        local gem=entry.gem
+        M.EquipmentUI.OpenSocketGemDetail({isItem=true,name=gem.name,quality=gem.quality,icon=gem.icon,
+            gemLevel=entry.level,locked=entry.locked,mainText='拥有 '..entry.count,
+            descriptionLines={GD.gemEffectText(gem,skill)}},options,'镶嵌',function()
+            if GD.session.run~=run then return end
+            local ok,reason=GD.ChangeSkillGem(run,slot,position,entry.uid,skillId)
+            if not ok then
+                M.EquipmentDetail.Close();M.EquipmentUI.CloseGemPicker()
+                M.ShowWarning(reason,nil,nil,true)
+                M.OpenSkillGemPicker(run,slot,position)
+                return
+            end
+            M.RefreshGemBag();M.RefreshEquip();M.RefreshTasks()
+            M.EquipmentDetail.Close();M.EquipmentUI.CloseGemPicker()
+            M.ShowTips('已镶嵌'..gem.name,nil,nil,true)
+            M.RefreshSkillGemTip(run,slot)
+        end)
+    end)
+end
+
+function M.RefreshSkillGemTip(run,slot)
+    local bounds=R.equipSlots[slot]:GetAbsoluteLayout()
+    local x,y=bounds.x+bounds.w/2,bounds.y+bounds.h/2
+    local skillId=run.equip[slot]
+    if GD.skillsById[skillId] then M.ShowSkillTip(skillId,x,y,bounds.h,slot)
+    else M.ShowEmptyGemSlotTip(slot,x,y) end
+end
+
+function M.ShowSlottedSkillGem(run,slot,position,entry,skill)
+    if not M.EquipmentUI then return end
+    local gem=GD.gemsById[GD.skillGemId(entry)]
+    if not gem then return end
+    local applicable=GD.gemAppliesToSkill(gem,skill)
+    M.EquipmentUI.OpenSocketGemDetail({isItem=true,name=gem.name,quality=gem.quality,icon=gem.icon,
+        gemLevel=type(entry)=='table' and (entry.level or 1) or 1,
+        locked=type(entry)=='table' and entry.locked or nil,
+        descriptionLines={applicable and GD.gemEffectText(gem,skill) or '当前技能下未生效。'}},
+        M.SkillGemModalOptions(),'卸下',function()
+            if GD.session.run~=run or (run.gemSlots[tostring(slot)] or {})[position]~=entry then return end
+            local ok,reason=GD.ChangeSkillGem(run,slot,position)
+            if not ok then M.ShowWarning(reason,nil,nil,true);return end
+            M.RefreshEquip();M.RefreshGemBag();M.RefreshTasks()
+            M.EquipmentDetail.Close()
+            M.ShowTips('已卸下'..gem.name,nil,nil,true)
+            M.RefreshSkillGemTip(run,slot)
+        end)
+end
+function M.ShowSkillTip(sid, cx, cy, iconHeight, slotIndex, entry, fromTree)
     M.CloseSkillTip()
     local baseSkill = GD.skillsById[sid]
     if not baseSkill or not R.root then return end
     local run = GD.session.run
-    local sk = M.Evolution.Effective(run, baseSkill)
-    local level = M.Evolution.Unlocked(run) and M.Evolution.Progress(run.skillEvolution, baseSkill).level or 1
+    local sourceSkill=(M.rt and battle and battle.data and battle.data.skillsById[sid]) or baseSkill
+    local sk = M.Evolution.Effective(run, sourceSkill)
+    local evolutionLevel = M.Evolution.Unlocked(run) and M.Evolution.Progress(run.skillEvolution, baseSkill).level or 1
+    local treeSlots=run.treeEquipSlots --[[@as table<string, boolean>|nil]]
+    local isTreeSkill=fromTree or (slotIndex and treeSlots and treeSlots[tostring(slotIndex)])
+    local level=isTreeSkill and GD.SkillTree.Level(GD.main.skillTree,sid) or evolutionLevel
     ---@type any
     local q = GD.qById[sk.quality]
     if not q then return end
     local CARD_W = math.min(1000, SW - 24)
     -- 20内边距+3边框各占两侧；再给滚动条留12宽度，避免长句压到滚动条。
     local CONTENT_W = CARD_W - 46 - 12
-    local description = GD.skillDescription(sk, battle and battle:skillDescriptionContext(sk))
-    if battle and battle.run == run and level > M.Evolution.Progress(battle.evolutionSnapshot, baseSkill).level then
+    local description = M.SkillDetailText.Description(GD,sk,battle and battle:skillDescriptionContext(sk),M.rt~=nil)
+    if battle and battle.run == run and evolutionLevel > M.Evolution.Progress(battle.evolutionSnapshot, baseSkill).level then
         description = "本次进化将在下一波生效。；" .. description
     end
     local descBox, lineCount = buildSkillDescFlow(description, CONTENT_W)
     local adviceBox, adviceLines = buildSkillDescFlow(GD.skillGemAdvice(sk), CONTENT_W)
-    local triggerBox, triggerLines = buildSkillDescFlow("触发方式：" .. GD.skillTriggerText(sk), CONTENT_W)
+    local triggerBox, triggerLines = buildSkillDescFlow("触发方式：" .. M.SkillDetailText.Trigger(GD,sk,M.rt~=nil), CONTENT_W)
     local lineHeight = math.ceil(Theme.FontSize(22) * 1.4)
-    local sockets = slotIndex and run and (run.gemSlots or {})[tostring(slotIndex)] or {}
-    local bodyWidth = CONTENT_W - 42 - 90 - 16
-    local gemRows, gemRowsHeight = {}, 0
-    local gemLineHeight = math.ceil(Theme.FontSize(20) * 1.4)
-    for index, gemId in ipairs(sockets) do
-        local gem = GD.gemsById[gemId]
-        if gem then
-            local lines, nameWidth = gemDetailLines(gem, sk, bodyWidth)
-            local height = math.max(54, #lines * gemLineHeight)
-            gemRows[index] = { lines = lines, nameWidth = nameWidth, height = height }
-            gemRowsHeight = gemRowsHeight + height + 10
+    local socketRow = slotIndex and M.EquipmentUI and M.SkillGemSockets(run,slotIndex,sk)
+    local socketHint
+    if fromTree and not slotIndex then
+        socketHint = '上阵技能后可镶嵌'
+        for _, equippedId in ipairs(run.equip) do
+            if equippedId == sid then socketHint = nil; break end
         end
     end
     local contentHeight = 64 + (triggerLines + lineCount + adviceLines) * lineHeight + 30
-        + (slotIndex and math.ceil(Theme.FontSize(19) * 1.4) + 10 or 0) + gemRowsHeight
+        + (socketRow and 106 or (socketHint and 42 or 0))
     local CARD_H = math.min(contentHeight + 46, SH - 24)
     local halfIcon, margin, gap = (iconHeight or 0) / 2, 12, 12
     local x = math.max(margin, math.min(cx - CARD_W / 2, SW - CARD_W - margin))
@@ -3230,57 +3302,22 @@ function M.ShowSkillTip(sid, cx, cy, iconHeight, slotIndex, entry)
     typeTag:AddChild(UI.Label { text = GD.skillTypeText(sk), fontSize = 20, fontColor = typeColor,
         whiteSpace = "nowrap" })
     headRow:AddChild(typeTag)
-    headRow:AddChild(UI.Label { id = "skill_level_label", text = "Lv." .. level, fontSize = 20,
-        fontColor = q.rgba, whiteSpace = "nowrap", flexShrink = 0 })
+    if not isTreeSkill or level>0 then
+        headRow:AddChild(UI.Label { id = "skill_level_label", text = "Lv." .. level, fontSize = 20,
+            fontColor = q.rgba, whiteSpace = "nowrap", flexShrink = 0 })
+    elseif fromTree then
+        headRow:AddChild(UI.Label { id='skill_unlock_requirement',text=GD.SkillTree.RequirementText(GD,sid),
+            flexGrow=1,flexShrink=1,whiteSpace='normal',maxLines=2,fontSize=19,
+            fontColor={255,205,110,255},textAlign='right' })
+    end
     if entry then headRow:AddChild(M.MakeBagLockButton("skill", entry)) end
     card:AddChild(headRow)
     card:AddChild(triggerBox)
     -- desc 流式换行：可用宽 = 卡片宽 - 左右 padding(20*2)
     card:AddChild(descBox)
     card:AddChild(adviceBox)
-    if slotIndex then
-        card:AddChild(gemSocketInfo(run, slotIndex, sockets, false))
-    end
-    for index, gemId in ipairs(sockets) do
-        local gem = GD.gemsById[gemId]
-        if gem then
-            local info = gemRows[index]
-            local row = UI.Row { height = info.height, gap = 8, alignItems = "center", flexShrink = 0 }
-            row:AddChild(gemDetailIcon(gem))
-            local body = UI.Panel { width = bodyWidth, height = #info.lines * gemLineHeight,
-                flexDirection = "column", flexShrink = 0 }
-            for line, parts in ipairs(info.lines) do
-                local lineRow = UI.Row { height = gemLineHeight, gap = 0, flexShrink = 0 }
-                if line == 1 then
-                    lineRow:AddChild(UI.Label { text = gem.name, width = info.nameWidth --[[@as any]], height = gemLineHeight,
-                        flexShrink = 0, fontSize = 20, fontColor = GD.qById[gem.quality].rgba --[[@as any]] })
-                end
-                if parts.normal ~= "" then
-                    local textWidth = math.ceil(UI.MeasureTextWidth(parts.normal, Theme.FontSize(20), Theme.FontFace(nil, "normal"))) + 2
-                    lineRow:AddChild(UI.Label { text = parts.normal, width = textWidth, height = gemLineHeight,
-                        flexShrink = 0, fontSize = 20, fontColor = C.white })
-                end
-                if parts.warning ~= "" then
-                    lineRow:AddChild(UI.Label { text = parts.warning, height = gemLineHeight,
-                        flexShrink = 0, fontSize = 20, fontColor = { 255, 80, 80, 255 } })
-                end
-                body:AddChild(lineRow)
-            end
-            row:AddChild(body)
-            local remove = UI.Panel { width = 90, height = 44, flexShrink = 0, borderRadius = 8,
-                backgroundColor = rgba(C.blue), justifyContent = "center", alignItems = "center" }
-            remove:AddChild(UI.Label { text = "卸下", fontSize = 20, fontColor = C.white })
-            remove.props.onClick = function()
-                local ok, reason = GD.removeGem(run, slotIndex, index)
-                if ok then
-                    M.SaveCheck(); M.CloseSkillTip(); M.RefreshEquip(); M.RefreshGemBag()
-                    M.ShowTips("已卸下" .. gem.name, nil, nil, true)
-                else M.ShowTips(reason, nil, nil, true) end
-            end
-            bindPressFeedback(remove)
-            row:AddChild(remove); card:AddChild(row)
-        end
-    end
+    if socketRow then card:AddChild(socketRow)
+    elseif socketHint then card:AddChild(UI.Label{text=socketHint,fontSize=20,fontColor=C.white,height=32}) end
     -- 全屏透明拦截层：点击卡片外任意处关闭（OnClick 冒泡：卡片空 onClick 阻止点穿）
     local overlay = UI.Panel { position = "absolute", left = 0, top = 0, width = SW, height = SH, zIndex = 300 }
     overlay.props.onClick = function() M.CloseSkillTip() end
@@ -3331,7 +3368,10 @@ function M.ShowGemTip(id, cx, cy, iconHeight, entry)
     local head = UI.Row { height = 64, gap = 12, alignItems = "center", flexShrink = 0 }
     head:AddChild(qualityDetailIcon(gem.icon, quality, 64, 54))
     head:AddChild(UI.Label { text = gem.name, fontSize = 28, fontColor = quality.rgba })
-    if entry then head:AddChild(M.MakeBagLockButton("gem", entry)) end
+    if entry then
+        head:AddChild(UI.Label { text = "Lv." .. (entry.level or 1), fontSize = 20, fontColor = quality.rgba })
+        head:AddChild(M.MakeBagLockButton("gem", entry))
+    end
     add(head, 64); space(8)
     paragraph("镶入技能槽后，仅按槽内技能类型对应的规则生效。", { 178, 196, 209, 255 }, 18)
     for _, section in ipairs(GD.gemEffectSections(gem)) do
@@ -3385,36 +3425,15 @@ end
 function M.ShowEmptyGemSlotTip(slotIndex, cx, cy)
     M.CloseSkillTip()
     local run = GD.session.run
-    local sockets = run and (run.gemSlots or {})[tostring(slotIndex)] or {}
     if not run or not R.root then return end
-    local width, height = math.min(820, SW - 24), 64 + #sockets * 64
+    local width, height = math.min(820, SW - 24), 172
     local x = math.max(12, math.min(cx - width / 2, SW - width - 12))
     local y = math.max(12, math.min(cy - height - 30, SH - height - 12))
     local overlay = UI.Panel { position = "absolute", left = 0, top = 0, width = SW, height = SH, zIndex = 300 }
     local card = UI.Panel { position = "absolute", left = x, top = y, width = width, height = height,
         backgroundColor = rgba(C.navy, 248), borderRadius = 16, padding = 16, gap = 8 }
-    card:AddChild(gemSocketInfo(run, slotIndex, sockets, true))
-    for index, gemId in ipairs(sockets) do
-        local gem = GD.gemsById[gemId]
-        if gem then
-            local row = UI.Row { height = 54, gap = 8, alignItems = "center" }
-            row:AddChild(gemDetailIcon(gem))
-            row:AddChild(UI.Label { text = gem.name,
-                flexGrow = 1, fontSize = 20, fontColor = GD.qById[gem.quality].rgba --[[@as any]] })
-            local remove = UI.Panel { width = 90, height = 44, backgroundColor = rgba(C.blue),
-                borderRadius = 8, justifyContent = "center", alignItems = "center" }
-            remove:AddChild(UI.Label { text = "卸下", fontSize = 20, fontColor = C.white })
-            remove.props.onClick = function()
-                local ok, reason = GD.removeGem(run, slotIndex, index)
-                if ok then
-                    M.SaveCheck(); M.CloseSkillTip(); M.RefreshEquip(); M.RefreshGemBag()
-                    M.ShowTips("已卸下" .. gem.name, nil, nil, true)
-                else M.ShowTips(reason, nil, nil, true) end
-            end
-            bindPressFeedback(remove)
-            row:AddChild(remove); card:AddChild(row)
-        end
-    end
+    card:AddChild(UI.Label{text='上阵技能后可镶嵌',fontSize=20,fontColor=C.white,height=28})
+    if M.EquipmentUI then card:AddChild(M.SkillGemSockets(run,slotIndex)) end
     overlay.props.onClick = function() M.CloseSkillTip() end
     card.props.onClick = function() end
     overlay:AddChild(card); activeSkillTip = overlay; R.root:AddChild(overlay)
@@ -3454,7 +3473,7 @@ function M.ShowAdBuffTip(kind, title, image, bounds)
     button:AddChild(countLabel)
     button.props.onClick = function()
         if adInFlight or not R.adBuffDetail or R.adBuffDetail.button ~= button then return end
-        if GD.session.mode ~= "main" then M.ShowTips("请在主线使用增益", nil, nil, true); return end
+        if GD.session.mode ~= "main" then M.ShowWarning("请在主线使用增益", nil, nil, true); return end
         if GD.AdBuffRemainingToday(kind) <= 0 then
             M.ShowTips(GD.TXT("ad_limit_reached"), nil, nil, true)
             M.RefreshAdBuffDetail()
@@ -3563,16 +3582,75 @@ local function findDropTarget(x, y)
             if cell.props.slotData and pointInWidget(cell, x, y) then return cell end
         end
     end
-    for index, slot in ipairs(R.equipSlots or {}) do
+    for _, slot in ipairs(R.equipSlots or {}) do
         if pointInWidget(slot, x, y) then
-            local data = dragCtx and dragCtx:GetDragData()
-            if data and data.kind == "gem" and not slot.props.slotData then
-                return {props = {slotData = {kind = "equip", idx = index}}}
-            end
             return slot
         end
     end
     return nil
+end
+
+-- 技能树复用技能书上阵规则；已上阵的节点可以在技能槽之间移动。
+function M.BindTreeSkillDrag(button, sk)
+    local startX, startY, startTime, moved, dragging, pressed
+    button.props.finishPickup = function() pressed, dragging = false, false end
+    button.props.onPointerDown = function(ev)
+        if dragCtx:IsDragging() then return end
+        local run = GD.session.run
+        local data
+        for i, sid in pairs(run.equip or {}) do
+            if sid == sk.id then data = {kind='tree_equipped',idx=i,skillId=sk.id,fromTree=true}; break end
+        end
+        if not data and GD.session.mode=='main' and GD.main
+            and GD.SkillTree.Level(GD.main.skillTree,sk.id)>0 then
+            data={kind='tree_skill',skillId=sk.id,fromTree=true}
+        end
+        if not data then
+            for _, entry in ipairs(run.bag or {}) do
+                if entry.skillId == sk.id then
+                    data = {kind='bag',skillId=sk.id,uid=entry.uid,quality=sk.quality,locked=entry.locked==true,fromTree=true}
+                    break
+                end
+            end
+        end
+        if not data then return end
+        startX, startY, startTime = ev.x, ev.y, ev.timestamp
+        moved, dragging, pressed = false, true, true
+        dragPointerId, dragIsMouse = ev.pointerId, ev.pointerType == 'mouse'
+        if dragIsMouse then bagPressOnCell = true else synthPickup = true end
+        dragCtx:StartDrag(data,button,sk.name,ev.x,ev.y)
+        dragCtx.dragIconLabel_:SetText('')
+        dragCtx.dragIcon_:SetStyle {width=96,height=96,scale=1,backgroundColor={0,0,0,0},
+            borderRadius=8,borderWidth=SLOT_BORDER,borderColor=GD.qById[sk.quality].rgba,
+            backgroundImage=sk.icon,backgroundFit='fill'}
+        animateDragScale(dragCtx.dragIcon_,1.3)
+        moveDragGhost(ev.x,ev.y,96,true)
+    end
+    button.props.onPointerMove = function(ev)
+        if not pressed then return end
+        if (ev.x-startX)^2+(ev.y-startY)^2>225 then moved=true end
+        if dragging then moveDragGhost(ev.x,ev.y,96) end
+    end
+    button.props.onPointerUp = function(ev)
+        if not pressed then return end
+        if (ev.x-startX)^2+(ev.y-startY)^2>225 then moved=true end
+        local tapped=not moved and startTime and ev.timestamp-startTime<1000
+        pressed, bagPressOnCell, synthPickup = false, false, false
+        if dragging then
+            dragging=false
+            moveDragGhost(ev.x,ev.y,96)
+            dragCtx:EndDrag(moved and findDropTarget(ev.x,ev.y) or nil)
+        end
+        if tapped then
+            local l=button:GetAbsoluteLayoutForHitTest()
+            if l then M.ShowSkillTip(sk.id,l.x+l.w/2,l.y+l.h/2,l.h,nil,nil,true) end
+        end
+    end
+    button.props.onPointerCancel = function()
+        if not pressed then return end
+        pressed, bagPressOnCell, synthPickup = false, false, false
+        if dragging then dragging=false; dragCtx:EndDrag(nil) end
+    end
 end
 
 --- 背包格：按下立即拾取，移动后拖拽；未移动且短于 1000ms 松手显示详情。
@@ -4111,17 +4189,43 @@ showNextTip = function()
             position = "absolute", left = 0, top = SH * 0.43 - 70, width = W,
             alignItems = "center", pointerEvents = "none", zIndex = 500,
         }
+        local function tipRow(parts, text, color, trailingIcon, uniform)
         local content = UI.Row {
             backgroundColor = { 0, 0, 0, 190 }, borderRadius = 30,
             paddingLeft = 36, paddingRight = 36, paddingTop = 16, paddingBottom = 16,
-            gap = 10, alignItems = "center",
+            gap = parts and 0 or 10, alignItems = "center", justifyContent = uniform and "center" or "flex-start",
         }
-        content:AddChild(UI.Label { text = item.text, fontSize = 24,
-            fontColor = item.color or { 255, 255, 255, 255 }, fontWeight = "bold" })
+        if parts then
+            for _,part in ipairs(parts) do
+                content:AddChild(UI.Label { text=part.text, fontSize=24,
+                    fontColor=part.color or TipStyle.Color('info'), fontWeight="bold" })
+            end
+        else
+            content:AddChild(UI.Label { text = text, fontSize = 24,
+                fontColor = color or TipStyle.Color('info'), fontWeight = "bold" })
+        end
+        if trailingIcon then
+            if trailingIcon=='image/zl_ys_03.png' then
+                content:AddChild(require('ui_up_arrow').Create(36,{marginLeft=8}))
+            else
+                content:AddChild(UI.Panel { width=24,height=24,marginLeft=8,backgroundImage=trailingIcon,
+                    backgroundFit="contain",pointerEvents="none" })
+            end
+        end
+        return content
+        end
+        local content
+        if item.lines then
+            -- 按最长一行确定组宽，再把每行底框拉伸到相同宽度。
+            content=UI.Panel {alignItems='stretch',gap=8,pointerEvents='none'}
+            for _,line in ipairs(item.lines) do content:AddChild(tipRow(line.parts,nil,nil,'image/zl_ys_03.png',true)) end
+        else
+            content=tipRow(item.parts,item.text,item.color,item.trailingIcon)
+        end
         local reward = (item.skillId and GD.skillsById[item.skillId]) or (item.gemId and GD.gemsById[item.gemId])
         local quality = reward and GD.qById[reward.quality]
         if quality then content:AddChild(qualityDetailIcon(reward.icon, quality, 92, 78)) end
-        item.height = quality and 124 or 56
+        item.height = item.lines and (#item.lines*56+(#item.lines-1)*8) or quality and 124 or 56
         tip:AddChild(content)
         item.widget = tip
         activeTips[#activeTips + 1] = item
@@ -4141,7 +4245,7 @@ showNextTip = function()
     end
 end
 
-function M.ShowTips(text, color, top, center, duration, skillId, gemId, allowRepeat)
+function M.ShowTips(text, color, top, center, duration, skillId, gemId, allowRepeat, style)
     if not R.root then return end
     local key = skillId and (text .. "\0skill\0" .. skillId)
         or gemId and (text .. "\0gem\0" .. gemId) or text
@@ -4155,8 +4259,52 @@ function M.ShowTips(text, color, top, center, duration, skillId, gemId, allowRep
     end
     recentTips[key] = now
     pendingTips[#pendingTips + 1] = { text = text, color = color, duration = duration,
-        skillId = skillId, gemId = gemId, key = key }
+        skillId = skillId, gemId = gemId, key = key,
+        parts = style and style.parts, trailingIcon = style and style.trailingIcon, lines = style and style.lines }
     showNextTip()
+end
+
+function M.ShowWarning(text, color, top, center, duration, skillId, gemId, allowRepeat, style)
+    M.ShowTips(text, TipStyle.Color('warning'), top, center, duration, skillId, gemId, allowRepeat, style)
+end
+
+-- 统一接口：比较两份属性，每个提升的属性发送一条 Tips。
+function M.ShowAttributeIncreaseTips(previous, current)
+    local lines={}
+    local oldShown,newShown={},{}
+    for _,attr in ipairs(GD.attrList) do
+        local key=attr.id
+        oldShown[key]=previous.equipmentRatings and previous.equipmentRatings[key] or previous[key]
+        newShown[key]=current.equipmentRatings and current.equipmentRatings[key] or current[key]
+    end
+    local function format(attr,value)
+        if current.equipmentRatings and current.equipmentRatings[attr.id] then
+            return displayEquipmentRating(attr,value)
+        end
+        return M.dispAttr(attr,value)
+    end
+    require('attribute_tips').ShowIncreases(oldShown,newShown,GD.attrList,format,function(message,prefix,highlight)
+        lines[#lines+1]={parts={{text=prefix},{text=highlight,color=TipStyle.Color('attributeIncrease')}}}
+    end)
+    if #lines>0 then M.ShowTips('属性提升',nil,nil,true,2,nil,nil,true,{lines=lines}) end
+end
+
+-- 以战斗实际面板为唯一比较口径，覆盖装备、境界、宠物、技能和临时效果。
+function M.TrackAttributeIncrease()
+    if not R.root or not battle or not battle.run or not battle.player or battleTestActive then
+        M.attributeTipBattle=nil;M.attributeTipValues=nil
+        return
+    end
+    local stats=battle:playerStats()
+    if M.attributeTipBattle~=battle or M.attributeTipRun~=battle.run then
+        M.attributeTipBattle=battle;M.attributeTipRun=battle.run;M.attributeTipValues={}
+        for _,attr in ipairs(GD.attrList) do M.attributeTipValues[attr.id]=stats[attr.id] or 0 end
+        M.attributeTipValues.equipmentRatings=stats.equipmentRatings
+        return
+    end
+    M.ShowAttributeIncreaseTips(M.attributeTipValues,stats)
+    for _,attr in ipairs(GD.attrList) do M.attributeTipValues[attr.id]=stats[attr.id] or 0 end
+    M.attributeTipValues.equipmentRatings=stats.equipmentRatings
 end
 
 function M.RefreshPetMascot(activePet, fromBattle)
@@ -4302,9 +4450,9 @@ function M.RefreshSkillRedDot()
     if R.skillRedDot then
         R.skillRedDot:SetVisible(not battleTestActive and GD.session.run and GD.session.run.skillBagUnread == true)
     end
-    if R.gemRedDot then
-        R.gemRedDot:SetVisible(not battleTestActive and GD.session.run and GD.session.run.gemBagUnread == true)
-    end
+    local newSkillGem = not battleTestActive and GD.session.run and GD.session.run.gemBagUnread == true
+    if R.bagRedDot then R.bagRedDot:SetVisible(newSkillGem == true) end
+    if R.skillGemBagRedDot then R.skillGemBagRedDot:SetVisible(newSkillGem == true) end
 end
 
 function M.RefreshPetRedDot()
@@ -4394,7 +4542,7 @@ function M.RefreshTopImmediate()
     local displayLayer = clearedLayer or run.layer
     local stats = GD.computeFinals(run.alloc, battle.playerBuff)
     -- 本层总波数 = Layer.waveIds 数组长度（同一层内固定，不读全局常量）
-    local waveCount = assert(GD.resolveLayer(run.mode, displayLayer).waveCount, "Layer 缺少 waveIds")
+    local waveCount = assert(battle.data.resolveLayer(run.mode, displayLayer).waveCount, "Layer 缺少 waveIds")
     local displayWave = clearedLayer and waveCount or battle.wave
     local displayWaveType = clearedLayer and "boss" or battle.waveType
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
@@ -4521,7 +4669,7 @@ function M.RefreshAttrImmediate()
         and buildSettings.userSelected == true
         and buildSettings.selectedBuildId ~= nil and buildSettings.selectedBuildId ~= ""
     local realtimeEquipment = M.EquipmentEnabled() and M.rt ~= nil and run.mode == 'main'
-    R.freeLabel:SetText(realtimeEquipment and '属性由装备、境界和宠物提升' or autoBuildEnabled and "自动构建属性分配中..."
+    R.freeLabel:SetText(realtimeEquipment and '属性由装备、境界和技能提升' or autoBuildEnabled and "自动构建属性分配中..."
         or GD.TXT("attr_remaining", GD.fmtNum(run.free)))
     local stats
     if realtimeEquipment and battle and battle.run==run then
@@ -4546,7 +4694,8 @@ function M.RefreshAttrImmediate()
             if not sameRun then row.flash:Stop() end
             if animate then row.flash:Play() end
             row.lastAllocRun, row.lastAllocated = run, allocated
-            row.flash:UpdateValue(row.val, M.dispAttr(a, stats[a.id]), animate)
+            local rating=stats.equipmentRatings and stats.equipmentRatings[a.id]
+            row.flash:UpdateValue(row.val, rating and displayEquipmentRating(a,rating) or M.dispAttr(a, stats[a.id]), animate)
             row.plus:SetVisible(not realtimeEquipment)
             row.minus:SetVisible(not realtimeEquipment)
             row.plus:SetStyle({ imageTint = run.free <= 0 and { 120, 130, 145, 255 } or { 255, 255, 255, 255 } })
@@ -4588,7 +4737,8 @@ function M.RefreshEquip()
             slot:AddChild(icon(A.ui_skill_slot_lock, SLOT_ICON, SLOT_ICON, "contain"))
             slot.props.onClick = function()
                 -- 提示贴着技能槽上方居中显示
-                M.ShowTips(GD.TXT("slot_locked_tip", GD.slotUnlockLayer(i)), { 255, 90, 90, 255 }, GEO.slotsTop - 80)
+                local message=i==1 and GD.skillTreeUnlockHint or GD.TXT("slot_locked_tip", GD.slotUnlockLayer(i))
+                M.ShowWarning(message, { 255, 90, 90, 255 }, GEO.slotsTop - 80)
             end
         else
             slot.props.slotData = { kind = "equip", idx = i }
@@ -4648,7 +4798,8 @@ function M.RefreshEquip()
                 pressed = false
                 if dragging then
                     moveGhost(ev.x, ev.y)
-                    local target = moved and pointInWidget(R.page_skill, ev.x, ev.y) and R.bagDropTarget or nil
+                    local target = moved and (pointInWidget(R.page_skill, ev.x, ev.y)
+                        or pointInWidget(R.page_skill_tree, ev.x, ev.y)) and R.bagDropTarget or nil
                     dragCtx:EndDrag(target); dragging = false
                 end
                 if not moved and startTime and ev.timestamp - startTime < 1000 then
@@ -4680,8 +4831,8 @@ function M.RefreshEquip()
                 backgroundColor = { 0, 0, 0, 0 }, pointerEvents = "none" }
             slot:AddChild(gemTray)
         end
-        for j, gemId in ipairs(sockets) do
-            local gem = GD.gemsById[gemId]
+        for j, entry in ipairs(sockets) do
+            local gem = GD.gemsById[GD.skillGemId(entry)]
             if gem then
                 local gemCell = UI.Panel { position = "absolute", left = (j - 1) * gemSize, top = 0,
                     width = gemSize, height = gemSize, backgroundImage = GD.qById[gem.quality].frame,
@@ -4689,7 +4840,8 @@ function M.RefreshEquip()
                 local gemIconSize = gemSize * BAG_ICON / BAG_FRAME_SIZE
                 gemCell:AddChild(UI.Panel { position = "absolute", left = (gemSize - gemIconSize) / 2,
                     top = (gemSize - gemIconSize) / 2, width = gemIconSize, height = gemIconSize,
-                    backgroundImage = gem.icon, backgroundFit = "fill", pointerEvents = "none" })
+                    backgroundImage = gem.icon, backgroundFit = "fill", pointerEvents = "none",
+                    imageTint=GD.gemAppliesToSkill(gem,GD.skillsById[sid]) and {255,255,255,255} or {125,125,125,255} })
                 gemTray:AddChild(gemCell)
             end
         end
@@ -5041,7 +5193,7 @@ function M.SetCutoutScreenLayout(enabled)
     GD.main.cutoutScreenLayout = enabled == true
     if not GD.SaveSettingsNow() then
         GD.main.cutoutScreenLayout = previous
-        M.ShowTips("屏幕适配设置保存失败，请重试。", nil, nil, true)
+        M.ShowWarning("屏幕适配设置保存失败，请重试。", nil, nil, true)
         return false
     end
     M.RefreshHudScreenLayout()
@@ -5079,11 +5231,11 @@ end
 -- 交互
 -- ============================================================================
 function M.ChangeAttr(id, delta)
-    if M.rt and M.EquipmentEnabled() then gameToast('即时制不使用属性加点', {duration=1}); return end
+    if M.rt and M.EquipmentEnabled() then gameToast('即时制不使用属性加点', {duration=1,variant='warning'}); return end
     local run = GD.session.run
     if delta > 0 then
         delta = math.min(delta, run.free)
-        if delta <= 0 then gameToast(GD.TXT("toast_no_point"), { duration = 1 }) return end
+        if delta <= 0 then gameToast(GD.TXT("toast_no_point"), { duration = 1, variant = 'warning' }) return end
     else
         if (run.alloc[id] or 0) + delta < 0 then return end
     end
@@ -5163,7 +5315,7 @@ attachAttrHold = function(btn, id, dir)
 end
 
 function M.ResetAttr()
-    if M.rt and M.EquipmentEnabled() then gameToast('即时制不使用属性加点', {duration=1}); return end
+    if M.rt and M.EquipmentEnabled() then gameToast('即时制不使用属性加点', {duration=1,variant='warning'}); return end
     local run = GD.session.run
     local used = GD.allocUsed(run)
     for _, a in ipairs(GD.attrList) do run.alloc[a.id] = 0 end
@@ -5178,7 +5330,7 @@ function M.AutoSynth()
     local run = GD.session.run
     local consumed, produced = GD.autoSynthesize(run, SynthRng)
     if consumed == 0 then
-        gameToast(GD.TXT("toast_no_synth"), { duration = 1.4 })
+        gameToast(GD.TXT("toast_no_synth"), { duration = 1.4, variant = 'warning' })
     else
         M.AfterSynth()
         gameToast(GD.TXT("toast_synth", consumed, #produced), { duration = 2 })
@@ -5189,14 +5341,15 @@ function M.OnEquipChanged()
     GD.SaveNow()
     if battle then battle:applyPassives(); battle:syncUnlockedSkillStates() end
     M.RefreshEquip(); M.RefreshBag(); M.RefreshAttr(); M.RefreshTop()
+    if pageShown == 'skill_tree' then M.SkillTreeUI.Refresh() end
     local run = GD.session.run
     ---@cast run any
     for slot = 1, GD.skillSlotCount() do
         local skill = GD.skillsById[(run.equip or {})[slot]]
-        for _, id in ipairs((run.gemSlots or {})[tostring(slot)] or {}) do
-            local gem = GD.gemsById[id]
+        for _, entry in ipairs((run.gemSlots or {})[tostring(slot)] or {}) do
+            local gem = GD.gemsById[GD.skillGemId(entry)]
             if gem and not GD.gemAppliesToSkill(gem, skill) then
-                M.ShowTips("第" .. slot .. "槽的" .. gem.name .. "暂不生效，点击该技能槽可查看并卸下", nil, nil, true)
+                M.ShowWarning("第" .. slot .. "槽的" .. gem.name .. "暂不生效，点击该技能槽可查看并卸下", nil, nil, true)
                 return
             end
         end
@@ -5234,7 +5387,7 @@ function M.ToggleMode()
         -- 解锁条件：主线最高层达到配置层数
         local need = assert(GD.cfg.modes.trial.unlockLayer, "trial 模式缺少 unlockLayer")
         if (GD.main.bestLayer or 0) < need then
-            M.ShowTips(GD.TXT("trial_locked_body", need), nil, nil, true)
+            M.ShowWarning(GD.TXT("trial_locked_body", need), nil, nil, true)
             return
         end
         GD.SaveNow()
@@ -5271,7 +5424,20 @@ function M.ToggleMode()
     end
 end
 
+function M.EquipmentModalTop()
+    local slot=R.equipSlots and R.equipSlots[1]
+    local bounds=slot and slot:GetAbsoluteLayoutForHitTest()
+    if bounds and bounds.h>0 then return bounds.y+(SLOT_SIZE-SLOT_FRAME_SIZE)/2 end
+    return GEO.slotsTop+SLOT_GEM_SPACE
+end
+
 function M.ShowPage(id)
+    -- 主导航的技能页直接显示技能树。
+    if id == 'skill' then id = 'skill_tree' end
+    if id=='skill_tree' and not GD.IsSkillTreeUnlocked(GD.session.run) then
+        M.ShowWarning(GD.skillTreeUnlockHint,nil,nil,true)
+        return
+    end
     if id~='pet' then M.PetUI.CancelUpgradeHold() end
     if id=='evolution'and not M.Evolution.Unlocked(GD.session.run)then return end
     if id=='pet' and (GD.session.mode~='main' or not (M.Pets.Unlocked(GD.main and GD.main.bestLayer) or (M.PetUI.testState and CloudSave.IsGM()))) then return end
@@ -5280,40 +5446,47 @@ function M.ShowPage(id)
     if id == "arena" then
         local need = assert(GD.cfg.arena.unlockLayer, "竞技场缺少解锁层数")
         if (GD.main and GD.main.bestLayer or 0) < need then
-            M.ShowTips("主线达到第 " .. tostring(need) .. " 层后解锁竞技场。", nil, nil, true)
+            M.ShowWarning("主线达到第 " .. tostring(need) .. " 层后解锁竞技场。", nil, nil, true)
             return
         end
     end
 ]====]
     if id == "rank" and not RankCounters.Unlocked(GD.main and GD.main.bestLayer) then
-        M.ShowTips("主线达到第 " .. tostring(RankCounters.unlockLayer) .. " 层后解锁排行榜。", nil, nil, true)
+        M.ShowWarning("主线达到第 " .. tostring(RankCounters.unlockLayer) .. " 层后解锁排行榜。", nil, nil, true)
         return
     end
     if id~='pet' and M.PetUI.guide then M.PetUI.CloseGuide() end
     local pt0 = time:GetElapsedTime()
     if battleTestActive and id ~= "battle_test" then M.StopBattleTest() end
-    if id ~= pageShown then cancelActiveDrag() end
+    if id ~= pageShown then cancelActiveDrag(); M.CloseSkillTip() end
     if id ~= "attr" then
         for _, row in pairs(R.attrRows or {}) do row.flash:Stop() end
     end
     if M.EquipmentEnabled() and id~='equipment' then M.EquipmentPage.Close() end
+    if M.EquipmentUI and id~='bag' then M.EquipmentUI.CloseBagDialogs() end
+    if id ~= 'skill_tree' then
+        M.SkillPointFly.Clear(R.skillPointFlights)
+        R.pendingSkillPointFlights={}
+        M.SkillTreeUI.CancelPendingPoints()
+    end
     pageShown = id
     if R.atlasSceneDismiss then R.atlasSceneDismiss:SetVisible(id == "monster_atlas") end
     -- The evolution prototype is taller than the original pages. Keep the
     -- equipped combat slots above its frame instead of clipping their bottom.
     if R.equipArea then
-        local tall=(id=='evolution' and R.page_evolution) or (id=='monster_atlas' and R.page_monster_atlas) or (id=='pet' and R.page_pet)
+        local tall=(id=='evolution' and R.page_evolution)
         R.equipArea:SetStyle{top=GEO.slotsTop+(tall and (tall.props.top-GEO.pageTop) or 0)}
     end
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     for _, pid in ipairs({ "attr", "skill", "gem", "rank", "arena", "battle_test", "battle_test_scenarios", "battle_test_custom", "auto_push_settings" }) do
 ]====]
-    for _, pid in ipairs({ "attr", "pet", "skill", "gem", "rank", "evolution", "monster_atlas", "battle_test", "battle_test_scenarios", "battle_test_custom", "auto_push_settings" }) do
+    for _, pid in ipairs({ "attr", "bag", "pet", "skill", "skill_tree", "gem", "rank", "evolution", "monster_atlas", "battle_test", "battle_test_scenarios", "battle_test_custom", "auto_push_settings" }) do
         if R["page_" .. pid] then R["page_" .. pid]:SetVisible(pid == id) end
     end
     local pt1 = time:GetElapsedTime()
     for pid, t in pairs(R.tabBtns) do
-        local sel = pid == id
+        local sel = pid == id or (id == 'skill_tree' and pid == 'skill') or (id == 'attr' and pid == 'battle')
+            or (id == 'gem' and pid == 'bag')
         -- 选中底图的透明左右边距较宽，补偿后两种状态的可见边框等宽。
         local inset=sel and -t.width*0.023 or 0
         if t.asset then
@@ -5328,6 +5501,7 @@ function M.ShowPage(id)
     if id=='evolution'then M.EvolutionUI.OnShown()end
     if id=='pet'then M.PetUI.OnShown()end
     if id=='monster_atlas'then M.MonsterAtlasUI.OnShown()end
+    if id=='skill_tree' then M.SkillTreeUI.OnShown() end
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     if id == "arena" then M.RefreshArena() end
 ]====]
@@ -5431,7 +5605,7 @@ function M.ConfirmGmHitStop()
     local digits=tostring(raw or ""):match("^%s*(%d+)%s*$")
     local frames=digits and tonumber(digits)
     if not frames or frames>60 then
-        gameToast("请输入0–60的整数帧数，0为关闭顿帧。",{duration=2})
+        gameToast("请输入0–60的整数帧数，0为关闭顿帧。",{duration=2,variant='warning'})
         return false
     end
     M.GMHitStop.confirmed=frames
@@ -5622,7 +5796,8 @@ local function playAnim(who, animName)
     local sp = unitSpine(who)
     if not sp or not animName or animName == "" then return end
     pcall(function()
-        local hurt = animName == GD.cfg.monsters.spine.animMonster.hurt or animName == GD.cfg.monsters.spine.animPlayer.hurt
+        local playerAnim = GD.cfg.monsters.spine.animPlayer
+        local hurt = animName == GD.cfg.monsters.spine.animMonster.hurt or animName == playerAnim.hurt
         -- 即时制我方受击只触发独立白闪，不改变任何动作轨道。
         if M.rt and who.__isPlayer and hurt then
             sp._whiteFlashIndependent = true
@@ -5633,12 +5808,22 @@ local function playAnim(who, animName)
         if hurt then
             for _, previous in ipairs(sp:GetAnimationNames() or {}) do sp:SetMix(previous, animName, 0) end
         end
+        local realtimePlayerAttack = M.rt and who.__isPlayer and animName == playerAnim.attack
+        local fastAttack = realtimePlayerAttack and GameSpeed > 1
+        if realtimePlayerAttack then
+            local previous = sp._currentAnimation or playerAnim.idle
+            if previous == playerAnim.idle or previous == playerAnim.move or previous == playerAnim.attack then
+                -- 倍速下默认混合可能只剩一帧，把上一动作的持枪姿势叠在攻击起手上。
+                sp:SetMix(previous, animName, fastAttack and 0 or sp.props.defaultMix)
+            end
+        end
         sp:SetAnimation(animName, false)
         -- 即时制主角动作结束后由当前位移决定后续动画，避免提前排入过期的待机。
         if not (M.rt and who.__isPlayer) then
             sp:AddAnimation(locomotionAnimation(who), true)
         end
-        if hurt then sp:Update(0) end -- 先应用受击首帧，再允许 onAttackImpact 暂停双方。
+        -- 立即应用切入后的姿势，避免本帧继续渲染上一动作。
+        if hurt or fastAttack then sp:Update(0) end
     end)
 end
 
@@ -5708,6 +5893,29 @@ function M.BindBattleEvents()
         if not battleTestActive and fromPlayer then
             autoWaveDamage = autoWaveDamage + math.max(0, dmg or 0)
         end
+    end
+    battle.events.onSkillPoint = function(count,monster,firstUnlock)
+        local from=monster and monster._w and monster._w:GetAbsoluteLayoutForHitTest()
+        local animate=(firstUnlock or pageShown=='skill_tree') and from and from.w>0 and from.h>0
+        if animate then M.SkillTreeUI.BeginPendingPoints(count) end
+        if firstUnlock then
+            local tab=R.tabBtns and R.tabBtns.skill
+            if tab then
+                if tab.ic then tab.ic:SetStyle{opacity=1,imageTint={255,255,255,255}} end
+            end
+            M.RefreshEquip()
+            if battle then battle:applyPassives(); battle:syncUnlockedSkillStates() end
+            M.ShowPage('skill_tree')
+        else
+            M.SkillTreeUI.RefreshPoints()
+            if pageShown=='skill_tree' and not dragCtx:IsDragging() then M.SkillTreeUI.Refresh() end
+        end
+        if animate then
+            R.pendingSkillPointFlights=R.pendingSkillPointFlights or {}
+            R.pendingSkillPointFlights[#R.pendingSkillPointFlights+1]={
+                x=from.x+from.w/2,y=from.y+from.h/2,count=count,elapsed=0,layoutFrames=0}
+        end
+        if not battleTestActive then gameToast('获得技能点 ×'..tostring(count),{duration=2}) end
     end
     battle.events.onKill = function(m)
         if not battleTestActive then
@@ -5895,11 +6103,58 @@ function M.BindBattleEvents()
         if gem then gameToast("获得宝石", { duration = 2, gemId = gemId }) end
     end
     battle.events.onGemDropFailed = function(reason)
-        if not battleTestActive then gameToast(reason, { duration = 2 }) end
+        if not battleTestActive then gameToast(reason, { duration = 2, variant = 'warning' }) end
     end
-    battle.events.onEquipmentDrop = function(result)
-        if result.error then gameToast(result.error, {duration=2})
-        elseif result.items and #result.items > 0 then gameToast('获得装备', {duration=2}) end
+    battle.events.onEquipmentDrop = function(result,monster,beforeEquipment,afterEquipment)
+        if pageShown=='bag' and M.EquipmentUI then M.EquipmentUI.RefreshBag() end
+        if pageShown=='equipment' and result.autoEquipped then M.EquipmentPage.Refresh() end
+        if result.error then gameToast(result.error, {duration=2,variant='warning'}) end
+        local batch
+        if beforeEquipment and afterEquipment and not battleTestActive then
+            batch={remaining=0,before=beforeEquipment,after=afterEquipment,shown=false}
+            -- 本次穿戴的变化由飞行结束回调展示，其余属性变化仍由常规追踪处理。
+            if M.attributeTipBattle==battle and M.attributeTipRun==battle.run and M.attributeTipValues then
+                for _,attr in ipairs(GD.attrList) do
+                    local id=attr.id
+                    M.attributeTipValues[id]=(M.attributeTipValues[id] or 0)
+                        +(afterEquipment[id] or 0)-(beforeEquipment[id] or 0)
+                end
+            end
+        end
+        local function finishEquipmentFlight()
+            if not batch or batch.shown then return end
+            batch.remaining=batch.remaining-1
+            if batch.remaining<=0 then
+                batch.shown=true
+                M.ShowAttributeIncreaseTips(batch.before,batch.after)
+            end
+        end
+        if result.items and #result.items > 0 then
+            local from=monster and monster._w and monster._w:GetAbsoluteLayoutForHitTest()
+            local tab=R.tabBtns and R.tabBtns.bag and R.tabBtns.bag.btn
+            local to=tab and tab:GetAbsoluteLayoutForHitTest()
+            local equipment=GD.main and GD.main.equipmentState
+            if from and to and from.w>0 and from.h>0 and to.w>0 and to.h>0 then
+                local icons=require('equipment_icons')
+                for _,item in ipairs(result.items) do
+                    local q=GD.qById['q'..item.quality] or GD.qById.q1
+                    local x,y=from.x+from.w/2,from.y+from.h/2
+                    local visual={frame=q.frame,icon=icons[item.slot]}
+                    if equipment and equipment.equipped[item.slot]==item.id and not battleTestActive then
+                        R.pendingEquipmentFlights=R.pendingEquipmentFlights or {}
+                        if batch then batch.remaining=batch.remaining+1 end
+                        R.pendingEquipmentFlights[#R.pendingEquipmentFlights+1]={x=x,y=y,slot=item.slot,visual=visual,frames=0,
+                            onArrive=finishEquipmentFlight}
+                    else
+                        M.SkillPointFly.Play(R.equipmentFlights,UI,R.root,x,y,to.x+to.w/2,to.y+to.h/2,nil,visual)
+                    end
+                end
+            end
+        end
+        if batch and batch.remaining==0 then finishEquipmentFlight() end
+        if not battleTestActive and M.EquipmentUI and result.items then
+            M.EquipmentUI.QueueRecommendations(result.items)
+        end
     end
     battle.events.onPetEssence = function()
         if not battleTestActive and pageShown=='pet' then M.PetUI.Refresh() end
@@ -6234,10 +6489,8 @@ function M.ShowGameplayTips(parent, options)
             end
             add("切换与后台：进入极限时，主线暂停推进。切回主线后，本轮极限继续后台战斗；再次进入可接回最新层数、波次和血量。后台死亡后停止，不自动开启新一轮。", false, "rule")
             add("失败与重开：死亡后，本轮属性、技能和宝石背包重置；新一轮从第1层重新开始。历史最佳纪录和已结算给主线的奖励保留。")
-            add(string.format("转盘奖励：每通关一层累积%d次转盘机会，最终失败时按主线相同奖池统一抽奖，合计所得属性点发给主线。前台和后台失败都可结算，奖励不加入本轮极限属性。",
-                balance.wheelReward.spinsPerLayer))
             add("榜单纪录：每通关一层刷新最佳纪录时保存并上传榜单，死亡时补记同层波次，无需等整轮结束才更新成绩。")
-            add("退出游戏：关闭游戏不会继续战斗，也不按失败结算；本轮进度和未结算的转盘机会不保留。")
+            add("退出游戏：关闭游戏不会继续战斗，也不按失败结算；本轮进度不保留。")
         end
         if id == "trial" then
             addTrialRules()
@@ -6247,11 +6500,6 @@ function M.ShowGameplayTips(parent, options)
                 add('击杀怪物获得修为与装备材料；在装备页穿戴、强化和镶嵌，修为足够时突破。')
             else add("击杀怪物获得属性点，在属性页自由分配。") end
             add("挑战当前层的波次，失败后可重新挑战并继续成长。")
-            add("转盘奖励", true, "reward")
-            add(M.EquipmentEnabled() and M.realtimeMode()
-                and '击败 Boss 通关后可获得转盘机会；属性点奖励可在回合制使用。'
-                or '击败 Boss 通关后获得 1 次转盘机会，转动转盘可领取额外属性点。', false, "reward")
-            add("转盘机会可累积；在主线点击设置旁的转盘按钮领取，战斗会继续进行。", false, "reward")
             add("技能与宝石", true, "feature")
             add("技能书可装备和合成；技能槽随主线层数逐步解锁。")
             add("主线达到第 " .. tostring(M.Evolution.config.unlockLayer) .. " 层后，将解锁「技能进化」功能。", false, "feature")
@@ -6319,7 +6567,7 @@ function M.ShowGameplayTips(parent, options)
             end
         elseif id == "gems" then
             add("宝石", true)
-            add("先点击宝石查看适用技能，再拖到已装备技能的槽位镶嵌；无效搭配无法镶嵌，同槽类型不可重复。换技能后宝石会留在原槽，不适用时会提示。")
+            add("点击上阵技能的空孔，选择适用的宝石并确认镶嵌。同槽类型不可重复。换技能后宝石留在原槽，不适用时会提示。")
             local settings = GD.cfg.gems.settings
             if settings then
                 add(string.format("第 2 孔第 %d 层解锁，第 3、4 孔分别在第 %d、%d 层解锁。",
@@ -6469,9 +6717,9 @@ end
 
 -- 两类物品使用同一品质兑换比例，仅处理主线背包中的未锁定实例。
 function M.ShowExchange()
-    if M.EquipmentEnabled() and M.realtimeMode() then M.ShowTips('即时制不使用属性点兑换',nil,nil,true);return end
+    if M.EquipmentEnabled() and M.realtimeMode() then M.ShowWarning('即时制不使用属性点兑换',nil,nil,true);return end
     if not R.root or not GD.main or not GD.main.exchangeUnlocked then return end
-    if GD.session.mode ~= "main" then M.ShowTips("请返回主线后兑换", nil, nil, true); return end
+    if GD.session.mode ~= "main" then M.ShowWarning("请返回主线后兑换", nil, nil, true); return end
     local overlay = UI.Panel { position = "absolute", left = 0, top = 0, width = SW, height = SH,
         backgroundColor = { 0, 0, 0, 165 }, justifyContent = "center", alignItems = "center", zIndex = 200 }
     local card = UI.Panel { width = 820, backgroundColor = { 243, 233, 210, 255 }, borderRadius = 22, padding = 26,
@@ -6492,12 +6740,12 @@ function M.ShowExchange()
                 button:AddChild(UI.Label { text = "兑换", fontSize = 22, fontColor = C.ink, fontWeight = "bold" })
                 button.props.onClick = function()
                     if GD.ExchangeAvailable(kind, q.id) < q.exchangeCount then
-                        M.ShowTips("可兑换数量不足", nil, nil, true); return
+                        M.ShowWarning("可兑换数量不足", nil, nil, true); return
                     end
                     M.ShowChoice("确认兑换", string.format("消耗 %d 个%s%s，获得 %d 属性点。",
                         q.exchangeCount, q.name, kind == "skill" and "技能" or "宝石", q.exchangePoints), "兑换", function()
                         local ok, result = GD.ExchangeReward(kind, q.id)
-                        if not ok then M.ShowTips(result, nil, nil, true); return end
+                        if not ok then M.ShowWarning(result, nil, nil, true); return end
                         overlay:Destroy()
                         M.RefreshAttr(); M.RefreshTop(); M.RefreshBag(); M.RefreshGemBag()
                         M.ShowTips("获得 " .. result .. " 属性点", nil, nil, true)
@@ -6522,6 +6770,7 @@ function M.ShowExchange()
 end
 
 function M.NewBattle()
+    if M.EquipmentUI then M.EquipmentUI.ClearRecommendations() end
     M.SkillEffects.Clear(R.skillEffects)
     M.ResetImpactFeedback()
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
@@ -6569,7 +6818,7 @@ end
 function M.StartArenaTest()
     if not CloudSave.IsLocalPreview() or not CloudSave.IsGM() or not GD.session.run then return end
     if arenaTestActive and battle and battle.state == "fighting" then
-        M.ShowTips("还在竞技场挑战中", nil, nil, true)
+        M.ShowWarning("还在竞技场挑战中", nil, nil, true)
         return
     end
     if battleTestActive then M.StopBattleTest() end
@@ -6577,7 +6826,7 @@ function M.StartArenaTest()
     local left, leftError = ArenaSnapshot.toRun(snapshot, GD)
     local right, rightError = ArenaSnapshot.toRun(snapshot, GD)
     if not left or not right then
-        M.ShowTips(leftError or rightError or "竞技场构筑无效", nil, nil, true)
+        M.ShowWarning(leftError or rightError or "竞技场构筑无效", nil, nil, true)
         return
     end
     left.layer, right.layer = GD.session.run.layer, GD.session.run.layer
@@ -6585,7 +6834,7 @@ function M.StartArenaTest()
     local ok, duel = pcall(ArenaDuel.new, left, right)
     if not ok then
         print("[arena] 初始化失败: " .. tostring(duel))
-        M.ShowTips("竞技场启动失败，请查看日志", nil, nil, true)
+        M.ShowWarning("竞技场启动失败，请查看日志", nil, nil, true)
         return
     end
     arenaTestActive = true
@@ -6656,7 +6905,7 @@ function M.StartArenaTest()
 end
 
 function M.StartArenaChallenge(entry)
-    M.ShowTips("竞技场服务尚未接入，暂不能挑战。", nil, nil, true)
+    M.ShowWarning("竞技场服务尚未接入，暂不能挑战。", nil, nil, true)
 end
 
 function M.StopArenaTest(silent)
@@ -6685,10 +6934,15 @@ copyTestRun = function(source)
     end
     for key, value in pairs(source.locked or {}) do locked[key] = value end
     for key, value in pairs(source.dex or {}) do dex[key] = value end
-    for i, entry in ipairs(source.gemBag or {}) do gemBag[i] = {uid = entry.uid, gemId = entry.gemId} end
+    for i, entry in ipairs(source.gemBag or {}) do
+        gemBag[i] = {uid=entry.uid,gemId=entry.gemId,level=entry.level,locked=entry.locked}
+    end
     for slot, sockets in pairs(source.gemSlots or {}) do
         gemSlots[slot] = {}
-        for i, gemId in ipairs(sockets) do gemSlots[slot][i] = gemId end
+        for i, entry in ipairs(sockets) do
+            gemSlots[slot][i] = type(entry)=='table'
+                and {uid=entry.uid,gemId=entry.gemId,level=entry.level,locked=entry.locked} or entry
+        end
     end
     return { mode = "main_sim", layer = battleTestLayer, bestLayer = battleTestLayer,
         bestWave = 0, startWave = 1, free = source.free or 0, alloc = alloc, bag = bag,
@@ -6772,7 +7026,7 @@ end
 
 function M.StartBattleTest()
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
-    if arenaTestActive then M.ShowTips("还在竞技场挑战中", nil, nil, true); return end
+    if arenaTestActive then M.ShowWarning("还在竞技场挑战中", nil, nil, true); return end
 ]====]
     if not GD.session.run then return end
     local source
@@ -6866,6 +7120,51 @@ end
 -- 每帧
 -- ============================================================================
 function M.UpdateImmediate(dt)
+    M.SkillPointFly.Update(R.skillPointFlights,dt)
+    M.SkillPointFly.Update(R.equipmentFlights,dt)
+    for i=#(R.pendingSkillPointFlights or {}),1,-1 do
+        local f=R.pendingSkillPointFlights[i]
+        f.elapsed=f.elapsed+math.max(0,dt)
+        f.layoutFrames=f.layoutFrames+1
+        local icon=M.SkillTreeUI.PointIcon()
+        -- 技能树刚显示时先等一帧渲染布局，避免读取到隐藏页面的旧坐标。
+        local to=f.layoutFrames>1 and pageShown=='skill_tree' and icon and icon:GetAbsoluteLayoutForHitTest()
+        if to and to.w>0 and to.h>0 and R.root then
+            local started=M.SkillPointFly.Play(R.skillPointFlights,UI,R.root,f.x,f.y,
+                to.x+to.w/2,to.y+to.h/2,function()
+                    M.SkillTreeUI.EndPendingPoints(f.count)
+                    if pageShown=='skill_tree' then
+                        M.SkillTreeUI.Refresh()
+                        M.SkillTreeUI.PulsePoints()
+                    end
+                end)
+            if not started then M.SkillTreeUI.EndPendingPoints(f.count) end
+            table.remove(R.pendingSkillPointFlights,i)
+        elseif f.elapsed>=1 then
+            M.SkillTreeUI.EndPendingPoints(f.count)
+            table.remove(R.pendingSkillPointFlights,i)
+        end
+    end
+    -- 同次击杀先完成技能树切页和技能点飞行，再展示自动穿戴的装备。
+    if #(R.pendingEquipmentFlights or {})>0 and #(R.pendingSkillPointFlights or {})==0
+        and #(R.skillPointFlights and R.skillPointFlights.items or {})==0 then
+        local tab=R.tabBtns and R.tabBtns.equipment and R.tabBtns.equipment.btn
+        if pageShown~='equipment' and tab and tab.props.onClick then tab.props.onClick() end
+        for i=#R.pendingEquipmentFlights,1,-1 do
+            local f=R.pendingEquipmentFlights[i]
+            f.frames=f.frames+1
+            local slot=pageShown=='equipment' and M.EquipmentPage.SlotWidget(f.slot)
+            local to=f.frames>1 and slot and slot:GetAbsoluteLayoutForHitTest()
+            if to and to.w>0 and to.h>0 then
+                local started=M.SkillPointFly.Play(R.equipmentFlights,UI,R.root,f.x,f.y,to.x+to.w/2,to.y+to.h/2,f.onArrive,f.visual)
+                if not started and f.onArrive then f.onArrive() end
+                table.remove(R.pendingEquipmentFlights,i)
+            elseif f.frames>60 then
+                if f.onArrive then f.onArrive() end
+                table.remove(R.pendingEquipmentFlights,i)
+            end
+        end
+    end
     M.SkillEffects.WarmTick(R.skillEffects) -- 分摊解码特效图集，放最前保证弹窗早退时也能推进
     M.SkillPerf.Frame(dt)
     if M.skillEffectDemo then M.UpdateHitStops(dt) end
@@ -6950,8 +7249,10 @@ function M.UpdateImmediate(dt)
     if dragCtx and dragCtx:IsDragging() and dragIsMouse and input and not input:GetMouseButtonDown(MOUSEB_LEFT) then
         synthPickup = false
         local data = dragCtx:GetDragData()
-        local target = data and data.kind == "equip"
-            and pointInWidget(R.page_skill, dragCtx.cursorX_, dragCtx.cursorY_) and R.bagDropTarget or nil
+        local target = data and data.fromTree and findDropTarget(dragCtx.cursorX_, dragCtx.cursorY_)
+            or (data and data.kind == "equip"
+            and (pointInWidget(R.page_skill, dragCtx.cursorX_, dragCtx.cursorY_)
+                or pointInWidget(R.page_skill_tree, dragCtx.cursorX_, dragCtx.cursorY_)) and R.bagDropTarget or nil)
         dragCtx:EndDrag(target)
     end
     if retryCountdown then
@@ -6980,7 +7281,7 @@ function M.UpdateImmediate(dt)
         if M.equipmentMeditationElapsed >= GD.Equipment.rules.meditationSeconds then
             M.equipmentMeditationElapsed = 0
             local ok, reason = GD.ChangeEquipment('meditationReward')
-            if not ok and reason then gameToast(reason, {duration=2}) end
+            if not ok and reason then gameToast(reason, {duration=2,variant='warning'}) end
         end
     else M.equipmentMeditationElapsed = 0 end
     attrHoldTick(dt)    -- 属性 +/- 按钮长按连发
@@ -7050,8 +7351,10 @@ function M.UpdateImmediate(dt)
             local current = spine._currentAnimation
             local actionFinished = current and spine._completedAnimation == current
             local movingPlayer = who.__isPlayer and M.rt._playerMoving
+            -- 接敌最后一小段位移和起手可能同帧发生，已起手就先让攻击首帧出画。
+            local movingCanInterrupt = movingPlayer and (GameSpeed <= 1 or current ~= config.attack or spine:GetTrackTime(0) > 0)
             if anim and current ~= anim and (not current or current == config.idle or current == config.move
-                or (who.__isPlayer and (actionFinished or movingPlayer))) then
+                or (who.__isPlayer and (actionFinished or movingCanInterrupt))) then
                 if movingPlayer and current then spine:SetMix(current, anim, 0) end
                 spine:SetAnimation(anim, true)
             end
@@ -7170,6 +7473,21 @@ function M.UpdateImmediate(dt)
 end
 
 function M.Update(dt)
+    if M.EquipmentUI and M.rt and GD.session.mode=='main' and not battleTestActive
+        and not newPlayerGuideOverlay and not offlineRewardOverlay then
+        M.EquipmentUI.TickRecommendations({root=R.root,sw=SW,sh=SH,modalTop=M.EquipmentModalTop,
+            getState=function() return GD.main and GD.main.equipmentState end,
+            change=function(...) return GD.ChangeEquipment(...) end,
+            renderSlices=M.RenderPageSlices,
+            setupScroll=function(scroll) enableMousePanScroll(scroll);enableScrollInertia(scroll) end,
+            notify=function(message,kind) gameToast(message,{duration=2,variant=kind or 'warning'}) end,
+            changed=function()
+                if battle and battle.player then battle.evolvedSkills={};battle:applyPassives() end
+                if pageShown=='equipment' then M.EquipmentPage.Refresh() end
+                if pageShown=='bag' then M.EquipmentUI.RefreshBag() end
+                M.RefreshTop()
+            end})
+    end
     local buffNow = os.time()
     if R.adBuffLastUpdate ~= buffNow then
         R.adBuffLastUpdate = buffNow
@@ -7188,6 +7506,7 @@ function M.Update(dt)
     if pending.attr then M.RefreshAttr() end
     if pending.top then M.RefreshTop() end
     if not ok then error(err, 0) end
+    M.TrackAttributeIncrease()
 end
 
 -- 仅供本地专用入口调用：真实战斗画面、两侧待机、按钮单次播放，完全不推进战斗。
@@ -7260,6 +7579,9 @@ function M.Build(rootPanel)
     rootPanel:AddChild(gameLayer)
     rootPanel = gameLayer
     R.root = rootPanel
+    R.skillPointFlights = M.SkillPointFly.New()
+    R.equipmentFlights = M.SkillPointFly.New()
+    R.pendingEquipmentFlights = {}
     localGmSpeed = nil
     speedSel = math.max(1, math.min(#SPEED_RULES,
         math.floor(tonumber(GD.main and GD.main.battleSpeedIndex) or 1)))
@@ -7308,11 +7630,28 @@ function M.Build(rootPanel)
     R.page_attr = buildAttrPage(); stage:AddChild(R.page_attr)
     R.page_skill = buildSkillPage(false); stage:AddChild(R.page_skill)
     R.page_gem = buildSkillPage(true); stage:AddChild(R.page_gem)
+    R.page_skill_tree = M.SkillTreeUI.Build { page=makePageFrame(), data=GD,
+        plusImage=A.ui_btn_plus,
+        attachPointFlash=function(widget) return AttrFlash.Attach(widget,'skill_points') end,
+        resetImage=A.ui_btn_reset,
+        reset=function()
+            M.ShowChoice('重置技能树','重置全部五个分页并返还已使用的技能点。\n由技能树学习并上阵的技能将卸下。','确认重置',function()
+                local ok,result=GD.ResetSkillTree()
+                if not ok then M.ShowWarning(result,nil,nil,true); return end
+                M.OnEquipChanged()
+                M.ShowTips('已返还技能点 ×'..tostring(result),nil,nil,true)
+            end)
+        end,
+        setupScroll=function(scroll) enableMousePanScroll(scroll,function() return synthPickup or bagPressOnCell end); enableScrollInertia(scroll) end,
+        bindDrag=function(button,skill) M.BindTreeSkillDrag(button,skill) end,
+        notify=function(message,kind) M.ShowTips(message,TipStyle.Color(kind or 'warning'),nil,true) end,
+        showSkill=function(id, x, y, h) M.ShowSkillTip(id, x, y, h,nil,nil,true) end }
+    stage:AddChild(R.page_skill_tree)
     R.page_pet=M.PetUI.Build{page=makePageFrame(),pageTop=GEO.pageTop,root=rootPanel,sw=SW,sh=SH,
         isRealtime=function() return M.realtimeMode() and GD.session.mode=='main' end,
         showPage=function(id)M.ShowPage(id)end,bindPressFeedback=bindPressFeedback,
         setupScroll=function(scroll)enableMousePanScroll(scroll);enableScrollInertia(scroll)end,
-        notify=function(message)M.ShowTips(message,nil,nil,true)end,
+        notify=function(message,kind)M.ShowTips(message,TipStyle.Color(kind or 'warning'),nil,true)end,
         confirm=function(title,body,fn)M.ShowChoice(title,body,'重生',fn)end,
         changed=function(isTest,repeated,kind)
             M.RefreshPetRedDot()
@@ -7321,18 +7660,19 @@ function M.Build(rootPanel)
         end}
     stage:AddChild(R.page_pet)
     R.page_evolution=M.EvolutionUI.Build{page=makePageFrame(),root=rootPanel,sw=SW,sh=SH,
+        guideEnabled=false, -- 技能页改为技能树后，暂不引导玩家点击已隐藏的进化入口。
         bindPressFeedback=bindPressFeedback,
         setupScroll=function(scroll)enableMousePanScroll(scroll);enableScrollInertia(scroll)end,
-        notify=function(text)M.ShowTips(text,nil,nil,true)end,showPage=function(id)M.ShowPage(id)end,
+        notify=function(text,kind)M.ShowTips(text,TipStyle.Color(kind or 'warning'),nil,true)end,showPage=function(id)M.ShowPage(id)end,
         refreshTabs=function()M.RefreshEvolutionTabs()end,
         refreshDot=function()M.RefreshEvolutionRedDot()end,
         changed=function()M.RefreshBag();M.RefreshSkillRedDot()end}
     stage:AddChild(R.page_evolution)
-    R.page_monster_atlas=M.MonsterAtlasUI.Build{page=makePageFrame(),sh=SH,tabsTop=GEO.tabsTop,
+    R.page_monster_atlas=M.MonsterAtlasUI.Build{page=makePageFrame(),
         bindPressFeedback=bindPressFeedback,
         setupScroll=function(scroll)enableMousePanScroll(scroll);enableScrollInertia(scroll)end,
         close=function()M.ShowPage(R.atlasReturnPage or 'attr')end,
-        notify=function(text)M.ShowTips(text,nil,nil,true)end,
+        notify=function(text,kind)M.ShowTips(text,TipStyle.Color(kind or 'warning'),nil,true)end,
         changed=function()M.RefreshTop();M.RefreshAttr()end}
     stage:AddChild(R.page_monster_atlas)
     R.bagDropTarget = { props = { slotData = { kind = "bag" } } }
@@ -7350,6 +7690,7 @@ function M.Build(rootPanel)
         end
         M.RefreshSkillRedDot()
         if pageShown == "skill" then M.RefreshBag() end
+        if pageShown == 'skill_tree' and not dragCtx:IsDragging() then M.SkillTreeUI.Refresh() end
     end
     GD.onPetMaterialGranted = function(run)
         if not battleTestActive and run == GD.session.run then M.RefreshPetRedDot() end

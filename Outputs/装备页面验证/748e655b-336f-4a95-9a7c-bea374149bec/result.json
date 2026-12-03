@@ -1,0 +1,189 @@
+{
+  "protocol_version": 1,
+  "project_realpath": "D:\\CodeProjects\\FengShen",
+  "session_id": "748e655b-336f-4a95-9a7c-bea374149bec",
+  "reload_id": 0,
+  "ok": true,
+  "result": "COMPLETED",
+  "mode": "both",
+  "runtime_started": true,
+  "validation_scope": "single_player",
+  "game_review_required": true,
+  "visual_check_required": true,
+  "screenshot_assessment": {
+    "status": "REVIEW_REQUIRED",
+    "reasons": [],
+    "frame": 210,
+    "captured_frame": 210,
+    "bootstrap_at_capture": "complete",
+    "bootstrap_completed_frame": 138,
+    "black_or_transparent_ratio": 0.0009618673050615595,
+    "width": 688,
+    "height": 1224
+  },
+  "report": {
+    "version": 2,
+    "script": "main.lua",
+    "result": "FAIL",
+    "duration_ms": 9714,
+    "frames_completed": 240,
+    "phases": {
+      "load": {
+        "result": "PASS",
+        "errors": []
+      },
+      "init": {
+        "result": "PASS",
+        "errors": []
+      },
+      "run": {
+        "result": "FAIL",
+        "errors": [
+          {
+            "category": "engine",
+            "message": "Frame time spike: 183.752ms (threshold: 100ms)",
+            "frame": 75
+          }
+        ]
+      },
+      "scene": {
+        "result": "PASS",
+        "errors": [],
+        "node_count": 0,
+        "component_count": 0,
+        "scene_exists": false
+      }
+    },
+    "state_snapshots": [
+      {
+        "frame": 1,
+        "phase": "init",
+        "nodes": 0,
+        "components": 0,
+        "hash": 0,
+        "frame_time_ms": 1762.66064453125
+      },
+      {
+        "frame": 10,
+        "phase": "run",
+        "nodes": 0,
+        "components": 0,
+        "hash": 0,
+        "frame_time_ms": 16.90019989013672
+      },
+      {
+        "frame": 120,
+        "phase": "run",
+        "nodes": 0,
+        "components": 0,
+        "hash": 0,
+        "frame_time_ms": 17.217599868774414
+      },
+      {
+        "frame": 240,
+        "phase": "run",
+        "nodes": 0,
+        "components": 0,
+        "hash": 0,
+        "frame_time_ms": 16.574800491333008
+      }
+    ],
+    "scene_stalled": true,
+    "max_frame_time_ms": 183.7519073486328,
+    "update_defined": false,
+    "component_census": {},
+    "test_result": "PASSED",
+    "test_assertions": {
+      "total": 16,
+      "passed": 16,
+      "failed": 0
+    },
+    "test_issues": [],
+    "missing_resources": [],
+    "missing_engine_resources": [],
+    "summary": {
+      "lua_errors": 0,
+      "resource_errors": 0,
+      "engine_errors": 1,
+      "total_errors": 1
+    }
+  },
+  "artifacts": [
+    {
+      "kind": "validate-report",
+      "path": "D:\\CodeProjects\\FengShen\\Outputs\\装备页面验证\\748e655b-336f-4a95-9a7c-bea374149bec\\validate.json"
+    },
+    {
+      "kind": "screenshot",
+      "path": "D:\\CodeProjects\\FengShen\\Outputs\\装备页面验证\\748e655b-336f-4a95-9a7c-bea374149bec\\screenshot.png",
+      "frame": 210,
+      "width": 688,
+      "height": 1224
+    },
+    {
+      "kind": "prepare-log",
+      "path": "D:\\CodeProjects\\FengShen\\Outputs\\装备页面验证\\748e655b-336f-4a95-9a7c-bea374149bec\\prepare.log"
+    }
+  ],
+  "preparation": {
+    "ok": true,
+    "source_directory": "D:\\CodeProjects\\FengShen\\.maker-preview\\source",
+    "log_path": "E:\\UserData-Migrated\\taptap-maker\\preview\\74ecf5f4982aca568604281e18506edb929652278c8edc4bf4acfb51dd3e00cb\\validation\\748e655b-336f-4a95-9a7c-bea374149bec\\prepare.log",
+    "warnings": [
+      "[WARN]   增强引用: 50 个路径未匹配到资源（已截断，上限 50）\r",
+      "[WARN]     hero_2502_white.json: ../images/\r",
+      "[WARN]     UITreeView.lua: image/global/login_server_popup_panel.png\r",
+      "[WARN]     UITreeView.lua: image/global/login_enter_button.png\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/currency_jade.png\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/hero_card_2.png\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/side_event.png\r",
+      "[WARN]     UITreeView.lua: image/global/panel_bg.png\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/hero_card_1.png\r",
+      "[WARN]     UITreeView.lua: %.1f\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/nav_lock.png\r",
+      "[WARN]     UITreeView.lua: %.2f\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/nav_market.png\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/nav_role.png\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/nav_sect.png\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/nav_town.png\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/side_task.png\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/side_settings.png\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/side_bag.png\r",
+      "[WARN]     UITreeView.lua: image/global/button_beige.png\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/side_mail.png\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/side_rank.png\r",
+      "[WARN]     UITreeView.lua: image/global/popup_button_ok.png\r",
+      "[WARN]     UITreeView.lua: image/global/popup_button_cancel.png\r",
+      "[WARN]     UITreeView.lua: image/loginbg/login_bg.jpg\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/side_stage.png\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/side_fate.png\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/reward_gold_chest.png\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/hero_avatar.png\r",
+      "[WARN]     UITreeView.lua: image/lobby/icons/nav_skill.png\r"
+    ],
+    "entry": "main.lua",
+    "manifest_path": "D:\\CodeProjects\\FengShen\\.maker-preview\\source\\dist\\1.0.0\\manifest-d613e252.json",
+    "project_files": 771,
+    "public_sources": [
+      "engine-res",
+      "urhox-libs",
+      "official-res"
+    ],
+    "builder_commit": "a6a4145ac8be26d9385f3a318032cc79009f8a79"
+  },
+  "exit_code": 1,
+  "exit_signal": null,
+  "warnings": [],
+  "log_path": "D:\\CodeProjects\\FengShen\\Outputs\\装备页面验证\\748e655b-336f-4a95-9a7c-bea374149bec\\runtime.log",
+  "invocation_path": "D:\\CodeProjects\\FengShen\\Outputs\\装备页面验证\\748e655b-336f-4a95-9a7c-bea374149bec\\invocation.json",
+  "evidence_directory": "D:\\CodeProjects\\FengShen\\Outputs\\装备页面验证\\748e655b-336f-4a95-9a7c-bea374149bec",
+  "started_at": "2026-11-23T08:10:22.473Z",
+  "finished_at": "2026-11-23T08:10:52.469Z",
+  "run_id": "748e655b-336f-4a95-9a7c-bea374149bec",
+  "attempt_run_ids": [
+    "748e655b-336f-4a95-9a7c-bea374149bec"
+  ],
+  "next_step": "AI must inspect every PNG for arbitrary in-game loading and gameplay; automatic checks only detect near-total black/transparent pixels and known bootstrap ordering.",
+  "source_evidence_directory": "E:\\UserData-Migrated\\taptap-maker\\preview\\74ecf5f4982aca568604281e18506edb929652278c8edc4bf4acfb51dd3e00cb\\validation\\748e655b-336f-4a95-9a7c-bea374149bec",
+  "archive_directory": "D:\\CodeProjects\\FengShen\\Outputs\\装备页面验证\\748e655b-336f-4a95-9a7c-bea374149bec"
+}

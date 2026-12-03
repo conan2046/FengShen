@@ -29,6 +29,7 @@
 local GD = require("gamedata")
 local RULES = require("battle_realtime_rules")
 local PROGRESSION = require("realtime_progression_config")
+local EquipmentBalance = require("equipment_attribute_balance")
 
 ---@class RealtimeDataFacade 即时制独立数值表（深拷贝域 + __index 透传 gamedata）
 ---@field TXT fun(key: string, ...: unknown): string
@@ -59,7 +60,7 @@ local built = false
 T.tables = {}
 
 -- 层解析与怪物基准的独立缓存（副本表专用，声明必须在 build 之前）
-local resolvedMode, resolvedFloor, resolvedLayer
+local resolvedMode, resolvedFloor, resolvedMainlineCycle, resolvedLayer
 local monsterReferenceAdds
 
 --- 从 GD 重建全部玩法表副本并清掉本模块缓存。默认只在首次访问执行一次；
@@ -85,7 +86,7 @@ function T.build()
     T.tables.quality = deepCopy(c.quality)
     -- 独立候选表供即时制读取；装备部分已接线，完整战斗与宠物模型仍待验证。
     T.tables.realtimeProgression = deepCopy(PROGRESSION)
-    resolvedMode, resolvedFloor, resolvedLayer = nil, nil, nil
+    resolvedMode, resolvedFloor, resolvedMainlineCycle, resolvedLayer = nil, nil, nil, nil
     monsterReferenceAdds = nil
     -- 攻速曲线数据源切到即时制 global 副本（表引用、读取实时生效：改副本即改手感）。
     -- 未 build 前 rules 默认兜底读回合制 global，数值一致。
@@ -134,8 +135,9 @@ local function attributeChance(value, initial, cap, base)
     return math.min(cap, initial + (cap - initial) * v / (v + b))
 end
 
-function T.critRate(critVal)
+function T.critRate(critVal, equipmentRating)
     local g = T.cfg.global
+    if equipmentRating then return EquipmentBalance.RatingChance('crit',equipmentRating,g.critCap) end
     return attributeChance(critVal, g.critInitial, g.critCap, g.critBase)
 end
 --- 即时制攻速曲线：唯一出处在 battle_realtime_rules（atkRateCurve），
@@ -167,8 +169,9 @@ function T.counterRate(value)
     local g = T.cfg.global
     return attributeChance(value, g.counterInitial, g.counterCap, g.effectBase)
 end
-function T.lifestealRate(value)
+function T.lifestealRate(value, equipmentRating)
     local g = T.cfg.global
+    if equipmentRating then return EquipmentBalance.RatingChance('lifesteal',equipmentRating,g.lifestealCap) end
     return g.lifestealCap * value / (value + g.effectBase)
 end
 -- 关卡到成长阶的映射独立于玩家境界：装备落后仍会受到关卡压力。
@@ -277,21 +280,68 @@ function T.computeFinals(alloc, buffs)
     return f
 end
 
-function T.computeBattleFinals(run, passiveBuffs, petId, petLevel)
-    local f = T.computeFinals(run.alloc, passiveBuffs)
-    if T.equipmentProgression and GD.main and GD.main.equipmentState and GD.session and GD.session.mode == 'main'
-        and GD.session.run == run then
-        local equipmentStats=GD.Equipment.Stats(GD.main.equipmentState)
-        local aura=T.ActivePetAuraRate(run,petId,petLevel)
-        for attr, value in pairs(equipmentStats) do
-            if aura and (attr=='hp' or attr=='atk' or attr=='def') then value=value*(1+aura) end
-            f[attr] = (f[attr] or 0) + value
+local function addEquipmentAttributes(f, equipmentStats, passiveBuffs)
+    local ratingOdds={crit=0,lifesteal=0}
+    local g=T.cfg.global
+    local oddsBase={crit=g.critBase,lifesteal=g.effectBase}
+    for attr,value in pairs(equipmentStats) do
+        local rating=EquipmentBalance.ratings[attr]
+        if rating and not rating.toLegacy then ratingOdds[attr]=value
+        else f[attr]=(f[attr] or 0)+value*(rating and rating.toLegacy or 1) end
+    end
+    for attr,value in pairs(passiveBuffs or {}) do
+        local primary,rating=EquipmentBalance.primary[attr],EquipmentBalance.ratings[attr]
+        if primary then
+            f[attr]=(f[attr] or 0)+math.min(value,primary.skill)
+        elseif rating and not rating.toLegacy then
+            local points=EquipmentBalance.OddsRating(attr,value,oddsBase[attr])
+            ratingOdds[attr]=ratingOdds[attr]+math.min(points,rating.skill)
+        else
+            local amount=rating and math.min(value,rating.skill*rating.toLegacy) or value
+            f[attr]=(f[attr] or 0)+amount
+        end
+    end
+    return ratingOdds
+end
+
+function T.computeBattleFinals(run, passiveBuffs)
+    local equipment= T.UsesEquipmentProgression(run) and GD.main and GD.main.equipmentState
+    local f=T.computeFinals(run.alloc,not equipment and passiveBuffs or nil)
+    if equipment then
+        f.equipmentOdds=addEquipmentAttributes(f,GD.Equipment.Stats(equipment),passiveBuffs)
+        for attr,spec in pairs(EquipmentBalance.primary) do
+            f[attr]=math.min(f[attr] or 0,spec.cap)
         end
     end
     local flat, percent = T.buffModifiers(run)
     for attr, value in pairs(flat) do f[attr] = (f[attr] or 0) + value end
-    for attr, value in pairs(percent) do f[attr] = (f[attr] or 0) * (1 + value) end
+    for attr, value in pairs(percent) do
+        f[attr] = (f[attr] or 0) * (1 + value)
+        if f.equipmentOdds and f.equipmentOdds[attr] then f.equipmentOdds[attr]=f.equipmentOdds[attr]*(1+value) end
+    end
     return f
+end
+
+function T.FinalizeEquipmentRatings(stats, percentageAdds)
+    local odds=stats.equipmentOdds
+    if not odds then return end
+    local ratings={}
+    local g=T.cfg.global
+    local oddsBase={crit=g.critBase,lifesteal=g.effectBase}
+    for attr,spec in pairs(EquipmentBalance.ratings) do
+        local v=stats[attr] or 0
+        local points
+        if spec.toLegacy then
+            points=v/spec.toLegacy
+        else
+            points=EquipmentBalance.OddsRating(attr,v,oddsBase[attr])
+                +(odds[attr] or 0)*(1+((percentageAdds and percentageAdds[attr]) or 0))
+        end
+        points=math.max(0,math.min(spec.cap,points))
+        ratings[attr]=points
+        if spec.toLegacy then stats[attr]=points*spec.toLegacy end
+    end
+    stats.equipmentRatings=ratings
 end
 
 -- 仅正式主线即时制结算掉落；独立模拟和回合制不得写玩家背包。
@@ -314,7 +364,7 @@ function T.EquipmentThornsCooldown() return GD.Equipment.rules.thornsCooldownMs 
 function T.EquipmentLowHpThreshold() return GD.Equipment.rules.lowHpThresholdBp / 10000 end
 function T.EquipmentRoundSeconds(run) return T.UsesEquipmentProgression(run) and RULES.secondPerRound or nil end
 
--- 主动宠物的参考面板排除临时 Buff 与宠物自身加成，避免互相放大。
+-- 主动宠物独立使用三维预算。关卡进展决定可用预算，宠物等级继续影响攻击成长。
 function T.ActivePetSpec(run, id)
     if not T.UsesEquipmentProgression(run) or not GD.main or not GD.main.equipmentState then return nil end
     local cfg = T.cfg.realtimeProgression
@@ -323,21 +373,18 @@ function T.ActivePetSpec(run, id)
     if not def then return nil end
     local rules={}
     for _, row in ipairs(cfg.petRules) do rules[row.key]=row.value end
-    local stats=T.computeFinals(run.alloc,{})
-    for attr, value in pairs(GD.Equipment.Stats(GD.main.equipmentState)) do stats[attr]=(stats[attr] or 0)+value end
+    local growth=cfg.growth
+    local top=growth[#growth]
+    local current=growth[GD.Equipment.LevelForLayer(run.bestLayer or run.layer or 1)]
+    local stats={
+        hp=math.max(1,math.floor(EquipmentBalance.primary.hp.pet*current.hpTarget/top.hpTarget+0.5)),
+        atk=math.max(1,math.floor(EquipmentBalance.primary.atk.pet*current.atkTarget/top.atkTarget+0.5)),
+        def=math.max(0,math.floor(EquipmentBalance.primary.def.pet*current.defTarget/top.defTarget+0.5)),
+        acc=EquipmentBalance.petAccuracy*EquipmentBalance.ratings.acc.toLegacy
+            *(0.01+0.99*(current.level-1)/math.max(1,#growth-1)),
+        evasion=0, petBodyBudget=true,
+    }
     return def,rules,stats
-end
-
--- 光环只放大装备和境界的基础成长，不放大角色初始值、旧属性点或临时 Buff。
-function T.ActivePetAuraRate(run,id,level)
-    if not level or not T.UsesEquipmentProgression(run) then return nil end
-    local cfg=T.cfg.realtimeProgression
-    local valid=false
-    for _,row in ipairs(cfg.pets) do if row.id==id and (run.bestLayer or 0)>=row.unlockLayer then valid=true;break end end
-    if not valid then return nil end
-    local rules={};for _,row in ipairs(cfg.petRules) do rules[row.key]=row.value end
-    local progress=math.max(0,math.min(1,(level-1)/(rules.attackGrowthMaxLevel-1)))
-    return (rules.startAuraBp+(rules.endAuraBp-rules.startAuraBp)*progress)/10000
 end
 
 -- ---------------------------------------------------------------------------
@@ -402,8 +449,8 @@ function T.gemBonus(run, slot, kind)
     local skill = T.skillsById[(run.equip or {})[slot]]
     if not T.gemAppliesToSkill({ kind = kind }, skill) then return 0 end
     local sum = 0
-    for _, id in ipairs((run.gemSlots or {})[tostring(slot)] or {}) do
-        local gem = T.gemsById[id]
+    for _, entry in ipairs((run.gemSlots or {})[tostring(slot)] or {}) do
+        local gem = T.gemsById[GD.skillGemId(entry)]
         if gem and gem.kind == kind then sum = sum + gem.power / 10000 end
     end
     return sum
@@ -419,10 +466,35 @@ local function roundDiv10Even(n)
     return q
 end
 
-function T.resolveLayer(mode, floor)
+local function mainlineWaveIds(waveSet, floor)
+    local rule = T.cfg.realtimeProgression.mainlineWaves[1]
+    local cycleLayer = (floor - 1) % rule.cycleLayers + 1
+    local finalType = cycleLayer == rule.eliteLayer and "elite"
+        or cycleLayer == rule.bossLayer and "boss" or nil
+    local normalCount = rule.maxWaves - (finalType and 1 or 0)
+    local waveIds, finalWaveId = {}, nil
+    for _, id in ipairs(waveSet) do
+        local waveType = T.cfg.waves[id].type
+        if waveType == "normal" and #waveIds < normalCount then
+            waveIds[#waveIds + 1] = id
+        elseif waveType == finalType and not finalWaveId then
+            finalWaveId = id
+        end
+    end
+    assert(#waveIds == normalCount, "即时制主线普通波不足")
+    if finalType then waveIds[#waveIds + 1] = assert(finalWaveId, "即时制主线缺少末波 " .. finalType) end
+    return waveIds
+end
+
+-- 试炼怪物强度仍参考原主线波组，以免主线排波调整改变试炼强度。
+function T.resolveLayer(mode, floor, legacyMainlineWaves)
     mode = mode == "trial" and "trial" or "main"
     assert(type(floor) == "number" and floor >= 1 and floor % 1 == 0, "层数必须为正整数")
-    if resolvedMode == mode and resolvedFloor == floor then return resolvedLayer end
+    -- 前两层沿用原表的波数、顺序和指定替换。
+    local mainlineCycle = mode == "main" and floor > 2 and not legacyMainlineWaves
+    if resolvedMode == mode and resolvedFloor == floor and resolvedMainlineCycle == mainlineCycle then
+        return resolvedLayer
+    end
     local rules = assert(T.cfg.layers[mode], "模式缺少 Layer 规则")
     local base
     for _, rule in ipairs(rules.base) do
@@ -439,21 +511,26 @@ function T.resolveLayer(mode, floor)
     local themeCodes = (tune and tune.themeCodes) or base.themeCodes
     local anchor = (tune and tune.themeCodes) and floor or base.startLayer
     local theme = themeCodes[(floor - anchor) % #themeCodes + 1]
-    local wavePick = (tune and tune.wavePick) or base.wavePick
-    local waveCount = (tune and tune.waveCount) or base.waveCount
     local waveSet = assert(T.cfg.waveSets[theme], "缺少 Wave 波组 " .. theme)
-    local waveIds = {}
-    for _, id in ipairs(waveSet) do
-        if wavePick == "all" or T.cfg.waves[id].type == "normal" then
-            waveIds[#waveIds + 1] = id
-            if #waveIds == waveCount then break end
+    local waveIds
+    if mainlineCycle then
+        waveIds = mainlineWaveIds(waveSet, floor)
+    else
+        local wavePick = (tune and tune.wavePick) or base.wavePick
+        local waveCount = (tune and tune.waveCount) or base.waveCount
+        waveIds = {}
+        for _, id in ipairs(waveSet) do
+            if wavePick == "all" or T.cfg.waves[id].type == "normal" then
+                waveIds[#waveIds + 1] = id
+                if #waveIds == waveCount then break end
+            end
         end
-    end
-    assert(#waveIds == waveCount, "Layer 波数不足：" .. theme)
-    for _, rule in ipairs({ base, tune or {} }) do
-        for _, swap in ipairs(rule.waveSwap or {}) do
-            assert(swap[1] >= 1 and swap[1] <= waveCount and T.cfg.waves[swap[2]], "Layer.waveSwap 无效")
-            waveIds[swap[1]] = swap[2]
+        assert(#waveIds == waveCount, "Layer 波数不足：" .. theme)
+        for _, rule in ipairs({ base, tune or {} }) do
+            for _, swap in ipairs(rule.waveSwap or {}) do
+                assert(swap[1] >= 1 and swap[1] <= waveCount and T.cfg.waves[swap[2]], "Layer.waveSwap 无效")
+                waveIds[swap[1]] = swap[2]
+            end
         end
     end
     local t = floor - 1
@@ -473,7 +550,7 @@ function T.resolveLayer(mode, floor)
         end
     end
     local result = {
-        theme = theme, waveIds = waveIds, waveCount = waveCount, add = add,
+        theme = theme, waveIds = waveIds, waveCount = #waveIds, add = add,
         normalAtkMultiplier = (tune and tune.normalAtkMultiplier) or base.normalAtkMultiplier,
         bossAtkMultiplier = (tune and tune.bossAtkMultiplier) or base.bossAtkMultiplier,
     }
@@ -483,7 +560,7 @@ function T.resolveLayer(mode, floor)
             result[key] = (tune and tune[key]) or base[key]
         end
     end
-    resolvedMode, resolvedFloor, resolvedLayer = mode, floor, result
+    resolvedMode, resolvedFloor, resolvedMainlineCycle, resolvedLayer = mode, floor, mainlineCycle, result
     return result
 end
 

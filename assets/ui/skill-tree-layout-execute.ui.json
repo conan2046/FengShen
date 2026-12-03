@@ -1,0 +1,116 @@
+{
+  "type": "Panel",
+  "id": "skill_layout_execute",
+  "width": 904,
+  "height": 650,
+  "children": [
+    {
+      "type": "Panel",
+      "id": "skill_node_1",
+      "position": "absolute",
+      "left": 404,
+      "top": 81.25,
+      "width": 96,
+      "height": 96,
+      "backgroundImage": "image/ui_dikuang_icon_01.png",
+      "backgroundFit": "fill",
+      "justifyContent": "center",
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "Label",
+          "text": "节点1",
+          "fontSize": 22,
+          "fontColor": [
+            94,
+            48,
+            23,
+            255
+          ],
+          "pointerEvents": "none"
+        }
+      ]
+    },
+    {
+      "type": "Panel",
+      "id": "skill_node_2",
+      "position": "absolute",
+      "left": 196.08,
+      "top": 256.25,
+      "width": 96,
+      "height": 96,
+      "backgroundImage": "image/ui_dikuang_icon_01.png",
+      "backgroundFit": "fill",
+      "justifyContent": "center",
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "Label",
+          "text": "节点2",
+          "fontSize": 22,
+          "fontColor": [
+            94,
+            48,
+            23,
+            255
+          ],
+          "pointerEvents": "none"
+        }
+      ]
+    },
+    {
+      "type": "Panel",
+      "id": "skill_node_3",
+      "position": "absolute",
+      "left": 611.92,
+      "top": 256.25,
+      "width": 96,
+      "height": 96,
+      "backgroundImage": "image/ui_dikuang_icon_01.png",
+      "backgroundFit": "fill",
+      "justifyContent": "center",
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "Label",
+          "text": "节点3",
+          "fontSize": 22,
+          "fontColor": [
+            94,
+            48,
+            23,
+            255
+          ],
+          "pointerEvents": "none"
+        }
+      ]
+    },
+    {
+      "type": "Panel",
+      "id": "skill_node_4",
+      "position": "absolute",
+      "left": 611.92,
+      "top": 431.25,
+      "width": 96,
+      "height": 96,
+      "backgroundImage": "image/ui_dikuang_icon_01.png",
+      "backgroundFit": "fill",
+      "justifyContent": "center",
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "Label",
+          "text": "节点4",
+          "fontSize": 22,
+          "fontColor": [
+            94,
+            48,
+            23,
+            255
+          ],
+          "pointerEvents": "none"
+        }
+      ]
+    }
+  ]
+}

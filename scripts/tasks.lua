@@ -1,5 +1,6 @@
 -- 任务进度属于主线存档；配置数据来自 Luban Task 表。
 local M = {}
+local GemSlots = require("gem_slots")
 
 function M.newState(saved)
     saved = type(saved) == "table" and saved or {}
@@ -32,8 +33,8 @@ function M.sync(state, run, skills, gems, order)
         state.gemAvailable = math.max(state.gemAvailable, quality(gems, entry.gemId))
     end
     for _, slots in pairs(run.gemSlots or {}) do
-        for _, id in ipairs(slots) do
-            local q = quality(gems, id)
+        for _, entry in ipairs(slots) do
+            local q = quality(gems, GemSlots.gemId(entry))
             state.gemOwned = math.max(state.gemOwned, q)
             state.gemAvailable = math.max(state.gemAvailable, q)
             state.gemEquipped = math.max(state.gemEquipped, q)

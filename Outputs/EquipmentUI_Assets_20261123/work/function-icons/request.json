@@ -1,0 +1,28 @@
+{
+  "alignment": "center",
+  "padding": 4,
+  "target_size": [
+    192,
+    192
+  ],
+  "assets": [
+    {
+      "state": "Default",
+      "semantic_name": "Enhance"
+    },
+    {
+      "state": "Default",
+      "semantic_name": "Gem"
+    },
+    {
+      "state": "Default",
+      "semantic_name": "Close"
+    },
+    {
+      "state": "Default",
+      "semantic_name": "LockedSocket"
+    }
+  ],
+  "category": "Icon_General",
+  "project_id": "fengshen-equipment"
+}

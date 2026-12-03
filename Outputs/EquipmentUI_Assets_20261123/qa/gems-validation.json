@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "ok": true,
+  "expected_count": 4,
+  "manifest_count": 4,
+  "valid_assets": 4,
+  "pass_count": 4,
+  "warning_count": 0,
+  "fail_count": 0,
+  "issues": [],
+  "panel_stretch_bands": [],
+  "nine_slice_stretch_bands": [],
+  "quality": {
+    "schema_version": 1,
+    "score": 100,
+    "status": "excellent",
+    "hard_blocker_count": 0,
+    "dimensions": {},
+    "jobs": [
+      {
+        "id": "qa-only",
+        "score": 100,
+        "status": "excellent",
+        "hard_blocker_count": 0,
+        "issue_codes": []
+      }
+    ],
+    "assets": [
+      {
+        "id": "06_Icon_Item_AttackGem_Default_001",
+        "score": 100,
+        "status": "excellent",
+        "hard_blocker_count": 0,
+        "issue_codes": []
+      },
+      {
+        "id": "06_Icon_Item_LifeGem_Default_002",
+        "score": 100,
+        "status": "excellent",
+        "hard_blocker_count": 0,
+        "issue_codes": []
+      },
+      {
+        "id": "06_Icon_Item_GuardGem_Default_003",
+        "score": 100,
+        "status": "excellent",
+        "hard_blocker_count": 0,
+        "issue_codes": []
+      },
+      {
+        "id": "06_Icon_Item_EmptySocket_Default_004",
+        "score": 100,
+        "status": "excellent",
+        "hard_blocker_count": 0,
+        "issue_codes": []
+      }
+    ],
+    "scoring_policy": "quality score ranks candidates only; any hard blocker still forbids formal delivery"
+  }
+}

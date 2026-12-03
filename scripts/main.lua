@@ -45,6 +45,10 @@ local function startGameAfterSaveCheck()
         return
     end
     GD.SyncPendingCounterResets()
+    if CloudSave.IsLocalPreview() then
+        GD.main.audioSettings.musicEnabled = false
+        GD.main.audioSettings.sfxEnabled = false
+    end
     -- 音频：BGM 循环 + 音效通道
     Audio.Init()
 

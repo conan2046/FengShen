@@ -1,0 +1,254 @@
+{
+  "schema_version": 1,
+  "project_id": "fengshen-equipment",
+  "category": "Icon_General",
+  "source_image_size": [
+    1254,
+    1254
+  ],
+  "assignment_mode": "global-components-nearest-slot-center-with-anchor-correction",
+  "reassigned_component_count": 0,
+  "fragment_policy": {
+    "merge_distance": 12.0,
+    "merge_distance_ratio": 0.12,
+    "merge_distance_max": 48.0,
+    "major_component_ratio": 0.35,
+    "detached_action": "warning",
+    "small_detached_max_pixels": 0,
+    "small_detached_max_anchor_ratio": 0.0
+  },
+  "expected_count": 4,
+  "exported_count": 4,
+  "assets": [
+    {
+      "id": "05_Icon_General_Enhance_Default_001",
+      "category": "Icon_General",
+      "semantic_name": "Enhance",
+      "state": "Default",
+      "source_index": 1,
+      "category_index": 1,
+      "source_bbox": [
+        81,
+        64,
+        564,
+        556
+      ],
+      "output": "05_Icon_General_Enhance_Default_001.png",
+      "width": 192,
+      "height": 192,
+      "component_count": 1,
+      "merged_component_count": 1,
+      "detached_component_count": 0,
+      "accepted_detached_count": 0,
+      "major_detached_count": 0,
+      "foreground_pixels": 178093,
+      "qa": "pass",
+      "normalization": {
+        "source_trim_bbox": [
+          0,
+          1,
+          482,
+          491
+        ],
+        "source_trim_size": [
+          482,
+          490
+        ],
+        "target_size": [
+          192,
+          192
+        ],
+        "content_size": [
+          181,
+          184
+        ],
+        "content_position": [
+          5,
+          4
+        ],
+        "scale": 0.37551020408163266,
+        "padding": 4,
+        "alignment": "center",
+        "upscaled": false,
+        "detached_low_alpha_aura_suppressed": true,
+        "removed_detached_low_alpha_aura_pixels": 35019,
+        "aura_core_alpha_threshold": 32,
+        "aura_keep_radius": 2,
+        "content_scale_policy": "downscale-only"
+      }
+    },
+    {
+      "id": "05_Icon_General_Gem_Default_002",
+      "category": "Icon_General",
+      "semantic_name": "Gem",
+      "state": "Default",
+      "source_index": 2,
+      "category_index": 2,
+      "source_bbox": [
+        683,
+        64,
+        1167,
+        556
+      ],
+      "output": "05_Icon_General_Gem_Default_002.png",
+      "width": 192,
+      "height": 192,
+      "component_count": 1,
+      "merged_component_count": 1,
+      "detached_component_count": 0,
+      "accepted_detached_count": 0,
+      "major_detached_count": 0,
+      "foreground_pixels": 178749,
+      "qa": "pass",
+      "normalization": {
+        "source_trim_bbox": [
+          0,
+          0,
+          483,
+          491
+        ],
+        "source_trim_size": [
+          483,
+          491
+        ],
+        "target_size": [
+          192,
+          192
+        ],
+        "content_size": [
+          181,
+          184
+        ],
+        "content_position": [
+          5,
+          4
+        ],
+        "scale": 0.37474541751527496,
+        "padding": 4,
+        "alignment": "center",
+        "upscaled": false,
+        "detached_low_alpha_aura_suppressed": true,
+        "removed_detached_low_alpha_aura_pixels": 34920,
+        "aura_core_alpha_threshold": 32,
+        "aura_keep_radius": 2,
+        "content_scale_policy": "downscale-only"
+      }
+    },
+    {
+      "id": "05_Icon_General_Close_Default_003",
+      "category": "Icon_General",
+      "semantic_name": "Close",
+      "state": "Default",
+      "source_index": 3,
+      "category_index": 3,
+      "source_bbox": [
+        81,
+        669,
+        564,
+        1165
+      ],
+      "output": "05_Icon_General_Close_Default_003.png",
+      "width": 192,
+      "height": 192,
+      "component_count": 1,
+      "merged_component_count": 1,
+      "detached_component_count": 0,
+      "accepted_detached_count": 0,
+      "major_detached_count": 0,
+      "foreground_pixels": 179801,
+      "qa": "pass",
+      "normalization": {
+        "source_trim_bbox": [
+          0,
+          0,
+          482,
+          496
+        ],
+        "source_trim_size": [
+          482,
+          496
+        ],
+        "target_size": [
+          192,
+          192
+        ],
+        "content_size": [
+          179,
+          184
+        ],
+        "content_position": [
+          6,
+          4
+        ],
+        "scale": 0.3709677419354839,
+        "padding": 4,
+        "alignment": "center",
+        "upscaled": false,
+        "detached_low_alpha_aura_suppressed": true,
+        "removed_detached_low_alpha_aura_pixels": 35071,
+        "aura_core_alpha_threshold": 32,
+        "aura_keep_radius": 2,
+        "content_scale_policy": "downscale-only"
+      }
+    },
+    {
+      "id": "05_Icon_General_LockedSocket_Default_004",
+      "category": "Icon_General",
+      "semantic_name": "LockedSocket",
+      "state": "Default",
+      "source_index": 4,
+      "category_index": 4,
+      "source_bbox": [
+        682,
+        669,
+        1169,
+        1166
+      ],
+      "output": "05_Icon_General_LockedSocket_Default_004.png",
+      "width": 192,
+      "height": 192,
+      "component_count": 1,
+      "merged_component_count": 1,
+      "detached_component_count": 0,
+      "accepted_detached_count": 0,
+      "major_detached_count": 0,
+      "foreground_pixels": 181688,
+      "qa": "pass",
+      "normalization": {
+        "source_trim_bbox": [
+          1,
+          0,
+          486,
+          496
+        ],
+        "source_trim_size": [
+          485,
+          496
+        ],
+        "target_size": [
+          192,
+          192
+        ],
+        "content_size": [
+          180,
+          184
+        ],
+        "content_position": [
+          6,
+          4
+        ],
+        "scale": 0.3709677419354839,
+        "padding": 4,
+        "alignment": "center",
+        "upscaled": false,
+        "detached_low_alpha_aura_suppressed": true,
+        "removed_detached_low_alpha_aura_pixels": 34113,
+        "aura_core_alpha_threshold": 32,
+        "aura_keep_radius": 2,
+        "content_scale_policy": "downscale-only"
+      }
+    }
+  ],
+  "source_sheet": "alpha.png",
+  "stage": "normalized"
+}

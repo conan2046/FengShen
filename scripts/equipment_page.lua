@@ -3,38 +3,38 @@ local UI = require('urhox-libs/UI')
 local GD = require('gamedata')
 local E = require('equipment')
 local Inventory = require('equipment_ui')
-local M = {mode='character', selectedSlot=nil, selectedSocket=1}
+local LevelBadge = require('ui_item_level_badge')
+local M = {mode='character', selectedSlot=nil, selectedSocket=nil}
 local base='image/equipment_page/'
 local art={
     enhance=base..'shortcut_enhance_v2.png',
     gem=base..'shortcut_gem_v2.png',
     close=base..'05_Icon_General_Close_Default_003.png',
-    locked=base..'05_Icon_General_LockedSocket_Default_004.png',
     empty=base..'05_Icon_General_EmptyEquipmentSlot_Default_001.png',
+    emptyPlus='image/js_ys_01.png',
     red=base..'05_Icon_General_RedEquipmentSlot_Default_002.png',
     selected='image/item_selected.png',
     showcase=base..'05_Icon_General_EquipmentShowcase_Default_001.png',
     action=base..'02_Button_PrimaryAction_Default_001.png',
     emptySocket=base..'06_Icon_Item_EmptySocket_Default_004.png',
-    attack=base..'06_Icon_Item_AttackGem_Default_001.png',
-    life=base..'06_Icon_Item_LifeGem_Default_002.png',
-    guard=base..'06_Icon_Item_GuardGem_Default_003.png',
     levelPlate=base..'level_plate_h58.png',
     attributePlate=base..'attribute_plate_plain_h48.png',
-    socketInfo=base..'socket_info_plate_v3.png',
 }
-local slotIcons={weapon='image/equit/petequip_2101.png',boots='image/equit/petequip_2102.png',
-    chest='image/equit/petequip_2103.png',bracer='image/equit/petequip_2104.png',
-    amulet='image/equit/equip363.png',ring='image/equit/equip301.png'}
+local slotIcons=require('equipment_icons')
+local balance=E.rules.attributeBalance
 local ink={91,48,25,255}
 local green={42,155,63,255}
 local rng={float=function() return math.random() end}
-local effectNames={atkBudget='攻击',hpBudget='生命',defBudget='防御',
-    attackBudget='攻击',lifeBudget='生命',crit='暴击',speed='速度',accuracy='命中'}
 
 local function text(value,x,y,w,h,size,color)
     return UI.Label{position='absolute',left=x,top=y,width=w,height=h,text=value,
         fontSize=size,fontColor=color or ink,textAlign='center',pointerEvents='none'}
+end
+local function attributeTransition(attr,current,nextValue)
+    return balance.names[attr]..'  '..GD.fmtNum(current)..' → '..GD.fmtNum(nextValue)
+end
+local function materialCost(available,required)
+    return GD.fmtNum(available)..' / '..(required and GD.fmtNum(required) or '—')
 end
 local function picture(parent,path,x,y,w,h,id,onClick)
     local p=UI.Panel{id=id,position='absolute',left=x,top=y,width=w,height=h,
@@ -52,11 +52,22 @@ local function equipmentIcon(parent,slot,frameSize,iconSize)
     local margin=(frameSize-iconSize)/2
     picture(parent,icon,margin+iconSize*offset[1],margin+iconSize*offset[2],iconSize,iconSize,nil,nil)
 end
-local function plate(parent,path,x,y,w,h,slice)
-    local p=UI.Panel{position='absolute',left=x,top=y,width=w,height=h,
-        backgroundImage=path,backgroundFit='sliced',backgroundSlice=slice,pointerEvents='none'}
-    if M.options.renderSlices then p.RenderSlicedImage=M.options.renderSlices end
-    parent:AddChild(p)
+local function equippedGemIcons(parent,item)
+    local strip
+    local iconWidth=23
+    local iconStep=(100-iconWidth)/(E.rules.maxSockets-1)
+    for index,socket in ipairs(item.sockets) do
+        local icon=socket.state=='gem' and slotIcons.Gem(socket.id)
+        if icon then
+            if not strip then
+                strip=UI.Panel{id='equipment_slot_gems_'..item.slot,position='absolute',left=8,right=8,
+                    bottom=8,height=31,pointerEvents='none'}
+                parent:AddChild(strip)
+            end
+            local left=string.format('%.4f%%',(index-1)*iconStep)
+            picture(strip,icon,left,0,iconWidth..'%',31,'equipment_slot_gem_'..item.slot..'_'..index,nil)
+        end
+    end
 end
 local function selectedFrame(parent,size)
     -- 复用宠物栏的透明选中框，叠加后不遮挡品质底框或物品图标。
@@ -67,135 +78,143 @@ local function selectedFrame(parent,size)
         parent:AddChild(border)
     end
 end
--- 展示层可接收最多四条实际属性；不足四条时只显示占位，不虚构效果。
-local function socketDetails(parent,title,lines)
-    plate(parent,art.socketInfo,285,430,510,190,{16,24,16,24})
-    parent:AddChild(text(title,300,439,480,35,23))
-    for i=1,4 do
-        parent:AddChild(text(lines[i] or '—',305,472+(i-1)*31,470,30,20))
-    end
-end
 local function findSocketDefinition(socket)
-    local rows=socket and (socket.state=='gem' and E.config.gems or socket.state=='rune' and E.config.runes)
-    for _,row in ipairs(rows or {}) do if row.id==socket.id then return row end end
+    return socket and socket.state=='gem' and E.GemInfo(socket.id) or nil
 end
 local function socketQualityFrame(socket,definition)
-    local quality=socket and socket.quality or definition and definition.quality
+    local quality=definition and definition.quality or socket and socket.quality
     if type(quality)=='string' then quality=tonumber(quality:match('^q?(%d+)$')) end
-    if type(quality)~='number' or quality<1 or quality>7 or quality~=math.floor(quality) then quality=1 end
+    local maxQuality=math.ceil(balance.maxGemLevel/balance.gemQualityLevels)
+    if type(quality)~='number' or quality<1 or quality>maxQuality or quality~=math.floor(quality) then quality=1 end
     local q=GD.qById['q'..quality] or GD.qById.q1
     return q.frame
-end
-local function socketDetailLines(socket,definition)
-    local lines={}
-    if not socket or not definition then return lines end
-    local name=effectNames[definition.effect] or definition.effect
-    if socket.state=='gem' and definition.socketBudgetBp then
-        local share=0
-        for _,row in ipairs(E.config.meta) do if row.key=='socketShareBp' then share=row.value;break end end
-        lines[1]=name..'预算  +'..tostring(share*definition.socketBudgetBp/1000000)..'%'
-    elseif socket.state=='rune' and definition.value then
-        local value=definition.unit=='bp' and (tostring(definition.value/100)..'%') or tostring(definition.value)
-        lines[1]=name..'  +'..value
-    end
-    return lines
 end
 local function state() return M.options.getState() end
 local function current()
     local s=state();local id=s and s.equipped[M.selectedSlot]
     return id and E.Find(s,id) or nil
 end
-local function notify(message)
-    if message and M.options.notify then M.options.notify(message) end
+local function notify(message, kind)
+    if message and M.options.notify then M.options.notify(message,kind or 'warning') end
 end
 local function perform(action,...)
     local ok,message=M.options.change(action,...)
-    notify(message)
+    notify(message,ok and not (action=='enhance' and message=='强化失败') and 'success' or 'warning')
+    if ok and M.options.bagChanged and (action=='upgradeGem' or action=='remove') then M.options.bagChanged() end
     if ok and M.options.changed then M.options.changed() end
     if ok then M.Refresh() end
-end
-local function action(parent,caption,handler)
-    local p=picture(parent,art.action,366,655,348,82,'equipment_page_action',handler)
-    if not handler then p:SetStyle({opacity=0.45}) end
-    p:AddChild(text(caption,0,17,348,48,29))
-end
-local function shortcut(parent,kind,x)
-    local label=kind=='enhance' and '强化' or '宝石'
-    local p=UI.Panel{id='equipment_page_'..kind,position='absolute',left=x,top=615,width=110,height=110,
-        backgroundImage=art[kind],backgroundFit='contain',onClick=function()
-        M.mode=kind;M.selectedSocket=1;M.Refresh()
-    end}
-    parent:AddChild(p)
-    p:AddChild(text(label,0,106,110,32,23))
 end
 local function inventory()
     Inventory.Open(M.options)
 end
 function M.Close()
     if M.panel then M.panel:Destroy();M.panel=nil end
+    M.slotWidgets={}
     Inventory.Close()
     M.options=nil
 end
-function M.Open(options)
-    M.Close();M.options=options;M.mode='character';M.selectedSocket=1
+function M.Open(options, mode)
+    M.Close();M.options=options;M.mode='character';M.selectedSocket=nil
     Inventory.SetOptions(options)
     local s=state()
     if not s then notify('装备存档不可用');return end
     M.selectedSlot=nil
     for _,slot in ipairs(E.config.slots) do if s.equipped[slot.id] then M.selectedSlot=slot.id;break end end
     M.selectedSlot=M.selectedSlot or (E.config.slots[1] and E.config.slots[1].id)
+    if mode=='enhance' or mode=='gem' then M.mode=mode end
     M.Refresh()
 end
 function M.Refresh()
     if not M.options then return end
     if M.panel then M.panel:Destroy() end
     local options=M.options;local s=state();if not s then return end
-    local panel=UI.Panel{id='equipment_page',position='absolute',left=options.pageLeft or 0,
-        top=options.pageTop or 1000,width=1080,height=options.pageHeight or 760,zIndex=30,
-        backgroundImage='image/fengshen_ui/panel_sliced.png',backgroundFit='sliced',
-        backgroundSlice={90,112,90,112}}
+    local path=M.mode=='enhance' and 'ui/equipment-enhance.ui.json'
+        or M.mode=='gem' and 'ui/equipment-sockets.ui.json' or 'ui/equipment-page.ui.json'
+    local instance,err=UI.LoadJSON(path)
+    assert(instance,'加载装备页面 UI 失败: '..tostring(err))
+    local canvas=assert(instance:GetRoot())
+    canvas:SetStyle{width=options.sw,height=options.sh}
+    local panel=assert(instance:Find('equipment_page'),'装备页缺少页面容器')
+    local leftOffset=tonumber(panel.props.left) or 0
+    local topOffset=(tonumber(panel.props.top) or 1000)-1000
+    local heightOffset=(tonumber(panel.props.height) or 760)-760
+    panel:SetStyle{left=(options.pageLeft or 0)+leftOffset,top=(options.pageTop or 1000)+topOffset,
+        height=(options.pageHeight or 760)+heightOffset}
     if options.renderSlices then panel.RenderSlicedImage=options.renderSlices end
-    M.panel=panel
+    M.panel=canvas
+    M.slotWidgets={}
     local title=M.mode=='enhance' and '装备强化' or M.mode=='gem' and '宝石镶嵌' or '装备'
-    panel:AddChild(text(title,330,12,420,48,32))
-    if M.mode~='character' then
-        picture(panel,art.close,800,8,62,62,'equipment_page_return',function() M.mode='character';M.Refresh() end)
+    assert(instance:Find('equipment_page_title')):SetText(title)
+    local showcase=instance:Find('equipment_page_showcase')
+    if M.mode=='character' then
+        assert(showcase,'装备页缺少角色展示框')
+        for _,kind in ipairs({'enhance','gem'}) do
+            local shortcut=assert(instance:Find('equipment_page_'..kind))
+            shortcut.props.onClick=function() M.mode=kind;M.selectedSocket=nil;M.Refresh() end
+        end
+    else
+        local back=assert(instance:Find('equipment_page_return'))
+        back.props.onClick=function() M.mode='character';M.Refresh() end
     end
-    local perSide=math.ceil(#E.config.slots/2)
     for index,slot in ipairs(E.config.slots) do
-        local left=index<=perSide
-        local row=left and index-1 or index-perSide-1
-        local x=left and 40 or 890
-        local y=70+row*165
         local id=s.equipped[slot.id];local item=id and E.Find(s,id)
         local quality=item and GD.qById and GD.qById['q'..item.quality]
         local frame=(quality and quality.frame) or (GD.qById.q1 and GD.qById.q1.frame) or art.empty
-        local p=picture(panel,frame,x,y,150,150,'equipment_page_slot_'..slot.id,function()
-            -- 以点击时的穿戴状态为准，空栏或已卸下的装备不打开详情。
+        local p=assert(instance:Find('equipment_page_slot_'..slot.id),'装备页缺少槽位 '..slot.id)
+        p:SetStyle{backgroundImage=frame}
+        p.props.onClick=function()
+            -- 以点击时的穿戴状态为准。
             local latest=state()
             local equippedId=latest and latest.equipped[slot.id]
-            if not equippedId or not E.Find(latest,equippedId) then return end
-            M.selectedSlot=slot.id;M.selectedSocket=1
-            if M.mode=='character' then Inventory.ShowDetail(equippedId,options)
+            if not equippedId or not E.Find(latest,equippedId) then
+                Inventory.OpenEmptySlot(slot.id,options);return
+            end
+            M.selectedSlot=slot.id;M.selectedSocket=nil
+            if M.mode=='character' then Inventory.ShowDetail(equippedId,options,function(mode,id)
+                local latestState=state()
+                if not latestState or latestState.equipped[slot.id]~=id then
+                    notify('装备状态已变化');return
+                end
+                Inventory.Close()
+                M.selectedSlot=slot.id;M.selectedSocket=nil;M.mode=mode
+                M.Refresh()
+            end)
             else M.Refresh() end
-        end)
+        end
+        M.slotWidgets[slot.id]=p
         if item and slotIcons[slot.id] then equipmentIcon(p,slot.id,150,126)
-        else p:AddChild(text(slot.name,4,50,142,38,23,{190,190,190,255})) end
-        if item and (item.enhancement or 0)>0 then p:AddChild(text('+'..item.enhancement,70,112,70,30,20)) end
+        else
+            local content=UI.Panel{position='absolute',left=0,top=0,width=150,height=150,
+                justifyContent='center',alignItems='center',pointerEvents='none'}
+            content:AddChild(UI.Label{width=150,height=38,text=slot.name,fontSize=23,
+                fontColor={190,190,190,255},textAlign='center',verticalAlign='middle',pointerEvents='none'})
+            content:AddChild(UI.Panel{width=60,height=60,backgroundImage=art.emptyPlus,
+                backgroundFit='contain',pointerEvents='none'})
+            p:AddChild(content)
+        end
+        if item and item.locked then
+            p:AddChild(UI.Panel{position='absolute',left=0,top=0,width=40,height=23.75,zIndex=10,
+                backgroundImage='image/df_ys_21.png',backgroundFit='fill',pointerEvents='none'})
+        end
+        if item then
+            equippedGemIcons(p,item)
+            if (item.enhancement or 0)>0 then
+                p:AddChild(LevelBadge.Create('+'..item.enhancement,'equipment_slot_enhancement_'..slot.id))
+            end
+        end
         if item and M.selectedSlot==slot.id and M.mode~='character' then
             selectedFrame(p,150)
         end
     end
     local item=current()
     if M.mode=='character' then
-        picture(panel,art.showcase,265,115,550,480,nil,nil)
         local sp=GD.cfg and GD.cfg.monsters and GD.cfg.monsters.spine
         if sp and UI.Spine then
             local bounds=require('spine_bounds')[sp.player]
             local height=340
             local width=bounds and height*bounds.w/bounds.h or 448
             local bodyFrac=sp.playerBodyFrac or (bounds and bounds.rootFrac) or 0.5
-            local hero=UI.Spine{position='absolute',left=540-width*bodyFrac,top=175,width=width,height=height,
+            local hero=UI.Spine{position='absolute',left=275-width*bodyFrac,top=60,width=width,height=height,
                 src=sp.player,animation=sp.animPlayer.idle,loop=true,objectFit='contain',pma=false,pointerEvents='none'}
             if bounds then
                 function hero:Render(nvg)
@@ -211,86 +230,151 @@ function M.Refresh()
                     nvgSpineRender(nvg,inst)
                 end
             end
-            panel:AddChild(hero)
-        else panel:AddChild(text('人物',390,300,300,60,30)) end
-        shortcut(panel,'enhance',410);shortcut(panel,'gem',560)
+            showcase:AddChild(hero)
+        else showcase:AddChild(text('人物',125,185,300,60,30)) end
     elseif M.mode=='enhance' then
-        picture(panel,art.showcase,350,74,380,300,nil,nil)
-        plate(panel,art.levelPlate,340,338,400,58,{28,52,28,52})
-        plate(panel,art.attributePlate,360,405,360,48,{23,25,23,25})
-        plate(panel,art.attributePlate,360,461,360,48,{23,25,23,25})
-        plate(panel,art.attributePlate,380,520,320,48,{23,25,23,25})
+        local function find(id) return assert(instance:Find(id),'强化页缺少 '..id) end
+        for _,id in ipairs({'enhance_level_plate','enhance_attr_plate_1','enhance_attr_plate_2'}) do
+            local node=find(id)
+            if options.renderSlices then node.RenderSlicedImage=options.renderSlices end
+        end
+        local frame=find('enhance_item_frame')
+        local empty=find('enhance_empty')
+        local blockedLabel=find('enhance_blocked')
+        local actionButton=find('equipment_page_action')
+        local caption=find('equipment_page_action_text')
+        caption:SetText('强化')
+        empty:SetVisible(not item)
+        blockedLabel:SetVisible(false)
+        find('enhance_level_plate'):SetVisible(item~=nil)
+        for i=1,2 do find('enhance_attr_plate_'..i):SetVisible(false) end
         if item then
             local quality=GD.qById['q'..item.quality]
-            local frame=picture(panel,(quality and quality.frame) or GD.qById.q1.frame,478,121,124,124,nil,nil)
+            frame:SetStyle{backgroundImage=(quality and quality.frame) or GD.qById.q1.frame}
             equipmentIcon(frame,item.slot,124,100)
             local level=item.enhancement or 0
-            panel:AddChild(text('+'..level..'   →   +'..math.min(level+1,E.rules.enhanceMaxLevel),350,347,380,42,29,{255,238,202,255}))
-            local bonuses={};local enhance={}
-            for _,row in ipairs(E.config.enhance) do enhance[row.key]=row.value end
-            for _,key in ipairs({'atk','hp','def'}) do
-                local val=item.base[key] or 0
-                if val>0 then
-                    local factor=enhance.baseBonusAtReferenceBp/10000/enhance.referenceLevel
-                    local now=math.floor(val*factor*level+0.5)
-                    local nextValue=math.floor(val*factor*math.min(level+1,E.rules.enhanceMaxLevel)+0.5)
-                    bonuses[#bonuses+1]=({atk='攻击',hp='生命',def='防御'})[key]..'  '..GD.fmtNum(val+now)..'   +'..GD.fmtNum(nextValue-now)
+            find('enhance_level'):SetText('+'..level..'   →   +'..math.min(level+1,E.rules.enhanceMaxLevel))
+            local bonuses={}
+            local now=E.EnhancementBonus(item.slot,level)
+            local nextBonus=E.EnhancementBonus(item.slot,math.min(level+1,E.rules.enhanceMaxLevel))
+            local cap=E.EnhancementBonus(item.slot,E.rules.enhanceMaxLevel)
+            for _,key in ipairs(balance.attributes) do
+                if (cap[key] or 0)>0 then
+                    local base=item.base[key] or 0
+                    bonuses[#bonuses+1]=attributeTransition(key,base+(now[key] or 0),base+(nextBonus[key] or 0))
                 end
             end
-            for i=1,2 do panel:AddChild(text(bonuses[i] or '—',300,409+(i-1)*56,480,40,24,green)) end
-            local cost=E.rules.enhanceCostBase+level*E.rules.enhanceCostStep
-            panel:AddChild(text('强化石  '..s.materials.enhance..' / '..cost,325,524,430,40,24))
-            action(panel,'强化',function() perform('enhance',item.id,rng) end)
+            for i,line in ipairs(bonuses) do
+                if #bonuses<=2 then
+                    find('enhance_attr_'..i):SetText(line)
+                    find('enhance_attr_plate_'..i):SetVisible(true)
+                else
+                    local plate=UI.Panel{position='absolute',left=190+((i-1)%2)*358,
+                        top=434+math.floor((i-1)/2)*64,width=342,height=48,backgroundImage=art.attributePlate,
+                        backgroundFit='sliced',backgroundSlice={23,25,23,25},pointerEvents='none'}
+                    plate:AddChild(text(line,0,0,342,48,22));panel:AddChild(plate)
+                end
+            end
+            local cost=E.EnhancementCost(level)
+            find('enhance_cost'):SetText(materialCost(s.materials.enhance,cost))
+            local atCap=level>=E.rules.enhanceMaxLevel
+            local insufficient=s.materials.enhance<cost
+            if atCap then
+                blockedLabel:SetText('已达到强化上限')
+                blockedLabel:SetVisible(true)
+            elseif insufficient then
+                actionButton.props.onClick=function() notify('强化石不足') end
+            else
+                actionButton.props.onClick=function() perform('enhance',item.id,rng) end
+            end
+            actionButton:SetStyle{opacity=(atCap or insufficient) and 0.45 or 1}
         else
-            picture(panel,GD.qById.q1.frame,478,121,124,124,nil,nil)
-            panel:AddChild(text('请选择已穿戴装备',300,275,480,44,25))
-            panel:AddChild(text('—   →   —',350,347,380,42,29,{255,238,202,255}))
-            panel:AddChild(text('攻击  —     +—',300,409,480,40,24,green))
-            panel:AddChild(text('生命  —     +—',300,465,480,40,24,green))
-            panel:AddChild(text('强化石  '..s.materials.enhance..' / —',325,524,430,40,24))
-            action(panel,'强化',nil)
+            find('enhance_cost'):SetText(materialCost(s.materials.enhance))
+            actionButton.props.onClick=nil
+            actionButton:SetStyle{opacity=0.45}
         end
     else
-        picture(panel,art.showcase,345,70,390,340,nil,nil)
+        local function find(id) return assert(instance:Find(id),'镶嵌页缺少 '..id) end
+        local attrPlate=find('socket_attr_plate')
+        if options.renderSlices then attrPlate.RenderSlicedImage=options.renderSlices end
+        local itemFrame=find('socket_item_frame')
+        local desc='请选择已穿戴装备'
+        local selected,gem
+        local position=M.selectedSocket
         if item then
             local quality=GD.qById['q'..item.quality]
-            local frame=picture(panel,(quality and quality.frame) or GD.qById.q1.frame,478,177,124,124,nil,nil)
-            equipmentIcon(frame,item.slot,124,102)
-            local positions={{300,88},{682,88},{300,300},{682,300}}
-            for i,pos in ipairs(positions) do
-                local socket=item.sockets[i]
-                local definition=findSocketDefinition(socket)
-                local frame=picture(panel,socketQualityFrame(socket,definition),pos[1],pos[2],96,96,'equipment_page_socket_'..i,function()
-                    if not socket then notify('该装备没有此孔位');return end
-                    M.selectedSocket=i;M.Refresh()
-                end)
-                if not socket then frame:AddChild(text('—',0,24,96,40,24,{190,190,190,255}))
-                elseif socket.state=='locked' then frame:AddChild(text('锁',0,24,96,40,23,{190,190,190,255}))
-                elseif socket.state=='empty' then frame:AddChild(text('+',0,15,96,60,38,{190,190,190,255}))
-                elseif socket.state=='gem' and art[socket.id] then picture(frame,art[socket.id],8,8,80,80,nil,nil)
-                else frame:AddChild(text(socket.state=='rune' and '符' or '?',0,24,96,40,23)) end
-                if M.selectedSocket==i and socket then selectedFrame(frame,96) end
-            end
-            local socket=item.sockets[M.selectedSocket]
-            local definition=findSocketDefinition(socket)
-            local desc=not socket and '该装备没有此孔位' or socket.state=='empty' and '空孔：选择宝石或符文'
-                or socket.state=='locked' and '未解锁孔位' or (definition and definition.name or '未知镶嵌物')
-            socketDetails(panel,desc,socketDetailLines(socket,definition))
-            action(panel,socket and socket.state=='locked' and '解锁孔位' or socket and socket.state~='empty' and '拆下' or '选择镶嵌',function()
-                if not socket then notify('该装备没有此孔位')
-                elseif socket.state=='locked' then perform('unlockSocket',item.id,M.selectedSocket)
-                elseif socket.state=='empty' then Inventory.OpenSockets(item.id)
-                else perform('remove',item.id,M.selectedSocket) end
-            end)
-        else
-            picture(panel,GD.qById.q1.frame,478,177,124,124,nil,nil)
-            for _,pos in ipairs({{300,88},{682,88},{300,300},{682,300}}) do
-                picture(panel,GD.qById.q1.frame,pos[1],pos[2],96,96,nil,nil)
-            end
-            socketDetails(panel,'请选择已穿戴装备',{})
-            action(panel,'选择镶嵌',nil)
+            itemFrame:SetStyle{backgroundImage=(quality and quality.frame) or GD.qById.q1.frame}
+            equipmentIcon(itemFrame,item.slot,124,102)
+            selected=item.sockets[position]
+            gem=findSocketDefinition(selected)
+            desc=#item.sockets==0 and '该装备没有孔位' or not selected and '点击孔位选择宝石' or selected.state=='empty' and '空孔：选择宝石'
+                or selected.state=='locked' and '未解锁孔位' or (gem and (gem.name..' Lv.'..gem.level) or '未知镶嵌物')
         end
+        for i=1,4 do
+            local frame=find('equipment_page_socket_'..i)
+            local socket=item and item.sockets[i]
+            local definition=findSocketDefinition(socket)
+            frame:SetStyle{backgroundImage=socketQualityFrame(socket,definition)}
+            if item then
+                frame.props.onClick=function()
+                    if not socket then notify('换上有更多孔位的同部位装备后可解锁');return end
+                    M.selectedSocket=i;M.Refresh()
+                    if socket.state=='empty' and E.GemsUnlocked(s) then Inventory.OpenGemBag(item.id,i) end
+                end
+            end
+            local gemIcon=definition and slotIcons.Gem(socket.id)
+            if not item or (socket and socket.state=='empty') then
+                Inventory.RenderGemSocket(frame,i,'empty')
+            elseif not socket or socket.state=='locked' then
+                Inventory.RenderGemSocket(frame,i,'locked')
+            elseif gemIcon then
+                Inventory.RenderGemSocket(frame,i,'gem',gemIcon,definition.level)
+            else frame:AddChild(text('?',0,24,96,40,23)) end
+            if M.selectedSocket==i and socket then selectedFrame(frame,96) end
+        end
+        find('socket_detail_title'):SetText(desc)
+        local blocked, insufficient
+        local costPlate=find('socket_cost_plate')
+        attrPlate:SetVisible(gem~=nil)
+        costPlate:SetVisible(gem~=nil)
+        if gem then
+            local nextLevel,cost=balance.GemUpgrade(gem.level)
+            local nextGem=assert(E.GemInfo(balance.GemId(gem.kind,nextLevel)))
+            find('socket_attr'):SetText(attributeTransition(gem.attr,gem.value,nextGem.value))
+            local atCap=gem.level>=balance.maxGemLevel
+            local available=s.materials.gemEssence
+            find('socket_cost'):SetText(materialCost(available,not atCap and cost or nil))
+            blocked=atCap and '已满级' or not E.GemsUnlocked(s) and balance.GemUnlockHint()
+            insufficient=available<cost
+        elseif selected and selected.state=='empty' and not E.GemsUnlocked(s) then
+            blocked=balance.GemUnlockHint()
+        end
+        local hint=find('socket_blocked')
+        hint:SetText(blocked or '')
+        hint:SetVisible(blocked~=nil)
+        local removeButton=find('socket_detail_remove')
+        removeButton:SetVisible(gem~=nil)
+        if gem then removeButton.props.onClick=function() perform('remove',item.id,position) end end
+        local actionButton=find('equipment_page_action')
+        find('equipment_page_action_text'):SetText(gem and '升级'
+            or selected and selected.state=='locked' and '解锁孔位' or '选择镶嵌')
+        if gem and not blocked then
+            actionButton.props.onClick=function()
+                if insufficient then
+                    notify('宝石精华不足')
+                    return
+                end
+                perform('upgradeGem',nil,item.id,position)
+            end
+        elseif selected and selected.state=='empty' and not blocked then
+            actionButton.props.onClick=function() Inventory.OpenGemBag(item.id,position) end
+        elseif selected and selected.state=='locked' then
+            actionButton.props.onClick=function() perform('unlockSocket',item.id,position) end
+        end
+        actionButton:SetStyle{opacity=(actionButton.props.onClick and not insufficient) and 1 or 0.45}
     end
-    options.root:AddChild(panel)
+    options.root:AddChild(canvas)
 end
+
+function M.SlotWidget(slot) return M.slotWidgets and M.slotWidgets[slot] end
 return M

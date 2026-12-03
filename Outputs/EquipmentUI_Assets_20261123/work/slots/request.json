@@ -1,0 +1,28 @@
+{
+  "alignment": "center",
+  "padding": 4,
+  "target_size": [
+    192,
+    192
+  ],
+  "assets": [
+    {
+      "state": "Default",
+      "semantic_name": "EmptyEquipmentSlot"
+    },
+    {
+      "state": "Default",
+      "semantic_name": "RedEquipmentSlot"
+    },
+    {
+      "state": "Default",
+      "semantic_name": "SelectedEquipmentSlot"
+    },
+    {
+      "state": "Default",
+      "semantic_name": "LockedEquipmentSlot"
+    }
+  ],
+  "category": "Icon_General",
+  "project_id": "fengshen-equipment"
+}

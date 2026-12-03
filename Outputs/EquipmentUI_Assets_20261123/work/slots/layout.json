@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "purpose": "layout-reference-only",
+  "warning": "Do not copy visible guide lines, labels, colors, or center marks into generated art.",
+  "image": "D:\\CodeProjects\\FengShen\\Outputs\\EquipmentUI_Assets_20261123\\work\\slots\\layout.png",
+  "layout": {
+    "width": 1254,
+    "height": 1254,
+    "columns": 2,
+    "rows": 2,
+    "outer_margin": 5,
+    "gutter": 5,
+    "safe_padding": 2
+  },
+  "slots": [
+    {
+      "index": 1,
+      "row": 0,
+      "column": 0,
+      "slot": {
+        "left": 5,
+        "top": 5,
+        "right": 625,
+        "bottom": 625
+      },
+      "safe_box": {
+        "left": 7,
+        "top": 7,
+        "right": 623,
+        "bottom": 623
+      },
+      "center": [
+        315,
+        315
+      ]
+    },
+    {
+      "index": 2,
+      "row": 0,
+      "column": 1,
+      "slot": {
+        "left": 630,
+        "top": 5,
+        "right": 1249,
+        "bottom": 625
+      },
+      "safe_box": {
+        "left": 632,
+        "top": 7,
+        "right": 1247,
+        "bottom": 623
+      },
+      "center": [
+        939,
+        315
+      ]
+    },
+    {
+      "index": 3,
+      "row": 1,
+      "column": 0,
+      "slot": {
+        "left": 5,
+        "top": 630,
+        "right": 625,
+        "bottom": 1249
+      },
+      "safe_box": {
+        "left": 7,
+        "top": 632,
+        "right": 623,
+        "bottom": 1247
+      },
+      "center": [
+        315,
+        939
+      ]
+    },
+    {
+      "index": 4,
+      "row": 1,
+      "column": 1,
+      "slot": {
+        "left": 630,
+        "top": 630,
+        "right": 1249,
+        "bottom": 1249
+      },
+      "safe_box": {
+        "left": 632,
+        "top": 632,
+        "right": 1247,
+        "bottom": 1247
+      },
+      "center": [
+        939,
+        939
+      ]
+    }
+  ]
+}

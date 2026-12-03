@@ -34,8 +34,8 @@
                 70,
                 245
               ],
-              "backgroundImage": "image/Panel_SkillBag_MainFrame.png",
-              "backgroundFit": "fill",
+              "backgroundImage": "image/fengshen_ui/panel_sliced.png",
+              "backgroundFit": "sliced",
               "paddingVertical": 16,
               "paddingHorizontal": 42.667,
               "gap": 5.333,
@@ -1378,7 +1378,13 @@
                   ]
                 }
               ],
-              "marginLeft": -344
+              "marginLeft": -344,
+              "backgroundSlice": [
+                90,
+                112,
+                90,
+                112
+              ]
             }
           ]
         }

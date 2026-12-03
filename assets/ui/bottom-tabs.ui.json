@@ -15,10 +15,10 @@
       "paddingBottom": 0,
       "flexDirection": "row",
       "backgroundColor": [
-        16,
-        26,
-        36,
-        255
+        0,
+        0,
+        0,
+        0
       ],
       "justifyContent": "space-around",
       "alignItems": "center",
@@ -31,22 +31,15 @@
           "justifyContent": "center",
           "alignItems": "center",
           "gap": 4,
-          "backgroundImage": "image/Tabs_State_Selected_Gold.png",
           "backgroundFit": "fill",
           "children": [
             {
               "type": "Panel",
-              "width": 44,
-              "height": 44,
-              "backgroundImage": "image/Tabs_Icon_Attribute.png",
+              "width": 130,
+              "height": 130,
+              "backgroundImage": "image/fengshen_ui/nav_attr_selected.png",
               "backgroundFit": "contain",
-              "pointerEvents": "none",
-              "imageTint": [
-                42,
-                35,
-                24,
-                255
-              ]
+              "pointerEvents": "none"
             },
             {
               "type": "Label",
@@ -58,7 +51,8 @@
                 24,
                 255
               ],
-              "fontWeight": "bold"
+              "fontWeight": "bold",
+              "visible": false
             }
           ]
         },
@@ -70,14 +64,13 @@
           "justifyContent": "center",
           "alignItems": "center",
           "gap": 4,
-          "backgroundImage": "image/Tabs_State_Unselected_Dark.png",
           "backgroundFit": "fill",
           "children": [
             {
               "type": "Panel",
-              "width": 44,
-              "height": 44,
-              "backgroundImage": "image/Tabs_Icon_Skill.png",
+              "width": 130,
+              "height": 130,
+              "backgroundImage": "image/fengshen_ui/nav_skill_normal.png",
               "backgroundFit": "contain",
               "pointerEvents": "none"
             },
@@ -91,7 +84,8 @@
                 255,
                 255
               ],
-              "fontWeight": "bold"
+              "fontWeight": "bold",
+              "visible": false
             },
             {
               "type": "Panel",
@@ -116,14 +110,13 @@
           "justifyContent": "center",
           "alignItems": "center",
           "gap": 4,
-          "backgroundImage": "image/Tabs_State_Unselected_Dark.png",
           "backgroundFit": "fill",
           "children": [
             {
               "type": "Panel",
-              "width": 44,
-              "height": 44,
-              "backgroundImage": "image/Tabs_Icon_Rank.png",
+              "width": 130,
+              "height": 130,
+              "backgroundImage": "image/fengshen_ui/nav_rank_normal.png",
               "backgroundFit": "contain",
               "pointerEvents": "none"
             },
@@ -137,11 +130,14 @@
                 255,
                 255
               ],
-              "fontWeight": "bold"
+              "fontWeight": "bold",
+              "visible": false
             }
           ]
         }
-      ]
+      ],
+      "backgroundImage": "image/fengshen_ui/nav_backdrop_fade.png",
+      "backgroundFit": "fill"
     }
   ]
 }

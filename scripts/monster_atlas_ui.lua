@@ -8,6 +8,56 @@ local M = {}
 M.Unlocked = Atlas.Unlocked
 local ink, muted, green = {77,60,39,255}, {145,122,89,255}, {76,128,63,255}
 local art = 'image/evolution/'
+local GrayPiece = UI.Widget:Extend('AtlasGrayPiece')
+---@type { path: string, nvg: NVGContextWrapper, handle: number, texture: Texture2D|nil }|nil
+local grayPortrait
+
+local function releaseGrayPortrait()
+    local portrait = grayPortrait
+    if portrait and portrait.handle > 0 and portrait.nvg == ImageCache.GetContext() then
+        nvgDeleteVideo(portrait.nvg, portrait.handle)
+    end
+    grayPortrait = nil
+end
+
+local function grayImageHandle(nvg, path)
+    local portrait = grayPortrait
+    if portrait and portrait.path == path and portrait.nvg == nvg then return portrait.handle end
+    releaseGrayPortrait()
+    local current = { path = path, nvg = nvg, handle = 0, texture = nil }
+    grayPortrait = current
+    local source = cache:GetResource('Image', path)
+    if not source then return 0 end
+    local image = Image()
+    if not image:SetSize(source.width, source.height, 4) then return 0 end
+    local gray = Color(0, 0, 0, 1)
+    for y = 0, source.height - 1 do
+        for x = 0, source.width - 1 do
+            local pixel = source:GetPixel(x, y)
+            local luminance = pixel.r * 0.2126 + pixel.g * 0.7152 + pixel.b * 0.0722
+            gray.r, gray.g, gray.b, gray.a = luminance, luminance, luminance, pixel.a
+            image:SetPixel(x, y, gray)
+        end
+    end
+    local texture = Texture2D()
+    if not texture:SetData(image, true) then return 0 end
+    local handle = nvgCreateVideo(nvg, texture)
+    if not handle or handle <= 0 then return 0 end
+    current.handle, current.texture = handle, texture
+    return handle
+end
+
+function GrayPiece:Render(nvg)
+    local handle = grayImageHandle(nvg, self.props.sourceImage)
+    if handle <= 0 then return end
+    local l = self:GetAbsoluteLayout()
+    local size = self.props.portraitSize
+    nvgBeginPath(nvg)
+    nvgRect(nvg, l.x, l.y, l.w, l.h)
+    nvgFillPaint(nvg, nvgImagePattern(nvg, l.x - self.props.sourceX, l.y - self.props.sourceY, size, size, 0, handle, 1))
+    nvgFill(nvg)
+end
+
 local function label(text, size, color)
     return UI.Label{text=text,fontSize=(size or 20)*0.75,fontColor=color or ink,fontFamily='sans',whiteSpace='nowrap',flexShrink=0}
 end
@@ -41,12 +91,13 @@ function M.HasReward()
 end
 function M.Build(opts)
     M.options=opts; M.page=opts.page
-    local pageTop=math.min(opts.sh-1004,opts.tabsTop-856)
-    M.page:SetStyle{left=20,top=pageTop,width=1040,height=852,padding=0,paddingHorizontal=0,paddingVertical=0,gap=0}
-    M.summary=place(M.page,label('',38),48,35,650,48)
+    -- 底板沿用主页面尺寸，内容保持原有的屏幕位置。
+    M.page:SetStyle{padding=0,paddingHorizontal=0,paddingVertical=0,gap=0}
+    M.summary=place(M.page,label('',38),67,35,650,48)
     local close=image(art..'Icon_Close_Default.png',40,40,{id='atlas_close'})
-    close.props.onClick=function() opts.close() end;opts.bindPressFeedback(close);place(M.page,close,944,38,40,40)
-    local body=UI.Panel{position='absolute',left=47,right=47,top=108,bottom=71,flexDirection='row',gap=26};M.page:AddChild(body)
+    close.props.onClick=function() opts.close() end;opts.bindPressFeedback(close)
+    close:SetStyle{position='absolute',right=75,top=38};M.page:AddChild(close)
+    local body=UI.Panel{position='absolute',left=66,right=66,top=108,bottom=71,flexDirection='row',gap=26};M.page:AddChild(body)
     local left=UI.Panel{width=246,flexShrink=0,minHeight=0};body:AddChild(left)
     left:AddChild(image(art..'Divider_Columns_Default.png',2,'100%',{position='absolute',right=0,top=0,pointerEvents='none'}))
     M.list=UI.ScrollView{id='atlas_list',position='absolute',left=0,right=22,top=0,bottom=0,scrollY=true,scrollX=false,showScrollbar=false}
@@ -56,8 +107,8 @@ function M.Build(opts)
     return M.page
 end
 local function paintPieces(parent,entry,p)
-    local size=440;local columns=C.tiers[entry.tier].columns;local rows=math.ceil(#entry.pieces/columns)
-    local frame=UI.Panel{position='absolute',left=117,top=22,width=size,height=size,backgroundColor={233,219,187,255},borderColor={183,152,88,255},borderWidth=3,borderRadius=12,overflow='hidden'}
+    local size=350;local columns=C.tiers[entry.tier].columns;local rows=math.ceil(#entry.pieces/columns)
+    local frame=UI.Panel{position='absolute',left=162,top=10,width=size,height=size,backgroundColor={233,219,187,255},borderColor={183,152,88,255},borderWidth=3,borderRadius=12,overflow='hidden'}
     parent:AddChild(frame)
     if p.activated then
         local scale=UI.GetScale() or 1
@@ -74,7 +125,12 @@ local function paintPieces(parent,entry,p)
         local x=((i-1)%columns)*cw+gap/2;local y=math.floor((i-1)/columns)*ch+gap/2
         local tile=UI.Panel{position='absolute',left=x,top=y,width=cw-gap,height=ch-gap,overflow='hidden',borderWidth=1,borderColor={244,232,207,190},
             backgroundColor=not p.pieces[i] and {195,195,190,255} or nil,pointerEvents='none'}
-        tile:AddChild(imageFit(p.pieces[i] and entry.displayImage or entry.grayImage,size,size,{position='absolute',left=-x,top=-y,pointerEvents='none'}))
+        if p.pieces[i] then
+            tile:AddChild(imageFit(entry.displayImage,size,size,{position='absolute',left=-x,top=-y,pointerEvents='none'}))
+        else
+            tile:AddChild(GrayPiece{position='absolute',left=0,top=0,width=cw-gap,height=ch-gap,pointerEvents='none',
+                sourceImage=entry.displayImage,portraitSize=size,sourceX=x,sourceY=y})
+        end
         frame:AddChild(tile)
     end
 end
@@ -105,11 +161,12 @@ function M.Refresh(locate)
     local entry=Atlas.byId[M.selected] or C.entries[1];if not entry then return end
     local p=Atlas.Progress(state(),entry);local count=Atlas.Count(p,entry);local rewards=C.tiers[entry.tier].rewards
     local latest=Atlas.LatestClaimable(p,entry)
+    if grayPortrait and (grayPortrait.path ~= entry.displayImage or count >= #entry.pieces) then releaseGrayPortrait() end
     paintPieces(M.detail,entry,p)
-    local scroll=UI.ScrollView{id='atlas_rewards',position='absolute',left=7,top=472,width=660,height=128,scrollY=true,scrollX=false,showScrollbar=false}
+    local scroll=UI.ScrollView{id='atlas_rewards',position='absolute',left=7,top=370,width=660,height=110,scrollY=true,scrollX=false,showScrollbar=false}
     M.options.setupScroll(scroll)
     local rows=math.ceil(#rewards/3)
-    local content=UI.Panel{width=660,height=math.max(128,rows*66-8),flexDirection='column',gap=8,justifyContent='center'};scroll:AddChild(content);M.detail:AddChild(scroll)
+    local content=UI.Panel{width=660,height=math.max(110,rows*66-8),flexDirection='column',gap=8,justifyContent='center'};scroll:AddChild(content);M.detail:AddChild(scroll)
     local rewardRow
     for i,reward in ipairs(rewards) do
         if (i-1)%3==0 then rewardRow=UI.Row{width=660,height=58,gap=6,flexShrink=0,justifyContent='center'};content:AddChild(rewardRow) end
@@ -123,7 +180,7 @@ function M.Refresh(locate)
         progress:AddChild(track);progress:AddChild(label(math.min(count,reward.pieces)..'/'..reward.pieces,15,muted));box:AddChild(progress)
         rewardRow:AddChild(box)
     end
-    if locate and latest then scroll:SetScrollDirect(0,math.max(0,math.min(math.floor((latest-1)/3)*66,rows*66-8-128))) end
+    if locate and latest then scroll:SetScrollDirect(0,math.max(0,math.min(math.floor((latest-1)/3)*66,rows*66-8-110))) end
     local disabled=p.activated or not latest
     local btn=UI.Button{id='atlas_action',text=p.activated and T.activated or latest and T.claim or T.unclaimed,
         width=520,height=70,fontSize=22,fontFamily='sans',textColor={255,243,182,255},backgroundImage=art..'Button_Evolve_Normal.png',
@@ -153,11 +210,11 @@ function M.Refresh(locate)
                     M.list:SetScrollDirect(x,math.max(0,math.min(y,M.listContent.props.height-height)))
                 end
             end
-            if points then M.options.notify('碎片收集成功，获得'..points..'属性点奖励') end
+            if points then M.options.notify('碎片收集成功，获得'..points..'属性点奖励','success') end
         else M.options.notify(T.failure) end
     end
     M.options.bindPressFeedback(btn)
-    place(M.detail,btn,77,610,520,70)
+    place(M.detail,btn,77,490,520,70)
 end
 function M.UpdateScale()
     local scale=UI.GetScale() or 1

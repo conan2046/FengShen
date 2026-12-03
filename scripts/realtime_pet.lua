@@ -6,6 +6,10 @@ function M.New(def, rules, level, reference)
     local progress = math.max(0, math.min(1, ((level or 1)-1)/math.max(1,rules.attackGrowthMaxLevel-1)))
     local atkRate = (rules.startAttackBp + (rules.endAttackBp-rules.startAttackBp)*progress)/10000
     local maxHp = math.max(1, math.floor(reference.hp*rules.petHpBp/10000))
+    if reference.petBodyBudget then
+        maxHp=reference.hp
+        atkRate=(rules.startAttackBp+(rules.endAttackBp-rules.startAttackBp)*progress)/rules.endAttackBp
+    end
     return {id=def.id, def=def, rules=rules, level=level or 1,
         hp=maxHp, maxHp=maxHp, atk=reference.atk*atkRate, reference=reference,
         attackLeft=def.attackIntervalSecBp/10000, skillLeft=def.skillIntervalSecBp/10000,

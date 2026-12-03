@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "ok": true,
+  "expected_count": 1,
+  "manifest_count": 1,
+  "valid_assets": 1,
+  "pass_count": 1,
+  "warning_count": 0,
+  "fail_count": 0,
+  "issues": [],
+  "panel_stretch_bands": [],
+  "nine_slice_stretch_bands": [],
+  "quality": {
+    "schema_version": 1,
+    "score": 100,
+    "status": "excellent",
+    "hard_blocker_count": 0,
+    "dimensions": {},
+    "jobs": [
+      {
+        "id": "qa-only",
+        "score": 100,
+        "status": "excellent",
+        "hard_blocker_count": 0,
+        "issue_codes": []
+      }
+    ],
+    "assets": [
+      {
+        "id": "02_Button_PrimaryAction_Default_001",
+        "score": 100,
+        "status": "excellent",
+        "hard_blocker_count": 0,
+        "issue_codes": []
+      }
+    ],
+    "scoring_policy": "quality score ranks candidates only; any hard blocker still forbids formal delivery"
+  }
+}

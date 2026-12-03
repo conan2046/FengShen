@@ -465,17 +465,21 @@ end
 function M:updateCombat(dt)
     local core = self.core
     if not core.monsters or #core.monsters == 0 then return end
-    local aliveCount = 0
+    local hasMelee = false
     for _, m in ipairs(core.monsters) do
-        if m.alive and m.rt then aliveCount = aliveCount + 1 end
+        if m.alive and m.rt and not m.rt.ranged then
+            hasMelee = true
+            break
+        end
     end
+    -- 只剩远程怪时，由最近的一只继续靠近，保证站定的主角始终有机会普攻。
+    local frontRanged = not hasMelee and self:frontMonster()
 
     -- 1) 怪物向主角逼近，直到进入各自射程（远程停在较远处，近战贴身）
     for _, m in ipairs(core.monsters) do
         if m.alive and m.rt then
             m.rt.spawnDt = m.rt.spawnDt + dt
-            -- 最后一只远程怪继续靠近，确保站定的主角也能命中并结束本波。
-            local stop = m.rt.ranged and aliveCount > 1 and RULES.rangedStopGap or RULES.engageGap
+            local stop = m.rt.ranged and m ~= frontRanged and RULES.rangedStopGap or RULES.engageGap
             if m.rt.wx - self.distance > stop then
                 m.rt.wx = m.rt.wx - m.rt.walkSpeed * dt
                 m.rt.walkAcc = m.rt.walkAcc + dt   -- 行走时间：UI 用它算步频相位（bob）

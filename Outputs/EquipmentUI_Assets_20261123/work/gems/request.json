@@ -1,0 +1,28 @@
+{
+  "alignment": "center",
+  "padding": 4,
+  "target_size": [
+    192,
+    192
+  ],
+  "assets": [
+    {
+      "state": "Default",
+      "semantic_name": "AttackGem"
+    },
+    {
+      "state": "Default",
+      "semantic_name": "LifeGem"
+    },
+    {
+      "state": "Default",
+      "semantic_name": "GuardGem"
+    },
+    {
+      "state": "Default",
+      "semantic_name": "EmptySocket"
+    }
+  ],
+  "category": "Icon_Item",
+  "project_id": "fengshen-equipment"
+}

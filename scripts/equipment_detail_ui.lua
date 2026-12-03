@@ -1,13 +1,24 @@
 -- 单件装备详情的展示层。真实装备系统接入后通过 Open(item, options) 传入实例。
 -- 本模块不生成装备、不修改存档；预览数据只供本地检查。
 local UI = require('urhox-libs/UI')
+local Theme = require('urhox-libs/UI/Core/Theme')
 local GD = require('gamedata')
+local LevelBadge = require('ui_item_level_badge')
+local Icons = require('equipment_icons')
 local M = {overlay = nil}
 
 local WHITE = {244, 235, 214, 255}
 local GOLD = {226, 190, 125, 255}
 local GREEN = {115, 207, 100, 255}
 local MUTED = {151, 150, 148, 255}
+
+function M.StyleActionButton(button, caption, gold, renderSlices)
+    button:SetStyle{backgroundImage=gold and 'image/hz_btn_04.png' or 'image/jb_btn_03.png',
+        backgroundFit='sliced',backgroundSlice={16,20,16,20},backgroundColor={0,0,0,0},
+        borderWidth=0,borderRadius=0}
+    if renderSlices then button.RenderSlicedImage=renderSlices end
+    caption:SetStyle{fontColor={65,48,29,255},textStroke=false}
+end
 
 local function label(text, size, color)
     return UI.Label {text=text, fontSize=size, fontColor=color or WHITE,
@@ -18,8 +29,16 @@ function M.Close()
     if M.overlay then M.overlay:Destroy(); M.overlay=nil end
 end
 
---- item: name, quality (q1..q8), icon, enhancement, baseLines,
---- affixLines, sockets, runewordText, mainText; strings are display-ready.
+function M.FitVertical(options, desiredHeight, screenInset, offset)
+    local minimumTop = math.max(screenInset, options.modalTop and options.modalTop() or screenInset)
+    local height = math.min(desiredHeight, math.max(1, options.sh-minimumTop-screenInset))
+    local centered = (options.sh-height)/2+(offset or 0)
+    local top = math.max(minimumTop, math.min(centered,options.sh-height-screenInset))
+    return top,height
+end
+
+--- item: name, realm, quality (q1..q8), icon, enhancement or gemLevel, baseLines,
+--- affixLines, sockets, mainText; strings are display-ready.
 --- options: root, sw, sh, setupScroll, notify, onEquip, onEnhance.
 function M.Open(item, options)
     M.Close()
@@ -27,14 +46,17 @@ function M.Open(item, options)
     local q = GD.qById[item.quality or 'q1']
     local color = q and q.rgba or {184,196,206,255}
     local rainbow = item.quality == 'q8'
-    local width = math.min(900, options.sw-32)
-    local height = math.min(1450, options.sh-48)
-    local x, y = (options.sw-width)/2, (options.sh-height)/2
-    local overlay = UI.Panel {id='equipment_detail_overlay', position='absolute', left=0, top=0,
-        width=options.sw, height=options.sh, zIndex=350, backgroundColor={0,0,0,170}}
-    local panel = UI.Panel {id='equipment_detail_panel', position='absolute', left=x, top=y,
-        width=width, height=height, backgroundColor={20,19,20,252}, borderWidth=1,
-        borderColor=rainbow and {192,157,190,255} or color}
+    local instance,err=UI.LoadJSON('ui/equipment-detail.ui.json')
+    assert(instance,'加载装备详情 UI 失败: '..tostring(err))
+    local function find(id) return assert(instance:Find(id),'装备详情 UI 缺少 '..id) end
+    local overlay=assert(instance:GetRoot())
+    overlay:SetStyle{width=options.sw,height=options.sh}
+    local panel=find('equipment_detail_panel')
+    local offsetX=(tonumber(panel.props.left) or 90)-90
+    local offsetY=(tonumber(panel.props.top) or 235)-235
+    local width=math.min(tonumber(panel.props.width) or 900,options.sw-32)
+    local x=(options.sw-width)/2+offsetX
+    panel:SetStyle{left=x,width=width,borderColor=rainbow and {192,157,190,255} or color}
     -- 品质色由四边向内淡出；中间保持原底色。
     local shades = {{color[1],color[2],color[3]}}
     if rainbow then
@@ -71,18 +93,14 @@ function M.Open(item, options)
         backgroundFit='sliced',backgroundSlice=rainbow and {80,80,80,80} or {8,8,8,8},
         imageTint=rainbow and {255,255,255,255} or color,pointerEvents='none'}
     panel:AddChild(border)
-    local title = label(item.preview and '装备详情 · 示例' or '装备详情',36,GOLD)
-    title:SetStyle{position='absolute',left=75,right=75,top=22,height=56,textAlign='center'}
-    panel:AddChild(title)
-    local close = UI.Panel {id='equipment_detail_close',position='absolute',right=24,top=20,
-        width=60,height=60,backgroundColor={44,35,25,255},borderWidth=2,borderColor=GOLD,
-        justifyContent='center',alignItems='center',onClick=function() M.Close() end}
-    close:AddChild(label('×',28,GOLD))
-    panel:AddChild(close)
+    find('equipment_detail_title'):SetVisible(item.isItem==true)
+    local close=find('equipment_detail_close')
+    close.props.onClick=function() M.Close() end
 
     local innerWidth = width-90
-    local scroll = UI.ScrollView {id='equipment_detail_scroll',position='absolute',left=40,right=40,
-        top=95,bottom=options.onInherit and 150 or 118,scrollY=true,scrollX=false,showScrollbar=false,padding=0,borderWidth=0}
+    local scroll=find('equipment_detail_scroll')
+    if not item.isItem then scroll:SetStyle{top=24} end
+    if options.onInherit then scroll:SetStyle{bottom=150} end
     if options.setupScroll then options.setupScroll(scroll) end
     local body = UI.Panel {width=innerWidth,flexShrink=0,padding=0,gap=0}
     local totalHeight = 0
@@ -98,63 +116,145 @@ function M.Open(item, options)
         space(10)
     end
     local function line(text, tone)
-        add(UI.Label{text=text,width=innerWidth,height=44,fontSize=26,fontColor=tone or WHITE,flexShrink=0},44)
+        local current = ''
+        local fontSize, fontFace = Theme.FontSize(26), Theme.FontFace(nil, 'normal')
+        local function addLine(value)
+            add(UI.Label{text=value,width=innerWidth,height=44,fontSize=26,fontColor=tone or WHITE,flexShrink=0},44)
+        end
+        for _, code in utf8.codes(text) do
+            local ch = utf8.char(code)
+            if ch == '\n' then
+                addLine(current); current = ''
+            else
+                if current ~= '' and UI.MeasureTextWidth(current..ch,fontSize,fontFace)+8 > innerWidth then
+                    addLine(current); current = ''
+                end
+                current = current..ch
+            end
+        end
+        if current ~= '' or text == '' or text:sub(-1) == '\n' then addLine(current) end
     end
-    local top = UI.Row {height=180,gap=20,alignItems='center',flexShrink=0}
-    local icon = UI.Panel {id='equipment_detail_quality_icon',width=150,height=150,flexShrink=0,
-        backgroundImage=(q and q.frame) or GD.qById.q1.frame,backgroundFit='fill',
-        justifyContent='center',alignItems='center'}
+    local header,headerErr=UI.LoadJSON('ui/equipment-detail-header.ui.json')
+    assert(header,'加载装备详情头部 UI 失败: '..tostring(headerErr))
+    local top=assert(header:GetRoot())
+    local icon=assert(header:Find('equipment_detail_quality_icon'))
+    icon:SetStyle{backgroundImage=(q and q.frame) or GD.qById.q1.frame}
     if item.icon then icon:AddChild(UI.Panel{width=138,height=138,backgroundImage=item.icon,backgroundFit='contain',pointerEvents='none'})
     elseif item.iconText then icon:AddChild(label(item.iconText,24,WHITE)) end
-    local info = UI.Panel {width=innerWidth-170,height=155,justifyContent='center',gap=12,flexShrink=0}
-    local nameLabel=label((item.name or '装备')..((item.enhancement or 0)>0 and (' +'..item.enhancement) or ''),30,color)
-    nameLabel.id='equipment_detail_item_name';nameLabel.props.id=nameLabel.id;info:AddChild(nameLabel)
-    info:AddChild(label(item.mainText or '',38,WHITE));top:AddChild(icon);top:AddChild(info);add(top,180)
-    heading('基础属性   强化+'..tostring(item.enhancement or 0))
-    for _,entry in ipairs(item.baseLines or {}) do
+    local enhancement=item.enhancement or 0
+    if item.gemLevel then
+        icon:AddChild(LevelBadge.Create('Lv'..item.gemLevel,'equipment_detail_level'))
+    elseif enhancement>0 then
+        icon:AddChild(LevelBadge.Create('+'..enhancement,'equipment_detail_level'))
+    end
+    local info=assert(header:Find('equipment_detail_info'))
+    info:SetStyle{width=innerWidth-170}
+    if not item.isItem then
+        assert(header:Find('equipment_detail_name_row')):SetStyle{width=innerWidth-230}
+    end
+    local nameLabel=assert(header:Find('equipment_detail_item_name'))
+    nameLabel:SetText(item.name or '装备')
+    nameLabel:SetStyle{fontColor=color}
+    local lock=assert(header:Find('equipment_detail_lock'))
+    lock:SetVisible(options.onLock~=nil or item.locked==true)
+    lock.props.onClick=options.onLock
+    local lockImage=assert(header:Find('equipment_detail_lock_image'))
+    lockImage:SetStyle{backgroundImage=item.locked and 'image/df_ys_21.png' or 'image/df_ys_21_2.png'}
+    local realmLabel=assert(header:Find('equipment_detail_realm'))
+    if item.realm then realmLabel:SetText('穿戴境界：'..item.realm) end
+    realmLabel:SetVisible(item.realm~=nil)
+    assert(header:Find('equipment_detail_main_text')):SetText(item.mainText or '')
+    add(top,180)
+    if item.isItem then
+        heading('道具描述')
+        for _,description in ipairs(item.descriptionLines or {}) do line(description) end
+        space(28)
+    else
+    if item.baseLines and #item.baseLines>0 then
+    heading('基础属性')
+    for _,entry in ipairs(item.baseLines) do
         local row=UI.Row {height=44,gap=10,flexShrink=0}
         row:AddChild(label(entry.name..'  '..entry.base,26,WHITE))
-        row:AddChild(label('(+'..entry.bonus..')',26,GREEN));add(row,44)
+        if entry.bonus then row:AddChild(label('(+'..entry.bonus..')',26,GREEN)) end
+        add(row,44)
     end
+    end
+    if item.affixLines and #item.affixLines>0 then
     heading('随机词条')
-    for _,text in ipairs(item.affixLines or {}) do line(text) end
-    if not item.affixLines or #item.affixLines==0 then line('暂无词条',MUTED) end
-    heading('镶嵌孔')
-    for index,socket in ipairs(item.sockets or {}) do
-        local text = socket.state == 'locked' and '未解锁' or (socket.name or '空镶嵌孔')
-        line(tostring(index)..'  ◇  '..text,socket.name and socket.state ~= 'locked' and WHITE or MUTED)
+    for _,text in ipairs(item.affixLines) do line(text) end
     end
-    if not item.sockets or #item.sockets==0 then line('无镶嵌孔',MUTED) end
-    heading('符文之语'); line(item.runewordText or '未激活',MUTED); space(28)
-    body:SetStyle{height=totalHeight};scroll:AddChild(body);panel:AddChild(scroll)
-    local bottom = UI.Row {position='absolute',left=40,right=40,bottom=26,height=68,gap=18,justifyContent='center'}
-    local actions = {{'强化',options.onEnhance,'enhance'},{options.equipText or '装备',options.onEquip,'equip'}}
-    if options.onSockets then actions[#actions+1] = {'镶嵌',options.onSockets,'sockets'} end
+    if item.sockets and #item.sockets>0 then
+    heading('镶嵌孔')
+    for _,socket in ipairs(item.sockets) do
+        if socket.level then
+            local row=UI.Row{height=72,gap=16,alignItems='center',flexShrink=0}
+            local quality=GD.qById[socket.quality or 'q1'] or GD.qById.q1
+            local textColor=quality==GD.qById.q1 and WHITE or quality.rgba
+            local frame=UI.Panel{width=64,height=64,flexShrink=0,backgroundImage=quality.frame,
+                backgroundFit='fill',justifyContent='center',alignItems='center',pointerEvents='none'}
+            if socket.icon then
+                frame:AddChild(UI.Panel{width=56,height=56,backgroundImage=socket.icon,backgroundFit='contain',pointerEvents='none'})
+            end
+            row:AddChild(frame)
+            row:AddChild(label(socket.name..'(Lv '..socket.level..')',26,textColor))
+            row:AddChild(label(socket.effectText,26,textColor))
+            add(row,72)
+        else
+            local text=socket.state=='locked' and '未解锁' or '空镶嵌孔'
+            line('◇  '..text,MUTED)
+        end
+    end
+    end
+    space(28)
+    end
+    body:SetStyle{height=totalHeight};scroll:AddChild(body)
+    local top,height=M.FitVertical(options,math.min(1450,scroll.props.top+totalHeight+scroll.props.bottom),24,offsetY)
+    panel:SetStyle{height=height,top=top}
+    local bottom=find('equipment_detail_actions')
+    local actions = {}
+    if item.isItem then
+        if options.onUse then actions[#actions+1] = {options.useText or '使用',options.onUse,'use'} end
+        if options.onEnhance then actions[#actions+1] = {'升级',options.onEnhance,'enhance'} end
+    else
+        if options.onEnhance then actions[#actions+1] = {'强化',options.onEnhance,'enhance'} end
+        if options.onSockets then actions[#actions+1] = {'镶嵌',options.onSockets,'sockets'} end
+        if options.onEquip then actions[#actions+1] = {options.equipText or '装备',options.onEquip,'equip'} end
+    end
+    if options.onReplace then actions[#actions+1] = {'替换',options.onReplace,'replace'} end
+    if options.onDismantle then actions[#actions+1] = {'分解',options.onDismantle,'dismantle'} end
     if options.onInherit then
         actions[#actions+1] = {'继承穿戴',options.onInherit,'inherit'}
         local cost=label('继承并穿戴需要 '..tostring(options.inheritCost)..' 强化石',22,MUTED)
         cost:SetStyle{position='absolute',left=40,right=40,bottom=100,height=28,textAlign='center'}
         panel:AddChild(cost)
     end
-    for _,spec in ipairs(actions) do
-        local button=UI.Panel{id='equipment_detail_action_'..spec[3],width=(width-100-(#actions-1)*18)/#actions,height=68,borderWidth=2,borderColor=GOLD,borderRadius=8,
-            backgroundColor=spec[1]=='强化' and {38,90,69,255} or {155,105,43,255},justifyContent='center',alignItems='center',
-            onClick=function() if spec[2] then spec[2](item) elseif options.notify then options.notify('装备功能尚未开放') end end}
-        button:AddChild(label(spec[1],#actions>3 and 23 or 28,WHITE))
-        bottom:AddChild(button)
+    for _,id in ipairs({'use','enhance','sockets','equip','replace','dismantle','inherit'}) do
+        find('equipment_detail_action_'..id):SetVisible(false)
     end
-    panel:AddChild(bottom)
+    for index,spec in ipairs(actions) do
+        local button=find('equipment_detail_action_'..spec[3])
+        local buttonLabel=find('equipment_detail_action_label_'..spec[3])
+        button:SetVisible(true)
+        button.props.onClick=function() spec[2](item) end
+        buttonLabel:SetText(spec[1])
+        if options.useActionArt then M.StyleActionButton(button,buttonLabel,index==2,options.renderSlices) end
+        if #actions<=3 then buttonLabel:SetStyle{fontSize=28} end
+    end
     overlay.props.onClick=function() M.Close() end
     panel.props.onClick=function() end
-    overlay:AddChild(panel); options.root:AddChild(overlay); M.overlay=overlay
+    options.root:AddChild(overlay); M.overlay=overlay
 end
 
 function M.OpenPreview(options, qualityIndex)
     local index=qualityIndex or 3
     local q=GD.qById['q'..index]
-    M.Open({preview=true,name='筑基一阶 · '..(q and q.name or '凡品')..'武器',quality='q'..index,icon='image/equit/petequip_2101.png',
+    local balance=require('equipment_attribute_balance')
+    local gem=assert(balance.Gem('attack'))
+    M.Open({name=(q and q.name or '凡品')..'武器',realm='筑基一阶',quality='q'..index,icon='image/equit/petequip_2101.png',
         enhancement=15,mainText='攻击 19,200',baseLines={{name='攻击',base='9,600',bonus='9,600'}},
-        affixLines={'烈阳斩等级 +1','暴击值 +12'},sockets={{name='攻击宝石'},{}},runewordText='未激活'},options)
+        affixLines={'烈阳斩等级 +1','暴击值 +12'},
+        sockets={{name=gem.name,icon=Icons.Gem(gem.id),quality='q'..gem.quality,level=gem.level,
+            effectText=balance.names[gem.attr]..' +'..GD.fmtNum(gem.value)}, {}}},options)
 end
 
 return M

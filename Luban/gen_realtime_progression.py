@@ -5,6 +5,7 @@ SecBp fields are seconds multiplied by 10000. This module exposes candidate
 values only; active marks the candidate equipment integration, not balance acceptance.
 """
 import argparse
+import re
 from collections import Counter
 from pathlib import Path
 from openpyxl import load_workbook
@@ -18,22 +19,30 @@ SCHEMA = {
  'meta':'key value note',
  'growth':'level realmName realm gBp hpTarget atkTarget defTarget defBaseTarget',
  'anchors':'layer level petLevel',
- 'slots':'id name hpWeightBp atkWeightBp skillLevel',
+ 'slots':'id name hpWeightBp atkWeightBp skillLevel defWeightBp',
  'quality':'id name baseBp affixCount specialChanceBp confidence',
  'affixes':'id slot effect value unit kind status',
  'socketRules':'equipmentKind socketCount weightBp status',
  'runes':'id name effect value unit',
- 'gems':'id name effect socketBudgetBp status',
+ 'gems':'id name effect socketBudgetBp status quality extraEffect1 extraValue1 extraEffect2 extraValue2 extraEffect3 extraValue3',
  'runewords':'id name slot sequence effect value unit skill skillLevel',
  'pets':'id name unlockLayer attackIntervalSecBp skillIntervalSecBp effect skillValueBp',
  'petRules':'key value note',
  'monsters':'id hpCoefBp atkCoefBp defCoefBp attackIntervalSecBp skillIntervalSecBp skillAttackBp',
+ 'mainlineWaves':'maxWaves cycleLayers eliteLayer bossLayer',
  'enhance':'key value note',
  'drops':'enemy equipmentCount equipmentChanceBp runeCount runeChanceBp status',
  'dropQuality':'maxQuality q1 q2 q3 q4 q5 q6 q7 q8',
  'equipmentRules':'group key value note',
+ 'equipmentGemTypes':'id name attr first last',
 }
 
+GEM_POSITIVE_SCALARS = {
+ 'maxGemLevel','gemQualityLevels','gemUnlockEnhancementLevel','gemLevelsPerUpgrade','gemUpgradeEssence',
+ 'gemDropQuantity','gemEssenceDropQuantity','gemDismantleQuantity','gemDismantleEssence',
+ 'legacyBagGemUpgradeEssence','legacyGemQualityLevels','legacyGemMaxQuality',
+}
+DROP_RULE_GROUPS = ('qualityStoneDropBp','enhanceStoneDropBp','gemDropBp','gemEssenceDropBp')
 RULE_SCALARS = {
  'version','bagCapacity','runeBaseQuality','runeBaseKind','affixKind','socketsMinQuality',
  'maxSockets','rollMinBp','rollMaxBp','defaultAffixWeight','defaultRuneWeight','defaultGemWeight',
@@ -42,9 +51,9 @@ RULE_SCALARS = {
  'enhanceMaxLevel','enhanceCostBase','enhanceCostStep','enhanceSuccessBp','dismantleEnhanceStones',
  'socketUnlockCostBase','socketUnlockCostStep',
  'inheritEnabled','inheritCostPerLevel',
- 'thornsCooldownMs','lowHpThresholdBp',
-}
-RULE_GROUPS = ('realmKillExp','qualityStoneDropBp','enhanceStoneDropBp','gemDropBp',
+ 'thornsCooldownMs','lowHpThresholdBp','gemPrimaryCurveBp',
+} | GEM_POSITIVE_SCALARS
+RULE_GROUPS = ('realmKillExp',*DROP_RULE_GROUPS,
  'qualityUpgradeCost','enabledAffixEffects','effectAttributes','combatEffects',
  'affixWeights','runeWeights','gemWeights')
 
@@ -68,19 +77,26 @@ def equipment_rules(rows):
     if not RULE_SCALARS <= result.keys(): raise ValueError('装备标量规则缺失')
     for key in RULE_SCALARS - {'runeBaseKind','affixKind'}:
         if not isinstance(result[key], int) or result[key] < 0: raise ValueError(f'{key}: 必须为非负整数')
-    for group in ('realmKillExp','qualityStoneDropBp','enhanceStoneDropBp','gemDropBp'):
+    for group in ('realmKillExp',*DROP_RULE_GROUPS):
         if set(result[group]) != {'normal','elite','boss'}: raise ValueError(f'{group}: 怪物类型不完整')
     if sorted(result['qualityUpgradeCost']) != list(range(1,8)): raise ValueError('品质升级消耗不完整')
-    for group in ('realmKillExp','qualityStoneDropBp','enhanceStoneDropBp','gemDropBp',
+    for group in ('realmKillExp',*DROP_RULE_GROUPS,
                   'qualityUpgradeCost','affixWeights','runeWeights','gemWeights'):
         if any(not isinstance(v,int) or v < 0 for v in result[group].values()): raise ValueError(f'{group}: 数值无效')
-    for group in ('qualityStoneDropBp','enhanceStoneDropBp','gemDropBp'):
+    for group in DROP_RULE_GROUPS:
         if any(v > 10000 for v in result[group].values()): raise ValueError(f'{group}: 掉率超出范围')
+    if any(result[key] < 1 for key in GEM_POSITIVE_SCALARS):
+        raise ValueError('装备宝石等级、消耗及产出必须为正整数')
+    max_gem_level = result['maxGemLevel']
+    if (max_gem_level < 2 or (max_gem_level-1)//result['gemQualityLevels']+1 > 8
+        or result['gemPrimaryCurveBp'] > 10000 or result['legacyGemMaxQuality'] < 2
+        or (result['legacyGemMaxQuality']-1)*result['legacyGemQualityLevels']+1 > max_gem_level):
+        raise ValueError('装备宝石品质、等级或成长系数无效')
     for key in ('majorBreakChanceBp','majorBreakFailKeepBp','enhanceSuccessBp'):
         if result[key] > 10000: raise ValueError(f'{key}: 概率超出范围')
     if not 1 <= result['runeBaseQuality'] <= 8 or not 1 <= result['socketsMinQuality'] <= 8:
         raise ValueError('装备品质范围无效')
-    if not 1 <= result['maxSockets'] <= 3 or result['rollMinBp'] > result['rollMaxBp']:
+    if not 1 <= result['maxSockets'] <= 4 or result['rollMinBp'] > result['rollMaxBp']:
         raise ValueError('装备孔数或掷值范围无效')
     if not result['bagCapacity'] or not result['meditationSeconds']:
         raise ValueError('背包容量和打坐周期必须大于0')
@@ -122,6 +138,22 @@ def validate(d):
     for name, key in [('meta','key'),('growth','level'),('anchors','layer'),('slots','id'),('quality','id'),('affixes','id'),('runes','id'),('gems','id'),('runewords','id'),('pets','id'),('petRules','key'),('monsters','id'),('enhance','key'),('drops','enemy'),('dropQuality','maxQuality')]:
         values = [x[key] for x in d[name]]
         if len(values) != len(set(values)): raise ValueError(f'{name}: 重复 {key}')
+    if len(d['mainlineWaves']) != 1:
+        raise ValueError('即时制主线必须配置一行波次循环规则')
+    wave_rule = d['mainlineWaves'][0]
+    if (any(not isinstance(value, int) for value in wave_rule.values())
+        or not 1 <= wave_rule['maxWaves'] <= 10
+        or not 1 <= wave_rule['eliteLayer'] < wave_rule['bossLayer'] <= wave_rule['cycleLayers']):
+        raise ValueError('即时制主线波数或精英、首领层配置无效')
+    gem_types = d['equipmentGemTypes']
+    gem_attrs = {'atk','hp','def','spd','crit','acc','evasion','lifesteal'}
+    if (len(gem_types) != len(gem_attrs) or {r['attr'] for r in gem_types} != gem_attrs
+        or len({r['id'] for r in gem_types}) != len(gem_types)):
+        raise ValueError('装备宝石类型必须覆盖八种属性且 ID 唯一')
+    for row in gem_types:
+        if (not isinstance(row['id'],str) or not re.fullmatch('[a-z]+',row['id']) or not row['name']
+            or not isinstance(row['first'],int) or not isinstance(row['last'],int) or not 0 < row['first'] <= row['last']):
+            raise ValueError(f"装备宝石类型或属性区间无效: {row['id']}")
     pet_rules = {r['key']:r['value'] for r in d['petRules']}
     required_pet_rules = ('startAttackBp','endAttackBp','startAuraBp','endAuraBp','petHpBp','petTargetChanceBp',
         'reviveDelaySecBp','reviveHpBp','breakDurationSecBp','shieldDurationSecBp','attackGrowthMaxLevel')
@@ -141,6 +173,8 @@ def validate(d):
             raise ValueError('宠物主动技能比例超出范围')
     meta = {r['key']:r['value'] for r in d['meta']}
     if meta.get('basis') != 10000 or meta.get('active') not in (0,1): raise ValueError('配置分母或启用状态无效')
+    if not isinstance(meta.get('whiteBaseBp'),int) or meta['whiteBaseBp']<=0 or not isinstance(meta.get('baseScale'),int) or meta['baseScale']<=0:
+        raise ValueError('装备白色基准或基础属性倍率无效')
     if sum(meta[k] for k in ('equipmentBudgetBp','petBudgetBp','realmBudgetBp')) != 10000: raise ValueError('成长预算不平')
     if sum(meta[k] for k in ('baseShareBp','affixShareBp','enhanceShareBp','socketShareBp')) != 10000: raise ValueError('装备预算不平')
     if [x['level'] for x in d['growth']] != list(range(1,551)): raise ValueError('境界必须包含1至550阶')
@@ -165,10 +199,16 @@ def validate(d):
         if any(current[k] < previous[k] for k in ('gBp','hpTarget','atkTarget','defTarget','defBaseTarget')):
             raise ValueError(f"growth:{current['level']}: 成长数值不能下降")
     if [x['id'] for x in d['quality']] != list(range(1,9)): raise ValueError('品质必须包含1至8')
-    if len(d['slots']) != 8 or any(sum(r[k] for r in d['slots']) != 10000 for k in ('hpWeightBp','atkWeightBp')): raise ValueError('部位权重错误')
+    if len(d['slots']) != 8 or any(sum(r[k] for r in d['slots']) != 10000 for k in ('hpWeightBp','atkWeightBp','defWeightBp')): raise ValueError('部位权重错误')
+    for row in d['slots']:
+        weights=[row[k] for k in ('hpWeightBp','atkWeightBp','defWeightBp')]
+        if any(not isinstance(v,int) or v<0 for v in weights) or sum(v>0 for v in weights)!=2:
+            raise ValueError(f"{row['id']}: 必须配置两条非零基础属性")
     for r in d['quality']:
         if not 0 <= r['specialChanceBp'] <= 10000 or r['baseBp'] <= 0 or r['affixCount'] < 0:
             raise ValueError('品质参数超出范围')
+    if d['quality'][0]['baseBp'] != 10000 or any(a['baseBp']>=b['baseBp'] for a,b in zip(d['quality'],d['quality'][1:])):
+        raise ValueError('品质倍率必须以白色为10000且逐档递增')
     slots = {r['id'] for r in d['slots']}; runes = {r['id'] for r in d['runes']}
     for r in d['affixes']:
         if r['slot'] != '*' and r['slot'] not in slots: raise ValueError('词条部位无效')
@@ -189,7 +229,7 @@ def validate(d):
         key = (r['equipmentKind'], r['socketCount'])
         if key in socket_keys: raise ValueError('孔数配置重复')
         socket_keys.add(key)
-        if not 0 <= r['weightBp'] <= 10000 or not 0 <= r['socketCount'] <= 3: raise ValueError('孔数权重无效')
+        if not 0 <= r['weightBp'] <= 10000 or not 0 <= r['socketCount'] <= 4: raise ValueError('孔数权重无效')
         socket_sums[r['equipmentKind']] += r['weightBp']
     if set(socket_sums) != {'affix_q3plus','runeBase_q2'} or any(v != 10000 for v in socket_sums.values()): raise ValueError('孔数权重不平')
     if [r['maxQuality'] for r in d['dropQuality']] != list(range(1,9)): raise ValueError('品质掉落档位不完整')
@@ -214,7 +254,7 @@ def main():
     args=parser.parse_args()
     data=read()
     text='-- 由 Luban/gen_realtime_progression.py 生成；编辑源表，不要手改。\n-- 万分比为整数；候选数值尚待实战验证。\nreturn '+to_lua(data)+'\n'
-    rule_text='-- 由 Luban/gen_realtime_progression.py 从 equipmentRules 生成；候选数值待验证。\nreturn '+to_lua(equipment_rules(data['equipmentRules']))+'\n'
+    rule_text='-- 由 Luban/gen_realtime_progression.py 从 equipmentRules 生成；编辑源表，不要手改。\nreturn '+to_lua(equipment_rules(data['equipmentRules']))+'\n'
     if args.check:
         if not OUTPUT.exists() or OUTPUT.read_text(encoding='utf-8') != text:
             raise SystemExit('即时制养成配置与源表不一致；执行 --apply 后检查')

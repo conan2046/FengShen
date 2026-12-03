@@ -19,8 +19,14 @@ local MonsterAtlas = require("monster_atlas")
 local Pets = require("pets")
 local SkillPerf = require("skill_perf")
 local Equipment = require("equipment")
+local AttributePower = require("attribute_power")
 local SafeSave = require("safe_save")
 local M = {}
+
+-- 统一使用属性配置权重；排行榜保留独立的历史属性点口径。
+function M.AttributeCombatPower(attributes)
+    return AttributePower.Calculate(attributes, assert(GD.global.powerWeights, '缺少战力权重配置'))
+end
 local EMPTY_SKILL_RULE = {}
 
 ---@class PlayerAutoPushSettings
@@ -97,6 +103,8 @@ end
 local SAVE_MAIN = "tower_save_main.json"
 local SAVE_TRIAL = "tower_save_trial.json"
 local SAVE_SETTINGS = "tower_settings.json"
+local SkillTree = require('skill_tree_rules')
+M.SkillTree = SkillTree
 local DAY_TZ_OFFSET = 8 * 3600
 local mainSaveBlocked
 
@@ -456,7 +464,7 @@ function M.isDropEntryUnlocked(run, entry)
 end
 
 --- 解析一个掉落箱，返回落地清单 granted = { {itemId,count,type,name,skillId?}, ... }
-function M.rollDropBox(rng, run, boxId, depth)
+function M.rollDropBox(rng, run, boxId, depth, excludeSkillBooks)
     local granted = {}
     depth = depth or 0
     if not boxId or depth > DROP_DEPTH_MAX then return granted end
@@ -471,7 +479,7 @@ function M.rollDropBox(rng, run, boxId, depth)
             pool1[#pool1 + 1] = e
         elseif M.isDropEntryUnlocked(run, e) and dropEntryAllowed(run, e) and e.type == dropType.independent then
             if rng:range(0, 9999) < (e.prob or 0) then
-                M._grantDropEntry(rng, run, e, depth, granted)
+                M._grantDropEntry(rng, run, e, depth, granted, excludeSkillBooks)
             end
         end
     end
@@ -484,7 +492,7 @@ function M.rollDropBox(rng, run, boxId, depth)
             for _, e in ipairs(pool1) do
                 acc = acc + (e.prob or 0)
                 if r < acc then
-                    M._grantDropEntry(rng, run, e, depth, granted)
+                    M._grantDropEntry(rng, run, e, depth, granted, excludeSkillBooks)
                     break
                 end
             end
@@ -493,13 +501,13 @@ function M.rollDropBox(rng, run, boxId, depth)
     return granted
 end
 
-function M._grantDropEntry(rng, run, e, depth, granted)
+function M._grantDropEntry(rng, run, e, depth, granted, excludeSkillBooks)
     if e.randomBox then
         local bid, mn, mx = e.randomBox[1], e.randomBox[2], e.randomBox[3]
         local n = rng:range(mn, mx)
         for _ = 1, n do
             local start = #granted
-            local sub = M.rollDropBox(rng, run, bid, depth + 1)
+            local sub = M.rollDropBox(rng, run, bid, depth + 1, excludeSkillBooks)
             for _, g in ipairs(sub) do granted[#granted + 1] = g end
             if e.marqueeId then
                 for i = start + 1, #granted do granted[i].marqueeId = e.marqueeId end
@@ -507,7 +515,7 @@ function M._grantDropEntry(rng, run, e, depth, granted)
         end
     elseif e.reward then
         local start = #granted
-        M.grantItem(run, e.reward[1], e.reward[2] or 1, rng, depth, granted)
+        M.grantItem(run, e.reward[1], e.reward[2] or 1, rng, depth, granted, excludeSkillBooks)
         if e.marqueeId then
             for i = start + 1, #granted do granted[i].marqueeId = e.marqueeId end
         end
@@ -515,9 +523,10 @@ function M._grantDropEntry(rng, run, e, depth, granted)
 end
 
 --- 落地一个 Item（按 type 多态），登记到 granted
-function M.grantItem(run, itemId, count, rng, depth, granted)
+function M.grantItem(run, itemId, count, rng, depth, granted, excludeSkillBooks)
     local it = M.cfg.items[itemId]
     if not it then return end
+    if excludeSkillBooks and it.type == M.cfg.types.item.skill_book then return end
     if not M.itemQualityAllowed(run, itemId) then return end
     count = count or 1
     local itemType = M.cfg.types.item
@@ -553,7 +562,7 @@ function M.grantItem(run, itemId, count, rng, depth, granted)
     elseif it.type == itemType.drop_box then
         -- 掉落包：parameter = BoxId，递归开箱 count 次
         for _ = 1, count do
-            local sub = M.rollDropBox(rng, run, it.parameter, (depth or 0) + 1)
+            local sub = M.rollDropBox(rng, run, it.parameter, (depth or 0) + 1, excludeSkillBooks)
             for _, g in ipairs(sub) do granted[#granted + 1] = g end
         end
     elseif it.type == itemType.attribute then
@@ -783,11 +792,17 @@ function M.LoadSaves(isGM)
         version = d.version or 1,
         saveUpdatedAt = saveUpdatedAt,
         localSaveExists = hasLocalSave,
-        -- 旧存档不补弹；首次进入中途退出后仍等待完成选择。
-        newPlayerGuideDone = d.newPlayerGuideDone == true
-            or (d.newPlayerGuideDone == nil and hasLocalMain),
+        -- 已移除开局配点引导；后续引导仍使用此标记判断前置流程。
+        newPlayerGuideDone = true,
         bestLayer = d.bestLayer or 1,
+        -- 老档按已到达的主线层数或既有技能树进度迁移，避免收回已解锁入口。
+        skillTreeUnlocked = d.skillTreeUnlocked == true or (d.skillTreeUnlocked == nil and (
+            (tonumber(d.bestLayer) or 1)>1 or (tonumber(d.curLayer) or 1)>1
+            or (type(d.skillTree)=='table' and ((tonumber(d.skillTree.points) or 0)>0
+                or (type(d.skillTree.levels)=='table' and next(d.skillTree.levels)~=nil))))),
         skillEvolution = Evolution.NewState(d.skillEvolution),
+        skillTree = SkillTree.NewState(d.skillTree),
+        treeEquipSlots = type(d.treeEquipSlots)=='table' and d.treeEquipSlots or {},
         pets = Pets.NewState(d.pets),
         equipmentState = equipmentState,
         monsterAtlas = MonsterAtlas.NewState(d.monsterAtlas, os.time()),
@@ -909,9 +924,6 @@ function M.LoadSaves(isGM)
         return mapped and M.gemsById[mapped] and mapped or id
     end
     for _, entry in ipairs(st.gemBag) do entry.gemId = migrateGemId(entry.gemId) end
-    for _, sockets in pairs(st.gemSlots) do
-        for i, id in ipairs(sockets) do sockets[i] = migrateGemId(id) end
-    end
     M.nextUid = 1
     for _, e in ipairs(st.bag) do
         if (e.uid or 0) >= M.nextUid then M.nextUid = e.uid + 1 end
@@ -920,6 +932,26 @@ function M.LoadSaves(isGM)
     for _, e in ipairs(st.gemBag) do
         if (e.uid or 0) >= M.nextGemUid then M.nextGemUid = e.uid + 1 end
     end
+    for _, sockets in pairs(st.gemSlots) do
+        for _, entry in ipairs(sockets) do
+            if type(entry) == "table" then
+                entry.gemId = migrateGemId(entry.gemId)
+                M.nextGemUid = math.max(M.nextGemUid, (entry.uid or 0) + 1)
+            end
+        end
+    end
+    for key, sockets in pairs(st.gemSlots) do
+        local locks = st.gemSlotLocks[key]
+        for i, entry in ipairs(sockets) do
+            local id = GemSlots.gemId(entry)
+            if id and id ~= "" and type(entry) ~= "table" then
+                sockets[i] = {uid = M.nextGemUid, gemId = migrateGemId(id), level = 1,
+                    locked = locks and locks[tostring(i)] == true or nil}
+                M.nextGemUid = M.nextGemUid + 1
+            end
+        end
+    end
+    st.gemSlotLocks = {}
     -- 旧存档兼容：重复装备的技能退回背包，只保留最前面的槽位。
     local seenEquip = {}
     for slot = 1, M.skillSlotCount() do
@@ -966,7 +998,9 @@ function M.BuildMainRun()
     local equip = rule.inheritSkills and st.equip or M.defaultEquip()
     return {
         mode = "main",
+        skillTreeUnlocked = st.skillTreeUnlocked == true,
         skillEvolution = st.skillEvolution,
+        treeEquipSlots = st.treeEquipSlots,
         petState = st.pets,
         layer = st.curLayer,
         bestLayer = st.bestLayer,
@@ -1100,6 +1134,9 @@ local function mainSaveData()
         crazyTimeQueue = M.CrazyTimeChanceQueue(),
         bag = M.main.bag, equip = M.main.equip, locked = M.main.locked, dex = M.main.dex,
         skillEvolution = M.main.skillEvolution,
+        skillTree = M.main.skillTree,
+        skillTreeUnlocked = M.main.skillTreeUnlocked == true,
+        treeEquipSlots = M.main.treeEquipSlots,
         pets = M.main.pets,
         equipmentState = M.main.equipmentState,
         monsterAtlas = M.main.monsterAtlas,
@@ -1216,6 +1253,84 @@ function M.SaveNow()
     return SkillPerf.Finish("save",perfStarted,success)
 end
 
+-- BOSS 的技能点属于玩家主档；只接受当前正式主线或试炼会话，排除战斗模拟副本。
+M.skillTreeUnlockHint='击败主线首领后解锁技能'
+function M.GrantBossSkillPoint(run, monster)
+    if not monster or monster.tier~='boss' or monster.skillPointGranted
+        or not M.main or not M.session or M.session.run~=run
+        or (run.mode~='main' and run.mode~='trial') then return false end
+    monster.skillPointGranted=true
+    local firstUnlock=run.mode=='main' and not M.IsSkillTreeUnlocked(run)
+    if firstUnlock then
+        run.skillTreeUnlocked=true
+        M.main.skillTreeUnlocked=true
+    end
+    M.main.skillTree=M.main.skillTree or SkillTree.NewState()
+    local tree=M.main.skillTree
+    tree.points=tree.points+1
+    M.RequestCombatSave(run)
+    return true,firstUnlock
+end
+
+function M.UpgradeTreeSkill(id)
+    if not M.main or M.session.mode~='main' then return false,'请在主线中升级技能' end
+    if not M.IsSkillTreeUnlocked(M.session.run) then return false,M.skillTreeUnlockHint end
+    local tree=M.main.skillTree
+    local ok,reason=SkillTree.CanUpgrade(M,tree,id)
+    if not ok then return false,reason end
+    local oldLevel,oldUpdated,oldSequence,oldPoints=tree.levels[id],tree.updated[id],tree.sequence,tree.points
+    tree.points=tree.points-SkillTree.cost
+    tree.levels[id]=SkillTree.Level(tree,id)+1
+    tree.sequence=tree.sequence+1
+    tree.updated[id]=tree.sequence
+    if not M.SaveNow() then
+        tree.levels[id],tree.updated[id],tree.sequence,tree.points=oldLevel,oldUpdated,oldSequence,oldPoints
+        return false,'保存失败，升级已撤销'
+    end
+    return true,tree.levels[id]
+end
+
+-- 重置五个分页：返还已投入点数，技能树来源的上阵技能随学习状态一并移除。
+function M.ResetSkillTree()
+    local run=M.session and M.session.mode=='main' and M.session.run
+    if not M.main or not run or not M.main.skillTree then return false,'请在主线中重置技能树' end
+    local tree=M.main.skillTree
+    local refund=0
+    for id in pairs(tree.levels or {}) do
+        if SkillTree.Find(M,id) then refund=refund+SkillTree.Level(tree,id)*SkillTree.cost end
+    end
+    if refund==0 then return false,'当前没有已升级的技能' end
+    local oldLevels,oldUpdated,oldSeq,oldPoints=tree.levels,tree.updated,tree.sequence,tree.points
+    local oldTime,oldActivity=M.main.saveUpdatedAt,M.main.lastActivityAt
+    local oldHold=run.autoBuildHoldEmpty
+    local newHold={}
+    for k,v in pairs(oldHold or {}) do newHold[k]=v end
+    local oldSlots=run.treeEquipSlots or {}
+    local oldLocks=run.equipLocks or {}
+    local equipment={}
+    for i=1,M.skillSlotCount() do
+        local key=tostring(i)
+        if oldSlots[key] then
+            equipment[#equipment+1]={index=i,id=run.equip[i],locked=oldLocks[key]}
+            run.equip[i]=''; oldLocks[key]=nil; newHold[key]=true
+        end
+    end
+    tree.levels,tree.updated,tree.sequence,tree.points={},{},0,tree.points+refund
+    run.treeEquipSlots={}; M.main.treeEquipSlots=run.treeEquipSlots
+    run.autoBuildHoldEmpty=newHold; M.main.autoBuildHoldEmpty=newHold
+    if not M.SaveNow() then
+        tree.levels,tree.updated,tree.sequence,tree.points=oldLevels,oldUpdated,oldSeq,oldPoints
+        run.treeEquipSlots=oldSlots; M.main.treeEquipSlots=oldSlots
+        run.autoBuildHoldEmpty=oldHold; M.main.autoBuildHoldEmpty=oldHold
+        for _,item in ipairs(equipment) do
+            run.equip[item.index]=item.id; oldLocks[tostring(item.index)]=item.locked
+        end
+        M.main.saveUpdatedAt,M.main.lastActivityAt=oldTime,oldActivity
+        return false,'保存失败，重置已撤销'
+    end
+    return true,refund
+end
+
 M.Equipment = Equipment
 function M.EquipmentSaveError() return mainSaveBlocked end
 
@@ -1249,8 +1364,11 @@ function M.ChangeEquipment(action, ...)
         return false, mainSaveBlocked or '请在即时制主线中操作装备'
     end
     local fn = ({equip=Equipment.Equip, unequip=Equipment.Unequip, enhance=Equipment.Enhance,
-        insert=Equipment.Insert, remove=Equipment.Remove, unlockSocket=Equipment.UnlockSocket, breakthrough=Equipment.Breakthrough,
-        quality=Equipment.UpgradeQuality, lock=Equipment.ToggleLock, dismantle=Equipment.Dismantle,
+        insert=Equipment.Insert, remove=Equipment.Remove, unlockSocket=Equipment.UnlockSocket, upgradeGem=Equipment.UpgradeGem,
+        breakthrough=Equipment.Breakthrough,
+        quality=Equipment.UpgradeQuality, autoDelegate=Equipment.SetAutoDelegate,
+        lock=Equipment.ToggleLock, dismantle=Equipment.Dismantle,
+        dismantleGem=Equipment.DismantleGem,
         inherit=Equipment.InheritAndEquip,
         meditation=Equipment.ToggleMeditation, meditationReward=Equipment.MeditationReward})[action]
     if not fn then return false, '装备操作无效' end
@@ -1452,6 +1570,9 @@ function M.ResetPlayerProgress()
     st.autoBuildHoldEmpty = {}
     st.locked, st.dex = {}, {}
     st.skillEvolution = Evolution.NewState()
+    st.skillTree = SkillTree.NewState()
+    st.skillTreeUnlocked = false
+    st.treeEquipSlots = {}
     st.equipmentState = assert(Equipment.NewState())
     st.monsterAtlas = MonsterAtlas.NewState(nil, os.time())
     Evolution.testUnlocked = false
@@ -1748,13 +1869,15 @@ function M.groupBag(run)
     return groups, orderList
 end
 
--- 宝石以独立实例存入背包；镶嵌数据归技能槽而非技能书。
+-- 背包与技能槽之间转移同一颗宝石，保留实例等级与锁定状态。
+M.skillGemId = GemSlots.gemId
+
 function M.addGemToBag(run, gemId, skipAutoSynth)
     if not M.gemsById[gemId] then return false, "宝石数据无效" end
     run.gemBag = run.gemBag or {}
     if #run.gemBag >= M.cfg.gems.settings.bagCapacity then return false, "宝石背包已满" end
     M.nextGemUid = M.nextGemUid or 1
-    local entry = {uid = M.nextGemUid, gemId = gemId}
+    local entry = {uid = M.nextGemUid, gemId = gemId, level = 1}
     M.nextGemUid = M.nextGemUid + 1
     table.insert(run.gemBag, entry)
     if M.main and run.gemBag == M.main.gemBag then M.UpdateExchangeUnlock() end
@@ -1798,56 +1921,110 @@ function M.AddCrazyTimeChance(run, clearedLayer)
     return true
 end
 
-function M.insertGem(run, uid, slot)
+function M.canInsertSkillGem(run, entry, slot, socket, expectedSkillId)
     if not run or not slot or slot < 1 or slot > M.skillSlotCount() then return false, "技能槽不存在" end
-    local index, entry
-    for i, e in ipairs(run.gemBag or {}) do
-        if e.uid == uid then index, entry = i, e; break end
-    end
-    if not entry then return false, "宝石不在背包中" end
+    local skillId = (run.equip or {})[slot]
+    local skill = M.skillsById[skillId]
+    if expectedSkillId and expectedSkillId ~= skillId then return false, "技能已更换，请重新选择宝石孔" end
+    if not skill then return false, "请先在这个槽位装备技能，再镶嵌宝石" end
     local key = tostring(slot)
     local sockets = (run.gemSlots or {})[key] or {}
+    local count = M.gemSocketCount(run, slot)
+    if socket and (socket < 1 or socket > count) then return false, "宝石孔尚未解锁" end
+    if socket and sockets[socket] and sockets[socket] ~= "" then return false, "请先卸下该孔的宝石" end
     local ok, reason = GemSlots.canInsert(M.isSlotUnlocked(run, slot), run.bestLayer or 1,
         sockets, entry.gemId, M.gemsById, M.cfg.gems.settings)
     if not ok then return false, reason end
-    local skill = M.skillsById[(run.equip or {})[slot]]
     local gem = M.gemsById[entry.gemId]
-    if not skill then return false, "请先在这个槽位装备技能，再镶嵌宝石" end
     if not M.gemAppliesToSkill(gem, skill) then
         return false, gem.name .. "对" .. skill.name .. "无效：" .. M.gemRequirementText(gem)
     end
+    return true
+end
+
+function M.insertGem(run, uid, slot, socket, expectedSkillId)
+    local index, entry
+    for i, e in ipairs(run and run.gemBag or {}) do
+        if e.uid == uid then index, entry = i, e; break end
+    end
+    if not entry then return false, "宝石不在背包中" end
+    local ok, reason = M.canInsertSkillGem(run, entry, slot, socket, expectedSkillId)
+    if not ok then return false, reason end
+    local key = tostring(slot)
+    local sockets = (run.gemSlots or {})[key] or {}
+    if not socket then
+        socket = 1
+        while sockets[socket] and sockets[socket] ~= "" do socket = socket + 1 end
+    end
+    entry.level = entry.level or 1
     table.remove(run.gemBag, index)
-    sockets[#sockets + 1] = entry.gemId
+    -- 用空字符串占位，保存时保持数组连续及孔位编号稳定。
+    for i = #sockets + 1, socket - 1 do sockets[i] = "" end
+    sockets[socket] = entry
     run.gemSlots = run.gemSlots or {}
     run.gemSlots[key] = sockets
-    run.gemSlotLocks = run.gemSlotLocks or {}
-    run.gemSlotLocks[key] = run.gemSlotLocks[key] or {}
-    run.gemSlotLocks[key][tostring(#sockets)] = entry.locked == true or nil
     return true
 end
 
 function M.removeGem(run, slot, socket)
-    local sockets = run.gemSlots and run.gemSlots[tostring(slot)]
-    local gemId = sockets and sockets[socket]
-    if not gemId then return false, "宝石孔为空" end
-    -- 卸下不是新获得资源；先保留原锁定状态，不触发自动消耗。
-    local ok, result = M.addGemToBag(run, gemId, true)
-    if not ok then return false, result end
-    local locks = run.gemSlotLocks and run.gemSlotLocks[tostring(slot)]
-    if locks then
-        result.locked = locks[tostring(socket)] == true or nil
-        for i = socket, #sockets do locks[tostring(i)] = locks[tostring(i + 1)] end
+    local key = tostring(slot)
+    local sockets = run.gemSlots and run.gemSlots[key]
+    local entry = sockets and sockets[socket]
+    if not entry or entry == "" then return false, "宝石孔为空" end
+    run.gemBag = run.gemBag or {}
+    if #run.gemBag >= M.cfg.gems.settings.bagCapacity then return false, "宝石背包已满" end
+    if type(entry) == "string" then
+        local locks = run.gemSlotLocks and run.gemSlotLocks[key]
+        entry = {uid = M.nextGemUid or 1, gemId = entry, level = 1, locked = locks and locks[tostring(socket)]}
+        M.nextGemUid = entry.uid + 1
+        if locks then locks[tostring(socket)] = nil end
     end
-    table.remove(sockets, socket)
+    table.insert(run.gemBag, entry)
+    sockets[socket] = ""
+    while sockets[#sockets] == "" do sockets[#sockets] = nil end
+    if M.main and run.gemBag == M.main.gemBag then M.UpdateExchangeUnlock() end
     return true
+end
+
+function M.ChangeSkillGem(run, slot, socket, uid, expectedSkillId)
+    if not run or run ~= M.session.run then return false, "战斗已切换，请重新选择宝石孔" end
+    local function change()
+        if uid then return M.insertGem(run, uid, slot, socket, expectedSkillId) end
+        return M.removeGem(run, slot, socket)
+    end
+    if M.session.mode ~= "main" then return change() end
+
+    local main, key = M.main, tostring(slot)
+    local bag, allSockets = run.gemBag, run.gemSlots
+    local sockets = allSockets[key]
+    local oldBag = table.move(bag, 1, #bag, 1, {})
+    local oldSockets = sockets and table.move(sockets, 1, #sockets, 1, {})
+    local slotLocks = run.gemSlotLocks --[[@as table<string, table<string, boolean>>|nil]]
+    local locks = slotLocks and slotLocks[key]
+    local oldLock = locks and locks[tostring(socket)]
+    local oldUid, oldExchange = M.nextGemUid, main.exchangeUnlocked
+    local updatedAt, activityAt = main.saveUpdatedAt, main.lastActivityAt
+    local oldTasks = {}
+    for name, value in pairs(main.tasks or {}) do oldTasks[name] = value end
+    local ok, reason = change()
+    if not ok then return false, reason end
+    if M.SaveNow() then return true end
+
+    for i = #bag, 1, -1 do bag[i] = nil end
+    table.move(oldBag, 1, #oldBag, 1, bag)
+    allSockets[key] = oldSockets
+    if locks then locks[tostring(socket)] = oldLock end
+    main.saveUpdatedAt, main.lastActivityAt = updatedAt, activityAt
+    main.exchangeUnlocked, main.tasks, M.nextGemUid = oldExchange, oldTasks, oldUid
+    return false, "保存失败，操作已撤销"
 end
 
 function M.gemBonus(run, slot, kind)
     local skill = M.skillsById[(run.equip or {})[slot]]
     if not M.gemAppliesToSkill({kind = kind}, skill) then return 0 end
     local sum = 0
-    for _, id in ipairs((run.gemSlots or {})[tostring(slot)] or {}) do
-        local gem = M.gemsById[id]
+    for _, entry in ipairs((run.gemSlots or {})[tostring(slot)] or {}) do
+        local gem = M.gemsById[GemSlots.gemId(entry)]
         if gem and gem.kind == kind then sum = sum + gem.power / 10000 end
     end
     return sum
@@ -2243,6 +2420,7 @@ function M.rollLateSkillDrop(run, tier, layer, rng)
 end
 
 function M.rollGemDrop(run, tier, layer, rng)
+    if tier == "boss" then return false end
     local late = M.cfg.skillRules.monsterDrop
     if late and layer >= late.fromLayer then
         if rng:range(1, 10000) > (late.chances[tier] or 0) then return false end
@@ -2317,7 +2495,17 @@ function M.slotUnlockLayer(slot)
 end
 
 function M.isSlotUnlocked(run, slot)
+    if slot==1 and not M.IsSkillTreeUnlocked(run) then return false end
     return (run.bestLayer or 0) >= M.slotUnlockLayer(slot)
+end
+
+function M.IsSkillTreeUnlocked(run)
+    if not run then return false end
+    if run.mode=='main' then
+        if run.skillTreeUnlocked~=nil then return run.skillTreeUnlocked==true end
+        return (run.bestLayer or 0)>1
+    end
+    return M.main and M.main.skillTreeUnlocked==true or false
 end
 
 function M.hasEquipableSkill(run)
@@ -2366,9 +2554,12 @@ function M.equipSkill(run, skillId, slot, uid)
     end
     if not slot then return false end
     if run.equip[slot] and run.equip[slot] ~= "" then
-        local ok, entry = M.addSkillToBag(run, run.equip[slot])
-        if ok then entry.locked = run.equipLocks and run.equipLocks[tostring(slot)] or nil end
+        if not (run.treeEquipSlots and run.treeEquipSlots[tostring(slot)]) then
+            local ok, entry = M.addSkillToBag(run, run.equip[slot])
+            if ok then entry.locked = run.equipLocks and run.equipLocks[tostring(slot)] or nil end
+        end
     end
+    if run.treeEquipSlots then run.treeEquipSlots[tostring(slot)] = nil end
     run.equip[slot] = skillId
     run.equipLocks = run.equipLocks or {}
     run.equipLocks[tostring(slot)] = removed.locked == true or nil
@@ -2380,14 +2571,45 @@ end
 function M.unequipSkill(run, slot)
     local sid = run.equip[slot]
     if not sid or sid == "" then return false end
-    if #run.bag >= M.cfg.global.bagCapacity then return false end
+    local fromTree=run.treeEquipSlots and run.treeEquipSlots[tostring(slot)]
+    if not fromTree and #run.bag >= M.cfg.global.bagCapacity then return false end
     run.equip[slot] = ""
     run.autoBuildHoldEmpty = run.autoBuildHoldEmpty or {}
     run.autoBuildHoldEmpty[tostring(slot)] = true
     if M.main and run.bag == M.main.bag then M.main.autoBuildHoldEmpty = run.autoBuildHoldEmpty end
-    local ok, entry = M.addSkillToBag(run, sid)
-    if ok then entry.locked = run.equipLocks and run.equipLocks[tostring(slot)] or nil end
+    if fromTree then run.treeEquipSlots[tostring(slot)]=nil
+    else
+        local ok, entry = M.addSkillToBag(run, sid)
+        if ok then entry.locked = run.equipLocks and run.equipLocks[tostring(slot)] or nil end
+    end
     if run.equipLocks then run.equipLocks[tostring(slot)] = nil end
+    return true
+end
+
+function M.equipTreeSkill(run,skillId,slot)
+    if not M.main or M.session.mode~='main' or M.session.run~=run
+        or SkillTree.Level(M.main.skillTree,skillId)<1 or not M.skillsById[skillId] then
+        return false,'技能尚未学习'
+    end
+    if not M.isSlotUnlocked(run,slot) then return false,'技能槽尚未开启' end
+    for i=1,M.skillSlotCount() do
+        if i~=slot and run.equip[i]==skillId then return false,'该技能已装备，不能重复装备' end
+    end
+    local previous=run.equip[slot]
+    local key=tostring(slot)
+    if previous==skillId then return true end
+    if previous and previous~='' and not (run.treeEquipSlots and run.treeEquipSlots[key]) then
+        local ok,entry=M.addSkillToBag(run,previous)
+        if not ok then return false,'技能背包已满' end
+        entry.locked=run.equipLocks and run.equipLocks[key] or nil
+    end
+    run.equip[slot]=skillId
+    run.treeEquipSlots=run.treeEquipSlots or {}
+    run.treeEquipSlots[key]=true
+    M.main.treeEquipSlots=run.treeEquipSlots
+    run.equipLocks=run.equipLocks or {}
+    run.equipLocks[key]=nil
+    if run.autoBuildHoldEmpty then run.autoBuildHoldEmpty[key]=nil end
     return true
 end
 
@@ -2502,6 +2724,10 @@ function M.ApplyAutoBuild(run, buildId, options)
             end
             if choiceSlot then
                 run.equip[slot], run.equip[choiceSlot] = run.equip[choiceSlot], run.equip[slot]
+                if run.treeEquipSlots then
+                    local a,b=tostring(slot),tostring(choiceSlot)
+                    run.treeEquipSlots[a],run.treeEquipSlots[b]=run.treeEquipSlots[b],run.treeEquipSlots[a]
+                end
                 run.equipLocks = run.equipLocks or {}
                 local locks = run.equipLocks
                 locks[tostring(slot)], locks[tostring(choiceSlot)] = locks[tostring(choiceSlot)], locks[tostring(slot)]

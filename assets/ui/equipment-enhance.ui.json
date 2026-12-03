@@ -1,0 +1,420 @@
+{
+  "type": "Panel",
+  "id": "equipment_page_canvas",
+  "width": 1080,
+  "height": 1920,
+  "position": "absolute",
+  "left": 0,
+  "top": 0,
+  "zIndex": 30,
+  "pointerEvents": "box-none",
+  "children": [
+    {
+      "type": "Panel",
+      "id": "equipment_page",
+      "position": "absolute",
+      "left": 0,
+      "top": 1000,
+      "width": 1080,
+      "height": 760,
+      "zIndex": 30,
+      "backgroundImage": "image/fengshen_ui/panel_sliced.png",
+      "backgroundFit": "sliced",
+      "backgroundSlice": [
+        90,
+        112,
+        90,
+        112
+      ],
+      "children": [
+        {
+          "type": "Label",
+          "id": "equipment_page_title",
+          "position": "absolute",
+          "left": 330,
+          "top": 12,
+          "width": 420,
+          "height": 48,
+          "text": "装备强化",
+          "textAlign": "center",
+          "fontSize": 32,
+          "fontColor": [
+            91,
+            48,
+            25,
+            255
+          ],
+          "pointerEvents": "none"
+        },
+        {
+          "type": "Panel",
+          "id": "equipment_page_slot_weapon",
+          "position": "absolute",
+          "left": 40,
+          "top": 70,
+          "width": 150,
+          "height": 150,
+          "backgroundImage": "image/ui_dikuang_icon_01.png",
+          "backgroundFit": "contain"
+        },
+        {
+          "type": "Panel",
+          "id": "equipment_page_slot_helmet",
+          "position": "absolute",
+          "left": 40,
+          "top": 235,
+          "width": 150,
+          "height": 150,
+          "backgroundImage": "image/ui_dikuang_icon_01.png",
+          "backgroundFit": "contain"
+        },
+        {
+          "type": "Panel",
+          "id": "equipment_page_slot_chest",
+          "position": "absolute",
+          "left": 40,
+          "top": 400,
+          "width": 150,
+          "height": 150,
+          "backgroundImage": "image/ui_dikuang_icon_01.png",
+          "backgroundFit": "contain"
+        },
+        {
+          "type": "Panel",
+          "id": "equipment_page_slot_bracer",
+          "position": "absolute",
+          "left": 40,
+          "top": 565,
+          "width": 150,
+          "height": 150,
+          "backgroundImage": "image/ui_dikuang_icon_01.png",
+          "backgroundFit": "contain"
+        },
+        {
+          "type": "Panel",
+          "id": "equipment_page_slot_belt",
+          "position": "absolute",
+          "left": 890,
+          "top": 70,
+          "width": 150,
+          "height": 150,
+          "backgroundImage": "image/ui_dikuang_icon_01.png",
+          "backgroundFit": "contain"
+        },
+        {
+          "type": "Panel",
+          "id": "equipment_page_slot_boots",
+          "position": "absolute",
+          "left": 890,
+          "top": 235,
+          "width": 150,
+          "height": 150,
+          "backgroundImage": "image/ui_dikuang_icon_01.png",
+          "backgroundFit": "contain"
+        },
+        {
+          "type": "Panel",
+          "id": "equipment_page_slot_amulet",
+          "position": "absolute",
+          "left": 890,
+          "top": 400,
+          "width": 150,
+          "height": 150,
+          "backgroundImage": "image/ui_dikuang_icon_01.png",
+          "backgroundFit": "contain"
+        },
+        {
+          "type": "Panel",
+          "id": "equipment_page_slot_ring",
+          "position": "absolute",
+          "left": 890,
+          "top": 565,
+          "width": 150,
+          "height": 150,
+          "backgroundImage": "image/ui_dikuang_icon_01.png",
+          "backgroundFit": "contain"
+        },
+        {
+          "type": "Panel",
+          "id": "equipment_page_return",
+          "position": "absolute",
+          "left": 809,
+          "top": 15,
+          "width": 62,
+          "height": 62,
+          "backgroundImage": "image/xmfs_btn_08.png",
+          "backgroundFit": "contain"
+        },
+        {
+          "type": "Panel",
+          "id": "enhance_showcase",
+          "position": "absolute",
+          "left": 350,
+          "top": 74,
+          "width": 380,
+          "height": 300,
+          "backgroundImage": "image/equipment_page/05_Icon_General_EquipmentShowcase_Default_001.png",
+          "backgroundFit": "contain",
+          "pointerEvents": "none"
+        },
+        {
+          "type": "Panel",
+          "id": "enhance_level_plate",
+          "position": "absolute",
+          "left": 340,
+          "top": 360,
+          "width": 400,
+          "height": 58,
+          "backgroundImage": "image/equipment_page/level_plate_h58.png",
+          "backgroundFit": "sliced",
+          "backgroundSlice": [
+            28,
+            52,
+            28,
+            52
+          ],
+          "pointerEvents": "none",
+          "children": [
+            {
+              "type": "Label",
+              "id": "enhance_level",
+              "position": "absolute",
+              "left": 56.824,
+              "top": 0,
+              "width": 297,
+              "height": 57,
+              "text": "—   →   —",
+              "textAlign": "center",
+              "fontSize": 30,
+              "fontColor": [
+                255,
+                238,
+                202,
+                255
+              ],
+              "pointerEvents": "none",
+              "verticalAlign": "middle"
+            }
+          ]
+        },
+        {
+          "type": "Panel",
+          "id": "enhance_attr_plate_1",
+          "position": "absolute",
+          "left": 360,
+          "top": 434,
+          "width": 360,
+          "height": 48,
+          "backgroundImage": "image/equipment_page/attribute_plate_plain_h48.png",
+          "backgroundFit": "sliced",
+          "backgroundSlice": [
+            23,
+            25,
+            23,
+            25
+          ],
+          "pointerEvents": "none",
+          "children": [
+            {
+              "type": "Label",
+              "id": "enhance_attr_1",
+              "position": "absolute",
+              "left": 19.918,
+              "top": 0,
+              "width": 313,
+              "height": 48,
+              "text": "攻击  —     +—",
+              "textAlign": "center",
+              "fontSize": 21,
+              "fontColor": [
+                42,
+                155,
+                63,
+                255
+              ],
+              "pointerEvents": "none",
+              "verticalAlign": "middle"
+            }
+          ]
+        },
+        {
+          "type": "Panel",
+          "id": "enhance_attr_plate_2",
+          "position": "absolute",
+          "left": 360,
+          "top": 498,
+          "width": 360,
+          "height": 48,
+          "backgroundImage": "image/equipment_page/attribute_plate_plain_h48.png",
+          "backgroundFit": "sliced",
+          "backgroundSlice": [
+            23,
+            25,
+            23,
+            25
+          ],
+          "pointerEvents": "none",
+          "children": [
+            {
+              "type": "Label",
+              "id": "enhance_attr_2",
+              "position": "absolute",
+              "left": 25,
+              "top": 0,
+              "width": 311,
+              "height": 48,
+              "text": "生命  —     +—",
+              "textAlign": "center",
+              "fontSize": 22,
+              "fontColor": [
+                42,
+                155,
+                63,
+                255
+              ],
+              "pointerEvents": "none",
+              "verticalAlign": "middle"
+            }
+          ]
+        },
+        {
+          "type": "Panel",
+          "id": "enhance_cost_plate",
+          "position": "absolute",
+          "left": 409,
+          "top": 576,
+          "width": 70,
+          "height": 70,
+          "backgroundImage": "image/ui_dikuang_icon_02.png",
+          "backgroundFit": "contain",
+          "backgroundSlice": [
+            23,
+            25,
+            23,
+            25
+          ],
+          "pointerEvents": "none",
+          "children": [
+            {
+              "type": "Panel",
+              "role": "Image",
+              "id": "image",
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "width": 70,
+              "height": 70,
+              "backgroundImage": "image/icon_11002.png",
+              "backgroundFit": "contain",
+              "backgroundColor": "#CCCCCC55"
+            },
+            {
+              "type": "Label",
+              "id": "enhance_cost",
+              "position": "absolute",
+              "left": 77.457,
+              "top": 6,
+              "width": 221,
+              "height": 61,
+              "text": "9999/99999999",
+              "textAlign": "left",
+              "fontSize": 24,
+              "fontColor": [
+                91,
+                48,
+                25,
+                255
+              ],
+              "pointerEvents": "none",
+              "verticalAlign": "middle"
+            }
+          ]
+        },
+        {
+          "type": "Panel",
+          "id": "enhance_item_frame",
+          "position": "absolute",
+          "left": 478,
+          "top": 166,
+          "width": 124,
+          "height": 124,
+          "backgroundImage": "image/ui_dikuang_icon_01.png",
+          "backgroundFit": "contain",
+          "pointerEvents": "none"
+        },
+        {
+          "type": "Label",
+          "id": "enhance_empty",
+          "position": "absolute",
+          "left": 291,
+          "top": 316,
+          "width": 480,
+          "height": 44,
+          "text": "请选择已穿戴装备",
+          "textAlign": "center",
+          "fontSize": 25,
+          "fontColor": [
+            91,
+            48,
+            25,
+            255
+          ],
+          "pointerEvents": "none"
+        },
+        {
+          "type": "Label",
+          "id": "enhance_blocked",
+          "position": "absolute",
+          "left": 325,
+          "top": 570,
+          "width": 430,
+          "height": 35,
+          "text": "",
+          "textAlign": "center",
+          "fontSize": 20,
+          "fontColor": [
+            91,
+            48,
+            25,
+            255
+          ],
+          "pointerEvents": "none",
+          "visible": false
+        },
+        {
+          "type": "Panel",
+          "id": "equipment_page_action",
+          "position": "absolute",
+          "left": 366,
+          "top": 655,
+          "width": 348,
+          "height": 82,
+          "backgroundImage": "image/equipment_page/02_Button_PrimaryAction_Default_001.png",
+          "backgroundFit": "contain",
+          "children": [
+            {
+              "type": "Label",
+              "id": "equipment_page_action_text",
+              "position": "absolute",
+              "left": 41.3,
+              "top": 7.822,
+              "width": 268,
+              "height": 66,
+              "text": "强化",
+              "textAlign": "center",
+              "fontSize": 30,
+              "fontColor": [
+                91,
+                48,
+                25,
+                255
+              ],
+              "pointerEvents": "none",
+              "verticalAlign": "middle"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

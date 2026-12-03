@@ -55,7 +55,7 @@ function E.Materials(run,skills,selected)
     return list
 end
 function E.Consume(run,skill,selected,skills)
-    if not E.Unlocked(run)then return false,"主线达到500层后解锁"end
+    if not E.Unlocked(run)then return false,"主线达到第1层后解锁"end
     local p=E.Progress(run.skillEvolution,skill,true)
     if p.level>=E.config.maxLevel or p.exp>=E.Need(p.level)then return false,"请先完成进化"end
     local found,total,count={},0,0

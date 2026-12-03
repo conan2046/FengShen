@@ -23,7 +23,8 @@ function M.capture(run, gd)
             local key = tostring(slot)
             snapshot.equip[key] = skill
             local gems = {}
-            for _, gem in ipairs((run.gemSlots or {})[key] or {}) do
+            for _, entry in ipairs((run.gemSlots or {})[key] or {}) do
+                local gem = GemSlots.gemId(entry)
                 if gd.gemsById[gem] then gems[#gems + 1] = gem end
             end
             snapshot.gemSlots[key] = gems

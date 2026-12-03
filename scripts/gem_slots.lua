@@ -10,13 +10,19 @@ function M.socketCount(bestLayer, settings)
     return 1
 end
 
+function M.gemId(entry)
+    if type(entry) == "table" then return entry.gemId end
+    return entry
+end
+
 -- definitions 以 gemId 为键；同类型不同品质也视为同一类型。
 function M.canInsert(slotUnlocked, bestLayer, sockets, gemId, definitions, settings)
     if not slotUnlocked then return false, "技能槽尚未解锁" end
     local gem = definitions[gemId]
     if not gem or not gem.kind then return false, "宝石数据无效" end
     local count = 0
-    for _, existingId in pairs(sockets or {}) do
+    for _, entry in pairs(sockets or {}) do
+        local existingId = M.gemId(entry)
         if existingId and existingId ~= "" then
             local existing = definitions[existingId]
             if not existing or not existing.kind then return false, "已镶嵌宝石数据无效" end
