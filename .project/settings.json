@@ -37,6 +37,22 @@
       "persistent_world": {
         "enabled": false
       }
+    },
+    "ad": {
+      "status": 0,
+      "url": "https://developer.taptap.cn/forge/423015/app/1080436/operation/ad-monetization",
+      "ad_spaces": [
+        {
+          "id": "1054323",
+          "type": 1
+        },
+        {
+          "id": "1054324",
+          "type": 2
+        }
+      ],
+      "top_on_placements": [],
+      "synced_at": "2026-11-26T03:09:45.379Z"
     }
   }
 }
