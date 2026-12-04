@@ -1348,7 +1348,7 @@ local function buildTopBattle()
     local waveBlock = UI.Panel { id = "wave_round_panel", position = "absolute", left = (W - 400) / 2, top = GEO.hudTop + HUD_PAD_TOP, width = 400, height = 72,
         alignItems = "center", justifyContent = "center", paddingLeft = 123, paddingRight = 50 }
     R.waveBlock = waveBlock
-    local frame = UI.Panel { position='absolute', left=0, right=0, top=0, height=72, scale=1.2, pointerEvents='none' }
+    local frame = UI.Panel { position='absolute', left=0, right=0, top=0, height=72, pointerEvents='none' }
     waveBlock:AddChild(frame)
     frame:AddChild(UI.Panel { position='absolute', left=122, right=87, top=0, height=72,
         backgroundImage='image/fengshen_ui/hud_stage_middle.png', backgroundFit='fill', pointerEvents='none' })
@@ -1377,9 +1377,22 @@ local function buildTopBattle()
         { img = A.ui_ad,     fn = function() M.OnAdBtn() end },
         { img = 'image/fengshen_ui/hud_settings.png', fn = function()
             if pageShown == "auto_push_settings" then
-                M.ShowPage(R.settingsReturnPage or "attr")
+                local destination = R.settingsReturnPage or "attr"
+                local equipment = R.settingsReturnEquipment
+                R.settingsReturnEquipment = nil
+                M.ShowPage(destination)
+                if destination == 'equipment' and equipment then
+                    M.EquipmentPage.Open(equipment.options, equipment.mode)
+                    if equipment.slot and M.EquipmentPage.options then
+                        M.EquipmentPage.selectedSlot = equipment.slot
+                        M.EquipmentPage.Refresh()
+                    end
+                end
             else
                 R.settingsReturnPage = pageShown
+                R.settingsReturnEquipment = pageShown == 'equipment' and M.EquipmentPage.options and {
+                    options = M.EquipmentPage.options, mode = M.EquipmentPage.mode, slot = M.EquipmentPage.selectedSlot,
+                } or nil
                 M.ShowPage("auto_push_settings")
             end
         end },
