@@ -48,6 +48,16 @@ local function put(parent, child, x, y, w, h)
 end
 local function description(id, level, effect)
     local rate = (effect or Pets.Effect(id, level)) * 100
+    local independent=M.options and M.options.isRealtime and M.options.isRealtime() and GD.Equipment.enabled
+    if independent then
+        if id=='turtle' then return string.format('反击值提高 %.1f%%。\n玄冰盾施放时的护盾量提高 %.1f%%。',rate,rate) end
+        if id=='deer' then return string.format('回春咒、噬魂与玄品及以上的轮回，其直接治疗量提高 %.1f%%。',rate) end
+        if id=='falcon' then return string.format('连击值提高 %.1f%%。\n剑刃风暴的速度伤害系数提高 %.1f%%。',rate,rate) end
+        if id=='fox' then return string.format('装备会心诀时，该技能提供的暴击值提高 %.1f%%。',rate) end
+        if id=='beast' then return string.format('破军印的破甲比例提高 %.1f%%。',rate) end
+        if id=='rhino' then return string.format('巨力破的生命伤害系数提高 %.1f%%。',rate) end
+        return string.format('本层通关或失败时，按本层击杀怪物数的 %.1f%% 获得属性点。',rate)
+    end
     if id=='turtle' then return string.format('反击值提高 %.1f%%。\n玄冰盾施放时的护盾量提高 %.1f%%。',rate,rate) end
     if id=='deer' then return string.format('吸血值提高 %.1f%%。\n回春咒、噬魂与玄品及以上的轮回，其直接治疗量提高 %.1f%%。',rate,rate) end
     if id=='falcon' then return string.format('速度和连击值提高 %.1f%%。\n剑刃风暴的速度伤害系数提高 %.1f%%。',rate,rate) end
@@ -64,15 +74,20 @@ local function activeDescription(id,level)
     local def;for _,row in ipairs(cfg.pets) do if row.id==id then def=row;break end end
     if not def then return '\n即时制：当前仅提供原有被动效果。' end
     local rules={};for _,row in ipairs(cfg.petRules) do rules[row.key]=row.value end
-    local progress=math.max(0,math.min(1,(level-1)/(rules.attackGrowthMaxLevel-1)))
-    local attack=(rules.startAttackBp+(rules.endAttackBp-rules.startAttackBp)*progress)/100
-    local aura=(rules.startAuraBp+(rules.endAuraBp-rules.startAuraBp)*progress)/100
+    local progress=math.max(0,math.min(1,((level or 1)-1)/math.max(1,rules.attackGrowthMaxLevel-1)))
+    local attack=(rules.startAttackBp+(rules.endAttackBp-rules.startAttackBp)*progress)/rules.endAttackBp*100
     local action=def.effect=='enemyDefenseDown' and ('使敌人防御降低'..(def.skillValueBp/100)..'%')
         or def.effect=='extraPetAttack' and ('追加一次'..(def.skillValueBp/100)..'%伤害的攻击')
-        or ('为主角提供最大生命'..(def.skillValueBp/100)..'%的护盾')
-    return string.format('\n即时制：装备和境界成长提高%.1f%%。\n每%.1f秒攻击，攻击为角色非临时增益攻击的%.1f%%。\n倒地%.1f秒后复活。\n每%.1f秒%s。',
-        aura,def.attackIntervalSecBp/10000,attack,rules.reviveDelaySecBp/10000,def.skillIntervalSecBp/10000,action)
+        or def.effect=='playerMaxHpShield' and ('为主角提供最大生命'..(def.skillValueBp/100)..'%的护盾')
+        or def.effect=='playerMaxHpHeal' and ('治疗主角，基础治疗量为主角最大生命的'..(def.skillValueBp/100)..'%')
+        or def.effect=='doublePetAttack' and ('连续攻击两次，每次伤害系数为'..(def.skillValueBp/100)..'%')
+        or def.effect=='petMaxHpHeal' and ('恢复自身最大生命的'..(def.skillValueBp/100)..'%')
+        or def.effect=='enemyAttackDown' and ('使敌人攻击降低'..(def.skillValueBp/100)..'%')
+        or '施放主动技能'
+    return string.format('\n即时制：宠物使用独立生命、攻击和防御。\n每%.1f秒攻击，当前攻击成长为满级的%.1f%%。\n倒地%.1f秒后复活。\n有目标时每%.1f秒%s。',
+        def.attackIntervalSecBp/10000,attack,rules.reviveDelaySecBp/10000,def.skillIntervalSecBp/10000,action)
 end
+M.ActiveDescription=activeDescription
 function M.Build(options)
     M.options=options; M.page=options.page
     -- 复用属性页的面板位置和高度，内容不足时由效果区滚动。
@@ -84,33 +99,39 @@ function M.Build(options)
     M.Refresh(); return M.page
 end
 
--- 效果描述保持单行，按宽度缩小字号并单独高亮数值。
+-- 保留字号与数值高亮；按实际宽度换行，由外层效果区滚动。
 local function effectLines(text, width)
-    text=text:gsub('\n','')
     local fontSize,lineHeight=20,38
     local face=Theme.FontFace('sans','bold')
-    local tokens={}
+    ---@type {text:string,numeric:boolean,width:number}[][]
+    local rows={{}}
+    local rowWidth=0
     local pos=1
     while pos<=#text do
         local numericToken=text:sub(pos):match('^(%d+%.?%d*%%?)')
         local following=utf8.offset(text,2,pos) or (#text+1)
         local ch=numericToken or text:sub(pos,following-1)
-        tokens[#tokens+1]={text=ch,numeric=numericToken~=nil}
+        if ch=='\n' then
+            rows[#rows+1]={};rowWidth=0
+        else
+            local w=UI.MeasureTextWidth(ch,Theme.FontSize(fontSize),face)
+            if rowWidth>0 and rowWidth+w>width then rows[#rows+1]={};rowWidth=0 end
+            local row=rows[#rows]
+            row[#row+1]={text=ch,numeric=numericToken~=nil,width=w}
+            rowWidth=rowWidth+w
+        end
         pos=pos+#ch
     end
-    local function measure(size)
-        local total=0
-        for _,token in ipairs(tokens) do total=total+UI.MeasureTextWidth(token.text,Theme.FontSize(size),face) end
-        return total
+    local box=UI.Panel{width=width,height=#rows*lineHeight,flexDirection='column',flexShrink=0}
+    for _,tokens in ipairs(rows) do
+        local row=UI.Row{width=width,height=lineHeight,gap=0,flexShrink=0}
+        for _,token in ipairs(tokens) do
+            row:AddChild(UI.Label{text=token.text,width=token.width,height=lineHeight,fontSize=fontSize,fontFamily='sans',fontWeight='bold',
+                fontColor=token.numeric and green or ink,flexShrink=0,padding=0})
+        end
+        box:AddChild(row)
     end
-    while fontSize>1 and measure(fontSize)>width do fontSize=fontSize-1 end
-    local row=UI.Row{width=width,height=lineHeight,gap=0,flexShrink=0}
-    for _,token in ipairs(tokens) do
-        local w=UI.MeasureTextWidth(token.text,Theme.FontSize(fontSize),face)
-        row:AddChild(UI.Label{text=token.text,width=w,height=lineHeight,fontSize=fontSize,fontFamily='sans',fontWeight='bold',
-            fontColor=token.numeric and green or ink,flexShrink=0,padding=0})
-    end
-    return row
+    return box
 end
 
 function M.CancelUpgradeHold()

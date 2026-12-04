@@ -185,7 +185,7 @@
           "top": 605,
           "width": 110,
           "height": 110,
-          "backgroundImage": "image/equipment_page/shortcut_gem_v2.png",
+          "backgroundImage": "image/equipment_runes_v1/shortcut.png",
           "backgroundFit": "contain",
           "children": [
             {
@@ -195,7 +195,7 @@
               "top": 106,
               "width": 110,
               "height": 32,
-              "text": "宝石",
+              "text": "符文",
               "fontSize": 23,
               "fontColor": [
                 91,

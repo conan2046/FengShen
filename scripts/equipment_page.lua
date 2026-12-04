@@ -143,7 +143,7 @@ function M.Refresh()
     if options.renderSlices then panel.RenderSlicedImage=options.renderSlices end
     M.panel=canvas
     M.slotWidgets={}
-    local title=M.mode=='enhance' and '装备强化' or M.mode=='gem' and '宝石镶嵌' or '装备'
+    local title=M.mode=='enhance' and '装备强化' or M.mode=='gem' and '符文镶嵌' or '装备'
     assert(instance:Find('equipment_page_title')):SetText(title)
     local showcase=instance:Find('equipment_page_showcase')
     if M.mode=='character' then
@@ -307,7 +307,7 @@ function M.Refresh()
             equipmentIcon(itemFrame,item.slot,124,102)
             selected=item.sockets[position]
             gem=findSocketDefinition(selected)
-            desc=#item.sockets==0 and '该装备没有孔位' or not selected and '点击孔位选择宝石' or selected.state=='empty' and '空孔：选择宝石'
+            desc=#item.sockets==0 and '该装备无孔，请更换有孔装备' or not selected and '点击孔位选择符文' or selected.state=='empty' and '空孔：选择符文'
                 or selected.state=='locked' and '未解锁孔位' or (gem and (gem.name..' Lv.'..gem.level) or '未知镶嵌物')
         end
         for i=1,4 do
@@ -361,7 +361,7 @@ function M.Refresh()
         if gem and not blocked then
             actionButton.props.onClick=function()
                 if insufficient then
-                    notify('宝石精华不足')
+                    notify('符文精华不足')
                     return
                 end
                 perform('upgradeGem',nil,item.id,position)

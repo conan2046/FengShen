@@ -419,7 +419,7 @@ end
 
 function M.GemUpgradeCostText(s,cost)
     cost=cost or balance.gemLevelsPerUpgrade*balance.gemUpgradeEssence
-    return '消耗 '..cost..' 宝石精华（拥有 '..GD.fmtNum(s.materials.gemEssence)..'）'
+    return '消耗 '..cost..' 符文精华（拥有 '..GD.fmtNum(s.materials.gemEssence)..'）'
 end
 
 local function gemDescriptionLines(gem,s,mount)
@@ -433,7 +433,7 @@ local function gemDescriptionLines(gem,s,mount)
         lines[2]='已满级'
     end
     if not mount then
-        lines[#lines+1]='分解 '..balance.gemDismantleQuantity..' 颗可获得 '..balance.gemDismantleYield..' 个宝石精华'
+        lines[#lines+1]='分解 '..balance.gemDismantleQuantity..' 个可获得 '..balance.gemDismantleYield..' 个符文精华'
     end
     return lines
 end
@@ -492,7 +492,7 @@ local function itemDetail(entry, options, mount, socketLevel)
         end
     else
         local description=entry.id=='enhance' and '用于强化装备部位，提升装备基础属性。'
-            or entry.id=='gemEssence' and '用于升级已镶嵌的装备宝石。'
+            or entry.id=='gemEssence' and '用于升级已镶嵌的装备符文。'
             or '用于提升装备掉落的品质上限。'
         view={isItem=true,name=entry.name,quality='q'..entry.quality,icon=entry.icon,
             mainText=mainText,descriptionLines={description}}
@@ -601,14 +601,14 @@ function M.OpenGemPicker(options,entries,onSelect,emptyMessage)
     local panel=UI.Panel{position='absolute',left=(options.sw-width)/2,top=(options.sh-height)/2,
         width=width,height=height,backgroundColor={29,27,26,255},borderWidth=2,borderColor={190,157,99,255},onClick=function() end}
     panel:AddChild(UI.Label{position='absolute',left=24,top=20,width=width-115,height=50,
-        text='可镶嵌宝石',fontSize=30,fontColor={226,190,125,255},pointerEvents='none'})
+        text='可镶嵌符文',fontSize=30,fontColor={226,190,125,255},pointerEvents='none'})
     local close=button('×',55,M.CloseGemPicker,'equipment_gem_bag_close')
     close:SetStyle{position='absolute',right=20,top=14}
     panel:AddChild(close)
     if #rows==0 then
         panel:AddChild(UI.Label{position='absolute',left=24,top=85,right=24,height=52,fontSize=24,
             fontColor={241,232,214,255},textAlign='center',pointerEvents='none',
-            text=emptyMessage or '暂无可镶嵌的宝石'})
+            text=emptyMessage or '暂无可镶嵌的符文'})
     else
         local list=UI.VirtualList{id='equipment_gem_bag_list',position='absolute',left=(width-listWidth)/2,top=82,
             width=listWidth,height=height-102,itemHeight=150,itemGap=7,showScrollbar=false,data=rows,
@@ -798,7 +798,7 @@ function M.RefreshBag()
                 for _,entry in ipairs(group) do entries[#entries+1]=entry end
             end
         end
-        for _,spec in ipairs({{'gemEssence','宝石精华','image/pet-ui-icons/essence.png'},
+        for _,spec in ipairs({{'gemEssence','符文精华','image/pet-ui-icons/essence.png'},
             {'enhance','强化石','image/icon_11002.png'},
             {'quality','品质石','image/equipment_page/05_Icon_General_Gem_Default_002.png'}}) do
             local count=s.materials[spec[1]] or 0
@@ -827,7 +827,7 @@ function M.OpenSockets(id, position)
         zIndex=360,backgroundColor={0,0,0,185}}
     local panel=UI.Panel{position='absolute',left=(M.options.sw-w)/2,top=(M.options.sh-h)/2,
         width=w,height=h,backgroundColor={29,27,26,255},padding=22,gap=10,borderWidth=2,borderColor={190,157,99,255}}
-    panel:AddChild(label(position and '已镶嵌宝石' or '选择孔位与镶嵌材料',30))
+    panel:AddChild(label(position and '已镶嵌符文' or '选择孔位与镶嵌材料',30))
     local scroll=UI.ScrollView{id='equipment_socket_scroll',width=w-44,height=h-180,scrollY=true,showScrollbar=false,flexShrink=0}
     if M.options.setupScroll then M.options.setupScroll(scroll) end
     local body=UI.Panel{width=w-55,gap=8,padding=4}

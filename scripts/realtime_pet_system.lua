@@ -28,13 +28,24 @@ function M.Skill(core,pet,target)
     local def=pet.def
     if def.effect=='extraPetAttack' then
         M.Attack(core,pet,target,def.skillValueBp/10000)
+    elseif def.effect=='doublePetAttack' then
+        M.Attack(core,pet,target,def.skillValueBp/10000)
+        if target and target.alive then M.Attack(core,pet,target,def.skillValueBp/10000) end
     elseif def.effect=='enemyDefenseDown' then
         local duration=math.max(1,math.ceil(pet.rules.breakDurationSecBp/10000/core.data.EquipmentRoundSeconds(core.run)))
         core:applyMonsterStatus(target,core:statusBuffId('armor_break'),duration,def.skillValueBp/10000)
+    elseif def.effect=='enemyAttackDown' then
+        local duration=math.max(1,math.ceil(pet.rules.breakDurationSecBp/10000/core.data.EquipmentRoundSeconds(core.run)))
+        core:applyMonsterStatus(target,core:statusBuffId('attack_down'),duration,def.skillValueBp/10000)
     elseif def.effect=='playerMaxHpShield' then
         local p=core.player
         local amount=math.floor(p.maxHp*def.skillValueBp/10000)
         p.petShield={amount=amount,expiresAt=(core.time or 0)+pet.rules.shieldDurationSecBp/10000}
+    elseif def.effect=='playerMaxHpHeal' then
+        local p=core.player
+        if p and p.hp>0 then core:healPlayer(math.floor(p.maxHp*def.skillValueBp/10000),nil,'pet_heal') end
+    elseif def.effect=='petMaxHpHeal' then
+        if pet.alive then pet.hp=math.min(pet.maxHp,pet.hp+math.floor(pet.maxHp*def.skillValueBp/10000)) end
     end
     core:emit('onActivePet','skill',pet,target)
 end

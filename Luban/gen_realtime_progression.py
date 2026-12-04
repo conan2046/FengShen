@@ -166,10 +166,12 @@ def validate(d):
     if pet_rules['startAuraBp'] > pet_rules['endAuraBp']:
         raise ValueError('宠物光环成长不能下降')
     for pet in d['pets']:
-        if pet['effect'] not in ('enemyDefenseDown','extraPetAttack','playerMaxHpShield') or any(
+        if pet['effect'] not in ('enemyDefenseDown','extraPetAttack','playerMaxHpShield',
+                                 'playerMaxHpHeal','doublePetAttack','petMaxHpHeal','enemyAttackDown') or any(
             not isinstance(pet[k],int) or pet[k] <= 0 for k in ('attackIntervalSecBp','skillIntervalSecBp','skillValueBp','unlockLayer')):
             raise ValueError('宠物主动技能或间隔无效')
-        if pet['effect'] in ('enemyDefenseDown','playerMaxHpShield') and pet['skillValueBp'] > 10000:
+        if pet['effect'] in ('enemyDefenseDown','playerMaxHpShield','playerMaxHpHeal',
+                             'doublePetAttack','petMaxHpHeal','enemyAttackDown') and pet['skillValueBp'] > 10000:
             raise ValueError('宠物主动技能比例超出范围')
     meta = {r['key']:r['value'] for r in d['meta']}
     if meta.get('basis') != 10000 or meta.get('active') not in (0,1): raise ValueError('配置分母或启用状态无效')

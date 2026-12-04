@@ -19,14 +19,14 @@ local icons = {}
 for slot, fallback in pairs(defaults) do icons[slot] = existing[slot] or fallback end
 
 local gems = {
-    attack='image/equipment_gems/attack.png',
-    life='image/equipment_gems/life.png',
-    guard='image/equipment_gems/guard.png',
-    speed='image/equipment_gems/speed.png',
-    crit='image/equipment_gems/crit.png',
-    accuracy='image/equipment_gems/accuracy.png',
-    evasion='image/equipment_gems/evasion.png',
-    lifesteal='image/equipment_gems/lifesteal.png',
+    attack='image/equipment_runes_v1/attack.png',
+    life='image/equipment_runes_v1/life.png',
+    guard='image/equipment_runes_v1/guard.png',
+    speed='image/equipment_runes_v1/speed.png',
+    crit='image/equipment_runes_v1/crit.png',
+    accuracy='image/equipment_runes_v1/accuracy.png',
+    evasion='image/equipment_runes_v1/evasion.png',
+    lifesteal='image/equipment_runes_v1/lifesteal.png',
 }
 
 function icons.Gem(id)

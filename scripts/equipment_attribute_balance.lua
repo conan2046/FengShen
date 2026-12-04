@@ -53,7 +53,7 @@ function M.GemUpgrade(level)
 end
 
 function M.GemUnlockHint()
-    return '任意装备栏强化至 +'..M.gemUnlockEnhancementLevel..' 后开启宝石养成'
+    return '任意装备栏强化至 +'..M.gemUnlockEnhancementLevel..' 后开启符文养成'
 end
 
 function M.Gem(id)
