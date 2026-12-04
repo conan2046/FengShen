@@ -3538,11 +3538,16 @@ function M.ShowPetTip(id, effect, level, cx, cy, iconHeight)
         fontSize = fontSize - 1
     end
     local description, lines = buildSkillDescFlow(effectText, contentWidth, {fontSize=fontSize})
+    local activeText = M.PetUI.ActiveDescription(id, level)
+    local activeDescription, activeLines
+    if activeText ~= '' then
+        activeDescription, activeLines = buildSkillDescFlow(activeText, contentWidth, {fontSize=22})
+    end
     local warning, warningLines = buildSkillDescFlow('本层战斗中更换宠物，效果将在本层结束后生效。',
         contentWidth, {fontColor={255,196,86,255}})
     local lineHeight = math.ceil(Theme.FontSize(fontSize) * 1.4)
     local warningLineHeight = math.ceil(Theme.FontSize(22) * 1.4)
-    local height = 46 + 64 + 30 + lines * lineHeight + 1 + warningLines * warningLineHeight + 12
+    local height = 46 + 64 + 30 + lines * lineHeight + (activeLines or 0) * warningLineHeight + 1 + warningLines * warningLineHeight + 12
     local x = math.max(12, math.min(cx - width / 2, SW - width - 12))
     local below = cy + iconHeight / 2 + 12
     local y = below + height <= SH - 12 and below or math.max(12, cy - iconHeight / 2 - height - 12)
@@ -3557,6 +3562,7 @@ function M.ShowPetTip(id, effect, level, cx, cy, iconHeight)
     if level then head:AddChild(UI.Label {text='Lv.'..level,fontSize=20,fontColor={255,196,86,255},whiteSpace='nowrap',flexShrink=0}) end
     frame:AddChild(head)
     frame:AddChild(description)
+    if activeDescription then frame:AddChild(activeDescription) end
     frame:AddChild(UI.Panel {width=contentWidth,height=1,backgroundColor={255,196,86,110},flexShrink=0,pointerEvents='none'})
     frame:AddChild(warning)
     overlay:AddChild(frame)
@@ -6180,6 +6186,13 @@ function M.BindBattleEvents()
             local bounds=R.petMascot:GetAbsoluteLayout()
             M.SpawnFloat(bounds.x+bounds.w/2,bounds.y,hit.dodged and '闪避' or ('-'..GD.fmtNum(hit.dmg)),
                 hit.dodged and {210,230,255,255} or {255,90,90,255},false,false,nil,true)
+        elseif kind=='skill' and pet and R.petMascot then
+            local labels={turtle='玄甲护盾',deer='回春',falcon='疾风双击',fox='灵狐追击',
+                beast='裂甲',rhino='巨角恢复',mouse='削弱'}
+            local bounds=R.petMascot:GetAbsoluteLayout()
+            if bounds and labels[pet.id] then
+                M.SpawnFloat(bounds.x+bounds.w/2,bounds.y,labels[pet.id],{255,224,135,255},false,false,nil,true)
+            end
         end
     end
     battle.events.onBossSkill = function(monster)
