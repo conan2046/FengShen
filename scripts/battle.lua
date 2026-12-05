@@ -868,6 +868,13 @@ function Battle:gemOnBasicHit(target, critical, stats)
     end
 end
 
+function Battle:gemOnPlayerKill()
+    for slot = 1, self.data.skillSlotCount() do
+        local skill = self:skill(self.run.equip[slot])
+        if skill and skill.passive and self.data.isSlotUnlocked(self.run, slot) then self:gemSkillKill(slot, skill) end
+    end
+end
+
 function Battle:gemPassiveHunterBonus(target)
     if target.tier ~= "strong" and target.tier ~= "elite" and target.tier ~= "boss" then return 0 end
     local total = 0
@@ -1601,6 +1608,7 @@ function Battle:afterKill(mon)
     self:resolveBurnDeathSplash(mon)
     if mon._crowdExtra then
         -- 扩编怪照常触发战斗击杀效果；资源和任务沿用原波次预算。
+        self:gemOnPlayerKill()
         self:emit('onKill',mon,0)
         self:checkSkillTriggers('on_kill',mon)
         local allDead=true
@@ -1662,10 +1670,7 @@ function Battle:afterKill(mon)
             self:emit("onGemDropFailed", gemIdOrReason)
         end
     end
-    for slot = 1, self.data.skillSlotCount() do
-        local skill = self:skill(run.equip[slot])
-        if skill and skill.passive and self.data.isSlotUnlocked(run, slot) then self:gemSkillKill(slot, skill) end
-    end
+    self:gemOnPlayerKill()
     self:emit("onKill", mon, reward)
     self:checkSkillTriggers("on_kill", mon)
     -- 最后一击触发的施法仍属于本波；等施法队列结算完再换波。
