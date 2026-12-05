@@ -3935,8 +3935,9 @@ M.whiteSpineSources = require("spine_white_sources")
 -- 避免 Spine 以未更新的世界坐标及原始尺寸闪出一帧。
 local function guardSpineUntilSized(spine)
     local render = spine.Render
+    local boundsBySource = require("spine_bounds")
     function spine:Render(nvg)
-        local bounds = require("spine_bounds")[self._boundsSrc or self.props.src]
+        local bounds = boundsBySource[self._boundsSrc or self.props.src]
         if not bounds then return render(self, nvg) end
         local inst = self.spineInstance_
         if not inst or not inst:IsLoaded() then return end
@@ -5900,6 +5901,7 @@ function M.PrepareSpineFeedback(spine)
     spine._feedbackRender = true
     local render, update = spine.Render, spine.Update
     function spine:RestoreFlashColors()
+        if not self._whiteFlashNeedsRestore then return end
         for _, entry in ipairs(self._whiteFlashSlots or {}) do
             if entry.saved then
                 entry.slot:SetColor(entry.r, entry.g, entry.b, entry.a)
@@ -5907,6 +5909,7 @@ function M.PrepareSpineFeedback(spine)
                 entry.saved = false
             end
         end
+        self._whiteFlashNeedsRestore = false
     end
     function spine:Update(dt)
         self:RestoreFlashColors()
@@ -5965,27 +5968,27 @@ function M.PrepareSpineFeedback(spine)
             end
         end
     end)
+    local function draw(self,nvg)
+        local slot = self == R.heroSpine and self.spineInstance_:FindSlot('wuqi01') or nil
+        local pc = self == R.heroSpine and M.rt and battle and battle.pendingCast --[[@as any]]
+        local skill = pc and pc.sk --[[@as any]]
+        local tint = pc and not pc.struck and require('jinzha_sword_effect').SkillTint(skill.familyId)
+        local weapon = tint and self.spineInstance_:FindSlot('wuqi00') or nil
+        local wr,wg,wb,wa
+        if weapon and weapon:IsValid() then
+            wr,wg,wb,wa=weapon:GetColor()
+            weapon:SetColor(wr*tint[1]/255,wg*tint[2]/255,wb*tint[3]/255,wa)
+        end
+        if slot and slot:IsValid() then
+            local r,g,b,a=slot:GetColor()
+            slot:SetColor(r,g,b,0); render(self,nvg); slot:SetColor(r,g,b,a)
+        else render(self,nvg) end
+        if weapon and weapon:IsValid() then weapon:SetColor(wr,wg,wb,wa) end
+    end
     function spine:Render(nvg)
         self:RestoreFlashColors()
-        local function draw()
-            local slot = self == R.heroSpine and self.spineInstance_:FindSlot('wuqi01') or nil
-            local pc = self == R.heroSpine and M.rt and battle and battle.pendingCast --[[@as any]]
-            local skill = pc and pc.sk --[[@as any]]
-            local tint = pc and not pc.struck and require('jinzha_sword_effect').SkillTint(skill.familyId)
-            local weapon = tint and self.spineInstance_:FindSlot('wuqi00') or nil
-            local wr,wg,wb,wa
-            if weapon and weapon:IsValid() then
-                wr,wg,wb,wa=weapon:GetColor()
-                weapon:SetColor(wr*tint[1]/255,wg*tint[2]/255,wb*tint[3]/255,wa)
-            end
-            if slot and slot:IsValid() then
-                local r,g,b,a=slot:GetColor()
-                slot:SetColor(r,g,b,0); render(self,nvg); slot:SetColor(r,g,b,a)
-            else render(self,nvg) end
-            if weapon and weapon:IsValid() then weapon:SetColor(wr,wg,wb,wa) end
-        end
         local strength = self._hitFlashStrength or 0
-        if strength <= 0 and not self._neutralHurt then draw(); return end
+        if strength <= 0 and not self._neutralHurt then draw(self,nvg); return end
         local perfStarted=M.SkillPerf.Begin()
         local slots = self._whiteFlashSlots
         if not slots then
@@ -6011,9 +6014,10 @@ function M.PrepareSpineFeedback(spine)
                 b + (1 - b) * strength, entry.a)
             slot:SetDarkColor(entry.dr + (1 - entry.dr) * strength,
                 entry.dg + (1 - entry.dg) * strength, entry.db + (1 - entry.db) * strength)
-            if slot:HasDarkColor() then supported = supported + 1 end
+            if not self._whiteFlashChecked and slot:HasDarkColor() then supported = supported + 1 end
         end
-        draw()
+        self._whiteFlashNeedsRestore = true
+        draw(self,nvg)
         if not self._whiteFlashChecked then
             self._whiteFlashChecked = true
             print(string.format("[impact-feedback] white tint slots=%d/%d", supported, #slots))

@@ -9,7 +9,7 @@ M.clips = {
     slash_f = {src="image/skill/slash/skill_1_f.sprite.json", w=448,h=173,ox=24,oy=80,n=3,step=1/6,flight=true},
     slash = {src="image/skill/slash/skill_1_h.sprite.json", w=330,h=330,ox=165,oy=165,n=6,step=1/6,size=1.15},
     -- 旋风飞剑命中即出现短促光点；复用已有图集，不增加战斗判定。
-    wind_hit = {src="image/skill/slash/skill_1_h.sprite.json", w=330,h=330,ox=165,oy=165,n=3,step=1/18,size=.55},
+    wind_hit = {src="image/skill/slash/skill_1_h.sprite.json", w=330,h=330,ox=165,oy=165,n=3,step=1/12,size=.7},
     flame = {src="image/skill/flame/skill_304_sf1_hit.sprite.json", w=491,h=318,ox=261,oy=181,n=6,step=4/30,size=1.25,ground=true,contact=3},
     blood = {src="image/skill/blood/skill_49_c.sprite.json", w=235,h=160,ox=117.5,oy=80,n=7,step=.1,size=1.1},
     meteor = {src="image/skill/meteor/skill_Z_skill5_hit.sprite.json", w=354,h=637,ox=177,oy=513,n=12,step=2/30,size=1.8,displayScale=3,ground=true,contact=6,groundFromFrame=6},
@@ -255,8 +255,10 @@ function M.Impact(state,skill,target)
     end
     local e=found or spawn(state,key,target)
     if e then
-        e.elapsed=((M.clips[key].contact or 1)-1)*M.clips[key].step
-        frame(e,(M.clips[key].contact or 1))
+        -- 旋风飞剑碰撞直接显示较亮的第二帧；其他技能沿用各自的接触帧。
+        local impactFrame = key == "wind_hit" and 2 or (M.clips[key].contact or 1)
+        e.elapsed=(impactFrame-1)*M.clips[key].step
+        frame(e,impactFrame)
         if not e.shown then e.widget:SetVisible(true);e.shown=true end
     end
 end
