@@ -3365,7 +3365,7 @@ function M.ShowSkillTip(sid, cx, cy, iconHeight, slotIndex, entry, fromTree)
     local card = UI.Panel { width = CONTENT_W, height = contentHeight, padding = 0, borderWidth = 0, gap = 10, flexShrink = 0 }
     local headRow = UI.Row { gap = 12, alignItems = "center", height = 64, flexShrink = 0 }
     headRow:AddChild(qualityDetailIcon(sk.icon, q, 64, 54))
-    headRow:AddChild(UI.Label { text = sk.name, fontSize = 28, fontColor = q.rgba, fontWeight = "bold" })
+    headRow:AddChild(UI.Label { text = sk.name --[[@as string]], fontSize = 28, fontColor = q.rgba, fontWeight = "bold" })
     local typeColor = SKILL_ROLE_COLORS[GD.skillGemRole(sk)] or C.white
     local typeTag = UI.Panel { id = "skill_type_tag", height = 36, flexShrink = 0,
         paddingHorizontal = 10, borderRadius = 6, borderWidth = 1, borderColor = typeColor,
@@ -6139,8 +6139,10 @@ function M.BindBattleEvents()
         end
     end
     battle.events.onMonsterHurt = function(m, dmg, sourceName, critical)
-        appendBattleTestLog(string.format("%s 对 %s 造成 %s 点伤害，剩余生命 %s/%s",
-            sourceName or "我方", m.name, GD.fmtNum(dmg), GD.fmtNum(math.max(0, m.hp)), GD.fmtNum(m.maxHp)))
+        if battleTestActive then
+            appendBattleTestLog(string.format("%s 对 %s 造成 %s 点伤害，剩余生命 %s/%s",
+                sourceName or "我方", m.name, GD.fmtNum(dmg), GD.fmtNum(math.max(0, m.hp)), GD.fmtNum(m.maxHp)))
+        end
         if m._w and m._w:IsVisible() then
             playAct(m, "hurt")   -- 受击动画（若同帧死亡，onKill 的 die 会覆盖轨道）
             M.StartRealtimeHitFeedback(m, critical)
@@ -7664,7 +7666,7 @@ function M.UpdateImmediate(dt)
     if battle.player then
         R.playerHpFill:SetStyle({ width = math.max(0, math.floor((R.playerHpW or HERO_W) * (battle.player.hp / battle.player.maxHp))) })
         -- 主角 Spine 已按包围盒归一化，身体位于框中心 → 位移/血条都按"身体中心"计算
-        local fit = R.heroFit
+        local fit = R.heroFit --[[@as any]]
         if fit and R.heroSpine then
             local bodyCx, bottom = fit.restCx, fit.restBottom
             if act and act.who == battle.player and act.target and act.target._lay then
@@ -7765,7 +7767,10 @@ function M.UpdateImmediate(dt)
                 end
             end
             left = left + dodgeOff(m)
-            m._w:SetStyle({ left = left, top = top })
+            -- 停在原位的怪物无需重复写 Yoga，避免 24 个单位每帧使布局变脏。
+            if m._w.props.left ~= left or m._w.props.top ~= top then
+                m._w:SetStyle({ left = left, top = top })
+            end
             -- 每只怪独立护盾特效（怪物当前无护盾来源时 Amount=0，不会创建 widget）
             M.ShieldEffect.Update(R.shieldEffect, m, battle.round,
                 left + m._lay.w / 2, top + m._lay.h, m._visualH or m._lay.h, GameSpeed, nil)

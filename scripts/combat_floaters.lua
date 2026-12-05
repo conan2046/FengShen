@@ -2,8 +2,8 @@
 local M = {}
 
 local styles = {
-    damage = {size = 34, color = {250, 245, 225, 255}},
-    critical = {size = 46, color = {255, 190, 55, 255}},
+    damage = {size = 26, color = {250, 245, 225, 255}, stroke = 2},
+    critical = {size = 38, color = {255, 190, 55, 255}, stroke = 2},
     hurt = {size = 34, color = {255, 125, 125, 255}},
     hurtCritical = {size = 44, color = {255, 85, 85, 255}},
     heal = {size = 32, color = {120, 235, 140, 255}},
@@ -39,8 +39,8 @@ local function remove(state, index)
     table.remove(state.items, index)
 end
 
-local function overlapArea(x, y, width, height, other)
-    local ox, oy = pose(other)
+local function overlapArea(x, y, width, height, other, ox, oy)
+    if ox == nil then ox, oy = pose(other) end
     -- 预留弹出最大缩放和双方的横向漂移，不只比较当前缩小后的字框。
     local overlapW = math.max(0, (width + other.width) * 0.62 + 36 - math.abs(x - ox))
     local overlapH = math.max(0, (height + other.height) * 0.62 + 10
@@ -61,7 +61,7 @@ function M.Spawn(state, ui, scene, owner, x, y, text, kind, sceneW, sceneH)
     local serial = (state.serial[owner] or 0) + 1
     state.serial[owner] = serial
     local side = serial % 2 == 1 and -1 or 1
-    local width = math.max(140, math.min(300, (utf8.len(text) or #text) * style.size * 0.75 + 24))
+    local width = math.max(110, math.min(300, (utf8.len(text) or #text) * style.size * 0.75 + 24))
     local height = style.size * 1.5
     local sw, sh = sceneW or 1080, sceneH or 640
     -- 技能名占场景顶部 60..128；数字整个上飘过程留在其下方。
@@ -72,6 +72,12 @@ function M.Spawn(state, ui, scene, owner, x, y, text, kind, sceneW, sceneH)
     local baseY = clamp(y, minY, maxY)
     rise = math.min(rise, math.max(0, baseY - 140))
     local bestX, bestY, bestScore, bestSide
+    -- 同一批候选轨道计算期间，已有飘字的位置不会变化；每条只采样一次。
+    local positions = {}
+    for i, other in ipairs(state.items) do
+        local ox, oy = pose(other)
+        positions[i] = {other = other, x = ox, y = oy}
+    end
     -- 左右交替作为首选；按已显示数字的位置挑选较空的轨道，不使用战斗随机源。
     -- 文本容器较宽，但不能按容器宽度把飘字推到其他单位或空处。
     local stepX, stepY = 38, 12
@@ -82,8 +88,8 @@ function M.Spawn(state, ui, scene, owner, x, y, text, kind, sceneW, sceneH)
             local cx = clamp(x + direction * stepX * laneOffset, width * 0.62 + 24, sw - width * 0.62 - 24)
             local cy = clamp(baseY + row * stepY, minY, maxY)
             local score = row * 30 + (lane - 1) * 10
-            for _, other in ipairs(state.items) do
-                score = score + overlapArea(cx, cy, width, height, other)
+            for _, item in ipairs(positions) do
+                score = score + overlapArea(cx, cy, width, height, item.other, item.x, item.y)
             end
             if not bestScore or score < bestScore then
                 bestX, bestY, bestScore, bestSide = cx, cy, score, direction
@@ -101,7 +107,7 @@ function M.Spawn(state, ui, scene, owner, x, y, text, kind, sceneW, sceneH)
         position = "absolute", left = bestX - width / 2, top = bestY,
         width = width, height = height, text = text, textAlign = "center", maxLines = 1,
         fontSize = style.size, fontColor = style.color, fontWeight = "bold",
-        textStroke = {width = 3, color = "#17131B"}, pointerEvents = "none",
+        textStroke = {width = style.stroke or 3, color = "#17131B"}, pointerEvents = "none",
         scale = 0.65, transformOrigin = "center", zIndex = 110,
     }
     scene:AddChild(widget)

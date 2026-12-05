@@ -100,7 +100,8 @@ local function makeCombatTrail(s, family, scale)
     local name=family==1 and 'fengshen-fire-trail' or 'fengshen-ice-trail'
     local w=s.ui.Sprite{src='image/skill/pixelfx/'..name..'.sprite.json',defaultAnimation='effect',
         autoPlay=true,loop=true,position='absolute',width=tw,height=th,
-        objectFit='contain',pointerEvents='none',zIndex=2}
+        objectFit='contain',pointerEvents='none',zIndex=2,
+        blendMode=family==5 and 'lighter' or nil}
     s.scene:AddChild(w)
     return w
 end

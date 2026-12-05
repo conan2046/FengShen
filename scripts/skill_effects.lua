@@ -8,6 +8,8 @@ M.healScale = 1.2 -- 与护盾共用定位中心，尺寸独立。
 M.clips = {
     slash_f = {src="image/skill/slash/skill_1_f.sprite.json", w=448,h=173,ox=24,oy=80,n=3,step=1/6,flight=true},
     slash = {src="image/skill/slash/skill_1_h.sprite.json", w=330,h=330,ox=165,oy=165,n=6,step=1/6,size=1.15},
+    -- 旋风飞剑命中即出现短促光点；复用已有图集，不增加战斗判定。
+    wind_hit = {src="image/skill/slash/skill_1_h.sprite.json", w=330,h=330,ox=165,oy=165,n=3,step=1/18,size=.55},
     flame = {src="image/skill/flame/skill_304_sf1_hit.sprite.json", w=491,h=318,ox=261,oy=181,n=6,step=4/30,size=1.25,ground=true,contact=3},
     blood = {src="image/skill/blood/skill_49_c.sprite.json", w=235,h=160,ox=117.5,oy=80,n=7,step=.1,size=1.1},
     meteor = {src="image/skill/meteor/skill_Z_skill5_hit.sprite.json", w=354,h=637,ox=177,oy=513,n=12,step=2/30,size=1.8,displayScale=3,ground=true,contact=6,groundFromFrame=6},
@@ -17,7 +19,7 @@ M.clips = {
     execution = {src="image/skill/execution/skill_401_sf1_hit.sprite.json", w=313,h=255,ox=158,oy=129,n=5,step=.1,size=1.15},
     heal = {src="image/skill/heal/skill_cure_commen.sprite.json", w=212,h=335,ox=104,oy=236,n=6,step=.1,size=1.08,heal=true},
 }
-M.families = {[1]="slash",[2]="flame",[3]="blood",[7]="heal",[8]="meteor",
+M.families = {[1]="slash",[2]="flame",[3]="blood",[5]="wind_hit",[7]="heal",[8]="meteor",
     [12]="storm",[13]="titan",[14]="god",[16]="execution"}
 
 function M.New(ui, scene, pose)
@@ -50,7 +52,7 @@ end
 --- 也避免在进场那一帧集中解码引发同量级的一次性尖峰。
 --- 全体技能（target=all，如神罚）会在同一帧为每只怪各 spawn 一个控件，
 --- 池需按怪位上限预建；其余家族也预建 2 只，覆盖前后两波未回收的空档。
-M.warmCounts = { god = 6, slash = 2, flame = 2, blood = 2, meteor = 2, storm = 2, titan = 2, execution = 2, heal = 2 }
+M.warmCounts = { god = 6, slash = 2, wind_hit = 8, flame = 2, blood = 2, meteor = 2, storm = 2, titan = 2, execution = 2, heal = 2 }
 
 function M.Warm(state)
     if not state then return end
@@ -235,6 +237,14 @@ end
 function M.Impact(state,skill,target)
     local key=skill and M.families[skill.familyId]
     if not key or key=="heal" or not state then return end
+    if key == 'wind_hit' then
+        local count, oldest = 0, nil
+        for i, active in ipairs(state.active) do
+            if active.key == key then count=count+1;oldest=oldest or i end
+        end
+        -- 最高品质可在同一帧命中大量敌人；限制并复用光点，不限制伤害或受击反馈。
+        if count >= 8 then release(state,oldest) end
+    end
     local found
     for i=#state.active,1,-1 do
         local e=state.active[i]
