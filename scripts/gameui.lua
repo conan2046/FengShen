@@ -3931,6 +3931,18 @@ end
 -- 双色骨骼是原资源的派生版本，布局仍按原资源的包围盒读取。
 M.whiteSpineSources = require("spine_white_sources")
 
+-- 空容器与骨骼不需要重复计算背景形状；动态添加装饰时仍走完整路径。
+local function renderBattleBackground(widget, nvg)
+    local p, rp = widget.props, widget.renderProps_
+    if p.backgroundColor or rp.backgroundColor or p.backgroundGradient or p.backgroundImage
+        or p.boxShadow or (rp.shadowBlur or p.shadowBlur or 0) > 0
+        or (p.backdropBlur or 0) > 0 or (rp.borderWidth or p.borderWidth or 0) > 0
+        or (p.borderTopWidth or 0) > 0 or (p.borderBottomWidth or 0) > 0
+        or (p.borderLeftWidth or 0) > 0 or (p.borderRightWidth or 0) > 0 then
+        widget:RenderFullBackground(nvg)
+    end
+end
+
 -- 新骨骼可能在 UI.Update 之后创建；首次绘制前先应用布局变换和动画姿势，
 -- 避免 Spine 以未更新的世界坐标及原始尺寸闪出一帧。
 local function guardSpineUntilSized(spine)
@@ -3957,7 +3969,7 @@ local function guardSpineUntilSized(spine)
         inst:SetPosition(anchorX + (x - anchorX) * hitX + recoil,
             anchorY + (y - anchorY) * hitY)
         if not self._boundsPoseReady then inst:Update(0); self._boundsPoseReady = true end
-        self:RenderFullBackground(nvg)
+        renderBattleBackground(self,nvg)
         nvgSpineRender(nvg, inst)
     end
     M.PrepareSpineFeedback(spine)
@@ -4058,6 +4070,7 @@ function M.makeMonsterWidget(m)
     local lay = M.monsterLayout(m.slot, #battle.monsters, m.tier)
     m._lay = lay
     local w = UI.Panel { position = "absolute", left = lay.x, top = lay.y, width = lay.w, height = lay.h, pointerEvents = "none" }
+    w.Render = renderBattleBackground
     -- 怪物本体：Spine 骨骼动画（idle/attack/get_hurt/die）；版本不支持则回退静态图
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     local src = m.__arenaPlayer and GD.cfg.monsters.spine.player or pickSpineSrc(m.tier, m.slot)

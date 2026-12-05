@@ -128,8 +128,17 @@ function M.Update(state, dt)
             remove(state, i)
         else
             local x, y, scale, opacity = pose(f)
-            f.widget:SetStyle({translateX = x - f.x, translateY = y - f.y,
-                scale = scale, opacity = opacity})
+            -- 飘字只改变绘制变换和透明度；直接更新表现属性，避免每个数字
+            -- 每帧把整棵 Yoga 布局标脏。带显式过渡的控件保留原有路径。
+            local widget = f.widget
+            if widget.transitionConfig_ then
+                widget:SetStyle({translateX = x - f.x, translateY = y - f.y,
+                    scale = scale, opacity = opacity})
+            else
+                local props = widget.props
+                props.translateX, props.translateY = x - f.x, y - f.y
+                props.scale, props.opacity = scale, opacity
+            end
         end
     end
 end

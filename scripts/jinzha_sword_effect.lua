@@ -106,6 +106,19 @@ local function makeCombatTrail(s, family, scale)
     return w
 end
 
+-- 飞剑是无子节点、不可点击的纯表现控件；逐帧移动只更新绘制坐标，
+-- 不把 20 把剑及其拖尾的位置变化送进 Yoga 重新排布整棵界面。
+local function moveCombatVisual(widget, sceneLayout, left, top, width, height, angle)
+    local layout = widget.absoluteLayout
+    if not layout then
+        layout = {}
+        widget.absoluteLayout = layout
+    end
+    layout.x, layout.y = sceneLayout.x + left, sceneLayout.y + top
+    layout.w, layout.h = width, height
+    widget.props.rotate = angle
+end
+
 -- 每帧准备一组，复用时保留原有剑身、拖尾和逐帧轨迹。
 local function warmCombat(s)
     s.swordPool=s.swordPool or {}; s.trailPool=s.trailPool or {}
@@ -132,6 +145,8 @@ function M.SyncCombat(s,rt,heroX,groundY)
     s.combatWidgets=s.combatWidgets or {}
     s.combatTrails=s.combatTrails or {}
     local seen={}
+    local sceneLayout = #rt.swords.active > 0 and s.scene:GetAbsoluteLayout()
+    local origin = #rt.swords.active > 0 and rt:screenOrigin() or 0
     for _,p in ipairs(rt.swords.active) do
         seen[p.id]=true
         local w=s.combatWidgets[p.id]
@@ -144,7 +159,7 @@ function M.SyncCombat(s,rt,heroX,groundY)
             w=(pool and table.remove(pool)) or makeCombatSword(s,family,p.volley.cfg.scale)
             w._combatPoolKey=key;w:SetVisible(true);s.combatWidgets[p.id]=w
         end
-        w:SetStyle({left=heroX+p.x-rt:screenOrigin()-size/2,top=groundY+p.y-height/2,rotate=p.angle})
+        moveCombatVisual(w,sceneLayout,heroX+p.x-origin-size/2,groundY+p.y-height/2,size,height,p.angle)
         if p.volley.cfg.familyId then
             local trail=s.combatTrails[p.id]
             local tw=size*1.35
@@ -158,10 +173,10 @@ function M.SyncCombat(s,rt,heroX,groundY)
             end
             local radians=math.rad(p.angle)
             -- 图集原点位于接近右端的位置；尾端贴近剑柄，不覆盖剑身。
-            local origin=p.volley.cfg.familyId==1 and 184/200 or 146/176
-            local offset=tw*(origin-.5)+size*.32
-            trail:SetStyle({left=heroX+p.x-rt:screenOrigin()-tw/2-offset*math.cos(radians),
-                top=groundY+p.y-th/2-offset*math.sin(radians),rotate=p.angle})
+            local trailOrigin=p.volley.cfg.familyId==1 and 184/200 or 146/176
+            local offset=tw*(trailOrigin-.5)+size*.32
+            moveCombatVisual(trail,sceneLayout,heroX+p.x-origin-tw/2-offset*math.cos(radians),
+                groundY+p.y-th/2-offset*math.sin(radians),tw,th,p.angle)
         end
     end
     for id,w in pairs(s.combatWidgets) do
