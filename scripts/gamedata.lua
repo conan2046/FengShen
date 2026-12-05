@@ -1879,6 +1879,10 @@ M.skillGemId = GemSlots.gemId
 function M.addGemToBag(run, gemId, skipAutoSynth)
     if not M.gemsById[gemId] then return false, "宝石数据无效" end
     run.gemBag = run.gemBag or {}
+    -- 满包时仍允许已开启的获得时自动合成先腾出空间；合成产物不能递归触发。
+    if #run.gemBag >= M.cfg.gems.settings.bagCapacity and not skipAutoSynth then
+        M.TryAutoSynthesize(run, "gem")
+    end
     if #run.gemBag >= M.cfg.gems.settings.bagCapacity then return false, "宝石背包已满" end
     M.nextGemUid = M.nextGemUid or 1
     local entry = {uid = M.nextGemUid, gemId = gemId, level = 1}
@@ -1927,6 +1931,9 @@ end
 
 function M.canInsertSkillGem(run, entry, slot, socket, expectedSkillId)
     if not run or not slot or slot < 1 or slot > M.skillSlotCount() then return false, "技能槽不存在" end
+    if run.mode ~= "main_sim" and not M.SkillGemUnlocked(run) then
+        return false, "达到第" .. M.cfg.gems.settings.unlockLayer .. "层后解锁技能宝石"
+    end
     local skillId = (run.equip or {})[slot]
     local skill = M.skillsById[skillId]
     if expectedSkillId and expectedSkillId ~= skillId then return false, "技能已更换，请重新选择宝石孔" end

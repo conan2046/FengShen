@@ -3231,6 +3231,10 @@ end
 
 function M.OpenSkillGemPicker(run,slot,position)
     if run~=GD.session.run or not M.EquipmentUI then return end
+    if run.mode~='main_sim' and not GD.SkillGemUnlocked(run) then
+        M.ShowWarning('达到第'..GD.cfg.gems.settings.unlockLayer..'层后解锁技能宝石',nil,nil,true)
+        return
+    end
     local skillId=(run.equip or {})[slot]
     local skill=GD.skillsById[skillId]
     if not skill then return end
