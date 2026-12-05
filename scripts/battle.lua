@@ -695,6 +695,8 @@ end
 -- 即时制主线的玄冰盾独立记录，重复施放取余额与新盾较大值并刷新时间。
 function Battle:refreshIceShield(amount, skill, duration, isRecast)
     local p=self.player
+    -- 施法与回合推进可能发生在同一帧，不能把已经到期的余额续期。
+    self:expirePlayerShield()
     amount=math.max(0,math.floor(amount*(1+self:consumeCondition('shield_power_amp'))))
     local previous=p.iceShield
     local old=previous and previous.amount or 0
@@ -1373,7 +1375,6 @@ function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical)
         -- 护盾
         local ice=self.player.iceShield
         local shieldBefore = (self.player.shield or 0)+(ice and ice.amount or 0)
-        local shieldSourceBefore = (ice and ice.sourceSkill) or self.player.shieldSourceSkill
         local shieldAbsorbed, shieldWasUp = 0, shieldBefore > 0
         if ice and ice.amount>0 and dmg>0 then
             local absorb=math.min(ice.amount,dmg)
@@ -1382,6 +1383,7 @@ function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical)
             shieldAbsorbed=shieldAbsorbed+absorb
             local ctx={damage=absorb,target=srcMon,shieldGeneration=ice.generation}
             self:conditionEvent(ice.sourceSkill,'shield_hit',ctx)
+            self:gemOnShieldAbsorbed(ice.sourceSkill, srcMon)
             local heal=self:shieldEffect(ice.sourceSkill,'absorbHealRate')
             if heal then
                 if self.player.shieldRecoveryRound~=self.round then
@@ -1425,6 +1427,7 @@ function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical)
             if absorb > 0 and shieldSkill then
                 local ctx = {damage = absorb, target = srcMon, shieldGeneration = self.player.shieldGeneration}
                 self:conditionEvent(shieldSkill, "shield_hit", ctx)
+                self:gemOnShieldAbsorbed(shieldSkill, srcMon)
                 local absorbHeal = self:shieldEffect(shieldSkill, "absorbHealRate")
                 if absorbHeal then
                     if self.player.shieldRecoveryRound ~= self.round then
@@ -1464,7 +1467,6 @@ function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical)
                 end
             end
         end
-        if shieldAbsorbed > 0 then self:gemOnShieldAbsorbed(shieldSourceBefore, srcMon) end
         if shieldAbsorbed > 0 and srcMon and srcMon.alive and not self.processingBondReflect then
             for _, bond in ipairs(self:activeSkillBonds()) do
                 for _, rule in ipairs(bond.def.runtimeEffects or {}) do

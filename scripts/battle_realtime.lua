@@ -429,7 +429,8 @@ function M:swordHit(projectile, target)
     local result=core:resolveHit(stats,target,core.layer,nil,
         {canCrit=true,extra=(stats.spd or 0)*(volley.basicSpeedRate or 0)},core.rng,true)
     if result.dodged then core:emit('onUnitDodge',target); return end
-    local full=math.max(core.g.minDamage,result.dmg or 0)
+    local full=math.max(core.g.minDamage,math.floor((result.dmg or 0)
+        * (1+core:gemPassiveHunterBonus(target))))
     local count=volley.cfg and volley.cfg.count or self.rules.swordAttack.count
     local damage=math.floor(full*projectile.index/count)-math.floor(full*(projectile.index-1)/count)
     if damage<=0 then return end
@@ -439,6 +440,7 @@ function M:swordHit(projectile, target)
     core:healFromDamage(damage,stats,0)
     if not volley.triggered then
         volley.triggered=true
+        core:gemOnBasicHit(target,result.crit,stats)
         core.atkCounter=(core.atkCounter or 0)+1
         if core.recordTreeBasicHit then core:recordTreeBasicHit() end
         if result.crit then
