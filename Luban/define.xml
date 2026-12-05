@@ -84,6 +84,7 @@
     <table name="GemDrop" value="GemDrop_r" input="func/B-宝石掉落_GemDrop.xlsx" index="id"/>
     <bean name="GemSettings_r">
       <var name="id" type="int"/>
+      <var name="unlockLayer" type="int"/>
       <var name="bagCapacity" type="int"/>
       <var name="secondSocketLayer" type="int"/>
       <var name="thirdSocketLayer" type="int"/>

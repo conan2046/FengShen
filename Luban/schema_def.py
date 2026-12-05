@@ -158,6 +158,7 @@ TABLES = [
     dict(name="GemSettings", cn="宝石系统配置表", file_cn="宝石配置", py="B", group="func", keyed=True,
          comment="宝石独立背包容量和孔位开放层。",
          fields=[_ID_FIELD,
+             ("unlockLayer", "技能宝石开放层", "int", "通关前一层后开启技能宝石入口及本层起的掉落"),
              ("bagCapacity", "背包容量", "int", "每颗宝石占一格"),
              ("secondSocketLayer", "二孔开放层", "int", "按本模式历史最高层判断"),
              ("thirdSocketLayer", "三孔开放层", "int", "按本模式历史最高层判断"),

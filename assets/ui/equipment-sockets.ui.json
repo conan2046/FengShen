@@ -35,7 +35,7 @@
           "top": 12,
           "width": 420,
           "height": 48,
-          "text": "宝石镶嵌",
+          "text": "符文镶嵌",
           "textAlign": "center",
           "fontSize": 32,
           "fontColor": [
@@ -227,10 +227,29 @@
           "gap": 10,
           "pointerEvents": "box-none",
           "children": [
-            {"type":"Label","id":"socket_detail_title","text":"请选择已穿戴装备","fontSize":23,
-              "fontColor":[91,48,25,255],"pointerEvents":"none"},
-            {"type":"Panel","id":"socket_detail_remove","width":40,"height":40,"flexShrink":0,
-              "backgroundImage":"image/Btn_Reset.png","backgroundFit":"contain","visible":false}
+            {
+              "type": "Label",
+              "id": "socket_detail_title",
+              "text": "请选择已穿戴装备",
+              "fontSize": 23,
+              "fontColor": [
+                91,
+                48,
+                25,
+                255
+              ],
+              "pointerEvents": "none"
+            },
+            {
+              "type": "Panel",
+              "id": "socket_detail_remove",
+              "width": 40,
+              "height": 40,
+              "flexShrink": 0,
+              "backgroundImage": "image/Btn_Reset.png",
+              "backgroundFit": "contain",
+              "visible": false
+            }
           ]
         },
         {
@@ -243,12 +262,35 @@
           "height": 48,
           "backgroundImage": "image/equipment_page/attribute_plate_plain_h48.png",
           "backgroundFit": "sliced",
-          "backgroundSlice": [23,25,23,25],
+          "backgroundSlice": [
+            23,
+            25,
+            23,
+            25
+          ],
           "pointerEvents": "none",
           "visible": false,
           "children": [
-            {"type":"Label","id":"socket_attr","position":"absolute","left":20,"top":0,"width":320,"height":48,
-              "text":"","textAlign":"center","verticalAlign":"middle","fontSize":21,"fontColor":[42,155,63,255],"pointerEvents":"none"}
+            {
+              "type": "Label",
+              "id": "socket_attr",
+              "position": "absolute",
+              "left": 20,
+              "top": 0,
+              "width": 320,
+              "height": 48,
+              "text": "",
+              "textAlign": "center",
+              "verticalAlign": "middle",
+              "fontSize": 21,
+              "fontColor": [
+                42,
+                155,
+                63,
+                255
+              ],
+              "pointerEvents": "none"
+            }
           ]
         },
         {
@@ -284,10 +326,39 @@
           "pointerEvents": "none",
           "visible": false,
           "children": [
-            {"type":"Panel","id":"socket_cost_icon","position":"absolute","left":0,"top":0,"width":70,"height":70,
-              "backgroundImage":"image/pet-ui-icons/essence.png","backgroundFit":"contain","backgroundColor":"#CCCCCC55","pointerEvents":"none"},
-            {"type":"Label","id":"socket_cost","position":"absolute","left":77.457,"top":6,"width":221,"height":61,
-              "text":"","textAlign":"left","verticalAlign":"middle","fontSize":24,"fontColor":[91,48,25,255],"pointerEvents":"none"}
+            {
+              "type": "Panel",
+              "id": "socket_cost_icon",
+              "position": "absolute",
+              "left": 0,
+              "top": 0,
+              "width": 70,
+              "height": 70,
+              "backgroundImage": "image/pet-ui-icons/essence.png",
+              "backgroundFit": "contain",
+              "backgroundColor": "#CCCCCC55",
+              "pointerEvents": "none"
+            },
+            {
+              "type": "Label",
+              "id": "socket_cost",
+              "position": "absolute",
+              "left": 77.457,
+              "top": 6,
+              "width": 221,
+              "height": 61,
+              "text": "",
+              "textAlign": "left",
+              "verticalAlign": "middle",
+              "fontSize": 24,
+              "fontColor": [
+                91,
+                48,
+                25,
+                255
+              ],
+              "pointerEvents": "none"
+            }
           ]
         },
         {

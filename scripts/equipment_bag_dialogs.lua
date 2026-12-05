@@ -120,6 +120,7 @@ local function openRealmMenu(options, trigger, realms, chosen, selectRealm)
             return cell
         end,
         bindItem=function(cell,realm)
+            ---@cast cell any
             cell.realm_=realm
             cell:SetStyle{backgroundImage=realm.value==chosen and SELECTED or COMMON,backgroundFit='fill'}
             cell.caption_:SetText(realm.label)

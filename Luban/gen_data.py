@@ -651,7 +651,7 @@ def validate_refs(tables):
         if not 0 <= (r.get("chance") or 0) <= 10000 or (r.get("guaranteedThroughLayer") or 0) < 0:
             errs.append(f"GemDrop[id={r.get('id')}] 概率或保底层数非法")
     settings = tables.get("GemSettings") or []
-    if len(settings) != 1 or any((settings[0].get(k) or 0) <= 0 for k in ("bagCapacity", "secondSocketLayer", "thirdSocketLayer", "fourthSocketLayer")) or not (settings[0]["secondSocketLayer"] <= settings[0]["thirdSocketLayer"] <= settings[0]["fourthSocketLayer"]):
+    if len(settings) != 1 or any((settings[0].get(k) or 0) <= 0 for k in ("unlockLayer", "bagCapacity", "secondSocketLayer", "thirdSocketLayer", "fourthSocketLayer")) or not (settings[0]["secondSocketLayer"] <= settings[0]["thirdSocketLayer"] <= settings[0]["fourthSocketLayer"]):
         errs.append("GemSettings 必须有一条有效容量与孔位配置")
 
     # 四项核心增量各有独立列；其他属性仅在 attrAdd 中填写。

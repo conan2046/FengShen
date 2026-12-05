@@ -7705,4 +7705,38 @@ return {
             last = 850,
         },
     },
+    skillPermanentRules = {
+        {
+            key = "skillSlots",
+            value = 7,
+            note = "满配技能槽数",
+        },
+        {
+            key = "gemSlotsPerSkill",
+            value = 4,
+            note = "每个技能最高宝石孔数",
+        },
+        {
+            key = "maxQuality",
+            value = 8,
+            note = "最高品质序号",
+        },
+        {
+            key = "skillShareBp",
+            value = 5000,
+            note = "技能模块中上阵技能份额",
+        },
+        {
+            key = "gemShareBp",
+            value = 5000,
+            note = "技能模块中有效镶嵌宝石份额",
+        },
+    },
+    combatRules = {
+        {
+            key = "iceShieldPowerBp",
+            value = 19000,
+            note = "即时制玄冰盾护盾量系数，万分比；重复施放取较高值",
+        },
+    },
 }

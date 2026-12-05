@@ -20,6 +20,7 @@ local OfflineReward = require("offline_reward")
 local RankCounters = require("rank_counters")
 local AttrFlash = require("attr_flash")
 local M = {Evolution=require("evolution"),EvolutionUI=require("evolution_ui"),TrialBackground=require("trial_background"),TrialRewards=require("trial_rewards"),Pets=require("pets"),PetUI=require("pet_ui")}
+M.RealtimeHitFeedback = require('realtime_hit_feedback')
 function M.InitializeEquipment()
     local equipment = GD.Equipment
     if type(equipment) ~= "table" or equipment.enabled ~= true then return false end
@@ -53,6 +54,8 @@ M.SkillTreeUI = require("skill_tree_ui")
 M.SkillPointFly = require("skill_point_fly")
 M.SkillDetailText = require("skill_detail_text")
 M.CombatFloaters = require("combat_floaters")
+M.CombatPowerBanner = require("combat_power_banner")
+M.SkillCombatPower = require("skill_combat_power")
 M.ShieldEffect = require("shield_effect")
 M.SkillEffects = require("skill_effects")
 M.SkillPerf = require("skill_perf")
@@ -343,6 +346,12 @@ M.AdPolicy = {enabled = true, -- true 播放广告；false 直接发放对应奖
     notice = "因平台调整，广告无法观看，将直接给与奖励！希望给个五星好评"}
 M.GMHitStop = { enabled = false,
     draft = tostring(math.floor(GD.cfg.global.combatFeedback.basicHitStopMs*60/1000+0.5)) } -- 本地覆盖值，新波次生效。
+M.gmSwordDebugVisible = false -- 本次运行的 GM 调试开关，不写入玩家存档。
+function M.SetGmSwordDebugVisible(enabled)
+    M.gmSwordDebugVisible = enabled == true and showGmSettings() and CloudSave.IsGM()
+    require('flying_sword_debug').SetVisible(R.swordDebug, M.gmSwordDebugVisible)
+    require('jinzha_sword_effect').SetDebugVisible(R.jinzhaEffect, M.gmSwordDebugVisible)
+end
 local adInFlight = false  -- 激励视频请求进行中（防连点）
 local adWatchT = 0        -- 前台剩余秒数；请求另存墙钟截止时间，覆盖熄屏暂停。
 local pendingSpeedIndex = nil
@@ -389,6 +398,7 @@ local HUD_PAD_TOP  = 20
 
 -- 主角尺寸（x 固定左侧；y 由战斗区居中计算）
 local HERO_X, HERO_W, HERO_H = 180, 160, 300
+M.HERO_HP_WIDTH = math.floor(HERO_W * 2 / 3 + 0.5)
 M.HERO_HP_Y_OFFSET = 50 -- 主角血条贴近头顶；复用模块字段，避免增加文件级 local。
 local HP_FRAME_BY_WIDTH = {
     [150] = A.ui_hpbar_150,
@@ -588,9 +598,8 @@ function M.monsterLayout(i, count, tier)
 end
 
 -- ============================================================================
--- 即时制横版渲染：把 M.rt 引擎的世界坐标（mon.rt.wx - M.rt.distance = 相对距离）
--- 映射为屏幕布局。主角固定在左侧锚点（不水平位移，靠滚动地面与怪物位移表现推进），
--- 怪物按「相对距离」在主角右侧同一地线上左右铺位。
+-- 即时制横版渲染：战斗时以固定坐标原点映射主角、怪物与飞剑。
+-- 背景独立匀速滚动，角色移动和击退不会移动镜头。
 -- 本区不新增文件级 local：常量全部内联到函数体，引擎实例与开关走 M.* 字段。
 -- ============================================================================
 
@@ -619,51 +628,19 @@ end
 --- 200 局部上限（函数自身 local 在其原型内，不占名额）。
 function M.layoutRealtimeLanes(dt)
     if not (M.rt and battle) then return end
-    local dist = M.rt.distance
-    local lane = M.rtLaneBuf or {}
-    M.rtLaneBuf = lane
-    local n = 0
     for _, m in ipairs(battle.monsters) do
         if m.alive and m.rt and m._lay then
-            n = n + 1
-            lane[n] = m
+            local left, top = M.rtMonsterPos(m, m.rt.wx-M.rt:screenOrigin())
+            top=top+(m.rt.laneGroundOffset or 0)
+            if m.rt.laneRel then
+                left = HERO_X+HERO_W/2+m.rt.laneRel-m._lay.w/2
+            end
+            m._rtLaneCurrentX = left
+            m._rtVisualMoving = m.rt.laneMoving == true
+            m._rtLaneX = math.floor(left)
+            m._rtLaneY = top
         end
     end
-    -- 稳定插入排序：rel 小（更贴近主角、优先交战）在前；同 rel 按 slot
-    for i = 2, n do
-        local v = lane[i]
-        local vr = v.rt.wx - dist
-        local j = i - 1
-        while j >= 1 do
-            local rj = lane[j].rt.wx - dist
-            if rj < vr or (rj == vr and (lane[j].slot or 0) <= (v.slot or 0)) then break end
-            lane[j + 1] = lane[j]
-            j = j - 1
-        end
-        lane[j + 1] = v
-    end
-    local prevCx, prevW
-    for i = 1, n do
-        local m = lane[i]
-        local _, top, cx = M.rtMonsterPos(m, m.rt.wx - dist)
-        if prevCx then
-            -- 与左邻至少保留大半身位宽：包围盒轻微相切，主体与出手动画不叠
-            local minCx = prevCx + (prevW + m._lay.w) * 0.52
-            if cx < minCx then cx = minCx end
-        end
-        local targetX = cx - m._lay.w / 2
-        local previousX = m._rtLaneCurrentX
-        if previousX == nil then previousX = targetX end
-        local maxStep = math.max(180, m.rt.walkSpeed or 0) * math.max(0, dt or 0)
-        local delta = targetX - previousX
-        local step = math.max(-maxStep, math.min(maxStep, delta))
-        m._rtLaneCurrentX = previousX + step
-        m._rtVisualMoving = math.abs(step) > 0.001
-        m._rtLaneX = math.floor(m._rtLaneCurrentX)
-        m._rtLaneY = top
-        prevCx, prevW = cx, m._lay.w
-    end
-    for i = n + 1, #lane do lane[i] = nil end
 end
 
 --- 即时制出手前冲：推进所有计时（0.22s sin 半波），到期自动清除。
@@ -676,51 +653,108 @@ function M.advanceRealtimeLunge(dt)
     end
 end
 
---- 读取某单位当前前冲的横向偏移：主角向右(+1)扑击，怪物向左(-1)扑击，
---- 远程怪幅度减半（后坐感）。返回已含 dodge 之外独立的出手位移。
+--- 飞剑由主角站定释放，只有怪物出手时附加前冲或后坐位移。
 function M.rtLungeOff(u)
+    if u.__isPlayer then return 0 end
     local tbl = R.rtLunge
     local t = tbl and tbl[u]
     if not t then return 0 end
-    local dir = u.__isPlayer and 1 or -1
     local mag = (u.rt and u.rt.ranged) and 14 or 30
-    return dir * math.sin(t / 0.22 * math.pi) * mag
+    return -math.sin(t / 0.22 * math.pi) * mag
 end
 
--- 即时制滚动地面：两张 1080 宽贴图并排，每帧按 -M.rt.distance 取模滚动，制造前进感。
+-- 云层作为 UI 特效绘制：上下边缘逐步降至零透明度，不改变底下的远山。
+local CloudGround = Widget:Extend('CloudGround')
+function CloudGround:Render(nvg)
+    local l = self:GetAbsoluteLayout()
+    if not self.repeatImage then
+        local image = nvgCreateImage(nvg, 'image/fengshen_ui/cloud_ground.png', NVG_IMAGE_REPEATX)
+        if not image or image <= 0 then return end
+        self.repeatImage = image
+    end
+    local steps = 64
+    local scale = math.max(0.01, UI.GetScale())
+    local function boundary(i)
+        return math.floor((l.y + l.h*i/steps)*scale + 0.5)/scale
+    end
+    for i = 0, steps-1 do
+        local edge = math.min(1, math.max(0, math.min(i, steps-1-i) / 24))
+        local alpha = edge*edge*(3-2*edge)
+        -- 中段不分条，避免相邻透明条带重复混合造成横纹。
+        if i == 24 then
+            nvgSave(nvg)
+            nvgIntersectScissor(nvg, l.x, boundary(24), l.w, boundary(40)-boundary(24))
+            nvgBeginPath(nvg); nvgRect(nvg, l.x, l.y, l.w, l.h)
+            nvgFillPaint(nvg, nvgImagePattern(nvg, l.x+(self.scrollX or 0), l.y, self.scrollTileWidth, l.h, 0, self.repeatImage, 1)); nvgFill(nvg)
+            nvgRestore(nvg)
+        elseif alpha > 0 and (i < 24 or i >= 40) then
+            nvgSave(nvg)
+            nvgIntersectScissor(nvg, l.x, boundary(i), l.w, boundary(i+1)-boundary(i))
+            nvgBeginPath(nvg); nvgRect(nvg, l.x, l.y, l.w, l.h)
+            nvgFillPaint(nvg, nvgImagePattern(nvg, l.x+(self.scrollX or 0), l.y, self.scrollTileWidth, l.h, 0, self.repeatImage, alpha)); nvgFill(nvg)
+            nvgRestore(nvg)
+        end
+    end
+end
+
+-- 用绘制偏移而非 Yoga 布局位置滚动，避免坐标被取整到物理像素。
+M.ScrollingImage = Widget:Extend('RealtimeScrollingImage')
+function M.ScrollingImage:Render(nvg)
+    local l = self:GetAbsoluteLayout()
+    if not self.repeatImage then
+        local image = nvgCreateImage(nvg, self.props.backgroundImage, NVG_IMAGE_REPEATX)
+        if not image or image <= 0 then return end
+        self.repeatImage = image
+    end
+    nvgBeginPath(nvg); nvgRect(nvg, l.x, l.y, l.w, l.h)
+    nvgFillPaint(nvg, nvgImagePattern(nvg, l.x+(self.scrollX or 0), l.y, self.scrollTileWidth, l.h, 0, self.repeatImage, 1)); nvgFill(nvg)
+end
+
+-- 即时制云海：背景推进和云层自身的缓慢流动分别计算。
 -- 图 1080x260 与控件等宽 → backgroundFit=fill 为 1:1，无缝循环（生成时左右镜像对齐）。
 function M.buildRealtimeGround(scene)
     local TILE = 1080
     -- 背景起点独立于单位站位，移动角色时不把整片草地一起推下去。
-    local top = GEO.sceneTop + GEO.centerY + HERO_H / 2 - 74
-    local height = math.max(260, GEO.slotsTop + SLOTS_H / 2 - top)
+    local originalTop = GEO.sceneTop + GEO.centerY + HERO_H / 2 - 74
+    local originalHeight = math.max(260, GEO.slotsTop + SLOTS_H / 2 - originalTop)
+    local height = originalHeight * 4 / 3
+    -- 保留加高后的尺寸，向下移动，露出角色上方的海面。
+    local top = originalTop - (height - originalHeight) + 100
     local band = UI.Panel { position = "absolute", left = 0, top = top, width = W, height = height,
         backgroundColor = { 0, 0, 0, 0 }, pointerEvents = "none", overflow = "hidden", zIndex = 0 }
-    local a = UI.Panel { position = "absolute", left = 0, top = 0, width = TILE, height = height,
-        backgroundImage = "image/fengshen_ui/ground_fade.png", backgroundFit = "fill", backgroundColor = { 0, 0, 0, 0 }, pointerEvents = "none" }
-    local b = UI.Panel { position = "absolute", left = TILE, top = 0, width = TILE, height = height,
-        backgroundImage = "image/fengshen_ui/ground_fade.png", backgroundFit = "fill", backgroundColor = { 0, 0, 0, 0 }, pointerEvents = "none" }
-    band:AddChild(a); band:AddChild(b)
+    local a = CloudGround { position = "absolute", left = 0, top = 0, width = W, height = height, pointerEvents = "none" }
+    a.scrollTileWidth = TILE
+    band:AddChild(a)
     band:SetVisible(M.rt ~= nil)   -- 仅即时制可见，避免回合制首帧一闪
     scene:AddChild(band)
-    R.rtGround = { band = band, a = a, b = b, tile = TILE }
+    R.rtGround = { band = band, a = a, tile = TILE }
 end
 
 -- 远山与前景以不同速度循环，关卡之间保持同一场景。
 function M.buildRealtimeFar(scene)
-    local tile = 3240
+    -- 同比缩小远山，将地平线抬高，让战斗发生在远山前上方的云海中。
+    local farScale = 0.78
+    local tile = 3240 * farScale
+    local farHeight = (GEO.sceneTop + GEO.sceneH) * farScale
+    local backdropHeight = GEO.slotsTop + SLOTS_H
     local band = UI.Panel { position = 'absolute', left = 0, top = 0, width = W,
-        height = GEO.sceneTop + GEO.sceneH, backgroundColor = { 0, 0, 0, 0 }, pointerEvents = 'none', overflow = 'hidden', zIndex = 0 }
-    local a = UI.Panel { position = 'absolute', left = 0, top = 0, width = tile, height = GEO.sceneTop + GEO.sceneH,
+        height = backdropHeight, backgroundColor = { 139, 215, 244, 255 }, pointerEvents = 'none', overflow = 'hidden', zIndex = 0 }
+    -- 海面铺在远山的透明渐变后方，云层和角色继续处于海面上方。
+    local seaTop = farHeight * 0.68
+    local seaHeight = backdropHeight - seaTop
+    local seaTile = 1620
+    local seaA = M.ScrollingImage { position = 'absolute', left = 0, top = seaTop, width = W, height = seaHeight,
+        backgroundImage = 'image/fengshen_ui/ocean_surface.png', backgroundFit = 'fill', pointerEvents = 'none' }
+    band:AddChild(seaA)
+    local a = M.ScrollingImage { position = 'absolute', left = 0, top = 0, width = W, height = farHeight,
         backgroundImage = 'image/fengshen_ui/mountains_panorama_long.png', backgroundFit = 'fill', backgroundColor = { 0, 0, 0, 0 }, pointerEvents = 'none' }
-    local b = UI.Panel { position = 'absolute', left = tile, top = 0, width = tile, height = GEO.sceneTop + GEO.sceneH,
-        backgroundImage = 'image/fengshen_ui/mountains_panorama_long.png', backgroundFit = 'fill', backgroundColor = { 0, 0, 0, 0 }, pointerEvents = 'none' }
-    band:AddChild(a); band:AddChild(b); band:SetVisible(false); scene:AddChild(band)
-    R.rtFar = { band = band, a = a, b = b, tile = tile }
+    a.scrollTileWidth, seaA.scrollTileWidth = tile, seaTile
+    band:AddChild(a); band:SetVisible(false); scene:AddChild(band)
+    R.rtFar = { band = band, a = a, tile = tile, seaA = seaA, seaTile = seaTile }
 end
 
 -- 每帧推进滚动：世界向右流动 → 贴图像左移；scroll ∈ [0, TILE)。
-function M.updateRealtimeGround()
+function M.updateRealtimeGround(dt)
     local g = R.rtGround
     if not g then return end
     if not M.rt then
@@ -729,16 +763,16 @@ function M.updateRealtimeGround()
         return
     end
     g.band:SetVisible(true)
-    local scroll = math.fmod(M.rt.distance or 0, g.tile)
-    if scroll < 0 then scroll = scroll + g.tile end
-    g.a:SetStyle({ left = -scroll })
-    g.b:SetStyle({ left = g.tile - scroll })
+    g.backgroundElapsed = (g.backgroundElapsed or 0) + math.max(0, dt or 0)
+    local scroll = M.rt.rules.backgroundOffset(g.backgroundElapsed, g.tile)
+    g.a.scrollX = -scroll
     local far = R.rtFar
     if far then
         far.band:SetVisible(true)
-        local offset = math.fmod((M.rt.distance or 0) * 0.18, far.tile)
-        if offset < 0 then offset = offset + far.tile end
-        far.a:SetStyle({ left = -offset }); far.b:SetStyle({ left = far.tile - offset })
+        local offset = M.rt.rules.backgroundOffset(g.backgroundElapsed, far.tile)
+        far.a.scrollX = -offset
+        local seaOffset = M.rt.rules.backgroundOffset(g.backgroundElapsed, far.seaTile)
+        far.seaA.scrollX = -seaOffset
     end
 end
 
@@ -1711,6 +1745,12 @@ local function buildSkillPage(isGem)
     if isGem then
         local hint = pageNode.children and pageNode.children[3]
         if hint then hint.text = "点击上阵技能的空孔选择宝石，同槽类型不可重复" end
+        -- 宝石内容嵌入技能树框体，保留共用的标题和页签。
+        pageNode.top = 88
+        pageNode.bottom = nil
+        pageNode.height = 630
+        pageNode.backgroundImage = nil
+        pageNode.paddingVertical = 12
     end
     -- 预览屏幕不进入游戏树；底部安全区仍由当前设备决定。
     if type(pageNode.bottom) == "number" then pageNode.bottom = pageNode.bottom + GEO.bottomInset end
@@ -1739,26 +1779,17 @@ local function buildSkillPage(isGem)
     local instance = UI.UILoader.Load(pageNode, path)
     local page = assert(instance:GetRoot(), "技能页 UI 缺少根节点")
     page.RenderSlicedImage = M.RenderPageSlices
-    -- 宝石和进化保留在技能页内，避免七项主导航替换后丢失既有入口。
-    for i, spec in ipairs({ { 'skill', '技能' }, { 'gem', '宝石' }, { 'evolution', '进化' }, { 'skill_tree', '技能树' } }) do
-        local shortcut = UI.Panel { id=spec[1]=='evolution' and 'tab_evolution' or nil,
-            position='absolute', left=355+(i-1)*90, top=26, width=82, height=48,
-            backgroundColor={245,220,178,255}, borderRadius=12, justifyContent='center', alignItems='center' }
-        shortcut:AddChild(UI.Label { text=spec[2], fontSize=21, fontColor=C.ink, fontWeight='bold' })
-        shortcut.props.onClick = function() M.ShowPage(spec[1]) end
-        bindPressFeedback(shortcut)
-        page:AddChild(shortcut)
-    end
     local title = assert(instance:Find("bag_title"), "技能页 UI 缺少 bag_title")
     if isGem then R.gemTitle = title else R.bagTitle = title end
     local synthBox = assert(instance:Find("synth_toggle"), "技能页 UI 缺少 synth_toggle")
+    if isGem then synthBox:SetStyle({translateY=-4}) end
     local checkMark = assert(instance:Find("synth_box"), "技能页 UI 缺少 synth_box")
     local checkTick = assert(instance:Find("synth_tick"), "技能页 UI 缺少 synth_tick")
     local synthLabel = assert(instance:Find("synth_label"), "技能页 UI 缺少 synth_label")
     local synthKind = isGem and "gem" or "skill"
     local function refreshSynthBox()
         local enabled = GD.SynthesisEnabled(synthKind)
-        synthLabel:SetText(GD.AutoSynthUnlocked() and "自动合成" or "一键合成")
+        synthLabel:SetText(GD.AutoSynthUnlocked() and "自动合成" or "批量合成")
         checkMark:SetStyle({
             backgroundColor = enabled and rgba(C.blue) or { 0, 0, 0, 0 },
             borderColor = enabled and rgba(C.blue) or { 90, 74, 48, 255 },
@@ -1999,9 +2030,10 @@ local function buildAutoPushSettingsPage()
     end
     bindPressFeedback(copyButton)
     local function bindToggle(id, readValue, writeValue)
-        local row = assert(instance:Find(id), "设置页 UI 缺少 " .. id)
-        local box = assert(row:GetChildAt(1), "设置页 UI 缺少 " .. id .. " 勾选框")
-        local tick = assert(box:GetChildAt(1), "设置页 UI 缺少 " .. id .. " 勾选标记")
+        local row = type(id) == 'table' and id or assert(instance:Find(id), "设置页 UI 缺少 " .. id)
+        local name = type(id) == 'string' and id or 'gm_sword_debug'
+        local box = assert(row:GetChildAt(1), "设置页 UI 缺少 " .. name .. " 勾选框")
+        local tick = assert(box:GetChildAt(1), "设置页 UI 缺少 " .. name .. " 勾选标记")
         local function refresh()
             local enabled = readValue()
             box:SetStyle({ backgroundColor = enabled and rgba(C.blue) or { 0, 0, 0, 0 },
@@ -2139,6 +2171,16 @@ local function buildAutoPushSettingsPage()
     R.updateRateLabel = assert(instance:Find("update_rate"), "设置页 UI 缺少 update_rate")
 
     if gm then
+        local swordDebugRow = UI.Panel {id='gm_sword_debug',flexDirection='row',alignItems='center',
+            width='100%',height=48,gap=8,flexShrink=0}
+        local swordDebugBox = UI.Panel {width=28,height=28,borderRadius=5,borderWidth=2,
+            borderColor={130,119,101,255},backgroundColor={0,0,0,0},justifyContent='center',alignItems='center'}
+        swordDebugBox:AddChild(UI.Label {text='✓',visible=false,width=24,height=26,fontSize=15,
+            fontColor={245,245,245,255},fontWeight='bold',textAlign='center'})
+        swordDebugRow:AddChild(swordDebugBox)
+        swordDebugRow:AddChild(UI.Label {text='显示飞剑调试按钮',fontSize=20,fontColor=rgba(C.ink),pointerEvents='none'})
+        content:InsertChild(swordDebugRow,1)
+        bindToggle(swordDebugRow,function() return M.gmSwordDebugVisible end,M.SetGmSwordDebugVisible)
         local feedbackTestButton = UI.Button { id = "gm_combat_feedback_test", text = "100层圣品暴击流 · 战斗测试",
             width = "100%", height = 52, fontSize = 22, flexShrink = 0,
             backgroundColor = rgba(C.navy), fontColor = rgba(C.white),
@@ -2259,7 +2301,7 @@ local function buildAutoPushSettingsPage()
         bindPressFeedback(petTestEndButton);petTests:AddChild(petTestEndButton)
         assert(instance:Find('settings_content')):AddChild(petTests)
         local equipmentTests=UI.Row{height=64,gap=14,flexShrink=0}
-        local equipmentTestButton=UI.Button{id='gm_equipment_test',text='生成装备宝石测试套装',width=430,height=58,fontSize=22,
+        local equipmentTestButton=UI.Button{id='gm_equipment_test',text='生成装备符文测试套装',width=430,height=58,fontSize=22,
             backgroundColor=rgba(C.navy),fontColor=rgba(C.white),onClick=function()M.GMAddEquipmentFixture()end}
         bindPressFeedback(equipmentTestButton);equipmentTests:AddChild(equipmentTestButton)
         assert(instance:Find('settings_content')):AddChild(equipmentTests)
@@ -2781,8 +2823,7 @@ local function buildBottomTabs()
                     if it[1]=='bag' then
                         if R.page_bag then R.page_bag:Destroy() end
                         equipmentOptions.pageWidth=W;equipmentOptions.bottomInset=GEO.bottomInset
-                        equipmentOptions.openSkillGemBag=function() M.ShowPage('gem') end
-                        R.page_bag,R.skillGemBagRedDot=M.EquipmentUI.BuildBag(equipmentOptions)
+                        R.page_bag=M.EquipmentUI.BuildBag(equipmentOptions)
                         R.stage:AddChild(R.page_bag)
                         M.RefreshSkillRedDot()
                     else M.EquipmentPage.Open(equipmentOptions) end
@@ -2853,7 +2894,7 @@ function M.GMAddEquipmentFixture()
         battle:applyPassives()
     end
     M.RefreshAttr();M.RefreshTop()
-    gameToast('已生成八件测试装备、八种 1 级宝石各 20 颗和 1000 宝石精华');return true
+    gameToast('已生成八件测试装备、八种 1 级符文各 20 个和 1000 符文精华');return true
 end
 
 function M.GMAddSkillBooks()
@@ -3024,9 +3065,11 @@ function M.SetupDrag()
                     run.equip[from], run.equip[to] = run.equip[to], run.equip[from]
                     run.equipLocks = run.equipLocks or {}
                     local fromKey, toKey = tostring(from), tostring(to)
-                    run.equipLocks[fromKey], run.equipLocks[toKey] = run.equipLocks[toKey], run.equipLocks[fromKey]
+                    local locks = run.equipLocks --[[@as table<string, any>]]
+                    locks[fromKey], locks[toKey] = locks[toKey], locks[fromKey]
                     if run.treeEquipSlots then
-                        run.treeEquipSlots[fromKey],run.treeEquipSlots[toKey]=run.treeEquipSlots[toKey],run.treeEquipSlots[fromKey]
+                        local slots = run.treeEquipSlots --[[@as table<string, any>]]
+                        slots[fromKey],slots[toKey]=slots[toKey],slots[fromKey]
                     end
                     if run.autoBuildHoldEmpty then
                         run.autoBuildHoldEmpty[fromKey] = not run.equip[from] or run.equip[from] == '' or nil
@@ -3138,7 +3181,11 @@ local function buildSkillDescFlow(desc, maxW, options)
 end
 
 local function gemEffectText(gem, skill)
-    return GD.gemEffectText(gem, skill)
+    local text=GD.gemEffectText(gem, skill)
+    if M.rt and GD.session.mode=='main' and GD.Equipment.enabled then
+        text=text..'；镶嵌在适用的上阵技能时，按品质与境界提供技能模块常驻属性。'
+    end
+    return text
 end
 
 local function qualityDetailIcon(image, quality, size, imageSize)
@@ -3262,6 +3309,7 @@ function M.ShowSkillTip(sid, cx, cy, iconHeight, slotIndex, entry, fromTree)
     local run = GD.session.run
     local sourceSkill=(M.rt and battle and battle.data and battle.data.skillsById[sid]) or baseSkill
     local sk = M.Evolution.Effective(run, sourceSkill)
+    sk = GD.SkillTree.ApplyMechanics(sk, GD.SkillTree.Snapshot(run.skillTree))
     local evolutionLevel = M.Evolution.Unlocked(run) and M.Evolution.Progress(run.skillEvolution, baseSkill).level or 1
     local treeSlots=run.treeEquipSlots --[[@as table<string, boolean>|nil]]
     local isTreeSkill=fromTree or (slotIndex and treeSlots and treeSlots[tostring(slotIndex)])
@@ -3273,6 +3321,16 @@ function M.ShowSkillTip(sid, cx, cy, iconHeight, slotIndex, entry, fromTree)
     -- 20内边距+3边框各占两侧；再给滚动条留12宽度，避免长句压到滚动条。
     local CONTENT_W = CARD_W - 46 - 12
     local description = M.SkillDetailText.Description(GD,sk,battle and battle:skillDescriptionContext(sk),M.rt~=nil)
+    if M.rt and run.mode=='main' and GD.Equipment.enabled then
+        description=description..'；上阵技能与适用的已镶嵌技能宝石，按品质与境界提供常驻生命、攻击、防御、命中、闪避和吸血点数。'
+        if sk.familyId==4 then
+            description=description..'；再次释放玄冰盾时，保留现有盾量与新盾量中的较高值并刷新持续时间。'
+        end
+    end
+    if battle and battle.run == run and battle.skillTreeSnapshot
+        and GD.SkillTree.Level(run.skillTree or {levels={}}, sid) > GD.SkillTree.Level(battle.skillTreeSnapshot, sid) then
+        description = "技能树本次升级将在下一波生效。；" .. description
+    end
     if battle and battle.run == run and evolutionLevel > M.Evolution.Progress(battle.evolutionSnapshot, baseSkill).level then
         description = "本次进化将在下一波生效。；" .. description
     end
@@ -3890,9 +3948,13 @@ local function guardSpineUntilSized(spine)
         local flipX = self.props.flipX == true
         local cx = l.x + (l.w - width * scale) * 0.5
         local cy = l.y + (l.h - height * scale) * 0.5
-        inst:SetScale(flipX and -scale or scale, -scale)
-        inst:SetPosition(cx + (flipX and (width + dataX) or -dataX) * scale,
-            cy + (height + dataY) * scale)
+        local hitX, hitY, recoil = M.RealtimeHitFeedback.Sample(self._realtimeHit, self == R.heroSpine and -1 or 1)
+        local anchorX, anchorY = l.x + l.w * 0.5, l.y + l.h
+        local x = cx + (flipX and (width + dataX) or -dataX) * scale
+        local y = cy + (height + dataY) * scale
+        inst:SetScale((flipX and -scale or scale) * hitX, -scale * hitY)
+        inst:SetPosition(anchorX + (x - anchorX) * hitX + recoil,
+            anchorY + (y - anchorY) * hitY)
         if not self._boundsPoseReady then inst:Update(0); self._boundsPoseReady = true end
         self:RenderFullBackground(nvg)
         nvgSpineRender(nvg, inst)
@@ -3925,6 +3987,69 @@ end
 local HERO_FLIP = false
 local MONSTER_FLIP = true
 
+-- 提前分帧创建下一波的骨骼，避免 24 个 Spine 在刷波同一帧集中加载。
+-- 只缓存未挂入场景的控件；波次或战斗切换时销毁未使用的实例。
+function M.ClearMonsterWarmup()
+    local warm = R.monsterWarmup
+    if warm then
+        for _, list in pairs(warm.ready) do
+            for _, spine in ipairs(list) do spine:Destroy() end
+        end
+    end
+    R.monsterWarmup = nil
+end
+
+function M.WarmNextMonsters()
+    if not M.rt or not battle or not R.scene or not battle.run or battle.run.mode ~= 'main' then
+        if R.monsterWarmup then M.ClearMonsterWarmup() end
+        return
+    end
+    local nextWave = (battle.wave or 0) + 1
+    local def = battle:waveDef(nextWave)
+    if not def then
+        if R.monsterWarmup then M.ClearMonsterWarmup() end
+        return
+    end
+    local warm = R.monsterWarmup
+    if not warm or warm.battle ~= battle or warm.layer ~= battle.layer or warm.wave ~= nextWave then
+        M.ClearMonsterWarmup()
+        warm = {battle=battle, layer=battle.layer, wave=nextWave, ready={}, pending={}, index=1}
+        R.monsterWarmup = warm
+        local original = 0
+        for _, group in ipairs(def.mons or {}) do
+            original = original + group.count
+        end
+        local target = battle.data.WaveTargetCount and battle.data.WaveTargetCount(battle.layer) or original
+        local total = original == 0 and 0 or (def.type == 'normal' and target or math.max(original,target))
+        for slot = 1, total do
+            local tier = slot <= original and def.type or 'normal'
+            local src = pickSpineSrc(tier, slot, nextWave, battle.layer)
+            if spineUsable(src) then warm.pending[#warm.pending+1] = src end
+        end
+    end
+    local src = warm.pending[warm.index]
+    if not src then return end
+    warm.index = warm.index + 1
+    local spine = UI.Spine {
+        src=M.whiteSpineSources[src] or src, animation=GD.cfg.monsters.spine.animMonster.idle, loop=true,
+        objectFit='contain', flipX=MONSTER_FLIP, pma=false, position='absolute',
+        left=0, top=0, width=1, height=1, pointerEvents='none', speed=GameSpeed,
+    }
+    spine._boundsSrc = src
+    guardSpineUntilSized(spine)
+    applySpineSkin(spine, GD.cfg.monsters.spine.animMonster.idle)
+    local list = warm.ready[src] or {}
+    warm.ready[src] = list
+    list[#list+1] = spine
+end
+
+function M.TakeWarmMonster(src)
+    local warm = R.monsterWarmup
+    if not warm or warm.battle ~= battle or warm.layer ~= battle.layer or warm.wave ~= battle.wave then return nil end
+    local list = warm.ready[src]
+    return list and table.remove(list) or nil
+end
+
 function M.makeMonsterWidget(m)
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     local lay = M.monsterLayout(m.slot, m.__arenaPlayer and 6 or #battle.monsters, m.tier)
@@ -3939,7 +4064,12 @@ function M.makeMonsterWidget(m)
     local src = pickSpineSrc(m.tier, m.slot, battle.wave, battle.layer)
     local visualH = lay.h
     if spineUsable(src) then
-        local spine = UI.Spine {
+        local spine = M.TakeWarmMonster(src)
+        if spine then
+            spine:SetStyle({left=0, top=0, width=lay.w, height=lay.h})
+            spine:SetSpeed(GameSpeed)
+        else
+        spine = UI.Spine {
             src = M.whiteSpineSources[src] or src, animation = GD.cfg.monsters.spine.animMonster.idle, loop = true,
             objectFit = "contain", flipX = MONSTER_FLIP, pma = false,
             position = "absolute", left = 0, top = 0, width = lay.w, height = lay.h,
@@ -3949,6 +4079,7 @@ function M.makeMonsterWidget(m)
         spine._boundsSrc = src
         guardSpineUntilSized(spine)
         applySpineSkin(spine, GD.cfg.monsters.spine.animMonster.idle)
+        end
         -- 包围盒高度归一到档位尺寸，消除各资源包围盒差异；
         -- bodyFracs 标定值修正身体中心相对包围盒的水平偏移，使模型与血条居中对齐
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
@@ -3958,7 +4089,7 @@ function M.makeMonsterWidget(m)
             or (GD.cfg.monsters.spine.bodyFracs and GD.cfg.monsters.spine.bodyFracs[src])
 ]====]
         local sizeScale = (GD.cfg.monsters.spine.sizeScales or {})[src] or 1
-        visualH = lay.h * sizeScale
+        visualH = lay.h * sizeScale * 0.5
         local boxW = fitSpineSize(spine, visualH, lay.w / 2, lay.h)
         local bounds = require("spine_bounds")[src]
         local bf = bounds and (MONSTER_FLIP and (1 - bounds.rootFrac) or bounds.rootFrac)
@@ -3967,12 +4098,17 @@ function M.makeMonsterWidget(m)
         w:AddChild(spine)
         m._spine = spine
     else
-        w:AddChild(icon(m.icon, lay.w, lay.h))
+        local fallback = icon(m.icon, lay.w * 0.5, lay.h * 0.5)
+        fallback:SetStyle({position='absolute',left=lay.w*0.25,top=lay.h*0.5})
+        w:AddChild(fallback)
+        visualH = lay.h * 0.5
     end
     -- 底框：按档位宽度离线烘焙成 1:1 精确贴图（fill 单次绘制，无九宫接缝）；
     -- 填充条纯色胶囊圆角（绝对定位锁左端，掉血从右端消耗，不走图像九宫）；
     -- boss 等高个子怪 y 钳在 8，血条随 y 内收，避免越过场景顶边被 overflow=hidden 裁切
-    local hpInnerW = lay.w - 16
+    local hpWidth = m.tier == 'boss' and lay.w * 0.5 or lay.w
+    local hpOffsetX = (lay.w - hpWidth) * 0.5
+    local hpInnerW = hpWidth - 16
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     local hpBarTop = m.__arenaPlayer and (GEO.heroY + M.HERO_HP_Y_OFFSET - lay.y)
         or -math.min(14, math.max(0, lay.y - 2))
@@ -3982,12 +4118,14 @@ function M.makeMonsterWidget(m)
     local hpBarTop = math.max(2 - lay.y,
         -math.min(14, math.max(0, lay.y - 2)) - (visualH - lay.h))
     m._hpBarTop = hpBarTop
-    m._renderHpLeft, m._renderHpTop = lay.x, lay.y + hpBarTop
-    local hpTrack = UI.Panel { position = "absolute", left = 0, top = hpBarTop, width = lay.w, height = 26,
-        backgroundImage = assert(HP_FRAME_BY_WIDTH[lay.w], "未配置血条框宽度: " .. tostring(lay.w)), backgroundFit = "fill" }
+    m._hpDisplayWidth, m._hpOffsetX = hpWidth, hpOffsetX
+    m._renderHpLeft, m._renderHpTop = lay.x + hpOffsetX, lay.y + hpBarTop
+    local hpTrack = UI.Panel { position = "absolute", left = hpOffsetX, top = hpBarTop, width = hpWidth, height = 26,
+        backgroundImage = assert(HP_FRAME_BY_WIDTH[hpWidth], "未配置血条框宽度: " .. tostring(hpWidth)), backgroundFit = "fill" }
     local hpFill = UI.Panel { position = "absolute", left = 8, top = 3, width = hpInnerW, height = 20,
         backgroundColor = { 244, 28, 18, 255 }, borderRadius = 10 }
     hpTrack:AddChild(hpFill); w:AddChild(hpTrack)
+    if m.tier == 'normal' then hpTrack:SetVisible(false) end
     w.props.hpFill = hpFill; w.props.hpW = hpInnerW
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     if m.__arenaPlayer then
@@ -4111,7 +4249,7 @@ function M.SpawnCombatFloat(target, amount, kind)
     local hpLeft = player and (R.heroHpLeft or HERO_X) or (target._renderHpLeft or lay.x)
     local hpTop = player and (R.heroHpTop or (GEO.heroY + M.HERO_HP_Y_OFFSET))
         or (target._renderHpTop or (lay.y - math.min(14, math.max(0, lay.y - 2))))
-    local x = hpLeft + (player and HERO_W or lay.w) / 2
+    local x = hpLeft + (player and M.HERO_HP_WIDTH or (target._hpDisplayWidth or lay.w)) / 2
     local y = hpTop + 56
     local text = kind == "shield" and GD.TXT("float_shield", GD.fmtNum(amount))
         or ((kind == "heal" and "+" or "-") .. GD.fmtNum(amount))
@@ -4171,9 +4309,9 @@ function M.UpdateCombatIcons(dt)
         local hpLeft, hpTop, hpWidth
         if unit.__isPlayer then
             hpLeft, hpTop, hpWidth = R.heroHpLeft or HERO_X,
-                R.heroHpTop or (GEO.heroY + M.HERO_HP_Y_OFFSET), HERO_W
+                R.heroHpTop or (GEO.heroY + M.HERO_HP_Y_OFFSET), M.HERO_HP_WIDTH
         else
-            hpLeft, hpTop, hpWidth = unit._renderHpLeft, unit._renderHpTop, unit._lay and unit._lay.w
+            hpLeft, hpTop, hpWidth = unit._renderHpLeft, unit._renderHpTop, unit._hpDisplayWidth or (unit._lay and unit._lay.w)
         end
         if not hpLeft or not hpTop or not hpWidth then
             entry.widget:Destroy()
@@ -4287,43 +4425,24 @@ function M.ShowWarning(text, color, top, center, duration, skillId, gemId, allow
     M.ShowTips(text, TipStyle.Color('warning'), top, center, duration, skillId, gemId, allowRepeat, style)
 end
 
--- 统一接口：比较两份属性，每个提升的属性发送一条 Tips。
-function M.ShowAttributeIncreaseTips(previous, current)
-    local lines={}
-    local oldShown,newShown={},{}
-    for _,attr in ipairs(GD.attrList) do
-        local key=attr.id
-        oldShown[key]=previous.equipmentRatings and previous.equipmentRatings[key] or previous[key]
-        newShown[key]=current.equipmentRatings and current.equipmentRatings[key] or current[key]
-    end
-    local function format(attr,value)
-        if current.equipmentRatings and current.equipmentRatings[attr.id] then
-            return displayEquipmentRating(attr,value)
-        end
-        return M.dispAttr(attr,value)
-    end
-    require('attribute_tips').ShowIncreases(oldShown,newShown,GD.attrList,format,function(message,prefix,highlight)
-        lines[#lines+1]={parts={{text=prefix},{text=highlight,color=TipStyle.Color('attributeIncrease')}}}
-    end)
-    if #lines>0 then M.ShowTips('属性提升',nil,nil,true,2,nil,nil,true,{lines=lines}) end
-end
-
--- 以战斗实际面板为唯一比较口径，覆盖装备、境界、宠物、技能和临时效果。
-function M.TrackAttributeIncrease()
+-- 以常驻养成面板为口径，排除关卡临时 Buff。
+function M.TrackCombatPower()
     if not R.root or not battle or not battle.run or not battle.player or battleTestActive then
-        M.attributeTipBattle=nil;M.attributeTipValues=nil
+        M.powerBattle=nil; M.powerRun=nil
         return
     end
-    local stats=battle:playerStats()
-    if M.attributeTipBattle~=battle or M.attributeTipRun~=battle.run then
-        M.attributeTipBattle=battle;M.attributeTipRun=battle.run;M.attributeTipValues={}
-        for _,attr in ipairs(GD.attrList) do M.attributeTipValues[attr.id]=stats[attr.id] or 0 end
-        M.attributeTipValues.equipmentRatings=stats.equipmentRatings
-        return
+    local stats=battle.data.computeBattleFinals(battle.run,battle.playerBuff,true)
+    if battle.data.FinalizeEquipmentRatings then battle.data.FinalizeEquipmentRatings(stats) end
+    local skillPower=M.SkillCombatPower.Calculate(battle,stats,GD.cfg.global.powerWeights,M.rt~=nil,require('battle_realtime_rules'))
+    if stats.equipmentRatings then
+        for attr,value in pairs(stats.equipmentRatings) do stats[attr]=value end
     end
-    M.ShowAttributeIncreaseTips(M.attributeTipValues,stats)
-    for _,attr in ipairs(GD.attrList) do M.attributeTipValues[attr.id]=stats[attr.id] or 0 end
-    M.attributeTipValues.equipmentRatings=stats.equipmentRatings
+    local power=GD.AttributeCombatPower(stats)+skillPower
+    if M.powerBattle~=battle or M.powerRun~=battle.run or M.powerLayer~=battle.layer then
+        M.powerBattle=battle; M.powerRun=battle.run; M.powerLayer=battle.layer
+        M.powerBanner.target=nil
+    end
+    M.CombatPowerBanner.SetPower(M.powerBanner,power)
 end
 
 function M.RefreshPetMascot(activePet, fromBattle)
@@ -4373,7 +4492,7 @@ function M.SkillEffectPose(unit)
             cx=(props.left or 0)+fit.boxW*fit.frac
             feet=(props.top or 0)+fit.targetH
         end
-        return {x=cx,feet=feet,h=HERO_H,
+        return {x=cx,feet=feet,h=(fit and fit.targetH or HERO_H*0.5),
             shield=M.ShieldEffect.Bounds(cx,feet,HERO_H,R.heroHpTop),
             heal=M.ShieldEffect.Bounds(cx,feet,HERO_H,R.heroHpTop,M.SkillEffects.healScale)}
     elseif unit._lay and unit._w then
@@ -4382,8 +4501,22 @@ function M.SkillEffectPose(unit)
     end
 end
 
+function M.FireJinzhaSwords(target)
+    if not R.jinzhaEffect or not battle then return end
+    local from = M.SkillEffectPose(battle.player)
+    if not from then return end
+    target = target or (M.rt and M.rt:frontMonster())
+    local to = target and M.SkillEffectPose(target)
+    require('jinzha_sword_effect').Fire(R.jinzhaEffect,
+        {x=from.x+25,y=from.feet-from.h*0.5},
+        to and {x=to.x,y=to.feet-to.h*0.5} or {x=from.x+400,y=from.feet-from.h*0.5},
+        {left=math.max(from.x+140,W*0.48),right=W-20,top=20,bottom=GEO.sceneH-20})
+end
+
 function M.InitScene()
     if not R.scene then return end
+    require('jinzha_sword_effect').Destroy(R.jinzhaEffect)
+    R.jinzhaEffect = nil
     M.SkillEffects.Clear(R.skillEffects)
     R.scene:ClearChildren()
     R.petMascot=nil
@@ -4417,7 +4550,7 @@ function M.InitScene()
         guardSpineUntilSized(R.heroSpine)
         applySpineSkin(R.heroSpine, GD.cfg.monsters.spine.animPlayer.idle)
         local sp = GD.cfg.monsters.spine
-        local targetH = sp.playerSize or HERO_H
+        local targetH = (sp.playerSize or HERO_H) * 0.5
         -- 主角包围盒被武器撑大：身体贴包围盒左缘（playerBodyFrac 红框截图标定=0.025）；
         -- 阵营常量 HERO_FLIP=false 即主角不镜像，直接用标定值
         local boxW = fitSpineSize(R.heroSpine, targetH, 0, 0)
@@ -4430,20 +4563,57 @@ function M.InitScene()
             restBottom = GEO.heroY + HERO_H, targetH = targetH, hpTop = GEO.heroY + HERO_H - targetH - 30 }
         R.heroNode = R.heroSpine
     else
-        R.heroNode = icon(A.hero, HERO_W, HERO_H)
-        R.heroNode:SetStyle({ position = "absolute", left = HERO_X, top = GEO.heroY, width = HERO_W, height = HERO_H })
+        R.heroNode = icon(A.hero, HERO_W*0.5, HERO_H*0.5)
+        R.heroNode:SetStyle({ position = "absolute", left = HERO_X+HERO_W*0.25, top = GEO.heroY+HERO_H*0.5, width = HERO_W*0.5, height = HERO_H*0.5 })
     end
+    -- 御剑仅作为主角表现，不参与战斗判定；帧画布已按原 ANI 偏移对齐。
+    local swordDebug = require('flying_sword_debug')
+    M.heroSwordTune = M.heroSwordTune or swordDebug.Reset({})
+    local swordTune = M.heroSwordTune
+    R.heroSword = UI.Sprite {
+        id = "hero_flying_sword", src = "image/ride/flying_sword.sprite.json",
+        autoPlay = false, loop = true, position = "absolute",
+        left = HERO_X + HERO_W / 2 - 62.5*swordTune.scale + swordTune.x*0.5,
+        top = GEO.heroY + HERO_H - 33*swordTune.scale + swordTune.y*0.5,
+        width = 125*swordTune.scale, height = 45*swordTune.scale,
+        objectFit = "contain", pointerEvents = "none", zIndex = -1,
+    }
+    R.heroSword:GotoAndStop("sword_01")
+    R.heroSwordTime, R.heroSwordFrame = 0, 1
+    R.scene:AddChild(R.heroSword)
     R.scene:AddChild(R.heroNode)
+    R.swordDebug = swordDebug.Build(UI, R.scene, swordTune)
+    R.jinzhaPendingTarget, R.jinzhaFireReady = nil, nil
+    local hiddenForSwordEditor
+    local function showSwordEditor()
+        hiddenForSwordEditor = {}
+        for key, widget in pairs(R) do
+            if type(key)=='string' and (key:sub(1,5)=='page_' or key=='equipArea' or key=='tabBar') and widget and widget.IsVisible then
+                hiddenForSwordEditor[#hiddenForSwordEditor+1] = {widget, widget:IsVisible()}
+                widget:SetVisible(false)
+            end
+        end
+    end
+    local function closeSwordEditor()
+        for _,entry in ipairs(hiddenForSwordEditor or {}) do entry[1]:SetVisible(entry[2]) end
+        hiddenForSwordEditor = nil
+    end
+    R.jinzhaEffect = require('jinzha_sword_effect').New(UI, R.scene, R.stage,
+        {top=GEO.slotsTop,width=W,height=SH-GEO.slotsTop},
+        function() M.FireJinzhaSwords() end, showSwordEditor, closeSwordEditor)
+    M.SetGmSwordDebugVisible(M.gmSwordDebugVisible)
+    R.heroSwordLeft, R.heroSwordTop, R.heroSwordScale = nil, nil, nil
     M.RefreshPetMascot()
     -- 主角血条：与怪物同规则（1:1 烘焙底框 + 纯色胶囊填充条，锁左端）
-    local phpInnerW = HERO_W - 16
-    local hpTrack = UI.Panel { id = "player_hp_track", position = "absolute", left = HERO_X, top = GEO.heroY + M.HERO_HP_Y_OFFSET, width = HERO_W, height = 26, zIndex = 5,
+    local phpInnerW = M.HERO_HP_WIDTH - 16
+    local heroHpLeft = HERO_X + (HERO_W - M.HERO_HP_WIDTH) / 2
+    local hpTrack = UI.Panel { id = "player_hp_track", position = "absolute", left = heroHpLeft, top = GEO.heroY + M.HERO_HP_Y_OFFSET, width = M.HERO_HP_WIDTH, height = 26, zIndex = 5,
         backgroundImage = assert(HP_FRAME_BY_WIDTH[HERO_W], "未配置主角血条框"), backgroundFit = "fill" }
     R.playerHpFill = UI.Panel { position = "absolute", left = 8, top = 3, width = phpInnerW, height = 20,
         backgroundColor = { 80, 222, 34, 255 }, borderRadius = 10 }
     hpTrack:AddChild(R.playerHpFill); R.scene:AddChild(hpTrack)
     R.heroHpTrack = hpTrack   -- 主角攻击位移时血条需跟随（见 Update）
-    R.heroHpLeft, R.heroHpTop = HERO_X, GEO.heroY + M.HERO_HP_Y_OFFSET
+    R.heroHpLeft, R.heroHpTop = heroHpLeft, GEO.heroY + M.HERO_HP_Y_OFFSET
     R.playerHpW = phpInnerW
     R.monWidgets = {}
     M.ShieldEffect.Update(R.shieldEffect, battle and battle.player, battle and battle.round,
@@ -4466,11 +4636,12 @@ function M.RefreshSkillRedDot()
     M.RefreshExchangeEntry()
     M.RefreshEvolutionRedDot()
     M.RefreshPetRedDot()
+    local newSkillGem = not battleTestActive and GD.SkillGemUnlocked(GD.session.run)
+        and GD.session.run.gemBagUnread == true
     if R.skillRedDot then
-        R.skillRedDot:SetVisible(not battleTestActive and GD.session.run and GD.session.run.skillBagUnread == true)
+        R.skillRedDot:SetVisible(newSkillGem == true or (not battleTestActive and GD.session.run and GD.session.run.skillBagUnread == true))
     end
-    local newSkillGem = not battleTestActive and GD.session.run and GD.session.run.gemBagUnread == true
-    if R.bagRedDot then R.bagRedDot:SetVisible(newSkillGem == true) end
+    if R.bagRedDot then R.bagRedDot:SetVisible(false) end
     if R.skillGemBagRedDot then R.skillGemBagRedDot:SetVisible(newSkillGem == true) end
 end
 
@@ -5358,7 +5529,10 @@ end
 
 function M.OnEquipChanged()
     GD.SaveNow()
-    if battle then battle:applyPassives(); battle:syncUnlockedSkillStates() end
+    if battle then
+        if M.rt and M.rt.core == battle then M.rt:syncEquippedSkillStates() end
+        battle:applyPassives(); battle:syncUnlockedSkillStates()
+    end
     M.RefreshEquip(); M.RefreshBag(); M.RefreshAttr(); M.RefreshTop()
     if pageShown == 'skill_tree' then M.SkillTreeUI.Refresh() end
     local run = GD.session.run
@@ -5450,15 +5624,29 @@ function M.EquipmentModalTop()
     return GEO.slotsTop+SLOT_GEM_SPACE
 end
 
+function M.RefreshSkillGemAccess()
+    if not R.skillTreeTab or not R.skillGemTab then return end
+    local unlocked=GD.SkillGemUnlocked(GD.session.run)
+    R.skillGemTab:SetVisible(unlocked)
+    R.skillTreeTab:SetStyle({left=unlocked and 316 or 435})
+end
+
 function M.ShowPage(id)
     -- 主导航的技能页直接显示技能树。
     if id == 'skill' then id = 'skill_tree' end
+    if id=='gem' and not GD.SkillGemUnlocked(GD.session.run) then
+        M.ShowWarning('通关第 '..tostring(GD.cfg.gems.settings.unlockLayer-1)..' 层后解锁技能宝石',nil,nil,true)
+        return
+    end
     if id=='skill_tree' and not GD.IsSkillTreeUnlocked(GD.session.run) then
         M.ShowWarning(GD.skillTreeUnlockHint,nil,nil,true)
         return
     end
     if id~='pet' then M.PetUI.CancelUpgradeHold() end
-    if id=='evolution'and not M.Evolution.Unlocked(GD.session.run)then return end
+    if id=='evolution'and not M.Evolution.Unlocked(GD.session.run)then
+        M.ShowWarning('主线达到第 '..tostring(M.Evolution.config.unlockLayer)..' 层后解锁进化',nil,nil,true)
+        return
+    end
     if id=='pet' and (GD.session.mode~='main' or not (M.Pets.Unlocked(GD.main and GD.main.bestLayer) or (M.PetUI.testState and CloudSave.IsGM()))) then return end
     if id=='monster_atlas' and not M.MonsterAtlasUI.Unlocked(GD.main and GD.main.bestLayer) then return end
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
@@ -5500,12 +5688,30 @@ function M.ShowPage(id)
     for _, pid in ipairs({ "attr", "skill", "gem", "rank", "arena", "battle_test", "battle_test_scenarios", "battle_test_custom", "auto_push_settings" }) do
 ]====]
     for _, pid in ipairs({ "attr", "bag", "pet", "skill", "skill_tree", "gem", "rank", "evolution", "monster_atlas", "battle_test", "battle_test_scenarios", "battle_test_custom", "auto_push_settings" }) do
-        if R["page_" .. pid] then R["page_" .. pid]:SetVisible(pid == id) end
+        if R["page_" .. pid] then
+            R["page_" .. pid]:SetVisible(pid == id or (pid=='skill_tree' and id=='gem'))
+        end
+    end
+    M.SkillTreeUI.SetTreeContentVisible(id=='skill_tree')
+    M.RefreshSkillGemAccess()
+    if R.skillTreeTab and R.skillGemTab then
+        R.skillTreeTab:SetStyle{backgroundColor=id=='skill_tree' and {195,66,42,255} or {248,230,201,255},
+            borderColor=id=='skill_tree' and {135,50,27,255} or {169,127,84,255},
+            backgroundGradient={type='linear',direction='to-bottom',
+                from=id=='skill_tree' and {232,107,75,255} or {255,247,230,255},
+                to=id=='skill_tree' and {173,47,31,255} or {231,201,160,255}}}
+        R.skillGemTab:SetStyle{backgroundColor=id=='gem' and {195,66,42,255} or {248,230,201,255},
+            borderColor=id=='gem' and {135,50,27,255} or {169,127,84,255},
+            backgroundGradient={type='linear',direction='to-bottom',
+                from=id=='gem' and {232,107,75,255} or {255,247,230,255},
+                to=id=='gem' and {173,47,31,255} or {231,201,160,255}}}
+        R.skillTreeTabLabel:SetStyle{fontColor=id=='skill_tree' and {255,255,255,255} or C.ink}
+        R.skillGemTabLabel:SetStyle{fontColor=id=='gem' and {255,255,255,255} or C.ink}
     end
     local pt1 = time:GetElapsedTime()
     for pid, t in pairs(R.tabBtns) do
-        local sel = pid == id or (id == 'skill_tree' and pid == 'skill') or (id == 'attr' and pid == 'battle')
-            or (id == 'gem' and pid == 'bag')
+        local sel = pid == id or ((id == 'skill_tree' or id == 'gem' or id == 'evolution') and pid == 'skill')
+            or (id == 'attr' and pid == 'battle')
         -- 选中底图的透明左右边距较宽，补偿后两种状态的可见边框等宽。
         local inset=sel and -t.width*0.023 or 0
         if t.asset then
@@ -5520,7 +5726,8 @@ function M.ShowPage(id)
     if id=='evolution'then M.EvolutionUI.OnShown()end
     if id=='pet'then M.PetUI.OnShown()end
     if id=='monster_atlas'then M.MonsterAtlasUI.OnShown()end
-    if id=='skill_tree' then M.SkillTreeUI.OnShown() end
+    if id=='skill_tree' then M.SkillTreeUI.OnShown()
+    elseif id=='gem' then M.SkillTreeUI.RefreshPoints() end
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     if id == "arena" then M.RefreshArena() end
 ]====]
@@ -5645,10 +5852,7 @@ end
 -- 停顿只作用于碰撞双方，按实际时间保留，避免高倍速下短于一个显示帧。
 function M.PauseImpact(who, target, critical, action)
     -- 远程施法及技能演示保留受击/白闪，不继承普攻或反击的碰撞顿帧。
-    if M.skillEffectDemo or (battle and battle.pendingCast) then return end
-    -- 即时制：普攻双方各自按独立 CD 同时行动，冻结骨骼会打断「并行出手」观感。
-    -- 命中反馈交给白闪与飘字（由骨骼轨道时间驱动，不受影响），不做碰撞顿帧。
-    if M.rt then return end
+    if M.skillEffectDemo or (not M.rt and battle and battle.pendingCast) then return end
     local cfg = GD.cfg.global.combatFeedback
     local frames=battle and battle.hitStopFrames
     if not cfg.enabled and frames==nil then return end
@@ -5656,7 +5860,8 @@ function M.PauseImpact(who, target, critical, action)
     if seconds <= 0 then return end
     R.hitStops = R.hitStops or {}
     local paused = false
-    for _, unit in ipairs({who, target}) do
+    -- 即时制只停受击者骨骼，战斗时钟、飞剑、背景和其他角色继续运行。
+    for _, unit in ipairs(M.rt and {target} or {who, target}) do
         local sp = unitSpine(unit)
         if sp then
             R.hitStops[sp] = math.max(R.hitStops[sp] or 0, seconds)
@@ -5705,13 +5910,14 @@ function M.PrepareSpineFeedback(spine)
     end
     function spine:Update(dt)
         self:RestoreFlashColors()
+        self._realtimeHit = M.RealtimeHitFeedback.Update(self._realtimeHit, dt, R.hitStops and R.hitStops[self])
         local before = not self._whiteFlashIndependent and self._whiteFlashRemaining
             and self:GetTrackTime(self._whiteFlashTrack or 0)
         update(self, dt)
         if self._whiteFlashIndependent and self._whiteFlashRemaining then
             local advanced = math.max(0, dt) * math.max(0, self.props.speed or 1)
             self._whiteFlashRemaining = math.max(0, self._whiteFlashRemaining - advanced)
-            self._hitFlashStrength = self._whiteFlashRemaining / GD.cfg.global.hitFlashSec
+            self._hitFlashStrength = self._whiteFlashRemaining / (self._whiteFlashDuration or GD.cfg.global.hitFlashSec)
             if self._whiteFlashRemaining <= 0 then self._whiteFlashIndependent = false end
         elseif before and self._whiteFlashRemaining then
             local advanced = math.max(0, self:GetTrackTime(self._whiteFlashTrack or 0) - before)
@@ -5754,12 +5960,32 @@ function M.PrepareSpineFeedback(spine)
     spine:SetCompleteListener(function(track, animation)
         if track == 0 and spine._currentAnimation == animation then
             spine._completedAnimation = animation
+            if not M.rt and spine == R.heroSpine and animation == GD.cfg.monsters.spine.animPlayer.attack and R.jinzhaPendingTarget then
+                R.jinzhaFireReady, R.jinzhaPendingTarget = R.jinzhaPendingTarget, nil
+            end
         end
     end)
     function spine:Render(nvg)
         self:RestoreFlashColors()
+        local function draw()
+            local slot = self == R.heroSpine and self.spineInstance_:FindSlot('wuqi01') or nil
+            local pc = self == R.heroSpine and M.rt and battle and battle.pendingCast --[[@as any]]
+            local skill = pc and pc.sk --[[@as any]]
+            local tint = pc and not pc.struck and require('jinzha_sword_effect').SkillTint(skill.familyId)
+            local weapon = tint and self.spineInstance_:FindSlot('wuqi00') or nil
+            local wr,wg,wb,wa
+            if weapon and weapon:IsValid() then
+                wr,wg,wb,wa=weapon:GetColor()
+                weapon:SetColor(wr*tint[1]/255,wg*tint[2]/255,wb*tint[3]/255,wa)
+            end
+            if slot and slot:IsValid() then
+                local r,g,b,a=slot:GetColor()
+                slot:SetColor(r,g,b,0); render(self,nvg); slot:SetColor(r,g,b,a)
+            else render(self,nvg) end
+            if weapon and weapon:IsValid() then weapon:SetColor(wr,wg,wb,wa) end
+        end
         local strength = self._hitFlashStrength or 0
-        if strength <= 0 and not self._neutralHurt then render(self, nvg); return end
+        if strength <= 0 and not self._neutralHurt then draw(); return end
         local perfStarted=M.SkillPerf.Begin()
         local slots = self._whiteFlashSlots
         if not slots then
@@ -5787,13 +6013,24 @@ function M.PrepareSpineFeedback(spine)
                 entry.dg + (1 - entry.dg) * strength, entry.db + (1 - entry.db) * strength)
             if slot:HasDarkColor() then supported = supported + 1 end
         end
-        render(self, nvg)
+        draw()
         if not self._whiteFlashChecked then
             self._whiteFlashChecked = true
             print(string.format("[impact-feedback] white tint slots=%d/%d", supported, #slots))
         end
         M.SkillPerf.Finish("white",perfStarted)
     end
+end
+
+function M.StartRealtimeHitFeedback(unit, critical)
+    if not M.rt then return end
+    local sp = unitSpine(unit)
+    if not sp then return end
+    sp._realtimeHit = M.RealtimeHitFeedback.Start(critical)
+    sp._whiteFlashIndependent = true
+    sp._whiteFlashDuration = M.RealtimeHitFeedback.flashDuration
+    sp._whiteFlashRemaining = sp._whiteFlashDuration
+    sp._hitFlashStrength = 1
 end
 
 function M.ResetImpactFeedback()
@@ -5805,6 +6042,8 @@ end
 
 local function locomotionAnimation(who)
     local config = who.__isPlayer and GD.cfg.monsters.spine.animPlayer or GD.cfg.monsters.spine.animMonster
+    -- 即时制御剑推进时保持站姿；怪物仍按自身移动状态切换动作。
+    if who.__isPlayer and M.rt and R.heroSword then return config.idle end
     local moving = M.rt and ((who.__isPlayer and M.rt._playerMoving)
         or (not who.__isPlayer and who.rt and who._rtVisualMoving and who.alive))
     return moving and config.move or config.idle
@@ -5904,6 +6143,7 @@ function M.BindBattleEvents()
             sourceName or "我方", m.name, GD.fmtNum(dmg), GD.fmtNum(math.max(0, m.hp)), GD.fmtNum(m.maxHp)))
         if m._w and m._w:IsVisible() then
             playAct(m, "hurt")   -- 受击动画（若同帧死亡，onKill 的 die 会覆盖轨道）
+            M.StartRealtimeHitFeedback(m, critical)
             m._w.props.hpFill:SetStyle({ width = math.max(0, math.floor((m.hp / m.maxHp) * m._w.props.hpW)) })
             M.SpawnCombatFloat(m, dmg, critical and "critical" or "damage")
         end
@@ -5986,6 +6226,9 @@ function M.BindBattleEvents()
         appendBattleTestLog("清理完第" .. w .. "波")
     end
     battle.events.onUnitAttackStart = function(who)
+        if who.__isPlayer then
+            R.jinzhaPendingTarget = (M.rt and M.rt:frontMonster()) or (battle.action and battle.action.target)
+        end
         if battleTestActive then
             local target = battle.action and battle.action.target
             appendBattleTestLog((who.__isPlayer and "玩家" or who.name) .. " 对 " ..
@@ -6040,6 +6283,7 @@ function M.BindBattleEvents()
         appendBattleTestLog(string.format("%s 对玩家造成 %s 点伤害，剩余生命 %s/%s",
             sourceName or "敌方", GD.fmtNum(dmg), GD.fmtNum(math.max(0, battle.player.hp)), GD.fmtNum(battle.player.maxHp)))
         playAct({ __isPlayer = true }, "hurt")
+        M.StartRealtimeHitFeedback(battle.player, critical)
         M.SpawnCombatFloat(battle.player, dmg, critical and "hurtCritical" or "hurt")
     end
     battle.events.onPlayerHeal = function(h)
@@ -6073,13 +6317,26 @@ function M.BindBattleEvents()
     end
     -- 施法演出：播主角 skill 动画（playAct 回填动画时长，命中帧结算伤害）
     battle.events.onUnitCastStart = function(who)
-        M.ResetImpactFeedback() -- 上一次普攻的视觉停顿不能带进施法动画。
-        playAct(who,"skill")
+        if not M.rt then M.ResetImpactFeedback() end
         local pc=battle.pendingCast
-        if pc then M.SkillEffects.Cast(R.skillEffects,pc.sk,pc,who,
+        if M.rt and who.__isPlayer then
+            -- 即时制技能与普攻共用 Atk，技能飞剑在该动作末端接续。
+            local duration=playAct(who,"attack")
+            Audio.PlaySfx("skill_cast")
+            if pc then
+                pc.dur=duration or M.rt.rules.swordAttack.windup
+                if pc.sk.familyId==1 or pc.sk.familyId==5 then pc.releasePct=1 end
+            end
+        else
+            playAct(who,"skill")
+        end
+        if pc and not (M.rt and (pc.sk.familyId==1 or pc.sk.familyId==5)) then M.SkillEffects.Cast(R.skillEffects,pc.sk,pc,who,
             battle:pickTargets(pc.sk.target,pc.ctx),battle.g.battleHitFramePct) end
     end
-    battle.events.onSkillImpact=function(sk,target) M.SkillEffects.Impact(R.skillEffects,sk,target) end
+    battle.events.onSkillImpact=function(sk,target)
+        M.SkillEffects.Impact(R.skillEffects,sk,target)
+        if M.rt then M.PauseImpact(battle.player,target,false) end
+    end
     battle.events.onSkillHeal=function(sk,player) M.SkillEffects.Heal(R.skillEffects,sk,player) end
     battle.events.onSkillCastSkipped = function(sk, reason)
         if reason == "target_dead" then appendBattleTestLog(sk.name .. "：原目标已死亡，跳过对空施法") end
@@ -6217,17 +6474,15 @@ function M.BindBattleEvents()
         if GD.session.mode == "main" then GD.UploadCounterRank("kills"); GD.UploadCounterRank("deaths") end
         applyConfiguredAutoBuild(battle.run) -- 新解锁技能槽时，用已有技能立即补齐流派槽位。
         M.RefreshEquip()   -- bestLayer 提升后，新解锁的技能槽需从锁链图恢复为可用状态
+        M.RefreshSkillGemAccess()
+        M.RefreshSkillRedDot()
         M.RefreshTop()     -- 到达解锁层时立即显示图鉴入口。
         if newLayer==M.Pets.config.unlockLayer and GD.session.mode=='main' then M.RefreshEvolutionTabs() end
         M.RefreshPetMascot()
         M.RefreshPetRedDot()
         if pageShown=='pet' then M.PetUI.Refresh() end
         if GD.main.cloudSaveMode == "layer" then CloudSave.Push("auto") end
-        local _, capOld = GD.qualityCapForLayer(newLayer - 1)
-        local _, capNew = GD.qualityCapForLayer(newLayer)
-        if capNew ~= capOld and GD.qOrder[capNew] > GD.qOrder[capOld] then
-            M.ShowModal(GD.TXT("unlock_title"), GD.TXT("unlock_body", GD.qById[capNew].name, newLayer), "continue")
-        else
+        if not M.rt then
             M.ShowTips(GD.TXT("clear_title") .. "  " .. GD.TXT("clear_body", newLayer))
         end
     end
@@ -6796,6 +7051,7 @@ function M.ShowExchange()
 end
 
 function M.NewBattle()
+    M.ClearMonsterWarmup()
     if M.EquipmentUI then M.EquipmentUI.ClearRecommendations() end
     M.SkillEffects.Clear(R.skillEffects)
     M.ResetImpactFeedback()
@@ -6826,7 +7082,7 @@ function M.NewBattle()
     if useRt then
         M.rt = M.Realtime.new(battle)
         M.rt.events.onStageClear = function(layer)
-            gameToast("第" .. tostring(layer) .. "层通关，前进中…", { duration = 1.6 })
+            gameToast("第" .. tostring(layer) .. "层通关，前往第" .. tostring(layer + 1) .. "层…", { duration = 1.6 })
         end
         M.rt:Begin()
     else
@@ -7171,15 +7427,16 @@ function M.UpdateImmediate(dt)
             table.remove(R.pendingSkillPointFlights,i)
         end
     end
-    -- 同次击杀先完成技能树切页和技能点飞行，再展示自动穿戴的装备。
+    -- 技能树正在查看时，装备飞向页签，不抢走当前页面。
     if #(R.pendingEquipmentFlights or {})>0 and #(R.pendingSkillPointFlights or {})==0
         and #(R.skillPointFlights and R.skillPointFlights.items or {})==0 then
         local tab=R.tabBtns and R.tabBtns.equipment and R.tabBtns.equipment.btn
-        if pageShown~='equipment' and tab and tab.props.onClick then tab.props.onClick() end
+        local keepSkillTree=pageShown=='skill_tree'
+        if not keepSkillTree and pageShown~='equipment' and tab and tab.props.onClick then tab.props.onClick() end
         for i=#R.pendingEquipmentFlights,1,-1 do
             local f=R.pendingEquipmentFlights[i]
             f.frames=f.frames+1
-            local slot=pageShown=='equipment' and M.EquipmentPage.SlotWidget(f.slot)
+            local slot=keepSkillTree and tab or (pageShown=='equipment' and M.EquipmentPage.SlotWidget(f.slot))
             local to=f.frames>1 and slot and slot:GetAbsoluteLayoutForHitTest()
             if to and to.w>0 and to.h>0 then
                 local started=M.SkillPointFly.Play(R.equipmentFlights,UI,R.root,f.x,f.y,to.x+to.w/2,to.y+to.h/2,f.onArrive,f.visual)
@@ -7213,7 +7470,7 @@ function M.UpdateImmediate(dt)
         cancelActiveDrag()
     end
     if newPlayerGuideOverlay or offlineRewardOverlay then
-        M.updateRealtimeGround()
+        M.updateRealtimeGround(dt)
         return
     end
     -- 即时制不再运行极限试炼后台；暂停而不丢弃已有挑战状态。
@@ -7352,6 +7609,10 @@ function M.UpdateImmediate(dt)
         battle:Update(dt * GameSpeed)   -- 回合制逻辑时钟按档位倍率推进
     end
     local visualDt = dt * GameSpeed
+    require('jinzha_sword_effect').Update(R.jinzhaEffect,visualDt)
+    if M.rt then
+        require('jinzha_sword_effect').SyncCombat(R.jinzhaEffect,M.rt,HERO_X+HERO_W/2,GEO.groundFront)
+    end
     M.RefreshSkillCd()
     -- 白闪由受击动画自己的轨道时间驱动；停顿时冻结，恢复时与受击动作同步衰减。
     -- 出手位移：读取 battle.action（who/target）+ who.adv 插值，近战走到目标身前再回位
@@ -7413,9 +7674,10 @@ function M.UpdateImmediate(dt)
                 bottom = fit.restBottom + ((tl.y + tl.h) - fit.restBottom) * adv  -- 深度：走到目标所在行地线
             end
             bodyCx = bodyCx + dodgeOff(battle.player) + (M.rt and M.rtLungeOff(battle.player) or 0)
-            -- 实际移动时随行走节奏轻微起伏，原地攻击或施法不抖动。
-            if M.rt and M.rt._playerMoving then
-                bottom = bottom - math.floor(3 + 4 * (0.5 + 0.5 * math.sin((M.rt.core.time or 0) * 10)))
+            -- 御剑时在活动区内上下左右漂移。
+            if M.rt then
+                bodyCx = bodyCx + M.rt:playerScreenOffset() + M.rt.rules.heroHoverOffsetX(M.rt.core.time)
+                bottom = bottom + M.rt.rules.heroHoverOffset(M.rt.core.time)
             end
             R.heroSpine:SetStyle({ left = bodyCx - fit.boxW * fit.frac, top = bottom - fit.targetH })
             shieldCx, shieldFeetY = bodyCx, bottom   -- 护盾跟随身体（含出手位移/闪避）
@@ -7427,20 +7689,41 @@ function M.UpdateImmediate(dt)
 ]====]
             if R.heroHpTrack then
                 local hpTop = math.max(2, fit.hpTop + (bottom - fit.restBottom))
-                local hpLeft = bodyCx - HERO_W / 2
+                local hpLeft = bodyCx - M.HERO_HP_WIDTH / 2
                 R.heroHpTrack:SetStyle({ left = hpLeft, top = hpTop })
                 R.heroHpLeft, R.heroHpTop = hpLeft, hpTop
             end
         else
-            R.heroNode:SetStyle({ left = HERO_X })
+            R.heroNode:SetStyle({ left = HERO_X+HERO_W*0.25 })
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
             if arenaTestActive and R.arenaMyName then
                 R.arenaMyName:SetStyle({left = HERO_X - 25, top = math.min(GEO.sceneH - 36, GEO.heroY + HERO_H + 3)})
             end
 ]====]
-            if R.heroHpTrack then R.heroHpTrack:SetStyle({ left = HERO_X }) end
-            R.heroHpLeft, R.heroHpTop = HERO_X, (GEO.heroY or 0) + M.HERO_HP_Y_OFFSET
+            local hpLeft = HERO_X + (HERO_W - M.HERO_HP_WIDTH) / 2
+            if R.heroHpTrack then R.heroHpTrack:SetStyle({ left = hpLeft }) end
+            R.heroHpLeft, R.heroHpTop = hpLeft, (GEO.heroY or 0) + M.HERO_HP_Y_OFFSET
         end
+    end
+    if R.heroSword then
+        local tune = M.heroSwordTune --[[@as any]]
+        local swordLeft = shieldCx - 62.5*tune.scale + tune.x*0.5
+        local swordTop = shieldFeetY - 33*tune.scale + tune.y*0.5
+        if R.heroSwordLeft ~= swordLeft or R.heroSwordTop ~= swordTop or R.heroSwordScale ~= tune.scale then
+            local heroSword = R.heroSword --[[@as any]]
+            heroSword:SetStyle({left = swordLeft, top = swordTop, width = 125*tune.scale, height = 45*tune.scale})
+            R.heroSwordLeft, R.heroSwordTop, R.heroSwordScale = swordLeft, swordTop, tune.scale
+        end
+        R.heroSwordTime = (R.heroSwordTime or 0) + visualDt
+        local swordFrame = 1 + math.floor(R.heroSwordTime * 10) % 8
+        if swordFrame ~= R.heroSwordFrame then
+            R.heroSword:GotoAndStop(string.format("sword_%02d", swordFrame))
+            R.heroSwordFrame = swordFrame
+        end
+    end
+    if R.jinzhaFireReady then
+        M.FireJinzhaSwords(R.jinzhaFireReady)
+        R.jinzhaFireReady = nil
     end
     M.ShieldEffect.Update(R.shieldEffect, battle.player, battle.round,
         shieldCx, shieldFeetY, HERO_H, GameSpeed, R.heroHpTop)
@@ -7489,16 +7772,17 @@ function M.UpdateImmediate(dt)
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
             m._renderHpLeft, m._renderHpTop = left, top + (m._hpBarTop or 0)
 ]====]
-            m._renderHpLeft, m._renderHpTop = left, top + m._hpBarTop
+            m._renderHpLeft, m._renderHpTop = left + (m._hpOffsetX or 0), top + m._hpBarTop
         end
     end
     M.UpdateCombatIcons(dt)
     M.SkillEffects.Follow(R.skillEffects)
-    M.updateRealtimeGround()
+    M.updateRealtimeGround(dt)
     M.RefreshTop()
 end
 
 function M.Update(dt)
+    M.WarmNextMonsters()
     if M.EquipmentUI and M.rt and GD.session.mode=='main' and not battleTestActive
         and not newPlayerGuideOverlay and not offlineRewardOverlay then
         M.EquipmentUI.TickRecommendations({root=R.root,sw=SW,sh=SH,modalTop=M.EquipmentModalTop,
@@ -7532,7 +7816,8 @@ function M.Update(dt)
     if pending.attr then M.RefreshAttr() end
     if pending.top then M.RefreshTop() end
     if not ok then error(err, 0) end
-    M.TrackAttributeIncrease()
+    M.TrackCombatPower()
+    if M.powerBanner then M.CombatPowerBanner.Update(M.powerBanner,dt) end
 end
 
 -- 仅供本地专用入口调用：真实战斗画面、两侧待机、按钮单次播放，完全不推进战斗。
@@ -7605,6 +7890,8 @@ function M.Build(rootPanel)
     rootPanel:AddChild(gameLayer)
     rootPanel = gameLayer
     R.root = rootPanel
+    M.powerBanner = M.CombatPowerBanner.New(UI,rootPanel,SW,SH,GD.fmtNum)
+    M.powerBattle=nil; M.powerRun=nil
     R.skillPointFlights = M.SkillPointFly.New()
     R.equipmentFlights = M.SkillPointFly.New()
     R.pendingEquipmentFlights = {}
@@ -7655,9 +7942,13 @@ function M.Build(rootPanel)
     stage:AddChild(buildTopBattle())
     R.page_attr = buildAttrPage(); stage:AddChild(R.page_attr)
     R.page_skill = buildSkillPage(false); stage:AddChild(R.page_skill)
-    R.page_gem = buildSkillPage(true); stage:AddChild(R.page_gem)
-    R.page_skill_tree = M.SkillTreeUI.Build { page=makePageFrame(), data=GD,
+    R.page_gem = buildSkillPage(true)
+    R.page_skill_tree = M.SkillTreeUI.Build { page=makePageFrame(), data=GD,renderSlices=M.RenderPageSlices,
         plusImage=A.ui_btn_plus,
+        showPointTip=function(widget)
+            local bounds=widget:GetAbsoluteLayoutForHitTest()
+            M.ShowAttrDescription({desc='击败主线或试炼首领可获得 1 点技能点。技能点用于学习和升级技能树，重置技能树可返还已消耗的技能点。'},bounds)
+        end,
         attachPointFlash=function(widget) return AttrFlash.Attach(widget,'skill_points') end,
         resetImage=A.ui_btn_reset,
         reset=function()
@@ -7672,6 +7963,26 @@ function M.Build(rootPanel)
         bindDrag=function(button,skill) M.BindTreeSkillDrag(button,skill) end,
         notify=function(message,kind) M.ShowTips(message,TipStyle.Color(kind or 'warning'),nil,true) end,
         showSkill=function(id, x, y, h) M.ShowSkillTip(id, x, y, h,nil,nil,true) end }
+    R.page_skill_tree:AddChild(R.page_gem)
+    local function skillTab(id,text,left,target)
+        local tab=UI.Panel{id=id,position='absolute',left=left,top=16,width=210,height=52,
+            backgroundColor={248,230,201,255},borderWidth=2,borderColor={169,127,84,255},
+            borderRadius=11,boxShadow={{x=0,y=3,blur=4,color={88,52,29,100}}},
+            justifyContent='center',alignItems='center',
+            onClick=function() M.ShowPage(target) end}
+        local caption=UI.Label{text=text,fontSize=23,fontWeight='bold',fontColor=C.ink,pointerEvents='none'}
+        tab:AddChild(caption)
+        bindPressFeedback(tab)
+        R.page_skill_tree:AddChild(tab)
+        return tab,caption
+    end
+    R.skillTreeTab,R.skillTreeTabLabel=skillTab('skill_tree_tab','技能树',316,'skill_tree')
+    R.skillGemTab,R.skillGemTabLabel=skillTab('skill_tree_gem_bag','技能宝石',534,'gem')
+    M.RefreshSkillGemAccess()
+    R.skillGemBagRedDot=UI.Panel{position='absolute',right=3,top=2,width=20,height=20,
+        backgroundImage=A.ui_red_dot,backgroundFit='contain',pointerEvents='none'}
+    R.skillGemBagRedDot:SetVisible(false)
+    R.skillGemTab:AddChild(R.skillGemBagRedDot)
     stage:AddChild(R.page_skill_tree)
     R.page_pet=M.PetUI.Build{page=makePageFrame(),pageTop=GEO.pageTop,root=rootPanel,sw=SW,sh=SH,
         isRealtime=function() return M.realtimeMode() and GD.session.mode=='main' end,

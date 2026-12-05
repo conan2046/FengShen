@@ -13,7 +13,21 @@ function M.Trigger(data,skill,realtime)
 end
 function M.Description(data,skill,context,realtime)
     local text=data.skillDescription(skill,context)
-    if not realtime or not text:find('回合',1,true) then return text end
+    if not realtime then
+        if skill and skill.familyId==5 and (skill.treeSwordPierce or 0)>0 then
+            text=text..'技能树增加的飞剑穿透仅在即时制生效；回合制仍攻击全体敌人。'
+        end
+        return text
+    end
+    local sword=rules.skillSwordConfig(skill)
+    if sword then
+        text=text:gsub('攻击所有敌人，对每个敌人','攻击飞剑命中的敌人，对每个敌人')
+        text=text:gsub('攻击当前敌人，','攻击飞剑命中的敌人，')
+        text=text..string.format('释放%d把飞剑；每把最多穿透%d个敌人，同次释放对同一敌人只结算一次；命中时击退普通敌人，首领不位移。',sword.count,sword.pierce)
+    elseif skill and skill.familyId==4 then
+        text=text..'护盾存在时，冰剑环绕自身；环绕冰剑不造成伤害。'
+    end
+    if not text:find('回合',1,true) then return text end
     -- 计时周期与 CD 是两个不同通道；周期数不直接换成精确持续秒数。
     text=text:gsub('本回合及之后(%d+)回合内','当前及之后%1个计时周期内')
     text=text:gsub('本回合','当前计时周期')

@@ -13,7 +13,7 @@
 --   · 技能 CD 已从回合折算中**独立出来**：引擎用「到期时刻」通道
 --     （refreshCdChannel / cdDisplay）登记精确秒数，数值查
 --     rules.realtimeCdSec（逐技能 skillCdSec → 档位 cdSecByRounds → 线性外推），
---     2 回合技能即时制精确 5 秒、剩余随 core.time 逐帧连续递减，不再受回合
+--     2 回合技能即时制为 2 秒、剩余随 core.time 逐帧连续递减，不再受回合
 --     边界取整影响（此前「施法后秒变 1s」即被此通道取代）。
 --   · 普攻（主角/怪物）走各自秒计时器；施法演出复用 core 的
 --     castQueue/pendingCast/updateCast 管线，但**只冻结玩家自己的走位与普攻**
@@ -29,6 +29,7 @@
 local GD = require("battle_realtime_data")   -- 即时制独立数值 facade（玩法表物理副本）
 local RULES = require("battle_realtime_rules")
 local PetSystem = require("realtime_pet_system")
+local Swords = require("realtime_swords")
 
 ---@class RealtimeMonsterAI 挂在各怪 mon.rt 上的即时制 AI 状态
 ---@field wx number 世界位置（向左走）
@@ -53,7 +54,6 @@ local PetSystem = require("realtime_pet_system")
 ---@field _waveCount integer 当前层总波数
 ---@field _nextWaveTrigger number 下一波的触发里程
 ---@field _pendingWaveSpawn boolean 进入 combat 后待刷波
----@field _waveApproachComplete boolean 本波已接近到预定距离，之后站定直到清波
 ---@field _cdSnap table<integer, number> 上一帧各槽 cdLeft 快照
 ---@field _cdExpire table<integer, number> 槽位 → 冷却到期时刻（core.time 秒制）
 ---@field _cdMaxSec table<integer, number> 槽位 → 本段冷却总秒数
@@ -100,20 +100,26 @@ function M.new(core)
     assert(core, "battle_realtime 需要一个 core(Battle) 实例")
     local rt = setmetatable({}, M)
     rt.core = core
+    core.realtimePosition = rt
     rt.rules = RULES
     rt.events = {}                       -- 引擎级回调，UI 单独注册
     rt.distance = 0.0                    -- 主角世界里程（向右推进）
+    rt.actorOrigin = 0.0                 -- 战斗画面的固定坐标原点
     rt.bossDefeatDistance = 0.0          -- 击败 Boss 时的里程（供 UI 显示击杀距离）
     rt.state = "advance"                 -- advance | combat | stageClear | dead
     rt.stageTimer = 0.0                  -- stageClear 过场剩余里程
     rt.playerAtkTimer = 0.0              -- 主角普攻秒制计时
     rt.casting = false                   -- 本帧是否处于技能施法动画（仅冻结玩家）
+    rt.swords = Swords.New(rt, RULES.swordAttack)
+    rt.skillSwordVolleys = {}
     rt._waveCount = 0                    -- 当前层总波数
     rt._nextWaveTrigger = 0.0            -- 下一波的触发里程
     rt._pendingWaveSpawn = false         -- 进入 combat 后需要刷波（在 Update 里调 core，避开事件重入）
     rt._cdSnap = {}                      -- CD 通道巡检：上一帧各槽 cdLeft 快照
     rt._cdExpire = {}                    -- 槽位 → 冷却到期时刻（core.time 秒制，独立数值表驱动）
     rt._cdMaxSec = {}                    -- 槽位 → 本段冷却总秒数（UI 扇形分母）
+    rt._skillSlotOwners = nil            -- 装备变化时按技能迁移冷却与触发进度
+    rt._skillStateCache = {}
     return rt
 end
 
@@ -122,11 +128,44 @@ function M:emit(ev, a, b, c, d)
     if f then f(a, b, c, d) end
 end
 
+function M:screenOrigin()
+    return self.actorOrigin or self.distance
+end
+
+function M:playerScreenOffset()
+    return self.distance - self:screenOrigin()
+end
+
+--- 只在即时制中修改受击者的世界位置，后续走位和距离判定继续使用该位置。
+function M:knockback(target, damage)
+    if self.state ~= 'combat' or not target or not damage or damage <= 0 then return end
+    local now = self.core.time or 0
+    if target._rtLastKnockback and now - target._rtLastKnockback < RULES.hitKnockback.repeatInterval then return end
+    if target.__isPlayer then
+        if target.hp <= 0 then return end
+        self.distance = math.max(0, (self.actorOrigin or self.distance) + RULES.heroScreenMin,
+            self.distance - RULES.hitKnockback.player)
+    elseif target.rt and target.alive and target.hp > 0 then
+        if self.skillSwordKnockback and target.tier=='boss' then return end
+        target.rt.wx = target.rt.wx + (self.skillSwordKnockback or RULES.hitKnockback.monster)
+        target.rt.engaged = false
+    else
+        return
+    end
+    target._rtLastKnockback = now
+end
+
 --- 初始化一场即时制战斗：复用 core 建玩家实体，重置为「第一段路 + 第一波」。
 function M:Begin()
     local core = self.core
+    self.swords = Swords.New(self, RULES.swordAttack)
+    self.skillSwordVolleys = {}
     -- core.setup 会按属性生成 player 与 skillState，并把 state 设为 break；本模式自行接管。
     core:setup()
+    self._skillSlotOwners = nil
+    self._skillStateCache = {}
+    self._cdExpire, self._cdMaxSec, self._cdSnap = {}, {}, {}
+    self:syncEquippedSkillStates()
     core.round = 0
     core.time = 0                        -- 即时制逻辑秒时钟（round 由它折算）
     core.wave = 0                        -- 第一波将在推进到触发点时经 startNextWave 生成
@@ -137,6 +176,7 @@ function M:Begin()
     core.castQueue = {}
     core.monsters = {}
     self.distance = 0.0
+    self.actorOrigin = 0.0
     self.state = "advance"
     self._pendingWaveSpawn = false
     self._nextWaveTrigger = 0.0
@@ -170,31 +210,43 @@ end
 function M:spawnCurrentWave()
     local core = self.core
     local mons = core.monsters or {}
-    self._waveApproachComplete = false
     local base = self.distance + RULES.spawnAhead
     local tier = core.waveType
     -- 波内逻辑秒起点：waveRound 由此折算，供技能波内延迟判断。
     core.waveStartRound = core.round or 0
     for i, mon in ipairs(mons) do
-        local ahead = base + (i - 1) * RULES.monsterStride
+        local monTier = mon.tier or tier
+        local crowd = core.run.mode=='main' and monTier=='normal' and #mons>3
+        local row = crowd and ((i-1)%RULES.crowd.rows) or 0
+        local jitterX = crowd and math.floor((core.rng:float()*2-1)*RULES.crowd.positionJitterX) or 0
+        local jitterY = crowd and math.floor((core.rng:float()*2-1)*RULES.crowd.positionJitterY) or 0
+        local groundOffset = crowd and (RULES.crowd.frontOffset-row*RULES.crowd.rowSpacing+jitterY) or 0
+        local ahead = base + (crowd and math.floor((i-1)/RULES.crowd.rows)*RULES.crowd.columnSpacing
+            or (i-1)*RULES.monsterStride)
         -- 怪物 AI 独立 CD 通道：刷出时随机固化「个体抖动」，此后该怪的出手
         -- 周期 = RULES.monsterAtkCadence(tier, 自身 spd, 抖动)，只随自身属性
         -- 变化；首次出手仍错峰，避免整波同帧齐射。atkCd 一旦算定便不再从
         -- 玩家时钟（playerAtkTimer / skillState.cdLeft / secondPerRound）取任何值。
         local jit = RULES.monsterAtkJitter
-        local special=core.data.CandidateMonsterSkill and core.data.CandidateMonsterSkill(core.run,tier)
+        local special=core.data.CandidateMonsterSkill and core.data.CandidateMonsterSkill(core.run,monTier)
         mon.rt = {
             wx = ahead,                       -- 世界位置（向左走）
             engaged = false,                  -- 是否已进入交战
-            atkCd = RULES.monsterAtkCadence(tier, mon.spd,
+            atkCd = RULES.monsterAtkCadence(monTier, mon.spd,
                 jit.min + core.rng:float() * (jit.max - jit.min)),
             atkTimer = 0.30 + i * 0.18,       -- 错峰首刀（之后每次出手用 atkCd 复位）
             skill = special,
             skillTimer = special and special.interval or nil,
             ranged = mon.ranged == true,
-            walkSpeed = RULES.monsterWalkFor(tier),
+            walkSpeed = RULES.monsterWalkFor(monTier),
             spawnDt = 0.0,                    -- 出场时间（UI 表现层用：淡入）
             walkAcc = 0.0,                    -- 行走累计时间（UI 表现层用：步频相位）
+            crowdRow = row,
+            isCrowd = crowd,
+            crowdSpacing = crowd and RULES.crowd.columnSpacing*0.65 or nil,
+            crowdOffsetX = jitterX,
+            laneGroundOffset = groundOffset,
+            laneTargetY = -40+groundOffset,
         }
     end
     self:emit("onWaveBegin", core.wave, tier, mons)
@@ -235,13 +287,50 @@ function M:frontMonster()
     return best, bestRel
 end
 
+-- 交战车道是战斗与渲染共用的空间位置；怪物物理射程仍使用各自 wx。
+function M:updateSwordTargetLanes(dt)
+    local ordered={}
+    for _,m in ipairs(self.core.monsters or {}) do
+        if m.alive and m.rt then ordered[#ordered+1]=m end
+    end
+    table.sort(ordered,function(a,b)
+        if a.rt.wx~=b.rt.wx then return a.rt.wx<b.rt.wx end
+        return (a.slot or 0)<(b.slot or 0)
+    end)
+    local widths={normal=150,elite=200,strong=220,boss=300}
+    local previous,previousWidth={},{}
+    for _,m in ipairs(ordered) do
+        local width=widths[m.tier] or (#ordered==1 and 200 or 150)
+        local row=m.rt.crowdRow or 0
+        local origin=M.screenOrigin(self)
+        local desired=math.max(40,m.rt.wx+RULES.visualCenterOffset-origin+(m.rt.crowdOffsetX or 0))
+        local spacing=m.rt.isCrowd and m.rt.crowdSpacing
+            or ((previousWidth[row] or width)+width)*0.52
+        if previous[row] then desired=math.max(desired,previous[row]+spacing) end
+        local current=m.rt.laneRel
+        if current==nil then current=desired end
+        local maxStep=math.max(180,m.rt.walkSpeed or 0)*math.max(0,dt or 0)
+        local step=math.max(-maxStep,math.min(maxStep,desired-current))
+        m.rt.laneRel=current+step
+        m.rt.laneWorldX=origin+m.rt.laneRel
+        m.rt.laneMoving=math.abs(step)>0.001
+        previous[row],previousWidth[row]=desired,width
+    end
+end
+
 --- 一次普攻结算（主角→怪 或 怪→主角），复用 core 的伤害公式与受击处理。
 --- 起手动画与命中停顿/音效通过复用 core 事件 onUnitAttackStart / onAttackImpact
 --- 交给 UI 现成回调（playAct / PauseImpact），即时制不重造这套表现。
 ---@param attackerIsPlayer boolean
-function M:strike(attacker, target, attackerIsPlayer)
+function M:strike(attacker, target, attackerIsPlayer, isComboAttack)
     local core = self.core
     if not target then return nil end
+    if attackerIsPlayer then
+        core:emit('onUnitAttackStart',attacker)
+        local volley=Swords.Begin(self.swords)
+        volley.isComboAttack=isComboAttack==true
+        return
+    end
     if not attackerIsPlayer and PetSystem.ShouldTarget(core,self.activePet) then
         core:emit('onUnitAttackStart',attacker)
         local hit=PetSystem.ReceiveAttack(core,self.activePet,attacker)
@@ -263,6 +352,9 @@ function M:strike(attacker, target, attackerIsPlayer)
         { canCrit = true }, core.rng, attackerIsPlayer)
     if res.dodged then
         core:emit("onUnitDodge", target)
+        if not attackerIsPlayer and target.__isPlayer and target.hp>0 then
+            core:checkSkillTriggers("on_dodge", attacker)
+        end
         return res
     end
     local dmg = math.max(core.g.minDamage, res.dmg or 0)
@@ -292,7 +384,7 @@ function M:strike(attacker, target, attackerIsPlayer)
             core.comboAttackPending = false
             core:emit("onComboAttackStart", attacker)
             if target.alive then
-                self:strike(attacker, target, true)
+                self:strike(attacker, target, true, true)
             end
         end
     else
@@ -305,6 +397,164 @@ function M:strike(attacker, target, attackerIsPlayer)
         self:emit("onMonsterStrike", attacker, res)
     end
     return res
+end
+
+-- 每把剑只消耗一次普攻预算的对应份额；普攻触发与连击每轮齐射至多一次。
+function M:swordHit(projectile, target)
+    local core, volley = self.core, projectile.volley
+    if not target or not target.alive or not core.player or core.player.hp<=0 then return end
+    if volley.payload then
+        local payload=volley.payload
+        local pc=payload.cast
+        if payload.seen[target] or pc.cancelledByUnequip or core.wave~=pc.wave then return end
+        payload.seen[target]=true
+        if not payload.thread then
+            payload.stream={pending=target}
+            payload.thread=coroutine.create(function()
+                core:doStreamCastEffects(pc.slot,pc.sk,pc.ctx,pc.wave,pc.effectRate,payload.targets,payload.stream)
+            end)
+        end
+        self.skillSwordKnockback=payload.knockback
+        local ok,err=core.data.WithCombatSaveBatch(core.run,coroutine.resume,payload.thread,target)
+        self.skillSwordKnockback=nil
+        if not ok then error(err) end
+        return
+    end
+    local stats=volley.stats
+    if not volley.speedChargeCaptured then
+        volley.speedChargeCaptured=true
+        volley.basicSpeedRate=not volley.isComboAttack and (core.pendingBasicSpeedRate or 0) or 0
+        if not volley.isComboAttack then core.pendingBasicSpeedRate=0 end
+    end
+    local result=core:resolveHit(stats,target,core.layer,nil,
+        {canCrit=true,extra=(stats.spd or 0)*(volley.basicSpeedRate or 0)},core.rng,true)
+    if result.dodged then core:emit('onUnitDodge',target); return end
+    local full=math.max(core.g.minDamage,result.dmg or 0)
+    local count=volley.cfg and volley.cfg.count or self.rules.swordAttack.count
+    local damage=math.floor(full*projectile.index/count)-math.floor(full*(projectile.index-1)/count)
+    if damage<=0 then return end
+    if result.crit then core:emit('onCritical',core.player,target,damage) end
+    core:applyDamage(target,damage,GD.TXT('attack_normal'),true,nil,result.crit==true)
+    core:emit('onAttackImpact',core.player,target,result.crit)
+    core:healFromDamage(damage,stats,0)
+    if not volley.triggered then
+        volley.triggered=true
+        core.atkCounter=(core.atkCounter or 0)+1
+        if core.recordTreeBasicHit then core:recordTreeBasicHit() end
+        if result.crit then
+            core:checkSkillTriggers('on_basic_crit_extra',target)
+            if core.rng:float()<(core.g.critTriggerProb or 1) then core:checkSkillTriggers('on_crit') end
+        end
+        core:checkSkillTriggers('on_attack_count')
+        self:emit('onPlayerStrike',target,result)
+        core:tryCombo()
+        if core.comboAttackPending then
+            core.comboAttackPending=false
+            core:emit('onComboAttackStart',core.player)
+            local nextTarget=self:frontMonster()
+            if nextTarget then self:strike(core.player,nextTarget,true,true) end
+        end
+    end
+end
+
+-- 逐次碰撞沿用同一施法结算上下文；多目标汇总效果在本轮结束后结算。
+function M:launchSkillSwords(pc)
+    local cfg=RULES.skillSwordConfig(pc.sk)
+    if not cfg then return false end
+    local payload={cast=pc,targets={},seen={},knockback=cfg.knockback}
+    local volley=Swords.Begin(self.swords,cfg,payload)
+    self.skillSwordVolleys[#self.skillSwordVolleys+1]=volley
+    return true
+end
+
+function M:finishSkillSwords()
+    for i=#self.skillSwordVolleys,1,-1 do
+        local volley=self.skillSwordVolleys[i]
+        local busy=false
+        for _,v in ipairs(self.swords.windups) do if v==volley then busy=true;break end end
+        if not busy then
+            for _,p in ipairs(self.swords.active) do if p.volley==volley then busy=true;break end end
+        end
+        if not busy then
+            table.remove(self.skillSwordVolleys,i)
+            local payload=volley.payload
+            local pc=payload.cast
+            if payload.thread and coroutine.status(payload.thread)=='suspended'
+                and not pc.cancelledByUnequip and self.core.wave==pc.wave and self.core.player and self.core.player.hp>0 then
+                self.skillSwordKnockback=payload.knockback
+                local ok,err=self.core.data.WithCombatSaveBatch(self.core.run,coroutine.resume,payload.thread,nil)
+                self.skillSwordKnockback=nil
+                if not ok then error(err) end
+            end
+        end
+    end
+end
+
+--- 装备变动时将状态按技能 ID 迁移；卸下后冷却仍按真实战斗时间流逝。
+function M:syncEquippedSkillStates()
+    local core = self.core
+    local equipped = core.run and core.run.equip or {}
+    local owners = self._skillSlotOwners
+    local count = core.data.skillSlotCount()
+    if not owners then
+        owners = {}
+        for slot=1,count do owners[slot] = equipped[slot] or '' end
+        self._skillSlotOwners = owners
+        return
+    end
+    local changed = false
+    for slot=1,count do
+        if (owners[slot] or '') ~= (equipped[slot] or '') then changed=true;break end
+    end
+    if not changed then return end
+    local cache = self._skillStateCache or {}
+    self._skillStateCache = cache
+    for slot=1,count do
+        local id = owners[slot]
+        if id and id ~= '' then
+            cache[id] = {state=core.skillState and core.skillState[slot], expire=self._cdExpire[slot],
+                max=self._cdMaxSec[slot], snap=self._cdSnap[slot]}
+        end
+    end
+    local states, expires, maxima, snaps, newOwners, slots = {}, {}, {}, {}, {}, {}
+    for slot=1,count do
+        local id = equipped[slot] or ''
+        newOwners[slot] = id
+        if id ~= '' then
+            slots[id] = slot
+            local saved = cache[id]
+            if saved then
+                states[slot] = saved.state
+                if saved.expire and saved.expire > (core.time or 0) then
+                    expires[slot], maxima[slot], snaps[slot] = saved.expire, saved.max, saved.snap
+                    if states[slot] then states[slot].cdLeft = math.ceil((saved.expire - (core.time or 0)) / RULES.secondPerRound) end
+                elseif saved.expire and states[slot] then
+                    states[slot].cdLeft = 0
+                end
+                cache[id] = nil
+            end
+        end
+    end
+    core.skillState, self._cdExpire, self._cdMaxSec, self._cdSnap = states, expires, maxima, snaps
+    self._skillSlotOwners = newOwners
+    -- 移动中的技能继续指向新槽；已卸下的排队技能不再释放到错误槽位。
+    if core.pendingCast and core.pendingCast.sk then
+        local slot = slots[core.pendingCast.sk.id]
+        if slot then core.pendingCast.slot = slot else core.pendingCast = nil end
+    end
+    for i=#(core.castQueue or {}),1,-1 do
+        local cast = core.castQueue[i]
+        local slot = cast.sk and slots[cast.sk.id]
+        if slot then cast.slot = slot else table.remove(core.castQueue,i) end
+    end
+    for _,volley in ipairs(self.skillSwordVolleys or {}) do
+        local cast = volley.payload and volley.payload.cast
+        if cast and cast.sk then
+            local slot = slots[cast.sk.id]
+            if slot then cast.slot = slot else cast.cancelledByUnequip = true end
+        end
+    end
+    core:syncUnlockedSkillStates()
 end
 
 --- 即时制技能 CD 独立通道（数值表 rules.realtimeCdSec，精确到逻辑帧）。
@@ -356,6 +606,7 @@ end
 --- 未登记通道时按剩余回合折算兜底。
 function M:cdDisplay(slot)
     local core = self.core
+    if not (core.run.equip[slot] and core.run.equip[slot] ~= '') then return 0, 0 end
     local exp, maxSec = self._cdExpire[slot], self._cdMaxSec[slot]
     if exp and maxSec then
         local rem = exp - (core.time or 0)
@@ -388,6 +639,7 @@ end
 function M:Update(dt)
     if not dt or dt <= 0 then return end
     local core = self.core
+    self:syncEquippedSkillStates()
 
     -- 即时制逻辑秒时钟：round 由秒数按 secondPerRound 折算。core 内部仍以
     -- “回合计”的数值（buff 到期、宝石支援冷却、波内延迟）由此获得秒制语义。
@@ -402,7 +654,8 @@ function M:Update(dt)
         core:advanceMonsterStatuses()
         core:expirePlayerShield()
     end
-    if core.player and core.player.shieldBonusExpiresAt then core:expirePlayerShield() end
+    if core.player and (core.player.shieldBonusExpiresAt
+        or (core.player.iceShield and core.player.iceShield.bonusExpiresAt)) then core:expirePlayerShield() end
     core:advanceExtendedBurns()
 
     -- 死亡：core 玩家血量归零后由 core.playerDead 置 core.state="dead"
@@ -428,6 +681,7 @@ function M:Update(dt)
     if self._pendingWaveSpawn then
         self._pendingWaveSpawn = false
         core:startNextWave()
+        self._skillStateCache = {}
         self:spawnCurrentWave()
         self:refreshCdChannel()   -- startNextWave 已把 cdLeft 清零，同帧清空冷却通道
         return
@@ -449,7 +703,10 @@ end
 function M:updateAdvance(dt)
     local core = self.core
     if not self.casting then
-        self.distance = self.distance + heroWalkFor(core.player and core:playerStats().spd) * heroMoveMultiplier(core) * dt
+        local step = heroWalkFor(core.player and core:playerStats().spd) * heroMoveMultiplier(core) * dt
+        self.distance = self.distance + step
+        -- 空场推进只增加关卡里程，角色保持当前屏幕位置。
+        self.actorOrigin = self:screenOrigin() + step
     end
 
     -- advance 态永远只在中途遭遇「还有一波」；最后一波清完直接走 stageClear，
@@ -473,7 +730,9 @@ function M:updateCombat(dt)
         end
     end
     -- 只剩远程怪时，由最近的一只继续靠近，保证站定的主角始终有机会普攻。
-    local frontRanged = not hasMelee and self:frontMonster()
+    local frontMonster = self:frontMonster()
+    local frontRanged = not hasMelee and frontMonster
+    local frontX = frontMonster and frontMonster.rt.wx
 
     -- 1) 怪物向主角逼近，直到进入各自射程（远程停在较远处，近战贴身）
     for _, m in ipairs(core.monsters) do
@@ -481,42 +740,42 @@ function M:updateCombat(dt)
             m.rt.spawnDt = m.rt.spawnDt + dt
             local stop = m.rt.ranged and m ~= frontRanged and RULES.rangedStopGap or RULES.engageGap
             if m.rt.wx - self.distance > stop then
-                m.rt.wx = m.rt.wx - m.rt.walkSpeed * dt
+                local speed = m.rt.walkSpeed * RULES.monsterCatchupMultiplier(m.rt.wx,frontX)
+                m.rt.wx = math.max(self.distance + stop, m.rt.wx - speed * dt)
                 m.rt.walkAcc = m.rt.walkAcc + dt   -- 行走时间：UI 用它算步频相位（bob）
             end
-            if not m.rt.engaged and m.rt.wx - self.distance <= stop + 1 then
-                m.rt.engaged = true
-                self:emit("onEngage", m)
-            end
+            local inRange = m.rt.wx - self.distance <= stop + 1
+            if inRange and not m.rt.engaged then self:emit("onEngage", m) end
+            m.rt.engaged = inRange
         end
     end
 
-    -- 2) 主角行动（施法动画期间暂停：普攻计时冻结、不推进、不重复触发技能）
-    if not self.casting then
+    -- 将每个显示车道写入逻辑层，再按相同位置推进飞剑与碰撞。
+    self:updateSwordTargetLanes(dt)
+    -- 飞剑属于战斗逻辑，不能依赖画面或 UI 更新；先推进并结算碰撞。
+    local winding = #self.swords.windups>0
+    if winding or #self.swords.active>0 or #self.skillSwordVolleys>0 then
+        core.data.WithCombatSaveBatch(core.run,function()
+            Swords.Update(self.swords,dt,function(projectile,target) self:swordHit(projectile,target) end)
+            self:finishSkillSwords()
+        end)
+    end
+    if winding and not self.casting then self.playerAtkTimer=math.max(0,self.playerAtkTimer-dt) end
+    -- 2) 主角行动（技能施法和普攻前摇期间暂停）。
+    if not self.casting and not winding and #self.swords.windups==0 then
         local ps = core.player
         if ps and ps.hp > 0 then
-            -- 冷却/血线技能检查：转好即放（进 core 演出管线，命中帧结算伤害）
+            -- 血线治疗与普通冷却同时就绪时，先排入治疗；已开始的施法不被打断。
+            -- 首领血线替代触发仍放在普通冷却之后，保留其原有相对顺序。
+            core:checkHpTrigger(true)
             core:checkSkillTriggers("cooldown")
-            core:checkHpTrigger()
+            core:checkBossHpTriggers()
             -- 刚置起施法 → 本帧玩家不再行动
             if not core.pendingCast then
                 local target, trel = self:frontMonster()
                 if target then
-                    -- 新波只接近一次，最近敌人的画面中心距约 300 后站定，直至清波。
-                    if not self._waveApproachComplete then
-                        local stop = math.max(0, RULES.approachStopScreenGap - RULES.visualCenterOffset)
-                        if trel > stop then
-                            local step = math.min(trel - stop, heroWalkFor(core:playerStats().spd) * heroMoveMultiplier(core) * dt)
-                            self.distance = self.distance + step
-                            trel = trel - step
-                        end
-                        if trel <= stop then
-                            self._waveApproachComplete = true
-                            print(string.format('[RT] approach-stop visualGap=%.0f layer=%d wave=%d',
-                                trel + RULES.visualCenterOffset, core.layer, core.wave))
-                        end
-                    end
-                    if trel <= RULES.engageGap + 24 then
+                    -- 刷波后在原地迎敌，避免角色随战斗倍速突然冲刺。
+                    if trel <= RULES.swordAttack.range then
                         self.playerAtkTimer = self.playerAtkTimer - dt
                         if self.playerAtkTimer <= 0 then
                             self.playerAtkTimer = RULES.playerAtkBaseSec / playerAtkRate(core:playerStats().spd)
@@ -531,18 +790,24 @@ function M:updateCombat(dt)
     -- 3) 每只进入射程的怪独立出手打主角：计时器只被该怪自己的 atkCd 复位，
     --    不在 casting 块内、不读玩家任何计时字段 → 与玩家并行判定。
     --    未交战（还在行进）的怪同样持续充能，进入射程时可能立刻出手。
+    local activeAttackers=0
     for _, m in ipairs(core.monsters) do
         if m.alive and m.rt then
             if m.rt.skillTimer then m.rt.skillTimer=math.max(0,m.rt.skillTimer-dt) end
             if m.rt.engaged then
-                m.rt.atkTimer = m.rt.atkTimer - dt
-                if m.rt.atkTimer <= 0 then
-                    m.rt.atkTimer = m.rt.atkCd
-                    self:strike(m, core.player, false)
-                end
-                if m.rt.skillTimer and m.rt.skillTimer<=0 and core.player.hp>0 then
-                    m.rt.skillTimer=m.rt.skill.interval
-                    self:monsterSpecialStrike(m)
+                if m.tier=='normal' then activeAttackers=activeAttackers+1 end
+                local limited=core.run.mode=='main' and m.tier=='normal'
+                    and #core.monsters>6 and activeAttackers>RULES.crowd.maxAttackers
+                if not limited then
+                    m.rt.atkTimer = m.rt.atkTimer - dt
+                    if m.rt.atkTimer <= 0 then
+                        m.rt.atkTimer = m.rt.atkCd
+                        self:strike(m, core.player, false)
+                    end
+                    if m.rt.skillTimer and m.rt.skillTimer<=0 and core.player.hp>0 then
+                        m.rt.skillTimer=m.rt.skill.interval
+                        self:monsterSpecialStrike(m)
+                    end
                 end
             elseif m.rt.atkTimer > 0 then
                 -- 行进中只充能不下溢：进射程那一帧即可按已就绪的 CD 出手
@@ -561,6 +826,7 @@ end
 --- 波次结算：最后一波→层末过场；否则继续推进到下一波点。
 function M:finishWave()
     local core = self.core
+    self.swords = Swords.New(self, self.rules.swordAttack)
     local cleared = core.wave
     core.pendingWaveClear = nil
     -- 复用 core 事件：UI 侧 onWaveClear 绑定负责每波均伤统计与按波云同步，不能漏发。
@@ -598,6 +864,7 @@ function M:updateStageClear(dt)
     -- 过场保持推进手感（固定速度跑完预留里程）
     local speed = RULES.heroWalkSpeed * RULES.stageClearSpeedMult * heroMoveMultiplier(core)
     self.distance = self.distance + speed * dt
+    self.actorOrigin = self:screenOrigin() + speed * dt
     self.stageTimer = self.stageTimer - speed * dt
     if self.stageTimer <= 0 then
         -- 换层：core:clearLayer 会 +layer、emit onLayerClear、推进成长；重置战斗态

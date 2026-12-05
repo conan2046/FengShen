@@ -73,7 +73,8 @@ function M.Spawn(state, ui, scene, owner, x, y, text, kind, sceneW, sceneH)
     rise = math.min(rise, math.max(0, baseY - 140))
     local bestX, bestY, bestScore, bestSide
     -- 左右交替作为首选；按已显示数字的位置挑选较空的轨道，不使用战斗随机源。
-    local stepX, stepY = width * 1.24 + 48, 12
+    -- 文本容器较宽，但不能按容器宽度把飘字推到其他单位或空处。
+    local stepX, stepY = 38, 12
     for row = 0, 2 do
         for lane = 1, 4 do
             local direction = lane % 2 == 1 and side or -side
@@ -92,7 +93,9 @@ function M.Spawn(state, ui, scene, owner, x, y, text, kind, sceneW, sceneH)
     -- 所有候选都拥挤时回收挡住新数字的旧视觉，不再把新数字推到高处。
     -- 只操作 UI 生命周期，绝不合并、延后或减少实际伤害结算。
     for i = #state.items, 1, -1 do
-        if overlapArea(bestX, bestY, width, height, state.items[i]) > 0 then remove(state, i) end
+        if state.items[i].owner == owner and overlapArea(bestX, bestY, width, height, state.items[i]) > 0 then
+            remove(state, i)
+        end
     end
     local widget = ui.Label {
         position = "absolute", left = bestX - width / 2, top = bestY,

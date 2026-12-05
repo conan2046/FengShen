@@ -664,9 +664,10 @@ function M.computeFinals(alloc, buffs)
     return f
 end
 
-function M.computeBattleFinals(run, passiveBuffs)
+function M.computeBattleFinals(run, passiveBuffs, excludeTemporary)
     local f = M.computeFinals(run.alloc, passiveBuffs)
-    local flat, percent = M.buffModifiers(run)
+    local flat, percent = {}, {}
+    if not excludeTemporary then flat, percent = M.buffModifiers(run) end
     for attr, value in pairs(flat) do f[attr] = (f[attr] or 0) + value end
     for attr, value in pairs(percent) do f[attr] = (f[attr] or 0) * (1 + value) end
     return f
@@ -999,6 +1000,7 @@ function M.BuildMainRun()
     return {
         mode = "main",
         skillTreeUnlocked = st.skillTreeUnlocked == true,
+        skillTree = st.skillTree,
         skillEvolution = st.skillEvolution,
         treeEquipSlots = st.treeEquipSlots,
         petState = st.pets,
@@ -1279,12 +1281,14 @@ function M.UpgradeTreeSkill(id)
     local ok,reason=SkillTree.CanUpgrade(M,tree,id)
     if not ok then return false,reason end
     local oldLevel,oldUpdated,oldSequence,oldPoints=tree.levels[id],tree.updated[id],tree.sequence,tree.points
+    local oldSaveTime,oldActivity=M.main.saveUpdatedAt,M.main.lastActivityAt
     tree.points=tree.points-SkillTree.cost
     tree.levels[id]=SkillTree.Level(tree,id)+1
     tree.sequence=tree.sequence+1
     tree.updated[id]=tree.sequence
     if not M.SaveNow() then
         tree.levels[id],tree.updated[id],tree.sequence,tree.points=oldLevel,oldUpdated,oldSequence,oldPoints
+        M.main.saveUpdatedAt,M.main.lastActivityAt=oldSaveTime,oldActivity
         return false,'保存失败，升级已撤销'
     end
     return true,tree.levels[id]
@@ -2068,7 +2072,8 @@ function M.gemAppliesToSkill(gem, skill)
 end
 
 function M.skillRule(skill)
-    return (skill and M.cfg.skillRules.byFamily[skill.familyId]) or EMPTY_SKILL_RULE
+    local rule=(skill and M.cfg.skillRules.byFamily[skill.familyId]) or EMPTY_SKILL_RULE
+    return SkillTree.ApplySkillRule(skill,rule)
 end
 
 function M.skillMissingHpAmpCap(skill)
@@ -2132,7 +2137,12 @@ function M.skillDescription(skill, context)
             if ef.critPower then add("其中相当于" .. powerText(ef.critPower) .. "的部分可以暴击，其余部分不能暴击。")
             elseif ef.canCrit then add("这次技能伤害可以暴击。")
             else add("这次技能伤害不能暴击。") end
-            if kind == "lifesteal_damage" then add("同时按实际伤害的" .. pct(ef.lifesteal or 0) .. "回复自身生命。") end
+            if kind == "lifesteal_damage" then
+                add("同时按实际伤害的" .. pct(ef.lifesteal or 0) .. "回复自身生命。")
+                if ef.treeLowHpLifesteal then
+                    add("自身生命不高于 50% 时，此技能额外按实际伤害的" .. pct(ef.treeLowHpLifesteal) .. "回复；仍受总吸血上限约束。")
+                end
+            end
         elseif kind == "shield" then
             add("获得护盾，可抵挡相当于" .. powerText(ef.power) .. "的伤害，最多保留" .. n(ef.duration) .. "回合。")
         elseif kind == "heal" then
@@ -2169,7 +2179,7 @@ function M.skillDescription(skill, context)
             add("降低敌人" .. pct(ef.ratio) .. "的防御，持续" .. n(ef.duration) .. "回合。")
         elseif kind == "apply_control" then
             local controls = {stun = "眩晕（无法行动）", confuse = "混乱（随机攻击自己或同伴）", silence = "沉默（无法释放技能）"}
-            add("有概率让敌人" .. (controls[ef.control] or ef.control) .. "，持续" .. n(ef.duration) .. "回合；基础概率为" .. pct(ef.baseChance or 0) .. "，效果命中会提高概率，敌人的控制抵抗会降低概率。")
+            add("有概率让" .. (ef.treeExcludeBoss and "非首领敌人" or "敌人") .. (controls[ef.control] or ef.control) .. "，持续" .. n(ef.duration) .. "回合；基础概率为" .. pct(ef.baseChance or 0) .. "，效果命中会提高概率，敌人的控制抵抗会降低概率。")
         elseif kind == "reduce_acc" then
             add("有概率降低敌人" .. n(ef.value) .. "点命中，持续" .. n(ef.duration) .. "回合；基础概率为" .. pct(ef.baseChance or 0) .. "，效果命中会提高概率，敌人的控制抵抗会降低概率。")
         elseif kind == "cooldown_reduce" then
@@ -2219,6 +2229,15 @@ function M.skillDescription(skill, context)
         add("立即追加伤害，不占用下一次行动。")
     end
     local rule = M.skillRule(skill)
+    if skill.treeShieldDamage then
+        add("自身拥有护盾时，本技能伤害提高" .. pct(skill.treeShieldDamage) .. "。")
+    end
+    if skill.treeBasicCritMark then
+        add("普通攻击暴击后，使存活目标下次受到的技能暴击伤害提高" .. pct(skill.treeBasicCritMark) .. "，持续 1 回合；同类效果取较高值。")
+    end
+    if skill.treeBasicSpeedCharge then
+        add("普通攻击每命中 3 次，下次非连击普攻额外附带自身速度" .. pct(skill.treeBasicSpeedCharge) .. "的伤害；同类效果取较高值。")
+    end
     if rule.waveDelayRounds then add("进入每一波后，先完整经过" .. n(rule.waveDelayRounds) .. "回合，这个技能才能释放。") end
     local fallback = rule.bossHpFallback
     if fallback then
@@ -2419,7 +2438,12 @@ function M.rollLateSkillDrop(run, tier, layer, rng)
     return {}
 end
 
+function M.SkillGemUnlocked(run)
+    return run ~= nil and (run.bestLayer or 0) >= assert(M.cfg.gems.settings.unlockLayer, '技能宝石缺少开放层配置')
+end
+
 function M.rollGemDrop(run, tier, layer, rng)
+    if layer < assert(M.cfg.gems.settings.unlockLayer, '技能宝石缺少开放层配置') then return false end
     if tier == "boss" then return false end
     local late = M.cfg.skillRules.monsterDrop
     if late and layer >= late.fromLayer then

@@ -10,6 +10,7 @@ function M.Amount(entity, round)
         amount = math.max(0, entity.shield or 0)
     end
     if entity.petShield then amount = amount + math.max(0, entity.petShield.amount or 0) end
+    if entity.iceShield then amount = amount + math.max(0, entity.iceShield.amount or 0) end
     for _, shield in ipairs(entity.gemShields or {}) do
         if round <= (shield.expiresAfterRound or -1) then
             amount = amount + math.max(0, shield.amount or 0)
@@ -71,7 +72,7 @@ function M.Update(state, entity, round, bodyCx, feetY, bodyHeight, speed, hpBarT
     if not entity then hide(state, nil) return end   -- 战斗不存在：全部隐藏
     -- 实体完全没有护盾数据（当前怪物均为如此）：跳过无效计算。
     -- 注意用 ==nil 而非假值判断：shield=0（玩家破盾后）仍需走下面的隐藏流程。
-    if entity.shield == nil and entity.gemShields == nil and entity.petShield == nil then return end
+    if entity.shield == nil and entity.gemShields == nil and entity.petShield == nil and entity.iceShield == nil then return end
     if not bodyCx or not feetY then hide(state, entity) return end
     local e = state.entities[entity]
     if not e then

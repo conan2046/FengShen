@@ -1,0 +1,160 @@
+
+efx_main_zhanlitisheng_up.png
+size: 434,434
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+images/6_jian
+  rotate: false
+  xy: 188, 87
+  size: 85, 85
+  orig: 85, 85
+  offset: 0, 0
+  index: -1
+images/eff_baodian
+  rotate: true
+  xy: 2, 6
+  size: 67, 85
+  orig: 67, 85
+  offset: 0, 0
+  index: -1
+images/eff_dq_yuan1_add_a1
+  rotate: false
+  xy: 2, 295
+  size: 137, 137
+  orig: 137, 137
+  offset: 0, 0
+  index: -1
+images/eff_glow
+  rotate: false
+  xy: 361, 117
+  size: 64, 64
+  orig: 64, 64
+  offset: 0, 0
+  index: -1
+images/eff_particle01
+  rotate: false
+  xy: 2, 196
+  size: 89, 97
+  orig: 128, 128
+  offset: 39, 31
+  index: -1
+images/eff_sj2_00000
+  rotate: false
+  xy: 89, 27
+  size: 80, 80
+  orig: 80, 80
+  offset: 0, 0
+  index: -1
+images/eff_sj2_00001
+  rotate: false
+  xy: 171, 5
+  size: 80, 80
+  orig: 80, 80
+  offset: 0, 0
+  index: -1
+images/eff_sj2_00002
+  rotate: false
+  xy: 253, 5
+  size: 80, 80
+  orig: 80, 80
+  offset: 0, 0
+  index: -1
+images/eff_sj2_00003
+  rotate: false
+  xy: 279, 101
+  size: 80, 80
+  orig: 80, 80
+  offset: 0, 0
+  index: -1
+images/jian
+  rotate: false
+  xy: 383, 310
+  size: 44, 43
+  orig: 44, 43
+  offset: 0, 0
+  index: -1
+images/jmi_vt_skill2_yy_00
+  rotate: false
+  xy: 141, 369
+  size: 119, 63
+  orig: 119, 63
+  offset: 0, 0
+  index: -1
+images/jmi_vt_skill2_yy_01
+  rotate: true
+  xy: 2, 75
+  size: 119, 63
+  orig: 119, 63
+  offset: 0, 0
+  index: -1
+images/jmi_vt_skill2_yy_02
+  rotate: false
+  xy: 141, 304
+  size: 119, 63
+  orig: 119, 63
+  offset: 0, 0
+  index: -1
+images/jmi_vt_skill2_yy_03
+  rotate: false
+  xy: 262, 369
+  size: 119, 63
+  orig: 119, 63
+  offset: 0, 0
+  index: -1
+images/jmi_vt_skill2_yy_04
+  rotate: false
+  xy: 262, 304
+  size: 119, 63
+  orig: 119, 63
+  offset: 0, 0
+  index: -1
+images/jmi_vt_skill2_yy_05
+  rotate: true
+  xy: 93, 174
+  size: 119, 63
+  orig: 119, 63
+  offset: 0, 0
+  index: -1
+images/jmi_vt_skill2_yy_06
+  rotate: false
+  xy: 158, 239
+  size: 119, 63
+  orig: 119, 63
+  offset: 0, 0
+  index: -1
+images/jmi_vt_skill2_yy_07
+  rotate: false
+  xy: 158, 174
+  size: 119, 63
+  orig: 119, 63
+  offset: 0, 0
+  index: -1
+images/jmi_vt_skill2_yy_08
+  rotate: true
+  xy: 279, 183
+  size: 119, 63
+  orig: 119, 63
+  offset: 0, 0
+  index: -1
+images/jmi_vt_skill2_yy_09
+  rotate: false
+  xy: 67, 109
+  size: 119, 63
+  orig: 119, 63
+  offset: 0, 0
+  index: -1
+images/jmi_vt_skill2_yy_10
+  rotate: true
+  xy: 344, 183
+  size: 119, 63
+  orig: 119, 63
+  offset: 0, 0
+  index: -1
+images/saoguang_01
+  rotate: true
+  xy: 383, 355
+  size: 77, 49
+  orig: 77, 49
+  offset: 0, 0
+  index: -1

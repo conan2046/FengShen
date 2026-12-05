@@ -41,6 +41,7 @@ local function render(groupIndex, preserveScroll)
         for _, e in ipairs(run.bag or {}) do owned[e.skillId] = e.uid or true end
         for _, sid in pairs(run.equip or {}) do if gd.skillsById[sid] then equipped[sid] = true end end
     end
+    ---@type number[][]
     local positions=state.positions[groupIndex] or group.pos
     local maxY = 0
     for _, p in ipairs(positions) do maxY = math.max(maxY,p[2]) end
@@ -187,8 +188,22 @@ function M.Build(options)
     local instance,err=UI.LoadJSON('ui/skill-tree-page.ui.json')
     assert(instance,'加载技能树 UI 失败: '..tostring(err))
     local function find(id) return assert(instance:Find(id),'技能树 UI 缺少 '..id) end
+    local contentFrame=UI.Panel{id='skill_content_frame',position='absolute',left=45,top=76,width=988,height=660,
+        backgroundImage='image/fengshen_ui/skill_content_panel_128.png',backgroundFit='sliced',
+        backgroundSlice={16,16,16,16},borderWidth=3,borderColor={195,151,106,255},borderRadius=18,
+        boxShadow={{x=0,y=3,blur=6,color={104,71,39,65}}},pointerEvents='none'}
+    if options.renderSlices then contentFrame.RenderSlicedImage=options.renderSlices end
+    page:AddChild(contentFrame)
+    state.treeFrame=UI.Panel{id='skill_tree_inner_frame',position='absolute',left=65,top=145,width=948,height=558,
+        backgroundImage='image/fengshen_ui/skill_content_panel_128.png',backgroundFit='sliced',
+        backgroundSlice={16,16,16,16},borderWidth=3,borderColor={197,155,113,255},borderRadius=16,
+        boxShadow={{x=0,y=2,blur=5,color={104,71,39,50}}},pointerEvents='none'}
+    if options.renderSlices then state.treeFrame.RenderSlicedImage=options.renderSlices end
+    page:AddChild(state.treeFrame)
     page:AddChild(assert(instance:GetRoot()))
+    find('skill_tree_title'):SetVisible(false)
     state.pointsBadge=find('skill_tree_points')
+    state.pointsBadge.props.onClick=function() options.showPointTip(state.pointsBadge) end
     state.pointsIcon=find('skill_tree_points_icon')
     state.pointsLabel=find('skill_tree_points_value')
     local valueBox=find('skill_tree_points_value_box')
@@ -210,6 +225,11 @@ function M.Build(options)
 end
 
 function M.OnShown() render(state.group or 1) end
+function M.SetTreeContentVisible(visible)
+    for _, tab in ipairs(state.tabs or {}) do tab:SetVisible(visible) end
+    if state.scroll then state.scroll:SetVisible(visible) end
+    if state.treeFrame then state.treeFrame:SetVisible(visible) end
+end
 function M.Refresh() if state.board then render(state.group or 1,true) end end
 function M.RefreshPoints()
     if state.pointsLabel and state.options.data.main then

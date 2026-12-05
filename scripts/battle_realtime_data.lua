@@ -30,6 +30,11 @@ local GD = require("gamedata")
 local RULES = require("battle_realtime_rules")
 local PROGRESSION = require("realtime_progression_config")
 local EquipmentBalance = require("equipment_attribute_balance")
+local SkillPermanentStats = require("skill_permanent_stats")
+local skillPermanentRules={}
+for _,row in ipairs(PROGRESSION.skillPermanentRules or {}) do skillPermanentRules[row.key]=row.value end
+local combatRules={}
+for _,row in ipairs(PROGRESSION.combatRules or {}) do combatRules[row.key]=row.value end
 
 ---@class RealtimeDataFacade 即时制独立数值表（深拷贝域 + __index 透传 gamedata）
 ---@field TXT fun(key: string, ...: unknown): string
@@ -37,6 +42,43 @@ local EquipmentBalance = require("equipment_attribute_balance")
 ---@field candidateGrowthOverride boolean|nil 测试覆盖；正常运行使用配置
 local T = {}
 T.equipmentProgression = GD.Equipment.enabled
+
+-- 此处是即时制独立怪潮规则，回合制和极限试炼保留原出怪。
+function T.WaveTargetCount(layer)
+    return RULES.crowdCount(layer)
+end
+function T.ConfigureWave(battle, monsters)
+    if not (battle.run and battle.run.mode=='main') then return end
+    local original=#monsters
+    if original==0 then return end
+    local rules=RULES.crowd
+    local target=T.WaveTargetCount(battle.layer)
+    if battle.waveType=='normal' then
+        while #monsters>target do table.remove(monsters) end
+    end
+    local sources={}
+    if battle.waveType=='normal' then
+        for _,m in ipairs(monsters) do sources[#sources+1]=m.tid end
+    else
+        local normalWave=battle:waveDef(1)
+        for _,entry in ipairs(normalWave and normalWave.mons or {}) do
+            sources[#sources+1]=entry.id
+        end
+    end
+    if #sources==0 then return end
+    for i=#monsters+1,math.max(#monsters,target) do
+        local id=sources[(i-1)%#sources+1]
+        local m=battle:makeMonster(id,battle.wave,'normal',i)
+        m._crowdExtra=true
+        monsters[#monsters+1]=m
+    end
+    for _,m in ipairs(monsters) do
+        if m.tier=='normal' then
+            m.maxHp=math.max(1,math.floor(m.maxHp*rules.normalHpBp/10000+0.5))
+            m.hp=m.maxHp
+        end
+    end
+end
 function T.UsesEquipmentProgression(run)
     return T.equipmentProgression and GD.session and GD.session.mode == 'main'
         and GD.session.run == run and run and run.mode == 'main'
@@ -68,7 +110,18 @@ local monsterReferenceAdds
 function T.build()
     local c = GD.cfg
     T.tables.skills = {}
-    for id, s in pairs(GD.skillsById or {}) do T.tables.skills[id] = deepCopy(s) end
+    for id, s in pairs(GD.skillsById or {}) do
+        local skill = deepCopy(s)
+        if skill.familyId == 4 then
+            local factor = assert(combatRules.iceShieldPowerBp, '缺少即时制玄冰盾系数') / 10000
+            for _, effect in ipairs(skill.effects or {}) do
+                if effect.type == 'shield' then
+                    for attr, value in pairs(effect.power or {}) do effect.power[attr] = value * factor end
+                end
+            end
+        end
+        T.tables.skills[id] = skill
+    end
     T.tables.gems = {}
     for id, g in pairs(GD.gemsById or {}) do T.tables.gems[id] = deepCopy(g) end
     T.tables.monsters = {}
@@ -280,8 +333,9 @@ function T.computeFinals(alloc, buffs)
     return f
 end
 
-local function addEquipmentAttributes(f, equipmentStats, passiveBuffs)
+local function addEquipmentAttributes(f, equipmentStats, passiveBuffs, permanentStats)
     local ratingOdds={crit=0,lifesteal=0}
+    local used={}
     local g=T.cfg.global
     local oddsBase={crit=g.critBase,lifesteal=g.effectBase}
     for attr,value in pairs(equipmentStats) do
@@ -292,30 +346,50 @@ local function addEquipmentAttributes(f, equipmentStats, passiveBuffs)
     for attr,value in pairs(passiveBuffs or {}) do
         local primary,rating=EquipmentBalance.primary[attr],EquipmentBalance.ratings[attr]
         if primary then
-            f[attr]=(f[attr] or 0)+math.min(value,primary.skill)
+            local amount=math.min(value,primary.skill)
+            f[attr]=(f[attr] or 0)+amount
+            used[attr]=math.max(0,amount)
         elseif rating and not rating.toLegacy then
             local points=EquipmentBalance.OddsRating(attr,value,oddsBase[attr])
-            ratingOdds[attr]=ratingOdds[attr]+math.min(points,rating.skill)
+            local amount=math.min(points,rating.skill)
+            ratingOdds[attr]=ratingOdds[attr]+amount
+            used[attr]=math.max(0,amount)
         else
             local amount=rating and math.min(value,rating.skill*rating.toLegacy) or value
             f[attr]=(f[attr] or 0)+amount
+            if rating then used[attr]=math.max(0,amount/rating.toLegacy) end
+        end
+    end
+    for attr,value in pairs(permanentStats or {}) do
+        local primary,rating=EquipmentBalance.primary[attr],EquipmentBalance.ratings[attr]
+        local spec=primary or rating
+        if spec then
+            local amount=math.max(0,math.min(value,spec.skill-(used[attr] or 0)))
+            if primary then f[attr]=(f[attr] or 0)+amount
+            elseif rating.toLegacy then f[attr]=(f[attr] or 0)+amount*rating.toLegacy
+            else ratingOdds[attr]=(ratingOdds[attr] or 0)+amount end
         end
     end
     return ratingOdds
 end
 
-function T.computeBattleFinals(run, passiveBuffs)
+function T.computeBattleFinals(run, passiveBuffs, excludeTemporary)
     local equipment= T.UsesEquipmentProgression(run) and GD.main and GD.main.equipmentState
+    ---@type table<string, any>
     local f=T.computeFinals(run.alloc,not equipment and passiveBuffs or nil)
     if equipment then
-        f.equipmentOdds=addEquipmentAttributes(f,GD.Equipment.Stats(equipment),passiveBuffs)
+        local cfg=T.cfg.realtimeProgression
+        local permanent=SkillPermanentStats.Calculate(run,equipment,GD,EquipmentBalance,skillPermanentRules,cfg.growth)
+        f.equipmentOdds=addEquipmentAttributes(f,GD.Equipment.Stats(equipment),passiveBuffs,permanent)
         for attr,spec in pairs(EquipmentBalance.primary) do
             f[attr]=math.min(f[attr] or 0,spec.cap)
         end
     end
-    local flat, percent = T.buffModifiers(run)
-    for attr, value in pairs(flat) do f[attr] = (f[attr] or 0) + value end
-    for attr, value in pairs(percent) do
+    ---@type table<string, number>, table<string, number>
+    local flat, percent = {}, {}
+    if not excludeTemporary then flat, percent = T.buffModifiers(run) end
+    for attr, value in pairs(flat or {}) do f[attr] = (f[attr] or 0) + value end
+    for attr, value in pairs(percent or {}) do
         f[attr] = (f[attr] or 0) * (1 + value)
         if f.equipmentOdds and f.equipmentOdds[attr] then f.equipmentOdds[attr]=f.equipmentOdds[attr]*(1+value) end
     end
@@ -405,7 +479,8 @@ end
 
 local EMPTY_SKILL_RULE = {}
 function T.skillRule(skill)
-    return (skill and T.cfg.skillRules.byFamily[skill.familyId]) or EMPTY_SKILL_RULE
+    local rule=(skill and T.cfg.skillRules.byFamily[skill.familyId]) or EMPTY_SKILL_RULE
+    return GD.SkillTree.ApplySkillRule(skill,rule)
 end
 
 function T.skillMissingHpAmpCap(skill)

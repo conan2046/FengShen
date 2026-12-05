@@ -12,6 +12,7 @@
 -- ============================================================================
 local GD = require("gamedata")
 local Evolution = require("evolution")
+local SkillTree = require("skill_tree_rules")
 local MonsterAtlas = require("monster_atlas")
 local Pets = require("pets")
 
@@ -84,6 +85,7 @@ function M.new(run, data)
     b.events = {}         -- UI 回调：onWave/onWaveClear/onLayerClear/onCrazyTimeChance/onDrop/onPlayerDead/onSkillCast/onPlayerHurt/onMonsterHurt/onKill
     b.playerBuff = {}     -- 永久属性 buff（被动技能）
     b.evolutionSnapshot = Evolution.NewState(run.skillEvolution)
+    b.skillTreeSnapshot = SkillTree.Snapshot(run.skillTree)
     b.evolvedSkills = {}
     b:beginPetAttempt()
     b:emit("onLog", b.data.TXT("battle_log_seed", b.seed, b.layer))
@@ -166,6 +168,7 @@ function Battle:skill(id)
                 end
             end
         end
+        effective = SkillTree.ApplyMechanics(effective, self.skillTreeSnapshot)
         self.evolvedSkills[id] = effective
     end
     return self.evolvedSkills[id]
@@ -274,7 +277,9 @@ end
 function Battle:hasPlayerShield()
     local p=self.player
     local petShield=p and p.petShield
-    return p and ((p.shield or 0)>0 or (petShield and petShield.amount>0 and (self.time or 0)<petShield.expiresAt)) or false
+    local ice=p and p.iceShield
+    return p and ((p.shield or 0)>0 or (ice and ice.amount>0)
+        or (petShield and petShield.amount>0 and (self.time or 0)<petShield.expiresAt)) or false
 end
 
 -- 持盾治疗增益只作用于战斗中的治疗，不影响生命上限同步和关卡恢复。
@@ -314,10 +319,21 @@ end
 
 function Battle:expirePlayerShield()
     local p = self.player
-    if not p or (p.shield or 0) <= 0 or not p.shieldExpiresAfterRound then return false end
+    if not p then return false end
+    local expired=false
+    local ice=p.iceShield
+    if ice and ((ice.bonusExpiresAt and (self.time or 0)>=ice.bonusExpiresAt)
+        or (not ice.bonusExpiresAt and (self.round or 0)>ice.expiresAfterRound)) then
+        p.iceShield=nil
+        local ef=self:shieldEffect(ice.sourceSkill,'expireHealRate')
+        if ef then self:healPlayer(math.floor(ice.amount*ef.expireHealRate),ice.sourceSkill,'shield_expired_heal') end
+        self:emit('onBattleEvent','shield_expired',{amount=ice.amount,sourceSkill=ice.sourceSkill})
+        expired=true
+    end
+    if (p.shield or 0) <= 0 or not p.shieldExpiresAfterRound then return expired end
     if p.shieldBonusExpiresAt then
-        if (self.time or 0) < p.shieldBonusExpiresAt then return false end
-    elseif (self.round or 0) <= p.shieldExpiresAfterRound then return false end
+        if (self.time or 0) < p.shieldBonusExpiresAt then return expired end
+    elseif (self.round or 0) <= p.shieldExpiresAfterRound then return expired end
     local remaining, sourceSkill = p.shield, p.shieldSourceSkill
     local expireEffect = self:shieldEffect(sourceSkill, "expireHealRate")
     p.shield, p.shieldSourceSkill, p.shieldExpiresAfterRound, p.shieldBonusExpiresAt = 0, nil, nil, nil
@@ -338,6 +354,13 @@ function Battle:applyPlayerControl(buffId, duration, source)
     local resist = self.data.controlResistRate(self:playerStats().controlResist or 0)
     if resist > 0 and self.rng:float() < resist then
         self:emit("onBattleEvent", "player_resisted_control", {buffId = buffId, source = source})
+        return false
+    end
+    local ice=p.iceShield
+    local iceBlock=ice and self:shieldEffect(ice.sourceSkill,'blockControlOnce')
+    if ice and ice.amount>0 and iceBlock and not ice.controlBlocked then
+        ice.controlBlocked=true
+        self:emit('onBattleEvent','shield_blocked_control',{buffId=buffId,source=source})
         return false
     end
     local shieldSkill = p.shieldSourceSkill
@@ -667,6 +690,36 @@ function Battle:addShield(amount, cap)
         self:emit("onBattleEvent", "shield_gained", {amount = amount, generation = self.player.shieldGeneration})
     end
     return amount
+end
+
+-- 即时制主线的玄冰盾独立记录，重复施放取余额与新盾较大值并刷新时间。
+function Battle:refreshIceShield(amount, skill, duration, isRecast)
+    local p=self.player
+    amount=math.max(0,math.floor(amount*(1+self:consumeCondition('shield_power_amp'))))
+    local previous=p.iceShield
+    local old=previous and previous.amount or 0
+    local selected=math.max(old,amount)
+    if selected<=0 then return 0 end
+    local ice={amount=selected,sourceSkill=skill,
+        originalAmount=(previous and old>=amount) and previous.originalAmount or amount,
+        recastUsed=isRecast==true,controlBlocked=false}
+    duration=math.max(1,duration or 1)
+    ice.durationRounds=duration
+    ice.expiresAfterRound=(self.round or 0)+duration-1
+    local seconds=self.data.EquipmentRoundSeconds and self.data.EquipmentRoundSeconds(self.run)
+    local effects=seconds and self.data.EquipmentEffects and self.data.EquipmentEffects(self.run)
+    if effects and (effects.shieldDuration or 0)>0 then
+        ice.bonusExpiresAt=(ice.expiresAfterRound+1)*seconds+duration*seconds*effects.shieldDuration/10000
+    end
+    p.shieldGeneration=(p.shieldGeneration or 0)+1
+    ice.generation=p.shieldGeneration
+    p.iceShield=ice
+    local gained=selected-old
+    if gained>0 then
+        self:emit('onShield',gained)
+        self:emit('onBattleEvent','shield_gained',{amount=gained,generation=ice.generation})
+    end
+    return selected
 end
 
 -- 宝石触发状态按技能槽分别维护，同一槽的额外追击不再次触发宝石。
@@ -1137,6 +1190,7 @@ end
 function Battle:startNextWave()
     -- 进化只在新波生效；当前波的技能快照、冷却与生命不受点击升级影响。
     self.evolutionSnapshot=Evolution.NewState(self.run.skillEvolution)
+    self.skillTreeSnapshot=SkillTree.Snapshot(self.run.skillTree)
     self.evolvedSkills={}
     self.skillBondsCacheSig=nil   -- 进化快照重建，绑定缓存立即作废
     self:applyPassives()
@@ -1176,6 +1230,7 @@ function Battle:startNextWave()
             table.insert(self.monsters, self:makeMonster(m.id, self.wave, tier, slot))
         end
     end
+    if self.data.ConfigureWave then self.data.ConfigureWave(self,self.monsters) end
     self.state = "fighting"
     self.turnQueue = nil   -- 新波次 → 下一帧重建行动队列
     self:emit("onWave", self.wave, tier, self.monsters)
@@ -1316,9 +1371,51 @@ function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical)
             end
         end
         -- 护盾
-        local shieldBefore = self.player.shield or 0
-        local shieldSourceBefore = self.player.shieldSourceSkill
+        local ice=self.player.iceShield
+        local shieldBefore = (self.player.shield or 0)+(ice and ice.amount or 0)
+        local shieldSourceBefore = (ice and ice.sourceSkill) or self.player.shieldSourceSkill
         local shieldAbsorbed, shieldWasUp = 0, shieldBefore > 0
+        if ice and ice.amount>0 and dmg>0 then
+            local absorb=math.min(ice.amount,dmg)
+            ice.amount=ice.amount-absorb
+            dmg=dmg-absorb
+            shieldAbsorbed=shieldAbsorbed+absorb
+            local ctx={damage=absorb,target=srcMon,shieldGeneration=ice.generation}
+            self:conditionEvent(ice.sourceSkill,'shield_hit',ctx)
+            local heal=self:shieldEffect(ice.sourceSkill,'absorbHealRate')
+            if heal then
+                if self.player.shieldRecoveryRound~=self.round then
+                    self.player.shieldRecoveryRound,self.player.shieldRecoveryThisRound=self.round,0
+                end
+                local cap=math.floor(self.player.maxHp*(heal.absorbHealCapHpRate or 1))
+                local planned=math.floor(absorb*heal.absorbHealRate)
+                local allowed=math.min(planned,math.max(0,cap-(self.player.shieldRecoveryThisRound or 0)))
+                local actual=self:healPlayer(allowed,ice.sourceSkill,'shield_absorb_heal')
+                self.player.shieldRecoveryThisRound=(self.player.shieldRecoveryThisRound or 0)+actual
+            end
+            if ice.amount<=0 then
+                self:conditionEvent(ice.sourceSkill,'shield_break',ctx)
+                local recast=self:shieldEffect(ice.sourceSkill,'breakRecastRate')
+                self.player.iceShield=nil
+                if recast and not ice.recastUsed then
+                    local amount=math.floor((ice.originalAmount or 0)*recast.breakRecastRate)
+                    self:refreshIceShield(amount,ice.sourceSkill,recast.duration,true)
+                    local renewed=self.player.iceShield
+                    if renewed and dmg>0 then
+                        local second=math.min(renewed.amount,dmg)
+                        renewed.amount=renewed.amount-second
+                        dmg=dmg-second
+                        shieldAbsorbed=shieldAbsorbed+second
+                        if second>0 then
+                            local again={damage=second,target=srcMon,shieldGeneration=renewed.generation}
+                            self:conditionEvent(renewed.sourceSkill,'shield_hit',again)
+                            if renewed.amount<=0 then self:conditionEvent(renewed.sourceSkill,'shield_break',again) end
+                        end
+                        if renewed.amount<=0 then self.player.iceShield=nil end
+                    end
+                end
+            end
+        end
         if (self.player.shield or 0) > 0 then
             local absorb = math.min(self.player.shield, dmg)
             shieldAbsorbed = shieldAbsorbed + absorb
@@ -1418,12 +1515,14 @@ function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical)
             self.player.healRefund = nil
         end
         self.player.hitFlash = self.g.hitFlashSec
+        if self.realtimePosition then self.realtimePosition:knockback(target, dmg) end
         self:emit("onPlayerHurt", math.floor(dmg), srcName, critical == true)
         if srcMon then
             srcMon.playerShieldAbsorbed = shieldAbsorbed
             srcMon.playerShieldWasUp = shieldWasUp
         end
-        if shieldBefore > 0 and (self.player.shield or 0) <= 0 then
+        if shieldBefore > 0 and (self.player.shield or 0) <= 0
+            and not (self.player.iceShield and self.player.iceShield.amount>0) then
             self:checkSkillTriggers("on_shield_break", srcMon)
         end
         self:afterPlayerHit(srcMon)
@@ -1435,6 +1534,7 @@ function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical)
         end
         target.hp = target.hp - dmg
         target.hitFlash = self.g.hitFlashSec
+        if self.realtimePosition then self.realtimePosition:knockback(target, dmg) end
         self:emit("onDamage", target, math.floor(dmg), srcName, srcIsPlayer == true)
         self:emit("onMonsterHurt", target, math.floor(dmg), srcName, critical == true)
         if target.hp <= 0 then
@@ -1497,6 +1597,15 @@ end
 --- 击杀奖励：属性点 + 可能掉落（6.21 步骤 15）
 function Battle:afterKill(mon)
     self:resolveBurnDeathSplash(mon)
+    if mon._crowdExtra then
+        -- 扩编怪照常触发战斗击杀效果；资源和任务沿用原波次预算。
+        self:emit('onKill',mon,0)
+        self:checkSkillTriggers('on_kill',mon)
+        local allDead=true
+        for _,m in ipairs(self.monsters) do if m.alive then allDead=false;break end end
+        if allDead then self.pendingWaveClear=true end
+        return
+    end
     local run = self.run
     if self.data.EquipmentKill then
         local beforeEquipment = self.events.onEquipmentDrop and self:playerStats()
@@ -1546,7 +1655,7 @@ function Battle:afterKill(mon)
         local dropped, gemIdOrReason = self.data.rollGemDrop(run, mon.tier, self.layer, self.gemRng)
         if dropped then
             if liveMain then self.data.RequestCombatSave(run) end
-            self:emit("onGemDrop", gemIdOrReason)
+            self:emit("onGemDrop", gemIdOrReason, mon)
         elseif gemIdOrReason then
             self:emit("onGemDropFailed", gemIdOrReason)
         end
@@ -1796,7 +1905,47 @@ function Battle:skillDescriptionContext(skill)
     return {stats = self:playerStats(), target = target, thornsDamageUsed = used}
 end
 
+function Battle:applyTreeBasicCritMark(target)
+    if not target or not target.alive then return end
+    local best,source=0,nil
+    for slot=1,self.data.skillSlotCount() do
+        local sid=self.run.equip[slot]
+        if sid and sid~='' and self.data.isSlotUnlocked(self.run,slot) then
+            local skill=self:skill(sid)
+            if skill and skill.passive and (skill.treeBasicCritMark or 0)>best then
+                best,source=skill.treeBasicCritMark,skill
+            end
+        end
+    end
+    if source then
+        self:applyMonsterStatus(target,self:statusBuffId('crit_vulnerability'),1,best,
+            {sourceSkillId=source.id,sourceFamilyId=source.familyId})
+    end
+end
+
+-- 真实普攻命中计数，不把其他技能提供的额外触发计数当作一次命中。
+function Battle:recordTreeBasicHit()
+    local best,source=0,nil
+    for slot=1,self.data.skillSlotCount() do
+        local sid=self.run.equip[slot]
+        if sid and sid~='' and self.data.isSlotUnlocked(self.run,slot) then
+            local skill=self:skill(sid)
+            if skill and skill.passive and (skill.treeBasicSpeedCharge or 0)>best then
+                best,source=skill.treeBasicSpeedCharge,skill.id
+            end
+        end
+    end
+    if source~=self.treeBasicHitSource then self.treeBasicHitSource,self.treeBasicHitCount=source,0 end
+    if not source then return end
+    self.treeBasicHitCount=(self.treeBasicHitCount or 0)+1
+    if self.treeBasicHitCount>=3 then
+        self.treeBasicHitCount=0
+        self.pendingBasicSpeedRate=(self.pendingBasicSpeedRate or 0)+best
+    end
+end
+
 function Battle:checkSkillTriggers(triggerType, ctx)
+    if triggerType=='on_basic_crit_extra' then self:applyTreeBasicCritMark(ctx) end
     if self.data.hasBuff(self.run, self.data.cfg.types.buff.silence)
         or (self.player.silenceExpiresAfterRound or 0) >= (self.round or 0) then return end
     self:syncUnlockedSkillStates()
@@ -1925,7 +2074,7 @@ function Battle:checkBossHpTriggers()
     end
 end
 
-function Battle:checkHpTrigger()
+function Battle:checkHpTrigger(skipBossTriggers)
     self:syncUnlockedSkillStates()
     for slot = 1, self.data.skillSlotCount() do
         local sid = self.run.equip[slot]
@@ -1945,7 +2094,7 @@ function Battle:checkHpTrigger()
             end
         end
     end
-    self:checkBossHpTriggers()
+    if not skipBossTriggers then self:checkBossHpTriggers() end
 end
 
 -- 技能释放占用技能所在回合的玩家行动。
@@ -1982,8 +2131,10 @@ function Battle:healFromDamage(damage, stats, fixedRate, sourceSkill, effect)
     local equipment = self.data.EquipmentEffects and self.data.EquipmentEffects(self.run)
     local bloodBonus = sourceSkill and sourceSkill.familyId == 3 and equipment
         and (equipment.bloodLifesteal or 0) / 10000 or 0
+    local treeBonus = effect and effect.treeLowHpLifesteal and self.player.maxHp > 0
+        and self.player.hp / self.player.maxHp <= 0.5 and effect.treeLowHpLifesteal or 0
     local rating=stats.equipmentRatings and stats.equipmentRatings.lifesteal
-    local rate = math.min(self.g.lifestealCap, (fixedRate or 0) + bloodBonus + self.data.lifestealRate(stats.lifesteal or 0,rating))
+    local rate = math.min(self.g.lifestealCap, (fixedRate or 0) + bloodBonus + treeBonus + self.data.lifestealRate(stats.lifesteal or 0,rating))
     if sourceSkill and sourceSkill.familyId == 3 and self.player.maxHp > 0
         and self.player.hp / self.player.maxHp <= .5 then
         for _, bond in ipairs(self:activeSkillBonds()) do
@@ -2023,7 +2174,13 @@ end
 --- 返回 true=进入队列；false=该槽本回合已经触发过
 function Battle:castSkill(slot, sk, ctx, effectRate)
     self.castedSlotsThisRound = self.castedSlotsThisRound or {}
-    if self.castedSlotsThisRound[slot] then return false end
+    if self.realtimePosition then
+        -- 即时制按冷却和事件触发，不被回合边界额外限速；同槽已在施法队列中则不重复入队。
+        if self.pendingCast and self.pendingCast.slot == slot then return false end
+        for _, pending in ipairs(self.castQueue or {}) do
+            if pending.slot == slot then return false end
+        end
+    elseif self.castedSlotsThisRound[slot] then return false end
     self.castedSlotsThisRound[slot] = true
     local actionRound = self:skillActionRound()
     local playerAlreadyActed = (self.playerActionsTakenThisRound or 0) > 0
@@ -2093,9 +2250,11 @@ function Battle:updateCast(dt)
         return
     end
     pc.t = pc.t + dt
-    if not pc.struck and pc.t >= pc.dur * self.g.battleHitFramePct then
+    if not pc.struck and pc.t >= pc.dur * (pc.releasePct or self.g.battleHitFramePct) then
         pc.struck = true
-        self:doCastEffects(pc.slot, pc.sk, pc.ctx, pc.wave, pc.effectRate)
+        if not self.realtimePosition or not self.realtimePosition:launchSkillSwords(pc) then
+            self:doCastEffects(pc.slot, pc.sk, pc.ctx, pc.wave, pc.effectRate)
+        end
     end
     if pc.t >= pc.dur then
         self.pendingCast = nil
@@ -2106,7 +2265,7 @@ function Battle:updateCast(dt)
 end
 
 --- 技能效果结算（换波后旧 cast 作废，避免误伤新波怪物）
-function Battle:doCastEffects(slot, sk, ctx, wave, effectRate)
+function Battle:doCastEffects(slot, sk, ctx, wave, effectRate, forcedTargets, hitStream)
     if self.wave ~= wave then return end
     effectRate = effectRate or 1
     local previousGemSlot, previousGemSkill = self.gemSourceSlot, self.gemSourceSkill
@@ -2136,11 +2295,30 @@ function Battle:doCastEffects(slot, sk, ctx, wave, effectRate)
     local utilitySucceeded = false
     for _, ef in ipairs(sk.effects) do
         if ef.type == "direct_damage" or ef.type == "lifesteal_damage" then
-            local targets = self:pickTargets(sk.target, ctx)
+            local targets = forcedTargets or self:pickTargets(sk.target, ctx)
             local hits, hitEvents, damageAmp, ampConsumed = 0, {}, 0, false
             ---@type integer[]
             local extraControls = {}
-            for _, m in ipairs(targets) do
+            local function targetIterator()
+                if not hitStream or hitStream.started then return ipairs(targets) end
+                hitStream.started = true
+                local index = 0
+                return function()
+                    local target = hitStream.pending
+                    hitStream.pending = nil
+                    if not target then
+                        -- 挂起期间不能把技能宝石来源泄漏给其他战斗事件。
+                        self.gemSourceSlot, self.gemSourceSkill = previousGemSlot, previousGemSkill
+                        target = coroutine.yield()
+                        self.gemSourceSlot, self.gemSourceSkill = slot, sk
+                    end
+                    if not target then return nil end
+                    index = index + 1
+                    targets[index] = target
+                    return index, target
+                end
+            end
+            for _, m in targetIterator() do
                 local markSpec = ef.sameSkillMarkBonus
                 local markState = markSpec and m.statuses and m.statuses[markSpec.buffId]
                 local hasSameSkillMark = markState and self:hasMonsterStatus(m, markSpec.buffId)
@@ -2152,6 +2330,9 @@ function Battle:doCastEffects(slot, sk, ctx, wave, effectRate)
                     or sk.familyId == 2 and equipment.flameDamage or sk.familyId == 3 and equipment.bloodDamage
                     or sk.familyId == 8 and equipment.meteorDamage) or 0
                 local multiplier = effectRate * (1 + (skillBonus or 0)/10000)
+                if sk.treeShieldDamage and self:hasPlayerShield() then
+                    multiplier=multiplier*(1+sk.treeShieldDamage)
+                end
                 if equipment and sk.familyId==1 and (equipment.slashBonusVsBurning or 0)>0
                     and self:hasMonsterStatus(m,self:statusBuffId('burn')) then
                     multiplier=multiplier*(1+equipment.slashBonusVsBurning/10000)
@@ -2450,11 +2631,17 @@ function Battle:doCastEffects(slot, sk, ctx, wave, effectRate)
             for attr, coef in pairs(ef.power) do sh = sh + (stats[attr] or 0) * coef end
             local equipment = self.data.EquipmentEffects and self.data.EquipmentEffects(self.run)
             if equipment then sh = sh * (1 + (equipment.shieldEffect or 0)/10000) end
-            p.shieldOriginalAmount = self:addShield(sh * effectRate * self:gemSupportMultiplier(slot, sk) * (self.petId == "turtle" and (1 + self.petRate) or 1))
-            utilitySucceeded = utilitySucceeded or p.shieldOriginalAmount > 0
-            p.shieldSourceSkill = sk
-            self:setShieldDuration(assert(ef.duration, sk.id .. " 的 shield 效果缺少 duration"))
-            p.shieldRecastUsed, p.shieldControlBlocked = false, false
+            local amount=sh * effectRate * self:gemSupportMultiplier(slot, sk) * (self.petId == "turtle" and (1 + self.petRate) or 1)
+            local duration=assert(ef.duration, sk.id .. " 的 shield 效果缺少 duration")
+            if sk.familyId==4 and self.data.UsesEquipmentProgression and self.data.UsesEquipmentProgression(self.run) then
+                utilitySucceeded = self:refreshIceShield(amount,sk,duration,false)>0 or utilitySucceeded
+            else
+                p.shieldOriginalAmount=self:addShield(amount)
+                utilitySucceeded=utilitySucceeded or p.shieldOriginalAmount>0
+                p.shieldSourceSkill=sk
+                self:setShieldDuration(duration)
+                p.shieldRecastUsed,p.shieldControlBlocked=false,false
+            end
         elseif ef.type == "heal" then
             local h = 0
             for attr, coef in pairs(ef.power) do
@@ -2561,20 +2748,20 @@ function Battle:doCastEffects(slot, sk, ctx, wave, effectRate)
                 end
             end
         elseif ef.type == "armor_break" then
-            for _, m in ipairs(self:pickTargets(sk.target, ctx)) do
+            for _, m in ipairs(forcedTargets or self:pickTargets(sk.target, ctx)) do
                 if self:applyMonsterStatus(m, self:statusBuffId("armor_break"), ef.duration or 1, ef.ratio or 0) then
                     self:conditionEvent(sk, "armor_break_applied", {target = m})
                 end
             end
         elseif ef.type == "apply_control" then
-            for _, m in ipairs(self:pickTargets(sk.target, ctx)) do
-                if self.rng:float() < self:controlChance(stats, m, ef) then
+            for _, m in ipairs(forcedTargets or self:pickTargets(sk.target, ctx)) do
+                if not (ef.treeExcludeBoss and m.tier=='boss') and self.rng:float() < self:controlChance(stats, m, ef) then
                     local buffId = self:statusBuffId(ef.control or "stun")
                     if self:applyMonsterStatus(m, buffId, ef.duration or 1) then
                         self:emit("onControlApplied", ef.control or "stun", m, ef.duration or 1)
                         self:conditionEvent(sk, "control_success", {target = m, controlBuffId = buffId})
                     end
-                elseif ef.damageOnControlFailRate then
+                elseif not (ef.treeExcludeBoss and m.tier=='boss') and ef.damageOnControlFailRate then
                     local extra = (m.hp or 0) * ef.damageOnControlFailRate
                     if m.tier == "boss" then extra = extra * (ef.bossFailRate or 1) end
                     if ef.bossFailCapHpRate and m.tier == "boss" then
@@ -2588,7 +2775,7 @@ function Battle:doCastEffects(slot, sk, ctx, wave, effectRate)
                 end
             end
         elseif ef.type == "reduce_acc" then
-            for _, m in ipairs(self:pickTargets(sk.target, ctx)) do
+            for _, m in ipairs(forcedTargets or self:pickTargets(sk.target, ctx)) do
                 if self.rng:float() < self:controlChance(stats, m, ef) then
                     m.accDebuff = math.max(m.accDebuff or 0, ef.value or 0)
                     m.accDebuffRounds = math.max(m.accDebuffRounds or 0, ef.duration or 1)
@@ -2745,7 +2932,7 @@ function Battle:AdvanceSimulationEvent(dt, maxTicks)
     end
     if self.pendingCast then
         local pc = self.pendingCast
-        local hitTicks = pc.struck and math.huge or ticksTo(pc.dur * self.g.battleHitFramePct - pc.t, dt)
+        local hitTicks = pc.struck and math.huge or ticksTo(pc.dur * (pc.releasePct or self.g.battleHitFramePct) - pc.t, dt)
         ticks = math.min(hitTicks, ticksTo(pc.dur - pc.t, dt))
     end
     if ticks == math.huge then ticks = 1 end
@@ -2975,6 +3162,7 @@ function Battle:doStrike(a)
                 self:emit("onBattleEvent", "combo_hit", {target = target, damage = dealtDamage, round = self.round})
             end
             self.atkCounter = (self.atkCounter or 0) + 1
+            self:recordTreeBasicHit()
             if res.crit then
                 target.critMark = true
                 self:conditionEventForEquipped("player_crit", {target = target, damage = dealtDamage})
@@ -3082,6 +3270,8 @@ end
 -- 正式每帧、直接技能结算和独立击杀入口均有边界；模拟器不接触正式保存批次。
 do
     local update, cast, kill = Battle.Update, Battle.doCastEffects, Battle.afterKill
+    -- 流式飞剑由每次恢复协程的调用方建立存档批次，不能跨帧挂起批次。
+    Battle.doStreamCastEffects = cast
     function Battle:Update(dt, transitionDt)
         return self.data.WithCombatSaveBatch(self.run, update, self, dt, transitionDt)
     end

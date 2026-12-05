@@ -3,11 +3,11 @@
   "width": 1078, "height": 760, "pointerEvents": "box-none",
   "children": [
     {"type":"Label","id":"skill_tree_title","position":"absolute","left":340,"top":24,"width":400,"height":42,"text":"技能树","textAlign":"center","fontSize":30,"fontWeight":"bold","fontColor":[94,48,23,255],"pointerEvents":"none"},
-    {"type":"Panel","id":"skill_tree_points","position":"absolute","right":138,"top":24,"width":112,"height":50,"borderRadius":14,"backgroundColor":[0,0,0,140],"flexDirection":"row","alignItems":"center","paddingLeft":6,"gap":0,"pointerEvents":"none","children":[
+    {"type":"Panel","id":"skill_tree_points","position":"absolute","right":138,"top":20,"width":112,"height":50,"borderRadius":14,"backgroundColor":[0,0,0,140],"flexDirection":"row","alignItems":"center","paddingLeft":6,"gap":0,"pointerEvents":"auto","children":[
       {"type":"Panel","id":"skill_tree_points_icon","width":38,"height":38,"backgroundImage":"image/skill_tree/skill_point.png","backgroundFit":"contain","pointerEvents":"none"},
       {"type":"Panel","id":"skill_tree_points_value_box","width":60,"height":42,"justifyContent":"center","alignItems":"center","pointerEvents":"none","children":[{"type":"Label","id":"skill_tree_points_value","text":"0","width":60,"textAlign":"center","fontSize":22,"fontWeight":"bold","fontColor":[255,255,255,255],"pointerEvents":"none"}]}
     ]},
-    {"type":"Panel","id":"skill_tree_reset","position":"absolute","right":76,"top":24,"width":50,"height":50,"backgroundImage":"image/Btn_Reset.png","backgroundFit":"contain"},
+    {"type":"Panel","id":"skill_tree_reset","position":"absolute","right":76,"top":20,"width":50,"height":50,"backgroundImage":"image/Btn_Reset.png","backgroundFit":"contain"},
     {"type":"Panel","id":"skill_tree_tab_1","position":"absolute","left":88,"top":85,"width":172,"height":55,"borderRadius":8,"justifyContent":"center","alignItems":"center","children":[{"type":"Label","id":"skill_tree_tab_label_1","text":"斩杀爆发","fontSize":21,"fontColor":[94,48,23,255],"pointerEvents":"none"}]},
     {"type":"Panel","id":"skill_tree_tab_2","position":"absolute","left":269,"top":85,"width":172,"height":55,"borderRadius":8,"justifyContent":"center","alignItems":"center","children":[{"type":"Label","id":"skill_tree_tab_label_2","text":"疾风连击","fontSize":21,"fontColor":[94,48,23,255],"pointerEvents":"none"}]},
     {"type":"Panel","id":"skill_tree_tab_3","position":"absolute","left":450,"top":85,"width":172,"height":55,"borderRadius":8,"justifyContent":"center","alignItems":"center","children":[{"type":"Label","id":"skill_tree_tab_label_3","text":"会心反制","fontSize":21,"fontColor":[94,48,23,255],"pointerEvents":"none"}]},

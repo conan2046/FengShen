@@ -10,7 +10,7 @@
 --   复用 battle.lua / gamedata 配置，不另造一套；「时间语义」按域独立，互不污染：
 --   · 技能冷却：独立数值表 realtimeCdSec（逐技能 skillCdSec → 档位 cdSecByRounds
 --     → 线性默认），引擎登记「到期时刻」精确到逻辑帧，不再经回合折算——
---     2 回合技能即时制精确 5 秒。
+--     2 回合技能即时制为 2 秒。
 --   · buff / 宝石支援 / 波内延迟：仍走 core 的 round 域，由 secondPerRound 一个
 --     系数统一折算（调它只影响这一域，不影响技能 CD 与普攻节奏）。
 --   · 普攻节奏：playerAtkBaseSec / monsterAtkCadence 的基准与档位系数都是本模块
@@ -38,12 +38,10 @@ M.secondPerRound = 2.0
 M.skillCdSec = {}
 
 --- 按「配置里的冷却回合数」给出的即时制标准秒数表（skillCdSec 未命中时使用）。
---- 标定点：2 回合技能 = 5 秒（与回合制体感对齐，玩家验收基准）。
---- 1 回合略短；4 回合 = 9 秒：与回合制实测（4 回合技能实际释放间隔 ~8.8s）
---- 误差 <3%，保证不同冷却档位的相对节奏不被扭曲。
-M.cdSecByRounds = { [1] = 3.0, [2] = 5.0, [3] = 7.0, [4] = 9.0 }
---- 表外回合数按 4 回合锚点线性外推（cdSecByRounds 的斜率 ≈2 秒/回合）。
-M.cdSecPerRound = 2.0
+--- 即时制冷却较原档位缩短约两成；其他触发条件和持续时间不变。
+M.cdSecByRounds = { [1] = 1.2, [2] = 2.0, [3] = 2.8, [4] = 3.6 }
+--- 表外回合数按每回合 0.8 秒计算。
+M.cdSecPerRound = 0.8
 
 --- 技能即时制冷却（秒）：skillCdSec 逐技能覆写 → cdSecByRounds 档位表 → 线性默认。
 function M.realtimeCdSec(skillId, rounds)
@@ -86,25 +84,72 @@ M.monsterAtkJitter = { min = 0.85, max = 1.25 }
 -- ---------------------------------------------------------------
 --- 主角行走基准速度（逻辑像素/秒），属性速度按 speedWalk 规则加成。
 M.heroWalkSpeed = 240
+-- 固定镜头下的主角活动范围（相对初始站位，逻辑像素）。
+M.heroScreenMin, M.heroScreenMax = -120, 180
+--- 御剑在主角活动区内缓慢巡游；战斗弹体与表现共用同一偏移。
+function M.heroHoverOffset(time)
+    return -50 + 95 * math.sin((time or 0) * 0.8)
+end
+function M.heroHoverOffsetX(time)
+    return 80 * math.sin((time or 0) * 0.53)
+end
 --- 怪物迎面行走基准速度。
-M.monsterWalkSpeed = 210
+M.monsterWalkSpeed = 70
+--- 受伤击退真实世界位置；短间隔内连续命中不重复叠加位移。
+M.hitKnockback = { monster=40, player=28, repeatInterval=0.18 }
+-- 背景所有层以固定速度滚动，与角色位移、攻击和击退无关。
+M.backgroundScrollSpeed = 72
+function M.backgroundOffset(elapsed, tile)
+    return (math.max(0, elapsed or 0) * M.backgroundScrollSpeed) % tile
+end
 --- Boss 移速折算。
 M.monsterWalkSpeedByTier = { boss = 0.7 }
 --- 近战交战距离：敌我中心间距小于此值即可互相出手。
 M.engageGap = 150
---- 战斗画面中怪物中心相对世界距离的额外偏移，以及新波接近时的目标中心间距。
+--- 战斗画面中怪物中心相对世界距离的额外偏移。
 M.visualCenterOffset = 60
-M.approachStopScreenGap = 300
 --- 远程怪停步施法距离。
-M.rangedStopGap = 470
+M.rangedStopGap = 270
+-- 后排与最前方敌人距离过大时加速追赶，避免长时间落单。
+M.monsterCatchupGap = 120
+M.monsterCatchupSpan = 200
+M.monsterCatchupMaxBonus = 2
+function M.monsterCatchupMultiplier(position, frontPosition)
+    local lag = math.max(0, (position or 0) - (frontPosition or position or 0) - M.monsterCatchupGap)
+    return 1 + math.min(M.monsterCatchupMaxBonus, lag / M.monsterCatchupSpan)
+end
 --- 新波首只怪出现在主角右前方的距离（屏幕外入场由渲染层裁切兜底）。
 M.spawnAhead = 720
 --- 同波多怪的横向间隔。
 M.monsterStride = 150
+-- 怪潮体验初版：即时制主线普通波，奖励仍以原波次怪物为基准。
+M.crowd = { maxCount=24, countPerLayer=3, normalHpBp=700, rows=8, columnSpacing=125,
+    rowSpacing=48, frontOffset=50, positionJitterX=45, positionJitterY=5, maxAttackers=5 }
+function M.crowdCount(layer)
+    return math.min(M.crowd.maxCount, math.max(1, math.floor(tonumber(layer) or 1)) * M.crowd.countPerLayer)
+end
+-- 金吒普攻：每次发射一把剑，使用完整的一次普攻伤害预算。
+M.swordAttack = { count=1, angle=40, duration=0.85, spacing=0, scale=1.4,
+    windup=1.47, hitRadius=36, followSeconds=1.2, range=1200 }
+-- 三技能样板：剑数为单次释放上限，普攻与其他技能单独计算。
+---@type table<integer, any>
+M.skillSwords = {
+    [1]={counts={2,2,2,2,3,3,4,5},pierce=1,knockback=60,angle=8,scale=1.8},
+    [5]={counts={2,4,6,8,10,13,16,20},pierce=2,knockback=25,angle=40,scale=2.0},
+}
+function M.skillSwordConfig(skill)
+    local spec=skill and M.skillSwords[skill.familyId]
+    if not spec then return nil end
+    local q=math.max(1,math.min(8,tonumber(tostring(skill.quality):match('q(%d+)')) or 1))
+    return {count=spec.counts[q],angle=spec.angle,duration=.55,spacing=skill.familyId==5 and 0 or .05,
+        windup=0,hitRadius=36,followSeconds=.8,range=1200,scale=spec.scale,
+        pierce=spec.pierce+(skill.treeSwordPierce or 0),knockback=spec.knockback,familyId=skill.familyId,
+        launchFan=skill.familyId==5}
+end
 --- 每层起步到第一波点的路程。
 M.baseStage = 1400
 --- 清一波后到下一波点的路程。
-M.perWave = 900
+M.perWave = 450
 --- 层末过场额外冲刺里程（跑完即换层）。
 M.stageClearRun = 900
 --- 过场冲刺速度倍率。

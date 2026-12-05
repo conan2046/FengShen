@@ -1,0 +1,101 @@
+-- 按原版战力横幅的位图字体、箭头及两层 Spine 素材绘制。
+local M = {}
+local path='image/combat_power/glyphs/'
+-- BMFont 的 width、height、xoffset、yoffset、xadvance。
+local glyphs={
+    [43]={28,27,-2,12,25},[45]={26,10,-1,21,25},[46]={13,13,-1,30,11},
+    [48]={29,36,-2,7,25},[49]={20,35,-2,7,17},[50]={30,35,-3,7,25},
+    [51]={30,36,-3,7,25},[52]={30,35,-3,7,25},[53]={30,36,-3,7,25},
+    [54]={29,36,-2,7,25},[55]={27,35,-2,7,23},[56]={30,36,-3,7,25},
+    [57]={29,36,-2,7,25},[19975]={48,41,-3,5,42},[20140]={48,43,-3,3,42},
+    [20159]={43,45,-2,2,39},[20806]={46,43,-3,3,40},
+}
+local size=1.3
+
+local function drawNumber(ui, holder, text, color)
+    holder:ClearChildren()
+    local width=0
+    for _,code in utf8.codes(text) do
+        local g=glyphs[code]
+        if g then
+            if color=='gold' and code>=10000 and width>0 then width=width-4*size end
+            local pad=color=='gold' and 0 or 3
+            holder:AddChild(ui.Panel {position='absolute',left=width+(g[3]-pad)*size,
+                top=(g[4]-pad)*size,width=(g[1]+2*pad)*size,height=(g[2]+2*pad)*size,
+                backgroundImage=path..color..'_'..code..'.png',backgroundFit='fill',pointerEvents='none'})
+            width=width+(g[5]+(color=='gold' and 0 or 4.5))*size
+        end
+    end
+    holder:SetStyle({width=width,height=44*size})
+end
+
+function M.New(ui, root, width, height, format)
+    return {ui=ui,root=root,width=width,height=height,format=format}
+end
+
+function M.SetPower(self, value)
+    local old=self.target
+    self.target=value
+    if old == nil or old == value then return end
+    local wasPlaying=self.widget~=nil
+    if self.widget then self.widget:Destroy() end
+    local UI=self.ui
+    local rising=value>old
+    -- 原场景 720×1280：中心 y=640-373.498，按屏幕高度等比例定位。
+    local panel=UI.Panel {position='absolute',left=(self.width-760)/2,top=self.height*(266.502/1280)-65,
+        width=760,height=130,zIndex=550,pointerEvents='none',justifyContent='center',alignItems='center'}
+    self.widget=panel
+    panel:AddChild(UI.Spine {src='image/combat_power/efx_main_zhanlitisheng_down.skel',
+        animation='efx_main_zhanlitisheng_down',loop=true,pma=false,objectFit='fill',
+        position='absolute',left=130,top=0,width=500,height=160,pointerEvents='none'})
+    local row=UI.Panel {flexDirection='row',alignItems='center',justifyContent='center',gap=0,pointerEvents='none'}
+    self.upper=UI.Spine {src='image/combat_power/efx_main_zhanlitisheng_up.skel',
+        animation='efx_main_zhanlitisheng_up',loop=false,pma=false,objectFit='contain',
+        width=68,height=68,pointerEvents='none'}
+    self.upper:SetVisible(wasPlaying); row:AddChild(self.upper)
+    self.total=UI.Panel {height=44*size,pointerEvents='none'}
+    drawNumber(UI,self.total,self.format(old),'gold'); row:AddChild(self.total)
+    self.delta=UI.Panel {flexDirection='row',alignItems='center',marginLeft=12,pointerEvents='none'}
+    local number=UI.Panel {height=44*size,pointerEvents='none'}
+    drawNumber(UI,number,(rising and '+' or '-')..self.format(math.abs(value-old)),rising and 'green' or 'red')
+    self.delta:AddChild(number)
+    self.delta:AddChild(UI.Panel {width=48,height=64,marginLeft=8,backgroundImage=path..(rising and 'arrow_green.png' or 'arrow_red.png'),
+        backgroundFit='contain',pointerEvents='none'})
+    row:AddChild(self.delta); panel:AddChild(row); self.root:AddChild(panel)
+    self.start=old; self.elapsed=0; self.lastText=self.format(old)
+    self.countingFrom=wasPlaying and 0 or 0.3
+    self.upperDelay=wasPlaying and 0 or 0.4
+end
+
+function M.Update(self, dt)
+    if not self.widget then return end
+    self.elapsed=self.elapsed+dt
+    local t=self.elapsed
+    local count=t-self.countingFrom
+    local function circ(x) return 1-math.sqrt(1-math.min(1,math.max(0,x))^2) end
+    local scale=self.countingFrom==0 and 1 or (1.6/1.8)
+    if count<0 then
+        scale=t<0.2 and circ(t/0.2) or 1-(0.2/1.8)*circ((t-0.2)/0.1)
+    end
+    if self.upperDelay>0 and t>=self.upperDelay then
+        self.upper:SetVisible(true); self.upper:SetAnimation('efx_main_zhanlitisheng_up',false)
+        self.upperDelay=0
+    end
+    local steps=math.max(1,math.ceil(math.min(5,math.abs(self.target-self.start))))
+    local exitAt=1+(steps-1)*0.2/steps
+    local fraction=math.max(0,math.min(1,(count-0.8)/0.2))
+    local step=count>=0.8 and math.min(steps,1+math.floor((count-0.8)*steps/0.2)) or 0
+    local shown=self.format(math.floor(self.start+(self.target-self.start)*step/steps+0.5))
+    if shown~=self.lastText then drawNumber(self.ui,self.total,shown,'gold'); self.lastText=shown end
+    self.delta:SetStyle({opacity=1-fraction,translateX=-55*fraction})
+    local exit=count-exitAt
+    local opacity=1
+    if exit>=0 then
+        opacity=math.max(0,1-exit/0.15)
+        scale=exit<0.05 and (scale+(1-scale)*circ(exit/0.05)) or (1-circ((exit-0.05)/0.1))
+    end
+    self.widget:SetStyle({scale=scale,opacity=opacity})
+    if exit>=0.15 then self.widget:Destroy(); self.widget=nil end
+end
+
+return M

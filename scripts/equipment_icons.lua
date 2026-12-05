@@ -15,6 +15,7 @@ local existing = {
     chest='image/equit/petequip_2103.png', bracer='image/equit/petequip_2104.png',
     amulet='image/equit/equip363.png', ring='image/equit/equip301.png',
 }
+---@type table<string, any>
 local icons = {}
 for slot, fallback in pairs(defaults) do icons[slot] = existing[slot] or fallback end
 

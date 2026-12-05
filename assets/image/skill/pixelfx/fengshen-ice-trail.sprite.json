@@ -1,0 +1,501 @@
+{
+  "frames": {
+    "effect_01": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_02": {
+      "frame": {
+        "x": 176,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_03": {
+      "frame": {
+        "x": 352,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_04": {
+      "frame": {
+        "x": 0,
+        "y": 64,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_05": {
+      "frame": {
+        "x": 176,
+        "y": 64,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_06": {
+      "frame": {
+        "x": 352,
+        "y": 64,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_07": {
+      "frame": {
+        "x": 0,
+        "y": 128,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_08": {
+      "frame": {
+        "x": 176,
+        "y": 128,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_09": {
+      "frame": {
+        "x": 352,
+        "y": 128,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_10": {
+      "frame": {
+        "x": 0,
+        "y": 192,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_11": {
+      "frame": {
+        "x": 176,
+        "y": 192,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_12": {
+      "frame": {
+        "x": 352,
+        "y": 192,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_13": {
+      "frame": {
+        "x": 0,
+        "y": 256,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_14": {
+      "frame": {
+        "x": 176,
+        "y": 256,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_15": {
+      "frame": {
+        "x": 352,
+        "y": 256,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_16": {
+      "frame": {
+        "x": 0,
+        "y": 320,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_17": {
+      "frame": {
+        "x": 176,
+        "y": 320,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_18": {
+      "frame": {
+        "x": 352,
+        "y": 320,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_19": {
+      "frame": {
+        "x": 0,
+        "y": 384,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_20": {
+      "frame": {
+        "x": 176,
+        "y": 384,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_21": {
+      "frame": {
+        "x": 352,
+        "y": 384,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_22": {
+      "frame": {
+        "x": 0,
+        "y": 448,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_23": {
+      "frame": {
+        "x": 176,
+        "y": 448,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    },
+    "effect_24": {
+      "frame": {
+        "x": 352,
+        "y": 448,
+        "w": 176,
+        "h": 64
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 64
+      },
+      "duration": 33
+    }
+  },
+  "animations": [
+    {
+      "name": "effect",
+      "frames": [
+        "effect_01",
+        "effect_02",
+        "effect_03",
+        "effect_04",
+        "effect_05",
+        "effect_06",
+        "effect_07",
+        "effect_08",
+        "effect_09",
+        "effect_10",
+        "effect_11",
+        "effect_12",
+        "effect_13",
+        "effect_14",
+        "effect_15",
+        "effect_16",
+        "effect_17",
+        "effect_18",
+        "effect_19",
+        "effect_20",
+        "effect_21",
+        "effect_22",
+        "effect_23",
+        "effect_24"
+      ],
+      "repeat": 0,
+      "fps": 30
+    }
+  ],
+  "meta": {
+    "image": "fengshen-ice-trail.png",
+    "size": {
+      "w": 528,
+      "h": 512
+    },
+    "app": "PixelFX sprite export"
+  }
+}

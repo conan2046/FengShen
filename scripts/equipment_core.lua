@@ -627,14 +627,14 @@ function M.SetAutoDelegate(state, enabled, qualities, minimumRealm)
 end
 
 function M.DismantleGem(state, id)
-    if not balance or not gemInfo(id) then return false,'请选择背包中的装备宝石' end
+    if not balance or not gemInfo(id) then return false,'请选择背包中的装备符文' end
     local count=state.gems[id] or 0
     local quantity=balance.gemDismantleQuantity
-    if count<quantity then return false,'分解需要 '..quantity..' 颗同类宝石' end
+    if count<quantity then return false,'分解需要 '..quantity..' 个同类符文' end
     local essence=balance.gemDismantleYield
     state.gems[id]=count>quantity and count-quantity or nil
     state.materials.gemEssence=state.materials.gemEssence+essence
-    return true,'分解获得 '..essence..' 个宝石精华'
+    return true,'分解获得 '..essence..' 个符文精华'
 end
 function M.Enhance(state, id, rng)
     local item = M.Find(state, id)
@@ -670,7 +670,7 @@ local function canInsert(state, item, position, kind, material)
         if not M.GemsUnlocked(state) then return false,balance.GemUnlockHint() end
         for _,other in ipairs(item.sockets) do
             local mounted=other.state=='gem' and gemInfo(other.id)
-            if mounted and mounted.kind==gem.kind then return false,'同一装备栏只能镶一颗同类宝石' end
+            if mounted and mounted.kind==gem.kind then return false,'同一装备栏只能镶一个同类符文' end
         end
     end
     if (bag[material] or 0) < 1 then return false, '材料不足' end
@@ -702,16 +702,16 @@ function M.GemsUnlocked(state)
 end
 
 function M.UpgradeGem(state, _, itemId, position)
-    if not balance then return false,'装备宝石升级不可用' end
+    if not balance then return false,'装备符文升级不可用' end
     if not M.GemsUnlocked(state) then return false,balance.GemUnlockHint() end
     local item=itemId and M.Find(state,itemId)
     local socket=item and state.equipped[item.slot]==itemId and item.sockets[position]
-    if not socket or socket.state~='gem' then return false,'请先选择已镶嵌的宝石' end
+    if not socket or socket.state~='gem' then return false,'请先选择已镶嵌的符文' end
     local gem=gemInfo(socket.id)
-    if not gem then return false,'请选择要升级的宝石' end
-    if gem.level>=balance.maxGemLevel then return false,'该宝石已满级' end
+    if not gem then return false,'请选择要升级的符文' end
+    if gem.level>=balance.maxGemLevel then return false,'该符文已满级' end
     local nextLevel,cost=balance.GemUpgrade(gem.level)
-    if state.materials.gemEssence<cost then return false,'宝石精华不足，需要 '..cost..' 个' end
+    if state.materials.gemEssence<cost then return false,'符文精华不足，需要 '..cost..' 个' end
     state.materials.gemEssence=state.materials.gemEssence-cost
     socket.id=balance.GemId(gem.kind,nextLevel)
     updateSlot(state,item)

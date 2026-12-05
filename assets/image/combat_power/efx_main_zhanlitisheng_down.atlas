@@ -1,0 +1,97 @@
+
+efx_main_zhanlitisheng_down.png
+size: 844,844
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+images/huo_00000
+  rotate: false
+  xy: 2, 746
+  size: 370, 96
+  orig: 370, 96
+  offset: 0, 0
+  index: -1
+images/huo_00002
+  rotate: false
+  xy: 374, 746
+  size: 370, 96
+  orig: 370, 96
+  offset: 0, 0
+  index: -1
+images/huo_00004
+  rotate: false
+  xy: 2, 648
+  size: 370, 96
+  orig: 370, 96
+  offset: 0, 0
+  index: -1
+images/huo_00006
+  rotate: false
+  xy: 374, 648
+  size: 370, 96
+  orig: 370, 96
+  offset: 0, 0
+  index: -1
+images/huo_00008
+  rotate: false
+  xy: 2, 550
+  size: 370, 96
+  orig: 370, 96
+  offset: 0, 0
+  index: -1
+images/huo_00010
+  rotate: false
+  xy: 374, 550
+  size: 370, 96
+  orig: 370, 96
+  offset: 0, 0
+  index: -1
+images/huo_00012
+  rotate: true
+  xy: 746, 472
+  size: 370, 96
+  orig: 370, 96
+  offset: 0, 0
+  index: -1
+images/huo_00014
+  rotate: false
+  xy: 2, 452
+  size: 370, 96
+  orig: 370, 96
+  offset: 0, 0
+  index: -1
+images/huo_00016
+  rotate: false
+  xy: 374, 452
+  size: 370, 96
+  orig: 370, 96
+  offset: 0, 0
+  index: -1
+images/huo_00018
+  rotate: false
+  xy: 2, 354
+  size: 370, 96
+  orig: 370, 96
+  offset: 0, 0
+  index: -1
+images/huo_00020
+  rotate: false
+  xy: 374, 354
+  size: 370, 96
+  orig: 370, 96
+  offset: 0, 0
+  index: -1
+images/huo_00022
+  rotate: false
+  xy: 2, 256
+  size: 370, 96
+  orig: 370, 96
+  offset: 0, 0
+  index: -1
+images/huo_00024
+  rotate: false
+  xy: 374, 256
+  size: 370, 96
+  orig: 370, 96
+  offset: 0, 0
+  index: -1

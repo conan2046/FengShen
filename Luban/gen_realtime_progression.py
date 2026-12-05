@@ -35,6 +35,8 @@ SCHEMA = {
  'dropQuality':'maxQuality q1 q2 q3 q4 q5 q6 q7 q8',
  'equipmentRules':'group key value note',
  'equipmentGemTypes':'id name attr first last',
+ 'skillPermanentRules':'key value note',
+ 'combatRules':'key value note',
 }
 
 GEM_POSITIVE_SCALARS = {
@@ -135,6 +137,21 @@ def read():
     return data
 
 def validate(d):
+    combat_rules = {r['key']:r['value'] for r in d['combatRules']}
+    if (len(combat_rules) != len(d['combatRules']) or set(combat_rules) != {'iceShieldPowerBp'}
+        or not isinstance(combat_rules['iceShieldPowerBp'], int)
+        or not 1 <= combat_rules['iceShieldPowerBp'] <= 30000):
+        raise ValueError('即时制战斗规则缺失、重复或数值无效')
+    skill_rules = {r['key']:r['value'] for r in d['skillPermanentRules']}
+    expected_skill_rules = {'skillSlots','gemSlotsPerSkill','maxQuality','skillShareBp','gemShareBp'}
+    if len(skill_rules) != len(d['skillPermanentRules']) or set(skill_rules) != expected_skill_rules:
+        raise ValueError('技能常驻属性配置缺失、重复或含未知项')
+    if any(not isinstance(v,int) or v <= 0 for v in skill_rules.values()):
+        raise ValueError('技能常驻属性配置必须为正整数')
+    if (skill_rules['skillShareBp'] + skill_rules['gemShareBp'] != 10000
+        or skill_rules['skillSlots'] != 7 or skill_rules['gemSlotsPerSkill'] != 4
+        or skill_rules['maxQuality'] != 8):
+        raise ValueError('技能常驻属性份额或槽位配置无效')
     for name, key in [('meta','key'),('growth','level'),('anchors','layer'),('slots','id'),('quality','id'),('affixes','id'),('runes','id'),('gems','id'),('runewords','id'),('pets','id'),('petRules','key'),('monsters','id'),('enhance','key'),('drops','enemy'),('dropQuality','maxQuality')]:
         values = [x[key] for x in d[name]]
         if len(values) != len(set(values)): raise ValueError(f'{name}: 重复 {key}')

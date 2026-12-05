@@ -884,6 +884,7 @@ local Data = {
                 secondSocketLayer = 10,
                 thirdSocketLayer = 50,
                 fourthSocketLayer = 50,
+                unlockLayer = 101,
             },
         },
         texts = {
@@ -10704,7 +10705,7 @@ local Data = {
                     "sprites/045_45/hero_9207.json",
                     "sprites/046_46/hero_9301.json",
                 },
-                player = "sprites/036_36/hero_3308.json",
+                player = "sprites/012_12/hero_2101.json",
                 animPlayer = {
                     idle = "Idle",
                     move = "Move",
@@ -10753,7 +10754,7 @@ local Data = {
                     die = "Die",
                 },
                 playerSize = 230,
-                playerBodyFrac = 0.452984,
+                playerBodyFrac = 0.735392,
                 bodyFracs = {},
                 sizeScales = {},
                 bossPool = {

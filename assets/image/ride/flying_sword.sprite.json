@@ -1,0 +1,181 @@
+{
+  "frames": {
+    "sword_01": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 334,
+        "h": 114
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 334,
+        "h": 114
+      },
+      "sourceSize": {
+        "w": 334,
+        "h": 114
+      },
+      "duration": 100.0
+    },
+    "sword_02": {
+      "frame": {
+        "x": 334,
+        "y": 0,
+        "w": 334,
+        "h": 114
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 334,
+        "h": 114
+      },
+      "sourceSize": {
+        "w": 334,
+        "h": 114
+      },
+      "duration": 100.0
+    },
+    "sword_03": {
+      "frame": {
+        "x": 0,
+        "y": 114,
+        "w": 334,
+        "h": 114
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 334,
+        "h": 114
+      },
+      "sourceSize": {
+        "w": 334,
+        "h": 114
+      },
+      "duration": 100.0
+    },
+    "sword_04": {
+      "frame": {
+        "x": 334,
+        "y": 114,
+        "w": 334,
+        "h": 114
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 334,
+        "h": 114
+      },
+      "sourceSize": {
+        "w": 334,
+        "h": 114
+      },
+      "duration": 100.0
+    },
+    "sword_05": {
+      "frame": {
+        "x": 0,
+        "y": 228,
+        "w": 334,
+        "h": 114
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 334,
+        "h": 114
+      },
+      "sourceSize": {
+        "w": 334,
+        "h": 114
+      },
+      "duration": 100.0
+    },
+    "sword_06": {
+      "frame": {
+        "x": 334,
+        "y": 228,
+        "w": 334,
+        "h": 114
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 334,
+        "h": 114
+      },
+      "sourceSize": {
+        "w": 334,
+        "h": 114
+      },
+      "duration": 100.0
+    },
+    "sword_07": {
+      "frame": {
+        "x": 0,
+        "y": 342,
+        "w": 334,
+        "h": 114
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 334,
+        "h": 114
+      },
+      "sourceSize": {
+        "w": 334,
+        "h": 114
+      },
+      "duration": 100.0
+    },
+    "sword_08": {
+      "frame": {
+        "x": 334,
+        "y": 342,
+        "w": 334,
+        "h": 114
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 334,
+        "h": 114
+      },
+      "sourceSize": {
+        "w": 334,
+        "h": 114
+      },
+      "duration": 100.0
+    }
+  },
+  "animations": [
+    {
+      "name": "sword",
+      "frames": [
+        "sword_01",
+        "sword_02",
+        "sword_03",
+        "sword_04",
+        "sword_05",
+        "sword_06",
+        "sword_07",
+        "sword_08"
+      ],
+      "repeat": 0,
+      "fps": 10
+    }
+  ],
+  "meta": {
+    "image": "flying_sword.png",
+    "size": {
+      "w": 668,
+      "h": 456
+    },
+    "app": "Legacy ImodAnim import"
+  }
+}
