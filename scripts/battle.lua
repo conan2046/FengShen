@@ -2547,7 +2547,8 @@ function Battle:doCastEffects(slot, sk, ctx, wave, effectRate, forcedTargets, hi
                     end
                     self:applySkillBondPostHit(sk, m)
                     extraControls = {}
-                    hitEvents[#hitEvents + 1] = {target = m, damage = dealtDamage, baseDamage = res.dmg}
+                    hitEvents[#hitEvents + 1] = {target = m, damage = dealtDamage,
+                        baseDamage = math.max(1, math.floor(baseDamage * (1 + damageAmp)))}
                     if executeHit then
                         self:conditionEvent(sk, "execute_hit", {target = m, damage = dealtDamage})
                         if wasAlive and not m.alive then
@@ -2587,8 +2588,11 @@ function Battle:doCastEffects(slot, sk, ctx, wave, effectRate, forcedTargets, hi
                     end
                 end
                 if secondary then
-                    local extra = math.floor(hitEvents[1].baseDamage * ef.secondaryLowestHpRate)
+                    local hunter = (secondary.tier == "elite" or secondary.tier == "strong" or secondary.tier == "boss")
+                        and self.data.gemBonus(self.run, slot, "lieshou") or 0
+                    local extra = math.floor(hitEvents[1].baseDamage * ef.secondaryLowestHpRate * (1 + hunter))
                     self:applyDamage(secondary, extra, sk.name .. "·次要目标", true)
+                    if extra > 0 then self:gemSkillHit(slot, sk, secondary, false, stats) end
                     self:emit("onBattleEvent", "skill_secondary_target_damage", {
                         skillId = sk.id, target = secondary, damage = extra,
                     })

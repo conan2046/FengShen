@@ -1348,6 +1348,9 @@ return {
             guardCount = 3,
             healCooldown = 2,
             additions = {
+                [1] = {
+                    shouhu = true,
+                },
                 [2] = {
                     shouhu = true,
                 },
@@ -1407,6 +1410,9 @@ return {
                     lianzhan = true,
                     pojia = true,
                 },
+                [16] = {
+                    shouhu = true,
+                },
                 [17] = {
                     shouhu = true,
                 },
@@ -1418,6 +1424,9 @@ return {
                     shisheng = true,
                 },
                 [19] = {
+                    shouhu = true,
+                },
+                [20] = {
                     shouhu = true,
                 },
             },

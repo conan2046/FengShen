@@ -2301,7 +2301,7 @@ function M.skillGemAdvice(skill)
         end
     end
     if #parts == 0 then return "暂无宝石搭配说明。" end
-    return "推荐镶嵌：；" .. table.concat(parts, "；")
+    return "推荐镶嵌：" .. table.concat(parts, "；")
 end
 
 function M.gemEffectSections(gem)
