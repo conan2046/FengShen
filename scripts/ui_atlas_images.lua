@@ -1,0 +1,62 @@
+-- 将历史图片路径作为图集帧标识；UI 退化绘制也直接读取图集，不依赖已删除的碎图。
+local SpriteSheet=require('urhox-libs/Sprite/SpriteSheet')
+local ImageCache=require('urhox-libs/UI/Core/ImageCache')
+local M={}
+local function resolve(path)
+    if type(path)~='string' then return end
+    local name,state=path:match('^image/fengshen_ui/(nav_.+_(%a+))%.png$')
+    if name and (state=='normal' or state=='selected') then return 'nav',name end
+    name=path:match('^image/combat_power/glyphs/([^/]+)%.png$')
+    if name then return 'glyphs',name end
+    name=path:match('^image/skill_icons/([^/]+)%.png$')
+    if name then return 'icons','skill_'..name end
+    name=path:match('^image/equipment_runes_v1/([^/]+)%.png$')
+    if name and name~='shortcut' then return 'icons','rune_'..name end
+    name=path:match('^image/(ui_dikuang_icon_0[1-8])%.png$')
+    if name then return 'icons','frame_'..name end
+end
+function M.Install(UI)
+    local Widget=UI.Widget
+    if Widget.fengshenAtlasImagesInstalled_ then return end
+    Widget.fengshenAtlasImagesInstalled_=true
+    local original=Widget.RenderBackgroundImage
+    function Widget:RenderBackgroundImage(nvg,path,l,fit,slice,radius,tint,opacity)
+        local group,key=resolve(path)
+        if not group then return original(self,nvg,path,l,fit,slice,radius,tint,opacity) end
+        local sheet=SpriteSheet.Load('image/ui_atlases/'..group..'.json')
+        local frame=sheet and sheet:GetFrameByKey(key)
+        if not frame then return end
+        local page,aw,ah=sheet:GetPageForFrame(1)
+        local image=ImageCache.Get(page)
+        local iw,ih=ImageCache.GetSize(page)
+        if image<=0 or iw~=aw or ih~=ah then return end
+        l=l or self:GetAbsoluteLayout();fit=fit or 'fill';radius=radius or 0
+        if not l or l.w<=0 or l.h<=0 then return end
+        local sw,sh=frame.sourceSize.w,frame.sourceSize.h
+        local x,y,w,h=l.x,l.y,l.w,l.h
+        if fit=='contain' or fit=='cover' then
+            local scale=fit=='contain' and math.min(w/sw,h/sh) or math.max(w/sw,h/sh)
+            w,h=sw*scale,sh*scale;x=l.x+(l.w-w)/2;y=l.y+(l.h-h)/2
+        end
+        local sx,sy=w/sw,h/sh
+        local f,o=frame.frame,frame.offset
+        local fx,fy=x+o.x*sx,y+o.y*sy
+        nvgSave(nvg);nvgIntersectScissor(nvg,fx,fy,f.w*sx,f.h*sy)
+        if l.shape or type(radius)=='table' then
+            local geom=l.shape and l or self:GetShapeGeometry(l,nil,radius)
+            self:CreateShapePath(nvg,geom)
+        else
+            nvgBeginPath(nvg)
+            if radius>0 then nvgRoundedRect(nvg,l.x,l.y,l.w,l.h,radius) else nvgRect(nvg,l.x,l.y,l.w,l.h) end
+        end
+        local paint
+        if tint then
+            paint=nvgImagePatternTinted(nvg,fx-f.x*sx,fy-f.y*sy,aw*sx,ah*sy,0,image,
+                nvgRGBA(tint[1],tint[2],tint[3],math.floor((tint[4] or 255)*(opacity~=nil and opacity or 1))))
+        else
+            paint=nvgImagePattern(nvg,fx-f.x*sx,fy-f.y*sy,aw*sx,ah*sy,0,image,opacity~=nil and opacity or 1)
+        end
+        nvgFillPaint(nvg,paint);nvgFill(nvg);nvgRestore(nvg)
+    end
+end
+return M

@@ -1,15 +1,27 @@
 // Rebuild from the repository root with Node.js and the sharp package installed.
 const fs=require('fs'), path=require('path'), sharp=require('sharp');
 const out='assets/image/ui_atlases'; fs.mkdirSync(out,{recursive:true});
-const list=(dir,filter)=>fs.readdirSync(dir).filter(f=>filter(f)).sort().map(f=>({path:`${dir}/${f}`,key:path.parse(f).name}));
+const previous={};
+for(const name of ['nav','glyphs','icons']){const p=`${out}/${name}.json`;if(fs.existsSync(p))previous[name]=JSON.parse(fs.readFileSync(p,'utf8'));}
+// Existing atlas frames are the source when individual runtime PNGs have been removed.
+const list=(dir,filter,group,prefix='')=>{
+  const names=new Set(fs.existsSync(dir)?fs.readdirSync(dir).filter(filter):[]);
+  for(const key of Object.keys(previous[group]?.frames||{}))if(key.startsWith(prefix)){
+    const name=key.slice(prefix.length)+'.png';if(filter(name))names.add(name);
+  }
+  return [...names].sort().map(f=>({path:`${dir}/${f}`,key:path.parse(f).name,previousGroup:group,previousKey:prefix+path.parse(f).name}));
+};
 const groups=[
-  {name:'nav',cols:4,files:list('assets/image/fengshen_ui',f=>/^nav_.*_(normal|selected)\.png$/.test(f))},
-  {name:'glyphs',cols:8,files:list('assets/image/combat_power/glyphs',f=>f.endsWith('.png'))},
-  {name:'icons',cols:8,files:[...list('assets/image/skill_icons',f=>f.endsWith('.png')).map(x=>({...x,key:`skill_${x.key}`})),...list('assets/image/skill_icons',f=>f.endsWith('.png')).map(x=>({...x,key:`tree_${x.key}`,round:true})),...list('assets/image/equipment_runes_v1',f=>f.endsWith('.png')&&f!=='shortcut.png').map(x=>({...x,key:`rune_${x.key}`}))]}
+  {name:'nav',cols:4,files:list('assets/image/fengshen_ui',f=>/^nav_.*_(normal|selected)\.png$/.test(f),'nav')},
+  {name:'glyphs',cols:8,files:list('assets/image/combat_power/glyphs',f=>f.endsWith('.png'),'glyphs')},
+  {name:'icons',cols:8,files:[...list('assets/image/skill_icons',f=>f.endsWith('.png'),'icons','skill_').map(x=>({...x,key:`skill_${x.key}`})),...list('assets/image/skill_icons',f=>f.endsWith('.png'),'icons','skill_').map(x=>({...x,key:`tree_${x.key}`,round:true})),...list('assets/image/equipment_runes_v1',f=>f.endsWith('.png')&&f!=='shortcut.png','icons','rune_').map(x=>({...x,key:`rune_${x.key}`})),...list('assets/image',f=>/^ui_dikuang_icon_0[1-8]\.png$/.test(f),'icons','frame_').map(x=>({...x,key:`frame_${x.key}`}))]}
 ];
 async function build(g){
   const padding=2, entries=[];
-  for(const x of g.files){let img=sharp(x.path);let m=await img.metadata();let raw=await img.ensureAlpha().raw().toBuffer();let ox=0,oy=0,w=m.width,h=m.height;
+  for(const x of g.files){let m,raw;
+    if(fs.existsSync(x.path)){let img=sharp(x.path);m=await img.metadata();raw=await img.ensureAlpha().raw().toBuffer()}
+    else {const old=previous[x.previousGroup]?.frames[x.previousKey];if(!old)throw Error(`missing source ${x.path}`);const f=old.frame,s=old.sourceSize,o=old.spriteSourceSize;const cut=await sharp(`${out}/${x.previousGroup}.png`).extract({left:f.x,top:f.y,width:f.w,height:f.h}).ensureAlpha().raw().toBuffer();m={width:s.w,height:s.h};raw=Buffer.alloc(s.w*s.h*4);for(let y=0;y<f.h;y++)cut.copy(raw,((y+o.y)*s.w+o.x)*4,y*f.w*4,(y+1)*f.w*4)}
+    let ox=0,oy=0,w=m.width,h=m.height;
     if(g.name==='nav'){let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++)if(raw[(y*w+xx)*4+3]){x0=Math.min(x0,xx);x1=Math.max(x1,xx);y0=Math.min(y0,y);y1=Math.max(y1,y)};if(x1>=x0){ox=x0;oy=y0;let rw=x1-x0+1,rh=y1-y0+1,cut=Buffer.alloc(rw*rh*4);for(let y=0;y<rh;y++)raw.copy(cut,y*rw*4,((y+y0)*w+x0)*4,((y+y0)*w+x0+rw)*4);raw=cut;w=rw;h=rh}}
     if(x.round){const radius=w/12;for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){const cx=xx+.5,cy=y+.5,dx=Math.max(radius-cx,0,cx-(w-radius)),dy=Math.max(radius-cy,0,cy-(h-radius));if(dx&&dy){const cover=Math.max(0,Math.min(1,radius+.5-Math.sqrt(dx*dx+dy*dy)));raw[(y*w+xx)*4+3]=Math.round(raw[(y*w+xx)*4+3]*cover)}}}
     entries.push({...x,w,h,ox,oy,sourceW:m.width,sourceH:m.height,raw})}

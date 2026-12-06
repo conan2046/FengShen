@@ -1,6 +1,7 @@
 -- UI 图集批量渲染：同一图集的多个图块合为一个离屏网格，再作为一个 UI 图片绘制。
 -- 任意资源不可用时返回 nil，由调用方沿用原控件绘制。
 local SpriteSheet=require('urhox-libs/Sprite/SpriteSheet')
+require('ui_atlas_images').Install(require('urhox-libs/UI'))
 ---@type any
 local M={}
 local DEFAULT_W,DEFAULT_H,DEFAULT_PAD=512,96,8
