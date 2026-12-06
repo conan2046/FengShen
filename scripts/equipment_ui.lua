@@ -578,7 +578,7 @@ function M.OpenGemBag(id, position)
     end, not E.GemsUnlocked(s) and balance.GemUnlockHint() or nil)
 end
 
-function M.OpenGemPicker(options,entries,onSelect,emptyMessage)
+function M.OpenGemPicker(options,entries,onSelect,emptyMessage,title)
     Detail.Close()
     M.CloseGemPicker()
     table.sort(entries,function(a,b)
@@ -602,7 +602,7 @@ function M.OpenGemPicker(options,entries,onSelect,emptyMessage)
     local panel=UI.Panel{position='absolute',left=(options.sw-width)/2,top=(options.sh-height)/2,
         width=width,height=height,backgroundColor={29,27,26,255},borderWidth=2,borderColor={190,157,99,255},onClick=function() end}
     panel:AddChild(UI.Label{position='absolute',left=24,top=20,width=width-115,height=50,
-        text='可镶嵌符文',fontSize=30,fontColor={226,190,125,255},pointerEvents='none'})
+        text=title or '可镶嵌符文',fontSize=30,fontColor={226,190,125,255},pointerEvents='none'})
     local close=button('×',55,M.CloseGemPicker,'equipment_gem_bag_close')
     close:SetStyle{position='absolute',right=20,top=14}
     panel:AddChild(close)

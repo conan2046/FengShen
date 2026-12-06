@@ -7,7 +7,7 @@ function M.Attach(UI,row,width,height,options)
     local underlay=UI.Panel{position='absolute',left=0,top=0,width=width,height=height,pointerEvents='none'}
     local view=UI.Panel{position='absolute',left=0,top=0,width=width,height=height,pointerEvents='none'}
     row:AddChild(underlay);row:AddChild(view)
-    local batch,frameBatch,retry,dirty=nil,nil,0,true
+    local batch,frameBatch,batchSheet,retry,dirty=nil,nil,nil,0,true
     local entries={}
     local oldUnderlayRender=underlay.Render
     local oldUpdate,oldRender,oldDestroy=view.Update,view.Render,view.Destroy
@@ -22,9 +22,11 @@ function M.Attach(UI,row,width,height,options)
     end
     local function keyFor(path)
         local name=path:match('^image/skill_icons/([^/]+)%.png$')
-        if name then return (options.tree and 'tree_' or 'skill_')..name end
+        if name then return (options.tree and 'tree_' or 'skill_')..name,'icons' end
         name=path:match('^image/equipment_runes_v1/([^/]+)%.png$')
-        if name then return 'rune_'..name end
+        if name then return 'rune_'..name,'icons' end
+        name=path:match('^image/(Skill_Gen_[1-6])%.png$')
+        if name then return 'gem_'..name,'skill_gems' end
     end
     local function frameKeyFor(path)
         local name=path:match('^image/(ui_dikuang_icon_0[1-8])%.png$')
@@ -45,7 +47,7 @@ function M.Attach(UI,row,width,height,options)
             if r.x+r.w<=c.x or r.x>=c.x+c.w or r.y+r.h<=c.y or r.y>=c.y+c.h then
                 offscreenTime=offscreenTime+(dt or 0)
                 if batch and offscreenTime>=2 then
-                    batch:Destroy();batch=nil;self.atlasBatch_=nil
+                    batch:Destroy();batch=nil;batchSheet=nil;self.atlasBatch_=nil
                     if frameBatch then frameBatch:Destroy();frameBatch=nil;self.frameBatch_=nil end
                     dirty=true
                 end
@@ -55,13 +57,20 @@ function M.Attach(UI,row,width,height,options)
         end
         if not batch then
             retry=retry-1;if retry>0 then return end;retry=15
-            local count=0
+            local count,sheet=0,nil
             for _,entry in ipairs(entries) do
-                if isVisible(entry.cell) and isVisible(entry.icon) and keyFor(entry.icon.props.backgroundImage or '') then count=count+1 end
+                if isVisible(entry.cell) and isVisible(entry.icon) then
+                    local key,group=keyFor(entry.icon.props.backgroundImage or '')
+                    if key then
+                        if sheet and sheet~=group then return end
+                        sheet=group;count=count+1
+                    end
+                end
             end
             if count<2 then return end
-            batch=Mesh.New(self,{sheet='icons',width=width+16,height=height,pad=8,rejectOverlap=true})
+            batch=Mesh.New(self,{sheet=sheet,width=width+16,height=height,pad=8,rejectOverlap=true})
             if not batch then return end
+            batchSheet=sheet
             frameBatch=Mesh.New(underlay,{sheet='icons',width=width+16,height=height,pad=8,rejectOverlap=true})
             self.frameBatch_=frameBatch
             self.atlasBatch_=batch;dirty=true
@@ -81,7 +90,13 @@ function M.Attach(UI,row,width,height,options)
         local frames,qualityFrames={},{}
         for _,entry in ipairs(entries) do
             local icon=entry.icon;local props=icon.props;local rp=icon.renderProps_ or {}
-            local key=isVisible(entry.cell) and isVisible(icon) and keyFor(props.backgroundImage or '')
+            local key,group
+            if isVisible(entry.cell) and isVisible(icon) then key,group=keyFor(props.backgroundImage or '') end
+            if key and group~=batchSheet then
+                batch:Destroy();batch=nil;batchSheet=nil;self.atlasBatch_=nil
+                if frameBatch then frameBatch:Destroy();frameBatch=nil;self.frameBatch_=nil end
+                dirty=true;retry=0;return
+            end
             entry.active=key~=nil
             local frame=entry.frame
             local frameKey=isVisible(entry.cell) and isVisible(frame) and frameKeyFor(frame.props.backgroundImage or '')

@@ -10,7 +10,7 @@ function M.New(holder,options)
     options=options or {}
     local W,H,PAD=math.ceil(options.width or DEFAULT_W),math.ceil(options.height or DEFAULT_H),options.pad or DEFAULT_PAD
     local ok,batch=pcall(function()
-        local sheet=assert(SpriteSheet.Load('image/ui_atlases/'..(options.sheet or 'glyphs')..'.json'))
+        local sheet=assert(SpriteSheet.Load(options.sheetPath or ('image/ui_atlases/'..(options.sheet or 'glyphs')..'.json')))
         local image,atlasW,atlasH=sheet:GetPageForFrame(1)
         local atlas=assert(cache:GetResource('Texture2D',image))
         assert(atlas:GetWidth()==atlasW and atlas:GetHeight()==atlasH, 'glyph atlas is not ready')

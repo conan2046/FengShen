@@ -2,7 +2,7 @@
 const fs=require('fs'), path=require('path'), sharp=require('sharp');
 const out='assets/image/ui_atlases'; fs.mkdirSync(out,{recursive:true});
 const previous={};
-for(const name of ['nav','glyphs','icons']){const p=`${out}/${name}.json`;if(fs.existsSync(p))previous[name]=JSON.parse(fs.readFileSync(p,'utf8'));}
+for(const name of ['nav','glyphs','icons','skill_gems']){const p=`${out}/${name}.json`;if(fs.existsSync(p))previous[name]=JSON.parse(fs.readFileSync(p,'utf8'));}
 // Existing atlas frames are the source when individual runtime PNGs have been removed.
 const list=(dir,filter,group,prefix='')=>{
   const names=new Set(fs.existsSync(dir)?fs.readdirSync(dir).filter(filter):[]);
@@ -14,7 +14,8 @@ const list=(dir,filter,group,prefix='')=>{
 const groups=[
   {name:'nav',cols:4,files:list('assets/image/fengshen_ui',f=>/^nav_.*_(normal|selected)\.png$/.test(f),'nav')},
   {name:'glyphs',cols:8,files:list('assets/image/combat_power/glyphs',f=>f.endsWith('.png'),'glyphs')},
-  {name:'icons',cols:8,files:[...list('assets/image/skill_icons',f=>f.endsWith('.png'),'icons','skill_').map(x=>({...x,key:`skill_${x.key}`})),...list('assets/image/skill_icons',f=>f.endsWith('.png'),'icons','skill_').map(x=>({...x,key:`tree_${x.key}`,round:true})),...list('assets/image/equipment_runes_v1',f=>f.endsWith('.png')&&f!=='shortcut.png','icons','rune_').map(x=>({...x,key:`rune_${x.key}`})),...list('assets/image',f=>/^ui_dikuang_icon_0[1-8]\.png$/.test(f),'icons','frame_').map(x=>({...x,key:`frame_${x.key}`}))]}
+  {name:'icons',cols:8,files:[...list('assets/image/skill_icons',f=>f.endsWith('.png'),'icons','skill_').map(x=>({...x,key:`skill_${x.key}`})),...list('assets/image/skill_icons',f=>f.endsWith('.png'),'icons','skill_').map(x=>({...x,key:`tree_${x.key}`,round:true})),...list('assets/image/equipment_runes_v1',f=>f.endsWith('.png')&&f!=='shortcut.png','icons','rune_').map(x=>({...x,key:`rune_${x.key}`})),...list('assets/image',f=>/^ui_dikuang_icon_0[1-8]\.png$/.test(f),'icons','frame_').map(x=>({...x,key:`frame_${x.key}`}))]},
+  {name:'skill_gems',cols:3,files:list('assets/image',f=>/^Skill_Gen_[1-6]\.png$/.test(f),'skill_gems','gem_').map(x=>({...x,key:`gem_${x.key}`}))}
 ];
 async function build(g){
   const padding=2, entries=[];

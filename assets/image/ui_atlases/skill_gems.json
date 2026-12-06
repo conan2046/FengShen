@@ -1,0 +1,132 @@
+{
+  "frames": {
+    "gem_Skill_Gen_1": {
+      "frame": {
+        "x": 2,
+        "y": 2,
+        "w": 225,
+        "h": 225
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 225,
+        "h": 225
+      },
+      "sourceSize": {
+        "w": 225,
+        "h": 225
+      }
+    },
+    "gem_Skill_Gen_2": {
+      "frame": {
+        "x": 231,
+        "y": 2,
+        "w": 225,
+        "h": 225
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 225,
+        "h": 225
+      },
+      "sourceSize": {
+        "w": 225,
+        "h": 225
+      }
+    },
+    "gem_Skill_Gen_3": {
+      "frame": {
+        "x": 460,
+        "y": 2,
+        "w": 225,
+        "h": 225
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 225,
+        "h": 225
+      },
+      "sourceSize": {
+        "w": 225,
+        "h": 225
+      }
+    },
+    "gem_Skill_Gen_4": {
+      "frame": {
+        "x": 2,
+        "y": 231,
+        "w": 225,
+        "h": 225
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 225,
+        "h": 225
+      },
+      "sourceSize": {
+        "w": 225,
+        "h": 225
+      }
+    },
+    "gem_Skill_Gen_5": {
+      "frame": {
+        "x": 231,
+        "y": 231,
+        "w": 225,
+        "h": 225
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 225,
+        "h": 225
+      },
+      "sourceSize": {
+        "w": 225,
+        "h": 225
+      }
+    },
+    "gem_Skill_Gen_6": {
+      "frame": {
+        "x": 460,
+        "y": 231,
+        "w": 225,
+        "h": 225
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 225,
+        "h": 225
+      },
+      "sourceSize": {
+        "w": 225,
+        "h": 225
+      }
+    }
+  },
+  "meta": {
+    "image": "skill_gems.png",
+    "size": {
+      "w": 687,
+      "h": 458
+    },
+    "scale": "1"
+  }
+}

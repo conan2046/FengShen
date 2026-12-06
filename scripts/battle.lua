@@ -1174,7 +1174,7 @@ function Battle:makeMonster(mid, wave, tier, slotIdx)
     local growthStats = self.data.CandidateMonsterStats and self.data.CandidateMonsterStats(self.run, self.layer, tier)
     if growthStats then s.hp, s.atk, s.def = growthStats.hp, growthStats.atk, growthStats.def end
     return {
-        tid = mid, name = tmpl.name, icon = tmpl.icon, tier = tier, slot = slotIdx,
+        tid = mid, name = tmpl.name, tier = tier, slot = slotIdx,
         ranged = tmpl.ranged or false,
         __isMonster = true, equipmentGrowthModel = growthStats ~= nil,
         hp = s.hp, maxHp = s.hp, atk = s.atk, def = s.def, spd = s.spd,

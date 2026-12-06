@@ -12,6 +12,8 @@ local function resolve(path)
     if name then return 'icons','skill_'..name end
     name=path:match('^image/equipment_runes_v1/([^/]+)%.png$')
     if name and name~='shortcut' then return 'icons','rune_'..name end
+    name=path:match('^image/(Skill_Gen_[1-6])%.png$')
+    if name then return 'skill_gems','gem_'..name end
     name=path:match('^image/(ui_dikuang_icon_0[1-8])%.png$')
     if name then return 'icons','frame_'..name end
 end

@@ -299,7 +299,7 @@ def reconstruct(tables):
     # ---- monsters ----
     mon_list = []
     for r in (tables.get("Monster") or []):
-        m = {"id": r["code"], "name": r["name"], "icon": _asset(r["assetId"]),
+        m = {"id": r["code"], "name": r["name"],
              "stats": {"hp": r["hp"], "atk": r["atk"], "def": r["def"], "spd": r["spd"],
                        "crit": r["crit"], "acc": r["acc"], "evasion": r["evasion"],
                        "counter": r.get("counter") or 0}}
@@ -504,7 +504,7 @@ def reconstruct(tables):
     bots = {}
     for r in (tables.get("Bot") or []):
         bots.setdefault(modecode[r["modeId"]], []).append(
-            {"name": r["name"], "avatar": _asset(r["assetId"]), "layer": r["layer"], "power": r["power"]})
+            {"name": r["name"], "avatar": _asset(r.get("assetId")), "layer": r["layer"], "power": r["power"]})
     Data["bots"] = bots
 
     unlock = gen_system_config.read()['featureUnlock']
@@ -514,6 +514,32 @@ def reconstruct(tables):
 
 
 # ----------------------------- 外键完整性校验 -----------------------------
+
+def atlas_frame_exists(asset_root, path):
+    """已合图资源保留旧路径作为帧标识，校验图集元数据和实际页面。"""
+    patterns = (
+        (r'^image/fengshen_ui/(nav_.+_(?:normal|selected))\.png$', 'nav', ''),
+        (r'^image/combat_power/glyphs/([^/]+)\.png$', 'glyphs', ''),
+        (r'^image/skill_icons/([^/]+)\.png$', 'icons', 'skill_'),
+        (r'^image/equipment_runes_v1/(?!shortcut\.png$)([^/]+)\.png$', 'icons', 'rune_'),
+        (r'^image/(Skill_Gen_[1-6])\.png$', 'skill_gems', 'gem_'),
+        (r'^image/(ui_dikuang_icon_0[1-8])\.png$', 'icons', 'frame_'),
+    )
+    for pattern, group, prefix in patterns:
+        match = re.fullmatch(pattern, path)
+        if not match:
+            continue
+        folder = os.path.join(asset_root, 'image', 'ui_atlases')
+        try:
+            with open(os.path.join(folder, group + '.json'), encoding='utf-8') as source:
+                atlas = json.load(source)
+            image = atlas['meta']['image']
+            return (prefix + match.group(1) in atlas['frames'] and isinstance(image, str)
+                    and os.path.basename(image) == image and os.path.isfile(os.path.join(folder, image)))
+        except (OSError, ValueError, KeyError, TypeError):
+            return False
+    return False
+
 
 def validate_refs(tables):
     """依据 schema_def.FIELD_REFS / CONFIG_FK 校验每个外键 id 是否真实存在。
@@ -970,7 +996,7 @@ def validate_refs(tables):
     ):
         for r in rows:
             path = r.get(field)
-            if path and not os.path.isfile(os.path.join(asset_root, *path.split("/"))):
+            if path and not os.path.isfile(os.path.join(asset_root, *path.split("/"))) and not atlas_frame_exists(asset_root, path):
                 errs.append(f"{table_name}[id={r.get('id')}].{field} 文件不存在：{path}")
 
     # Wave.dropBoxId -> Drop.BoxId（非主键，按运行时箱键校验）
@@ -1109,6 +1135,7 @@ def main():
     ap.add_argument("--apply", action="store_true", help="校验通过后写回 data.lua（自动备份）")
     ap.add_argument("--check", action="store_true", help="仅校验，不写文件")
     ap.add_argument("--allow-change", action="store_true", help="确认检查过差异后允许写入变更")
+    ap.add_argument("--only", nargs="+", help="仅导出指定顶层配置；其他部分沿用现有 data.lua")
     args = ap.parse_args()
 
     system_text = gen_system_config.build()
@@ -1123,6 +1150,19 @@ def main():
         src = args.datas_dir
 
     new_data = reconstruct(tables)
+
+    if args.only:
+        if not os.path.exists(args.out):
+            raise SystemExit('--only 需要已有 data.lua 以保留其他配置')
+        unknown = set(args.only) - set(new_data)
+        if unknown:
+            raise SystemExit('--only 包含未知配置: ' + ', '.join(sorted(unknown)))
+        with open(args.out, 'r', encoding='utf-8') as source:
+            existing = parse_lua_table(source.read())
+        for key in args.only:
+            existing[key] = new_data[key]
+        new_data = existing
+        print('[范围] 仅重新生成: ' + ', '.join(args.only))
 
     if not os.path.exists(args.out):
         print(f"[skip] 未找到原 data.lua（{args.out}），跳过等价校验")

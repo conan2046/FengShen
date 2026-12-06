@@ -1,0 +1,8 @@
+{
+  "frames": {
+    "left": {"frame":{"x":0,"y":0,"w":13,"h":26},"rotated":false,"trimmed":false,"spriteSourceSize":{"x":0,"y":0,"w":13,"h":26},"sourceSize":{"w":13,"h":26}},
+    "center": {"frame":{"x":13,"y":0,"w":134,"h":26},"rotated":false,"trimmed":false,"spriteSourceSize":{"x":0,"y":0,"w":134,"h":26},"sourceSize":{"w":134,"h":26}},
+    "right": {"frame":{"x":147,"y":0,"w":13,"h":26},"rotated":false,"trimmed":false,"spriteSourceSize":{"x":0,"y":0,"w":13,"h":26},"sourceSize":{"w":13,"h":26}}
+  },
+  "meta": {"image":"HPBars_Frame_Dark_160.png","size":{"w":160,"h":26},"scale":"1"}
+}

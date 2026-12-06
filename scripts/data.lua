@@ -983,8 +983,6 @@ local Data = {
         },
         assets = {
             bg = "image/fengshen_ui/approved_background.png",
-            hero = "image/hero.png",
-            phoenix = "image/phoenix.png",
             combotext = "image/combotext.png",
             crittext = "image/crittext.png",
             dodgetext = "image/dodgetext.png",
@@ -1012,11 +1010,7 @@ local Data = {
             ui_tab_unselected = "image/fengshen_ui/nav_backdrop_fade.png",
             ui_tab_selected = "image/fengshen_ui/nav_attr_selected.png",
             ui_skill_slot_empty = "image/SkillSlot_Empty.png",
-            ui_hpbar_150 = "image/HPBars_Frame_Dark_150.png",
             ui_hpbar_160 = "image/HPBars_Frame_Dark_160.png",
-            ui_hpbar_200 = "image/HPBars_Frame_Dark_200.png",
-            ui_hpbar_220 = "image/HPBars_Frame_Dark_220.png",
-            ui_hpbar_300 = "image/HPBars_Frame_Dark_300.png",
             ui_skill_slot_lock = "image/ui_fuben_suolian.png",
             ui_quality_frame_q1 = "image/ui_dikuang_icon_01.png",
             ui_quality_frame_q2 = "image/ui_dikuang_icon_02.png",
@@ -6647,7 +6641,6 @@ local Data = {
                 {
                     id = "m_goblin",
                     name = "哥布林",
-                    icon = "image/goblin.png",
                     stats = {
                         hp = 40,
                         atk = 8,
@@ -6662,7 +6655,6 @@ local Data = {
                 {
                     id = "m_goblin2",
                     name = "哥布林刀客",
-                    icon = "image/goblin.png",
                     stats = {
                         hp = 36,
                         atk = 10,
@@ -6677,7 +6669,6 @@ local Data = {
                 {
                     id = "m_wolf",
                     name = "裂风狼",
-                    icon = "image/wolf.png",
                     stats = {
                         hp = 30,
                         atk = 9,
@@ -6692,7 +6683,6 @@ local Data = {
                 {
                     id = "m_bone",
                     name = "骷髅兵",
-                    icon = "image/bone_soldier.png",
                     stats = {
                         hp = 48,
                         atk = 9,
@@ -6707,7 +6697,6 @@ local Data = {
                 {
                     id = "m_mage",
                     name = "暗影术士",
-                    icon = "image/shadow_mage.png",
                     stats = {
                         hp = 34,
                         atk = 14,
@@ -6723,7 +6712,6 @@ local Data = {
                 {
                     id = "m_orc",
                     name = "兽人精英",
-                    icon = "image/orc_elite.png",
                     stats = {
                         hp = 180,
                         atk = 18,
@@ -6738,7 +6726,6 @@ local Data = {
                 {
                     id = "m_golem",
                     name = "石魔像",
-                    icon = "image/golem.png",
                     stats = {
                         hp = 240,
                         atk = 16,
@@ -6753,7 +6740,6 @@ local Data = {
                 {
                     id = "m_boss",
                     name = "魔族首领",
-                    icon = "image/boss_demon.png",
                     stats = {
                         hp = 600,
                         atk = 28,
@@ -16724,61 +16710,51 @@ local Data = {
             main = {
                 {
                     name = "道玄真人",
-                    avatar = "image/icon_aura.png",
                     layer = 142,
                     power = 31850,
                 },
                 {
                     name = "太虚剑主",
-                    avatar = "image/icon_slash.png",
                     layer = 142,
                     power = 29720,
                 },
                 {
                     name = "九霄散人",
-                    avatar = "image/icon_sun.png",
                     layer = 141,
                     power = 30135,
                 },
                 {
                     name = "云海居士",
-                    avatar = "image/icon_wind.png",
                     layer = 141,
                     power = 27884,
                 },
                 {
                     name = "赤霄上人",
-                    avatar = "image/icon_skull.png",
                     layer = 140,
                     power = 28210,
                 },
                 {
                     name = "清风道人",
-                    avatar = "image/icon_heal.png",
                     layer = 140,
                     power = 26112,
                 },
                 {
                     name = "紫微真君",
-                    avatar = "image/icon_shadow.png",
                     layer = 139,
                     power = 25386,
                 },
                 {
                     name = "长生子",
-                    avatar = "image/icon_phoenix.png",
                     layer = 139,
                     power = 24155,
                 },
                 {
                     name = "玄木上仙",
-                    avatar = "image/icon_shield.png",
                     layer = 138,
                     power = 23942,
                 },
                 {
                     name = "星河居士",
-                    avatar = "image/icon_thunder.png",
                     layer = 138,
                     power = 21870,
                 },
@@ -16786,61 +16762,51 @@ local Data = {
             trial = {
                 {
                     name = "无名剑客",
-                    avatar = "image/icon_slash.png",
                     layer = 23,
                     power = 8520,
                 },
                 {
                     name = "扫地僧",
-                    avatar = "image/icon_aura.png",
                     layer = 22,
                     power = 8190,
                 },
                 {
                     name = "醉道人",
-                    avatar = "image/icon_wind.png",
                     layer = 21,
                     power = 7880,
                 },
                 {
                     name = "白衣客",
-                    avatar = "image/icon_heal.png",
                     layer = 19,
                     power = 7210,
                 },
                 {
                     name = "黑衣候",
-                    avatar = "image/icon_shadow.png",
                     layer = 18,
                     power = 6950,
                 },
                 {
                     name = "青莲剑仙",
-                    avatar = "image/icon_phoenix.png",
                     layer = 17,
                     power = 6480,
                 },
                 {
                     name = "铁笔书生",
-                    avatar = "image/icon_shield.png",
                     layer = 15,
                     power = 5920,
                 },
                 {
                     name = "赤焰童子",
-                    avatar = "image/icon_sun.png",
                     layer = 13,
                     power = 5340,
                 },
                 {
                     name = "玄冥老人",
-                    avatar = "image/icon_skull.png",
                     layer = 11,
                     power = 4710,
                 },
                 {
                     name = "紫衣侯",
-                    avatar = "image/icon_meteor.png",
                     layer = 9,
                     power = 4150,
                 },

@@ -301,7 +301,6 @@ return {
                     "nightmare",
                     "easy",
                 },
-                image = "image/goblin.png",
             },
             {
                 name = "裂风狼",
@@ -314,7 +313,6 @@ return {
                     "nightmare",
                     "easy",
                 },
-                image = "image/wolf.png",
             },
             {
                 name = "骷髅兵",
@@ -327,7 +325,6 @@ return {
                     "nightmare",
                     "medium",
                 },
-                image = "image/bone_soldier.png",
             },
             {
                 name = "暗影术士",
@@ -340,7 +337,6 @@ return {
                     "nightmare",
                     "medium",
                 },
-                image = "image/shadow_mage.png",
             },
             {
                 name = "森林蜘蛛",
@@ -430,7 +426,6 @@ return {
                     "nightmare",
                     "easy",
                 },
-                image = "image/orc_elite.png",
             },
             {
                 name = "石魔像",
@@ -448,7 +443,6 @@ return {
                     "nightmare",
                     "medium",
                 },
-                image = "image/golem.png",
             },
             {
                 name = "骸骨骑士",
@@ -541,7 +535,6 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/boss_demon.png",
             },
             {
                 name = "凤凰",
@@ -566,7 +559,6 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/phoenix.png",
             },
             {
                 name = "冰霜巨龙",

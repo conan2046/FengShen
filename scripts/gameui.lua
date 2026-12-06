@@ -59,6 +59,7 @@ M.CombatFloaters = require("combat_floaters")
 M.CombatPowerBanner = require("combat_power_banner")
 M.SkillCombatPower = require("skill_combat_power")
 M.ShieldEffect = require("shield_effect")
+M.HpFrame = require("ui_hp_frame")
 M.SkillEffects = require("skill_effects")
 M.SkillPerf = require("skill_perf")
 -- 装备规则与存档模块尚未接入；未启用时不加载不完整的装备界面模块。
@@ -402,13 +403,6 @@ local HUD_PAD_TOP  = 20
 local HERO_X, HERO_W, HERO_H = 180, 160, 300
 M.HERO_HP_WIDTH = math.floor(HERO_W * 2 / 3 + 0.5)
 M.HERO_HP_Y_OFFSET = 50 -- 主角血条贴近头顶；复用模块字段，避免增加文件级 local。
-local HP_FRAME_BY_WIDTH = {
-    [150] = A.ui_hpbar_150,
-    [160] = A.ui_hpbar_160,
-    [200] = A.ui_hpbar_200,
-    [220] = A.ui_hpbar_220,
-    [300] = A.ui_hpbar_300,
-}
 
 -- 七个技能槽共用一行；底框略大于点击区，图标和冷却遮罩保持同尺寸。
 -- 品质底框间距 3，整排居中；可见宽度 1054，两端各留 13。
@@ -3282,7 +3276,7 @@ function M.OpenSkillGemPicker(run,slot,position)
             M.ShowTips('已镶嵌'..gem.name,nil,nil,true)
             M.RefreshSkillGemTip(run,slot)
         end)
-    end)
+    end,'暂无可镶嵌的技能宝石','可镶嵌技能宝石')
 end
 
 function M.RefreshSkillGemTip(run,slot)
@@ -3913,7 +3907,7 @@ end
 -- Spine 资源可用性：引擎仅支持 spine 3.8/4.x 二进制骨架。
 -- Spine 资源启用判定：enabled=true 全量启用（当前素材均为引擎支持的 4.x）。
 -- 可选 sp.ready 白名单：若某些资源仍是引擎不支持的旧版本，列一个白名单即可
--- 只渲染白名单内的、其余回退静态图（避免旧版解析崩溃）。默认无白名单 = 全启用。
+-- 只渲染白名单内的骨骼（避免旧版解析崩溃）。默认无白名单 = 全启用。
 -- ============================================================================
 local function spineUsable(path)
     local sp = GD.cfg.monsters.spine
@@ -4123,12 +4117,9 @@ function M.makeMonsterWidget(m)
         w:AddChild(spine)
         m._spine = spine
     else
-        local fallback = icon(m.icon, lay.w * 0.5, lay.h * 0.5)
-        fallback:SetStyle({position='absolute',left=lay.w*0.25,top=lay.h*0.5})
-        w:AddChild(fallback)
         visualH = lay.h * 0.5
     end
-    -- 底框：按档位宽度离线烘焙成 1:1 精确贴图（fill 单次绘制，无九宫接缝）；
+    -- 底框：一张源图按左右端固定、中段横向伸缩，并共享同宽度的渲染结果；
     -- 填充条纯色胶囊圆角（绝对定位锁左端，掉血从右端消耗，不走图像九宫）；
     -- boss 等高个子怪 y 钳在 8，血条随 y 内收，避免越过场景顶边被 overflow=hidden 裁切
     local hpWidth = m.tier == 'boss' and lay.w * 0.5 or lay.w
@@ -4146,7 +4137,8 @@ function M.makeMonsterWidget(m)
     m._hpDisplayWidth, m._hpOffsetX = hpWidth, hpOffsetX
     m._renderHpLeft, m._renderHpTop = lay.x + hpOffsetX, lay.y + hpBarTop
     local hpTrack = UI.Panel { position = "absolute", left = hpOffsetX, top = hpBarTop, width = hpWidth, height = 26,
-        backgroundImage = assert(HP_FRAME_BY_WIDTH[hpWidth], "未配置血条框宽度: " .. tostring(hpWidth)), backgroundFit = "fill" }
+        backgroundImage = A.ui_hpbar_160, backgroundFit = "fill" }
+    M.HpFrame.Attach(hpTrack,hpWidth)
     local hpFill = UI.Panel { position = "absolute", left = 8, top = 3, width = hpInnerW, height = 20,
         backgroundColor = { 244, 28, 18, 255 }, borderRadius = 10 }
     hpTrack:AddChild(hpFill); w:AddChild(hpTrack)
@@ -4558,9 +4550,8 @@ function M.InitScene()
     R.shieldEffect = M.ShieldEffect.New(UI, R.scene)
     R.skillEffects = M.SkillEffects.New(UI,R.scene,M.SkillEffectPose)
     M.SkillEffects.Warm(R.skillEffects)   -- 排队预热：后续帧逐张解码特效图集，避免首次命中同步解码卡顿
-    -- 凤凰装饰资源使用 A.phoenix；需要恢复时从资源表读取，不写路径字面量。
     -- 远山和草地位于独立背景层，不随角色场景重建而清除。
-    -- 主角：Spine 骨骼动画（Berton，含 idle/attack/get_hurt）；版本不支持则回退静态图
+    -- 主角：使用当前 Spine 骨骼动画。
     local psrc = GD.cfg.monsters.spine.player
     if spineUsable(psrc) then
         -- 先给一个占位大框（Load 后由 fitSpineSize 按包围盒归一化真实尺寸）
@@ -4588,8 +4579,7 @@ function M.InitScene()
             restBottom = GEO.heroY + HERO_H, targetH = targetH, hpTop = GEO.heroY + HERO_H - targetH - 30 }
         R.heroNode = R.heroSpine
     else
-        R.heroNode = icon(A.hero, HERO_W*0.5, HERO_H*0.5)
-        R.heroNode:SetStyle({ position = "absolute", left = HERO_X+HERO_W*0.25, top = GEO.heroY+HERO_H*0.5, width = HERO_W*0.5, height = HERO_H*0.5 })
+        R.heroNode = UI.Panel { position = "absolute", left = HERO_X+HERO_W*0.25, top = GEO.heroY+HERO_H*0.5, width = HERO_W*0.5, height = HERO_H*0.5 }
     end
     -- 御剑仅作为主角表现，不参与战斗判定；帧画布已按原 ANI 偏移对齐。
     local swordDebug = require('flying_sword_debug')
@@ -4629,11 +4619,12 @@ function M.InitScene()
     M.SetGmSwordDebugVisible(M.gmSwordDebugVisible)
     R.heroSwordLeft, R.heroSwordTop, R.heroSwordScale = nil, nil, nil
     M.RefreshPetMascot()
-    -- 主角血条：与怪物同规则（1:1 烘焙底框 + 纯色胶囊填充条，锁左端）
+    -- 主角血条复用同一张底框图，填充条锁左端。
     local phpInnerW = M.HERO_HP_WIDTH - 16
     local heroHpLeft = HERO_X + (HERO_W - M.HERO_HP_WIDTH) / 2
     local hpTrack = UI.Panel { id = "player_hp_track", position = "absolute", left = heroHpLeft, top = GEO.heroY + M.HERO_HP_Y_OFFSET, width = M.HERO_HP_WIDTH, height = 26, zIndex = 5,
-        backgroundImage = assert(HP_FRAME_BY_WIDTH[HERO_W], "未配置主角血条框"), backgroundFit = "fill" }
+        backgroundImage = A.ui_hpbar_160, backgroundFit = "fill" }
+    M.HpFrame.Attach(hpTrack,M.HERO_HP_WIDTH)
     R.playerHpFill = UI.Panel { position = "absolute", left = 8, top = 3, width = phpInnerW, height = 20,
         backgroundColor = { 80, 222, 34, 255 }, borderRadius = 10 }
     hpTrack:AddChild(R.playerHpFill); R.scene:AddChild(hpTrack)
@@ -6936,7 +6927,10 @@ function M.ShowNewPlayerGuide()
         borderWidth = 6, borderColor = { 201, 183, 138, 255 } }
     card:AddChild(UI.Label { text = guide.title, fontSize = 36, fontColor = C.ink, fontWeight = "bold" })
     local heroHeight = math.min(324, math.floor(SH * 0.2))
-    card:AddChild(icon(A.hero, math.floor(heroHeight * 2 / 3), heroHeight))
+    if spineUsable(GD.cfg.monsters.spine.player) then
+        card:AddChild(UI.Spine { src=GD.cfg.monsters.spine.player, animation=GD.cfg.monsters.spine.animPlayer.idle,
+            loop=true, objectFit="contain", pma=false, width=math.floor(heroHeight * 2 / 3), height=heroHeight })
+    end
     card:AddChild(UI.Label { text = guide.body, width = width - 88, fontSize = 27,
         fontColor = C.ink, textAlign = "center", whiteSpace = "normal", maxLines = 3, lineHeight = 1.4 })
     card:AddChild(UI.Label { text = guide.rewardNote, width = width - 88, fontSize = 20,

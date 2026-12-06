@@ -241,7 +241,7 @@ TABLES = [
              _ID_FIELD,
              ("code",    "怪物编号", "string", "运行时怪物键 m_xxx（被 Wave.mons 按 id 引用）"),
              ("name",    "怪物名称", "string", "展示名"),
-             ("assetId", "怪物形象(id)","int",  "引用 Asset.id：Spine 不可用时的静态回退图（group=monster）"),
+             ("assetId", "怪物形象(id)","int",  "历史字段，当前留空；怪物使用 Spine 表现"),
              ("ranged",  "远程",     "bool",   "是否远程怪（可空）"),
              ("hp",      "生命",     "int",    "基础生命"),
              ("atk",     "攻击",     "int",    "基础攻击"),
