@@ -4942,7 +4942,7 @@ function M.RefreshEquip()
         if not unlocked then
             -- 未解锁：显示锁链图，点击提示解锁条件；摘除拖拽落点（canDrop 依赖 slotData）
             slot.props.slotData = nil
-            slot:AddChild(icon(A.ui_skill_slot_lock, SLOT_ICON, SLOT_ICON, "contain"))
+            frame = 'image/fengshen_ui/locked_skill_slot.png'
             slot.props.onClick = function()
                 -- 提示贴着技能槽上方居中显示
                 local message=i==1 and GD.skillTreeUnlockHint or GD.TXT("slot_locked_tip", GD.slotUnlockLayer(i))
