@@ -1,5 +1,6 @@
 -- 按原版战力横幅的位图字体、箭头及两层 Spine 素材绘制。
 local M = {}
+local TextBatch=require('ui_atlas_batch')
 local path='image/combat_power/glyphs/'
 -- BMFont 的 width、height、xoffset、yoffset、xadvance。
 local glyphs={
@@ -12,14 +13,42 @@ local glyphs={
 }
 local size=1.3
 
+local function installBatch(holder)
+    if holder.textBatch_ then return end
+    local batch=TextBatch.New(holder)
+    if not batch then return end
+    holder.textBatch_=batch
+    local render,update,destroy=holder.Render,holder.Update,holder.Destroy
+    function holder:Render(nvg)
+        render(self,nvg)
+        if batch.ready and not batch:Draw(nvg,self:GetAbsoluteLayout()) then
+            for _,child in ipairs(self:GetChildren()) do child:SetVisible(true) end
+        end
+    end
+    function holder:Update(dt)
+        if update then update(self,dt) end
+        local previous=batch.ready;batch:Update()
+        if previous~=batch.ready then
+            for _,child in ipairs(self:GetChildren()) do child:SetVisible(not batch.ready) end
+        end
+    end
+    function holder:Destroy()
+        batch:Destroy();self.textBatch_=nil
+        destroy(self)
+    end
+end
+
 local function drawNumber(ui, holder, text, color)
     holder:ClearChildren()
     local width=0
+    local frames={}
     for _,code in utf8.codes(text) do
         local g=glyphs[code]
         if g then
             if color=='gold' and code>=10000 and width>0 then width=width-4*size end
             local pad=color=='gold' and 0 or 3
+            frames[#frames+1]={key=color..'_'..code,x=width+(g[3]-pad)*size,
+                y=(g[4]-pad)*size,w=(g[1]+2*pad)*size,h=(g[2]+2*pad)*size}
             holder:AddChild(ui.Panel {position='absolute',left=width+(g[3]-pad)*size,
                 top=(g[4]-pad)*size,width=(g[1]+2*pad)*size,height=(g[2]+2*pad)*size,
                 backgroundImage=path..color..'_'..code..'.png',backgroundFit='fill',pointerEvents='none'})
@@ -27,9 +56,15 @@ local function drawNumber(ui, holder, text, color)
         end
     end
     holder:SetStyle({width=width,height=44*size})
+    installBatch(holder)
+    if holder.textBatch_ then holder.textBatch_:SetFrames(frames,width) end
 end
 
 function M.New(ui, root, width, height, format)
+    pcall(function()
+        require('urhox-libs/Sprite/SpriteSheet').Load('image/ui_atlases/glyphs.json')
+        cache:GetResource('Texture2D','image/ui_atlases/glyphs.png')
+    end)
     return {ui=ui,root=root,width=width,height=height,format=format}
 end
 

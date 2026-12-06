@@ -1,5 +1,6 @@
 -- 技能树关系展示：数据和连线仅用于界面预览，不修改技能书、战斗或存档。
 local UI = require('urhox-libs/UI')
+local IconRowAtlasBatch = require('ui_icon_row_atlas_batch')
 local M = {}
 local rules = require('skill_tree_rules')
 local groups = rules.groups
@@ -115,17 +116,24 @@ local function render(groupIndex, preserveScroll)
             width=boardWidth,height=30,text=q.name,textAlign='center',fontSize=21,
             fontColor={166,113,67,255},pointerEvents='none'})
     end
-    for _, row in ipairs(nodes) do
+    for qi, row in ipairs(nodes) do
+        local ybase=(qi-1)*gradeHeight
+        local grade=UI.Panel{position='absolute',left=0,top=ybase,width=boardWidth,height=gradeHeight,pointerEvents='box-none'}
+        state.board:AddChild(grade)
+        local iconBatch=IconRowAtlasBatch.Attach(UI,grade,boardWidth,gradeHeight,{tree=true,clip=state.scroll})
         for i=1,4 do
             local n=row[i]
             if n then
-                local button=UI.Panel {position='absolute',left=n.x-iconSize/2,top=n.y,
+                local button=UI.Panel {position='absolute',left=n.x-iconSize/2,top=n.y-ybase,
                     width=iconSize,height=iconSize,backgroundColor={0,0,0,0}}
-                button:AddChild(UI.Panel {position='absolute',left=(iconSize-frameSize)/2,top=(iconSize-frameSize)/2,
-                    width=frameSize,height=frameSize,backgroundImage=n.q.frame,backgroundFit='fill',pointerEvents='none'})
-                button:AddChild(UI.Panel {position='absolute',left=0,top=0,width=iconSize,height=iconSize,
+                local frame=UI.Panel {position='absolute',left=(iconSize-frameSize)/2,top=(iconSize-frameSize)/2,
+                    width=frameSize,height=frameSize,backgroundImage=n.q.frame,backgroundFit='fill',pointerEvents='none'}
+                local icon=UI.Panel {position='absolute',left=0,top=0,width=iconSize,height=iconSize,
                     backgroundImage=n.skill.icon,backgroundFit='fill',borderRadius=8,
-                    borderWidth=3,borderColor=n.q.rgba,pointerEvents='none'})
+                    pointerEvents='none'}
+                button:AddChild(frame);button:AddChild(icon)
+                button:AddChild(UI.Panel {position='absolute',left=0,top=0,width=iconSize,height=iconSize,
+                    borderRadius=8,borderWidth=3,borderColor=n.q.rgba,pointerEvents='none'})
                 -- 满足前置只表示可以学习；Lv0 尚未学习，不使用已学习的高亮表现。
                 if n.level == 0 then
                     button:AddChild(UI.Panel {position='absolute',left=0,top=0,width=iconSize,height=iconSize,
@@ -144,11 +152,12 @@ local function render(groupIndex, preserveScroll)
                         if l then state.options.showSkill(n.skill.id,l.x+l.w/2,l.y+l.h/2,l.h) end
                     end
                 end
-                state.board:AddChild(button)
+                grade:AddChild(button)
+                iconBatch:AddIcon(icon,frame,button)
                 if gd.session.mode=='main' and tree.points-(state.pendingPoints or 0)>=rules.cost
                     and rules.CanUpgrade(gd,tree,n.skill.id) then
                     -- 原加号中心保持不变：图像放大 2/3，点击区域宽高各为原来的两倍。
-                    local plus=UI.Panel {position='absolute',left=n.x+iconSize/2-32,top=n.y-32,
+                    local plus=UI.Panel {position='absolute',left=n.x+iconSize/2-32,top=n.y-ybase-32,
                         width=72,height=72,backgroundColor={0,0,0,0},
                         justifyContent='center',alignItems='center'}
                     plus:AddChild(UI.Panel {width=60,height=60,backgroundImage=state.options.plusImage,
@@ -157,9 +166,9 @@ local function render(groupIndex, preserveScroll)
                         local ok,result=gd.UpgradeTreeSkill(n.skill.id)
                         if ok then render(state.group,true) else state.options.notify(result) end
                     end
-                    state.board:AddChild(plus)
+                    grade:AddChild(plus)
                 end
-                state.board:AddChild(UI.Label {position='absolute',left=n.x-115,top=n.y+nameOffset,
+                grade:AddChild(UI.Label {position='absolute',left=n.x-115,top=n.y-ybase+nameOffset,
                     width=230,height=28,text=n.skill.name,
                     fontSize=21,fontColor=ink,fontWeight='bold',textAlign='center',pointerEvents='none'})
             end

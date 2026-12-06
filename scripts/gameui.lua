@@ -3,6 +3,8 @@
 -- 1080x1920 竖屏设计分辨率；三页共用同一套顶部战斗区（不重复搭建）
 -- ============================================================================
 local UI = require("urhox-libs/UI")
+local NavAtlasBatch = require("ui_nav_atlas_batch")
+local IconRowAtlasBatch = require("ui_icon_row_atlas_batch")
 local Widget = UI.Widget
 local UIInput = require("urhox-libs/UI/Core/Input")
 local Theme = require("urhox-libs/UI/Core/Theme")
@@ -1758,10 +1760,12 @@ local function buildSkillPage(isGem)
         ---@type any
         local row = UI.Row { width = PAGE_CONTENT_W + BAG_OVERFLOW * 2, height = BAG_FRAME_SIZE,
             gap = BAG_GAP, justifyContent = "center", alignItems = "center" }
+        local iconBatch=IconRowAtlasBatch.Attach(UI,row,PAGE_CONTENT_W + BAG_OVERFLOW * 2,BAG_FRAME_SIZE)
         row.cells_ = {}
         for col = 1, BAG_COLS do
             local cell = createBagCell(isGem)
             row:AddChild(cell)
+            iconBatch:AddIcon(cell.atlasIcon_,cell.atlasFrame_,cell)
             row.cells_[col] = cell
         end
         -- 格子尺寸由 JSON 决定；放大后收紧列间距，避免六列被布局压缩。
@@ -2685,6 +2689,7 @@ local function buildBottomTabs()
     bar:AddChild(UI.Panel { position='absolute', left=0, top=0, width=W,
         height=TABS_H + GEO.bottomInset, backgroundImage='image/fengshen_ui/nav_backdrop_fade.png',
         backgroundFit='fill', imageTint={0,0,0,150}, pointerEvents='none' })
+    local navBatch=NavAtlasBatch.Attach(UI,bar,W,TABS_H+GEO.bottomInset)
     R.tabBtns = {};R.evolutionRedDot=nil;R.petRedDot=nil
     local evolutionLayout=M.Evolution.Unlocked(GD.session.run)
     if evolutionLayout then bar:SetStyle{paddingHorizontal=8} end
@@ -2731,6 +2736,7 @@ local function buildBottomTabs()
                 top=0, width=140, height=150,
                 backgroundImage=newNav[it[1]][1], backgroundFit='contain', pointerEvents='none' }
             ic:AddChild(iconVisual)
+            if navBatch then navBatch:AddIcon(iconVisual) end
         elseif it[1]=='pet' then
             pawParts={}
             for _,part in ipairs({{3,10,8,11},{12,4,8,11},{22,4,8,11},{31,10,8,11},{10,19,23,17}}) do
@@ -3747,6 +3753,7 @@ createBagCell = function(isGem)
     local cell = assert(instance:GetRoot(), "背包格 UI 缺少根节点")
     local frame = assert(instance:Find("quality_frame"), "背包格 UI 缺少 quality_frame")
     local ic = assert(instance:Find("skill_icon"), "背包格 UI 缺少 skill_icon")
+    cell.atlasFrame_,cell.atlasIcon_=frame,ic
     local lockMark = UI.Panel { position = "absolute", left = 0, top = 0, width = 40, height = 23.75,
         zIndex = 10, backgroundImage = "image/df_ys_21.png", backgroundFit = "fill", pointerEvents = "none" }
     cell:AddChild(lockMark)

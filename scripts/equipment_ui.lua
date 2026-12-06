@@ -1,5 +1,6 @@
 -- 封神界面适配层；装备规则与数据模型位于 equipment_core.lua。
 local UI = require('urhox-libs/UI')
+local IconRowAtlasBatch = require('ui_icon_row_atlas_batch')
 local GD = require('gamedata')
 local E = require('equipment')
 local Detail = require('equipment_detail_ui')
@@ -615,10 +616,12 @@ function M.OpenGemPicker(options,entries,onSelect,emptyMessage)
             createItem=function()
                 ---@type any
                 local row=UI.Row{width=listWidth,height=150,gap=7,flexShrink=0}
+                local iconBatch=IconRowAtlasBatch.Attach(UI,row,listWidth,150)
                 row.cells_={}
                 for i=1,columns do
                     local cell=makeBagCell(onSelect)
                     row:AddChild(cell);row.cells_[i]=cell
+                    iconBatch:AddIcon(cell.icon_,cell.frame_,cell)
                 end
                 return row
             end,
@@ -679,6 +682,7 @@ function M.BuildBag(options)
     listNode.createItem=function()
             ---@type any
             local row=UI.Row{width=937,height=150,gap=7,justifyContent='center',alignItems='center'}
+            local iconBatch=IconRowAtlasBatch.Attach(UI,row,937,150)
             row.cells_={}
             for i=1,6 do
                 local cell=makeBagCell(function(entry)
@@ -692,6 +696,7 @@ function M.BuildBag(options)
                 cell:AddChild(lock);cell:AddChild(better)
                 cell.lock_=lock;cell.better_=better
                 row:AddChild(cell);row.cells_[i]=cell
+                iconBatch:AddIcon(cell.icon_,cell.frame_,cell)
             end
             return row
         end

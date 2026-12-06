@@ -1,0 +1,25 @@
+// Rebuild from the repository root with Node.js and the sharp package installed.
+const fs=require('fs'), path=require('path'), sharp=require('sharp');
+const out='assets/image/ui_atlases'; fs.mkdirSync(out,{recursive:true});
+const list=(dir,filter)=>fs.readdirSync(dir).filter(f=>filter(f)).sort().map(f=>({path:`${dir}/${f}`,key:path.parse(f).name}));
+const groups=[
+  {name:'nav',cols:4,files:list('assets/image/fengshen_ui',f=>/^nav_.*_(normal|selected)\.png$/.test(f))},
+  {name:'glyphs',cols:8,files:list('assets/image/combat_power/glyphs',f=>f.endsWith('.png'))},
+  {name:'icons',cols:8,files:[...list('assets/image/skill_icons',f=>f.endsWith('.png')).map(x=>({...x,key:`skill_${x.key}`})),...list('assets/image/skill_icons',f=>f.endsWith('.png')).map(x=>({...x,key:`tree_${x.key}`,round:true})),...list('assets/image/equipment_runes_v1',f=>f.endsWith('.png')&&f!=='shortcut.png').map(x=>({...x,key:`rune_${x.key}`}))]}
+];
+async function build(g){
+  const padding=2, entries=[];
+  for(const x of g.files){let img=sharp(x.path);let m=await img.metadata();let raw=await img.ensureAlpha().raw().toBuffer();let ox=0,oy=0,w=m.width,h=m.height;
+    if(g.name==='nav'){let x0=w,y0=h,x1=-1,y1=-1;for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++)if(raw[(y*w+xx)*4+3]){x0=Math.min(x0,xx);x1=Math.max(x1,xx);y0=Math.min(y0,y);y1=Math.max(y1,y)};if(x1>=x0){ox=x0;oy=y0;let rw=x1-x0+1,rh=y1-y0+1,cut=Buffer.alloc(rw*rh*4);for(let y=0;y<rh;y++)raw.copy(cut,y*rw*4,((y+y0)*w+x0)*4,((y+y0)*w+x0+rw)*4);raw=cut;w=rw;h=rh}}
+    if(x.round){const radius=w/12;for(let y=0;y<h;y++)for(let xx=0;xx<w;xx++){const cx=xx+.5,cy=y+.5,dx=Math.max(radius-cx,0,cx-(w-radius)),dy=Math.max(radius-cy,0,cy-(h-radius));if(dx&&dy){const cover=Math.max(0,Math.min(1,radius+.5-Math.sqrt(dx*dx+dy*dy)));raw[(y*w+xx)*4+3]=Math.round(raw[(y*w+xx)*4+3]*cover)}}}
+    entries.push({...x,w,h,ox,oy,sourceW:m.width,sourceH:m.height,raw})}
+  let cw=Math.max(...entries.map(x=>x.w))+padding*2,ch=Math.max(...entries.map(x=>x.h))+padding*2;
+  let w=cw*Math.min(g.cols,entries.length),h=ch*Math.ceil(entries.length/g.cols);
+  const frames={},pixels=Buffer.alloc(w*h*4);
+  entries.forEach((x,i)=>{let left=(i%g.cols)*cw,top=Math.floor(i/g.cols)*ch;frames[x.key]={frame:{x:left+padding,y:top+padding,w:x.w,h:x.h},rotated:false,trimmed:x.w!==x.sourceW||x.h!==x.sourceH,spriteSourceSize:{x:x.ox,y:x.oy,w:x.w,h:x.h},sourceSize:{w:x.sourceW,h:x.sourceH}};for(let y=-padding;y<x.h+padding;y++){let sy=Math.max(0,Math.min(x.h-1,y));for(let xx=-padding;xx<x.w+padding;xx++){let sx=Math.max(0,Math.min(x.w-1,xx));x.raw.copy(pixels,((top+y+padding)*w+left+xx+padding)*4,(sy*x.w+sx)*4,(sy*x.w+sx)*4+4)}}});
+  await sharp(pixels,{raw:{width:w,height:h,channels:4}}).png().toFile(`${out}/${g.name}.png`);
+  fs.writeFileSync(`${out}/${g.name}.json`,JSON.stringify({frames,meta:{image:`${g.name}.png`,size:{w,h},scale:'1'}},null,2)+'\n');
+  for(const x of entries){const f=frames[x.key].frame;const extracted=await sharp(`${out}/${g.name}.png`).extract({left:f.x,top:f.y,width:f.w,height:f.h}).ensureAlpha().raw().toBuffer();if(!x.raw.equals(extracted))throw Error(`pixel mismatch ${x.path}`)}
+  console.log(`${g.name}: ${entries.length} frames, ${w}x${h}, png ${Math.round(fs.statSync(`${out}/${g.name}.png`).size/1024)} KiB, RGBA ${(w*h*4/1048576).toFixed(2)} MiB, pixels verified`);
+}
+(async()=>{for(const g of groups)await build(g)})().catch(e=>{console.error(e);process.exitCode=1});
