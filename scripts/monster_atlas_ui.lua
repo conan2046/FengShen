@@ -22,12 +22,13 @@ end
 
 local function grayImageHandle(nvg, path)
     local portrait = grayPortrait
-    if portrait and portrait.path == path and portrait.nvg == nvg then return portrait.handle end
+    if portrait and portrait.path == path and portrait.nvg == nvg and portrait.handle > 0 then return portrait.handle end
     releaseGrayPortrait()
     local current = { path = path, nvg = nvg, handle = 0, texture = nil }
     grayPortrait = current
     local source = cache:GetResource('Image', path)
-    if not source then return 0 end
+    -- 当前图鉴展示图均为 256×256，下载占位图不能缓存为最终灰图。
+    if not source or source.width < 256 or source.height < 256 then return 0 end
     local image = Image()
     if not image:SetSize(source.width, source.height, 4) then return 0 end
     local gray = Color(0, 0, 0, 1)

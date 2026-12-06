@@ -150,7 +150,7 @@ return {
         inheritMainline = true,
     },
     atlas = {
-        displayImageDirectory = "image/monster_atlas/display/",
+        displayImageDirectory = "",
         dropRounds = {
             {
                 weight = 50,
@@ -288,13 +288,11 @@ return {
             medium = 8,
         },
         pieceGap = 2,
-        grayImageDirectory = "image/monster_atlas/gray/",
+        grayImageDirectory = "",
         entries = {
             {
-                displayImage = "image/monster_atlas/display/goblin.png",
                 name = "哥布林",
                 id = "goblin",
-                grayImage = "image/monster_atlas/gray/goblin.png",
                 poolWeight = 1,
                 tier = "normal",
                 pieces = {
@@ -306,10 +304,8 @@ return {
                 image = "image/goblin.png",
             },
             {
-                displayImage = "image/monster_atlas/display/wolf.png",
                 name = "裂风狼",
                 id = "wolf",
-                grayImage = "image/monster_atlas/gray/wolf.png",
                 poolWeight = 1,
                 tier = "normal",
                 pieces = {
@@ -321,10 +317,8 @@ return {
                 image = "image/wolf.png",
             },
             {
-                displayImage = "image/monster_atlas/display/bone_soldier.png",
                 name = "骷髅兵",
                 id = "bone_soldier",
-                grayImage = "image/monster_atlas/gray/bone_soldier.png",
                 poolWeight = 1,
                 tier = "normal",
                 pieces = {
@@ -336,10 +330,8 @@ return {
                 image = "image/bone_soldier.png",
             },
             {
-                displayImage = "image/monster_atlas/display/shadow_mage.png",
                 name = "暗影术士",
                 id = "shadow_mage",
-                grayImage = "image/monster_atlas/gray/shadow_mage.png",
                 poolWeight = 1,
                 tier = "normal",
                 pieces = {
@@ -351,10 +343,8 @@ return {
                 image = "image/shadow_mage.png",
             },
             {
-                displayImage = "image/monster_atlas/display/forest_spider.png",
                 name = "森林蜘蛛",
                 id = "forest_spider",
-                grayImage = "image/monster_atlas/gray/forest_spider.png",
                 poolWeight = 1,
                 tier = "normal",
                 pieces = {
@@ -363,13 +353,10 @@ return {
                     "nightmare",
                     "hard",
                 },
-                image = "image/monster_atlas/forest_spider.png",
             },
             {
-                displayImage = "image/monster_atlas/display/venom_bat.png",
                 name = "毒牙蝙蝠",
                 id = "venom_bat",
-                grayImage = "image/monster_atlas/gray/venom_bat.png",
                 poolWeight = 1,
                 tier = "normal",
                 pieces = {
@@ -378,13 +365,10 @@ return {
                     "nightmare",
                     "hard",
                 },
-                image = "image/monster_atlas/venom_bat.png",
             },
             {
-                displayImage = "image/monster_atlas/display/wild_boar.png",
                 name = "荒原野猪",
                 id = "wild_boar",
-                grayImage = "image/monster_atlas/gray/wild_boar.png",
                 poolWeight = 1,
                 tier = "normal",
                 pieces = {
@@ -393,13 +377,10 @@ return {
                     "nightmare",
                     "hard",
                 },
-                image = "image/monster_atlas/wild_boar.png",
             },
             {
-                displayImage = "image/monster_atlas/display/mushroom.png",
                 name = "蘑菇怪",
                 id = "mushroom",
-                grayImage = "image/monster_atlas/gray/mushroom.png",
                 poolWeight = 1,
                 tier = "normal",
                 pieces = {
@@ -408,13 +389,10 @@ return {
                     "hard",
                     "nightmare",
                 },
-                image = "image/monster_atlas/mushroom.png",
             },
             {
-                displayImage = "image/monster_atlas/display/lizard_warrior.png",
                 name = "蜥蜴战士",
                 id = "lizard_warrior",
-                grayImage = "image/monster_atlas/gray/lizard_warrior.png",
                 poolWeight = 1,
                 tier = "normal",
                 pieces = {
@@ -423,13 +401,10 @@ return {
                     "hard",
                     "nightmare",
                 },
-                image = "image/monster_atlas/lizard_warrior.png",
             },
             {
-                displayImage = "image/monster_atlas/display/ghost.png",
                 name = "幽灵",
                 id = "ghost",
-                grayImage = "image/monster_atlas/gray/ghost.png",
                 poolWeight = 1,
                 tier = "normal",
                 pieces = {
@@ -438,13 +413,10 @@ return {
                     "hard",
                     "nightmare",
                 },
-                image = "image/monster_atlas/ghost.png",
             },
             {
-                displayImage = "image/monster_atlas/display/orc_elite.png",
                 name = "兽人精英",
                 id = "orc_elite",
-                grayImage = "image/monster_atlas/gray/orc_elite.png",
                 poolWeight = 1,
                 tier = "elite",
                 pieces = {
@@ -461,10 +433,8 @@ return {
                 image = "image/orc_elite.png",
             },
             {
-                displayImage = "image/monster_atlas/display/golem.png",
                 name = "石魔像",
                 id = "golem",
-                grayImage = "image/monster_atlas/gray/golem.png",
                 poolWeight = 1,
                 tier = "elite",
                 pieces = {
@@ -481,10 +451,8 @@ return {
                 image = "image/golem.png",
             },
             {
-                displayImage = "image/monster_atlas/display/skeleton_knight.png",
                 name = "骸骨骑士",
                 id = "skeleton_knight",
-                grayImage = "image/monster_atlas/gray/skeleton_knight.png",
                 poolWeight = 1,
                 tier = "elite",
                 pieces = {
@@ -498,13 +466,10 @@ return {
                     "nightmare",
                     "hard",
                 },
-                image = "image/monster_atlas/skeleton_knight.png",
             },
             {
-                displayImage = "image/monster_atlas/display/frenzy_werewolf.png",
                 name = "狂暴狼人",
                 id = "frenzy_werewolf",
-                grayImage = "image/monster_atlas/gray/frenzy_werewolf.png",
                 poolWeight = 1,
                 tier = "elite",
                 pieces = {
@@ -518,13 +483,10 @@ return {
                     "nightmare",
                     "hard",
                 },
-                image = "image/monster_atlas/frenzy_werewolf.png",
             },
             {
-                displayImage = "image/monster_atlas/display/abyss_mage.png",
                 name = "深渊巫师",
                 id = "abyss_mage",
-                grayImage = "image/monster_atlas/gray/abyss_mage.png",
                 poolWeight = 1,
                 tier = "elite",
                 pieces = {
@@ -538,13 +500,10 @@ return {
                     "nightmare",
                     "nightmare",
                 },
-                image = "image/monster_atlas/abyss_mage.png",
             },
             {
-                displayImage = "image/monster_atlas/display/lava_colossus.png",
                 name = "熔岩巨像",
                 id = "lava_colossus",
-                grayImage = "image/monster_atlas/gray/lava_colossus.png",
                 poolWeight = 1,
                 tier = "elite",
                 pieces = {
@@ -558,13 +517,10 @@ return {
                     "nightmare",
                     "nightmare",
                 },
-                image = "image/monster_atlas/lava_colossus.png",
             },
             {
-                displayImage = "image/monster_atlas/display/boss_demon.png",
                 name = "魔族首领",
                 id = "boss_demon",
-                grayImage = "image/monster_atlas/gray/boss_demon.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -588,10 +544,8 @@ return {
                 image = "image/boss_demon.png",
             },
             {
-                displayImage = "image/monster_atlas/display/phoenix.png",
                 name = "凤凰",
                 id = "phoenix",
-                grayImage = "image/monster_atlas/gray/phoenix.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -615,10 +569,8 @@ return {
                 image = "image/phoenix.png",
             },
             {
-                displayImage = "image/monster_atlas/display/frost_dragon.png",
                 name = "冰霜巨龙",
                 id = "frost_dragon",
-                grayImage = "image/monster_atlas/gray/frost_dragon.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -639,13 +591,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/frost_dragon.png",
             },
             {
-                displayImage = "image/monster_atlas/display/abyss_lord.png",
                 name = "深渊魔王",
                 id = "abyss_lord",
-                grayImage = "image/monster_atlas/gray/abyss_lord.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -666,13 +615,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/abyss_lord.png",
             },
             {
-                displayImage = "image/monster_atlas/display/flame_lord.png",
                 name = "烈焰领主",
                 id = "flame_lord",
-                grayImage = "image/monster_atlas/gray/flame_lord.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -693,13 +639,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/flame_lord.png",
             },
             {
-                displayImage = "image/monster_atlas/display/thunder_beast.png",
                 name = "雷霆巨兽",
                 id = "thunder_beast",
-                grayImage = "image/monster_atlas/gray/thunder_beast.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -720,13 +663,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/thunder_beast.png",
             },
             {
-                displayImage = "image/monster_atlas/display/frost_queen.png",
                 name = "寒霜女王",
                 id = "frost_queen",
-                grayImage = "image/monster_atlas/gray/frost_queen.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -747,13 +687,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/frost_queen.png",
             },
             {
-                displayImage = "image/monster_atlas/display/venom_spider_queen.png",
                 name = "剧毒蛛后",
                 id = "venom_spider_queen",
-                grayImage = "image/monster_atlas/gray/venom_spider_queen.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -774,13 +711,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/venom_spider_queen.png",
             },
             {
-                displayImage = "image/monster_atlas/display/bone_king.png",
                 name = "骸骨君王",
                 id = "bone_king",
-                grayImage = "image/monster_atlas/gray/bone_king.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -801,13 +735,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/bone_king.png",
             },
             {
-                displayImage = "image/monster_atlas/display/bloodmoon_werewolf.png",
                 name = "血月狼人",
                 id = "bloodmoon_werewolf",
-                grayImage = "image/monster_atlas/gray/bloodmoon_werewolf.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -828,13 +759,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/bloodmoon_werewolf.png",
             },
             {
-                displayImage = "image/monster_atlas/display/shadow_assassin.png",
                 name = "暗影刺客",
                 id = "shadow_assassin",
-                grayImage = "image/monster_atlas/gray/shadow_assassin.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -855,13 +783,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/shadow_assassin.png",
             },
             {
-                displayImage = "image/monster_atlas/display/ghost_captain.png",
                 name = "幽冥船长",
                 id = "ghost_captain",
-                grayImage = "image/monster_atlas/gray/ghost_captain.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -882,13 +807,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/ghost_captain.png",
             },
             {
-                displayImage = "image/monster_atlas/display/sandstorm_king.png",
                 name = "沙暴之王",
                 id = "sandstorm_king",
-                grayImage = "image/monster_atlas/gray/sandstorm_king.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -909,13 +831,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/sandstorm_king.png",
             },
             {
-                displayImage = "image/monster_atlas/display/rotten_ancient_tree.png",
                 name = "腐木古树",
                 id = "rotten_ancient_tree",
-                grayImage = "image/monster_atlas/gray/rotten_ancient_tree.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -936,13 +855,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/rotten_ancient_tree.png",
             },
             {
-                displayImage = "image/monster_atlas/display/deepsea_leviathan.png",
                 name = "深海巨怪",
                 id = "deepsea_leviathan",
-                grayImage = "image/monster_atlas/gray/deepsea_leviathan.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -963,13 +879,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/deepsea_leviathan.png",
             },
             {
-                displayImage = "image/monster_atlas/display/plague_doctor.png",
                 name = "瘟疫医师",
                 id = "plague_doctor",
-                grayImage = "image/monster_atlas/gray/plague_doctor.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -990,13 +903,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/plague_doctor.png",
             },
             {
-                displayImage = "image/monster_atlas/display/orc_warlord.png",
                 name = "狂战兽王",
                 id = "orc_warlord",
-                grayImage = "image/monster_atlas/gray/orc_warlord.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -1017,13 +927,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/orc_warlord.png",
             },
             {
-                displayImage = "image/monster_atlas/display/machine_tyrant.png",
                 name = "机械暴君",
                 id = "machine_tyrant",
-                grayImage = "image/monster_atlas/gray/machine_tyrant.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -1044,13 +951,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/machine_tyrant.png",
             },
             {
-                displayImage = "image/monster_atlas/display/nightmare_steed.png",
                 name = "梦魇战马",
                 id = "nightmare_steed",
-                grayImage = "image/monster_atlas/gray/nightmare_steed.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -1071,13 +975,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/nightmare_steed.png",
             },
             {
-                displayImage = "image/monster_atlas/display/cyclops.png",
                 name = "独眼巨人",
                 id = "cyclops",
-                grayImage = "image/monster_atlas/gray/cyclops.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -1098,13 +999,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/cyclops.png",
             },
             {
-                displayImage = "image/monster_atlas/display/moon_fox.png",
                 name = "月影狐仙",
                 id = "moon_fox",
-                grayImage = "image/monster_atlas/gray/moon_fox.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -1125,13 +1023,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/moon_fox.png",
             },
             {
-                displayImage = "image/monster_atlas/display/void_devourer.png",
                 name = "虚空吞噬者",
                 id = "void_devourer",
-                grayImage = "image/monster_atlas/gray/void_devourer.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -1152,13 +1047,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/void_devourer.png",
             },
             {
-                displayImage = "image/monster_atlas/display/divine_guardian.png",
                 name = "天罚守卫",
                 id = "divine_guardian",
-                grayImage = "image/monster_atlas/gray/divine_guardian.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -1179,13 +1071,10 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/divine_guardian.png",
             },
             {
-                displayImage = "image/monster_atlas/display/chaos_dragon.png",
                 name = "混沌魔龙",
                 id = "chaos_dragon",
-                grayImage = "image/monster_atlas/gray/chaos_dragon.png",
                 poolWeight = 1,
                 tier = "boss",
                 pieces = {
@@ -1206,7 +1095,6 @@ return {
                     "medium",
                     "hard",
                 },
-                image = "image/monster_atlas/display/chaos_dragon.png",
             },
         },
     },
