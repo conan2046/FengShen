@@ -2451,7 +2451,6 @@ end
 
 function M.rollGemDrop(run, tier, layer, rng)
     if layer < assert(M.cfg.gems.settings.unlockLayer, '技能宝石缺少开放层配置') then return false end
-    if tier == "boss" then return false end
     local late = M.cfg.skillRules.monsterDrop
     if late and layer >= late.fromLayer then
         if rng:range(1, 10000) > (late.chances[tier] or 0) then return false end
