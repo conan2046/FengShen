@@ -517,6 +517,17 @@ def reconstruct(tables):
 
 def atlas_frame_exists(asset_root, path):
     """已合图资源保留旧路径作为帧标识，校验图集元数据和实际页面。"""
+    folder = os.path.join(asset_root, 'image', 'ui_atlases')
+    try:
+        with open(os.path.join(folder, 'common.json'), encoding='utf-8') as source:
+            common = json.load(source)
+        image = common['meta']['image']
+        if (path.removesuffix('.png').replace('/', '__') in common['frames']
+                and isinstance(image, str) and os.path.basename(image) == image
+                and os.path.isfile(os.path.join(folder, image))):
+            return True
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
     patterns = (
         (r'^image/fengshen_ui/(nav_.+_(?:normal|selected))\.png$', 'nav', ''),
         (r'^image/combat_power/glyphs/([^/]+)\.png$', 'glyphs', ''),

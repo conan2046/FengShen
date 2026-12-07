@@ -135,9 +135,7 @@
             }
           ]
         }
-      ],
-      "backgroundImage": "image/fengshen_ui/nav_backdrop_fade.png",
-      "backgroundFit": "fill"
+      ]
     }
   ]
 }

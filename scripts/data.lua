@@ -1003,11 +1003,7 @@ local Data = {
             ui_dropdown_bg = "image/Dropdown_Bg_176.png",
             ui_tab_attr = "image/fengshen_ui/nav_attr_normal.png",
             ui_tab_skill = "image/fengshen_ui/nav_skill_normal.png",
---[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
-            ui_tab_arena = "image/Tabs_Icon_Arena.png",
-]====]
             ui_tab_rank = "image/fengshen_ui/nav_rank_normal.png",
-            ui_tab_unselected = "image/fengshen_ui/nav_backdrop_fade.png",
             ui_tab_selected = "image/fengshen_ui/nav_attr_selected.png",
             ui_skill_slot_empty = "image/SkillSlot_Empty.png",
             ui_hpbar_160 = "image/HPBars_Frame_Dark_160.png",
@@ -1021,7 +1017,6 @@ local Data = {
             ui_quality_frame_q7 = "image/ui_dikuang_icon_07.png",
             ui_quality_frame_q8 = "image/ui_dikuang_icon_08.png",
             ui_red_dot = "image/ui_tishi_hongdian.png",
-            ui_tab_gem = "image/Tabs_Icon_Gem.png",
             bg_2 = "image/fengshen_ui/approved_background.png",
             bg_3 = "image/fengshen_ui/approved_background.png",
             bg_4 = "image/fengshen_ui/approved_background.png",

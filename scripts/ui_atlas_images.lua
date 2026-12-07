@@ -16,6 +16,12 @@ local function resolve(path)
     if name then return 'skill_gems','gem_'..name end
     name=path:match('^image/(ui_dikuang_icon_0[1-8])%.png$')
     if name then return 'icons','frame_'..name end
+    if path:match('^image/[^/]+%.png$') or path:match('^image/pet%-ui%-icons/[^/]+%.png$')
+        or path:match('^image/pets%-20261103/[^/]+%.png$')
+        or path:match('^image/fengshen_ui/[^/]+%.png$')
+        or path=='image/skill_tree/skill_point.png' then
+        return 'common',(path:gsub('%.png$',''):gsub('/','__'))
+    end
 end
 function M.Install(UI)
     local Widget=UI.Widget
@@ -27,7 +33,7 @@ function M.Install(UI)
         if not group then return original(self,nvg,path,l,fit,slice,radius,tint,opacity) end
         local sheet=SpriteSheet.Load('image/ui_atlases/'..group..'.json')
         local frame=sheet and sheet:GetFrameByKey(key)
-        if not frame then return end
+        if not frame then return original(self,nvg,path,l,fit,slice,radius,tint,opacity) end
         local page,aw,ah=sheet:GetPageForFrame(1)
         local image=ImageCache.Get(page)
         local iw,ih=ImageCache.GetSize(page)
@@ -35,6 +41,31 @@ function M.Install(UI)
         l=l or self:GetAbsoluteLayout();fit=fit or 'fill';radius=radius or 0
         if not l or l.w<=0 or l.h<=0 then return end
         local sw,sh=frame.sourceSize.w,frame.sourceSize.h
+        if fit=='sliced' and slice then
+            local top,right,bottom,left=slice[1] or 0,slice[2] or 0,slice[3] or 0,slice[4] or 0
+            local dx={l.x,l.x+left,l.x+l.w-right}
+            local dy={l.y,l.y+top,l.y+l.h-bottom}
+            local dw={left,l.w-left-right,right};local dh={top,l.h-top-bottom,bottom}
+            local sx={0,left,sw-right};local sy={0,top,sh-bottom}
+            local widths={left,sw-left-right,right};local heights={top,sh-top-bottom,bottom}
+            local f=frame.frame
+            nvgSave(nvg);nvgIntersectScissor(nvg,l.x,l.y,l.w,l.h)
+            for row=1,3 do for col=1,3 do
+                if dw[col]>0 and dh[row]>0 and widths[col]>0 and heights[row]>0 then
+                    local xs,ys=dw[col]/widths[col],dh[row]/heights[row]
+                    local px=dx[col]-(f.x+sx[col])*xs;local py=dy[row]-(f.y+sy[row])*ys
+                    local paint
+                    if tint then
+                        paint=nvgImagePatternTinted(nvg,px,py,aw*xs,ah*ys,0,image,
+                            nvgRGBA(tint[1],tint[2],tint[3],math.floor((tint[4] or 255)*(opacity~=nil and opacity or 1))))
+                    else paint=nvgImagePattern(nvg,px,py,aw*xs,ah*ys,0,image,opacity~=nil and opacity or 1) end
+                    -- Slight overlap closes antialiased gaps at fractional display scales.
+                    nvgBeginPath(nvg);nvgRect(nvg,dx[col]-0.5,dy[row]-0.5,dw[col]+1,dh[row]+1)
+                    nvgFillPaint(nvg,paint);nvgFill(nvg)
+                end
+            end end
+            nvgRestore(nvg);return
+        end
         local x,y,w,h=l.x,l.y,l.w,l.h
         if fit=='contain' or fit=='cover' then
             local scale=fit=='contain' and math.min(w/sw,h/sh) or math.max(w/sw,h/sh)

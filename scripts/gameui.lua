@@ -742,11 +742,9 @@ function M.buildRealtimeFar(scene)
     local seaA = M.ScrollingImage { position = 'absolute', left = 0, top = seaTop, width = W, height = seaHeight,
         backgroundImage = 'image/fengshen_ui/ocean_surface.png', backgroundFit = 'fill', pointerEvents = 'none' }
     band:AddChild(seaA)
-    local a = M.ScrollingImage { position = 'absolute', left = 0, top = 0, width = W, height = farHeight,
-        backgroundImage = 'image/fengshen_ui/mountains_panorama_long.png', backgroundFit = 'fill', backgroundColor = { 0, 0, 0, 0 }, pointerEvents = 'none' }
-    a.scrollTileWidth, seaA.scrollTileWidth = tile, seaTile
-    band:AddChild(a); band:SetVisible(false); scene:AddChild(band)
-    R.rtFar = { band = band, a = a, tile = tile, seaA = seaA, seaTile = seaTile }
+    seaA.scrollTileWidth = seaTile
+    band:SetVisible(false); scene:AddChild(band)
+    R.rtFar = { band = band, seaA = seaA, seaTile = seaTile }
 end
 
 -- 每帧推进滚动：世界向右流动 → 贴图像左移；scroll ∈ [0, TILE)。
@@ -765,8 +763,6 @@ function M.updateRealtimeGround(dt)
     local far = R.rtFar
     if far then
         far.band:SetVisible(true)
-        local offset = M.rt.rules.backgroundOffset(g.backgroundElapsed, far.tile)
-        far.a.scrollX = -offset
         local seaOffset = M.rt.rules.backgroundOffset(g.backgroundElapsed, far.seaTile)
         far.seaA.scrollX = -seaOffset
     end
@@ -2677,12 +2673,7 @@ local function buildBottomTabs()
     -- paddingBottom = 安全区 → 内容盒仍是 TABS_H，页签按钮居中在安全区内不被 Home 指示条压住
     local bar = UI.Row { position = "absolute", left = 0, top = GEO.tabsTop, width = W,
         height = TABS_H + GEO.bottomInset, paddingBottom = GEO.bottomInset,
-        backgroundImage = 'image/fengshen_ui/nav_backdrop_fade.png', backgroundFit='fill',
         backgroundColor = {0, 0, 0, 0}, justifyContent = "space-around", alignItems = "center" }
-    -- 沿用底图的透明渐变作为遮罩，避免在背景上形成一块生硬的黑色矩形。
-    bar:AddChild(UI.Panel { position='absolute', left=0, top=0, width=W,
-        height=TABS_H + GEO.bottomInset, backgroundImage='image/fengshen_ui/nav_backdrop_fade.png',
-        backgroundFit='fill', imageTint={0,0,0,150}, pointerEvents='none' })
     local navBatch=NavAtlasBatch.Attach(UI,bar,W,TABS_H+GEO.bottomInset)
     R.tabBtns = {};R.evolutionRedDot=nil;R.petRedDot=nil
     local evolutionLayout=M.Evolution.Unlocked(GD.session.run)
@@ -2695,7 +2686,7 @@ local function buildBottomTabs()
         -- 五个页签共用现有底图，适配 1080 宽度。
 ]====]
     local tabIconPath = { attr = A.ui_tab_attr, skill = A.ui_tab_skill, gem = A.ui_tab_gem, rank = A.ui_tab_rank,
-        evolution='image/Tabs_Icon_Evolution.png',pet=A.ui_tab_attr }
+        pet=A.ui_tab_attr }
     local newNav = {
         bag={'image/fengshen_ui/nav_bag_normal.png','image/fengshen_ui/nav_bag_selected.png'},
         equipment={'image/fengshen_ui/nav_equipment_normal.png','image/fengshen_ui/nav_equipment_selected.png'},
