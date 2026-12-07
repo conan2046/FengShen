@@ -1,8 +1,28 @@
 {
   "frames": {
-    "image__ad": {
+    "image__equipment_page__05_Icon_General_EquipmentShowcase_Default_001": {
       "frame": {
         "x": 2,
+        "y": 2,
+        "w": 512,
+        "h": 512
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 512,
+        "h": 512
+      },
+      "sourceSize": {
+        "w": 512,
+        "h": 512
+      }
+    },
+    "image__ad": {
+      "frame": {
+        "x": 518,
         "y": 2,
         "w": 319,
         "h": 323
@@ -22,7 +42,7 @@
     },
     "image__fengshen_ui__hud_settings": {
       "frame": {
-        "x": 325,
+        "x": 841,
         "y": 2,
         "w": 319,
         "h": 323
@@ -42,7 +62,7 @@
     },
     "image__fengshen_ui__hud_speed": {
       "frame": {
-        "x": 648,
+        "x": 1164,
         "y": 2,
         "w": 319,
         "h": 323
@@ -62,7 +82,7 @@
     },
     "image__fengshen_ui__locked_skill_slot": {
       "frame": {
-        "x": 971,
+        "x": 1487,
         "y": 2,
         "w": 296,
         "h": 296
@@ -82,8 +102,68 @@
     },
     "image__book": {
       "frame": {
-        "x": 1271,
+        "x": 1787,
         "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 256
+      }
+    },
+    "image__equipment_defaults__07_Icon_Equip_Belt_Default_005": {
+      "frame": {
+        "x": 2,
+        "y": 518,
+        "w": 256,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 256
+      }
+    },
+    "image__equipment_defaults__07_Icon_Equip_Helmet_Default_002": {
+      "frame": {
+        "x": 262,
+        "y": 518,
+        "w": 256,
+        "h": 256
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 256,
+        "h": 256
+      },
+      "sourceSize": {
+        "w": 256,
+        "h": 256
+      }
+    },
+    "image__equipment_detail__frame_rainbow": {
+      "frame": {
+        "x": 522,
+        "y": 518,
         "w": 256,
         "h": 256
       },
@@ -102,8 +182,8 @@
     },
     "image__fengshen_ui__panel": {
       "frame": {
-        "x": 1531,
-        "y": 2,
+        "x": 782,
+        "y": 518,
         "w": 256,
         "h": 256
       },
@@ -122,8 +202,8 @@
     },
     "image__gen": {
       "frame": {
-        "x": 2,
-        "y": 329,
+        "x": 1042,
+        "y": 518,
         "w": 256,
         "h": 256
       },
@@ -142,8 +222,8 @@
     },
     "image__Btn_Reset": {
       "frame": {
-        "x": 262,
-        "y": 329,
+        "x": 1302,
+        "y": 518,
         "w": 256,
         "h": 255
       },
@@ -162,8 +242,8 @@
     },
     "image__fengshen_ui__hud_stage": {
       "frame": {
-        "x": 522,
-        "y": 329,
+        "x": 2,
+        "y": 778,
         "w": 1007,
         "h": 250
       },
@@ -182,8 +262,8 @@
     },
     "image__fengshen_ui__hud_wave": {
       "frame": {
-        "x": 2,
-        "y": 589,
+        "x": 1013,
+        "y": 778,
         "w": 993,
         "h": 223
       },
@@ -202,8 +282,8 @@
     },
     "image__fengshen_ui__panel_sliced": {
       "frame": {
-        "x": 999,
-        "y": 589,
+        "x": 2,
+        "y": 1032,
         "w": 256,
         "h": 200
       },
@@ -220,10 +300,110 @@
         "h": 200
       }
     },
+    "image__equipment_page__02_Button_PrimaryAction_Default_001": {
+      "frame": {
+        "x": 262,
+        "y": 1032,
+        "w": 640,
+        "h": 192
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 640,
+        "h": 192
+      },
+      "sourceSize": {
+        "w": 640,
+        "h": 192
+      }
+    },
+    "image__equipment_page__05_Icon_General_EmptyEquipmentSlot_Default_001": {
+      "frame": {
+        "x": 906,
+        "y": 1032,
+        "w": 192,
+        "h": 192
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 192,
+        "h": 192
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "image__equipment_page__05_Icon_General_Gem_Default_002": {
+      "frame": {
+        "x": 1102,
+        "y": 1032,
+        "w": 192,
+        "h": 192
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 192,
+        "h": 192
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "image__equipment_page__shortcut_enhance_v2": {
+      "frame": {
+        "x": 1298,
+        "y": 1032,
+        "w": 192,
+        "h": 192
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 192,
+        "h": 192
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
+    "image__equipment_runes_v1__shortcut": {
+      "frame": {
+        "x": 1494,
+        "y": 1032,
+        "w": 192,
+        "h": 192
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 192,
+        "h": 192
+      },
+      "sourceSize": {
+        "w": 192,
+        "h": 192
+      }
+    },
     "image__4_touxiang": {
       "frame": {
-        "x": 1259,
-        "y": 589,
+        "x": 1690,
+        "y": 1032,
         "w": 179,
         "h": 179
       },
@@ -242,8 +422,8 @@
     },
     "image__Buttons_Minus_Blue": {
       "frame": {
-        "x": 1442,
-        "y": 589,
+        "x": 1873,
+        "y": 1032,
         "w": 128,
         "h": 128
       },
@@ -262,8 +442,8 @@
     },
     "image__fengshen_ui__skill_content_panel_128": {
       "frame": {
-        "x": 1574,
-        "y": 589,
+        "x": 2,
+        "y": 1236,
         "w": 128,
         "h": 128
       },
@@ -282,8 +462,8 @@
     },
     "image__pets-20261103__chitong-fox": {
       "frame": {
-        "x": 1706,
-        "y": 589,
+        "x": 134,
+        "y": 1236,
         "w": 128,
         "h": 128
       },
@@ -302,8 +482,8 @@
     },
     "image__pets-20261103__huichun-deer": {
       "frame": {
-        "x": 1838,
-        "y": 589,
+        "x": 266,
+        "y": 1236,
         "w": 128,
         "h": 128
       },
@@ -322,8 +502,8 @@
     },
     "image__pets-20261103__jifeng-falcon": {
       "frame": {
-        "x": 2,
-        "y": 816,
+        "x": 398,
+        "y": 1236,
         "w": 128,
         "h": 128
       },
@@ -342,8 +522,8 @@
     },
     "image__pets-20261103__jujiao-rhino": {
       "frame": {
-        "x": 134,
-        "y": 816,
+        "x": 530,
+        "y": 1236,
         "w": 128,
         "h": 128
       },
@@ -362,8 +542,8 @@
     },
     "image__pets-20261103__liejia-beast": {
       "frame": {
-        "x": 266,
-        "y": 816,
+        "x": 662,
+        "y": 1236,
         "w": 128,
         "h": 128
       },
@@ -382,8 +562,8 @@
     },
     "image__pets-20261103__xuanjia-turtle": {
       "frame": {
-        "x": 398,
-        "y": 816,
+        "x": 794,
+        "y": 1236,
         "w": 128,
         "h": 128
       },
@@ -402,8 +582,8 @@
     },
     "image__pets-20261103__zhaocai-mouse": {
       "frame": {
-        "x": 530,
-        "y": 816,
+        "x": 926,
+        "y": 1236,
         "w": 128,
         "h": 128
       },
@@ -422,8 +602,8 @@
     },
     "image__ui_fuben_suolian": {
       "frame": {
-        "x": 662,
-        "y": 816,
+        "x": 1058,
+        "y": 1236,
         "w": 112,
         "h": 100
       },
@@ -442,8 +622,8 @@
     },
     "image__buff_damage_native_20261107": {
       "frame": {
-        "x": 778,
-        "y": 816,
+        "x": 1174,
+        "y": 1236,
         "w": 100,
         "h": 100
       },
@@ -462,8 +642,8 @@
     },
     "image__buff_defense_native_20261107": {
       "frame": {
-        "x": 882,
-        "y": 816,
+        "x": 1278,
+        "y": 1236,
         "w": 100,
         "h": 100
       },
@@ -482,8 +662,8 @@
     },
     "image__buff_health_native_20261107": {
       "frame": {
-        "x": 986,
-        "y": 816,
+        "x": 1382,
+        "y": 1236,
         "w": 100,
         "h": 100
       },
@@ -502,8 +682,8 @@
     },
     "image__icon_11002": {
       "frame": {
-        "x": 1090,
-        "y": 816,
+        "x": 1486,
+        "y": 1236,
         "w": 100,
         "h": 100
       },
@@ -522,8 +702,8 @@
     },
     "image__pet-ui-icons__equip": {
       "frame": {
-        "x": 1194,
-        "y": 816,
+        "x": 1590,
+        "y": 1236,
         "w": 100,
         "h": 100
       },
@@ -542,8 +722,8 @@
     },
     "image__pet-ui-icons__essence": {
       "frame": {
-        "x": 1298,
-        "y": 816,
+        "x": 1694,
+        "y": 1236,
         "w": 100,
         "h": 100
       },
@@ -562,8 +742,8 @@
     },
     "image__pet-ui-icons__rebirth": {
       "frame": {
-        "x": 1402,
-        "y": 816,
+        "x": 1798,
+        "y": 1236,
         "w": 100,
         "h": 100
       },
@@ -582,8 +762,8 @@
     },
     "image__pet-ui-icons__unequip": {
       "frame": {
-        "x": 1506,
-        "y": 816,
+        "x": 1902,
+        "y": 1236,
         "w": 100,
         "h": 100
       },
@@ -602,8 +782,8 @@
     },
     "image__skill_tree__skill_point": {
       "frame": {
-        "x": 1610,
-        "y": 816,
+        "x": 2,
+        "y": 1368,
         "w": 100,
         "h": 100
       },
@@ -622,8 +802,8 @@
     },
     "image__Buttons_Plus_Blue": {
       "frame": {
-        "x": 1714,
-        "y": 816,
+        "x": 106,
+        "y": 1368,
         "w": 97,
         "h": 99
       },
@@ -642,8 +822,8 @@
     },
     "image__SkillSlot_Empty": {
       "frame": {
-        "x": 1815,
-        "y": 816,
+        "x": 207,
+        "y": 1368,
         "w": 94,
         "h": 94
       },
@@ -662,8 +842,8 @@
     },
     "image__item_1001": {
       "frame": {
-        "x": 1913,
-        "y": 816,
+        "x": 305,
+        "y": 1368,
         "w": 84,
         "h": 84
       },
@@ -682,8 +862,8 @@
     },
     "image__Icons_Attr_Attack_Sword": {
       "frame": {
-        "x": 2,
-        "y": 948,
+        "x": 393,
+        "y": 1368,
         "w": 80,
         "h": 80
       },
@@ -702,8 +882,8 @@
     },
     "image__Icons_Attr_Crit_Sun": {
       "frame": {
-        "x": 86,
-        "y": 948,
+        "x": 477,
+        "y": 1368,
         "w": 80,
         "h": 80
       },
@@ -722,8 +902,8 @@
     },
     "image__Icons_Attr_Defense_Shield": {
       "frame": {
-        "x": 170,
-        "y": 948,
+        "x": 561,
+        "y": 1368,
         "w": 80,
         "h": 80
       },
@@ -742,8 +922,8 @@
     },
     "image__Icons_Attr_Dodge_Wing": {
       "frame": {
-        "x": 254,
-        "y": 948,
+        "x": 645,
+        "y": 1368,
         "w": 80,
         "h": 80
       },
@@ -762,8 +942,8 @@
     },
     "image__Icons_Attr_Hit_Target": {
       "frame": {
-        "x": 338,
-        "y": 948,
+        "x": 729,
+        "y": 1368,
         "w": 80,
         "h": 80
       },
@@ -782,8 +962,8 @@
     },
     "image__Icons_Attr_HP_Heart": {
       "frame": {
-        "x": 422,
-        "y": 948,
+        "x": 813,
+        "y": 1368,
         "w": 80,
         "h": 80
       },
@@ -802,8 +982,8 @@
     },
     "image__Icons_Attr_Speed_Boot": {
       "frame": {
-        "x": 506,
-        "y": 948,
+        "x": 897,
+        "y": 1368,
         "w": 80,
         "h": 80
       },
@@ -822,8 +1002,8 @@
     },
     "image__ui_common_diyi": {
       "frame": {
-        "x": 590,
-        "y": 948,
+        "x": 981,
+        "y": 1368,
         "w": 80,
         "h": 79
       },
@@ -842,8 +1022,8 @@
     },
     "image__Panel_Attr_RowBg_904": {
       "frame": {
-        "x": 674,
-        "y": 948,
+        "x": 1065,
+        "y": 1368,
         "w": 904,
         "h": 78
       },
@@ -862,8 +1042,8 @@
     },
     "image__item_3001": {
       "frame": {
-        "x": 1582,
-        "y": 948,
+        "x": 2,
+        "y": 1472,
         "w": 78,
         "h": 78
       },
@@ -882,8 +1062,8 @@
     },
     "image__fengshen_ui__hud_stage_left": {
       "frame": {
-        "x": 1664,
-        "y": 948,
+        "x": 84,
+        "y": 1472,
         "w": 123,
         "h": 72
       },
@@ -902,8 +1082,8 @@
     },
     "image__fengshen_ui__hud_stage_right": {
       "frame": {
-        "x": 1791,
-        "y": 948,
+        "x": 211,
+        "y": 1472,
         "w": 88,
         "h": 72
       },
@@ -922,8 +1102,8 @@
     },
     "image__fengshen_ui__hud_stage_middle": {
       "frame": {
-        "x": 1883,
-        "y": 948,
+        "x": 303,
+        "y": 1472,
         "w": 81,
         "h": 72
       },
@@ -942,8 +1122,8 @@
     },
     "image__ui_common_dier": {
       "frame": {
-        "x": 1968,
-        "y": 948,
+        "x": 388,
+        "y": 1472,
         "w": 71,
         "h": 69
       },
@@ -962,8 +1142,8 @@
     },
     "image__ui_common_disan": {
       "frame": {
-        "x": 2,
-        "y": 1032,
+        "x": 463,
+        "y": 1472,
         "w": 71,
         "h": 69
       },
@@ -982,8 +1162,8 @@
     },
     "image__ui_btn_common": {
       "frame": {
-        "x": 77,
-        "y": 1032,
+        "x": 538,
+        "y": 1472,
         "w": 210,
         "h": 68
       },
@@ -1002,8 +1182,8 @@
     },
     "image__ui_btn_xuanzhong": {
       "frame": {
-        "x": 291,
-        "y": 1032,
+        "x": 752,
+        "y": 1472,
         "w": 210,
         "h": 68
       },
@@ -1020,10 +1200,30 @@
         "h": 68
       }
     },
+    "image__equipment_detail__frame_white": {
+      "frame": {
+        "x": 966,
+        "y": 1472,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
     "image__ui_tips": {
       "frame": {
-        "x": 505,
-        "y": 1032,
+        "x": 1034,
+        "y": 1472,
         "w": 64,
         "h": 64
       },
@@ -1042,8 +1242,8 @@
     },
     "image__combotext": {
       "frame": {
-        "x": 573,
-        "y": 1032,
+        "x": 1102,
+        "y": 1472,
         "w": 113,
         "h": 62
       },
@@ -1062,8 +1262,8 @@
     },
     "image__crittext": {
       "frame": {
-        "x": 690,
-        "y": 1032,
+        "x": 1219,
+        "y": 1472,
         "w": 113,
         "h": 62
       },
@@ -1082,8 +1282,8 @@
     },
     "image__dodgetext": {
       "frame": {
-        "x": 807,
-        "y": 1032,
+        "x": 1336,
+        "y": 1472,
         "w": 113,
         "h": 62
       },
@@ -1102,8 +1302,8 @@
     },
     "image__injurytext": {
       "frame": {
-        "x": 924,
-        "y": 1032,
+        "x": 1453,
+        "y": 1472,
         "w": 113,
         "h": 62
       },
@@ -1122,8 +1322,8 @@
     },
     "image__ui_common_right": {
       "frame": {
-        "x": 1041,
-        "y": 1032,
+        "x": 1570,
+        "y": 1472,
         "w": 60,
         "h": 62
       },
@@ -1142,8 +1342,8 @@
     },
     "image__Panel_Attr_RowBg": {
       "frame": {
-        "x": 1105,
-        "y": 1032,
+        "x": 2,
+        "y": 1554,
         "w": 659,
         "h": 60
       },
@@ -1162,8 +1362,8 @@
     },
     "image__Dropdown_Bg": {
       "frame": {
-        "x": 1768,
-        "y": 1032,
+        "x": 665,
+        "y": 1554,
         "w": 271,
         "h": 60
       },
@@ -1182,8 +1382,8 @@
     },
     "image__Dropdown_Bg_176": {
       "frame": {
-        "x": 2,
-        "y": 1105,
+        "x": 940,
+        "y": 1554,
         "w": 176,
         "h": 60
       },
@@ -1202,8 +1402,8 @@
     },
     "image__dt_bg_03": {
       "frame": {
-        "x": 182,
-        "y": 1105,
+        "x": 1120,
+        "y": 1554,
         "w": 60,
         "h": 60
       },
@@ -1220,10 +1420,30 @@
         "h": 60
       }
     },
+    "image__equipment_page__level_plate_h58": {
+      "frame": {
+        "x": 1184,
+        "y": 1554,
+        "w": 412,
+        "h": 58
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 412,
+        "h": 58
+      },
+      "sourceSize": {
+        "w": 412,
+        "h": 58
+      }
+    },
     "image__item_selected": {
       "frame": {
-        "x": 246,
-        "y": 1105,
+        "x": 1600,
+        "y": 1554,
         "w": 58,
         "h": 58
       },
@@ -1242,8 +1462,8 @@
     },
     "image__xmfs_btn_08": {
       "frame": {
-        "x": 308,
-        "y": 1105,
+        "x": 1662,
+        "y": 1554,
         "w": 53,
         "h": 55
       },
@@ -1262,8 +1482,8 @@
     },
     "image__hz_btn_04": {
       "frame": {
-        "x": 365,
-        "y": 1105,
+        "x": 1719,
+        "y": 1554,
         "w": 124,
         "h": 53
       },
@@ -1282,8 +1502,8 @@
     },
     "image__jb_btn_03": {
       "frame": {
-        "x": 493,
-        "y": 1105,
+        "x": 1847,
+        "y": 1554,
         "w": 124,
         "h": 53
       },
@@ -1302,8 +1522,8 @@
     },
     "image__buff_4": {
       "frame": {
-        "x": 621,
-        "y": 1105,
+        "x": 1975,
+        "y": 1554,
         "w": 50,
         "h": 50
       },
@@ -1322,8 +1542,8 @@
     },
     "image__buff_7": {
       "frame": {
-        "x": 675,
-        "y": 1105,
+        "x": 2,
+        "y": 1618,
         "w": 50,
         "h": 50
       },
@@ -1340,10 +1560,30 @@
         "h": 50
       }
     },
+    "image__equipment_page__attribute_plate_plain_h48": {
+      "frame": {
+        "x": 56,
+        "y": 1618,
+        "w": 323,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 323,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 323,
+        "h": 48
+      }
+    },
     "image__js_ys_01": {
       "frame": {
-        "x": 729,
-        "y": 1105,
+        "x": 383,
+        "y": 1618,
         "w": 38,
         "h": 38
       },
@@ -1362,8 +1602,8 @@
     },
     "image__Dropdown_Arrow": {
       "frame": {
-        "x": 771,
-        "y": 1105,
+        "x": 425,
+        "y": 1618,
         "w": 50,
         "h": 35
       },
@@ -1382,8 +1622,8 @@
     },
     "image__zl_ys_03": {
       "frame": {
-        "x": 825,
-        "y": 1105,
+        "x": 479,
+        "y": 1618,
         "w": 24,
         "h": 35
       },
@@ -1402,8 +1642,8 @@
     },
     "image__zl_ys_04": {
       "frame": {
-        "x": 853,
-        "y": 1105,
+        "x": 507,
+        "y": 1618,
         "w": 24,
         "h": 35
       },
@@ -1422,8 +1662,8 @@
     },
     "image__ui_tishi_hongdian": {
       "frame": {
-        "x": 881,
-        "y": 1105,
+        "x": 535,
+        "y": 1618,
         "w": 30,
         "h": 30
       },
@@ -1442,8 +1682,8 @@
     },
     "image__HPBars_Frame_Dark_160": {
       "frame": {
-        "x": 915,
-        "y": 1105,
+        "x": 569,
+        "y": 1618,
         "w": 160,
         "h": 26
       },
@@ -1462,8 +1702,8 @@
     },
     "image__df_ys_21_2": {
       "frame": {
-        "x": 1079,
-        "y": 1105,
+        "x": 733,
+        "y": 1618,
         "w": 32,
         "h": 19
       },
@@ -1482,8 +1722,8 @@
     },
     "image__df_ys_21": {
       "frame": {
-        "x": 1115,
-        "y": 1105,
+        "x": 769,
+        "y": 1618,
         "w": 32,
         "h": 19
       },
@@ -1505,7 +1745,7 @@
     "image": "common.png",
     "size": {
       "w": 2048,
-      "h": 1167
+      "h": 1670
     },
     "scale": "1"
   }

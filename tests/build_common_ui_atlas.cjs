@@ -15,6 +15,11 @@ add('image',n=>!excluded.has(n));
 add('image/pet-ui-icons',()=>true);
 add('image/pets-20261103',()=>true);
 add('image/fengshen_ui',n=>!backgrounds.has(n));
+add('image/equipment_defaults',n=>n.includes('_Helmet_')||n.includes('_Belt_'));
+add('image/equipment_detail',()=>true);
+add('image/equipment_page',n=>!['shortcut_gem_v2.png','05_Icon_General_Close_Default_003.png',
+  '05_Icon_General_RedEquipmentSlot_Default_002.png','06_Icon_Item_EmptySocket_Default_004.png'].includes(n));
+add('image/equipment_runes_v1',n=>n==='shortcut.png');
 inputs.add('image/skill_tree/skill_point.png');
 if(previous) for(const k of Object.keys(previous.frames)) inputs.add(k.replaceAll('__','/')+'.png');
 const key=p=>p.slice(0,-4).replaceAll('/','__');

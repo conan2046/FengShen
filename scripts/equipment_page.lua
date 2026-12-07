@@ -8,15 +8,11 @@ local M = {mode='character', selectedSlot=nil, selectedSocket=nil}
 local base='image/equipment_page/'
 local art={
     enhance=base..'shortcut_enhance_v2.png',
-    gem=base..'shortcut_gem_v2.png',
-    close=base..'05_Icon_General_Close_Default_003.png',
     empty=base..'05_Icon_General_EmptyEquipmentSlot_Default_001.png',
     emptyPlus='image/js_ys_01.png',
-    red=base..'05_Icon_General_RedEquipmentSlot_Default_002.png',
     selected='image/item_selected.png',
     showcase=base..'05_Icon_General_EquipmentShowcase_Default_001.png',
     action=base..'02_Button_PrimaryAction_Default_001.png',
-    emptySocket=base..'06_Icon_Item_EmptySocket_Default_004.png',
     levelPlate=base..'level_plate_h58.png',
     attributePlate=base..'attribute_plate_plain_h48.png',
 }

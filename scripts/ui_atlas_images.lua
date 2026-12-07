@@ -19,6 +19,10 @@ local function resolve(path)
     if path:match('^image/[^/]+%.png$') or path:match('^image/pet%-ui%-icons/[^/]+%.png$')
         or path:match('^image/pets%-20261103/[^/]+%.png$')
         or path:match('^image/fengshen_ui/[^/]+%.png$')
+        or path:match('^image/equipment_defaults/[^/]+%.png$')
+        or path:match('^image/equipment_detail/[^/]+%.png$')
+        or path:match('^image/equipment_page/[^/]+%.png$')
+        or path=='image/equipment_runes_v1/shortcut.png'
         or path=='image/skill_tree/skill_point.png' then
         return 'common',(path:gsub('%.png$',''):gsub('/','__'))
     end
