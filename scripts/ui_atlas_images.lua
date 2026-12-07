@@ -2,8 +2,15 @@
 local SpriteSheet=require('urhox-libs/Sprite/SpriteSheet')
 local ImageCache=require('urhox-libs/UI/Core/ImageCache')
 local M={}
+local compressedSlices={
+    ['image/Panel_Attr_RowBg_904.png']={slice={0,32,0,32}},
+    ['image/Panel_Attr_RowBg.png']={slice={0,32,0,32}},
+    ['image/equipment_page/02_Button_PrimaryAction_Default_001.png']={slice={0,30,0,30},aspect=640/192},
+}
 local function resolve(path)
     if type(path)~='string' then return end
+    local portraitGroup,portraitName=path:match('^image/monster_atlas_spine/(%a+)/(%d+)%.png$')
+    if portraitGroup=='display' or portraitGroup=='icon' then return 'monster_'..portraitGroup,portraitName end
     local name,state=path:match('^image/fengshen_ui/(nav_.+_(%a+))%.png$')
     if name and (state=='normal' or state=='selected') then return 'nav',name end
     name=path:match('^image/combat_power/glyphs/([^/]+)%.png$')
@@ -19,6 +26,7 @@ local function resolve(path)
     if path:match('^image/[^/]+%.png$') or path:match('^image/pet%-ui%-icons/[^/]+%.png$')
         or path:match('^image/pets%-20261103/[^/]+%.png$')
         or path:match('^image/fengshen_ui/[^/]+%.png$')
+        or path:match('^image/evolution/[^/]+%.png$')
         or path:match('^image/equipment_defaults/[^/]+%.png$')
         or path:match('^image/equipment_detail/[^/]+%.png$')
         or path:match('^image/equipment_page/[^/]+%.png$')
@@ -45,13 +53,26 @@ function M.Install(UI)
         l=l or self:GetAbsoluteLayout();fit=fit or 'fill';radius=radius or 0
         if not l or l.w<=0 or l.h<=0 then return end
         local sw,sh=frame.sourceSize.w,frame.sourceSize.h
+        local compressed=compressedSlices[path]
+        local originalFit=fit
+        if compressed then fit='sliced';slice=compressed.slice end
         if fit=='sliced' and slice then
             local top,right,bottom,left=slice[1] or 0,slice[2] or 0,slice[3] or 0,slice[4] or 0
-            local dx={l.x,l.x+left,l.x+l.w-right}
-            local dy={l.y,l.y+top,l.y+l.h-bottom}
-            local dw={left,l.w-left-right,right};local dh={top,l.h-top-bottom,bottom}
-            local sx={0,left,sw-right};local sy={0,top,sh-bottom}
-            local widths={left,sw-left-right,right};local heights={top,sh-top-bottom,bottom}
+            local st,sr,sb,sl=top,right,bottom,left
+            if path=='image/equipment_detail/frame_rainbow.png' then st,sr,sb,sl=top*0.75,right*0.75,bottom*0.75,left*0.75 end
+            local x,y,w,h=l.x,l.y,l.w,l.h
+            if compressed and compressed.aspect and (originalFit=='contain' or originalFit=='cover') then
+                local aspect=compressed.aspect
+                local scale=originalFit=='contain' and math.min(w/aspect,h) or math.max(w/aspect,h)
+                w,h=aspect*scale,scale;x=l.x+(l.w-w)/2;y=l.y+(l.h-h)/2
+            end
+            local fx=left+right>0 and math.min(1,w/(left+right)) or 1
+            local fy=top+bottom>0 and math.min(1,h/(top+bottom)) or 1
+            local dx={x,x+left*fx,x+w-right*fx}
+            local dy={y,y+top*fy,y+h-bottom*fy}
+            local dw={left*fx,w-(left+right)*fx,right*fx};local dh={top*fy,h-(top+bottom)*fy,bottom*fy}
+            local sx={0,sl,sw-sr};local sy={0,st,sh-sb}
+            local widths={sl,sw-sl-sr,sr};local heights={st,sh-st-sb,sb}
             local f=frame.frame
             nvgSave(nvg);nvgIntersectScissor(nvg,l.x,l.y,l.w,l.h)
             for row=1,3 do for col=1,3 do

@@ -1,5 +1,7 @@
 local UI = require('urhox-libs/UI')
+local ImageSlices = require('evolution_image_slices')
 local ImageCache = require('urhox-libs/UI/Core/ImageCache')
+local SpriteSheet = require('urhox-libs/Sprite/SpriteSheet')
 local GD = require('gamedata')
 local Atlas = require('monster_atlas')
 local C = Atlas.config
@@ -26,15 +28,20 @@ local function grayImageHandle(nvg, path)
     releaseGrayPortrait()
     local current = { path = path, nvg = nvg, handle = 0, texture = nil }
     grayPortrait = current
-    local source = cache:GetResource('Image', path)
-    -- 当前图鉴展示图均为 256×256，下载占位图不能缓存为最终灰图。
-    if not source or source.width < 256 or source.height < 256 then return 0 end
+    local key=path and path:match('/display/(%d+)%.png$')
+    local sheet=key and SpriteSheet.Load('image/ui_atlases/monster_display.json')
+    local frame=sheet and sheet:GetFrameByKey(key)
+    if not frame then return 0 end
+    local page,atlasWidth,atlasHeight=sheet:GetPageForFrame(1)
+    local source = cache:GetResource('Image', page)
+    if not source or source.width~=atlasWidth or source.height~=atlasHeight then return 0 end
+    local f=frame.frame
     local image = Image()
-    if not image:SetSize(source.width, source.height, 4) then return 0 end
+    if not image:SetSize(f.w, f.h, 4) then return 0 end
     local gray = Color(0, 0, 0, 1)
-    for y = 0, source.height - 1 do
-        for x = 0, source.width - 1 do
-            local pixel = source:GetPixel(x, y)
+    for y = 0, f.h - 1 do
+        for x = 0, f.w - 1 do
+            local pixel = source:GetPixel(f.x+x, f.y+y)
             local luminance = pixel.r * 0.2126 + pixel.g * 0.7152 + pixel.b * 0.0722
             gray.r, gray.g, gray.b, gray.a = luminance, luminance, luminance, pixel.a
             image:SetPixel(x, y, gray)
@@ -73,8 +80,10 @@ local function imageFit(path,w,h,props)
     local p=image(path,w,h,props);p:SetStyle{backgroundFit='contain'};return p
 end
 local function listIcon(path,size)
-    ImageCache.Get(path)
-    local w,h=ImageCache.GetSize(path)
+    local key=path and path:match('/icon/(%d+)%.png$')
+    local sheet=key and SpriteSheet.Load('image/ui_atlases/monster_icon.json')
+    local frame=sheet and sheet:GetFrameByKey(key)
+    local w,h=frame and frame.sourceSize.w or 0,frame and frame.sourceSize.h or 0
     local fitW,fitH=size,size
     if w>0 and h>0 then
         local scale=size/math.max(w,h)
@@ -100,7 +109,7 @@ function M.Build(opts)
     close:SetStyle{position='absolute',right=75,top=38};M.page:AddChild(close)
     local body=UI.Panel{position='absolute',left=66,right=66,top=108,bottom=71,flexDirection='row',gap=26};M.page:AddChild(body)
     local left=UI.Panel{width=246,flexShrink=0,minHeight=0};body:AddChild(left)
-    left:AddChild(image(art..'Divider_Columns_Default.png',2,'100%',{position='absolute',right=0,top=0,pointerEvents='none'}))
+    left:AddChild(ImageSlices.Attach(image(art..'Divider_Columns_Default.png',2,'100%',{position='absolute',right=0,top=0,pointerEvents='none'}),'Divider_Columns_Default'))
     M.list=UI.ScrollView{id='atlas_list',position='absolute',left=0,right=22,top=0,bottom=0,scrollY=true,scrollX=false,showScrollbar=false}
     opts.setupScroll(M.list)
     M.listContent=UI.Panel{width=212,flexDirection='column',gap=10,paddingTop=2};M.list:AddChild(M.listContent);left:AddChild(M.list)
@@ -187,6 +196,7 @@ function M.Refresh(locate)
         width=520,height=70,fontSize=22,fontFamily='sans',textColor={255,243,182,255},backgroundImage=art..'Button_Evolve_Normal.png',
         disabledBackgroundImage=art..'Button_Skill_Normal.png',backgroundFit=disabled and 'sliced' or 'fill',
         backgroundSlice={16,16,16,16},backgroundGradient=false,borderWidth=0,disabled=disabled}
+    if not disabled then ImageSlices.Attach(btn,'Button_Evolve_Normal') end
     btn.props.onClick=function()
         local ok,points
         if latest then ok,points=GD.ClaimMonsterAtlas(entry,latest) end

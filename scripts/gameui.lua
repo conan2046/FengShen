@@ -663,11 +663,9 @@ end
 local CloudGround = Widget:Extend('CloudGround')
 function CloudGround:Render(nvg)
     local l = self:GetAbsoluteLayout()
-    if not self.repeatImage then
-        local image = nvgCreateImage(nvg, 'image/fengshen_ui/cloud_ground.png', NVG_IMAGE_REPEATX)
-        if not image or image <= 0 then return end
-        self.repeatImage = image
-    end
+    M.RepeatAtlas=M.RepeatAtlas or require('ui_repeat_atlas')
+    self.repeatFrame=self.repeatFrame or M.RepeatAtlas.Load('cloud')
+    if not self.repeatFrame then return end
     local steps = 64
     local scale = math.max(0.01, UI.GetScale())
     local function boundary(i)
@@ -680,14 +678,12 @@ function CloudGround:Render(nvg)
         if i == 24 then
             nvgSave(nvg)
             nvgIntersectScissor(nvg, l.x, boundary(24), l.w, boundary(40)-boundary(24))
-            nvgBeginPath(nvg); nvgRect(nvg, l.x, l.y, l.w, l.h)
-            nvgFillPaint(nvg, nvgImagePattern(nvg, l.x+(self.scrollX or 0), l.y, self.scrollTileWidth, l.h, 0, self.repeatImage, 1)); nvgFill(nvg)
+            M.RepeatAtlas.Draw(nvg,self.repeatFrame,l,self.scrollTileWidth,self.scrollX,1)
             nvgRestore(nvg)
         elseif alpha > 0 and (i < 24 or i >= 40) then
             nvgSave(nvg)
             nvgIntersectScissor(nvg, l.x, boundary(i), l.w, boundary(i+1)-boundary(i))
-            nvgBeginPath(nvg); nvgRect(nvg, l.x, l.y, l.w, l.h)
-            nvgFillPaint(nvg, nvgImagePattern(nvg, l.x+(self.scrollX or 0), l.y, self.scrollTileWidth, l.h, 0, self.repeatImage, alpha)); nvgFill(nvg)
+            M.RepeatAtlas.Draw(nvg,self.repeatFrame,l,self.scrollTileWidth,self.scrollX,alpha)
             nvgRestore(nvg)
         end
     end
@@ -697,13 +693,9 @@ end
 M.ScrollingImage = Widget:Extend('RealtimeScrollingImage')
 function M.ScrollingImage:Render(nvg)
     local l = self:GetAbsoluteLayout()
-    if not self.repeatImage then
-        local image = nvgCreateImage(nvg, self.props.backgroundImage, NVG_IMAGE_REPEATX)
-        if not image or image <= 0 then return end
-        self.repeatImage = image
-    end
-    nvgBeginPath(nvg); nvgRect(nvg, l.x, l.y, l.w, l.h)
-    nvgFillPaint(nvg, nvgImagePattern(nvg, l.x+(self.scrollX or 0), l.y, self.scrollTileWidth, l.h, 0, self.repeatImage, 1)); nvgFill(nvg)
+    M.RepeatAtlas=M.RepeatAtlas or require('ui_repeat_atlas')
+    self.repeatFrame=self.repeatFrame or M.RepeatAtlas.Load(self.props.atlasKey or 'ocean')
+    M.RepeatAtlas.Draw(nvg,self.repeatFrame,l,self.scrollTileWidth,self.scrollX,1)
 end
 
 -- 即时制云海：背景推进和云层自身的缓慢流动分别计算。
@@ -740,11 +732,13 @@ function M.buildRealtimeFar(scene)
     local seaHeight = backdropHeight - seaTop
     local seaTile = 1620
     local seaA = M.ScrollingImage { position = 'absolute', left = 0, top = seaTop, width = W, height = seaHeight,
-        backgroundImage = 'image/fengshen_ui/ocean_surface.png', backgroundFit = 'fill', pointerEvents = 'none' }
+        pointerEvents = 'none' }
     band:AddChild(seaA)
-    seaA.scrollTileWidth = seaTile
-    band:SetVisible(false); scene:AddChild(band)
-    R.rtFar = { band = band, seaA = seaA, seaTile = seaTile }
+    local a = M.ScrollingImage { position = 'absolute', left = 0, top = 0, width = W, height = farHeight,
+        atlasKey = 'mountain', pointerEvents = 'none' }
+    a.scrollTileWidth, seaA.scrollTileWidth = tile, seaTile
+    band:AddChild(a); band:SetVisible(false); scene:AddChild(band)
+    R.rtFar = { band = band, a = a, tile = tile, seaA = seaA, seaTile = seaTile }
 end
 
 -- 每帧推进滚动：世界向右流动 → 贴图像左移；scroll ∈ [0, TILE)。
@@ -763,6 +757,8 @@ function M.updateRealtimeGround(dt)
     local far = R.rtFar
     if far then
         far.band:SetVisible(true)
+        local offset = M.rt.rules.backgroundOffset(g.backgroundElapsed, far.tile)
+        far.a.scrollX = -offset
         local seaOffset = M.rt.rules.backgroundOffset(g.backgroundElapsed, far.seaTile)
         far.seaA.scrollX = -seaOffset
     end

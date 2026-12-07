@@ -2,6 +2,7 @@
 local UI=require('urhox-libs/UI')
 local GD=require('gamedata')
 local E=require('evolution')
+local ImageSlices=require('evolution_image_slices')
 local Theme=require('urhox-libs/UI/Core/Theme')
 local M={selected={},slot=1}
 local ink={77,60,39,255};local green={76,128,63,255};local gold={178,133,44,255}
@@ -16,7 +17,7 @@ end
 local function image(name,width,height,props)
     props=props or{};props.width=width;props.height=height;props.flexShrink=0
     props.backgroundImage=ART..name..'.png';props.backgroundFit='fill'
-    return UI.Panel(props)
+    return ImageSlices.Attach(UI.Panel(props),name)
 end
 local function button(id,text,fn,width,kind,height,size)
     kind=kind or'Feed';local normal=ART..'Button_'..kind..'_Normal.png'
@@ -32,7 +33,7 @@ local function button(id,text,fn,width,kind,height,size)
         pressedBackgroundColor={0,0,0,0},disabledBackgroundColor={0,0,0,0},backgroundGradient=false,
         borderWidth=0,borderRadius=0,padding=0,boxShadow=false,hoverBoxShadow=false,pressedBoxShadow=false,flexShrink=0}
     M.options.bindPressFeedback(result)
-    return result
+    return ImageSlices.Attach(result,'Button_'..kind..'_Normal')
 end
 local function place(parent,child,x,y,width,height)
     local style={position='absolute',left=x,top=y};if width then style.width=width end;if height then style.height=height end
@@ -202,11 +203,11 @@ function M.Refresh()
     local track=image(full and'Progress_Track_Full'or'Progress_Track_Normal',670,35,{id='evolution_exp_track'})
     local inner=UI.Panel{position='absolute',left=3,right=3,top=3,height=29,borderRadius=13,overflow='hidden',pointerEvents='none'};track:AddChild(inner)
     local ratio=max and 1 or math.min(1,p.exp/E.Need(p.level));local innerW=664
-    local fill=image(full and'Progress_Fill_Full'or'Progress_Fill_Normal',math.max(0,innerW*ratio),29,{position='absolute',left=0,top=0})
+    local fill=image(full and'Progress_Fill_Full'or'Progress_Fill_Normal',math.max(0,innerW*ratio),29,{id='evolution_exp_fill',position='absolute',left=0,top=0})
     inner:AddChild(fill)
     local pending=not full and not max and math.min(1-ratio,total/E.Need(p.level))or 0
     if pending>0 then
-        local preview=UI.Panel{position='absolute',left=innerW*ratio,top=0,width=innerW*pending,height=29,overflow='hidden'}
+        local preview=UI.Panel{id='evolution_exp_preview',position='absolute',left=innerW*ratio,top=0,width=innerW*pending,height=29,overflow='hidden'}
         preview:AddChild(image('Progress_Preview_Stripes',innerW,29,{position='absolute',left=0,top=0}));inner:AddChild(preview)
     end
     local xp=label(max and'等级已满'or(formatNumber(math.min(p.exp,E.Need(p.level)))..' / '..formatNumber(E.Need(p.level))),18,{255,255,255,255})
