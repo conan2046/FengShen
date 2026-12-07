@@ -5,6 +5,7 @@
 local UI = require("urhox-libs/UI")
 local GD = require("gamedata")
 local GameUI = require("gameui")
+local AtlasBatch = require("ui_atlas_batch")
 local Audio = require("audio")
 local CloudSave = require("cloudsave")
 local backgroundSince = nil
@@ -144,6 +145,7 @@ end
 ---@param eventType string
 ---@param eventData UpdateEventData
 function HandleUpdate(eventType, eventData)
+    AtlasBatch.CollectRetired()
     if backgroundSince then return end
     local dt = eventData["TimeStep"]:GetFloat()
     if dt > 0.1 then dt = 0.1 end   -- 切后台钳制，避免逻辑跳帧
@@ -156,4 +158,5 @@ function Stop()
         GD.SaveNow()
     end
     UI.Shutdown()
+    AtlasBatch.CollectRetired()
 end

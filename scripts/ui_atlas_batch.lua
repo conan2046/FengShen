@@ -5,6 +5,7 @@ require('ui_atlas_images').Install(require('urhox-libs/UI'))
 ---@type any
 local M={}
 local DEFAULT_W,DEFAULT_H,DEFAULT_PAD=512,96,8
+local retiredTextures={}
 
 function M.New(holder,options)
     options=options or {}
@@ -103,9 +104,23 @@ end
 
 function M:Destroy()
     if self.handle and self.handle~=0 and self.context then nvgDeleteVideo(self.context,self.handle) end
-    if self.surface then self.surface:SetNumViewports(0) end
-    if self.texture then self.texture:Dispose() end
+    -- RenderSurface 的原生对象持有父纹理的裸指针。必须先释放 Lua 对
+    -- surface 的引用，再销毁纹理；否则延迟 GC 会访问已经回收的纹理。
+    if self.surface then
+        self.surface:SetNumViewports(0)
+        self.surface=nil
+    end
+    if self.texture then retiredTextures[#retiredTextures+1]=self.texture end
     self.handle=nil;self.scene=nil;self.camera=nil;self.geometry=nil;self.material=nil
     self.technique=nil;self.texture=nil;self.viewport=nil;self.surface=nil;self.sheet=nil;self.holder=nil
+end
+
+-- 合并一帧内的释放：先让渲染面 userdata 回收，再销毁仍被保活的父纹理。
+function M.CollectRetired()
+    if #retiredTextures==0 then return end
+    local textures=retiredTextures
+    retiredTextures={}
+    collectgarbage('collect')
+    for _,texture in ipairs(textures) do texture:Dispose() end
 end
 return M
