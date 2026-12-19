@@ -2067,8 +2067,8 @@ local function buildAutoPushSettingsPage()
         function(enabled) audioSettings.sfxEnabled = enabled; Audio.SetSfxEnabled(enabled) end)
     bindToggle("fps", function() return M.IsFpsVisible() end, M.SetFpsVisible)
     bindToggle("cutout_screen", function() return GD.main.cutoutScreenLayout == true end, M.SetCutoutScreenLayout)
-    -- 战斗表现模式切换：回合制（默认）/ 即时制（横版推图）。本机偏好，切换即以新模式重建当前战斗。
-    do
+    -- 新主线统一即时制，不能通过旧偏好切回原战斗、任务与技能树。
+    if not (GD.main.heroResources and GD.main.heroResources.gear) then
         local modeRow = UI.Panel { id = "battle_mode_row", flexDirection = "row", alignItems = "center",
             gap = 12, width = "100%", height = 72, flexShrink = 0, pointerEvents = "box-none" }
         modeRow:AddChild(UI.Label { text = "战斗表现", height = 32, fontSize = 18, fontWeight = "bold",
@@ -5034,7 +5034,7 @@ function M.RefreshEquip()
     if not run then return end
     if dragCtx and dragCtx:IsDragging() and dragCtx:GetDragData().kind == "equip" then dragCtx:EndDrag(nil) end
     local st=M.UsesHeroGear() and GD.main.heroResources
-    R.shentongBar=st and st.skills and next(st.skills.active)~=nil
+    R.shentongBar=not not st
     if R.shentongBar then
         require("hero_skill_ui").battleSlots(R.equipSlots,R.slotCd,SLOT_SIZE,st,function()M.ShowPage("skill")end)
         return
@@ -5774,7 +5774,7 @@ function M.ShowPage(id)
     if R.root then require("hero_item_access_ui").close(R.root) end
     if M.EquipmentUI then M.EquipmentUI.World.close() end
     if id=="battle" and (GD.session.mode~="main" or not M.EquipmentEnabled() or not M.realtimeMode()) then id="attr" end
-    if id=="skill" then
+    if id=="skill" or (id=="skill_tree" and M.UsesHeroGear()) then
         local actor=M.UsesHeroGear() and GD.main.heroResources.actor
         local c=require("hero_skill_config")
         if actor and tonumber(actor.profession)==c.job then

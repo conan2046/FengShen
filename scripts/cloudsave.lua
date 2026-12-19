@@ -10,6 +10,7 @@ local queued = nil
 local identityInitialized = false
 local currentUserId = nil
 local isGM = false
+local syncBlocked = false
 
 -- 仅 Maker 本地窗口的桌面平台 + -skip_login 启用 GM。
 local function isLocalPreview()
@@ -110,6 +111,10 @@ submit = function(request)
 end
 
 function M.Push(reason, callback)
+    if syncBlocked then
+        if callback then pcall(callback,false,"云存档尚未确认，请重新进入游戏") end
+        return false
+    end
     if GD.previewProfile then
         if callback then pcall(callback,false,"本地测试档不上传云端") end
         return false
@@ -138,74 +143,92 @@ function M.Push(reason, callback)
 end
 
 function M.Reconcile(callback)
+    syncBlocked=false
     if GD.previewProfile then
         if callback then callback("preview") end
         return
     end
     local finished = false
-    local function complete(source)
+    local function complete(source,syncAfterStart)
         if finished then return end
         finished = true
-        if callback then pcall(callback, source) end
+        if callback then
+            local ok,reason=pcall(callback,source,syncAfterStart)
+            if not ok then print("[cloudsave] 启动回调失败",tostring(reason)) end
+        end
     end
     local function uploadLocal()
-        if GD.main.localSaveExists or (GD.main.saveUpdatedAt or 0) > 0 then
-            if (GD.main.saveUpdatedAt or 0) <= 0 then GD.SaveNow() end
-            M.Push("auto")
-        end
-        complete("local")
+        -- 先备份并成功写入新主线，再同步。不能抢先将旧的资源段推回云端。
+        complete("local",GD.main.localSaveExists or (GD.main.saveUpdatedAt or 0)>0)
+    end
+    local function unverified()
+        if finished then return end
+        syncBlocked=true
+        -- 未取得可信云档时，不把缺少主档的设备当作新玩家，也不上传覆盖。
+        local h=GD.main.heroResources
+        complete(h and h.gear and "local" or "unverified")
     end
 
     if not clientCloud then
         print("[cloudsave] 云服务不可用，继续使用本地存档")
-        complete("local")
+        complete("offline")
         return
     end
 
     local called, err = pcall(function()
         clientCloud:Get(CLOUD_SAVE_KEY, {
             ok = function(values)
+                if finished then return end
                 local cloudSnapshot = values and values[CLOUD_SAVE_KEY]
-                if type(cloudSnapshot) ~= "table" then
+                if cloudSnapshot==nil then
                     uploadLocal()
                     return
                 end
+                if type(cloudSnapshot)~="table" then unverified();return end
                 local cloudAt = tonumber(cloudSnapshot.savedAt) or 0
-                if cloudSnapshot.schemaVersion ~= 1 or cloudAt <= 0 then
+                if cloudSnapshot.schemaVersion ~= 1 or cloudAt <= 0
+                    or type(cloudSnapshot.main)~="table" or type(cloudSnapshot.settings)~="table"
+                    or type(cloudSnapshot.trial)~="table" then
                     print("[cloudsave] 云存档格式或时间戳无效，保留本地存档")
-                    complete("local")
+                    unverified()
                     return
                 end
 
                 local localAt = tonumber(GD.main.saveUpdatedAt) or 0
-                if cloudAt > localAt then
+                local remoteSection=cloudSnapshot.main.heroResources
+                if remoteSection~=nil and type(remoteSection)~="table" then unverified();return end
+                local remoteNew=remoteSection and remoteSection.gear~=nil or false
+                local localNew=GD.main.heroResources and GD.main.heroResources.gear~=nil or false
+                -- 换设备时，时间较新的旧缓存不能压过已经重开的主线。
+                if (remoteNew and not localNew) or (remoteNew==localNew and cloudAt > localAt) then
                     local ok, reason = GD.ApplyCloudSaveSnapshot(cloudSnapshot)
                     if ok then
                         print(string.format("[cloudsave] 已恢复较新的云存档，时间=%d", cloudAt))
-                        complete("cloud")
+                        local section=GD.main.heroResources
+                        complete("cloud",not (section and section.gear))
                     else
                         print("[cloudsave] 恢复云存档失败: " .. tostring(reason))
-                        complete("local")
+                        unverified()
                     end
                 else
-                    -- 时间相同也以本地为准，再推送一次，保证云端内容与本机一致。
+                    -- 同代同时间以本地为准，云端旧版也由本机新版替换。
                     uploadLocal()
                 end
             end,
             error = function(code, reason)
-                print(string.format("[cloudsave] 登录存档检查失败 (%s): %s；继续使用本地存档",
+                print(string.format("[cloudsave] 登录存档检查失败 (%s): %s；暂停云端写入",
                     tostring(code), tostring(reason)))
-                complete("local")
+                unverified()
             end,
             timeout = function()
-                print("[cloudsave] 登录存档检查超时，继续使用本地存档")
-                complete("local")
+                print("[cloudsave] 登录存档检查超时，暂停云端写入")
+                unverified()
             end,
         })
     end)
     if not called then
         print("[cloudsave] 登录存档检查异常: " .. tostring(err))
-        complete("local")
+        unverified()
     end
 end
 

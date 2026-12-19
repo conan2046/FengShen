@@ -1,4 +1,4 @@
--- 仅绑定已启用新装备段的即时主线。旧档、试炼、模拟战斗不进入这里。
+-- 即时主线共用的装备与房间结算。试炼、模拟战斗不进入这里。
 local GD=require("gamedata")
 local save=require("hero_resource_save")
 local gear=require("hero_gear")
@@ -13,8 +13,8 @@ local function clock()
     return at,os.date("!%Y-%m-%d",at//1000+28800)
 end
 
--- 云档选择完成后仅为全新档初始化。角色编号只参与随机种子计算。
-function M.fresh(job,role)
+-- 新号与缺少装备段的历史档共用同一份职业配置。已有物品和交易序号原样保留。
+function M.fresh(job,role,existing)
     local seed=2166136261
     for _,code in utf8.codes(tostring(role)) do
         if code>0xffff then
@@ -26,7 +26,13 @@ function M.fresh(job,role)
     end
     local _,day=clock()
     local R=require("hero_resources")
-    local state=R.fromProfession(job,day)
+    local state=existing and save.read(existing) or R.fromProfession(job,day)
+    if not state.actor then
+        -- 早期资源段只有物品，没有角色。只补角色，不再发放初始物品。
+        state.actor=require("hero_origin").create(job)
+        state.version=2
+    end
+    assert(state.actor.profession==job,"主线职业不匹配")
     state=R.gear(state,1,{action="init",seed=seed==0 and 1 or seed})
     return save.stage({},state).heroResources
 end

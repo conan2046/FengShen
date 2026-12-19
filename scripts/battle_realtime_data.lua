@@ -508,8 +508,7 @@ function T.slotUnlockLayer(slot)
 end
 
 function T.isSlotUnlocked(run, slot)
-    local st=T.UsesHeroGear(run) and GD.main.heroResources
-    if st and st.skills and next(st.skills.active) then return false end
+    if T.UsesHeroGear(run) then return false end
     return (run.bestLayer or 0) >= T.slotUnlockLayer(slot)
 end
 

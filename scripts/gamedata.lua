@@ -1016,7 +1016,8 @@ function M.LoadSaves(isGM)
             or (item and item.task.code == 'MAIN_028' and item.complete)
         st.petGuideState = alreadyComplete and 'legacy' or 'waiting'
     end
-    if M.UpdateExchangeUnlock() then M.SaveNow() end
+    -- 首次登录尚未选定本地档或云档，不因解锁标记提前刷新旧档时间戳。
+    if M.UpdateExchangeUnlock() and st.heroResources and st.heroResources.gear then M.SaveNow() end
     print("[gamedata] 存档加载: 最高层=" .. st.bestLayer .. " 背包=" .. #st.bag)
 end
 
@@ -1027,6 +1028,8 @@ function M.BuildMainRun()
     local alloc = rule.inheritAttrs and st.alloc or defaultAlloc()
     local bag = rule.inheritSkills and st.bag or {}
     local equip = rule.inheritSkills and st.equip or M.defaultEquip()
+    -- 旧技能仍归原档所有，不让旧主动、被动在未装神通时重新进入即时战斗。
+    if st.heroResources and st.heroResources.gear then equip=M.defaultEquip() end
     return {
         mode = "main",
         skillTreeUnlocked = st.skillTreeUnlocked == true,
@@ -1240,6 +1243,14 @@ function M.BuildCloudSaveSnapshot()
     }
 end
 
+local function archiveLegacyMain()
+    if M.previewProfile or (M.main and M.main.heroResources and M.main.heroResources.gear) then return true end
+    if SafeSave.Archive(SAVE_MAIN,fileSystem,File,FILE_READ)
+        and SafeSave.Archive(SAVE_TRIAL,fileSystem,File,FILE_READ) then return true end
+    mainSaveBlocked="原主档备份失败，禁止覆盖"
+    return false
+end
+
 function M.ApplyCloudSaveSnapshot(snapshot)
     if mainSaveBlocked then return false, mainSaveBlocked end
     if type(snapshot) ~= "table" or snapshot.schemaVersion ~= 1
@@ -1277,14 +1288,16 @@ function M.ApplyCloudSaveSnapshot(snapshot)
     trialData.savedAt = savedAt
     settingsData.savedAt = savedAt
 
+    if not archiveLegacyMain() then return false,mainSaveBlocked end
     local mainOk = writeJSON(SAVE_MAIN, mainData)
-    local settingsOk = writeJSON(SAVE_SETTINGS, settingsData)
-    local trialOk = writeJSON(SAVE_TRIAL, trialData)
+    local settingsOk = mainOk and writeJSON(SAVE_SETTINGS, settingsData)
+    local trialOk = settingsOk and writeJSON(SAVE_TRIAL, trialData)
     if not mainOk or not settingsOk or not trialOk then
-        return false, "云存档已下载，但本地写入未完整成功"
+        mainSaveBlocked="云存档已下载，但本地写入未完整成功"
+        return false, mainSaveBlocked
     end
     M.LoadSaves()
-    return true
+    return not mainSaveBlocked,mainSaveBlocked
 end
 
 local combatSaveBatch, combatSaveRetry
@@ -1333,6 +1346,7 @@ end
 -- BOSS 的技能点属于玩家主档；只接受当前正式主线或试炼会话，排除战斗模拟副本。
 M.skillTreeUnlockHint='击败主线首领后解锁技能'
 function M.GrantBossSkillPoint(run, monster)
+    if M.UsesHeroMainTask() then return false end
     if not monster or monster.tier~='boss' or monster.skillPointGranted
         or not M.main or not M.session or M.session.run~=run
         or (run.mode~='main' and run.mode~='trial') then return false end
@@ -1549,6 +1563,85 @@ function M.MarkSessionStarted()
     return true
 end
 
+local function clearProgress(st)
+    st.bestLayer, st.curLayer, st.bestWave, st.totalFree = 1, 1, 1, 0
+    st.tasks = Tasks.newState()
+    st.petGuideState = 'waiting'
+    st.crazyTimePendingLayer = nil
+    st.crazyTimeTickets = 0
+    st.crazyTimeQueue = {}
+    st.pendingOfflinePoints = 0
+    st.rankKills, st.rankDeaths = 0, 0
+    st.rankCounterResetPending = { kills = true, deaths = true }
+    st.alloc, st.bag, st.equip = defaultAlloc(), {}, M.defaultEquip()
+    st.gemBag, st.gemSlots = {}, {}
+    st.gemSlotLocks, st.equipLocks = {}, {}
+    st.skillBagUnread = false
+    st.gemBagUnread = false
+    st.exchangeUnlocked = false
+    st.autoBuildHoldEmpty = {}
+    st.locked, st.dex = {}, {}
+    st.skillEvolution = Evolution.NewState()
+    st.skillTree = SkillTree.NewState()
+    st.skillTreeUnlocked = false
+    st.treeEquipSlots = {}
+    st.equipmentState = assert(Equipment.NewState())
+    st.monsterAtlas = MonsterAtlas.NewState(nil, os.time())
+    st.synthTipAck, st.speed3End = false, 0
+    st.autoPushStats = { deaths = 0, kills = 0, lastWaveDamagePerRound = 0 }
+end
+
+local function emptyTrial()
+    return { bestLayer=0, bestWave=0, bestKills=0, bestPower=0, runs=0, tipAck=false }
+end
+
+-- 只在本地与云端选档结束后调用。切前后台继续使用 MarkSessionStarted。
+function M.StartMainline(role,remoteVerified)
+    if mainSaveBlocked then return false,mainSaveBlocked end
+    local st=M.main
+    local section=st.heroResources
+    local init=not (section and section.gear)
+    local job=require("hero_skill_config").job
+    if not init and tonumber(section.actor.profession)~=job then
+        return false,"当前角色职业与主线配置不匹配，已保留原存档"
+    end
+    local reset=init and remoteVerified and not M.previewProfile and st.localSaveExists
+    local previousMain,previousRun,previousTrial=st,M.session.run,M.trial
+    local mode,layer,best,savedAt=st.battleMode,st.curLayer,st.bestLayer,st.saveUpdatedAt
+    if init then
+        if not archiveLegacyMain() then return false,mainSaveBlocked end
+        if reset then
+            -- 远端旧号只重开一次。重用重置规则，保留设备偏好和每日计次。
+            local nextMain={}
+            for k,v in pairs(st) do nextMain[k]=v end
+            clearProgress(nextMain)
+            nextMain.pets=Pets.NewState()
+            nextMain.heroResources=require("hero_gear_battle").fresh(job,role)
+            nextMain.battleMode="realtime"
+            st=nextMain
+            M.main,M.trial=st,emptyTrial()
+        elseif M.previewProfile and not st.localSaveExists and not section then
+            require("preview_profile").seed(M)
+        else
+            st.heroResources=require("hero_gear_battle").fresh(job,role,section and st)
+            st.curLayer=1
+        end
+        st.saveUpdatedAt=math.max(os.time(),savedAt+1)
+    end
+    st.battleMode="realtime"
+    M.session.run=M.BuildMainRun()
+    if (reset and not M.SaveTrial()) or not M.MarkSessionStarted() then
+        st.heroResources,st.curLayer,st.bestLayer,st.battleMode,st.saveUpdatedAt=section,layer,best,mode,savedAt
+        M.main,M.session.run,M.trial=previousMain,previousRun,previousTrial
+        return false,mainSaveBlocked or "主线存档保存失败"
+    end
+    if reset then M.nextUid,M.nextGemUid,Evolution.testUnlocked=1,1,false end
+    local source=reset and "restart" or init and (st.localSaveExists and "migrated" or "new") or "resume"
+    local h=st.heroResources
+    print("[mainline]",source,"hero",h.actor.level,st.curLayer,h.gear.taskIndex or 1)
+    return true
+end
+
 function M.ClaimOfflineReward()
     local st, run = M.main, M.session.run
     local points = st and math.floor(tonumber(st.pendingOfflinePoints) or 0) or 0
@@ -1631,37 +1724,13 @@ function M.ResetPlayerProgress()
     for key,value in pairs(st) do old[key]=value end
     local oldTrial,oldRun,oldMode,oldBackground = M.trial,M.session.run,M.session.mode,M.session.backgroundTrialRun
     local oldUid,oldGemUid,oldTestUnlocked = M.nextUid,M.nextGemUid,Evolution.testUnlocked
-    st.bestLayer, st.curLayer, st.bestWave, st.totalFree = 1, 1, 1, 0
-    st.tasks = Tasks.newState()
-    st.petGuideState = 'waiting'
-    st.crazyTimePendingLayer = nil
-    st.crazyTimeTickets = 0
-    st.crazyTimeQueue = {}
-    st.pendingOfflinePoints = 0
-    st.rankKills, st.rankDeaths = 0, 0
-    st.rankCounterResetPending = { kills = true, deaths = true }
-    st.alloc, st.bag, st.equip = defaultAlloc(), {}, M.defaultEquip()
-    st.gemBag, st.gemSlots = {}, {}
-    st.gemSlotLocks, st.equipLocks = {}, {}
-    st.skillBagUnread = false
-    st.gemBagUnread = false
-    st.exchangeUnlocked = false
-    st.autoBuildHoldEmpty = {}
-    st.locked, st.dex = {}, {}
-    st.skillEvolution = Evolution.NewState()
-    st.skillTree = SkillTree.NewState()
-    st.skillTreeUnlocked = false
-    st.treeEquipSlots = {}
-    st.equipmentState = assert(Equipment.NewState())
+    clearProgress(st)
     if st.heroResources and st.heroResources.gear then
         local job=require("hero_resource_save").read(st).actor.profession
         st.heroResources=require("hero_gear_battle").fresh(job,os.time())
     end
-    st.monsterAtlas = MonsterAtlas.NewState(nil, os.time())
-    Evolution.testUnlocked = false
-    st.synthTipAck, st.speed3End = false, 0
-    st.autoPushStats = { deaths = 0, kills = 0, lastWaveDamagePerRound = 0 }
-    M.trial = { bestLayer = 0, bestWave = 0, bestKills = 0, bestPower = 0, runs = 0, tipAck = false }
+    Evolution.testUnlocked=false
+    M.trial=emptyTrial()
     M.nextUid = 1
     M.nextGemUid = 1
     M.session.mode = "main"
@@ -1823,7 +1892,7 @@ end
 
 function M.SaveTrial()
     M.main.saveUpdatedAt = math.max(os.time(), M.main.saveUpdatedAt or 0)
-    writeJSON(SAVE_TRIAL, {
+    return writeJSON(SAVE_TRIAL, {
         savedAt = M.main.saveUpdatedAt,
         bestLayer = M.trial.bestLayer, bestWave = M.trial.bestWave,
         bestKills = M.trial.bestKills, bestPower = M.trial.bestPower, runs = M.trial.runs,

@@ -27,7 +27,7 @@ local function startTrafficTracking()
     if not ok then print("[main] 注册下载流量观察者失败: " .. tostring(err)) end
 end
 
-local function startGameAfterSaveCheck()
+local function startGameAfterSaveCheck(source,syncAfterStart)
 --[====[ 入口测试暂时停用（2026-10-31），保留原预览设置供恢复。
     -- 本地测试默认攻速连击；明确保存过的其他流派或关闭设置优先。
     if CloudSave.IsLocalPreview() then
@@ -37,24 +37,29 @@ local function startGameAfterSaveCheck()
         end
     end
 ]====]
-    -- 旧档继续使用原装备和经济。先完成本地与云端选择，再创建全新主线装备段。
     local st=GD.main
-    if not st.localSaveExists and not st.heroResources and not GD.EquipmentSaveError()
-        and st.battleMode=="realtime" and GD.Equipment.enabled then
-        if GD.previewProfile then
-            require("preview_profile").seed(GD)
-        else
-            st.heroResources=require("hero_gear_battle").fresh(2,CloudSave.GetUserId() or os.time())
-        end
-    end
-    -- 清除正常退出时间，但保留本地/云档内容版本时间戳。
-    if not GD.MarkSessionStarted() then
-        local root = UI.Panel { width = "100%", height = "100%", justifyContent = "center", alignItems = "center" }
-        root:AddChild(UI.Label { text = "存档保存失败，请检查设备存储后重新进入。", fontSize = 24,
+    local called,started,reason=pcall(function()
+        if source=="unverified" then return false,"云存档尚未确认" end
+        return GD.StartMainline(CloudSave.GetUserId() or os.time(),source=="cloud" or source=="local")
+    end)
+    if not called or not started then
+        print("[mainline] 启动失败",tostring(called and reason or started))
+        local root = UI.Panel { width = "100%", height = "100%", flexDirection = "column", gap=24, justifyContent = "center", alignItems = "center" }
+        local msg=source=="unverified" and "云存档检查未完成，请联网后重新进入。" or "主线存档未能加载，请检查存储后重新进入。"
+        root:AddChild(UI.Label { text = msg, fontSize = 24,
             fontColor = { 245, 245, 245, 255 }, whiteSpace = "normal" })
+        if source=="unverified" then
+            local pending=false
+            root:AddChild(UI.Button { text="重试", width=240, height=78, fontSize=24, onClick=function()
+                if pending then return end
+                pending=true
+                CloudSave.Reconcile(startGameAfterSaveCheck)
+            end })
+        end
         UI.SetRoot(root)
         return
     end
+    if syncAfterStart then CloudSave.Push("auto") end
     GD.SyncPendingCounterResets()
     if CloudSave.IsLocalPreview() then
         GD.main.audioSettings.musicEnabled = false
@@ -171,7 +176,7 @@ function HandleUpdate(eventType, eventData)
 end
 
 function Stop()
-    if GD.main then
+    if gameReady and GD.main then
         GD.main.lastExitAt = backgroundSince or os.time()
         GD.SaveNow()
     end
