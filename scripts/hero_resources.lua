@@ -1,0 +1,494 @@
+-- 战斗资源账本。每次生成独立候选值，调用方与角色、掉落、任务一起持久化成功后再发布。
+local config=require("hero_resources_config")
+local rules=config.rules
+local M={}
+local MAX=9007199254740991
+
+---@return integer
+local function checked(n)
+    assert(type(n)=="number" and n>=0 and n<=MAX and math.tointeger(n),"资源数量超出安全整数范围")
+    return (assert(math.tointeger(n)))
+end
+
+local function product(a,b)
+    if b~=0 then assert(a<=MAX//b,"资源乘积溢出") end
+    return a*b
+end
+
+local function validDay(day)
+    assert(type(day)=="string" and day:match("^%d%d%d%d%-%d%d%-%d%d$"),"无效结算日期")
+    local y,m,d=tonumber(day:sub(1,4)),tonumber(day:sub(6,7)),tonumber(day:sub(9))
+    local leap=y%4==0 and (y%100~=0 or y%400==0)
+    ---@cast m integer
+    ---@type table<number, integer>
+    local days={31,leap and 29 or 28,31,30,31,30,31,31,30,31,30,31}
+    assert(y>0 and days[m] and d>0 and d<=days[m],"无效日历日期")
+end
+
+local function copy(t)
+    local result={}
+    for k,v in pairs(t) do result[k]=v end
+    return result
+end
+
+local function copyTree(t)
+    local result={}
+    for k,v in pairs(t) do result[k]=type(v)=="table" and copyTree(v) or v end
+    return result
+end
+
+local itemById=require("hero_config_pages")(config.pages)
+local artById=require("hero_item_art_config")
+local displayItems={}
+local coupon=require("hero_coupon_config")
+displayItems[coupon.id]={nameCN=coupon.nameCN,quality=4,type=2,icon=201,displayDesc="可在仙家坊市兑换铜钱和礼包。"}
+function M.item(id)
+    if displayItems[id] then return displayItems[id] end
+    local item=itemById(id)
+    assert(item,"未知源物品")
+    local art=artById[id]
+    if item.type==6 then
+        local name,desc,rune,grade=require("hero_rune").item(id)
+        if name then
+            item=copy(item)
+            item.nameCN,item.displayDesc,item.rune,item.runeGrade=name,desc,rune,grade
+            displayItems[id]=item
+            return item
+        end
+    end
+    if art then
+        item=copy(item)
+        item.nameCN,item.icon,item.displayDesc=art.nameCN,art.icon,art.desc
+        displayItems[id]=item
+    end
+    return item
+end
+
+local function duplicate(state)
+    local draft=copy(state)
+    draft.items=copy(state.items)
+    draft.manual=copy(state.manual)
+    draft.sequence=copy(state.sequence)
+    draft.random=copy(state.random or {})
+    if state.actor then draft.actor=copy(state.actor) end
+    if state.powers then draft.powers=copyTree(state.powers) end
+    if state.progress then draft.progress=copyTree(state.progress) end
+    if state.gear then draft.gear=copyTree(state.gear) end
+    if state.skills then draft.skills=copyTree(state.skills) end
+    if state.couponShop then draft.couponShop=copyTree(state.couponShop) end
+    return draft
+end
+
+function M.fromProfession(job,day)
+    local Origin=require("hero_origin")
+    Origin.verify(job)
+    local actor,items=Origin.create(job)
+    local state=M.new(items,day)
+    state.actor,state.version=actor,2
+    return state
+end
+
+-- 新档由外部注入源角色的实际背包。禁止将旧封神物品编号直接传入。
+function M.new(items,day,level)
+    local state={version=1,items={},expPool=0,crystalPool=0,lastSkillAt=0,earnedXp=0,
+        sequence={cast=0,batch=0,recycle=0,reward=0},random={},
+        manual={level=level or 0,day=day,spent=0,xp=0,crystals=0,xpRest=0,crystalRest=0}}
+    for id,count in pairs(items) do
+        M.item(id)
+        state.items[tostring(math.tointeger(id))]=checked(count)
+    end
+    return M.restore(state)
+end
+
+-- 保存物品键使用十进制字符串，防止 JSON 将稀疏数字键当数组。
+function M.restore(state)
+    if state.couponShop or state.sequence.couponShop then require("hero_coupon_shop").validate(state,validDay) end
+    if state.realm then require("hero_realm").validate(state) end
+    if state.version==2 then
+        require("hero_origin").check(assert(state.actor,"缺少角色进度"))
+    else
+        assert(state.version==1 and state.actor==nil,"未知战斗资源版本")
+    end
+    if state.gear then
+        require("hero_gear").validate(state)
+        require("hero_main_task").validate(state.gear)
+        local drops=state.gear.daily
+        if drops then
+            validDay(drops.day)
+            for id,count in pairs(drops.counts) do
+                local key=math.tointeger(tonumber(id))
+                assert(key and tostring(key)==id,"战利品编号无效")
+                M.item(key)
+                checked(count)
+            end
+        end
+    else assert(not state.sequence.gear,"装备段缺失") end
+    if state.powers then require("hero_special").validate(state.powers,state.actor and state.actor.profession) end
+    if state.progress then
+        assert(state.actor and checked(state.sequence.progress)>0,"进度序号无效")
+        require("hero_progress").validate(state.progress,validDay)
+    else assert(state.sequence.progress==nil,"进度段缺失") end
+    for id,n in pairs(state.items) do
+        local key=math.tointeger(tonumber(id))
+        assert(key and tostring(key)==id,"无效源物品键")
+        M.item(key)
+        checked(n)
+    end
+    for _,k in ipairs({"lastSkillAt","expPool","crystalPool","earnedXp"}) do checked(state[k]) end
+    for _,k in ipairs({"cast","batch","recycle"}) do checked(state.sequence[k]) end
+    checked(state.sequence.reward)
+    for stream,seed in pairs(state.random) do
+        assert(type(stream)=="string" and stream~="" and checked(seed)>0 and seed<=0xffffffff)
+    end
+    local m=state.manual
+    for _,k in ipairs({"level","spent","xp","crystals","xpRest","crystalRest"}) do checked(m[k]) end
+    validDay(m.day)
+    assert(m.xpRest<10000 and m.crystalRest<10000)
+    assert(m.level==0 or config.manual[m.level],"未知秘典等级")
+    if state.skills or state.sequence.skills then require("hero_skill").validate(state) end
+    local restored=duplicate(state)
+    if restored.gear then require("hero_auto").restore(restored.gear) end
+    return restored
+end
+
+function M.balance(state,id)
+    M.item(id)
+    return state.items[tostring(math.tointeger(id))] or 0
+end
+
+local function change(state,id,delta)
+    local value=checked(M.balance(state,id)+delta)
+    state.items[tostring(math.tointeger(id))]=value
+end
+
+-- sequence 是调用方按频道持久化的连续序号。重放不能清掉下一批新积累的池。
+local function begin(state,kind,seq)
+    local current=state.sequence[kind] or 0
+    if checked(seq)<=current then return nil end
+    assert(seq==current+1,"结算序号不连续")
+    local draft=duplicate(state)
+    draft.sequence[kind]=seq
+    return draft
+end
+
+function M.couponShop(state,seq,request)
+    local draft=begin(state,"couponShop",seq)
+    if not draft then return state,{duplicate=true} end
+    validDay(request.day)
+    assert(request.day==require("hero_gear_battle").day(),"日期已变更，请重新打开坊市")
+    return draft,require("hero_coupon_shop").exchange(draft,request,change)
+end
+
+function M.skills(state,seq,request)
+    local draft=begin(state,"skills",seq)
+    if not draft then return state,{duplicate=true} end
+    if request.action=="summon" then validDay(request.day) end
+    return draft,require("hero_skill").apply(draft,request,change)
+end
+
+function M.progress(state,seq,request)
+    local draft=begin(state,"progress",seq)
+    if not draft then return state,{duplicate=true} end
+    validDay(request.day)
+    return draft,require("hero_progress").apply(draft,request,change,M.balance)
+end
+
+local function refresh(draft,day)
+    if draft.progress then
+        validDay(day)
+        require("hero_progress").refresh(draft,day,change,M.balance)
+    end
+end
+
+function M.cast(state,seq,now,grant,multiplier,modifier,day)
+    checked(now)
+    assert(type(grant)=="boolean")
+    local factor=math.max(1,checked(multiplier))
+    if modifier==nil then modifier=0 end
+    assert(type(modifier)=="number")
+    checked(math.abs(modifier+0.0))
+    local draft=begin(state,"cast",seq)
+    if not draft then return state,{duplicate=true,spent=0} end
+    if state.lastSkillAt>0 and now-state.lastSkillAt<rules.commonCooldownMs then
+        -- 只记本地请求序号，服务侧资源和冷却不动。
+        return draft,{result=2,spent=0}
+    end
+    draft.lastSkillAt=now
+    if not grant then return draft,{result=0,spent=0} end
+    local cost=product(rules.costPerSkill,factor)
+    if M.balance(state,rules.energyItemId)<cost then return draft,{result=1,spent=0} end
+    local gain=checked(product(rules.expEnergy,factor)+modifier)
+    draft.expPool=checked(draft.expPool+gain)
+    if draft.gear and cost>0 then
+        draft.gear.poolFactor=factor>1 and require("hero_auto").enabled(draft.gear) and factor or nil
+    end
+    draft.crystalPool=checked(draft.crystalPool+product(rules.crystalEnergy,factor))
+    change(draft,rules.energyItemId,-cost)
+    refresh(draft,day)
+    if draft.gear and cost>0 then
+        require("hero_realm").record(draft,7,cost)
+        require("hero_main_task").record(draft.gear,7,cost)
+    end
+    if draft.progress and cost>0 then require("hero_progress").event(draft,{type=7,count=cost}) end
+    if draft.manual.level>0 then draft.manual.spent=checked(draft.manual.spent+cost) end
+    return draft,{result=0,spent=cost}
+end
+
+local function extra(m,day,base,xp)
+    local rule=config.manual[m.level]
+    if not rule then return 0 end
+    if day>m.day then
+        m.day,m.xp,m.crystals,m.xpRest,m.crystalRest=day,0,0,0,0
+    end
+    if base==0 then return 0 end
+    local rest,key=xp and "xpRest" or "crystalRest",xp and "xp" or "crystals"
+    local cap=xp and rule.expLimit or rule.crystalLimit
+    local scaled=checked(product(base,xp and rule.exp or rule.crystal)+m[rest])
+    local bonus=math.min(scaled//10000,math.max(0,checked(cap)-checked(m[key])))
+    m[rest],m[key]=scaled%10000,checked(m[key]+bonus)
+    return bonus
+end
+
+-- 调用方确认合法怪物批次或回收命令后各调一次。经验累计量仅对账，角色进度同步更新一次。
+local function settlePool(draft,kind,day,monsterCount)
+    validDay(day)
+    assert(kind=="batch" or kind=="recycle","未支持的结算类型")
+    refresh(draft,day)
+    local xp=kind=="batch"
+    local key=xp and "expPool" or "crystalPool"
+    local base=draft[key]
+    local bonus=extra(draft.manual,day,base,xp)
+    local gained=checked(base+bonus)
+    if xp then
+        draft.earnedXp=checked(draft.earnedXp+gained)
+        if draft.actor then draft.actor=require("hero_origin").gain(draft.actor,gained) end
+        if draft.progress and draft.progress.daily then
+            -- 仅使用源结算确认的怪物数，同房间分波与同动作多目标不重复上报。
+            require("hero_progress").event(draft,{type=8,count=monsterCount})
+        end
+    else change(draft,rules.crystalItemId,gained) end
+    draft[key]=0
+    local multiplier
+    if xp and draft.gear then multiplier,draft.gear.poolFactor=draft.gear.poolFactor,nil end
+    return {base=base,bonus=bonus,gained=gained,multiplier=multiplier}
+end
+
+function M.settle(state,kind,seq,day,monsterCount)
+    assert(not state.gear,"主线池随击杀或装备操作一起结算")
+    local draft=begin(state,kind,seq)
+    if not draft then return state,{duplicate=true,gained=0} end
+    return draft,settlePool(draft,kind,day,monsterCount)
+end
+
+-- 威能 UID 只在当前账号独立实例表内递增，装备及普通背包不共用此编号。
+local function grantPower(draft,row,plan,job,ids)
+    local spec=assert(plan.power,"缺少威能结算上下文")
+    local special=require("hero_special")
+    local id=special.resolve(row.itemId,job)
+    local slot=special.power(id).slot
+    local level=spec.slots and spec.slots[slot] or 0
+    assert(checked(row.count)<=10000,"威能数量超出范围")
+    local bag=draft.powers or {nextId=1,list={}}
+    for _=1,row.count do
+        local uid=bag.nextId
+        local instance,seed=special.generate(id,row.level or spec.level,level,uid,spec.createdAt,draft.random[plan.stream])
+        bag.nextId=checked(uid+1)
+        bag.list[#bag.list+1]=instance
+        ids[#ids+1]=uid
+        draft.random[plan.stream]=seed
+    end
+    draft.powers=bag
+    row.itemId=id
+end
+
+-- 仅供业务层已验资格的收支。装备实例等必须转交专用事务。
+-- 业务入口负责提供对应随机流及其首次种子，重放使用已保存状态。
+function M.reward(state,seq,plan)
+    local draft=begin(state,"reward",seq)
+    if not draft then return state,{duplicate=true} end
+    assert(type(plan.ids)=="table" and #plan.ids>0,"缺少掉落组")
+    local drops=require("hero_drops")
+    refresh(draft,plan.day)
+    local job=state.actor and state.actor.profession or plan.profession
+    assert(not plan.profession or plan.profession==job,"结算职业冲突")
+    for _,cost in ipairs(plan.costs or {}) do
+        assert(checked(cost.count)>0,"成本无效")
+        change(draft,cost.itemId,-cost.count)
+    end
+    local grants
+    if plan.mode=="random" then
+        assert(type(plan.stream)=="string" and plan.stream~="","缺少业务随机流")
+        local seed=draft.random[plan.stream] or plan.seed
+        grants,draft.random[plan.stream]=drops.randomized(plan.ids,job,seed,plan.season)
+    else
+        assert(plan.mode=="fixed" and #plan.ids>0,"无效奖励方式")
+        grants=drops.fixed(plan.ids,job,plan)
+    end
+    local ids={}
+    for _,row in ipairs(grants) do
+        if row.kind=="power" then
+            grantPower(draft,row,plan,job,ids)
+        else
+            assert(not row.kind or row.kind=="item","特殊掉落不能作为普通物品")
+            local item=M.item(row.itemId)
+            assert(plan.accepts and plan.accepts(row.itemId,item),"业务未支持该物品")
+            change(draft,row.itemId,checked(row.count))
+            if draft.progress then require("hero_progress").event(draft,{type=6,itemId=row.itemId,count=row.count}) end
+        end
+    end
+    return draft,{grants=grants,powerIds=ids}
+end
+
+local function recycleGear(draft,day)
+    require("hero_main_task").record(draft.gear,9,1)
+    local result=settlePool(draft,"recycle",day)
+    if draft.progress and draft.progress.daily then
+        local progress=require("hero_progress")
+        if result.gained>0 then
+            progress.event(draft,{type=6,itemId=rules.crystalItemId,count=result.gained})
+        end
+        progress.event(draft,{type=9,count=1})
+    end
+    return result
+end
+
+-- 独立序号保护重放。未完成保存前不可发布装备、随机状态、奖励或扣费。
+function M.gear(state,seq,req)
+    local draft=begin(state,"gear",seq)
+    if not draft then return state,{duplicate=true} end
+    local gear=require("hero_gear")
+    local op=req.action
+    if op=="init" then
+        gear.init(draft,req.seed)
+        return draft,{}
+    end
+    local g=assert(draft.gear)
+    validDay(req.day)
+    if g.endsAt and checked(req.now)>=g.endsAt then
+        g.world,g.endsAt=g.world+1,nil
+    end
+    if op=="mainTask" then
+        return require("hero_main_task").claim(draft,req)
+    elseif op=="autoSettings" then
+        return draft,require("hero_auto").settings(g,req)
+    elseif op=="autoRead" then
+        if req.cost then
+            assert(require("hero_auto").unreadCost(g,req.cost),"该消耗档位尚未解锁或已读")
+            g.autoCostFlags=(g.autoCostFlags or 0)|(1<<req.cost)
+        end
+        if req.option then
+            local auto=require("hero_auto")
+            assert(auto.unread(g,req.option),"自动选项未开放或已读")
+            g.autoFlags=(g.autoFlags or 0)|auto.flags[req.option]
+        end
+        if req.log then g.autoUnread=nil end
+        return draft,{}
+    elseif op=="autoFail" then
+        return draft,require("hero_auto").fail(g,req)
+    elseif op=="autoResolve" then
+        if require("hero_auto").resolve(draft,req) then return draft,recycleGear(draft,req.day) end
+        return draft,{gained=0}
+    elseif op=="realmClaim" or op=="realmPromote" then
+        refresh(draft,req.day)
+        return draft,require("hero_realm").apply(draft,req,change)
+    elseif op=="start" then
+        local campaign=require("hero_campaign")
+        local stage=req.stage or g.cleared+1
+        assert(stage==campaign.current(stage,g.cleared),"当前关卡尚未解锁")
+        local done=campaign.progress(g,stage)
+        local row=campaign.get(stage)
+        local first=assert(gear.stage(stage))
+        assert(first.chapter==row.chapter and first.sort==row.sort,"首通与房间顺序不符")
+        if req.bossRoom then
+            assert(req.bossRoom==row.boss and done==campaign.count(stage),"未解锁首领")
+            if req.automatic then require("hero_auto").begin(g,stage) end
+        end
+        if g.jumpTo==stage then g.jumpTo=nil end
+        if g.stage~=stage then g.replayRoom=nil end
+        g.run,g.seen,g.stage,g.bossRoom=checked(g.run+1),{},stage,req.bossRoom
+        return draft,{run=g.run}
+    elseif op=="room" then
+        local campaign=require("hero_campaign")
+        assert(req.run==g.run and g.run>0 and req.stage==g.stage and not g.bossRoom,"普通房间场次不符")
+        assert(req.room==campaign.progress(g,g.stage)+1 and req.room<=campaign.count(g.stage),"房间次序错误")
+        if g.stage<=g.cleared then g.replayRoom=req.room else g.room=req.room end
+        return draft,{room=req.room}
+    elseif op=="upgrade" then
+        assert(not req.level or req.level==g.world,"世界等级已变化")
+        assert(not g.endsAt and gear.worlds[g.world+1],"无法升级世界")
+        local row=gear.worlds[g.world]
+        change(draft,row.cost[1],-row.cost[2])
+        g.endsAt=checked(checked(req.now)+row.time*1000)
+        return draft,{endsAt=g.endsAt}
+    elseif op=="speed" then
+        assert(req.level==g.world and g.endsAt,"升级已结束")
+        local cfg=require("hero_world_config")
+        local count=checked(req.count)
+        local unit=cfg.seconds*1000
+        local need=(g.endsAt-req.now+unit-1)//unit
+        assert(count>0 and count<=need,"加速数量已变化")
+        assert(M.balance(draft,cfg.itemId)>=count,M.item(cfg.itemId).nameCN.."不足")
+        change(draft,cfg.itemId,-count)
+        if count==need then
+            g.world,g.endsAt=g.world+1,nil
+        else
+            g.endsAt=g.endsAt-unit*count
+        end
+        return draft,{world=g.world,endsAt=g.endsAt}
+    elseif op=="world" then
+        return draft,{world=g.world}
+    elseif op=="kill" then
+        assert(not g.bossRoom,"首领房间不结算普通怪掉落")
+        local result=settlePool(draft,"batch",req.day,#req.monsters)
+        gear.kill(draft,req,result)
+        require("hero_realm").record(draft,8,#req.monsters)
+        require("hero_main_task").record(g,8,#req.monsters)
+        for _=1,result.gained>0 and (result.multiplier or 1) or 0 do
+            require("hero_campaign_drops").settle(draft,req,change,M.balance)
+        end
+        if req.delegate and req.delegate.enabled and not require("hero_auto").enabled(g) then
+            local keep={}
+            for _,item in ipairs(result.items) do
+                local spec=gear.item(item.configId)
+                if require("equipment").ShouldDismantle(req.delegate,item.level,spec.quality) then
+                    local worn=g.worn[spec.slot]
+                    gear.resolve(draft,{action="dismantle",id=item.id,oldId=worn and worn.id})
+                    local amount=recycleGear(draft,req.day).gained
+                    result.autoDismantled=(result.autoDismantled or 0)+1
+                    result.crystals=(result.crystals or 0)+amount
+                else keep[#keep+1]=item end
+            end
+            result.items=keep
+        end
+        return draft,result
+    elseif op=="boss" then
+        assert(req.run==g.run and g.run>0 and checked(req.stage)==g.stage,"首领场次不符")
+        assert(g.bossRoom and req.bossRoom==g.bossRoom,"首领房间不符")
+        g.replayRoom=nil
+        if g.autoBlocked==req.stage then g.autoBlocked=nil end
+        if req.stage<=g.cleared then return draft,{grants={}} end
+        assert(req.stage==g.cleared+1,"首通次序错误")
+        local target=require("hero_auto").target(g,req.stage,req.elapsedMs)
+        local result={grants={}}
+        -- 同一存档事务逐关结算。跳过关不伪造击杀、付费攻击、首领或每日掉落。
+        for stage=req.stage,math.max(req.stage,target-1) do
+            local row=assert(gear.stage(stage),"未配置首通")
+            local receipt
+            draft,receipt=M.reward(draft,draft.sequence.reward+1,{mode="fixed",ids=row.first,
+                day=req.day,accepts=function()return true end})
+            draft.gear.cleared=stage
+            draft.gear.room=nil
+            for _,grant in ipairs(receipt.grants) do table.insert(result.grants,grant) end
+            result.powerIds=result.powerIds or {}
+            for _,id in ipairs(receipt.powerIds or {}) do table.insert(result.powerIds,id) end
+        end
+        if target>req.stage+1 then
+            draft.gear.jumpTo=target
+            result.jumpTo=target
+        end
+        return draft,result
+    end
+    if gear.resolve(draft,req) then return draft,recycleGear(draft,req.day) end
+    return draft,{gained=0}
+end
+return M

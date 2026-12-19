@@ -351,6 +351,12 @@ function Battle:applyPlayerControl(buffId, duration, source)
     local buff = self.data.cfg.buffs[buffId] --[[@as any]]
     local buffTypes = self.data.cfg.types.buff --[[@as any]]
     if not buff or (buff.type ~= buffTypes.stun and buff.type ~= buffTypes.silence) then return false end
+    local art=self.heroGear and self.heroGear.art
+    if art and ((art.immune or 0)>(self.time or 0)
+        or buff.type==buffTypes.stun and (art.stunResist or 0)>(self.time or 0)) then
+        self:emit("onBattleEvent", "player_resisted_control", {buffId = buffId, source = source})
+        return false
+    end
     local resist = self.data.controlResistRate(self:playerStats().controlResist or 0)
     if resist > 0 and self.rng:float() < resist then
         self:emit("onBattleEvent", "player_resisted_control", {buffId = buffId, source = source})
@@ -1076,6 +1082,7 @@ end
 
 --- 当前层由 Layer 区间规则与指定层细调统一解析。
 function Battle:theme()
+    if self.heroGear and self.heroGear.plan then return self.heroGear.plan end
     return self.data.resolveLayer((self.run and self.run.mode) or "main", self.layer)
 end
 
@@ -1207,6 +1214,7 @@ function Battle:startNextWave()
     -- 本层波数由统一层规则解析（界面「第 x/N 波」同源于此）。
     local waveCount = assert(theme.waveCount, "Layer 缺少实际波数")
     if self.wave >= waveCount then
+        if self.heroGear then return end
         self:clearLayer()
         return
     end
@@ -1339,7 +1347,7 @@ function Battle:resolveHit(atkStats, defStats, defLayer, powerTable, opts, rng, 
     dmg = math.max(g.minDamage, math.floor(dmg + 0))
     ---@type integer
     local finalDmg = dmg
-    return { dmg = finalDmg, crit = crit }
+    return { dmg = finalDmg, crit = crit,critMultiplier=crit and (g.critDmgBase+(self.critDmgBonus or 0)) or nil }
 end
 
 --- 把伤害打到一个单位（含护盾→生命→死亡→击杀奖励→掉落）
@@ -1549,6 +1557,7 @@ function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical)
         if target.hp <= 0 then
             target.hp = 0
             target.alive = false
+            if srcIsPlayer and self.heroGear then require("hero_skill_battle").onKill(self) end
             if srcIsPlayer and self.gemSourceSlot then self:gemSkillKill(self.gemSourceSlot, self.gemSourceSkill) end
             if srcIsPlayer then self:conditionEventForEquipped("player_kill", {target = target, damage = dmg}) end
             self:afterKill(target)
@@ -1584,8 +1593,10 @@ function Battle:tryCounter(counterUnit, attacker)
         acc = attacker.acc, evasion = attacker.evasion,
     }
     self.countering = true
+    local heroCounter=attacker.__isPlayer and self.heroGear and self.heroGear.art
     local result = self:resolveHit(counterStats, attackerStats, self.layer, nil,
-        { canCrit = true }, self.rng, counterUnit.__isPlayer == true)
+        { canCrit = true,trueHit=not not heroCounter }, self.rng, counterUnit.__isPlayer == true)
+    if heroCounter then result.dmg=require("hero_skill_battle").receive(self,counterUnit,result.dmg,result) end
     if result.dodged then
         self:emit("onUnitDodge", attacker)
     else
@@ -1617,7 +1628,9 @@ function Battle:afterKill(mon)
         return
     end
     local run = self.run
-    if self.data.EquipmentKill then
+    if self.heroGear then
+        require("hero_gear_battle").kill(self,mon)
+    elseif self.data.EquipmentKill then
         local beforeEquipment = self.events.onEquipmentDrop and self:playerStats()
         local equipmentDrop = self.data.EquipmentKill(run, mon, self.equipmentRng)
         if equipmentDrop and equipmentDrop.autoEquipped then
@@ -1717,7 +1730,7 @@ function Battle:clearLayer()
     local run = self.run
     self:settlePetAttempt()
     self.state = "layerClear"
-    run.layer = run.layer + 1
+    run.layer = self.heroGear and self.heroGear.jumpTo or run.layer + 1
     -- 同一场战斗继续推图时，主题、波次和怪物成长必须跟随运行态层数。
     self.layer = run.layer
     if run.layer > run.bestLayer then
@@ -1793,6 +1806,10 @@ end
 function Battle:playerDead()
     if self.state == "dead" then return end
     self.state = "dead"
+    if self.heroGear and self.heroGear.automatic then
+        table.insert(self.heroGear.queue,{action="autoFail"})
+        require("hero_gear_battle").flush(self)
+    end
     local run = self.run
     self:settlePetAttempt()
     if run.petState and self.data.session.mode == "main" and self.data.session.run == run then self.data.RequestCombatSave(run) end

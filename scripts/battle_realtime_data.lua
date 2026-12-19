@@ -49,6 +49,7 @@ function T.WaveTargetCount(layer)
 end
 function T.ConfigureWave(battle, monsters)
     if not (battle.run and battle.run.mode=='main') then return end
+    if battle.heroGear and battle.heroGear.plan.bossRoom then return end
     local original=#monsters
     if original==0 then return end
     local rules=RULES.crowd
@@ -82,6 +83,11 @@ end
 function T.UsesEquipmentProgression(run)
     return T.equipmentProgression and GD.session and GD.session.mode == 'main'
         and GD.session.run == run and run and run.mode == 'main'
+end
+
+function T.UsesHeroGear(run)
+    return T.UsesEquipmentProgression(run) and GD.main and GD.main.heroResources
+        and GD.main.heroResources.gear~=nil
 end
 
 -- ---------------------------------------------------------------------------
@@ -377,7 +383,12 @@ function T.computeBattleFinals(run, passiveBuffs, excludeTemporary)
     local equipment= T.UsesEquipmentProgression(run) and GD.main and GD.main.equipmentState
     ---@type table<string, any>
     local f=T.computeFinals(run.alloc,not equipment and passiveBuffs or nil)
-    if equipment then
+    if T.UsesHeroGear(run) then
+        local panel=require("hero_gear_battle").panel()
+        local attr=require("hero_attributes")
+        f.atk,f.def,f.hp=attr.get(panel,4),attr.get(panel,5),attr.get(panel,6)
+        f.heroPanel=panel
+    elseif equipment then
         local cfg=T.cfg.realtimeProgression
         local permanent=SkillPermanentStats.Calculate(run,equipment,GD,EquipmentBalance,skillPermanentRules,cfg.growth)
         f.equipmentOdds=addEquipmentAttributes(f,GD.Equipment.Stats(equipment),passiveBuffs,permanent)
@@ -420,16 +431,39 @@ end
 
 -- 仅正式主线即时制结算掉落；独立模拟和回合制不得写玩家背包。
 function T.EquipmentKill(run, monster, rng)
+    if T.UsesHeroGear(run) then return end
     if not T.equipmentProgression or GD.EquipmentSaveError() or not GD.main or not GD.main.equipmentState
         or not GD.session or GD.session.mode ~= 'main' or GD.session.run ~= run then return end
     if not monster or monster.alive ~= false or monster.equipmentRewarded then return end
     monster.equipmentRewarded = true
-    local result = GD.Equipment.Kill(GD.main.equipmentState, monster.tier, rng)
+    local state = GD.main.equipmentState
+    local options
+    if run.layer == 1 then
+        if monster.tier == 'boss' then
+            options = {suppressEquipment=true}
+        elseif monster.tier == 'normal' then
+            -- 旧档已有生成记录视作已见过装备，避免重进第一关补发新手掉落。
+            local seen = state.introLayerOneEquipmentDrops
+            if seen == nil then seen = math.min(3, math.max(0, (state.nextId or 1) - 1)) end
+            state.introLayerOneEquipmentDrops = math.max(0, math.min(3, math.floor(tonumber(seen) or 0)))
+            options = {forceEquipment=state.introLayerOneEquipmentDrops==0,
+                suppressEquipment=state.introLayerOneEquipmentDrops>=3}
+        end
+    end
+    -- 主线由波间掉落弹窗统一处理，空位也等玩家选择。保留首关保底、上限和自动委托。
+    options=options or {}
+    options.manualWear=true
+    local result = GD.Equipment.Kill(state, monster.tier, rng, options)
+    if run.layer == 1 and monster.tier == 'normal' and result then
+        state.introLayerOneEquipmentDrops = math.min(3, state.introLayerOneEquipmentDrops
+            + #(result.items or {}) + (result.autoDismantled or 0))
+    end
     GD.RequestCombatSave(run)
     return result
 end
 
 function T.EquipmentEffects(run)
+    if T.UsesHeroGear(run) then return nil end
     if not T.equipmentProgression or not GD.main or not GD.main.equipmentState or not GD.session
         or GD.session.mode ~= 'main' or GD.session.run ~= run then return nil end
     return GD.Equipment.Effects(GD.main.equipmentState)
@@ -474,6 +508,8 @@ function T.slotUnlockLayer(slot)
 end
 
 function T.isSlotUnlocked(run, slot)
+    local st=T.UsesHeroGear(run) and GD.main.heroResources
+    if st and st.skills and next(st.skills.active) then return false end
     return (run.bestLayer or 0) >= T.slotUnlockLayer(slot)
 end
 

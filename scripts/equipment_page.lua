@@ -41,8 +41,9 @@ local function picture(parent,path,x,y,w,h,id,onClick)
 end
 -- 个别图标的透明边距不对称，按可见内容修正，避免看起来偏离框中心。
 local iconOffsets={boots={0.04,-0.015},amulet={0.026,0.006},ring={0.01,0.006}}
-local function equipmentIcon(parent,slot,frameSize,iconSize)
-    local icon=slotIcons[slot]
+local function equipmentIcon(parent,item,frameSize,iconSize)
+    local slot=item.slot
+    local icon=slotIcons.Item(item)
     if not icon then return end
     local offset=iconOffsets[slot] or {0,0}
     local margin=(frameSize-iconSize)/2
@@ -64,6 +65,7 @@ local function equippedGemIcons(parent,item)
             picture(strip,icon,left,0,iconWidth..'%',31,'equipment_slot_gem_'..item.slot..'_'..index,nil)
         end
     end
+    return strip~=nil
 end
 local function selectedFrame(parent,size)
     -- 复用宠物栏的透明选中框，叠加后不遮挡品质底框或物品图标。
@@ -178,7 +180,7 @@ function M.Refresh()
             else M.Refresh() end
         end
         M.slotWidgets[slot.id]=p
-        if item and slotIcons[slot.id] then equipmentIcon(p,slot.id,150,126)
+        if item and slotIcons[slot.id] then equipmentIcon(p,item,150,126)
         else
             local content=UI.Panel{position='absolute',left=0,top=0,width=150,height=150,
                 justifyContent='center',alignItems='center',pointerEvents='none'}
@@ -193,7 +195,10 @@ function M.Refresh()
                 backgroundImage='image/df_ys_21.png',backgroundFit='fill',pointerEvents='none'})
         end
         if item then
-            equippedGemIcons(p,item)
+            local hasGems=equippedGemIcons(p,item)
+            local badge,update=LevelBadge.Equipment("equipment_slot_level_"..slot.id,150)
+            p:AddChild(badge)
+            update(item,hasGems)
             if (item.enhancement or 0)>0 then
                 p:AddChild(LevelBadge.Create('+'..item.enhancement,'equipment_slot_enhancement_'..slot.id))
             end
@@ -247,7 +252,7 @@ function M.Refresh()
         if item then
             local quality=GD.qById['q'..item.quality]
             frame:SetStyle{backgroundImage=(quality and quality.frame) or GD.qById.q1.frame}
-            equipmentIcon(frame,item.slot,124,100)
+            equipmentIcon(frame,item,124,100)
             local level=item.enhancement or 0
             find('enhance_level'):SetText('+'..level..'   →   +'..math.min(level+1,E.rules.enhanceMaxLevel))
             local bonuses={}

@@ -423,13 +423,14 @@ local function chance(rng, bp)
 end
 local function index(rng, count) return math.min(count, math.floor(rng:float() * count) + 1) end
 local function shouldDismantle(rule, realm, quality)
-    -- 选择保留境界后，达标装备受保护。清除境界条件后继续使用已勾选的品质。
-    if rule.minimumRealm ~= 0 then return realm < rule.minimumRealm end
+    -- 品质必须勾选；达到保留境界的装备不分解。
+    if rule.minimumRealm ~= 0 and realm >= rule.minimumRealm then return false end
     for _, id in ipairs(rule.qualities) do
         if quality == id then return true end
     end
     return false
 end
+M.ShouldDismantle=shouldDismantle
 
 local function generate(state, rng, source, delegate)
     local full = M.BagCount(state) >= R.bagCapacity
@@ -611,6 +612,22 @@ function M.Dismantle(state, id)
     return dismantleAt(state,item,position)
 end
 
+-- 替换和分解原装备共享一次写盘。先在副本上执行，失败时连装备栏养成也不变。
+function M.ReplaceDrop(state,id,expectedId)
+    local item=M.Find(state,id)
+    if not item or not expectedId or id==expectedId or state.equipped[item.slot]~=expectedId then
+        return false,'装备状态已变化'
+    end
+    local draft=copy(state)
+    local ok,reason=M.Equip(draft,id)
+    if not ok then return false,reason end
+    ok,reason=M.Dismantle(draft,expectedId)
+    if not ok then return false,reason end
+    state.items,state.equipped,state.slotGrowth=draft.items,draft.equipped,draft.slotGrowth
+    state.materials=draft.materials
+    return true,'已替换，分解原装备获得强化石 ×'..R.dismantleEnhanceStones
+end
+
 function M.SetAutoDelegate(state, enabled, qualities, minimumRealm)
     local rule = {enabled=enabled, qualities=qualities, minimumRealm=minimumRealm}
     if not validAutoDelegate(rule) then return false, '请选择有效的自动分解条件' end
@@ -618,7 +635,7 @@ function M.SetAutoDelegate(state, enabled, qualities, minimumRealm)
     local count = 0
     for position=#state.items,1,-1 do
         local item = state.items[position]
-        if shouldDismantle(rule,C.growth[item.realm].realm,item.quality) and dismantleAt(state,item,position) then
+        if enabled and shouldDismantle(rule,C.growth[item.realm].realm,item.quality) and dismantleAt(state,item,position) then
             count = count+1
         end
     end
@@ -909,7 +926,7 @@ function M.Effects(state)
     return effects
 end
 
-function M.Kill(state, tier, rng)
+function M.Kill(state, tier, rng, options)
     local kind = tier == 'boss' and 'boss' or (tier == 'elite' or tier == 'strong') and 'elite' or 'normal'
     local drop
     for _, row in ipairs(C.drops) do if row.enemy == kind then drop = row; break end end
@@ -935,14 +952,15 @@ function M.Kill(state, tier, rng)
             if rune then state.runes[rune.id] = (state.runes[rune.id] or 0) + 1 end
         end
     end
-    if drop and chance(rng, drop.equipmentChanceBp) then
+    if drop and not (options and options.suppressEquipment)
+        and ((options and options.forceEquipment) or chance(rng, drop.equipmentChanceBp)) then
         result.items = {}
         local delegate = state.autoDelegate and state.autoDelegate.enabled and state.autoDelegate or nil
         for _ = 1, drop.equipmentCount do
             local item, err, dismantled = generate(state, rng, kind, delegate)
             if item then
                 result.items[#result.items+1] = item
-                if not state.equipped[item.slot] then
+                if not (options and options.manualWear) and not state.equipped[item.slot] then
                     local equipped = M.Equip(state, item.id)
                     if equipped then result.autoEquipped = true end
                 end

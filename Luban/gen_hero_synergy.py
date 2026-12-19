@@ -1,0 +1,72 @@
+"""共鸣与坊市。只导入技能组和定价，商品实际发放复用掉落表。"""
+import gzip
+import json
+from hero_workbook import ROOT, generate, require
+
+BOOK=ROOT/"Luban/Datas/func/R-符文共鸣与坊市_HeroSynergy.xlsx"
+OUT=ROOT/"scripts/hero_synergy_config.lua"
+SHOP=ROOT/"scripts/hero_coupon_config.lua"
+SCHEMA={"共鸣组":"id exp variants","共鸣等级":"id group level need attrs extra",
+        "券规则":"id nameCN cents task","券价":"id cents price","坊市":"id tab drop bonus daily"}
+
+
+def snapshot(resources):
+    def load(name):
+        with gzip.open(resources/f"OfflineConfig/{name}.bin") as stream:
+            return json.load(stream)
+    base,patch=load("realm-base")["lib"],load("realm-patch")["data"]
+    def rows(key):
+        return base[key]["data"]+patch.get(key,[])
+    gates={v[0]:v[4] for v in rows("OpenFeat")}
+    require(gates[63]==gates[5]==[[23,136]] and gates[102]==gates[32]==[[23,36]],"功能门槛变化")
+    item=99800001
+    require(all(r[0]!=item for r in rows("tItem")),"广告券编号冲突")
+    groups=[[i,n,ids] for i,ids,n in rows("skillGroupExp")]
+    prices,offers=[],[]
+    for r in rows("rechargeTableData"):
+        key,kind,cents=r[0],r[7],r[4]
+        if cents>0:
+            prices.append([key,cents,(cents+99)//100])
+        if kind not in (0,24) or not r[9] or r[20] not in ([],[0]):
+            continue
+        require((r[12]==0 if kind==0 else r[12]==1) and not r[15] and not r[18],"专属商品")
+        offers.append([key,1 if kind==0 else 2,r[3],r[11],r[13]])
+    return {"共鸣组":groups,"共鸣等级":rows("newSkillGroupLevelUp"),
+            "券规则":[[item,"广告券",100,gates[32][0][1]]],"券价":prices,"坊市":offers}
+
+
+def render(t):
+    def lua(data):
+        return json.dumps(data,ensure_ascii=False,separators=(",",":")).replace("[","{").replace("]","}")
+    head="-- 由 R-符文共鸣与坊市_HeroSynergy.xlsx 生成。\nreturn {\n"
+    data=head
+    levels=t["共鸣等级"]
+    require(len(t["共鸣组"])==5 and len(levels)==750,"五组各150级")
+    for g,exp,variants in t["共鸣组"]:
+        require(1<=g<=5 and exp>0,"共鸣组")
+        data+=f"[{g}]={{exp={exp},variants={lua(variants)},levels={{\n"
+        rows=sorted([a for a in levels if a[1]==g],key=lambda a:a[2])
+        require(len(rows)==150,"共鸣等级")
+        for idx,(_,_,lv,cost,attrs,extra) in enumerate(rows,1):
+            require(idx==lv and cost>0,"共鸣门槛")
+            merged={}
+            for k,up,scale,res,arg in attrs+extra:
+                require(not res and not arg and (scale==0)==(k not in (4,5,6)),"共鸣属性")
+                merged[k]=merged.get(k,0)+up+scale
+            data+=f"{{need={cost},attrs={lua(list(merged.items()))}}},\n"
+        data+="}},\n"
+    (item,name,unit,task),=t["券规则"]
+    require(unit>0,"券面值")
+    shop=head+f"id={item},nameCN={lua(name)},task={task},prices={{\n"
+    for key,cents,price in t["券价"]:
+        require(price==(cents+unit-1)//unit and price>0,"券价")
+        shop+=f"[{key}]={price},\n"
+    shop+="},offers={\n"
+    for key,tab,drop,bonus,daily in sorted(t["坊市"]):
+        require(key==152 or key in {a[0] for a in t["券价"]},"缺少券价")
+        shop+=f"{{id={key},tab={tab},drop={drop},bonus={bonus},daily={daily}}},\n"
+    return {OUT:data+"}\n",SHOP:shop+"}}\n"}
+
+
+if __name__=="__main__":
+    generate(BOOK,OUT,SCHEMA,{"attrs","extra","variants"},{"nameCN"},snapshot,render)

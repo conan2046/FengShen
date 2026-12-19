@@ -1,18 +1,14 @@
--- 未配置专属图标的装备按部位使用默认图；已有图标继续沿用。
-local base = 'image/equipment_defaults/'
-local defaults = {
-    helmet=base..'07_Icon_Equip_Helmet_Default_002.png',
-    belt=base..'07_Icon_Equip_Belt_Default_005.png',
-}
-local existing = {
-    weapon='image/equit/petequip_2101.png', boots='image/equit/petequip_2102.png',
-    chest='image/equit/petequip_2103.png', bracer='image/equit/petequip_2104.png',
-    amulet='image/equit/equip363.png', ring='image/equit/equip301.png',
-}
+-- 首页、掉落、详情和行囊共享装备实例的外观选择。
+local art=require("hero_art")
 ---@type table<string, any>
-local icons = {}
-for slot, fallback in pairs(defaults) do icons[slot] = existing[slot] or fallback end
-for slot, path in pairs(existing) do icons[slot] = path end
+local icons={}
+for _,slot in ipairs({"weapon","helmet","shoulder","chest","gloves","legs","boots","bracer","belt","amulet","charm","ring"}) do
+    icons[slot]=art.icon(slot)
+end
+
+function icons.Item(item)
+    return art.itemIcon(item)
+end
 
 local gems = {
     attack='image/equipment_runes_v1/attack.png',

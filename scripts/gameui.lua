@@ -3,7 +3,7 @@
 -- 1080x1920 竖屏设计分辨率；三页共用同一套顶部战斗区（不重复搭建）
 -- ============================================================================
 local UI = require("urhox-libs/UI")
-local NavAtlasBatch = require("ui_nav_atlas_batch")
+local HeroHome = require("hero_home")
 local IconRowAtlasBatch = require("ui_icon_row_atlas_batch")
 local Widget = UI.Widget
 local UIInput = require("urhox-libs/UI/Core/Input")
@@ -1515,14 +1515,22 @@ local function buildTopBattle()
             textStroke = { width = 2, color = "#000000" },
             pointerEvents = "none" }
         row:AddChild(label)
-        row.props.onClick = function()
+        row.props.onClick = function(automatic)
             local item = R.taskRows[i] and R.taskRows[i].item
             if not item then return end
             if item.complete then
-                if GD.ClaimTask(item.task.code) then
+                local ok,receipt=GD.ClaimTask(item.task.code,automatic==true)
+                if ok then
                     M.RefreshAttr(); M.RefreshTasks()
+                    if item.task.kind=="hero" then
+                        M.RefreshTop()
+                        require("hero_reward_ui").enqueue(R.root,true,receipt)
+                        return
+                    end
                     local suffix = M.EquipmentEnabled() and M.realtimeMode() and '（可在回合制使用）' or ''
                     M.ShowTips("获得属性点×" .. item.task.reward .. suffix, nil, nil, true, nil, nil, nil, true)
+                elseif receipt then
+                    M.ShowTips(tostring(receipt),TipStyle.Color("warning"),nil,true)
                 end
             elseif item.task.kind == "skill" then M.ShowPage("skill")
             elseif item.task.kind == "gem" then M.ShowPage("gem") end
@@ -1620,6 +1628,38 @@ end
 -- ============================================================================
 -- 属性页
 -- ============================================================================
+-- 原属性页、迁移页和核对页共用手势。隐藏指示条和轨道，不占列表宽度。
+function M.BuildAttrScroll(id)
+    local scroll=UI.ScrollView{id=id,flexGrow=1,flexBasis=0,scrollY=true,
+        showScrollbar=false,scrollbarInteractive=false}
+    function scroll:OnPanStart(event)
+        if not self.props.scrollY and not self.props.scrollX then return false end
+        self:CancelSnap_()
+        UI.CancelPointer(event.pointerId,event.pointerType)
+        self.state.isDragging=true
+        self.dragStartScrollX_=self.state.scrollX
+        self.dragStartScrollY_=self.state.scrollY
+        self.state.velocityX,self.state.velocityY=0,0
+        return true
+    end
+    enableScrollInertia(scroll)
+    return scroll
+end
+
+local function showHeroRewards(ok,receipt,preview)
+    if not R.root or not ok or receipt.duplicate or not receipt.grants then return end
+    require("hero_reward_ui").enqueue(R.root,ok,receipt,preview)
+end
+
+-- 由已验证领取资格的业务入口调用。显示异常也不能把已写盘的事务当成失败重试。
+function M.SettleHeroRewards(kind,sequence,request)
+    assert(kind=="reward" or kind=="progress","奖励频道无效")
+    local ok,receipt=GD.ChangeHeroResources(kind,sequence,request)
+    local shown,err=pcall(showHeroRewards,ok,receipt)
+    if not shown then print("[hero] 奖励显示失败",err) end
+    return ok,receipt
+end
+
 local function buildAttrPage()
     local page = makePageFrame()
     local head = UI.Row { height = 62, alignItems = "center", justifyContent = "space-between", paddingLeft = 24, paddingRight = 24 }
@@ -1647,20 +1687,7 @@ local function buildAttrPage()
     page:AddChild(head)
 
     -- 属性数量随新增属性扩展，固定高度页面容纳不下时在列表区域纵向滚动；标题保持固定。
-    local attrScroll = UI.ScrollView { flexGrow = 1, flexBasis = 0, scrollY = true, showScrollbar = false }
-    -- 属性列表支持按住鼠标拖动，也保留触屏拖动；拖动开始时取消行按钮按压，避免误加属性。
-    function attrScroll:OnPanStart(event)
-        if not self.props.scrollY and not self.props.scrollX then return false end
-        self:CancelSnap_()
-        UI.CancelPointer(event.pointerId, event.pointerType)
-        self.state.isDragging = true
-        self.dragStartScrollX_ = self.state.scrollX
-        self.dragStartScrollY_ = self.state.scrollY
-        self.state.velocityX = 0
-        self.state.velocityY = 0
-        return true
-    end
-    enableScrollInertia(attrScroll)
+    local attrScroll = M.BuildAttrScroll("attr_legacy_list")
     R.attrRows = {}
     for _, a in ipairs(GD.attrList) do
         -- 属性行沿用原有贴图。
@@ -2177,6 +2204,27 @@ local function buildAutoPushSettingsPage()
             onClick = function() M.ShowPage("battle_test"); M.StartCriticalFeedbackTest() end }
         bindPressFeedback(feedbackTestButton)
         content:InsertChild(feedbackTestButton, 1)
+        local inspectStats = UI.Button { id = "gm_hero_stats", text = "统一属性核对 · 职业 2 模板",
+            width = "100%", height = 52, fontSize = 22, flexShrink = 0,
+            backgroundColor = rgba(C.navy), fontColor = rgba(C.white),
+            onClick = function()
+                if not showGmSettings() then return end
+                local panel = require("hero_attributes").profession(2)
+                require("hero_stats_inspector").show(R.root, panel, C, M.BuildAttrScroll, function(sample)
+                    R.heroPreview=sample
+                    M.ShowPage("attr")
+                end)
+            end }
+        bindPressFeedback(inspectStats)
+        content:InsertChild(inspectStats, 1)
+        local inspectRewards=UI.Button{id="gm_hero_rewards",text="奖励预览 · 掉落组 73（不发放）",
+            width="100%",height=52,fontSize=22,flexShrink=0,
+            backgroundColor=rgba(C.navy),fontColor=rgba(C.white),onClick=function()
+                if not showGmSettings() then return end
+                showHeroRewards(true,{grants=require("hero_drops").fixed({73})},true)
+            end}
+        bindPressFeedback(inspectRewards)
+        content:InsertChild(inspectRewards,2)
         local modeButtons = {
             main = assert(instance:Find("gm_main"), "GM 设置 UI 缺少 gm_main"),
             trial = assert(instance:Find("gm_trial"), "GM 设置 UI 缺少 gm_trial"),
@@ -2664,168 +2712,180 @@ end
 -- ============================================================================
 -- 底部页签
 -- ============================================================================
-local function buildBottomTabs()
-    -- 安全区适配：栏体高度 = TABS_H + 底部安全区，背景一路铺到屏底（不留空档）；
-    -- paddingBottom = 安全区 → 内容盒仍是 TABS_H，页签按钮居中在安全区内不被 Home 指示条压住
-    local bar = UI.Row { position = "absolute", left = 0, top = GEO.tabsTop, width = W,
-        height = TABS_H + GEO.bottomInset, paddingBottom = GEO.bottomInset,
-        backgroundColor = {0, 0, 0, 0}, justifyContent = "space-around", alignItems = "center" }
-    local navBatch=NavAtlasBatch.Attach(UI,bar,W,TABS_H+GEO.bottomInset)
-    R.tabBtns = {};R.evolutionRedDot=nil;R.petRedDot=nil
-    local evolutionLayout=M.Evolution.Unlocked(GD.session.run)
-    if evolutionLayout then bar:SetStyle{paddingHorizontal=8} end
---[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
-    local tabIconPath = { attr = A.ui_tab_attr, skill = A.ui_tab_skill, gem = A.ui_tab_gem,
-        arena = A.ui_tab_arena, rank = A.ui_tab_rank }
-    for _, it in ipairs({ { "skill", GD.TXT("tab_skill") }, { "gem", "宝石" },
-        { "attr", GD.TXT("tab_attr") }, { "arena", "竞技场" }, { "rank", GD.TXT("tab_rank") } }) do
-        -- 五个页签共用现有底图，适配 1080 宽度。
-]====]
-    local tabIconPath = { attr = A.ui_tab_attr, skill = A.ui_tab_skill, gem = A.ui_tab_gem, rank = A.ui_tab_rank,
-        pet=A.ui_tab_attr }
-    local newNav = {
-        bag={'image/fengshen_ui/nav_bag_normal.png','image/fengshen_ui/nav_bag_selected.png'},
-        equipment={'image/fengshen_ui/nav_equipment_normal.png','image/fengshen_ui/nav_equipment_selected.png'},
-        skill={'image/fengshen_ui/nav_skill_normal.png','image/fengshen_ui/nav_skill_selected.png'},
-        battle={'image/fengshen_ui/nav_battle_normal.png','image/fengshen_ui/nav_battle_selected.png'},
-        monster_atlas={'image/fengshen_ui/nav_atlas_normal.png','image/fengshen_ui/nav_atlas_selected.png'},
-        pet={'image/fengshen_ui/nav_pet_normal.png','image/fengshen_ui/nav_pet_selected.png'},
-        rank={'image/fengshen_ui/nav_rank_normal.png','image/fengshen_ui/nav_rank_selected.png'},
-    }
-    local tabs={{'bag','背包'},{'equipment','装备'},{'skill','技能'},{'battle','战斗'},
-        {'monster_atlas','图鉴'},{'pet','宠物'},{'rank','排行'}}
-    if not M.EquipmentEnabled() then table.remove(tabs, 2) end
-    for _, it in ipairs(tabs) do
-        -- 四个页签临时复用现有底图；宽度从原 330 压到 256，待正式宝石资源统一替换。
-        -- 不用 sliced：引擎 RenderSlicedImage 把 9 块各自 nvgRect+pattern 独立填充，
-        -- 在非整数缩放下（真机 scale=min(w/1080,h/1920) 几乎总是分数）相邻块边界的
-        -- 抗锯齿覆盖率无法合成到 1 → 该像素 alpha<1 → 透出底下页签栏底色，
-        -- 于是在 slice 边界（设计 x=34/296、y=40/100）出现一圈可见暗线（"九宫线"）。
-        -- fill 只画 1 个矩形，内部无九宫拼接接缝；当前宽度存在横向缩放。
-        local tabWidth=146
-        local btn = UI.Panel { id='tab_'..it[1],width=tabWidth, height = 150,
-            flexShrink=0,justifyContent = "center", alignItems = "center", gap = #tabs>=5 and 5 or 4 }
-        local tabBackground=UI.Panel{position='absolute',left=18,right=18,top=0,bottom=40,
-            backgroundColor={0,0,0,0},pointerEvents='none'}
-        btn:AddChild(tabBackground)
-        local iconSize=100
-        local pawParts
-        local ic=UI.Panel{width=140,height=150,flexShrink=0,pointerEvents='none'}
-        local iconVisual
-        if newNav[it[1]] then
-            iconVisual=UI.Panel { position='absolute', left=0,
-                top=0, width=140, height=150,
-                backgroundImage=newNav[it[1]][1], backgroundFit='contain', pointerEvents='none' }
-            ic:AddChild(iconVisual)
-            if navBatch then navBatch:AddIcon(iconVisual) end
-        elseif it[1]=='pet' then
-            pawParts={}
-            for _,part in ipairs({{3,10,8,11},{12,4,8,11},{22,4,8,11},{31,10,8,11},{10,19,23,17}}) do
-                local scale=iconSize*0.8/40
-                local shape=UI.Panel{position='absolute',left=iconSize*0.1+part[1]*scale,top=iconSize*0.1+part[2]*scale,
-                    width=part[3]*scale,height=part[4]*scale,borderRadius=8,
-                    backgroundColor={255,255,255,255},pointerEvents='none'}
-                ic:AddChild(shape);pawParts[#pawParts+1]=shape
+function M.UsesHeroGear()
+    return GD.session.mode=="main" and not battleTestActive and GD.main and GD.main.heroResources
+        and GD.main.heroResources.gear~=nil and M.realtimeMode()
+end
+
+function M.EquipmentFlightVisual(item)
+    local icon=require("equipment_icons").Item(item)
+    if M.UsesHeroGear() then
+        local style=require("hero_art").frame(item.slot,item.quality)
+        if style then return {frame=style.backgroundImage,icon=icon} end
+    end
+    local quality=GD.qById["q"..item.quality] or assert(GD.qById.q1)
+    return {frame=quality.frame,icon=icon}
+end
+
+function M.RefreshHeroHome()
+    local state=GD.main and GD.main.equipmentState
+    if R.refreshHome and state and pageShown=="battle" then
+        R.refreshHome(M.UsesHeroGear() and require("hero_gear_view").state() or state)
+    end
+end
+
+function M.HeroEquipmentOptions()
+    local equipmentOptions={root=R.root,sw=SW,sh=SH,pageLeft=OX,pageTop=GEO.pageTop,modalTop=M.EquipmentModalTop,
+        refreshAuto=M.RefreshHeroHome,
+        go=function(route)
+            if route.page=="bag" then
+                if pageShown=="bag" then M.EquipmentUI.RefreshBag()
+                else M.OpenHeroDestination("bag") end
+            elseif route.page=="battle" then
+                if pageShown~="battle" then M.ShowPage("battle") end
+                if not route.stage then gameToast("击败怪物获得装备后，可在行囊中分解。",{duration=2}) end
             end
+        end,
+        pageHeight=PAGE_H,renderSlices=M.RenderPageSlices,
+        setupScroll=function(scroll)enableMousePanScroll(scroll);enableScrollInertia(scroll)end,
+        notify=function(text,kind)M.ShowTips(text,TipStyle.Color(kind or 'warning'),nil,true)end,
+        getState=function() return GD.main and GD.main.equipmentState end,
+        change=function(...) return GD.ChangeEquipment(...) end,
+        layerInfo=function() return GD.session.run.layer,GD.session.run.bestLayer end,
+        changeLayer=function(layer)
+            local run=GD.session.run
+            local attempt=battle and battle.run==run and battle.petAttempt
+            ---@type any
+            local petState=run.petState
+            local oldFree,oldRemainder,oldSettled=run.free,petState and petState.growthRemainder,attempt and attempt.settled
+            if attempt and not attempt.settled then battle:settlePetAttempt() end
+            local ok,message=GD.ChangeEquipmentLayer(layer)
+            if not ok then
+                run.free=oldFree
+                if petState then petState.growthRemainder=oldRemainder end
+                if attempt then attempt.settled=oldSettled end
+                return false,message
+            end
+            M.NewBattle();M.InitScene();rebuildMonsters();M.RefreshAll()
+            gameToast(message,{duration=1.8})
+            return true,message
+        end,
+        changed=function()
+            if battle and M.rt and battle.player then
+                battle.evolvedSkills = {}
+                battle:applyPassives()
+            end
+            M.EquipmentPage.Refresh()
+            M.RefreshHeroHome()
+        end}
+    equipmentOptions.hero=M.UsesHeroGear()
+    equipmentOptions.confirm=M.ShowChoice
+    if equipmentOptions.hero then
+        equipmentOptions.modalTop=nil
+        equipmentOptions.changed=function(action)
+            if battle and M.rt and battle.player and action~="dismantle" then
+                battle.evolvedSkills={}
+                battle:applyPassives()
+            end
+            M.RefreshHeroHome()
+            if pageShown=="bag" then M.EquipmentUI.RefreshBag() end
+            M.RefreshTop()
+        end
+    end
+    equipmentOptions.bagChanged=function() M.EquipmentUI.RefreshBag() end
+    equipmentOptions.openItemUse=function(kind,id)
+        if kind=='material' and id=='quality' then
+            M.EquipmentUI.OpenDropUpgrade()
+        elseif GD.session.mode=='main' and M.realtimeMode() then
+            M.ShowPage('equipment')
+            M.EquipmentPage.Open(equipmentOptions,id=='enhance' and 'enhance' or 'gem')
         else
-            -- 按贴图非透明区域布局，消除各图标不同的透明留白。
-            local bounds={attr={96,10,6,84,89},skill={96,13,6,81,89},gem={96,12,13,83,82},
-                evolution={512,86,12,431,467},rank={96,6,11,89,83}}
-            local b=bounds[it[1]]
-            local bw,bh=b[4]-b[2]+1,b[5]-b[3]+1
-            local scale=iconSize*0.8/math.max(bw,bh)
-            iconVisual=UI.Panel{position='absolute',left=(iconSize-bw*scale)/2-b[2]*scale,
-                top=(iconSize-bh*scale)/2-b[3]*scale,width=b[1]*scale,height=b[1]*scale,
-                backgroundImage=tabIconPath[it[1]],backgroundFit='fill',pointerEvents='none'}
-            ic:AddChild(iconVisual)
+            M.ShowWarning('请在主线实时战斗中使用',nil,nil,true)
         end
-        btn:AddChild(ic)
-        if it[1] == "skill" or it[1] == "bag" or it[1] == "pet" then
-            local dot = UI.Panel { id=it[1]..'_red_dot', position = "absolute", right = 32, top = 14,
-                width = 28, height = 28, backgroundImage = A.ui_red_dot,
-                backgroundFit = "fill", pointerEvents = "none" }
-            R[it[1] .. "RedDot"] = dot
-            dot:SetVisible(false)
-            btn:AddChild(dot)
+    end
+    return equipmentOptions
+end
+
+function M.OpenHeroDestination(id,key)
+    if HeroHome.menu(R.stage,id,M.OpenHeroDestination,GEO.tabsTop) then return end
+    local active=GD.session.mode=="main" and M.realtimeMode() and M.EquipmentEnabled()
+    if id=="task" then
+        local row=R.taskRows[1]
+        if row and row.item then row.panel.props.onClick() end
+    elseif id=="auto" then
+        if not active or not M.UsesHeroGear() then M.ShowWarning("请在主线实时战斗中使用");return end
+        M.AutoUI=require("hero_auto_ui")
+        M.AutoUI.open(M.HeroEquipmentOptions())
+    elseif id=="world" and active and M.UsesHeroGear() then
+        M.EquipmentUI.World.open(M.HeroEquipmentOptions())
+    elseif id=="advance" and active and M.UsesHeroGear() then
+        M.RealmUI=require("hero_realm_ui")
+        M.RealmUI.open(M.HeroEquipmentOptions())
+    elseif id=="advance" or id=="world" or id=="wing" then
+        M.ShowWarning(({advance="进阶",world="世界等级",wing="羽翼"})[id].."暂未开放",nil,nil,true)
+    elseif id=="equipment" or id=="bag" or id=="slot" or id=="layer" then
+        if not M.EquipmentEnabled() or (id~="bag" and not active) then
+            M.ShowWarning("请在主线实时战斗中使用",nil,nil,true)
+            return
         end
-        if it[1]=='skill' then
-            if iconVisual then
-                local unlocked=GD.IsSkillTreeUnlocked(GD.session.run)
-                iconVisual:SetStyle{opacity=unlocked and 1 or 0.55,
-                    imageTint=unlocked and {255,255,255,255} or {135,135,135,255}}
-            end
-        end
-        if it[1]=='evolution'then
-            R.evolutionRedDot=UI.Panel{id='evolution_red_dot',position='absolute',right=31,top=4,width=21,height=21,
-                backgroundColor={245,87,81,255},borderWidth=3,borderColor={255,242,213,255},borderRadius=11,pointerEvents='none'}
-            R.evolutionRedDot:SetVisible(false);btn:AddChild(R.evolutionRedDot)
-        end
-        btn.props.onClick = function()
-            if it[1]=='equipment' or it[1]=='bag' then
-                if M.EquipmentEnabled() and (it[1]=='bag' or (GD.session.mode == 'main' and M.realtimeMode())) then
-                    M.ShowPage(it[1])
-                    local equipmentOptions={root=R.root,sw=SW,sh=SH,pageLeft=OX,pageTop=GEO.pageTop,modalTop=M.EquipmentModalTop,
-                        pageHeight=PAGE_H,renderSlices=M.RenderPageSlices,
-                        setupScroll=function(scroll)enableMousePanScroll(scroll);enableScrollInertia(scroll)end,
-                        notify=function(text,kind)M.ShowTips(text,TipStyle.Color(kind or 'warning'),nil,true)end,
-                        getState=function() return GD.main and GD.main.equipmentState end,
-                        change=function(...) return GD.ChangeEquipment(...) end,
-                        layerInfo=function() return GD.session.run.layer,GD.session.run.bestLayer end,
-                        changeLayer=function(layer)
-                            local run=GD.session.run
-                            local attempt=battle and battle.run==run and battle.petAttempt
-                            ---@type any
-                            local petState=run.petState
-                            local oldFree,oldRemainder,oldSettled=run.free,petState and petState.growthRemainder,attempt and attempt.settled
-                            if attempt and not attempt.settled then battle:settlePetAttempt() end
-                            local ok,message=GD.ChangeEquipmentLayer(layer)
-                            if not ok then
-                                run.free=oldFree
-                                if petState then petState.growthRemainder=oldRemainder end
-                                if attempt then attempt.settled=oldSettled end
-                                return false,message
-                            end
-                            M.NewBattle();M.InitScene();rebuildMonsters();M.RefreshAll()
-                            gameToast(message,{duration=1.8})
-                            return true,message
-                        end,
-                        changed=function()
-                            if battle and M.rt and battle.player then
-                                battle.evolvedSkills = {}
-                                battle:applyPassives()
-                            end
-                            M.EquipmentPage.Refresh()
-                        end}
-                    equipmentOptions.bagChanged=function() M.EquipmentUI.RefreshBag() end
-                    equipmentOptions.openItemUse=function(kind,id)
-                        if kind=='material' and id=='quality' then
-                            M.EquipmentUI.OpenDropUpgrade()
-                        elseif GD.session.mode=='main' and M.realtimeMode() then
-                            M.ShowPage('equipment')
-                            M.EquipmentPage.Open(equipmentOptions,id=='enhance' and 'enhance' or 'gem')
-                        else
-                            M.ShowWarning('请在主线实时战斗中使用',nil,nil,true)
-                        end
-                    end
-                    if it[1]=='bag' then
-                        if R.page_bag then R.page_bag:Destroy() end
-                        equipmentOptions.pageWidth=W;equipmentOptions.bottomInset=GEO.bottomInset
-                        R.page_bag=M.EquipmentUI.BuildBag(equipmentOptions)
-                        R.stage:AddChild(R.page_bag)
-                        M.RefreshSkillRedDot()
-                    else M.EquipmentPage.Open(equipmentOptions) end
-                else M.ShowWarning('装备系统暂未启用',nil,nil,true) end
+        local options=M.HeroEquipmentOptions()
+        if id=="bag" then
+            M.ShowPage(id)
+            if R.page_bag then R.page_bag:Destroy() end
+            options.pageWidth=W;options.bottomInset=GEO.bottomInset
+            R.page_bag=M.EquipmentUI.BuildBag(options)
+            R.stage:AddChild(R.page_bag)
+            M.RefreshSkillRedDot()
+        elseif id=="layer" then
+            M.EquipmentUI.SetOptions(options)
+            M.EquipmentUI.OpenLayerSelect()
+        elseif id=="slot" then
+            local slot=R.homeSlots[key]
+            if options.hero then
+                local model=require("hero_gear_view").state()
+                local compare=require("hero_compare")
+                for _,item in ipairs(model.pending) do
+                    if item.slot==key then compare.tick(options,nil,item.id);return end
+                end
+                local worn=model.equipped[key]
+                if worn then compare.tick(options,nil,worn,true)
+                else options.notify("尚未获得"..slot.label,"info") end
                 return
             end
-            if it[1]=='battle' then M.ShowPage('attr'); return end
-            M.ShowPage(it[1])
-            if it[1]=='pet' and GD.session.mode=='main' and GD.main and GD.main.petGuideState=='legacy'
-                and not M.PetUI.testState and not M.PetUI.guide then M.PetUI.OpenGuide(false) end
+            if slot.pending then M.ShowWarning(slot.label.."暂未开放",nil,nil,true);return end
+            local state=options.getState()
+            local equippedId=state and state.equipped[key]
+            if not equippedId or not require("equipment").Find(state,equippedId) then
+                M.EquipmentUI.OpenEmptySlot(key,options)
+                return
+            end
+            M.EquipmentUI.ShowDetail(equippedId,options,function(mode,itemId)
+                if options.getState().equipped[key]~=itemId then options.notify("装备状态已变化");return end
+                M.EquipmentUI.Close()
+                M.ShowPage("equipment")
+                M.EquipmentPage.Open(options,mode)
+                M.EquipmentPage.selectedSlot=key
+                M.EquipmentPage.Refresh()
+            end)
+        else
+            M.ShowPage(id)
+            M.EquipmentPage.Open(options)
         end
-        bindPressFeedback(btn)
-        R.tabBtns[it[1]] = { btn = btn, bg = tabBackground, width = tabWidth, ic = iconVisual or ic, pawParts = pawParts, asset = newNav[it[1]], colorIcon = newNav[it[1]] ~= nil }
-        bar:AddChild(btn)
+    else
+        if id=="monster_atlas" then R.atlasReturnPage="battle" end
+        M.ShowPage(id)
+        if id=="pet" and pageShown=="pet" and GD.main.petGuideState=="legacy"
+            and not M.PetUI.testState and not M.PetUI.guide then M.PetUI.OpenGuide(false) end
     end
+end
+
+local function buildBottomTabs()
+    local bar=UI.Row{position="absolute",left=0,top=GEO.tabsTop,width=W,
+        height=TABS_H+GEO.bottomInset,paddingBottom=GEO.bottomInset,
+        justifyContent="space-around",alignItems="center"}
+    R.tabBtns,R.selectTab=HeroHome.navigation(bar,M.OpenHeroDestination,bindPressFeedback,A.ui_red_dot)
+    R.skillRedDot=R.tabBtns.skill.dot --[[@as Panel]]
+    R.petRedDot=R.tabBtns.camp.dot --[[@as Panel]]
     R.tabBar=bar
     return bar
 end
@@ -3967,6 +4027,17 @@ local function guardSpineUntilSized(spine)
     M.PrepareSpineFeedback(spine)
 end
 
+-- 战斗外的首领预览与战斗实体共用骨架包围盒、朝向与皮肤。
+function M.CreateBossPreview(layer)
+    local src=pickSpineSrc("boss",1,1,layer)
+    local idle=GD.cfg.monsters.spine.animMonster.idle
+    local model=UI.Spine{src=src,animation=idle,loop=true,objectFit="contain",
+        flipX=true,pma=false,pointerEvents="none"}
+    guardSpineUntilSized(model)
+    applySpineSkin(model,idle)
+    return model,src
+end
+
 -- 大小统一：contain 按包围盒适配，各资源包围盒差异巨大（Berton 3074x1729 vs
 -- 怪物 ~900x700），导致同样框内身体大小不一。这里强制"渲染高度 = targetH"：
 -- 控件框按数据宽高比放大到高度=targetH，包围盒水平中心对齐 cx、底部对齐 bottom；
@@ -4024,7 +4095,8 @@ function M.WarmNextMonsters()
         for _, group in ipairs(def.mons or {}) do
             original = original + group.count
         end
-        local target = battle.data.WaveTargetCount and battle.data.WaveTargetCount(battle.layer) or original
+        local target = battle.heroGear and battle.heroGear.plan.bossRoom and original
+            or battle.data.WaveTargetCount and battle.data.WaveTargetCount(battle.layer) or original
         local total = original == 0 and 0 or (def.type == 'normal' and target or math.max(original,target))
         for slot = 1, total do
             local tier = slot <= original and def.type or 'normal'
@@ -4129,6 +4201,8 @@ function M.makeMonsterWidget(m)
     local hpFill = UI.Panel { position = "absolute", left = 8, top = 3, width = hpInnerW, height = 20,
         backgroundColor = { 244, 28, 18, 255 }, borderRadius = 10 }
     hpTrack:AddChild(hpFill); w:AddChild(hpTrack)
+    m._bodyFit={height=visualH,width=m._spine and m._spine.props.width,
+        left=m._spine and m._spine.props.left,scale=1,hpTrack=hpTrack,hpTop=hpBarTop}
     if m.tier == 'normal' then hpTrack:SetVisible(false) end
     w.props.hpFill = hpFill; w.props.hpW = hpInnerW
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
@@ -4605,6 +4679,7 @@ function M.InitScene()
         function() M.FireJinzhaSwords() end, showSwordEditor, closeSwordEditor)
     M.SetGmSwordDebugVisible(M.gmSwordDebugVisible)
     R.heroSwordLeft, R.heroSwordTop, R.heroSwordScale = nil, nil, nil
+    R.artAllies=nil
     M.RefreshPetMascot()
     -- 主角血条复用同一张底框图，填充条锁左端。
     local phpInnerW = M.HERO_HP_WIDTH - 16
@@ -4642,7 +4717,12 @@ function M.RefreshSkillRedDot()
     local newSkillGem = not battleTestActive and GD.SkillGemUnlocked(GD.session.run)
         and GD.session.run.gemBagUnread == true
     if R.skillRedDot then
-        R.skillRedDot:SetVisible(newSkillGem == true or (not battleTestActive and GD.session.run and GD.session.run.skillBagUnread == true))
+        local st=M.UsesHeroGear() and GD.main.heroResources
+        if st and tonumber(st.actor.profession)==require("hero_skill_config").job then
+            R.skillRedDot:SetVisible(require("hero_rune").dots(st,require("hero_gear_battle").day()).any==true)
+        else
+            R.skillRedDot:SetVisible(newSkillGem == true or (not battleTestActive and GD.session.run and GD.session.run.skillBagUnread == true))
+        end
     end
     if R.bagRedDot then R.bagRedDot:SetVisible(false) end
     if R.skillGemBagRedDot then R.skillGemBagRedDot:SetVisible(newSkillGem == true) end
@@ -4735,7 +4815,7 @@ function M.RefreshTopImmediate()
     local displayLayer = clearedLayer or run.layer
     local stats = GD.computeFinals(run.alloc, battle.playerBuff)
     -- 本层总波数 = Layer.waveIds 数组长度（同一层内固定，不读全局常量）
-    local waveCount = assert(battle.data.resolveLayer(run.mode, displayLayer).waveCount, "Layer 缺少 waveIds")
+    local waveCount = assert((battle.heroGear and battle:theme() or battle.data.resolveLayer(run.mode, displayLayer)).waveCount, "Layer 缺少 waveIds")
     local displayWave = clearedLayer and waveCount or battle.wave
     local displayWaveType = clearedLayer and "boss" or battle.waveType
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
@@ -4788,10 +4868,17 @@ function M.RefreshTasks()
     local visible = GD.session.mode == "main" and not battleTestActive and not arenaTestActive and GD.TaskVisible() or {}
 ]====]
     local visible = GD.session.mode == "main" and not battleTestActive and GD.TaskVisible() or {}
+    if pageShown=="battle" and R.updateHomeTask then
+        R.updateHomeTask(visible[1])
+        if M.UsesHeroGear() and R.lastRealmSection~=GD.main.heroResources then
+            R.lastRealmSection=GD.main.heroResources
+            M.RefreshHeroHome()
+        end
+    end
     for i, row in ipairs(R.taskRows) do
         local item = visible[i]
         row.item = item
-        row.panel:SetVisible(item ~= nil)
+        row.panel:SetVisible(item ~= nil and pageShown~="battle")
         if item then
             local top = math.max(row.baseTop, menuBottom + 16)
             local text
@@ -4853,7 +4940,45 @@ function M.RefreshAttr()
     return M.RefreshAttrImmediate()
 end
 
+-- 旧档保留原页。已迁入的主线角色使用资源段，同一份快照同时驱动三维、战力和各分页。
+function M.RefreshHeroPanel()
+    if pageShown~="attr" then
+        R.heroPreview=nil
+        if R.heroPage then R.heroPage:SetVisible(false) end
+        return false
+    end
+    local section=GD.main and GD.main.heroResources
+    local panel=R.heroPreview
+    if not panel and section and section.version=="2" and not battleTestActive
+        and GD.session.run and GD.session.run.mode=="main" then
+        if R.heroSnapshot~=section then
+            local state=require("hero_resource_save").read(GD.main)
+            R.heroPanel=state.gear and require("hero_gear").panel(state) or require("hero_origin").panel(state.actor)
+            R.heroSnapshot=section
+        end
+        panel=R.heroPanel
+    end
+    if not panel then
+        if R.heroPage then
+            R.heroPage:SetVisible(false)
+            R.page_attr:SetVisible(true)
+        end
+        return false
+    end
+    if not R.heroPage then
+        R.heroPage=makePageFrame()
+        R.updateHeroPage=require("hero_panel_ui").build(R.heroPage,
+            {attributes=GD.attrList,row=A.ui_attr_row_bg,createScroll=M.BuildAttrScroll})
+        R.stage:AddChild(R.heroPage)
+    end
+    R.page_attr:SetVisible(false)
+    R.heroPage:SetVisible(true)
+    R.updateHeroPage(panel,R.heroPreview~=nil)
+    return true
+end
+
 function M.RefreshAttrImmediate()
+    if M.RefreshHeroPanel() then return end
     M.RefreshExchangeEntry()
     local run = (battleTestActive and battle and battle.run) or GD.session.run
     if not run then return end
@@ -4908,8 +5033,15 @@ function M.RefreshEquip()
     local run = (battleTestActive and battle and battle.run) or GD.session.run
     if not run then return end
     if dragCtx and dragCtx:IsDragging() and dragCtx:GetDragData().kind == "equip" then dragCtx:EndDrag(nil) end
+    local st=M.UsesHeroGear() and GD.main.heroResources
+    R.shentongBar=st and st.skills and next(st.skills.active)~=nil
+    if R.shentongBar then
+        require("hero_skill_ui").battleSlots(R.equipSlots,R.slotCd,SLOT_SIZE,st,function()M.ShowPage("skill")end)
+        return
+    end
     for i = 1, GD.skillSlotCount() do
         local slot = R.equipSlots[i]
+        slot:SetVisible(true)
         local cd = R.slotCd[i]
         slot:ClearChildren()
         local frameWidget = UI.Panel {
@@ -5051,7 +5183,7 @@ function M.RefreshSkillCd()
         local left = st and st.cdLeft or 0
         local max = st and st.cdMax or 0
         local run = GD.session.run
-        local skill = run and GD.skillsById[run.equip[i]]
+        local skill = not R.shentongBar and run and GD.skillsById[run.equip[i]]
         local delay = battle and skill and battle:skillWaveDelayLeft(skill) or 0
         if M.rt then
             -- 即时制：冷却读引擎独立通道（rules.realtimeCdSec 精确秒数 → 到期时刻），
@@ -5311,6 +5443,7 @@ end
 
 ]====]
 function M.RefreshAll()
+    M.RefreshHeroHome()
     M.RefreshTop(); M.RefreshAttr(); M.RefreshEquip(); M.RefreshBag(); M.RefreshGemBag(); M.RefreshTasks()
     if pageShown == "rank" then M.RefreshRank() end
 end
@@ -5635,8 +5768,23 @@ function M.RefreshSkillGemAccess()
 end
 
 function M.ShowPage(id)
-    -- 主导航的技能页直接显示技能树。
-    if id == 'skill' then id = 'skill_tree' end
+    if M.AutoUI then M.AutoUI.close() end
+    if M.RealmUI then M.RealmUI.close() end
+    require("hero_campaign_ui").clear()
+    if R.root then require("hero_item_access_ui").close(R.root) end
+    if M.EquipmentUI then M.EquipmentUI.World.close() end
+    if id=="battle" and (GD.session.mode~="main" or not M.EquipmentEnabled() or not M.realtimeMode()) then id="attr" end
+    if id=="skill" then
+        local actor=M.UsesHeroGear() and GD.main.heroResources.actor
+        local c=require("hero_skill_config")
+        if actor and tonumber(actor.profession)==c.job then
+            if tonumber(actor.level)<c.level then
+                M.ShowWarning("角色达到"..c.level.."级解锁神通",nil,nil,true)
+                return
+            end
+            id="shentong"
+        else id="skill_tree" end
+    end
     if id=='gem' and not GD.SkillGemUnlocked(GD.session.run) then
         M.ShowWarning('通关第 '..tostring(GD.cfg.gems.settings.unlockLayer-1)..' 层后解锁技能宝石',nil,nil,true)
         return
@@ -5650,8 +5798,12 @@ function M.ShowPage(id)
         M.ShowWarning('主线达到第 '..tostring(M.Evolution.config.unlockLayer)..' 层后解锁进化',nil,nil,true)
         return
     end
-    if id=='pet' and (GD.session.mode~='main' or not (M.Pets.Unlocked(GD.main and GD.main.bestLayer) or (M.PetUI.testState and CloudSave.IsGM()))) then return end
-    if id=='monster_atlas' and not M.MonsterAtlasUI.Unlocked(GD.main and GD.main.bestLayer) then return end
+    if id=='pet' and (GD.session.mode~='main' or not (M.Pets.Unlocked(GD.main and GD.main.bestLayer) or (M.PetUI.testState and CloudSave.IsGM()))) then
+        M.ShowWarning("灵宠尚未解锁",nil,nil,true);return
+    end
+    if id=='monster_atlas' and not M.MonsterAtlasUI.Unlocked(GD.main and GD.main.bestLayer) then
+        M.ShowWarning("妖兽图鉴尚未解锁",nil,nil,true);return
+    end
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     if id == "arena" then
         local need = assert(GD.cfg.arena.unlockLayer, "竞技场缺少解锁层数")
@@ -5680,6 +5832,18 @@ function M.ShowPage(id)
         M.SkillTreeUI.CancelPendingPoints()
     end
     pageShown = id
+    if R.page_shentong then
+        R.page_shentong:SetVisible(id=="shentong")
+        if id=="shentong" then
+            require("hero_skill_ui").show(R.page_shentong,{
+                access=M.HeroEquipmentOptions(),
+                tip=function(s) M.ShowWarning(s,nil,nil,true) end,
+                confirm=M.ShowChoice,refresh=function()
+                    if battle and battle.heroGear then require("hero_skill_battle").sync(battle) end
+                    M.RefreshAll()
+                end,renderSlices=M.RenderPageSlices})
+        else R.page_shentong:ClearChildren() end
+    end
     if R.atlasSceneDismiss then R.atlasSceneDismiss:SetVisible(id == "monster_atlas") end
     -- The evolution prototype is taller than the original pages. Keep the
     -- equipped combat slots above its frame instead of clipping their bottom.
@@ -5690,11 +5854,12 @@ function M.ShowPage(id)
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     for _, pid in ipairs({ "attr", "skill", "gem", "rank", "arena", "battle_test", "battle_test_scenarios", "battle_test_custom", "auto_push_settings" }) do
 ]====]
-    for _, pid in ipairs({ "attr", "bag", "pet", "skill", "skill_tree", "gem", "rank", "evolution", "monster_atlas", "battle_test", "battle_test_scenarios", "battle_test_custom", "auto_push_settings" }) do
+    for _, pid in ipairs({ "battle", "attr", "bag", "pet", "skill", "skill_tree", "gem", "rank", "evolution", "monster_atlas", "battle_test", "battle_test_scenarios", "battle_test_custom", "auto_push_settings" }) do
         if R["page_" .. pid] then
             R["page_" .. pid]:SetVisible(pid == id or (pid=='skill_tree' and id=='gem'))
         end
     end
+    M.RefreshHeroPanel()
     M.SkillTreeUI.SetTreeContentVisible(id=='skill_tree')
     M.RefreshSkillGemAccess()
     if R.skillTreeTab and R.skillGemTab then
@@ -5712,18 +5877,11 @@ function M.ShowPage(id)
         R.skillGemTabLabel:SetStyle{fontColor=id=='gem' and {255,255,255,255} or C.ink}
     end
     local pt1 = time:GetElapsedTime()
-    for pid, t in pairs(R.tabBtns) do
-        local sel = pid == id or ((id == 'skill_tree' or id == 'gem' or id == 'evolution') and pid == 'skill')
-            or (id == 'attr' and pid == 'battle')
-        -- 选中底图的透明左右边距较宽，补偿后两种状态的可见边框等宽。
-        local inset=sel and -t.width*0.023 or 0
-        if t.asset then
-            t.ic:SetStyle({backgroundImage=t.asset[sel and 2 or 1], scale=sel and 1.1 or 0.9})
-        end
-        if t.pawParts then
-            for _,part in ipairs(t.pawParts) do part:SetStyle({backgroundColor=sel and C.ink or {255,255,255,255}}) end
-        end
-    end
+    local group={bag="camp",equipment="camp",pet="camp",skill_tree="skill",gem="skill",shentong="skill",
+        rank="town",evolution="town",monster_atlas="adventure"}
+    R.selectTab(group[id] or "battle")
+    M.RefreshHeroHome()
+    M.RefreshTasks()
     local pt2 = time:GetElapsedTime()
     if id == "rank" then M.RefreshRank() end
     if id=='evolution'then M.EvolutionUI.OnShown()end
@@ -6163,7 +6321,8 @@ function M.BindBattleEvents()
     end
     battle.events.onSkillPoint = function(count,monster,firstUnlock)
         local from=monster and monster._w and monster._w:GetAbsoluteLayoutForHitTest()
-        local animate=(firstUnlock or pageShown=='skill_tree') and from and from.w>0 and from.h>0
+        local switchToSkills=firstUnlock and not M.UsesHeroGear()
+        local animate=(switchToSkills or pageShown=='skill_tree') and from and from.w>0 and from.h>0
         if animate then M.SkillTreeUI.BeginPendingPoints(count) end
         if firstUnlock then
             local tab=R.tabBtns and R.tabBtns.skill
@@ -6172,7 +6331,8 @@ function M.BindBattleEvents()
             end
             M.RefreshEquip()
             if battle then battle:applyPassives(); battle:syncUnlockedSkillStates() end
-            M.ShowPage('skill_tree')
+            -- 新主线留在征战页，避免解锁技能树后挡住首通奖励及后续掉落。
+            if switchToSkills then M.ShowPage('skill_tree') else M.RefreshSkillRedDot() end
         else
             M.SkillTreeUI.RefreshPoints()
             if pageShown=='skill_tree' and not dragCtx:IsDragging() then M.SkillTreeUI.Refresh() end
@@ -6345,6 +6505,9 @@ function M.BindBattleEvents()
         M.SkillEffects.Impact(R.skillEffects,sk,target)
         if M.rt then M.PauseImpact(battle.player,target,false) end
     end
+    battle.events.onRuneImpact=function(family,target)
+        M.SkillEffects.Impact(R.skillEffects,{familyId=family},target)
+    end
     battle.events.onSkillHeal=function(sk,player) M.SkillEffects.Heal(R.skillEffects,sk,player) end
     battle.events.onSkillCastSkipped = function(sk, reason)
         if reason == "target_dead" then appendBattleTestLog(sk.name .. "：原目标已死亡，跳过对空施法") end
@@ -6379,63 +6542,60 @@ function M.BindBattleEvents()
             gameToast(GD.TXT("drop_ok", name), { duration = 2.5 })
         end
     end
-    battle.events.onGemDrop = function(gemId)
+    local function flyDropToBag(monster, visual)
+        local from=monster and monster._w and monster._w:GetAbsoluteLayoutForHitTest()
+        local tab=R.tabBtns and R.tabBtns.camp and R.tabBtns.camp.btn
+        local to=tab and tab:GetAbsoluteLayoutForHitTest()
+        if from and to and from.w>0 and from.h>0 and to.w>0 and to.h>0 then
+            return M.SkillPointFly.Play(R.equipmentFlights,UI,R.root,from.x+from.w/2,from.y+from.h/2,
+                to.x+to.w/2,to.y+to.h/2,nil,visual)
+        end
+        return false
+    end
+    battle.events.onGemDrop = function(gemId, monster)
         if battleTestActive then return end
         M.RefreshSkillRedDot()
         if pageShown == "gem" then M.RefreshGemBag() end
         local gem = GD.gemsById[gemId]
-        if gem then gameToast("获得宝石", { duration = 2, gemId = gemId }) end
+        if gem then
+            local quality=GD.qById[gem.quality] or GD.qById.q1
+            flyDropToBag(monster,{frame=quality.frame,icon=gem.icon})
+        end
     end
     battle.events.onGemDropFailed = function(reason)
         if not battleTestActive then gameToast(reason, { duration = 2, variant = 'warning' }) end
     end
     battle.events.onEquipmentDrop = function(result,monster,beforeEquipment,afterEquipment)
+        if result.grants then
+            result.autoClose=battle.heroGear and require("hero_auto").enabled(GD.main.heroResources.gear)
+            showHeroRewards(true,result)
+        end
+        if result.autoDismantled and result.crystals and result.crystals>0 then
+            gameToast("自动分解 "..result.autoDismantled.." 件，"..require("hero_resources").item(101).nameCN.." +"..result.crystals,{duration=1.6})
+        end
+        if result.autoEquipped then M.RefreshHeroHome() end
         if pageShown=='bag' and M.EquipmentUI then M.EquipmentUI.RefreshBag() end
         if pageShown=='equipment' and result.autoEquipped then M.EquipmentPage.Refresh() end
         if result.error then gameToast(result.error, {duration=2,variant='warning'}) end
-        local batch
-        if beforeEquipment and afterEquipment and not battleTestActive then
-            batch={remaining=0,before=beforeEquipment,after=afterEquipment,shown=false}
-            -- 本次穿戴的变化由飞行结束回调展示，其余属性变化仍由常规追踪处理。
-            if M.attributeTipBattle==battle and M.attributeTipRun==battle.run and M.attributeTipValues then
-                for _,attr in ipairs(GD.attrList) do
-                    local id=attr.id
-                    M.attributeTipValues[id]=(M.attributeTipValues[id] or 0)
-                        +(afterEquipment[id] or 0)-(beforeEquipment[id] or 0)
-                end
-            end
-        end
-        local function finishEquipmentFlight()
-            if not batch or batch.shown then return end
-            batch.remaining=batch.remaining-1
-            if batch.remaining<=0 then
-                batch.shown=true
-                M.ShowAttributeIncreaseTips(batch.before,batch.after)
-            end
-        end
         if result.items and #result.items > 0 then
             local from=monster and monster._w and monster._w:GetAbsoluteLayoutForHitTest()
-            local tab=R.tabBtns and R.tabBtns.bag and R.tabBtns.bag.btn
+            local tab=R.tabBtns and R.tabBtns.camp and R.tabBtns.camp.btn
             local to=tab and tab:GetAbsoluteLayoutForHitTest()
             local equipment=GD.main and GD.main.equipmentState
             if from and to and from.w>0 and from.h>0 and to.w>0 and to.h>0 then
-                local icons=require('equipment_icons')
                 for _,item in ipairs(result.items) do
-                    local q=GD.qById['q'..item.quality] or GD.qById.q1
                     local x,y=from.x+from.w/2,from.y+from.h/2
-                    local visual={frame=q.frame,icon=icons[item.slot]}
+                    local visual=M.EquipmentFlightVisual(item)
                     if equipment and equipment.equipped[item.slot]==item.id and not battleTestActive then
                         R.pendingEquipmentFlights=R.pendingEquipmentFlights or {}
-                        if batch then batch.remaining=batch.remaining+1 end
                         R.pendingEquipmentFlights[#R.pendingEquipmentFlights+1]={x=x,y=y,slot=item.slot,visual=visual,frames=0,
-                            onArrive=finishEquipmentFlight}
+                        }
                     else
-                        M.SkillPointFly.Play(R.equipmentFlights,UI,R.root,x,y,to.x+to.w/2,to.y+to.h/2,nil,visual)
+                        flyDropToBag(monster,visual)
                     end
                 end
             end
         end
-        if batch and batch.remaining==0 then finishEquipmentFlight() end
         if not battleTestActive and M.EquipmentUI and result.items then
             M.EquipmentUI.QueueRecommendations(result.items)
         end
@@ -6538,6 +6698,11 @@ function M.BindBattleEvents()
         refreshAutoStatsHud()
         local reward = run.mode == "trial" and run.trialWheelReward
         local message = string.format("第%d层第%d波战败，即将重新挑战", run.layer, wave)
+        if battle.heroGear and battle.heroGear.automatic then
+            M.RefreshHeroHome()
+            message="首领挑战失败，本关请手动挑战"
+            if not require("hero_auto").enabled(GD.main.heroResources.gear) then message=message.."，自动模式已停止" end
+        end
         if reward then
             message = string.format("试炼战败 · 转盘%d次 · %s属性点%s", reward.spins,
                 GD.fmtNum(reward.points or 0), reward.settled and "已存入主线" or "待保存")
@@ -7062,6 +7227,10 @@ function M.ShowExchange()
 end
 
 function M.NewBattle()
+    if M.AutoUI then M.AutoUI.close() end
+    R.autoClaimCode,R.autoClaimTime,R.autoEnergyPaused=nil,0,false
+    if M.RealmUI then M.RealmUI.close() end
+    require("hero_campaign_ui").clear()
     M.ClearMonsterWarmup()
     if M.EquipmentUI then M.EquipmentUI.ClearRecommendations() end
     M.SkillEffects.Clear(R.skillEffects)
@@ -7092,8 +7261,32 @@ function M.NewBattle()
     -- 战斗表现模式分叉：即时制下用 rt 引擎接管推进，回合制下 rt=nil、battle:Update 驱动。
     if useRt then
         M.rt = M.Realtime.new(battle)
-        M.rt.events.onStageClear = function(layer)
-            gameToast("第" .. tostring(layer) .. "层通关，前往第" .. tostring(layer + 1) .. "层…", { duration = 1.6 })
+        if M.EquipmentUI and M.UsesHeroGear() then
+            local model=require("hero_gear_view").state()
+            if model then M.EquipmentUI.QueueRecommendations(model.pending) end
+            local campaignUI=require("hero_campaign_ui")
+            M.rt.events.onBossReady=function(layer)
+                if pageShown~="battle" or newPlayerGuideOverlay or offlineRewardOverlay
+                    or HeroHome.menuActive() or M.EquipmentUI.World.active()
+                    or require("hero_compare").pending() or require("hero_reward_ui").isOpen(R.root) then return end
+                local section=GD.main.heroResources
+                local auto=require("hero_auto")
+                if campaignUI.opened() then return end
+                if auto.mayChallenge(section.gear,layer) then
+                    if auto.canPay(section) and M.rt:challengeBoss(true) then campaignUI.clear();return end
+                elseif M.rt:farmBeforeBoss() then
+                    R.autoEnergyPaused=false
+                    return
+                end
+                if auto.enabled(section.gear) and not auto.canPay(section) and not R.autoEnergyPaused then
+                    gameToast("混沌石不足，自动战斗已暂停")
+                    R.autoEnergyPaused=true
+                end
+                if not campaignUI.mounted() then campaignUI.ready(M.HeroEquipmentOptions(),M.rt,layer,auto.enabled(section.gear)) end
+            end
+        end
+        M.rt.events.onStageClear = function(layer,target)
+            gameToast("第" .. layer .. "关通关，前往第" .. (target or layer+1) .. "关…", { duration = 1.6 })
         end
         M.rt:Begin()
     else
@@ -7441,13 +7634,12 @@ function M.UpdateImmediate(dt)
     -- 技能树正在查看时，装备飞向页签，不抢走当前页面。
     if #(R.pendingEquipmentFlights or {})>0 and #(R.pendingSkillPointFlights or {})==0
         and #(R.skillPointFlights and R.skillPointFlights.items or {})==0 then
-        local tab=R.tabBtns and R.tabBtns.equipment and R.tabBtns.equipment.btn
-        local keepSkillTree=pageShown=='skill_tree'
-        if not keepSkillTree and pageShown~='equipment' and tab and tab.props.onClick then tab.props.onClick() end
+        local tab=R.tabBtns and R.tabBtns.battle and R.tabBtns.battle.btn
         for i=#R.pendingEquipmentFlights,1,-1 do
             local f=R.pendingEquipmentFlights[i]
             f.frames=f.frames+1
-            local slot=keepSkillTree and tab or (pageShown=='equipment' and M.EquipmentPage.SlotWidget(f.slot))
+            local slot=(pageShown=='battle' and R.homeSlots[f.slot] and R.homeSlots[f.slot].btn)
+                or (pageShown=='equipment' and M.EquipmentPage.SlotWidget(f.slot)) or tab
             local to=f.frames>1 and slot and slot:GetAbsoluteLayoutForHitTest()
             if to and to.w>0 and to.h>0 then
                 local started=M.SkillPointFly.Play(R.equipmentFlights,UI,R.root,f.x,f.y,to.x+to.w/2,to.y+to.h/2,f.onArrive,f.visual)
@@ -7480,7 +7672,9 @@ function M.UpdateImmediate(dt)
         and not UIInput.GetPointer(dragPointerId) then
         cancelActiveDrag()
     end
-    if newPlayerGuideOverlay or offlineRewardOverlay then
+    if newPlayerGuideOverlay or offlineRewardOverlay or (M.EquipmentUI and M.EquipmentUI.ComparingDrop())
+        or (M.AutoUI and M.AutoUI.active()) or require("hero_campaign_ui").opened()
+        or (M.EquipmentUI and M.EquipmentUI.World.active()) or (M.RealmUI and M.RealmUI.active()) then
         M.updateRealtimeGround(dt)
         return
     end
@@ -7510,8 +7704,19 @@ function M.UpdateImmediate(dt)
     if R.taskRows and taskRefreshTimer <= 0 then
         M.RefreshTasks(); taskRefreshTimer = 0.25
         local item = R.taskRows[1] and R.taskRows[1].item
+        local g=M.UsesHeroGear() and GD.main.heroResources.gear
+        if pageShown=="battle" and item and item.complete and item.task.autoTask and require("hero_auto").enabled(g)
+            and require("hero_auto").selected(g,"task") and not HeroHome.menuActive() and not require("hero_campaign_ui").opened()
+            and not require("hero_reward_ui").isOpen(R.root) then
+            if R.autoClaimCode~=item.task.code then R.autoClaimCode,R.autoClaimTime=item.task.code,0 end
+            R.autoClaimTime=R.autoClaimTime+.25
+            if R.autoClaimTime>=1 then
+                R.autoClaimTime=0
+                R.taskRows[1].panel.props.onClick(true)
+            end
+        else R.autoClaimCode=nil end
         if GD.session.mode=='main' and GD.main and GD.main.petGuideState=='waiting'
-            and item and item.task.code=='MAIN_028' and item.complete then
+            and (GD.HeroPetGuideReady() or (item and item.task.code=='MAIN_028' and item.complete)) then
             GD.main.petGuideState='pending'
             GD.SaveNow()
         end
@@ -7611,7 +7816,20 @@ function M.UpdateImmediate(dt)
     if M.rt then
         local realtime = M.rt
         local previousDistance = realtime.distance or 0
-        realtime:Update(dt * GameSpeed)   -- 即时制引擎驱动（内部推进 core 的技能/结算）
+        local st=M.UsesHeroGear() and GD.main.heroResources
+        local auto=require("hero_auto")
+        if pageShown=="battle" and battle.heroGear and battle.heroGear.farming and realtime:canEnterBoss()
+            and #battle.heroGear.queue==0 and not require("hero_campaign_ui").mounted() then
+            require("hero_campaign_ui").ready(M.HeroEquipmentOptions(),realtime,battle.layer,true)
+        end
+        local paused=st and battle.heroGear and auto.enabled(st.gear) and not auto.canPay(st)
+            and realtime.state=="advance" and not battle.heroGear.plan.bossRoom and #battle.heroGear.queue==0
+        if paused then
+            if not R.autoEnergyPaused then gameToast("混沌石不足，自动战斗已暂停") end
+        else
+            realtime:Update(dt * GameSpeed)
+        end
+        if realtime.state~="bossReady" then R.autoEnergyPaused=paused end
         -- 交战追赶、波间推进和过关冲刺都按实际位移驱动跑步；施法停步时保持静止。
         if M.rt == realtime then
             realtime._playerMoving = (realtime.distance or 0) > previousDistance + 0.001
@@ -7690,7 +7908,35 @@ function M.UpdateImmediate(dt)
                 bodyCx = bodyCx + M.rt:playerScreenOffset() + M.rt.rules.heroHoverOffsetX(M.rt.core.time)
                 bottom = bottom + M.rt.rules.heroHoverOffset(M.rt.core.time)
             end
-            R.heroSpine:SetStyle({ left = bodyCx - fit.boxW * fit.frac, top = bottom - fit.targetH })
+            local art=M.rt and M.rt.core.heroGear and M.rt.core.heroGear.art
+            local scale=1
+            if art then
+                local t=M.rt.core.time
+                if t<art.leap then
+                    local arc=math.sin((art.leap-t)/.65*math.pi)
+                    bottom=bottom-116*arc
+                end
+                if t<art.rage then scale=1.10+(art.rageRune==1142 and art.surge*(art.rageMax and .04 or .02) or 0) end
+            end
+            if (art and art.allies) or R.artAllies then
+                R.artAllies=R.artAllies or {}
+                for i=1,2 do
+                    local unit=art and art.allies and art.allies[i]
+                    local node=R.artAllies[i]
+                    if unit and unit.alive and M.rt.core.time<unit.untilTime then
+                        node=node or require("hero_skill_ui").parts.icon(R.scene,14,bodyCx,bottom,104)
+                        R.artAllies[i]=node
+                        node:SetVisible(true)
+                        node:SetStyle{left=bodyCx+unit.wx-M.rt.distance-52,top=bottom-154-(i-1)*95+8*math.sin(M.rt.core.time*5)}
+                    elseif node then node:SetVisible(false) end
+                end
+            end
+            local pose={left=bodyCx-fit.boxW*fit.frac*scale,top=bottom-fit.targetH*scale}
+            if scale~=(fit.artScale or 1) then
+                pose.width,pose.height=fit.boxW*scale,fit.targetH*scale
+                fit.artScale=scale
+            end
+            R.heroSpine:SetStyle(pose)
             shieldCx, shieldFeetY = bodyCx, bottom   -- 护盾跟随身体（含出手位移/闪避）
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
             if arenaTestActive and R.arenaMyName then
@@ -7780,6 +8026,20 @@ function M.UpdateImmediate(dt)
             if m._w.props.left ~= left or m._w.props.top ~= top then
                 m._w:SetStyle({ left = left, top = top })
             end
+            -- 用初始骨骼包围盒和脚底作基准，避免缩放漂移，血条只跟随高度。
+            local fit=m._bodyFit
+            local scale=m.rt and m.rt.bodyScale or 1
+            if fit and fit.scale~=scale then
+                fit.scale=scale
+                local cx=m._lay.w/2
+                m._visualH=fit.height*scale
+                if m._spine then
+                    m._spine:SetStyle{left=cx+(fit.left-cx)*scale,top=m._lay.h-m._visualH,
+                        width=fit.width*scale,height=m._visualH}
+                end
+                m._hpBarTop=fit.hpTop+fit.height-m._visualH
+                fit.hpTrack:SetStyle{top=m._hpBarTop}
+            end
             -- 每只怪独立护盾特效（怪物当前无护盾来源时 Amount=0，不会创建 widget）
             M.ShieldEffect.Update(R.shieldEffect, m, battle.round,
                 left + m._lay.w / 2, top + m._lay.h, m._visualH or m._lay.h, GameSpeed, nil)
@@ -7797,18 +8057,32 @@ end
 
 function M.Update(dt)
     M.WarmNextMonsters()
+    local world=M.EquipmentUI and M.EquipmentUI.World
+    if world and world.active() then world.tick() end
+    if M.RealmUI and M.RealmUI.active() then M.RealmUI.tick() end
+    -- 波间显示手动掉落，其他页面不抢焦点。逐件处理后才继续推进。
     if M.EquipmentUI and M.rt and GD.session.mode=='main' and not battleTestActive
-        and not newPlayerGuideOverlay and not offlineRewardOverlay then
-        M.EquipmentUI.TickRecommendations({root=R.root,sw=SW,sh=SH,modalTop=M.EquipmentModalTop,
+        and pageShown=='battle' and (M.rt.state=='advance' or M.rt.state=='stageClear' or M.rt.state=='bossReady')
+        and not (world and world.active())
+        and not (M.RealmUI and M.RealmUI.active())
+        and not (M.AutoUI and M.AutoUI.active()) and not require("hero_campaign_ui").opened()
+        and not newPlayerGuideOverlay and not offlineRewardOverlay and not HeroHome.menuActive()
+        and not require("hero_reward_ui").isOpen(R.root) then
+        M.EquipmentUI.TickRecommendations({root=R.root,sw=SW,sh=SH,confirm=M.ShowChoice,onOpen=M.RefreshTasks,hero=M.UsesHeroGear(),
             getState=function() return GD.main and GD.main.equipmentState end,
             change=function(...) return GD.ChangeEquipment(...) end,
             renderSlices=M.RenderPageSlices,
             setupScroll=function(scroll) enableMousePanScroll(scroll);enableScrollInertia(scroll) end,
             notify=function(message,kind) gameToast(message,{duration=2,variant=kind or 'warning'}) end,
-            changed=function()
-                if battle and battle.player then battle.evolvedSkills={};battle:applyPassives() end
-                if pageShown=='equipment' then M.EquipmentPage.Refresh() end
-                if pageShown=='bag' then M.EquipmentUI.RefreshBag() end
+            changed=function(action,item)
+                if action~='dismantle' and battle and battle.player then
+                    battle.evolvedSkills={};battle:applyPassives()
+                    M.RefreshHeroHome()
+                    R.pendingEquipmentFlights=R.pendingEquipmentFlights or {}
+                    R.pendingEquipmentFlights[#R.pendingEquipmentFlights+1]={
+                        x=SW/2+(action=='replaceDrop' and 350 or 115),y=805,slot=item.slot,frames=0,
+                        visual=M.EquipmentFlightVisual(item)}
+                end
                 M.RefreshTop()
             end})
     end
@@ -7852,6 +8126,7 @@ function M.ShowSkillEffectDemo()
     battle.player.adv=0
     rebuildMonsters()
     R.page_attr:SetVisible(false)
+    if R.heroPage then R.heroPage:SetVisible(false) end
     local panel=UI.Panel{id="skill_effect_demo_panel",position="absolute",left=24,top=GEO.pageTop,
         width=W-48,height=SH-GEO.pageTop-48,zIndex=150,backgroundColor={20,31,45,248},borderRadius=20}
     R.stage:AddChild(panel)
@@ -8052,11 +8327,18 @@ function M.Build(rootPanel)
     -- 设置页勾选状态必须在创建控件前与实际帧率开关保持一致。
     fpsEnabled = GD.main and GD.main.showFps == true or false
     R.page_auto_push_settings = buildAutoPushSettingsPage(); R.page_auto_push_settings:SetVisible(false); stage:AddChild(R.page_auto_push_settings)
+    R.page_battle=makePageFrame()
+    R.refreshHome,R.homeSlots,R.updateHomeTask=HeroHome.home(R.page_battle,M.OpenHeroDestination,bindPressFeedback)
+    stage:AddChild(R.page_battle)
+    R.page_shentong=UI.Panel{id="hero_shentong",position="absolute",top=0,left=0,width=W,height=SH,
+        visible=false,backgroundImage="image/fengshen_ui/approved_background.png",backgroundFit="cover",
+        onClick=function()end}
+    stage:AddChild(R.page_shentong)
     stage:AddChild(buildBottomTabs())
     rootPanel:AddChild(stage)
     M.NewBattle()
     M.InitScene(); rebuildMonsters()
-    M.ShowPage("attr")
+    M.ShowPage("battle")
     M.RefreshAll()
     if not M.ShowNewPlayerGuide() then M.ShowOfflineReward() end
     -- 恢复帧率悬浮开关（写回 GD.main 无变化，这里只同步 UI 可见性）

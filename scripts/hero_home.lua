@@ -1,0 +1,223 @@
+local UI=require("urhox-libs/UI")
+local art=require("hero_art")
+local tile=require("hero_icon")
+local pending={shoulder=true,gloves=true,legs=true,charm=true}
+local M={}
+local fx=require("hero_auto_fx")
+local ink={80,42,20,255}
+local white={255,243,201,255}
+local gold={236,177,88,255}
+local dark={65,31,15,255}
+local function text(id,value,size,color)
+    return UI.Label{id=id,text=value,fontSize=size,lineHeight=1.08,fontWeight="bold",
+        fontColor=color or ink,whiteSpace="nowrap",textAlign="center",pointerEvents="none"}
+end
+
+local function gradient(a,b)
+    return {type="linear",direction="to-bottom",from=a,to=b}
+end
+
+local function action(id,title,go)
+    local b=UI.Panel{id="hero_go_"..id,height=84,flexBasis=0,flexGrow=1,alignItems="center",
+        justifyContent="center",borderRadius=19,borderWidth=3,borderColor={188,127,58,255},
+        backgroundGradient=gradient({255,245,207,255},{232,188,127,255}),onClick=function()go(id)end}
+    b:AddChild(text(nil,title,31,ink))
+    return b
+end
+
+-- MIEquipList 的六列，武器共位。坐标是封神 950 宽内框中的布局，独立于装备养成配置。
+M.slots={
+    {"weapon","武器",0,0,150,350},{"chest","衣甲",160,0,150,240},{"belt","腰带",160,250,150,100},
+    {"helmet","头盔",320,0,150,154},{"legs","护腿",320,164,70,186},{"bracer","护腕",400,164,70,186},
+    {"shoulder","肩甲",480,0,150,154},{"gloves","手套",480,164,150,186},
+    {"boots","靴子",640,0,150,154},{"amulet","项链",800,0,150,72},
+    {"charm","护符",800,82,70,72},{"ring","戒指",880,82,70,72},
+}
+
+-- 功能图标共用轻量的双层圆托，任务条本身保持半透明。
+function M.actionBadge()
+    local foot=UI.Panel{width=102,height=105,borderWidth=3,borderRadius=51,
+        backgroundColor={169,97,48,255},borderColor=ink,pointerEvents="none"}
+    local face=UI.Panel{position="absolute",top=-3,left=-3,width=102,height=99,
+        alignItems="center",justifyContent="center",borderRadius=50,borderWidth=3,borderColor=ink,
+        backgroundColor={255,201,115,255},pointerEvents="none"}
+    local center=UI.Panel{width=84,height=83,borderRadius=42,borderWidth=2,
+        borderColor={182,111,54,255},backgroundColor={255,240,201,255},
+        alignItems="center",justifyContent="center",pointerEvents="none"}
+    face:AddChild(center)
+    foot:AddChild(face)
+    return foot,face,center
+end
+local function badge(cell)
+    local foot,face,center=M.actionBadge()
+    local icon=tile("actions",cell,70)
+    center:AddChild(icon)
+    return foot,cell==1 and fx.spin(foot,face,center,icon)
+end
+
+function M.home(page,go,feedback)
+    local head=UI.Row{height=98,alignItems="center",paddingHorizontal=12,gap=20}
+    head:AddChild(text(nil,"随身装备",40))
+    head:AddChild(UI.Panel{flexGrow=1})
+    local profile=UI.Panel{id="hero_profile",width=236,height=64,borderRadius=30,
+        backgroundColor={137,65,26,255},borderWidth=3,borderColor=gold,alignItems="center",
+        justifyContent="center",onClick=function()go("attr")end}
+    profile:AddChild(text(nil,"角色属性  ›",26,white))
+    head:AddChild(profile)
+    page:AddChild(head)
+    local grid=UI.Panel{height=350,width=950,alignSelf="center"}
+    local slots={}
+    for _,v in ipairs(M.slots) do
+        local key,label,x,y,w,h=table.unpack(v)
+        local btn=UI.Panel{id="hero_slot_"..key,position="absolute",left=x,top=y,width=w,height=h,
+            alignItems="center",justifyContent="center",onClick=function() go("slot",key) end}
+        local side=math.min(w,h)-(math.min(w,h)<100 and 12 or 16)
+        local icon=UI.Panel{width=side,height=side,backgroundImage=art.icon(key),backgroundFit="contain",pointerEvents="none"}
+        btn:AddChild(icon)
+        local level,update=require("ui_item_level_badge").Equipment("hero_level_"..key,w)
+        btn:AddChild(level)
+        slots[key]={btn=btn,icon=icon,label=label,pending=pending[key]~=nil,update=update}
+        grid:AddChild(btn)
+    end
+    local manage=UI.Row{id="hero_slot_wing",position="absolute",left=640,top=164,width=310,height=186,
+        alignItems="center",gap=10,justifyContent="center",
+        onClick=function()go("wing")end}
+    manage:SetStyle(art.frame("wing",1))
+    local wings=UI.Panel{width=154,height=154,backgroundImage=art.icon("wing"),backgroundFit="contain",pointerEvents="none"}
+    wings:SetStyle{opacity=0.65}
+    manage:AddChild(wings)
+    local tag=UI.Panel{gap=6,alignItems="center"}
+    tag:AddChild(text(nil,"羽翼",26))
+    tag:AddChild(text(nil,"未开放",20,{133,85,49,255}))
+    manage:AddChild(tag)
+    grid:AddChild(manage)
+    page:AddChild(grid)
+    local strip=UI.Row{flexGrow=1,alignItems="center",justifyContent="space-between",paddingHorizontal=16}
+    local holder=UI.Panel{width=504,height=138,justifyContent="center",paddingLeft=12}
+    local updateTask=require("hero_task_ui")(holder,go,feedback)
+    strip:AddChild(holder)
+    ---@type table
+    local worldButton,realmButton
+    local spin
+    local dots={}
+    for i,key in ipairs({"auto","advance","world"}) do
+        local b=UI.Panel{id="hero_"..key,width=120,height=138,alignItems="center",justifyContent="center",
+            onClick=function()go(key)end}
+        local visual,activate=badge(i)
+        if activate then spin=activate end
+        b:AddChild(visual)
+        feedback(b,visual)
+        if i~=1 then b:SetStyle{opacity=0.74} end
+        if key=="world" then worldButton=b end
+        if key=="advance" then realmButton=b end
+        dots[i]=fx.diamond(b,66,21,({"auto_red","realm_reminder","world_red"})[i])
+        dots[i]:SetVisible(false)
+        strip:AddChild(b)
+    end
+    page:AddChild(strip)
+    local function refresh(state)
+        worldButton:SetStyle{opacity=state.source and state.source.gear and 1 or 0.74}
+        local active=state.source and state.source.gear
+        realmButton:SetStyle{opacity=active and 1 or 0.74}
+        local auto=require("hero_auto")
+        spin(active and auto.enabled(active) or false)
+        dots[1]:SetVisible(active and auto.remind(active) or false)
+        dots[2]:SetVisible(active and require("hero_realm").view(state.source).remind or false)
+        dots[3]:SetVisible(active and auto.worldReady(state.source) or false)
+        local worn={}
+        for _,item in ipairs(state.items) do
+            if state.equipped[item.slot]==item.id then worn[item.slot]=item end
+        end
+        for key,s in pairs(slots) do
+            local item=worn[key]
+            s.update(item)
+            local q=item and item.quality or 0
+            local path=item and art.itemIcon(item) or art.icon(key)
+            if s.quality~=q or s.path~=path then
+                s.btn:SetStyle(art.frame(key,q))
+                s.icon:SetStyle{backgroundImage=path,opacity=item and 1 or 0.32}
+                s.path,s.quality=path,q
+            end
+        end
+    end
+    return refresh,slots,updateTask
+end
+
+local menus={
+    camp={{"bag","行囊"},{"equipment","装备"},{"pet","灵宠"},{"attr","角色属性"}},
+    adventure={{"layer","选择关卡"},{"monster_atlas","妖兽图鉴"}},
+    town={{"rank","封神榜"},{"evolution","进化"}},
+}
+
+local openMenu
+function M.menuActive() return openMenu~=nil end
+function M.menu(stage,id,go,bottom)
+    local entries=menus[id]
+    if not entries then return false end
+    local overlay=UI.Panel{id="hero_menu_"..id,position="absolute",left=0,top=0,
+        width="100%",height="100%",zIndex=120,backgroundColor={0,0,0,60}}
+    local bar=UI.Row{position="absolute",top=bottom-138,height=124,width=#entries*238+20,
+        left=id=="camp" and 30 or 1030-#entries*238,gap=12,paddingHorizontal=16,alignItems="center",
+        borderRadius=22,borderWidth=3,borderColor=gold,backgroundColor={255,245,225,255}}
+    openMenu=overlay
+    local closed=false
+    local function close()
+        if closed then return end
+        closed=true
+        if openMenu==overlay then openMenu=nil end
+        overlay:Destroy()
+    end
+    overlay.props.onClick=close
+    for _,entry in ipairs(entries) do
+        bar:AddChild(action(entry[1],entry[2],function(nextId)
+            if closed then return end
+            close()
+            go(nextId)
+        end))
+    end
+    overlay:AddChild(bar)
+    stage:AddChild(overlay)
+    return true
+end
+
+local nav={{"camp","洞府","attr"},{"skill","神通","skill"},{"battle","征战","battle"},
+    {"adventure","历练","atlas"},{"town","主城","rank"}}
+function M.navigation(bar,go,feedback,dotImage)
+    local tabs={}
+    for _,v in ipairs(nav) do
+        local key,name,art=table.unpack(v)
+        local cell=({camp=7,adventure=8,town=6})[key]
+        local b=UI.Panel{id="tab_"..key,width=208,height=152,
+            justifyContent="center",alignItems="center",onClick=function()go(key)end}
+        -- 图集原标签烘在下缘。仅展示图案，名称用封神本地文字。
+        local crop=UI.Panel{width=170,height=99,overflow="hidden",pointerEvents="none",alignItems="center",justifyContent="center"}
+        local w=140
+        local pic=cell and tile("home",cell,99) or UI.Panel{position="absolute",left=(170-w)/2,top=-6,
+            width=w,height=w*350/320,backgroundFit="fill",pointerEvents="none",
+            backgroundImage="image/fengshen_ui/nav_"..art.."_normal.png"}
+        crop:AddChild(pic)
+        b:AddChild(crop)
+        local label=text("hero_tab_"..key,name,28,white)
+        label:SetStyle{textStroke={width=4,color=dark}}
+        b:AddChild(label)
+        local dot=UI.Panel{id=key.."_red_dot",position="absolute",right=29,top=8,width=29,height=29,
+            backgroundImage=dotImage,backgroundFit="contain",pointerEvents="none",visible=false}
+        b:AddChild(dot)
+        feedback(b)
+        bar:AddChild(b)
+        tabs[key]={btn=b,dot=dot,label=label,ic=pic,art=art,cell=cell}
+    end
+    local function select(key)
+        for id,t in pairs(tabs) do
+            local on=key==id
+            local width=on and 166 or 140
+            if t.cell then t.ic:SetStyle{scale=on and 1.06 or 0.92}
+            else t.ic:SetStyle{left=(170-width)/2,top=on and -24 or -6,width=width,height=width*350/320,
+                backgroundImage="image/fengshen_ui/nav_"..t.art..(on and "_selected.png" or "_normal.png")}
+            end
+            t.label:SetStyle{fontColor=on and {255,230,107,255} or white}
+        end
+    end
+    return tabs,select
+end
+return M

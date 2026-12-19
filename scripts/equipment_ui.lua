@@ -97,10 +97,20 @@ local function gemEffectText(gem)
     return names[gem.attr]..' +'..GD.fmtNum(gem.value)
 end
 
+local function affixInfo(item,affix)
+    local row=definition(E.config.affixes,affix.id)
+    if not row then return end
+    local name=effectNames[row.effect] or row.effect
+    local attr=E.rules.effectAttributes[row.effect]
+    local n=attr and math.floor(E.AffixAmount(item,row,affix.value)+0.5) or affix.value
+    local value=attr and GD.fmtNum(n) or (row.unit=='bp' and (tostring(n/100)..'%') or tostring(n))
+    return name,value,n,attr
+end
+
 local function display(item)
     local enhancementBonus=E.EnhancementBonus(item.slot,item.enhancement or 0)
     local name, realm=itemNameParts(item)
-    local view={name=name,realm=realm,quality='q'..item.quality,icon=icons[item.slot],iconText=slotDef(item.slot).name,
+    local view={name=name,realm=realm,quality='q'..item.quality,icon=icons.Item(item),iconText=slotDef(item.slot).name,
         enhancement=item.enhancement or 0,locked=item.locked,
         mainText='战力 '..GD.fmtNum(GD.AttributeCombatPower(E.ItemStats(item))),
         baseLines={},affixLines={},sockets={}}
@@ -113,14 +123,8 @@ local function display(item)
         end
     end
     for _, affix in ipairs(item.affixes) do
-        local row=definition(E.config.affixes,affix.id)
-        if row then
-            local key=effectNames[row.effect] or row.effect
-            local attr=E.rules.effectAttributes[row.effect]
-            local value=attr and GD.fmtNum(math.floor(E.AffixAmount(item,row,affix.value)+0.5))
-                or (row.unit=='bp' and (tostring(affix.value/100)..'%') or affix.value)
-            view.affixLines[#view.affixLines+1]=key..' +'..tostring(value)
-        end
+        local key,value=affixInfo(item,affix)
+        if key then view.affixLines[#view.affixLines+1]=key..' +'..value end
     end
     for _, socket in ipairs(item.sockets) do
         local row=socket.state=='gem' and E.GemInfo(socket.id)
@@ -130,7 +134,7 @@ local function display(item)
     return view
 end
 
--- 所有装备推荐共用同一基础属性战力口径，不包含强化和词条。
+-- 行囊推荐仅比较基础属性，不包含强化和词条。
 function M.IsBetterBaseEquipment(item,worn)
     if not item then return false end
     if not worn then return GD.AttributeCombatPower(item.base)>0 end
@@ -138,136 +142,16 @@ function M.IsBetterBaseEquipment(item,worn)
         and GD.AttributeCombatPower(item.base)>GD.AttributeCombatPower(worn.base)
 end
 
--- 掉落提示逐个复核，避免旧提示覆盖新的穿戴状态。
-local recommendQueue = {}
-function M.QueueRecommendations(items)
-    for _, item in ipairs(items or {}) do recommendQueue[#recommendQueue+1]=item.id end
-end
-function M.ClearRecommendations()
-    recommendQueue={}
-    if M.recommendOverlay then M.recommendOverlay:Destroy();M.recommendOverlay=nil end
-end
+-- 掉落弹窗独立于行囊的基础属性推荐，按当前装备栏试穿后计算战力。
+local comparison=require("hero_compare")
+M.World=require("hero_world_ui")
+function M.QueueRecommendations(items) comparison.enqueue(items) end
+function M.ClearRecommendations() comparison.clear() end
 function M.TickRecommendations(options)
-    if M.recommendOverlay or BagDialogs.IsOpen() or not options or not options.root then return end
-    local s=options.getState()
-    if not s then recommendQueue={};return end
-    local candidate, worn
-    while #recommendQueue>0 do
-        local id=table.remove(recommendQueue,1)
-        local item=E.Find(s,id)
-        local current=item and s.equipped[item.slot] and E.Find(s,s.equipped[item.slot])
-        if item and current and item.realm<=s.realm and M.IsBetterBaseEquipment(item,current) then
-            candidate,worn=item,current;break
-        end
-    end
-    if not candidate then return end
-    local cardGap,sectionGap=36,12
-    local cardWidth=math.floor(math.min(900,options.sw-24-cardGap)/2)
-    local width=cardWidth*2+cardGap
-    local actionHeight=70
-    local function cardMetrics(item,compare)
-        local v=display(item)
-        local count=0
-        for _,key in ipairs(balance.attributes) do
-            if (item.base[key] or 0)~=0 or (compare and (compare.base[key] or 0)~=0) then count=count+1 end
-        end
-        local components=1+count+(#v.affixLines>0 and 1+#v.affixLines or 0)
-        local bodyHeight=36+count*37+(#v.affixLines>0 and 36+#v.affixLines*36 or 0)
-            +math.max(0,components-1)*5+8
-        return v,bodyHeight
-    end
-    local wornView,wornBodyHeight=cardMetrics(worn,nil)
-    local candidateView,candidateBodyHeight=cardMetrics(candidate,worn)
-    local naturalHeight=40+40+112+48+24+math.max(wornBodyHeight,candidateBodyHeight)+actionHeight+sectionGap
-    local top,height=Detail.FitVertical(options,math.min(1500,naturalHeight),40)
-    local cardHeight=height-actionHeight-sectionGap
-    local overlay=UI.Panel{id='equipment_recommend_overlay',position='absolute',left=0,top=0,
-        width=options.sw,height=options.sh,zIndex=420,backgroundColor={0,0,0,175}}
-    local container=UI.Panel{id='equipment_recommend_panel',position='absolute',left=(options.sw-width)/2,top=top,
-        width=width,height=height,gap=sectionGap}
-    local function card(item,title,compare,v,bodyHeight)
-        local quality=GD.qById[v.quality] or GD.qById.q1
-        local panel=UI.Panel{id=compare and 'equipment_recommend_new_card' or 'equipment_recommend_worn_card',
-            width=cardWidth,height=cardHeight,backgroundImage='image/dt_bg_03.png',backgroundFit='sliced',
-            backgroundSlice={4,4,4,4},
-            borderWidth=2,borderColor=quality.rgba,padding=20,gap=8,flexShrink=0}
-        local titleLabel=label(title,30,{226,190,125,255});titleLabel:SetStyle{height=40};panel:AddChild(titleLabel)
-        local row=UI.Row{height=112,gap=16,alignItems='center',flexShrink=0}
-        local icon=UI.Panel{width=105,height=105,flexShrink=0,backgroundImage=quality.frame,backgroundFit='fill',
-            justifyContent='center',alignItems='center'}
-        icon:AddChild(UI.Panel{width=96,height=96,backgroundImage=v.icon,backgroundFit='contain',pointerEvents='none'})
-        local nameLabel=label(v.name,27,quality.rgba)
-        nameLabel:SetStyle{flexShrink=1,minWidth=0,whiteSpace='nowrap'}
-        row:AddChild(icon);row:AddChild(nameLabel);panel:AddChild(row)
-        local power=GD.AttributeCombatPower(item.base)
-        local powerLine=UI.Row{id=compare and 'equipment_recommend_new_power' or 'equipment_recommend_worn_power',
-            height=48,gap=8,alignItems='center',flexShrink=0}
-        powerLine:AddChild(label('基础战力 '..GD.fmtNum(power),26))
-        local difference=compare and power-GD.AttributeCombatPower(compare.base) or 0
-        if difference>0 then
-            powerLine:AddChild(require('ui_up_arrow').Create(32))
-            local increase=label(GD.fmtNum(difference),24,{115,207,100,255})
-            increase.id='equipment_recommend_power_increase';increase.props.id=increase.id
-            powerLine:AddChild(increase)
-        end
-        panel:AddChild(powerLine)
-        local scroll=UI.ScrollView{width=cardWidth-42,flexGrow=1,flexBasis=0,scrollY=true,showScrollbar=false}
-        if options.setupScroll then options.setupScroll(scroll) end
-        local body=UI.Panel{width=cardWidth-48,height=bodyHeight,gap=5,paddingBottom=8,flexShrink=0}
-        local baseTitle=label('基础属性',27,{226,190,125,255});baseTitle:SetStyle{height=36};body:AddChild(baseTitle)
-        for _,key in ipairs(balance.attributes) do
-            local value=item.base[key] or 0
-            local other=compare and (compare.base[key] or 0) or 0
-            if value~=0 or (compare and other~=0) then
-                local line=UI.Row{height=37,gap=10,alignItems='center',flexShrink=0}
-                line:AddChild(label(names[key]..'  '..GD.fmtNum(value),25))
-                if compare and value~=other then
-                    if value>other then line:AddChild(require('ui_up_arrow').Create(24))
-                    else line:AddChild(UI.Panel{width=24,height=24,backgroundFit='contain',pointerEvents='none',
-                        backgroundImage='image/zl_ys_04.png'}) end
-                    line:AddChild(label(GD.fmtNum(math.abs(value-other)),23,
-                        value>other and {115,207,100,255} or {242,116,105,255}))
-                end
-                body:AddChild(line)
-            end
-        end
-        if #v.affixLines>0 then
-            local affixTitle=label('随机词条',27,{226,190,125,255});affixTitle:SetStyle{height=36};body:AddChild(affixTitle)
-            for _,line in ipairs(v.affixLines) do
-                local affix=label(line,24);affix:SetStyle{height=36};body:AddChild(affix)
-            end
-        end
-        scroll:AddChild(body);panel:AddChild(scroll)
-        return panel
-    end
-    local cards=UI.Row{width=width,height=cardHeight,gap=cardGap,flexShrink=0}
-    cards:AddChild(card(worn,'当前穿戴',nil,wornView,wornBodyHeight))
-    cards:AddChild(card(candidate,'获得装备',worn,candidateView,candidateBodyHeight))
-    container:AddChild(cards)
-    local actions=UI.Row{height=actionHeight,gap=20,justifyContent='center',alignItems='center',flexShrink=0}
-    local function close() overlay:Destroy();M.recommendOverlay=nil end
-    local function recommendButton(text,gold,id,handler)
-        local b=UI.Panel{id=id,width=math.min(220,(width-20)/2),height=actionHeight,
-            justifyContent='center',alignItems='center',onClick=handler}
-        local caption=label(text,28)
-        Detail.StyleActionButton(b,caption,gold,options.renderSlices)
-        b:AddChild(caption);return b
-    end
-    actions:AddChild(recommendButton('暂不替换',false,'equipment_recommend_cancel',close))
-    actions:AddChild(recommendButton('替换',true,'equipment_recommend_confirm',function()
-        local now=options.getState()
-        local nextItem=now and E.Find(now,candidate.id)
-        local current=nextItem and now.equipped[nextItem.slot] and E.Find(now,now.equipped[nextItem.slot])
-        if not current or current.id~=worn.id or not M.IsBetterBaseEquipment(nextItem,current) then
-            if options.notify then options.notify('装备状态已变化，请重新选择') end
-            close();return
-        end
-        local ok,message=options.change('equip',candidate.id)
-        if options.notify and message then options.notify(message,ok and 'success' or 'warning') end
-        if ok then close();if options.changed then options.changed() end end
-    end))
-    container:AddChild(actions);overlay:AddChild(container);options.root:AddChild(overlay);M.recommendOverlay=overlay
+    if not options or not options.root or BagDialogs.IsOpen() or Detail.overlay then return end
+    comparison.tick(options,affixInfo)
 end
+function M.ComparingDrop() return comparison.active() end
 local openReplacement
 local function detail(id, onNavigate, replaceSourceId, fromBag)
     local item=E.Find(state(),id)
@@ -401,7 +285,7 @@ openReplacement=function(sourceId,onNavigate,emptySlot)
                 local item=data[i];cell.entry_=item
                 local quality=item and GD.qById['q'..item.quality] or GD.qById.q1
                 cell.frame_:SetStyle{backgroundImage=(quality or GD.qById.q1).frame}
-                cell.icon_:SetStyle{backgroundImage=item and icons[item.slot] or ''}
+                cell.icon_:SetStyle{backgroundImage=item and icons.Item(item) or ''}
                 cell.lock_:SetVisible(item~=nil and item.locked==true)
                 cell.caption_:SetText(item and ('Lv'..tostring(item.realm)) or '')
             end
@@ -536,8 +420,9 @@ end
 local function bindBagCell(cell,entry,showGemLevel)
     cell.entry_=entry
     local quality=entry and GD.qById['q'..entry.quality] or GD.qById.q1
-    if cell.frame_.props.backgroundImage~=quality.frame then
-        cell.frame_:SetStyle{backgroundImage=quality.frame}
+    local frame=entry and entry.hero and require("hero_art").frame("helmet",entry.quality).backgroundImage or quality.frame
+    if cell.frame_.props.backgroundImage~=frame then
+        cell.frame_:SetStyle{backgroundImage=frame}
     end
     local iconPath=entry and entry.icon or ''
     if cell.icon_.props.backgroundImage~=iconPath then
@@ -654,6 +539,11 @@ function M.OpenAutoDelegate()
 end
 
 function M.OpenDropUpgrade()
+    if M.options.hero then
+        Detail.Close()
+        M.World.open(M.options)
+        return
+    end
     local s = state()
     if not s then return end
     Detail.Close()
@@ -686,7 +576,8 @@ function M.BuildBag(options)
             row.cells_={}
             for i=1,6 do
                 local cell=makeBagCell(function(entry)
-                    if entry.kind=='equipment' then detail(entry.id,nil,nil,true)
+                    if entry.hero then comparison.tick(options,nil,entry.id)
+                    elseif entry.kind=='equipment' then detail(entry.id,nil,nil,true)
                     elseif entry.kind=='material' and entry.id=='quality' then M.OpenDropUpgrade()
                     else itemDetail(entry,options) end
                 end)
@@ -773,18 +664,32 @@ function M.RefreshBag()
     BagDialogs.RefreshUpgrade(s)
     if not M.bagList then return end
     local entries={}
+    local pending=0
+    if M.options.hero then
+        local view=require("hero_gear_view")
+        local model=view.state()
+        if model then
+            for _,item in ipairs(model.pending) do
+                entries[#entries+1]={hero=true,kind="equipment",id=item.id,quality=item.quality,level=item.level,
+                    icon=icons.Item(item),better=view.delta(model,item.id)>0}
+            end
+            pending=#model.pending
+        end
+    end
     if s then
         for _,item in ipairs(s.items) do
             if s.equipped[item.slot]~=item.id then
                 local equippedId=s.equipped[item.slot]
                 local worn=equippedId and E.Find(s,equippedId)
                 entries[#entries+1]={kind='equipment',id=item.id,quality=item.quality,level=item.realm,
-                    icon=icons[item.slot],locked=item.locked,better=M.IsBetterBaseEquipment(item,worn),
+                    icon=icons.Item(item),locked=item.locked,better=M.IsBetterBaseEquipment(item,worn),
                     badge=(item.enhancement or 0)>0 and ('+'..item.enhancement) or ''}
             end
         end
         table.sort(entries,function(a,b)
             if a.quality~=b.quality then return a.quality>b.quality end
+            if a.hero~=b.hero then return a.hero==true end
+            if a.hero then return a.id<b.id end
             return (tonumber(a.id:match('%d+')) or 0)<(tonumber(b.id:match('%d+')) or 0)
         end)
         local gemsByKind={}
@@ -817,7 +722,7 @@ function M.RefreshBag()
         rows[n]=rows[n] or {};rows[n][(i-1)%6+1]=entry
     end
     while #rows<4 do rows[#rows+1]={} end
-    M.bagTitle:SetText('背包 '..(s and E.BagCount(s) or 0)..'/'..E.rules.bagCapacity)
+    M.bagTitle:SetText(M.options.hero and ('背包 '..pending) or ('背包 '..(s and E.BagCount(s) or 0)..'/'..E.rules.bagCapacity))
     M.delegateIndicator:SetVisible(s~=nil and s.autoDelegate.enabled)
     updateBagRows(M.bagList,rows)
 end

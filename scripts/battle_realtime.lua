@@ -30,6 +30,8 @@ local GD = require("battle_realtime_data")   -- 即时制独立数值 facade（�
 local RULES = require("battle_realtime_rules")
 local PetSystem = require("realtime_pet_system")
 local Swords = require("realtime_swords")
+local HeroSkills = require("hero_skill_battle")
+local EnemyEffects = require("hero_enemy_effects")
 
 ---@class RealtimeMonsterAI 挂在各怪 mon.rt 上的即时制 AI 状态
 ---@field wx number 世界位置（向左走）
@@ -47,7 +49,7 @@ local Swords = require("realtime_swords")
 ---@field events table<string, function|nil> 引擎级回调
 ---@field distance number 主角世界里程
 ---@field bossDefeatDistance number 击败 Boss 时的里程
----@field state string advance | combat | stageClear | dead
+---@field state string advance | combat | bossReady | settling | stageClear | complete | dead
 ---@field stageTimer number stageClear 过场剩余里程
 ---@field playerAtkTimer number 主角普攻秒计时器
 ---@field casting boolean 本帧是否处于技能施法动画
@@ -78,10 +80,14 @@ end
 
 local function heroMoveMultiplier(core)
     local p = core.player
+    local art = core.heroGear and core.heroGear.art
+    local speed = 1 + (art and art.moveUntil and math.ceil(math.max(0,art.moveUntil-core.time))/4 or 0)
+    if art and core.time<art.rally then speed=speed+.1 end
     local threshold = core.data.EquipmentLowHpThreshold and core.data.EquipmentLowHpThreshold()
-    if not p or not threshold or not p.maxHp or p.maxHp <= 0 or p.hp / p.maxHp > threshold then return 1 end
+    local moveFactor=p and HeroSkills.slowFactor(core,p,true) or 1
+    if not p or not threshold or not p.maxHp or p.maxHp <= 0 or p.hp / p.maxHp > threshold then return speed*moveFactor end
     local effects = core.data.EquipmentEffects and core.data.EquipmentEffects(core.run)
-    return 1 + (effects and effects.lowHpMoveSpeed or 0) / 10000
+    return (speed + (effects and effects.lowHpMoveSpeed or 0) / 10000)*moveFactor
 end
 
 -- 引擎级事件（除 onWave/onKill/onPlayerHurt/onCritical 等沿用 core.events）：
@@ -156,7 +162,7 @@ function M:knockback(target, damage)
 end
 
 --- 初始化一场即时制战斗：复用 core 建玩家实体，重置为「第一段路 + 第一波」。
-function M:Begin()
+function M:Begin(boss)
     local core = self.core
     self.swords = Swords.New(self, RULES.swordAttack)
     self.skillSwordVolleys = {}
@@ -185,25 +191,67 @@ function M:Begin()
     self.playerAtkTimer = 0.0
     self.casting = false
     -- 当前层总波数（theme 依赖 core.layer）。第一波点从起步距离起算。
-    self:beginStage()
+    self:beginStage(boss)
     print(string.format("[RT] Begin layer=%d waveCount=%d firstTrigger=%.0f secondPerRound=%.2f",
         core.layer, self._waveCount, self._nextWaveTrigger, RULES.secondPerRound))
 end
 
 --- 一层（一段路）的开始：解析波数、把波次归零，第一波触发点放在前方一段距离处。
-function M:beginStage()
+function M:beginStage(boss)
     local core = self.core
+    local completed=0
+    if GD.UsesHeroGear and GD.UsesHeroGear(core.run) then
+        completed=require("hero_gear_battle").start(core,boss)
+    else core.heroGear=nil end
     self.activePet = PetSystem.Begin(core)
     local theme = core:theme()
     self._waveCount = tonumber(theme and theme.waveCount) or 1
     -- 即时制每层从第 1 波打起：core.wave 归零后 startNextWave 递增为 1。
     -- （换层时 core:clearLayer 只 +layer 不归零 wave，这里必须重置，否则
     --   startNextWave 会命中 wave>=waveCount 分支再次 clearLayer 造成连续跳层。）
-    core.wave = 0
+    core.wave = completed
     core.waveType = ""
+    if core.heroGear and completed==self._waveCount then self.state="bossReady" end
     -- 起步先空跑一段，营造「已经在推进」再遇到第一波
     self._nextWaveTrigger = self.distance + RULES.baseStage
     self:emit("onLayerBegin", core.layer, self._waveCount)
+end
+
+-- 首领待战时只重刷最后一个普通房。每波独立场次，保留当前血量、冷却和首领资格。
+function M:farmBeforeBoss()
+    local core=self.core
+    local gear=require("hero_gear_battle")
+    if self.state~="bossReady" or not core.heroGear or #core.heroGear.queue>0
+        or not gear.active(core.run) or core.state=="dead" then return false end
+    ---@type table
+    local st=core.heroGear.main.heroResources
+    local auto=require("hero_auto")
+    if not auto.enabled(st.gear) or not auto.canPay(st) or auto.mayChallenge(st.gear,core.layer) then return false end
+    local completed=gear.start(core,false)
+    assert(completed==self._waveCount,"首领待战房间进度不符")
+    core.heroGear.farming=true
+    core.wave=completed-1
+    self._nextWaveTrigger=self.distance+RULES.perWave
+    self.state="advance"
+    return true
+end
+
+function M:canEnterBoss()
+    local h=self.core.heroGear
+    return self.state=="bossReady" or (h and h.farming and (self.state=="advance" or self.state=="combat"))
+end
+
+-- 独立首领房使用新战斗场次，重建生命、技能和飞剑，保留本关普通房完成记录。
+function M:challengeBoss(automatic)
+    local core=self.core
+    if not self:canEnterBoss() or not core.heroGear or #core.heroGear.queue>0
+        or not require("hero_gear_battle").active(core.run) then return false end
+    self:Begin(true)
+    if automatic then
+        core.heroGear.automatic=true
+        core.heroGear.queue[1].automatic=true
+    end
+    return true
 end
 
 --- 计算某波刷出后每只怪的世界坐标（在 core:startNextWave 之后调用）。
@@ -229,6 +277,9 @@ function M:spawnCurrentWave()
         -- 玩家时钟（playerAtkTimer / skillState.cdLeft / secondPerRound）取任何值。
         local jit = RULES.monsterAtkJitter
         local special=core.data.CandidateMonsterSkill and core.data.CandidateMonsterSkill(core.run,monTier)
+        if core.heroGear and core.data.monstersById then
+            EnemyEffects.bind(mon,core.data.monstersById[mon.tid])
+        end
         mon.rt = {
             wx = ahead,                       -- 世界位置（向左走）
             engaged = false,                  -- 是否已进入交战
@@ -257,14 +308,16 @@ end
 -- 候选首领技能走普通伤害/护盾/死亡链；伤害为配置中的攻击倍率，不触发普攻词条。
 function M:monsterSpecialStrike(monster)
     local core=self.core
-    if not monster.alive or not core.player or core.player.hp<=0 or not monster.rt.skill then return end
+    if not monster.alive or not core.player or core.player.hp<=0 or not monster.rt.skill then return false end
+    if core.heroGear and not EnemyEffects.pay(monster) then return false end
     local stats={atk=monster.atk*(1-(monster.attackDown or 0)),acc=monster.acc or 0,crit=0}
     local hit=core:resolveHit(stats,core:playerStats(),core.layer,nil,
         {trueHit=true,independent=monster.rt.skill.attackRate},core.rng,false)
     core:emit('onBossSkill',monster,hit)
     core:emit('onUnitAttackStart',monster)
-    core:applyDamage(core.player,hit.dmg,monster.name..'·猛击',false,monster,false)
+    core:applyDamage(core.player,HeroSkills.receive(core,monster,hit.dmg,{trueHit=true,kind="HurtSkill"}),monster.name..'·猛击',false,monster,false)
     core:emit('onAttackImpact',monster,core.player,false)
+    return true
 end
 
 --- 判断本波是否已全部击杀
@@ -300,7 +353,7 @@ function M:updateSwordTargetLanes(dt)
     local widths={normal=150,elite=200,strong=220,boss=300}
     local previous,previousWidth={},{}
     for _,m in ipairs(ordered) do
-        local width=widths[m.tier] or (#ordered==1 and 200 or 150)
+        local width=(widths[m.tier] or (#ordered==1 and 200 or 150))*(m.rt.bodyScale or 1)
         local row=m.rt.crowdRow or 0
         local origin=M.screenOrigin(self)
         local desired=math.max(40,m.rt.wx+RULES.visualCenterOffset-origin+(m.rt.crowdOffsetX or 0))
@@ -326,8 +379,10 @@ function M:strike(attacker, target, attackerIsPlayer, isComboAttack)
     local core = self.core
     if not target then return nil end
     if attackerIsPlayer then
+        if core.heroGear and not isComboAttack then require("hero_gear_battle").cast(core) end
         core:emit('onUnitAttackStart',attacker)
         local volley=Swords.Begin(self.swords)
+        if core.heroGear and not isComboAttack then volley.art=HeroSkills.begin(core) end
         volley.isComboAttack=isComboAttack==true
         return
     end
@@ -348,8 +403,10 @@ function M:strike(attacker, target, attackerIsPlayer, isComboAttack)
             acc = math.max(0, attacker.acc - (attacker.accDebuff or 0)) }
         defStats = core:playerStats()
     end
+    local heroDefense=not attackerIsPlayer and HeroSkills.sync(core)
     local res = core:resolveHit(atkStats, defStats, core.layer, nil,
-        { canCrit = true }, core.rng, attackerIsPlayer)
+        { canCrit = true,trueHit=not not heroDefense }, core.rng, attackerIsPlayer)
+    if heroDefense then res.dmg=HeroSkills.receive(core,attacker,res.dmg,res) end
     if res.dodged then
         core:emit("onUnitDodge", target)
         if not attackerIsPlayer and target.__isPlayer and target.hp>0 then
@@ -391,7 +448,7 @@ function M:strike(attacker, target, attackerIsPlayer, isComboAttack)
         -- 怪物攻击主角：走 core 玩家受击（护盾/致命保护/死亡判定都在内部，
         -- on_hit_taken 荆棘类直接在 doCastEffects 结算，不入演出队列）。
         if core.player and core.player.hp > 0 then
-            core:applyDamage(target, dmg, attacker.name, false, attacker, res.crit == true)
+            core:applyDamage(target, heroDefense and res.dmg or dmg, attacker.name, false, attacker, res.crit == true)
             core:emit("onAttackImpact", attacker, target, res.crit)
         end
         self:emit("onMonsterStrike", attacker, res)
@@ -403,6 +460,10 @@ end
 function M:swordHit(projectile, target)
     local core, volley = self.core, projectile.volley
     if not target or not target.alive or not core.player or core.player.hp<=0 then return end
+    if volley.art then
+        HeroSkills.impact(core,volley.art,target)
+        return
+    end
     if volley.payload then
         local payload=volley.payload
         local pc=payload.cast
@@ -608,6 +669,7 @@ end
 --- 未登记通道时按剩余回合折算兜底。
 function M:cdDisplay(slot)
     local core = self.core
+    if core.heroGear and core.heroGear.art and next(core.heroGear.art.bar) then return HeroSkills.cd(core,slot) end
     if not (core.run.equip[slot] and core.run.equip[slot] ~= '') then return 0, 0 end
     local exp, maxSec = self._cdExpire[slot], self._cdMaxSec[slot]
     if exp and maxSec then
@@ -640,7 +702,26 @@ end
 --- 推进逻辑一帧。dt 已含倍速（与回合制一致，由 UI 传入 dt*GameSpeed）。
 function M:Update(dt)
     if not dt or dt <= 0 then return end
+    if not self.core.heroGear then return self:updateStep(dt) end
+    local gear=require("hero_gear_battle")
+    if not gear.flush(self.core) then return end
+    if self.state=="complete" then return end
+    if self.state=="bossReady" then
+        if self.events.onBossReady then self:emit("onBossReady",self.core.layer)
+        else self:challengeBoss() end
+        return
+    end
+    if self.state=="settling" then
+        if self.core.heroGear.settled then self:startStageClear() end
+        return
+    end
+    self:updateStep(dt)
+    gear.flush(self.core)
+end
+
+function M:updateStep(dt)
     local core = self.core
+    if core.heroGear then HeroSkills.sync(core) end
     self:syncEquippedSkillStates()
 
     -- 即时制逻辑秒时钟：round 由秒数按 secondPerRound 折算。core 内部仍以
@@ -659,6 +740,7 @@ function M:Update(dt)
     if core.player and (core.player.shieldBonusExpiresAt
         or (core.player.iceShield and core.player.iceShield.bonusExpiresAt)) then core:expirePlayerShield() end
     core:advanceExtendedBurns()
+    if self.state=="combat" and core.heroGear then HeroSkills.tick(core) end
 
     -- 死亡：core 玩家血量归零后由 core.playerDead 置 core.state="dead"
     if core.state == "dead" then
@@ -740,9 +822,11 @@ function M:updateCombat(dt)
     for _, m in ipairs(core.monsters) do
         if m.alive and m.rt then
             m.rt.spawnDt = m.rt.spawnDt + dt
+            if m.seal or m.energyDownTo then EnemyEffects.update(m,core.time) end
             local stop = m.rt.ranged and m ~= frontRanged and RULES.rangedStopGap or RULES.engageGap
-            if m.rt.wx - self.distance > stop then
-                local speed = m.rt.walkSpeed * RULES.monsterCatchupMultiplier(m.rt.wx,frontX)
+            stop=stop*(m.rt.bodyScale or 1)
+            if (m.heroStun or 0)<=core.time and m.rt.wx - self.distance > stop then
+                local speed = m.rt.walkSpeed * RULES.monsterCatchupMultiplier(m.rt.wx,frontX)*HeroSkills.slowFactor(core,m,true)
                 m.rt.wx = math.max(self.distance + stop, m.rt.wx - speed * dt)
                 m.rt.walkAcc = m.rt.walkAcc + dt   -- 行走时间：UI 用它算步频相位（bob）
             end
@@ -781,6 +865,7 @@ function M:updateCombat(dt)
                         self.playerAtkTimer = self.playerAtkTimer - dt
                         if self.playerAtkTimer <= 0 then
                             self.playerAtkTimer = RULES.playerAtkBaseSec / playerAtkRate(core:playerStats().spd)
+                                / HeroSkills.rate(core)
                             self:strike(ps, target, true)
                         end
                     end
@@ -796,19 +881,19 @@ function M:updateCombat(dt)
     for _, m in ipairs(core.monsters) do
         if m.alive and m.rt then
             if m.rt.skillTimer then m.rt.skillTimer=math.max(0,m.rt.skillTimer-dt) end
-            if m.rt.engaged then
+            if m.rt.engaged and (m.heroStun or 0)<=core.time then
                 if m.tier=='normal' then activeAttackers=activeAttackers+1 end
                 local limited=core.run.mode=='main' and m.tier=='normal'
                     and #core.monsters>6 and activeAttackers>RULES.crowd.maxAttackers
                 if not limited then
-                    m.rt.atkTimer = m.rt.atkTimer - dt
+                    m.rt.atkTimer = m.rt.atkTimer - dt*HeroSkills.slowFactor(core,m,false)
                     if m.rt.atkTimer <= 0 then
                         m.rt.atkTimer = m.rt.atkCd
-                        self:strike(m, core.player, false)
+                        if not HeroSkills.intercept(core,m) then self:strike(m, core.player, false) end
+                        if core.heroGear and m.alive then EnemyEffects.restore(m,core.time) end
                     end
                     if m.rt.skillTimer and m.rt.skillTimer<=0 and core.player.hp>0 then
-                        m.rt.skillTimer=m.rt.skill.interval
-                        self:monsterSpecialStrike(m)
+                        if self:monsterSpecialStrike(m) then m.rt.skillTimer=m.rt.skill.interval end
                     end
                 end
             elseif m.rt.atkTimer > 0 then
@@ -828,6 +913,7 @@ end
 --- 波次结算：最后一波→层末过场；否则继续推进到下一波点。
 function M:finishWave()
     local core = self.core
+    if core.heroGear and not require("hero_gear_battle").finishRoom(core) then return end
     self.swords = Swords.New(self, self.rules.swordAttack)
     local cleared = core.wave
     core.pendingWaveClear = nil
@@ -841,6 +927,10 @@ function M:finishWave()
     end
     self:emit("onWaveCleared", cleared)
     if cleared >= self._waveCount then
+        if core.heroGear then
+            self.state=core.heroGear.plan.bossRoom and "settling" or "bossReady"
+            return
+        end
         self.bossDefeatDistance = self.distance
         self:startStageClear()
     else
@@ -854,9 +944,14 @@ end
 
 --- 层末过场：短暂加速冲刺，里程跑完后换层（core:clearLayer）并开新段路。
 function M:startStageClear()
+    if self.core.heroGear then
+        if not self.core.heroGear.settled then return end
+        self.bossDefeatDistance=self.distance
+        if self.core.layer==require("hero_campaign").last then self.state="complete";return end
+    end
     self.state = "stageClear"
     self.stageTimer = RULES.stageClearRun
-    self:emit("onStageClear", self.core.layer)
+    self:emit("onStageClear", self.core.layer,self.core.heroGear and self.core.heroGear.jumpTo)
     print(string.format("[RT] STAGE CLEAR layer=%d atD=%.0f", self.core.layer, self.distance))
 end
 

@@ -1,0 +1,113 @@
+"""只读来源的索引、部位和尺寸。原项目贴图不参加构建。"""
+import gzip
+import json
+import plistlib
+import re
+from collections import defaultdict
+from functools import lru_cache
+
+from hero_workbook import ROOT, generate, require
+from lua_table import to_lua
+
+BOOK = ROOT / "Luban/Datas/func/R-装备美术_HeroArt.xlsx"
+OUTPUT = ROOT / "scripts/hero_art_config.lua"
+ATLAS = ROOT / "assets/image/ui_atlases/hero_equipment.json"
+SCHEMA = {
+    "装备": "id slot art",
+    "美术": "art slot file width height batch cell",
+    "底框": "art quality kind width height cell",
+    "品质": "id prefix",
+}
+SLOTS = "none weapon helmet shoulder chest gloves legs boots bracer belt amulet charm ring".split()
+
+
+def snapshot(resources):
+    root = resources / "RecoveredEquipment"
+    catalog = json.loads((root / "EquipmentDisplay.json").read_text(encoding="utf-8"))
+
+    @lru_cache(None)
+    def frames(sheet):
+        return plistlib.loads((root / "textures" / (sheet + ".plist")).read_bytes())["frames"]
+
+    def size(path):
+        _, sheet, key = path.rsplit("/", 2)
+        return list(map(int, re.findall(r"\d+", frames(sheet)[key + ".png"]["spriteSourceSize"])))
+
+    def read(name):
+        with gzip.open(resources / "OfflineConfig" / (name + ".bin"), "rt", encoding="utf-8") as f:
+            return json.load(f)
+
+    base = read("realm-base")["lib"]["equipConfig"]
+    keys = [f["k"] for f in base["key"]]
+    equip = {str(v[0]): dict(zip(keys, v, strict=True)) for v in base["data"] + read("realm-patch")["data"]["equipConfig"]}
+    groups = defaultdict(list)
+    for k, path in catalog["items"].items():
+        groups[path].append(equip[k])
+    refs, icons, plates = [], [], []
+    seen = defaultdict(int)
+    # 武将用兵刃，术士用剑和法器，弓手用弓弩和投刃。各取所需，保留部分原稿备选。
+    weapons = {"bar": list(range(1, 21)), "sor": list(range(25, 45)),
+               "dh": [21, 22, 23] + list(range(49, 65))}
+    jewels = [1, 2, 3, 4, 5, 6, 7, 9, 11]
+    for path, members in sorted(groups.items(), key=lambda p: min(v["id"] for v in p[1])):
+        slot = members[0]["type"]
+        require(all(v["type"] == slot for v in members), path)
+        role = members[0]["icon"].split("/")[1]
+        art = f"{SLOTS[slot]}_{seen[slot]+1:02}"
+        cell = seen[slot] + 1
+        if slot == 1:
+            cell = weapons[role][seen[role]]
+            seen[role] += 1
+        elif slot >= 10:
+            cell = jewels[seen[slot]] + 12*(slot-10)
+        seen[slot] += 1
+        icons.append([art, SLOTS[slot], path, *size(path), min(10, slot), cell])
+        refs.extend([v["id"], SLOTS[slot], art] for v in members)
+    for key, path in sorted(catalog["frames"].items()):
+        _, _, quality, kind = key.split("_")
+        q = int(quality)
+        plates.append([key, q, kind, *size(path), q+1 if q < 10 else 9+q//5])
+    return {"装备": sorted(refs), "美术": icons, "底框": plates,
+            "品质": [[int(k)+1, v] for k, v in catalog["prefixes"].items()]}
+
+
+def render(tables):
+    icons, plates, refs = tables["美术"], tables["底框"], tables["装备"]
+    require((len(icons), len(plates), len(refs)) == (450, 150, 4109), "图集覆盖数")
+    require(len({(r[-2], r[-1]) for r in icons}) == len(icons), "重用原稿")
+    art_slots = {r[0]: r[1] for r in icons}
+    require(all(art_slots[key] == slot for _, slot, key in refs), "部位不符")
+    plan = [(k, w, h, b, c) for k, _, _, w, h, b, c in icons]
+    plan.extend((k, w, h, 11, c) for k, _, _, w, h, c in plates)
+    plan.append(("wing", 120, 120, 11, 31))
+    x = y = shelf = 0
+    atlas, operations = {}, []
+    for k, w, h, b, c in sorted(plan, key=lambda r: -r[2]):
+        if x + w + 4 > 3072:
+            x, y, shelf = 0, y + shelf, 0
+        dims = dict(w=w, h=h)
+        atlas[k] = dict(frame=dict(x=x+2, y=y+2, **dims), rotated=False, trimmed=False,
+                        spriteSourceSize=dict(x=0, y=0, **dims), sourceSize=dims)
+        operations.append("\t".join(map(str, (x+2, y+2, w, h, b, c))))
+        x += w + 4
+        shelf = max(shelf, h+4)
+    height = y + shelf
+    meta = dict(image=ATLAS.with_suffix(".png").name, size=dict(w=3072, h=height), scale="1")
+    work = ROOT / ".local/hero-phase1/equipment"
+    work.mkdir(parents=True, exist_ok=True)
+    header = "-- 由 Luban/gen_hero_art.py 从 " + BOOK.name + " 生成，禁止手改。\nreturn "
+    outputs = {ATLAS: json.dumps(dict(frames=atlas, meta=meta), indent=2) + "\n"}
+    pages = []
+    for start in range(0, len(refs), 640):
+        rows = refs[start:start+640]
+        module = f"hero_art_ids_{len(pages)+1:02}"
+        pages.append(dict(first=rows[0][0], last=rows[-1][0], module=module))
+        outputs[OUTPUT.with_name(module+".lua")] = header + to_lua({k: v for k, _, v in rows}) + "\n"
+    outputs[OUTPUT] = header + to_lua(dict(pages=pages, prefixes={i-1: p for i,p in tables["品质"]})) + "\n"
+    outputs[work / "plan.tsv"] = "\n".join(operations) + "\n"
+    outputs[work / "height.txt"] = str(height)
+    return outputs
+
+
+if __name__ == "__main__":
+    generate(BOOK, OUTPUT, SCHEMA, set(), {"art","slot","file","kind","prefix"}, snapshot, render)

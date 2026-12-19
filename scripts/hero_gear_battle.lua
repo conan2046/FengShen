@@ -1,0 +1,160 @@
+-- 仅绑定已启用新装备段的即时主线。旧档、试炼、模拟战斗不进入这里。
+local GD=require("gamedata")
+local save=require("hero_resource_save")
+local gear=require("hero_gear")
+local campaign=require("hero_campaign")
+local auto=require("hero_auto")
+local M={}
+local lastSection,lastPanel,epoch
+local function clock()
+    local now=math.floor(time:GetElapsedTime()*1000)
+    epoch=epoch or os.time()*1000-now
+    local at=epoch+now
+    return at,os.date("!%Y-%m-%d",at//1000+28800)
+end
+
+-- 云档选择完成后仅为全新档初始化。角色编号只参与随机种子计算。
+function M.fresh(job,role)
+    local seed=2166136261
+    for _,code in utf8.codes(tostring(role)) do
+        if code>0xffff then
+            code=code-0x10000
+            seed=((seed~(0xd800+(code>>10)))*16777619)&0xffffffff
+            code=0xdc00+(code&0x3ff)
+        end
+        seed=((seed~code)*16777619)&0xffffffff
+    end
+    local _,day=clock()
+    local R=require("hero_resources")
+    local state=R.fromProfession(job,day)
+    state=R.gear(state,1,{action="init",seed=seed==0 and 1 or seed})
+    return save.stage({},state).heroResources
+end
+
+function M.active(run)
+    return GD.session and GD.session.mode=="main" and GD.session.run==run and run and run.mode=="main"
+        and GD.main and GD.main.heroResources and GD.main.heroResources.gear~=nil
+end
+
+function M.panel()
+    local section=GD.main.heroResources
+    if lastSection~=section then
+        lastPanel=gear.panel(save.read(GD.main))
+        lastSection=section
+    end
+    return lastPanel
+end
+
+function M.now()
+    return (clock())
+end
+
+function M.day()
+    local _,day=clock()
+    return day
+end
+
+function M.change(req)
+    req.now,req.day=clock()
+    return GD.ChangeHeroResources("gear",tonumber(GD.main.heroResources.sequence.gear)+1,req)
+end
+
+local function publish(core,result,monster)
+    if result.items then
+        for _,item in ipairs(result.items) do
+            local spec=gear.item(item.configId)
+            item.slot,item.quality=spec.slot,spec.quality
+        end
+    end
+    core:emit("onEquipmentDrop",result,monster)
+end
+
+-- 失败时保留本帧输入，下一次 Update 先处理失败批次，不推进到下一层。
+function M.flush(core)
+    local session=core.heroGear
+    if not session then return true end
+    if not M.active(core.run) or session.main~=GD.main then return false end
+    while #session.queue>0 do
+        local req=session.queue[1]
+        local ok,result
+        if req.action=="cast" then
+            local seq=tonumber(GD.main.heroResources.sequence.cast)+1
+            ok,result=GD.ChangeHeroResources("cast",seq,req.now,true,req.cost or 1,0,req.day)
+        else
+            req.run=session.run
+            if req.action=="kill" then req.delegate=GD.main.equipmentState.autoDelegate end
+            ok,result=M.change(req)
+        end
+        if not ok then
+            if not session.failed then publish(core,{error=result}) end
+            session.failed=true
+            return false
+        end
+        session.failed=nil
+        table.remove(session.queue,1)
+        if req.action=="start" then session.run=result.run end
+        if req.action=="boss" then session.settled=true;session.jumpTo=result.jumpTo end
+        if result.autoDismantled or result.items and #result.items>0 or result.grants and #result.grants>0 then
+            publish(core,result,req.source)
+        end
+    end
+    return true
+end
+
+function M.start(core,boss)
+    local g=GD.main.heroResources.gear
+    local cleared=tonumber(g.cleared)
+    local stage=campaign.current(tonumber(g.jumpTo) or core.layer,cleared)
+    core.layer,core.run.layer=stage,stage
+    if g.jumpTo then core.run.bestLayer=math.max(core.run.bestLayer,stage) end
+    local completed=campaign.progress({cleared=cleared,stage=tonumber(g.stage),
+        room=tonumber(g.room),replayRoom=tonumber(g.replayRoom)},stage)
+    local plan=campaign.plan(core.data,stage,boss,core.seed>0 and core.seed or 1)
+    core.heroGear={main=GD.main,plan=plan,queue={{action="start",stage=stage,bossRoom=plan.bossRoom}}}
+    return boss and 0 or completed
+end
+
+-- 飞剑齐射按一次普攻发起，追加连击和同一轮的多把剑不重复计费。
+function M.cast(core)
+    local now,day=clock()
+    local g=GD.main.heroResources.gear
+    table.insert(core.heroGear.queue,{action="cast",now=now,day=day,cost=auto.enabled(g) and tonumber(g.auto.cost) or 1})
+end
+
+function M.kill(core,mon)
+    local session=core.heroGear
+    if mon.equipmentRewarded or mon.alive~=false or mon._crowdExtra then return end
+    mon.equipmentRewarded=true
+    if session.plan.bossRoom then
+        if mon.tier=="boss" and mon==core.monsters[1] then
+            session.boss=true
+            session.elapsedMs=math.floor((core.time or 0)*1000+.5)
+        end
+        return
+    end
+    if core.waveType=="boss" then return end
+    local kind=assert(({normal=1,strong=2,elite=3})[mon.tier],"未映射的主线怪物")
+    local index=assert(mon.slot,"怪物位置缺失")
+    local queue=session.queue
+    local batch=queue[#queue]
+    if not batch or batch.action~="kill" then
+        batch={action="kill",monsters={},source=mon}
+        table.insert(queue,batch)
+    end
+    table.insert(batch.monsters,{uuid=core.wave.."/"..index,kind=kind})
+end
+
+function M.finishRoom(core)
+    local session=core.heroGear
+    if core.state=="dead" or core.player.hp<=0 then return false end
+    if session.plan.bossRoom then
+        if not session.boss then return false end
+        table.insert(session.queue,{action="boss",stage=core.layer,bossRoom=session.plan.bossRoom,elapsedMs=session.elapsedMs})
+        session.boss=nil
+    elseif not session.farming then
+        table.insert(session.queue,{action="room",stage=core.layer,room=core.wave})
+    end
+    return true
+end
+
+return M

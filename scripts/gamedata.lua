@@ -5,6 +5,11 @@
 -- ============================================================================
 local GD = require("data")
 GD.tasks = require("task_data")
+-- 宠物入口和原引导任务的开放条件不同。更换主线时保留原引导进度门槛。
+local petGuideLayer
+for _,task in ipairs(GD.tasks) do
+    if task.code=="MAIN_028" and task.kind=="layer" then petGuideLayer=task.target;break end
+end
 GD.skillRules = require("skill_rules")
 GD.mainlineBalance = require("mainline_balance")
 GD.trialBalance = require("trial_balance")
@@ -46,6 +51,7 @@ local EMPTY_SKILL_RULE = {}
 ---@field musicEnabled boolean
 ---@field sfxEnabled boolean
 ---@class PlayerMainState
+---@field heroResources? table
 ---@field autoPushSettings PlayerAutoPushSettings
 ---@field autoPushStats PlayerAutoPushStats
 ---@field autoBuildSettings PlayerAutoBuildSettings
@@ -103,6 +109,14 @@ end
 local SAVE_MAIN = "tower_save_main.json"
 local SAVE_TRIAL = "tower_save_trial.json"
 local SAVE_SETTINGS = "tower_settings.json"
+-- 只在启动读档之前切换，主档、试炼和设置不能跨档混用。
+function M.UsePreviewProfile()
+    assert(not M.main,"已读档，禁止切换存档")
+    M.previewProfile=true
+    SAVE_MAIN="fengshen_preview_v1_main.json"
+    SAVE_TRIAL="fengshen_preview_v1_trial.json"
+    SAVE_SETTINGS="fengshen_preview_v1_settings.json"
+end
 local SkillTree = require('skill_tree_rules')
 M.SkillTree = SkillTree
 local DAY_TZ_OFFSET = 8 * 3600
@@ -755,6 +769,13 @@ end
 local defaultAutoRecordOn = false
 local Tasks = require("tasks")
 
+local function checkResourceSection(data)
+    if data.heroResources == nil then return true end
+    local ok = pcall(function() require("hero_resource_save").read(data) end)
+    if not ok then return false, "战斗资源存档版本或内容无效，禁止覆盖" end
+    return true
+end
+
 function M.LoadSaves(isGM)
     local rewards = package.loaded["trial_rewards"]
     if rewards then rewards.Reset() end
@@ -766,6 +787,13 @@ function M.LoadSaves(isGM)
         mainSaveBlocked = '主存档读取或解码失败，禁止覆盖'
     end
     local d = type(loaded) == 'table' and loaded or {}
+    local resourceOk, resourceError = checkResourceSection(d)
+    if not resourceOk then mainSaveBlocked = resourceError end
+    if M.previewProfile and not d.heroResources and (fileSystem:FileExists(SAVE_MAIN)
+        or fileSystem:FileExists(SAVE_MAIN..".previous") or fileSystem:FileExists(SAVE_MAIN..".pending")
+        or fileSystem:FileExists(SAVE_SETTINGS) or fileSystem:FileExists(SAVE_TRIAL)) then
+        mainSaveBlocked="本地测试档不完整，保留原文件和备份"
+    end
     local equipmentState, equipmentError = Equipment.NewState(d.equipmentState)
     if not equipmentState then mainSaveBlocked = equipmentError end
     local savedSettings = readJSON(SAVE_SETTINGS) or d
@@ -791,6 +819,7 @@ function M.LoadSaves(isGM)
     ---@type PlayerMainState
     local st = {
         version = d.version or 1,
+        heroResources = d.heroResources,
         saveUpdatedAt = saveUpdatedAt,
         localSaveExists = hasLocalSave,
         -- 已移除开局配点引导；后续引导仍使用此标记判断前置流程。
@@ -983,6 +1012,7 @@ function M.LoadSaves(isGM)
     else
         local item = M.TaskVisible()[1]
         local alreadyComplete = st.tasks.claimed.MAIN_028 == true
+            or M.HeroPetGuideReady()
             or (item and item.task.code == 'MAIN_028' and item.complete)
         st.petGuideState = alreadyComplete and 'legacy' or 'waiting'
     end
@@ -1027,8 +1057,19 @@ function M.BuildMainRun()
     }
 end
 
+function M.UsesHeroMainTask()
+    return M.session.mode=="main" and M.main and M.main.battleMode=="realtime"
+        and M.main.heroResources and M.main.heroResources.gear~=nil
+end
+
+function M.HeroPetGuideReady()
+    return M.UsesHeroMainTask() and petGuideLayer and M.main.bestLayer>=petGuideLayer
+        and Pets.Unlocked(M.main.bestLayer)
+end
+
 function M.TaskVisible()
     if not M.main then return {} end
+    if M.UsesHeroMainTask() then return require("hero_main_task").visible(M.main.heroResources) end
     local run = M.session.mode == "main" and M.session.run or M.main
     Tasks.sync(M.main.tasks, run, M.skillsById, M.gemsById, M.qOrder)
     return Tasks.visible(M.cfg.tasks or {}, M.main.tasks, M.main.bestLayer)
@@ -1036,16 +1077,20 @@ end
 
 function M.RecordTaskKill(run)
     if not M.main or M.session.mode ~= "main" or M.session.run ~= run then return end
+    if M.UsesHeroMainTask() then return end -- 主线按有效击杀批次入账，避免表现层重复计数。
     local item = M.TaskVisible()[1]
     if item and item.task.kind == "kill" and not item.complete then
         M.main.tasks.kills = math.min(item.total, M.main.tasks.kills + 1)
     end
 end
 
-function M.ClaimTask(code)
+function M.ClaimTask(code,automatic)
     if M.session.mode ~= "main" or not M.session.run then return false end
     for _, item in ipairs(M.TaskVisible()) do
         if item.task.code == code and item.complete then
+            if item.task.kind=="hero" then
+                return require("hero_gear_battle").change{action="mainTask",id=item.task.sourceId,automatic=automatic==true}
+            end
             local previousPetGuide = M.main.petGuideState
             if code == 'MAIN_028' and previousPetGuide == 'waiting' then M.main.petGuideState = 'pending' end
             M.main.tasks.claimed[code] = true
@@ -1127,6 +1172,7 @@ local function mainSaveData()
     syncMainRunProgress()
     return {
         version = M.main.version, bestLayer = M.main.bestLayer, curLayer = M.main.curLayer,
+        heroResources = M.main.heroResources,
         newPlayerGuideDone = M.main.newPlayerGuideDone == true,
         petGuideState = M.main.petGuideState,
         savedAt = M.main.saveUpdatedAt or 0,
@@ -1203,6 +1249,18 @@ function M.ApplyCloudSaveSnapshot(snapshot)
     end
     local savedAt = tonumber(snapshot.savedAt)
     if not savedAt or savedAt <= 0 then return false, "云存档缺少有效时间戳" end
+    if M.main and M.main.heroResources ~= nil and snapshot.main.heroResources == nil then
+        return false, "云存档缺少本地已有的战斗资源段，保留本地存档"
+    end
+    local resourceOk, resourceError = checkResourceSection(snapshot.main)
+    if not resourceOk then return false, resourceError end
+    if M.main and M.main.heroResources and M.main.heroResources.version=="2"
+        and snapshot.main.heroResources.version~="2" then
+        return false, "云存档缺少角色进度，禁止降级覆盖"
+    end
+    if M.main and M.main.heroResources and M.main.heroResources.gear and not snapshot.main.heroResources.gear then
+        return false, "云存档缺少主线装备，禁止降级覆盖"
+    end
     local _, equipmentError = Equipment.NewState(snapshot.main.equipmentState)
     if equipmentError then return false, equipmentError end
 
@@ -1253,6 +1311,23 @@ function M.SaveNow()
         if combatSaveRetry == M.main then combatSaveRetry = nil end
     end
     return SkillPerf.Finish("save",perfStarted,success)
+end
+
+-- 仅处理已初始化的源资源段。严禁在此将旧资产视为源物品或自动创建空账。
+function M.ChangeHeroResources(kind, sequence, ...)
+    if mainSaveBlocked then return false, mainSaveBlocked end
+    local st = M.main
+    if not st or st.heroResources == nil then return false, "战斗资源尚未迁入" end
+    local ok, section, receipt = pcall(require("hero_resource_save").prepare, st, kind, sequence, ...)
+    if not ok then return false, tostring(section) end
+    if type(section) ~= "table" or type(receipt) ~= "table" then return false, "战斗资源回执无效" end
+    if receipt.duplicate then return true, receipt end
+    local previous, savedAt, last = st.heroResources, st.saveUpdatedAt, st.lastActivityAt
+    st.heroResources = section
+    local called, success = pcall(M.SaveNow)
+    if called and success then return true, receipt end
+    st.heroResources, st.saveUpdatedAt, st.lastActivityAt = previous, savedAt, last
+    return false, mainSaveBlocked or "战斗资源保存失败"
 end
 
 -- BOSS 的技能点属于玩家主档；只接受当前正式主线或试炼会话，排除战斗模拟副本。
@@ -1371,7 +1446,7 @@ function M.ChangeEquipment(action, ...)
         insert=Equipment.Insert, remove=Equipment.Remove, unlockSocket=Equipment.UnlockSocket, upgradeGem=Equipment.UpgradeGem,
         breakthrough=Equipment.Breakthrough,
         quality=Equipment.UpgradeQuality, autoDelegate=Equipment.SetAutoDelegate,
-        lock=Equipment.ToggleLock, dismantle=Equipment.Dismantle,
+        lock=Equipment.ToggleLock, dismantle=Equipment.Dismantle, replaceDrop=Equipment.ReplaceDrop,
         dismantleGem=Equipment.DismantleGem,
         inherit=Equipment.InheritAndEquip,
         meditation=Equipment.ToggleMeditation, meditationReward=Equipment.MeditationReward})[action]
@@ -1578,6 +1653,10 @@ function M.ResetPlayerProgress()
     st.skillTreeUnlocked = false
     st.treeEquipSlots = {}
     st.equipmentState = assert(Equipment.NewState())
+    if st.heroResources and st.heroResources.gear then
+        local job=require("hero_resource_save").read(st).actor.profession
+        st.heroResources=require("hero_gear_battle").fresh(job,os.time())
+    end
     st.monsterAtlas = MonsterAtlas.NewState(nil, os.time())
     Evolution.testUnlocked = false
     st.synthTipAck, st.speed3End = false, 0
@@ -2974,6 +3053,7 @@ end
 
 local counterUploads = {}
 function M.UploadCounterRank(metric)
+    if M.previewProfile then return end
     local rule = RankCounters.metrics[metric]
     if not rule or not clientCloud or not M.main then return end
     local target = math.max(0, math.floor(tonumber(M.main[rule.field]) or 0))
@@ -3114,6 +3194,7 @@ local function uploadRankPower(mode, layer, power, rule)
 end
 --- 上传/刷新我的云端分数（仅在超过已上传值时写入，避免重复请求）
 function M.UploadRank(mode)
+    if M.previewProfile then return end
     if not clientCloud then return end
     mode = mode or "main"
     local ok = pcall(function()

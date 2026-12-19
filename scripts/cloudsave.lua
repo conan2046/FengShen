@@ -110,6 +110,10 @@ submit = function(request)
 end
 
 function M.Push(reason, callback)
+    if GD.previewProfile then
+        if callback then pcall(callback,false,"本地测试档不上传云端") end
+        return false
+    end
     if not GD.SaveNow() then
         print('[cloudsave] 本地保存失败，取消云存档推送')
         if callback then pcall(callback, false, '本地存档保存失败') end
@@ -134,6 +138,10 @@ function M.Push(reason, callback)
 end
 
 function M.Reconcile(callback)
+    if GD.previewProfile then
+        if callback then callback("preview") end
+        return
+    end
     local finished = false
     local function complete(source)
         if finished then return end

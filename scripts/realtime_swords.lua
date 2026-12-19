@@ -89,7 +89,7 @@ local function spawn(s,volley,index)
         cx,cy=Trajectory.ControlPoint(x0,y0,tx,ty,bend)
     end
     -- 按各自曲线进入碰撞半径的时间补偿，让远近和不同弧度尽量同时命中。
-    local impactAt=Trajectory.ImpactFraction(x0,y0,cx,cy,tx,ty,cfg.hitRadius)
+    local impactAt=Trajectory.ImpactFraction(x0,y0,cx,cy,tx,ty,cfg.hitRadius*(target.rt.bodyScale or 1))
     local flightDuration=cfg.duration/math.max(0.25,impactAt)
     s.serial=s.serial+1
     s.active[#s.active+1]={id=s.serial,index=index,volley=volley,target=target,
@@ -134,7 +134,7 @@ function M.Update(s,dt,onHit)
         for _,m in ipairs(core.monsters or {}) do
             if m.alive and m.rt and not p.hitTargets[m] and (cfg.pierce~=nil or p.continue or m==p.target) then
                 local mx=m.rt.laneWorldX or (m.rt.wx+rt.rules.visualCenterOffset)
-                local t=crossing(oldx,oldy,p.x,p.y,mx,m.rt.laneTargetY or -40,cfg.hitRadius)
+                local t=crossing(oldx,oldy,p.x,p.y,mx,m.rt.laneTargetY or -40,cfg.hitRadius*(m.rt.bodyScale or 1))
                 if t and (not best or t<best) then hit,best=m,t end
             end
         end

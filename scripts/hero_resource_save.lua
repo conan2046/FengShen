@@ -1,0 +1,83 @@
+-- 只处理独立资源段。旧档没有此段时返回 legacy，由迁移入口决定后续处理。
+-- 保留根表的其它字段，绝不由这里补发、清空资产或写入文件。
+local R=require("hero_resources")
+local M={}
+local function convert(t,encode,parent)
+    local result={}
+    for key,value in pairs(t) do
+        if type(value)=="table" then
+            result[key]=convert(value,encode,key)
+        elseif (parent=="manual" or parent=="daily" or parent=="draw") and key=="day" then
+            result[key]=value
+        elseif encode then
+            result[key]=tostring(assert(math.tointeger(value)))
+        else
+            assert(type(value)=="string" and value:match("^%d+$"),"战斗资源字段无效")
+            result[key]=assert(math.tointeger(value))
+        end
+    end
+    return result
+end
+
+-- cjson 有效位数可能小于安全整数位数。新版计数按十进制字符串保存。
+function M.read(main)
+    assert(type(main)=="table","主档无效")
+    local section=main.heroResources
+    if section==nil then return nil,"legacy" end
+    assert(type(section)=="table" and (section.version=="1" or section.version=="2"),"战斗资源版本无效")
+    return R.restore(convert(section,false))
+end
+
+-- 只读试转。保留不可直接兑换的所有原字段，试算用独立副本，拒绝覆盖已有资源段。
+local function clone(value,stack)
+    if type(value)~="table" then return value end
+    assert(not stack[value],"存档字段存在循环")
+    stack[value]=true
+    local result={}
+    for key,v in pairs(value) do result[key]=clone(v,stack) end
+    stack[value]=nil
+    return result
+end
+
+function M.trial(main,job,day)
+    assert(type(main)=="table" and main.heroResources==nil,"只能试转无资源段的原档")
+    local draft=clone(main,{})
+    local state=R.fromProfession(job,day)
+    draft.heroResources=convert(state,true)
+    local restored=M.read(draft)
+    return draft,require("hero_origin").panel(restored.actor,nil,true)
+end
+
+function M.stage(main,state)
+    M.read(main)
+    local draft={}
+    for k,v in pairs(main) do draft[k]=v end
+    draft.heroResources=convert(R.restore(state),true)
+    return draft
+end
+
+---@return table section
+---@return table receipt
+function M.prepare(main,kind,sequence,...)
+    local current=assert(M.read(main))
+    ---@type table,table
+    local nextState,receipt
+    if kind=="cast" then
+        nextState,receipt=R.cast(current,sequence,...)
+    elseif kind=="couponShop" then
+        nextState,receipt=R.couponShop(current,sequence,...)
+    elseif kind=="skills" then
+        nextState,receipt=R.skills(current,sequence,...)
+    elseif kind=="gear" then
+        nextState,receipt=R.gear(current,sequence,...)
+    elseif kind=="reward" then
+        nextState,receipt=R.reward(current,sequence,...)
+    elseif kind=="progress" then
+        nextState,receipt=R.progress(current,sequence,...)
+    else
+        nextState,receipt=R.settle(current,kind,sequence,...)
+    end
+    if receipt.duplicate then return main.heroResources,receipt end
+    return convert(nextState,true),receipt
+end
+return M

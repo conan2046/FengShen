@@ -37,6 +37,16 @@ local function startGameAfterSaveCheck()
         end
     end
 ]====]
+    -- 旧档继续使用原装备和经济。先完成本地与云端选择，再创建全新主线装备段。
+    local st=GD.main
+    if not st.localSaveExists and not st.heroResources and not GD.EquipmentSaveError()
+        and st.battleMode=="realtime" and GD.Equipment.enabled then
+        if GD.previewProfile then
+            require("preview_profile").seed(GD)
+        else
+            st.heroResources=require("hero_gear_battle").fresh(2,CloudSave.GetUserId() or os.time())
+        end
+    end
     -- 清除正常退出时间，但保留本地/云档内容版本时间戳。
     if not GD.MarkSessionStarted() then
         local root = UI.Panel { width = "100%", height = "100%", justifyContent = "center", alignItems = "center" }
@@ -77,6 +87,11 @@ local function startGameAfterSaveCheck()
 ]====]
     GameUI.Build(root)
 
+    if GD.previewProfile then
+        local h=st.heroResources
+        print("[preview-profile]",st.localSaveExists and "resume" or "created",h.actor.level,st.curLayer,h.sequence.skills,h.items["100"])
+        GameUI.ShowPage(require("preview_profile").page)
+    end
     gameReady = true
     SubscribeToEvent("Update", "HandleUpdate")
     print("[main] 游戏启动完成")
@@ -106,6 +121,9 @@ function Start()
     -- 先加载本地数据，再异步检查登录账号的云档版本，较新的一方生效。
     GD.LoadAll()
     CloudSave.InitializeUser()
+    if require("preview_profile").interactive(CloudSave.IsLocalPreview()) then
+        GD.UsePreviewProfile()
+    end
     GD.LoadSaves(CloudSave.IsGM())
     local loadingRoot = UI.Panel {
         width = "100%", height = "100%", backgroundColor = { 16, 26, 36, 255 },

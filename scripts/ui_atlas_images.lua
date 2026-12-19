@@ -9,6 +9,10 @@ local compressedSlices={
 }
 local function resolve(path)
     if type(path)~='string' then return end
+    local gear=path:match('^image/hero_equipment/([%w_]+)%.png$')
+    if gear then return 'hero_equipment',gear end
+    local item=path:match('^image/hero_rewards/(item_%d+)%.png$')
+    if item then return 'hero_rewards',item end
     local portraitGroup,portraitName=path:match('^image/monster_atlas_spine/(%a+)/(%d+)%.png$')
     if portraitGroup=='display' or portraitGroup=='icon' then return 'monster_'..portraitGroup,portraitName end
     local name,state=path:match('^image/fengshen_ui/(nav_.+_(%a+))%.png$')

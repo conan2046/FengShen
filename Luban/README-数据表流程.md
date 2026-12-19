@@ -1,5 +1,63 @@
 # 游戏配置打表流程
 
+## 统一属性与战斗参数
+
+`Datas/func/R-统一属性_HeroStats.xlsx` 由独立入口 `gen_hero_stats.py` 维护。与即时制养成表分开生成。命令在工程根目录执行。
+
+```powershell
+py -3 Luban/gen_hero_stats.py --check --compare E:/yx-local/creator-client/assets/resources
+py -3 Luban/gen_hero_stats.py --apply
+py -3 Luban/gen_hero_stats.py --check
+```
+
+首行还会检查源包版本及所选字段。日常打表只需后两行，读取 Excel 并生成 `scripts/hero_stats_config.lua`。已有源表严禁用导入覆盖。`--import-from <resources>` 仅在首次建表时使用。版本页记录六个包的 SHA-256。职业、角色只投影属性链需要的字段。分组顺序按 stage，组内来源、rule 及模板 atrs 按 JSON 数组原顺序。属性主键用 key，正编号可反查，0 号辅助项只能按 key 查询。
+
+角色模板直接赋值，字典 def 保留供查询。战斗合并用 `hero_attributes.role(roleId, sources, true)`，按来源传入带 type、arg、up、scale、res 的数组。第三参开启分组明细。面板用 `hero_attributes.get(panel, key, arg)` 取值，战力用 `hero_power.calculate(panel)`。旧装备和旧战力没有接入此链。
+
+弹道击回按 gBullet.id 查 bullets，流血按 gSkillBuff.id 查 bleeds。流血保留原始 time、bleed 数组，打表限制为现配的攻击分支和转伤害分支。动态筛选由 Buff 调用方传入。
+
+## 统一战斗资源
+
+`Datas/func/R-战斗资源_HeroResources.xlsx` 使用相同入口参数。
+
+```powershell
+py -3 Luban/gen_hero_resources.py --apply
+py -3 Luban/gen_hero_resources.py --check --compare E:/yx-local/creator-client/assets/resources
+```
+
+物品页投影 tItem 的编号、名称键、类型、品质、堆叠、ownnum 和中文名。未找到译文的名称保持为空。按编号排序分片生成 hero_items_*.lua，经 hero_resources.item(id) 按需读。施法与历练秘典由 hero_resources_config.lua 提供。日常生成只使用 Excel，两个入口共同使用 hero_workbook.py，改写前备份到 .local/data-table-backups。
+
+## 统一掉落
+
+`Datas/func/R-掉落组_HeroDrops.xlsx` 分掉落组、掉落内容与版本三页。保留职业分支、冷却、重复与展示列，数量、权重、抽取次数保留原始嵌套数组。分片数组可能共享，运行时只能读取。
+
+```powershell
+py -3 Luban/gen_hero_drops.py --apply
+py -3 Luban/gen_hero_drops.py --check --compare E:/yx-local/creator-client/assets/resources
+```
+
+读取用 hero_drops.group、content，固定奖励用 fixed，权重抽取用 randomized。后者按源服务跳过缺失组，业务接入前应核对所有组号。不能将未支持组转成展示奖励发放。掉落组、内容和物品各用独立编号。
+
+### 初始角色、特殊掉落与进度
+
+| 源表（Datas/func） | 生成入口 | 运行时用途 |
+|---|---|---|
+| R-初始角色_HeroOrigin.xlsx | gen_hero_origin.py | 角色种子、升级经验和称号限制。hero_origin.panel 先扣除快照中的初始装备与称号，再合并当前来源。 |
+| R-特殊奖励_HeroSpecial.xlsx | gen_hero_special.py | 符文整卡映射、威能、词条及候选组。按主键分片。 |
+| R-进度结算_HeroProgress.xlsx | gen_hero_progress.py | 事件、领取条件、触发保底、消耗和跨日计数。开放状态由业务传入，无默认解锁。 |
+
+三个入口与前面一致，首次导入后保留 Excel，日常只改 Excel。按修改范围运行对应命令，例如
+
+```powershell
+py -3 Luban/gen_hero_origin.py --check --compare E:/yx-local/creator-client/assets/resources
+py -3 Luban/gen_hero_special.py --check --compare E:/yx-local/creator-client/assets/resources
+py -3 Luban/gen_hero_progress.py --check --compare E:/yx-local/creator-client/assets/resources
+```
+
+核实源表变更后以同名脚本加 `--apply` 重新生成。正式角色页使用统一属性表的 nameCN、type、viewType、isView 和 skillAtrType。更新后同时检查各分页、单位、长数字与原始面板。调试核对页保留原始点数，不将格式化值回写到数值层。
+
+## 既有配置
+
 策划源表在 `Luban/Datas/`。常规游戏配置由 `gen_data.py` 生成 `scripts/data.lua`；任务表由现有 `gen_tasks.py` 单独生成 `scripts/task_data.lua`，不要用旧工程的任务表替换本工程任务表。
 
 ```powershell
