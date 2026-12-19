@@ -8,7 +8,6 @@
       "tag": "stable"
     },
     "urhox-libs": {
-      "tag": "1.0.99/version",
       "version": "1.0.99"
     },
     "official-res": {
@@ -44,16 +43,16 @@
       "url": "https://developer.taptap.cn/forge/423015/app/1080436/operation/ad-monetization",
       "ad_spaces": [
         {
-          "id": "1054323",
+          "id": "1065044",
           "type": 1
         },
         {
-          "id": "1054324",
+          "id": "1065042",
           "type": 2
         }
       ],
       "top_on_placements": [],
-      "synced_at": "2026-11-26T03:09:45.379Z"
+      "synced_at": "2026-12-19T09:14:07.064Z"
     }
   }
 }
