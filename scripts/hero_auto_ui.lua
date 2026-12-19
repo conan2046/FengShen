@@ -3,39 +3,9 @@ local GD=require("gamedata")
 local tile=require("hero_icon")
 
 local skin=require("hero_realm_skin")
-local ink={74,39,19,255}
-local white={255,247,210,255}
-local function put(root,o,x,y,w,h)
-    o:SetStyle{position="absolute",left=(x-w/2)*1.5,top=(y-h/2)*1.5,width=w*1.5,height=h*1.5}
-    root:AddChild(o)
-    return o
-end
-local function label(str,n,col,stroke)
-    return UI.Label{text=str,fontSize=n,fontWeight="bold",lineHeight=1.1,fontColor=col or ink,
-        whiteSpace="nowrap",textAlign="center",verticalAlign="middle",pointerEvents="none",
-        textStroke=stroke and {width=3,color=stroke}}
-end
-local function card(parent,x,y,w,h,opt)
-    local c=put(parent,UI.Panel{onClick=function()end},x,y,w,h)
-    skin.paper(c,opt)
-    return c
-end
-local Theme=require("urhox-libs/UI/Core/Theme")
-local font="realm-body"
-local function word(p,s,x,y,w,h,size,color,stroke,align)
-    local n=label(s,size,color,stroke)
-    local weight="normal"
-    local face=Theme.FontFace(font,weight)
-    n:SetStyle{fontFamily=font,fontWeight=weight}
-    if stroke then n:SetStyle{textStroke={width=size>27 and 2.8 or 1.8,color=stroke}} end
-    while size>10 and UI.MeasureTextWidth(s,Theme.FontSize(size),face)>w*1.5-3 do size=size-.5 end
-    n:SetStyle{fontSize=size,textAlign=align or "center",fontWeight=weight}
-    return put(p,n,x,y,w,h)
-end
-local function rect(p,x,y,w,h,bg,border,r)
-    return put(p,UI.Panel{backgroundColor=bg,borderColor=border,borderWidth=border and 2.5 or 0,
-        borderRadius=r or 4,pointerEvents="none"},x,y,w,h)
-end
+local dialog=require("hero_dialog")
+local ink,white=dialog.ink,dialog.white
+local put,label,card,word,rect,btn=dialog.put,dialog.label,dialog.card,dialog.word,dialog.rect,dialog.button
 
 local cfg=require("hero_auto_config")
 local auto=require("hero_auto")
@@ -151,8 +121,7 @@ function M.open(opt)
             opt.notify(on and (enabled and "自动设置已保存" or "自动战斗已开启") or "自动战斗已关闭","success")
         end
     end
-    local nvg=UI.GetNVGContext()
-    if nvgFindFont(nvg,font)<0 then assert(nvgCreateFont(nvg,font,"Fonts/MiSans-Regular.ttf")>=0) end
+    dialog.prepare()
     curtain=UI.Panel{id="auto_modal",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,zIndex=420,
         backgroundColor={3,3,7,212},onClick=close}
     opt.root:AddChild(curtain)
@@ -327,21 +296,6 @@ function M.open(opt)
     log.props.onClick=function()
         if tonumber(g.autoUnread)==1 and change{action="autoRead",log=true} then unread:SetVisible(false) end
         showHistory(p,opt,g.autoLog or {})
-    end
-    local function btn(parent,id,text,x,y,cancel,callback)
-        local item=put(parent,UI.Panel{id=id,onClick=callback},x,y,177,66)
-        if cancel then
-            ornament(item,88.5,33,177,66,function(path,box)
-                box(1,1,175,64,5,0xc99a48,0x4c3018,2.3,0xa77936)
-                box(5,5,167,55,2,nil,0xedc672,1)
-                for _,s in ipairs({10,167}) do
-                    path({s,22,s,44},nil,0x805221,1.7)
-                    path({s-3,14,s,10,s+3,14,s,18},0x815627)
-                    path({s-3,52,s,48,s+3,52,s,56},0x815627)
-                end
-            end)
-        else skin.confirm(item) end
-        word(item,text,88.5,33,160,53,33,{255,237,210,255},cancel and "#5B3816" or "#45201A")
     end
     local function confirmStop()
         local mask=put(assert(curtain),UI.Panel{id="auto_stop_confirm",backgroundColor={0,0,0,166},zIndex=120,

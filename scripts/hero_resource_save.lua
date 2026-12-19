@@ -64,6 +64,8 @@ function M.prepare(main,kind,sequence,...)
     local nextState,receipt
     if kind=="cast" then
         nextState,receipt=R.cast(current,sequence,...)
+    elseif kind=="activity" then
+        nextState,receipt=R.activity(current,sequence,...)
     elseif kind=="couponShop" then
         nextState,receipt=R.couponShop(current,sequence,...)
     elseif kind=="skills" then

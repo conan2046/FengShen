@@ -124,6 +124,9 @@ function M.restore(state)
         end
     else assert(not state.sequence.gear,"装备段缺失") end
     if state.powers then require("hero_special").validate(state.powers,state.actor and state.actor.profession) end
+    if state.activity or state.sequence.activity then
+        require("hero_activity").validate(state)
+    end
     if state.progress then
         assert(state.actor and checked(state.sequence.progress)>0,"进度序号无效")
         require("hero_progress").validate(state.progress,validDay)
@@ -171,6 +174,14 @@ local function begin(state,kind,seq)
     return draft
 end
 
+function M.activity(state,seq,request)
+    local draft=begin(state,"activity",seq)
+    if not draft then return state,{duplicate=true} end
+    validDay(request.day)
+    assert(request.day==require("hero_gear_battle").day(),"日期已变更，请重新打开活动")
+    return draft,require("hero_activity").apply(draft,request,change,M.balance)
+end
+
 function M.couponShop(state,seq,request)
     local draft=begin(state,"couponShop",seq)
     if not draft then return state,{duplicate=true} end
@@ -179,11 +190,25 @@ function M.couponShop(state,seq,request)
     return draft,require("hero_coupon_shop").exchange(draft,request,change)
 end
 
+local function refresh(draft,day)
+    if draft.progress or (day and draft.gear and require("hero_progress").unlocked(draft)) then
+        validDay(day)
+        require("hero_progress").ensure(draft,day,change,M.balance)
+    end
+end
+
 function M.skills(state,seq,request)
     local draft=begin(state,"skills",seq)
     if not draft then return state,{duplicate=true} end
-    if request.action=="summon" then validDay(request.day) end
-    return draft,require("hero_skill").apply(draft,request,change)
+    if request.action=="summon" then
+        validDay(request.day)
+        refresh(draft,request.day)
+    end
+    local result=require("hero_skill").apply(draft,request,change)
+    if result.action=="summon" and draft.progress then
+        require("hero_progress").event(draft,{type=16,count=#result.results,total=draft.skills.summon.total})
+    end
+    return draft,result
 end
 
 function M.progress(state,seq,request)
@@ -191,13 +216,6 @@ function M.progress(state,seq,request)
     if not draft then return state,{duplicate=true} end
     validDay(request.day)
     return draft,require("hero_progress").apply(draft,request,change,M.balance)
-end
-
-local function refresh(draft,day)
-    if draft.progress then
-        validDay(day)
-        require("hero_progress").refresh(draft,day,change,M.balance)
-    end
 end
 
 function M.cast(state,seq,now,grant,multiplier,modifier,day)
@@ -420,6 +438,15 @@ function M.gear(state,seq,req)
         change(draft,row.cost[1],-row.cost[2])
         g.endsAt=checked(checked(req.now)+row.time*1000)
         return draft,{endsAt=g.endsAt}
+    elseif op=="worldVideo" then
+        assert(g.endsAt and req.level==g.world and req.endsAt==g.endsAt,"升级进度已变化，未扣充能")
+        local cfg=require("hero_world_view_config")
+        local remaining,nextAt=gear.worldCharges(g,req.now)
+        assert(remaining>0,"充能不足")
+        g.worldCharge={remaining=remaining-1,nextAt=nextAt>0 and nextAt or checked(req.now+cfg.recoverMinutes*60000)}
+        g.endsAt=g.endsAt-cfg.reduceMinutes*60000
+        if g.endsAt<=req.now then g.world,g.endsAt=g.world+1,nil end
+        return draft,{world=g.world,endsAt=g.endsAt}
     elseif op=="speed" then
         assert(req.level==g.world and g.endsAt,"升级已结束")
         local cfg=require("hero_world_config")

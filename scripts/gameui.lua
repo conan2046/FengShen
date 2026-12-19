@@ -1011,6 +1011,12 @@ gameAdFinish = function(result, request)
     print("[ad] 请求结算 #" .. request.serial .. " success=" .. tostring(result and result.success == true)
         .. " delayed=" .. tostring(request.timedOut == true) .. " msg=" .. tostring(result and result.msg))
     local ok = result and result.success == true
+    -- 世界等级只认本次完整播放，不能进入倍速的免广告或不可用补发分支。
+    if request.worldResult then
+        local expired = request.timedOut or os.time() >= request.expiresAt
+        request.worldResult(ok and not expired, expired and "广告响应超时，未扣充能" or "广告未完成，未扣充能")
+        return
+    end
     if not ok then
         if request.action and request.action:match("^buff_") then
             M.ShowTips(GD.TXT("ad_fail"), nil, nil, true)
@@ -1110,11 +1116,19 @@ function M.OnSpeedBtn()
     gameSetSpeed(nx)
 end
 -- 激励视频请求：防连点；无回调超时后结束请求、恢复操作。
-local function gameShowAd()
-    if adInFlight then return end
+local function gameShowAd(worldResult)
+    if adInFlight then
+        if worldResult then worldResult(false, "已有广告正在播放") end
+        return
+    end
     local buffKind = pendingAdAction and pendingAdAction:match("^buff_(.+)$")
-    -- 每日次数限制（仅完整观看成功后计次，见 gameAdFinish）
-    if buffKind and GD.AdBuffRemainingToday(buffKind) <= 0
+    if worldResult then
+        if pendingAdAction or pendingSpeedIndex or not M.AdPolicy.enabled or not (sdk and sdk.ShowRewardVideoAd) then
+            worldResult(false, "广告暂不可用，未扣充能")
+            return
+        end
+    -- 世界等级有独立充能，其余入口沿用各自的每日次数。
+    elseif buffKind and GD.AdBuffRemainingToday(buffKind) <= 0
         or pendingAdAction and not buffKind and GD.AdChestRemainingToday(pendingAdAction) <= 0
         or not pendingAdAction and GD.AdRemainingToday() <= 0 then
         M.ShowTips(GD.TXT("ad_limit_reached"), nil, nil, true)
@@ -1138,23 +1152,34 @@ local function gameShowAd()
     adWatchT = GD.cfg.global.adWatchdogSec
     adRequestSerial = adRequestSerial + 1
     local requestSerial = adRequestSerial
-    local adEntry = pendingSpeedIndex and "speed" or (pendingAdAction == "skill" and "chest_skill" or pendingAdAction == "gem" and "chest_gem" or pendingAdAction)
+    local adEntry = worldResult and "world" or pendingSpeedIndex and "speed" or (pendingAdAction == "skill" and "chest_skill" or pendingAdAction == "gem" and "chest_gem" or pendingAdAction)
     local request = {serial = requestSerial, speedIndex = pendingSpeedIndex, action = pendingAdAction, entry = adEntry,
-        expiresAt = os.time() + adWatchT}
+        expiresAt = os.time() + adWatchT, worldResult = worldResult}
     activeAdRequest = request
     GD.AdWatchRecordRequest(adEntry)
     Audio.SetAdMuted(true)
+    -- 部分预览端可能同步回调，先等 SDK 确认接受，再结算第一条结果。
+    local waiting, immediate = worldResult ~= nil, nil
     local called, accepted = pcall(function()
         return sdk:ShowRewardVideoAd(function(result)
+            if waiting then
+                immediate = immediate or result or {success = false}
+                return
+            end
             gameAdFinish(result, request)
         end)
     end)
+    waiting = false
     if not called then
         print("[ad] 广告请求异常: " .. tostring(accepted))
         gameAdFinish({ success = false, msg = "request failed" }, request)
         return
     end
-    if accepted == false then gameAdFinish({ success = false, msg = "not accepted" }, request) end
+    if accepted == false or (worldResult and accepted ~= true) then
+        gameAdFinish({ success = false, msg = "not accepted" }, request)
+    elseif immediate then
+        gameAdFinish(immediate, request)
+    end
 end
 M.gameShowAd = gameShowAd
 local function adWatchStatsText()
@@ -2740,6 +2765,7 @@ end
 function M.HeroEquipmentOptions()
     local equipmentOptions={root=R.root,sw=SW,sh=SH,pageLeft=OX,pageTop=GEO.pageTop,modalTop=M.EquipmentModalTop,
         refreshAuto=M.RefreshHeroHome,
+        playWorldVideo=gameShowAd,
         go=function(route)
             if route.page=="bag" then
                 if pageShown=="bag" then M.EquipmentUI.RefreshBag()
@@ -5779,7 +5805,8 @@ function M.RefreshSkillGemAccess()
     R.skillTreeTab:SetStyle({left=unlocked and 316 or 435})
 end
 
-function M.ShowPage(id)
+function M.ShowPage(id,openSummon)
+    if M.ActivityUI then M.ActivityUI.close() end
     if M.AutoUI then M.AutoUI.close() end
     if M.RealmUI then M.RealmUI.close() end
     require("hero_campaign_ui").clear()
@@ -5847,13 +5874,14 @@ function M.ShowPage(id)
     if R.page_shentong then
         R.page_shentong:SetVisible(id=="shentong")
         if id=="shentong" then
-            require("hero_skill_ui").show(R.page_shentong,{
+            local ctx=require("hero_skill_ui").show(R.page_shentong,{
                 access=M.HeroEquipmentOptions(),
                 tip=function(s) M.ShowWarning(s,nil,nil,true) end,
                 confirm=M.ShowChoice,refresh=function()
                     if battle and battle.heroGear then require("hero_skill_battle").sync(battle) end
                     M.RefreshAll()
                 end,renderSlices=M.RenderPageSlices})
+            if openSummon=="runeSummon" and ctx.view.runeOpen then require("hero_rune_ui").summon(ctx) end
         else R.page_shentong:ClearChildren() end
     end
     if R.atlasSceneDismiss then R.atlasSceneDismiss:SetVisible(id == "monster_atlas") end
@@ -7283,7 +7311,7 @@ function M.NewBattle()
             end
             M.rt.events.onBossReady=function(layer)
                 if pageShown~="battle" or newPlayerGuideOverlay or offlineRewardOverlay
-                    or HeroHome.menuActive() or M.EquipmentUI.World.active()
+                    or HeroHome.menuActive() or M.EquipmentUI.World.active() or (M.ActivityUI and M.ActivityUI.active())
                     or require("hero_compare").pending() or require("hero_reward_ui").isOpen(R.root) then return end
                 local section=GD.main.heroResources
                 local auto=require("hero_auto")
@@ -7688,7 +7716,10 @@ function M.UpdateImmediate(dt)
         and not UIInput.GetPointer(dragPointerId) then
         cancelActiveDrag()
     end
-    if newPlayerGuideOverlay or offlineRewardOverlay or (M.EquipmentUI and M.EquipmentUI.ComparingDrop())
+    if M.ActivityUI then
+        M.ActivityUI.tick(pageShown=="battle" and M.UsesHeroGear() and not newPlayerGuideOverlay and not offlineRewardOverlay)
+    end
+    if newPlayerGuideOverlay or offlineRewardOverlay or (M.ActivityUI and M.ActivityUI.active()) or (M.EquipmentUI and M.EquipmentUI.ComparingDrop())
         or (M.AutoUI and M.AutoUI.active()) or require("hero_campaign_ui").opened()
         or (M.EquipmentUI and M.EquipmentUI.World.active()) or (M.RealmUI and M.RealmUI.active()) then
         M.updateRealtimeGround(dt)
@@ -8080,6 +8111,7 @@ function M.Update(dt)
     if M.EquipmentUI and M.rt and GD.session.mode=='main' and not battleTestActive
         and pageShown=='battle' and (M.rt.state=='advance' or M.rt.state=='stageClear' or M.rt.state=='bossReady')
         and not (world and world.active())
+        and not (M.ActivityUI and M.ActivityUI.active())
         and not (M.RealmUI and M.RealmUI.active())
         and not (M.AutoUI and M.AutoUI.active()) and not require("hero_campaign_ui").opened()
         and not newPlayerGuideOverlay and not offlineRewardOverlay and not HeroHome.menuActive()
@@ -8347,6 +8379,16 @@ function M.Build(rootPanel)
     R.page_battle=makePageFrame()
     R.refreshHome,R.homeSlots,R.updateHomeTask=HeroHome.home(R.page_battle,M.OpenHeroDestination,bindPressFeedback)
     stage:AddChild(R.page_battle)
+    M.ActivityUI=require("hero_activity_ui")
+    M.ActivityUI.bind(rootPanel,function()
+        local opt=M.HeroEquipmentOptions()
+        opt.goTask=function(route,title)
+            if route=="skill" then M.ShowPage("skill","runeSummon")
+            elseif route=="bag" then M.OpenHeroDestination("bag")
+            else opt.notify(title.." · 在征战中施法斩妖即可推进功课") end
+        end
+        return opt
+    end)
     R.page_shentong=UI.Panel{id="hero_shentong",position="absolute",top=0,left=0,width=W,height=SH,
         visible=false,backgroundImage="image/fengshen_ui/approved_background.png",backgroundFit="cover",
         onClick=function()end}

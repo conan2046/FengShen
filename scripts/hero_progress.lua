@@ -1,7 +1,36 @@
 -- 由业务层传入已核实的功能开启状态。进度、消耗和抽取仅修改独立事务草稿。
 local cfg=require("hero_progress_config")
+local dailyCfg=require("hero_daily_config")
+local Weekly=require("hero_weekly")
 local drops=require("hero_drops")
 local M={}
+function M.activityUnlocked(st)
+    return st.gear and (tonumber(st.gear.taskIndex) or 1)>dailyCfg.activity
+end
+
+function M.unlocked(st)
+    return st.gear and (tonumber(st.gear.taskIndex) or 1)>dailyCfg.unlock
+end
+
+function M.available(st,id)
+    local row=dailyCfg.tasks[id]
+    return row and M.unlocked(st) and (row.route~="skill" or require("hero_rune").open(st))
+end
+
+-- 兼容读档后的十进制字符串与事务内的数值。
+function M.ready(st,kind)
+    local d=st.progress and st.progress.daily
+    local ids={}
+    if d and M.unlocked(st) then
+        for id,g in pairs(cfg.goals) do
+            local k=tostring(id)
+            if g.kind==kind and (kind==6 or M.available(st,id)) and not d.claimed[k]
+                and tonumber(d.counts[k])==g.target then ids[#ids+1]=id end
+        end
+    end
+    table.sort(ids)
+    return ids
+end
 local function check(n,min,max)
     assert(type(n)=="number" and math.tointeger(n) and n>=min and n<=(max or 9007199254740991),"进度数值无效")
     return n
@@ -20,6 +49,7 @@ function M.validate(p,validDay)
             assert(v==1 and p.daily.counts[key]==cfg.goals[tonumber(key)].target,"领取凭证无效")
         end
     end
+    Weekly.validate(p,check)
     if p.draw then
         local d=p.draw
         validDay(d.day)
@@ -33,6 +63,7 @@ end
 -- 仅在首次开放或日期前进时刷新。旧档没有周期日期时保留已有积分。
 function M.refresh(draft,day,change,balance)
     local daily=draft.progress and draft.progress.daily
+    if daily then Weekly.refresh(draft.progress,day) end
     if daily and day>daily.day then
         local id=cfg.daily.pointItem
         change(draft,id,-balance(draft,id))
@@ -40,6 +71,16 @@ function M.refresh(draft,day,change,balance)
     end
     local d=draft.progress and draft.progress.draw
     if d and day>d.day then d.day,d.free,d.draws=day,0,0 end
+end
+
+-- 读档同步和战斗结算都在自己的事务里补齐首次开放，不能依赖打开界面。
+function M.ensure(draft,day,change,balance)
+    if M.unlocked(draft) then
+        draft.progress=draft.progress or {}
+        draft.sequence.progress=draft.sequence.progress or 1
+        draft.progress.daily=draft.progress.daily or {day=day,claimed={},counts={}}
+    end
+    M.refresh(draft,day,change,balance)
 end
 
 -- OfflineTaskProgress.applyOfflineTaskEvent。只消费已验证的业务事件。
@@ -56,7 +97,8 @@ function M.event(draft,event)
     elseif kind==16 then check(event.total,event.count) end
     for id,row in pairs(cfg.goals) do
         local g,key=row.goal,tostring(id)
-        if kind==g[1] and not daily.claimed[key] and (kind~=6 or event.itemId==g[2])
+        if kind==g[1] and (not draft.gear or row.kind==6 or M.available(draft,id))
+            and not daily.claimed[key] and (kind~=6 or event.itemId==g[2])
             and (kind~=10 or g[2]==event.adventureId and (g[3]==0 or g[3]==event.levelId)) then
             local old=daily.counts[key] or 0
             if kind==7 or kind==16 then assert(g[3]==0,"非累加目标") end
@@ -73,6 +115,9 @@ end
 local function claim(draft,request,change)
     local daily=draft.progress.daily
     local row=assert(cfg.goals[request.id],"进度不存在")
+    if draft.gear then
+        assert(M.unlocked(draft) and (row.kind==6 or M.available(draft,request.id)),"功课未开放")
+    end
     local key=tostring(math.tointeger(request.id))
     assert(daily.counts[key]==row.target and not daily.claimed[key],"未达成或已领取")
     local rewards=drops.fixed(row.rewards)
@@ -80,6 +125,10 @@ local function claim(draft,request,change)
     assert(#rewards==1 and rewards[1].itemId==(row.kind==2 and cfg.daily.pointItem or 105),"进度奖励类型错误")
     daily.claimed[key]=1
     credit(draft,rewards[1],change)
+    if row.kind==2 then
+        local w=draft.progress.weekly
+        w.score=check(w.score+rewards[1].count,0)
+    end
     return {grants=rewards,claimed=request.id}
 end
 
@@ -117,6 +166,10 @@ end
 function M.apply(draft,req,change,balance)
     assert(draft.actor,"缺少角色")
     local open=assert(req.open,"缺少功能状态")
+    if draft.gear and req.kind~="draw" then
+        assert(M.unlocked(draft),"每日功课尚未开放")
+        assert(req.kind~="event","征战功课只接受实际结算")
+    end
     draft.progress=draft.progress or {}
     local p=draft.progress
     if open[cfg.daily.feature]==true and not p.daily then
@@ -128,6 +181,25 @@ function M.apply(draft,req,change,balance)
         return draw(draft,req,change)
     end
     assert(open[cfg.daily.feature]==true,"进度未开放")
+    if req.kind=="claimWeekly" then
+        assert(M.unlocked(draft) and not req.advanced and not req.group,"进阶赏赐暂未开放")
+        assert(p.daily.day==req.day and req.period==p.weekly.period,"周赏期次已变化")
+        return Weekly.claim(draft,change)
+    end
+    if req.kind=="claim" then assert(req.day==p.daily.day,"功课日期已变化") end
+    if req.kind=="claimAll" then
+        assert(req.group==2 or req.group==6,"未知功课分类")
+        assert(req.day==p.daily.day,"功课日期已变化")
+        local ids=M.ready(draft,req.group)
+        assert(#ids>0,"暂无可领取的赏赐")
+        local total,item=0,nil
+        for _,id in ipairs(ids) do
+            local grant=claim(draft,{id=id},change).grants[1]
+            item=grant.itemId
+            total=total+grant.count
+        end
+        return {grants={{itemId=item,count=total}},claimed=ids}
+    end
     if req.kind=="claim" then return claim(draft,req,change) end
     if req.kind=="event" then
         assert(req.event.type~=7 and req.event.type~=8,"施法和击杀由对应结算登记")

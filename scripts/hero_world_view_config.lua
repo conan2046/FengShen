@@ -1,6 +1,8 @@
 -- 由 gen_hero_world_view.py 从 R-世界等级展示_HeroWorldView.xlsx 导出，禁止手改。
 return {
     limit = 3,
+    reduceMinutes = 30,
+    recoverMinutes = 120,
     backgrounds = {
         [0] = "world_quality_0",
         [1] = "world_quality_1",

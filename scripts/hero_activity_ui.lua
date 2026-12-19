@@ -1,0 +1,115 @@
+-- 征战右侧活动栏。功课自行管理子页和结算，侧栏只负责入口、互斥和红点。
+local UI=require("urhox-libs/UI")
+local GD=require("gamedata")
+local D=require("hero_dialog")
+local Home=require("hero_home")
+local Daily=require("hero_daily_ui")
+local Progress=require("hero_progress")
+local diamond=require("hero_auto_fx").diamond
+local tile=require("hero_icon")
+local Activity=require("hero_activity")
+local Views=require("hero_activity_views")
+local Battle=require("hero_gear_battle")
+local pointItem=require("hero_progress_config").daily.pointItem
+local pointIcon=require("hero_reward_view").describe(pointItem).icon
+local M={}
+local entry,menu,getOptions,observed,lastCheck
+local function state() return GD.main.heroResources end
+
+local function badge(parent,x,y,icon)
+    local base,_,center=Home.actionBadge()
+    D.put(parent,base,x,y,68,70)
+    center:AddChild(tile("rewards",icon,75))
+end
+
+local function dismiss()
+    if menu then menu:Destroy();menu=nil end
+end
+function M.active() return menu~=nil or Daily.active() or Views.active() end
+function M.close()
+    dismiss()
+    Daily.close()
+    Views.close()
+    observed=nil
+end
+
+local function expand()
+    local st=state()
+    if M.active() or not entry:IsVisible() or not Progress.activityUnlocked(st) then return end
+    local opt=getOptions()
+    local host=UI.Panel{id="activity_menu",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
+        backgroundColor={0,0,0,51},zIndex=415,onClick=dismiss}
+    menu=host
+    opt.root:AddChild(host)
+    local unlocked=Progress.unlocked(st)
+    local h=unlocked and 408 or 296
+    -- 与遮罩共用收起操作，列表内只有各功能入口单独响应。
+    local panel=D.card(host,638,117+h/2,164,h,opt,"activity_panel",dismiss)
+    local function action(id,name,icon,y,open)
+        local function activate()
+            if menu~=host then return end
+            dismiss()
+            open()
+        end
+        local b=D.put(panel,UI.Panel{id=id,onClick=activate},82,y,96,102)
+        badge(b,48,36,icon)
+        D.put(b,D.label(name,21,D.ink),48,86,96,26)
+        return b
+    end
+    local preview=action("activity_preview","功能预告",78,92,function() Views.open(opt,"forecast") end)
+    local sign=action("activity_sign","签到",158,204,function() Views.open(opt,"attendance") end)
+    local canPreview,canSign=Activity.red(st)
+    host.previewRed=diamond(preview,78,9,"activity_preview_red")
+    host.signRed=diamond(sign,78,9,"activity_sign_red")
+    host.previewRed:SetVisible(canPreview)
+    host.signRed:SetVisible(canSign)
+    if unlocked then
+        local task=action("activity_task","功课",pointIcon,316,Daily.open)
+        host.taskRed=diamond(task,78,9,"activity_task_red")
+        host.taskRed:SetVisible(Daily.ready(st))
+    end
+    panel:Animate{duration=.15,keyframes={[0]={translateX=246},[1]={translateX=0}}}
+end
+
+function M.bind(root,options)
+    M.close()
+    getOptions=options
+    lastCheck=nil
+    Daily.bind(options)
+    entry=D.put(root,UI.Panel{id="activity_entry",onClick=expand,zIndex=280},660,62,87,103)
+    badge(entry,43,38,121)
+    D.put(entry,D.label("活动",21,D.white,"#50260F"),43,81,83,27)
+    entry.red=diamond(entry,73,12,"activity_entry_red")
+    entry:SetVisible(false)
+end
+
+function M.tick(visible)
+    if not entry then return end
+    if not visible or not Progress.activityUnlocked(state()) then
+        if M.active() then M.close() end
+        if entry:IsVisible() then entry:SetVisible(false) end
+        observed=nil
+        return
+    end
+    local sec=Battle.now()//1000
+    if lastCheck~=sec then
+        lastCheck=sec
+        Views.sync(getOptions)
+    end
+    if Progress.unlocked(state()) then Daily.tick() end
+    local st=state()
+    if observed==st then return end
+    observed=st
+    local unlocked=Progress.unlocked(st)
+    local red=unlocked and Daily.ready(st) or false
+    entry:SetVisible(true)
+    local preview,sign=Activity.red(st)
+    entry.red:SetVisible(red or preview or sign)
+    if menu then
+        menu.previewRed:SetVisible(preview)
+        menu.signRed:SetVisible(sign)
+        if (menu.taskRed~=nil)~=unlocked then dismiss();expand()
+        elseif menu.taskRed then menu.taskRed:SetVisible(red) end
+    end
+end
+return M

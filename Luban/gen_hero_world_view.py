@@ -8,7 +8,7 @@ from lua_table import to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-世界等级展示_HeroWorldView.xlsx"
 OUTPUT = ROOT / "scripts/hero_world_view_config.lua"
-SCHEMA = {"品质":"id quality worldLevelBg", "颜色":"key fill edge", "充能":"limit"}
+SCHEMA = {"品质":"id quality worldLevelBg", "颜色":"key fill edge", "充能":"limit reduceMinutes recoverMinutes"}
 
 
 def snapshot(resources):
@@ -33,8 +33,10 @@ def snapshot(resources):
                 point = (x+offset,y+w//2) if frame["textureRotated"] else (x+w//2,y+offset)
                 return "#"+bytes(atlas.getpixel(point)[:3]).hex().upper()
             colors.append([key,color(h//2),color(1)])
+    settings = {**base["tGlobalConfig"]["data"], **patch.get("tGlobalConfig", {})}
+    keys = ("BlessinglevelChargingTimes", "WorldLevelADSpeedUpTime", "WorldLevelADSpeedUpCD")
     return {"品质":[[q+1,q,key] for q,key in sorted(mapping.items())], "颜色":colors,
-            "充能":[[int(base["tGlobalConfig"]["data"]["BlessinglevelChargingTimes"])]]}
+            "充能":[[int(settings[k]) for k in keys]]}
 
 
 def render(tables):
@@ -46,10 +48,10 @@ def render(tables):
     for i,q,key in tables["品质"]:
         require(i==q+1 and key in colors,q)
         mapping[q]=key
-    (limit,), = tables["充能"]
-    require(sorted(mapping)==list(range(105)) and limit>0,"世界等级展示配置不完整")
+    (limit, reduce, recover), = tables["充能"]
+    require(sorted(mapping)==list(range(105)) and min(limit, reduce, recover)>0,"世界等级展示配置不完整")
     return "-- 由 gen_hero_world_view.py 从 "+BOOK.name+" 导出，禁止手改。\nreturn "+to_lua(
-        dict(limit=limit,backgrounds=mapping,colors=colors))+"\n"
+        dict(limit=limit,reduceMinutes=reduce,recoverMinutes=recover,backgrounds=mapping,colors=colors))+"\n"
 
 
 if __name__ == "__main__":

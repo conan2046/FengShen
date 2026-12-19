@@ -5,6 +5,7 @@ local drops=require("hero_drops")
 local random=require("hero_random")
 local origin=require("hero_origin")
 local power=require("hero_power")
+local worldView=require("hero_world_view_config")
 local M={item=pages(cfg.pages),stage=pages(cfg.stages),worlds=cfg.worlds}
 local fields={[2]="randomFalling",[4]="randomFallingWizard",[7]="randomFallingDemonHunter"}
 
@@ -123,6 +124,17 @@ function M.compare(state,id)
     return {new=item,worn=old,delta=after-before,before=before,after=after}
 end
 
+-- 用首个恢复时刻推算离线充能，界面读秒不写档，连续使用不推迟下一次恢复。
+function M.worldCharges(g,now)
+    local c=g.worldCharge
+    if not c or c.remaining==worldView.limit then return worldView.limit,0 end
+    if now<c.nextAt then return c.remaining,c.nextAt end
+    local interval=worldView.recoverMinutes*60000
+    local gained=1+(now-c.nextAt)//interval
+    if c.remaining+gained>=worldView.limit then return worldView.limit,0 end
+    return c.remaining+gained,c.nextAt+gained*interval
+end
+
 function M.validate(state)
     local g=state.gear
     require("hero_auto").validate(g)
@@ -131,6 +143,12 @@ function M.validate(state)
     int(g.run,0)
     if g.run>0 then int(g.stage,1) end
     if g.endsAt then assert(cfg.worlds[g.world+1]) int(g.endsAt,1) end
+    if g.worldCharge then
+        local c=g.worldCharge
+        int(c.remaining,0,worldView.limit)
+        int(c.nextAt,0)
+        assert((c.remaining==worldView.limit)==(c.nextAt==0),"世界等级充能时间无效")
+    end
     int(g.nextId,1)
     if g.jumpTo then assert(g.jumpTo==g.cleared+1 and M.stage(g.jumpTo),"跳关目标无效") end
     if g.poolFactor then

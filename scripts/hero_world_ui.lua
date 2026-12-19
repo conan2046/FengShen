@@ -3,11 +3,13 @@ local UI=require("urhox-libs/UI")
 local GD=require("gamedata")
 local battle=require("hero_gear_battle")
 local config=require("hero_world_config")
-local worlds=require("hero_gear").worlds
+local gear=require("hero_gear")
+local worlds=gear.worlds
 local resources=require("hero_resources")
 local M={}
 ---@type table|nil
 local dialog
+local pendingVideo
 local palette=require("hero_gear_view_config").palette
 local ink={83,44,22,255}
 local white={255,249,223,255}
@@ -129,6 +131,31 @@ local function quick(info,confirm)
     opt.root:AddChild(layer)
 end
 
+local function playVideo(info)
+    if dialog~=info or info.quick or pendingVideo then return end
+    local opt,account=info.opt,GD.main
+    local now=battle.now()
+    if info.endsAt<=now then M.open(opt);return end
+    if gear.worldCharges(info.gear,now)==0 then opt.notify("充能恢复后可再次加速");return end
+    if not opt.playWorldVideo then opt.notify("广告暂不可用");return end
+    pendingVideo=info
+    info.refresh()
+    opt.playWorldVideo(function(success,message)
+        if pendingVideo~=info then return end
+        pendingVideo=nil
+        if GD.main~=account then return end
+        if success then
+            success,message=battle.change({action="worldVideo",level=info.level,endsAt=info.endsAt})
+        end
+        if dialog and dialog.endsAt==info.endsAt and dialog.level==info.level then
+            if success or info.endsAt<=battle.now() then M.open(dialog.opt) else dialog.refresh() end
+        end
+        if not success then opt.notify(message)
+        elseif message.world>info.level then opt.notify("世界等级提升至 "..message.world,"info")
+        else opt.notify("升级时间减少"..view.reduceMinutes.."分钟","info") end
+    end)
+end
+
 local function build(opt,info,close,upgrade)
     local overlay=UI.Panel{id="hero_world_overlay",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
         zIndex=410,backgroundColor={15,9,4,142},onClick=close,justifyContent="center",alignItems="center"}
@@ -172,19 +199,26 @@ local function build(opt,info,close,upgrade)
         place(stock,scrollIcon(40*unit),33,22.5,40*unit,40*unit)
         local balance=place(stock,text("",148,45,21,ink),142,22.5,148,45)
         place(box,stock,rightX,stockY,146*unit,30*unit)
-        local reduce=action(box,"reduce","减少时间",leftX,buttonY,function()
-            if dialog==info then opt.notify("广告加速暂未开放","info") end
-        end,true)
-        reduce:AddChild(UI.Panel{position="absolute",top=-13,right=-11,width=21,height=21,
+        local reduce=action(box,"reduce","减"..view.reduceMinutes.."分钟",leftX,buttonY,function() playVideo(info) end,true)
+        local dot=UI.Panel{position="absolute",top=-13,right=-11,width=21,height=21,
             rotate=45,transformOrigin="center",backgroundColor={235,24,19,255},borderWidth=3,
-            borderColor={70,25,8,255},pointerEvents="none"})
-        -- 当前仅展示配置的初始满充状态，点击不会扣次数或改变到期时间。
-        place(box,text("充能上限  "..view.limit.."/"..view.limit,264,39,22,{50,123,44,255}),leftX,buttonY+56*unit,264,39)
+            borderColor={70,25,8,255},pointerEvents="none"}
+        reduce:AddChild(dot)
+        local charge=place(box,text("",336,39,22,{50,123,44,255}),leftX,buttonY+56*unit,336,39)
         action(box,"speed","加速",rightX,buttonY,function()
+            if pendingVideo then return end
             if info.balance==0 then info.sources() else quick(info,upgrade) end
         end)
         function info.refresh()
-            info.left=math.max(0,(info.endsAt-battle.now()+999)//1000)
+            local now=battle.now()
+            local remaining,nextAt=gear.worldCharges(info.gear,now)
+            local seconds=math.max(0,(nextAt-now+999)//1000)
+            local countdown=seconds>0 and string.format("  %02d:%02d:%02d恢复",seconds//3600,seconds//60%60,seconds%60) or ""
+            charge:SetText(pendingVideo and "等待播放结果" or ("充能 "..remaining.."/"..view.limit..countdown))
+            local available=remaining>0 and not pendingVideo
+            reduce:SetStyle{opacity=available and 1 or .55}
+            dot:SetVisible(available)
+            info.left=math.max(0,(info.endsAt-now+999)//1000)
             info.need=(info.left+config.seconds-1)//config.seconds
             timer:SetText("升级中 "..formatTime(info.left>=3600 and info.left//60*60 or info.left))
             balance:SetStyle{fontColor=info.balance<info.need and {194,38,27,255} or ink}
@@ -233,7 +267,7 @@ function M.open(opt)
     local row=worlds[level]
     local endsAt=state.gear.endsAt
     local info={level=level,current=config.rows[level],next=config.rows[level+1],opt=opt,endsAt=endsAt,
-        duration=row.time,
+        duration=row.time,gear=state.gear,
         material=row.cost[1],balance=resources.balance(state,endsAt and config.itemId or row.cost[1]),need=row.cost[2]}
     local function close()
         if dialog==info then M.close() end
