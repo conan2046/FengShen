@@ -47,9 +47,12 @@ local M={}
 local entry,overlay
 function M.mounted() return entry~=nil end
 function M.opened() return overlay~=nil end
+function M.open()
+    if entry then entry() end
+end
 function M.clear()
     if overlay then overlay:Destroy();overlay=nil end
-    if entry then entry:Destroy();entry=nil end
+    entry=nil
 end
 
 local function powerText(value)
@@ -60,20 +63,18 @@ local function powerText(value)
     return value:sub(1,digits).."."..value:sub(digits+1,digits+2)..units[n]
 end
 
-function M.ready(opt,rt,stage,entryOnly)
+function M.ready(opt,rt,stage)
     if entry then return end
-    local buttonEntry
+    local open
     local function close()
-        if buttonEntry~=entry then return end
+        if open~=entry then return end
         if overlay then overlay:Destroy();overlay=nil end
-        entry:SetVisible(true)
     end
-    local function open()
-        if overlay or buttonEntry~=entry or not rt:canEnterBoss() then return end
+    open=function()
+        if overlay or open~=entry or not rt:canEnterBoss() or require("hero_compare").pending() then return end
         local state=require("hero_resource_save").read(GD.main)
         local rows=require("hero_campaign_drops").preview(state,require("hero_gear_battle").day())
         local row=require("hero_campaign").get(stage)
-        entry:SetVisible(false)
         local model,src=require("gameui").CreateBossPreview(stage)
         local name
         for _,v in ipairs(require("monster_atlas_spine_catalog")) do
@@ -102,7 +103,7 @@ function M.ready(opt,rt,stage,entryOnly)
         local grants=require("hero_drops").fixed(require("hero_gear").stage(stage).first,state.actor.profession)
         for i,g in ipairs(grants) do item(rewards,g.itemId,290.5+(i-(#grants+1)/2)*126,112,95,g.count) end
         button(top,"boss_challenge",mid,765,177,66,"挑战",function()
-            if buttonEntry==entry and rt:challengeBoss() then M.clear() end
+            if open==entry and rt:challengeBoss() then M.clear() end
         end)
         local daily=card(overlay,360,1071,625,196,opt)
         put(daily,label("每日战利品随关卡进度解锁",25),312.5,34,566,42)
@@ -111,9 +112,6 @@ function M.ready(opt,rt,stage,entryOnly)
             item(daily,v.id,312.5+(i-3)*109.6,106,80,nil,v.stage,v.limit,v.total)
         end
     end
-    entry=button(opt.root,"hero_boss_entry",608,126,147,48,"挑战首领",open)
-    entry:SetStyle{zIndex=250}
-    buttonEntry=entry
-    if not entryOnly then open() end
+    entry=open
 end
 return M

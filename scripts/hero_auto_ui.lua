@@ -15,9 +15,9 @@ local function label(str,n,col,stroke)
         whiteSpace="nowrap",textAlign="center",verticalAlign="middle",pointerEvents="none",
         textStroke=stroke and {width=3,color=stroke}}
 end
-local function card(parent,x,y,w,h)
+local function card(parent,x,y,w,h,opt)
     local c=put(parent,UI.Panel{onClick=function()end},x,y,w,h)
-    skin.paper(c,w,h)
+    skin.paper(c,opt)
     return c
 end
 local Theme=require("urhox-libs/UI/Core/Theme")
@@ -105,23 +105,18 @@ end
 local function showHistory(p,opt,list)
     if p.history then return end
     p:SetVisible(false)
-    p.heading:SetVisible(false)
     local host=assert(curtain)
-    local history=card(host,360,638,610,956)
+    local history=card(host,360,638,610,956,opt)
     p.history=history
-    skin.ribbon(history,610)
-    word(history,"装备日志",305,1,230,52,34,white,"#371228")
     local function back()
         if p.history~=history then return end
         p.history=nil
         history:Destroy()
         p:SetVisible(true)
-        p.heading:SetVisible(true)
     end
-    local button=put(history,UI.Panel{id="auto_history_close",onClick=back},579,29,48,48)
-    word(button,"×",24,22,46,44,42,{136,84,42,255})
-    rect(history,305,466,562,856,{82,55,27,36},nil,1)
-    local scroll=put(history,UI.ScrollView{id="auto_history",scrollY=true,showScrollbar=false},305,466,562,852)
+    skin.heading(history,"装备日志","auto_history_close",back)
+    rect(history,305,484,562,824,{82,55,27,36},nil,1)
+    local scroll=put(history,UI.ScrollView{id="auto_history",scrollY=true,showScrollbar=false},305,484,562,820)
     if opt.setupScroll then opt.setupScroll(scroll) end
     local body=UI.Panel{width=843,alignItems="center",gap=7.5,paddingTop=12,flexShrink=0,pointerEvents="box-none"}
     for i=1,math.min(#list,cfg.logSize) do body:AddChild(logRow(list[i],i)) end
@@ -161,14 +156,10 @@ function M.open(opt)
     curtain=UI.Panel{id="auto_modal",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,zIndex=420,
         backgroundColor={3,3,7,212},onClick=close}
     opt.root:AddChild(curtain)
-    local p=card(curtain,360,610,610,708)
+    local p=card(curtain,360,610,610,708,opt)
     curtain.props.onClick=function() if not p.history then close() end end
-    skin.ribbon(p,610)
-    p.heading=word(curtain,"自动模式",360,257,230,52,34,white,"#371228")
-    p.heading:SetStyle{zIndex=1}
-    local closeBtn=put(p,UI.Panel{id="auto_close",onClick=close},579,29,48,48)
-    word(closeBtn,"×",24,22,46,44,42,{136,84,42,255})
-    rect(p,305,304,560,502,{89,53,23,42},nil,1)
+    skin.heading(p,"自动模式","auto_close",close)
+    rect(p,305,313,560,484,{89,53,23,42},nil,1)
     for _,y in ipairs({155,287,462}) do rect(p,309,y,518,1.5,{111,78,44,70},nil,0) end
     local function caption(s,x,y,w,size)
         return word(p,s,x+w/2,y,w,40,size or 26,ink,nil,"left")
@@ -356,7 +347,7 @@ function M.open(opt)
         local mask=put(assert(curtain),UI.Panel{id="auto_stop_confirm",backgroundColor={0,0,0,166},zIndex=120,
             onClick=function()end},opt.sw/3,opt.sh/3,opt.sw/1.5,opt.sh/1.5)
         local cx,cy=opt.sw/3,opt.sh/3
-        local modal=card(mask,cx,cy,522,290)
+        local modal=card(mask,cx,cy,522,290,opt)
         skin.ribbon(modal,522)
         word(mask,"提示",cx,cy-145,200,48,32,white,"#371228")
         word(modal,"确定要关闭自动模式吗？",261,88,470,50,28)

@@ -8,7 +8,6 @@ local slots={}
 for _,row in ipairs(E.config.slots) do slots[row.id]=row.name end
 local M={}
 local queue,overlay={},nil
-local auto=false
 
 local function describe(item,affixInfo)
     if not item then return end
@@ -106,6 +105,7 @@ function M.tick(opt,affixInfo,selected,inspect)
     local swapped=false
     if opt.onOpen then opt.onOpen() end
     local function show()
+        local auto=GD.main.dismantleOnReplace==true
         local waiting,window=false,nil
         local function active() return overlay~=nil and window==overlay end
         local function commit(action)
@@ -127,7 +127,17 @@ function M.tick(opt,affixInfo,selected,inspect)
             if not active() or waiting then return end
             if kind=="keep" then close();return end
             if kind=="toggle" or (kind=="equip" and worn and not auto) then
-                if kind=="toggle" then auto=not auto;swapped=false
+                if kind=="toggle" then
+                    local main=GD.main
+                    local savedAt,last=main.saveUpdatedAt,main.lastActivityAt
+                    main.dismantleOnReplace=not auto
+                    local ok,saved=pcall(GD.SaveNow)
+                    if not ok or not saved then
+                        main.dismantleOnReplace,main.saveUpdatedAt,main.lastActivityAt=auto,savedAt,last
+                        notify("选择保存失败，请重试","warning")
+                        return
+                    end
+                    swapped=false
                 else
                     swapped=not swapped
                     if swapped then notify("已预览替换，分解右侧原装备后生效。点空白保留两件。","info") end

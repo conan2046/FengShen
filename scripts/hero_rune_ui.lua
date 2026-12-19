@@ -213,13 +213,14 @@ local cream,gold=0xfff1cd,0xffd479
 local function layer(ctx,id)
     local sheet
     local function close() sheet:Destroy() end
-    sheet=box(ctx.modal,540,882,1080,1764,nil,0,nil,close,id)
-    return sheet,close
+    local height=ctx.modal.props.height
+    sheet=box(ctx.modal,540,height/2,1080,height,nil,0,nil,close,id)
+    return sheet,close,ctx.modal.cardCenter-884
 end
 local function probability(ctx)
-    local sheet=layer(ctx,"rune_odds")
-    local b=box(sheet,540,563,820,420,0x492c20,20,0xc9904f)
-    require("hero_realm_skin").ornament(sheet,592,229,28,17,function(path)
+    local sheet,_,offset=layer(ctx,"rune_odds")
+    local b=box(sheet,540,563+offset,820,420,0x492c20,20,0xc9904f)
+    require("hero_realm_skin").ornament(sheet,592,229+offset/1.5,28,17,function(path)
         path({0,17,14,1,28,17},0x492c20,0xc9904f,2)
     end)
     word(b,"召唤概率",410,46,500,62,26,cream)
@@ -240,9 +241,9 @@ local function purchase(ctx,n)
     local st=state()
     local limit=R.buyLimit(st)
     local count=math.min(1,limit)
-    local sheet,close=layer(ctx,"rune_buy")
+    local sheet,close,offset=layer(ctx,"rune_buy")
     sheet:SetStyle{backgroundColor={28,14,4,155}}
-    local b=box(sheet,540,875,788,516,0x492c20,22,0xc9904f,function()end)
+    local b=box(sheet,540,875+offset,788,516,0x492c20,22,0xc9904f,function()end)
     word(b,"购买唤法符卷",394,63,690,78,29,gold)
     word(b,"每卷 "..P.coin[2].." 铜钱　已有 "..R.count(st,P.single[1]).." 卷",394,145,744,64,22,cream)
     local num=word(b,"",338,235,178,70,25,gold)

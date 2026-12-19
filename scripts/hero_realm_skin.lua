@@ -51,14 +51,27 @@ local function corners(ctx,path,w,h,d,shade,accent)
         nvgRestore(ctx)
     end
 end
-function M.paper(p,w,h)
-    ornament(p,w/2,h/2,w,h,function(line,box,c)
-        box(-2,1,w+4,h+4,22,0x281b15)
-        box(0,0,w,h,20,0x927053,0x392319,2)
-        box(3,3,w-6,h-6,18,0xbda98e,0xe0bc85,1.3,0xaf977a)
-        box(9,9,w-18,h-18,11,0xb69f83,0x8c6d4e,1,0xc3ad90)
-        corners(c,line,w,h,10,0x876344,0xebd3a3)
-    end)
+-- 征战功能窗统一使用世界等级的九宫底板和自动模式的标题带。
+function M.paper(p,opt)
+    p:SetStyle{backgroundImage="image/fengshen_ui/panel_sliced.png",
+        backgroundFit="sliced",backgroundSlice={90,112,90,112}}
+    p.RenderSlicedImage=opt.renderSlices
+end
+function M.heading(p,txt,id,close)
+    local width=p.props.width
+    M.ribbon(p,width/1.5)
+    p:AddChild(UI.Label{position="absolute",left=width/2-180,top=-37.5,width=360,height=78,
+        text=txt,fontSize=34,fontWeight="bold",fontColor={255,247,210,255},
+        textStroke={width=2.8,color="#371228"},lineHeight=1.1,whiteSpace="nowrap",
+        textAlign="center",verticalAlign="middle",pointerEvents="none"})
+    -- 浅色叉号与浅色云纹分离，图像和点击区同步放大。
+    local b=UI.Panel{id=id,position="absolute",right=16.5,top=15,width=87,height=87,
+        alignItems="center",justifyContent="center",onClick=close}
+    b:AddChild(UI.Panel{width=75,height=75,borderRadius=38,backgroundColor={145,62,31,255},
+        borderWidth=2,borderColor={255,191,115,255},pointerEvents="none"})
+    b:AddChild(UI.Panel{position="absolute",left=6,top=6,width=75,height=75,
+        backgroundImage="image/xmfs_btn_08.png",backgroundFit="contain",pointerEvents="none"})
+    p:AddChild(b)
 end
 function M.ribbon(p,w)
     ornament(p,w/2,0,350,54,function(line,box,c)

@@ -54,6 +54,7 @@ local EMPTY_SKILL_RULE = {}
 ---@field heroResources? table
 ---@field autoPushSettings PlayerAutoPushSettings
 ---@field autoPushStats PlayerAutoPushStats
+---@field dismantleOnReplace boolean
 ---@field autoBuildSettings PlayerAutoBuildSettings
 ---@field audioSettings PlayerAudioSettings
 ---@field [string] any
@@ -898,6 +899,7 @@ function M.LoadSaves(isGM)
             math.floor(tonumber(savedSettings.normalBattleSpeedIndex)
                 or tonumber(savedSettings.battleSpeedIndex) or 1))),
         gmSpeedOverride = savedSettings.gmSpeedOverride == true,
+        dismantleOnReplace = d.dismantleOnReplace == true,
         autoPushStats = {
             deaths = math.max(0, tonumber((d.autoPushStats or {}).deaths) or 0),
             kills = math.max(0, tonumber((d.autoPushStats or {}).kills) or 0),
@@ -1214,6 +1216,7 @@ local function mainSaveData()
         adWatchStats = M.main.adWatchStats,
         autoPushSettings = M.main.autoPushSettings,
         autoPushStats = M.main.autoPushStats,
+        dismantleOnReplace = M.main.dismantleOnReplace == true,
         dailyTraffic = M.main.dailyTraffic,
         audioSettings = M.main.audioSettings,
         autoBuildSettings = M.main.autoBuildSettings,

@@ -1381,6 +1381,9 @@ local function buildTopBattle()
     R.waveLabel = UI.Label { text = "", width = "100%", fontSize = 27, fontColor = {255, 235, 196, 255}, fontWeight = "bold", textAlign = "center", whiteSpace = "nowrap" }
     waveBlock:AddChild(R.waveLabel)
     top:AddChild(waveBlock)
+    R.roomProgress=require("hero_campaign_hud").create(waveBlock,function()
+        if pageShown=="battle" then require("hero_campaign_ui").open() end
+    end)
 
     -- 模式切换（底图 HUD_WavePanel.png）
     R.modeBtn = UI.Panel { id = "trial_mode_button", position = "absolute", left = 850, top = GEO.hudTop + HUD_PAD_TOP, width = 190, height = 72,
@@ -4299,6 +4302,11 @@ local function updateCombatFeedback(dt)
             end
         end
     end
+end
+
+-- 装备比较及首领窗口只暂停战斗逻辑，已经触发的死亡表现仍须收尾。
+function M.UpdateMonsterDeaths(dt)
+    local scaledDt = math.max(0, dt) * GameSpeed
     for _, m in ipairs(battle and battle.monsters or {}) do
         local d = m._deathVisual
         if d and m._w then
@@ -4797,6 +4805,7 @@ function M.RefreshTop()
 end
 
 function M.RefreshTopImmediate()
+    if R.roomProgress then R.roomProgress:sync(M.rt) end
     M.RefreshCrazyTimeEntry()
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     local run = ((battleTestActive or arenaTestActive) and battle and battle.run) or GD.session.run
@@ -5754,9 +5763,12 @@ function M.ToggleMode()
 end
 
 function M.EquipmentModalTop()
-    local slot=R.equipSlots and R.equipSlots[1]
-    local bounds=slot and slot:GetAbsoluteLayoutForHitTest()
-    if bounds and bounds.h>0 then return bounds.y+(SLOT_SIZE-SLOT_FRAME_SIZE)/2 end
+    for _,slot in ipairs(R.equipSlots or {}) do
+        if slot:IsVisible() then
+            local bounds=slot:GetAbsoluteLayoutForHitTest()
+            if bounds and bounds.h>0 then return bounds.y+(SLOT_SIZE-SLOT_FRAME_SIZE)/2 end
+        end
+    end
     return GEO.slotsTop+SLOT_GEM_SPACE
 end
 
@@ -7265,6 +7277,10 @@ function M.NewBattle()
             local model=require("hero_gear_view").state()
             if model then M.EquipmentUI.QueueRecommendations(model.pending) end
             local campaignUI=require("hero_campaign_ui")
+            -- 切换到独立首领房时，普通房的怪物已从逻辑列表移除。
+            M.rt.events.onLayerBegin=function()
+                if R.monWidgets and #R.monWidgets>0 then rebuildMonsters() end
+            end
             M.rt.events.onBossReady=function(layer)
                 if pageShown~="battle" or newPlayerGuideOverlay or offlineRewardOverlay
                     or HeroHome.menuActive() or M.EquipmentUI.World.active()
@@ -7282,7 +7298,7 @@ function M.NewBattle()
                     gameToast("混沌石不足，自动战斗已暂停")
                     R.autoEnergyPaused=true
                 end
-                if not campaignUI.mounted() then campaignUI.ready(M.HeroEquipmentOptions(),M.rt,layer,auto.enabled(section.gear)) end
+                if not campaignUI.mounted() then campaignUI.ready(M.HeroEquipmentOptions(),M.rt,layer) end
             end
         end
         M.rt.events.onStageClear = function(layer,target)
@@ -7653,7 +7669,8 @@ function M.UpdateImmediate(dt)
     end
     M.SkillEffects.WarmTick(R.skillEffects) -- 分摊解码特效图集，放最前保证弹窗早退时也能推进
     M.SkillPerf.Frame(dt)
-    if M.skillEffectDemo then M.UpdateHitStops(dt) end
+    M.UpdateHitStops(dt)
+    M.UpdateMonsterDeaths(dt)
     M.SkillEffects.Update(R.skillEffects,dt,M.skillEffectDemo and 1 or GameSpeed)
     if M.skillEffectDemo then
         local pose=M.SkillEffectPose(battle and battle.player)
@@ -7664,7 +7681,6 @@ function M.UpdateImmediate(dt)
         return
     end
     M.CheckAdWatchdog(dt) -- 引导/离线弹窗提前返回时，广告等待也必须能结束。
-    M.UpdateHitStops(dt) -- 引导/离线弹窗提前返回时也必须恢复被暂停的骨骼。
     M.PetUI.Tick(dt,pageShown=='pet')
     if pageShown=='monster_atlas' then M.MonsterAtlasUI.UpdateScale() end
     -- 只检查起拖的那根手指；另一根手指仍按住时也不能保留已松开的拖拽。
@@ -7820,7 +7836,7 @@ function M.UpdateImmediate(dt)
         local auto=require("hero_auto")
         if pageShown=="battle" and battle.heroGear and battle.heroGear.farming and realtime:canEnterBoss()
             and #battle.heroGear.queue==0 and not require("hero_campaign_ui").mounted() then
-            require("hero_campaign_ui").ready(M.HeroEquipmentOptions(),realtime,battle.layer,true)
+            require("hero_campaign_ui").ready(M.HeroEquipmentOptions(),realtime,battle.layer)
         end
         local paused=st and battle.heroGear and auto.enabled(st.gear) and not auto.canPay(st)
             and realtime.state=="advance" and not battle.heroGear.plan.bossRoom and #battle.heroGear.queue==0
@@ -8104,6 +8120,7 @@ function M.Update(dt)
     if pending.attr then M.RefreshAttr() end
     if pending.top then M.RefreshTop() end
     if not ok then error(err, 0) end
+    if R.roomProgress then R.roomProgress:sync(M.rt) end
     M.TrackCombatPower()
     if M.powerBanner then M.CombatPowerBanner.Update(M.powerBanner,dt) end
 end
@@ -8333,6 +8350,8 @@ function M.Build(rootPanel)
     R.page_shentong=UI.Panel{id="hero_shentong",position="absolute",top=0,left=0,width=W,height=SH,
         visible=false,backgroundImage="image/fengshen_ui/approved_background.png",backgroundFit="cover",
         onClick=function()end}
+    R.page_shentong.skillBottom=GEO.tabsTop
+    R.page_shentong.skillTop=math.max(GEO.sysTopInset,GEO.menuBottomInset-125,0)
     stage:AddChild(R.page_shentong)
     stage:AddChild(buildBottomTabs())
     rootPanel:AddChild(stage)

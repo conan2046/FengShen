@@ -15,12 +15,14 @@ local view=require("hero_world_view_config")
 local access=require("hero_item_access_ui")
 -- 720 逻辑像素统一换算到 1080 设计坐标。两入口和所有状态共用下面的节点。
 local unit=1.5
-local panelW,panelH=564*unit,664*unit
+local panelW,panelH=564*unit,856*unit
 local center=panelW/2
-local rowW,rowH=506*unit,36*unit
+local rowW,rowH=506*unit,44*unit
+local rowGap=6*unit
+local timeY,stockY=620*unit,679*unit
 local btnW,btnH=177*unit,66*unit
 local leftX,rightX=center-130*unit,center+130*unit
-local buttonY=panelH/2+260*unit
+local buttonY=panelH-98*unit
 
 local function text(str,w,h,size,color,stroke,align)
     return UI.Label{width=w,height=h,text=str,fontSize=size,fontWeight="bold",lineHeight=1.05,
@@ -130,19 +132,18 @@ end
 local function build(opt,info,close,upgrade)
     local overlay=UI.Panel{id="hero_world_overlay",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
         zIndex=410,backgroundColor={15,9,4,142},onClick=close,justifyContent="center",alignItems="center"}
-    local box=UI.Panel{id="hero_world_panel",width=panelW,height=panelH,paddingTop=20.5,alignItems="center",backgroundFit="sliced",
-        backgroundImage="image/fengshen_ui/panel_sliced.png",backgroundSlice={90,112,90,112},onClick=function() end}
-    box.RenderSlicedImage=opt.renderSlices
-    box:AddChild(text("世界等级",700,74,40))
-    box:AddChild(UI.Panel{id="hero_world_close",position="absolute",right=26,top=25,width=56,height=56,
-        backgroundImage="image/xmfs_btn_08.png",backgroundFit="contain",onClick=close})
-    local bar=UI.Row{id="hero_world_columns",width=rowW,height=40*unit,backgroundColor={119,77,45,37},
+    local box=UI.Panel{id="hero_world_panel",width=panelW,height=panelH,paddingTop=74*unit,
+        alignItems="center",onClick=function() end}
+    local skin=require("hero_realm_skin")
+    skin.paper(box,opt)
+    skin.heading(box,"世界等级","hero_world_close",close)
+    local bar=UI.Row{id="hero_world_columns",width=rowW,height=44*unit,backgroundColor={119,77,45,37},
         borderRadius=6,alignItems="center"}
     bar:AddChild(text("当前等级 "..info.level,424,56,25))
     bar:AddChild(text("›",48,56,34))
     bar:AddChild(text(info.next and ("下一等级 "..(info.level+1)) or "已满级",rowW-472,56,25))
     box:AddChild(bar)
-    local list=UI.Panel{id="hero_world_rows",width=rowW,height=360*unit,marginTop=8*unit,gap=4*unit,paddingTop=3*unit}
+    local list=UI.Panel{id="hero_world_rows",width=rowW,height=9*rowH+8*rowGap,marginTop=12*unit,gap=rowGap}
     for index=info.current[1]+2,math.min(#info.current,info.current[1]+10) do
         local q=index-2
         local c=assert(palette[q],"未配置装备品质")
@@ -150,16 +151,17 @@ local function build(opt,info,close,upgrade)
         local row=UI.Panel{id="hero_world_quality_"..q,width=rowW,height=rowH,flexShrink=0,
             backgroundColor=shade.fill,borderWidth=2,borderColor=shade.edge}
         local size=math.min(23,math.floor(134/utf8.len(c.name)))
-        place(row,text(c.name,158,50,size,c.fill,c.outline,"left"),91,25,158,50)
-        place(row,text(percent(info.current[index]),176,50,23,white,"#402613"),242,25,176,50)
-        place(row,text(info.next and percent(info.next[index] or 0) or "—",176,50,23,white,"#402613"),620,25,176,50)
+        local cy=rowH/2-2
+        place(row,text(c.name,158,50,size,c.fill,c.outline,"left"),91,cy,158,50)
+        place(row,text(percent(info.current[index]),176,50,23,white,"#402613"),242,cy,176,50)
+        place(row,text(info.next and percent(info.next[index] or 0) or "—",176,50,23,white,"#402613"),620,cy,176,50)
         list:AddChild(row)
     end
     box:AddChild(list)
     local strip=UI.Row{id="hero_world_time",justifyContent="center",alignItems="center",
         borderRadius=6,backgroundColor={117,72,39,44}}
     local running=info.endsAt~=nil
-    place(box,strip,center,756,359*unit,40*unit)
+    place(box,strip,center,timeY,359*unit,44*unit)
     if not info.next then
         strip:AddChild(text("已满级",410,48,28,white,"#754219"))
     elseif running then
@@ -169,7 +171,7 @@ local function build(opt,info,close,upgrade)
         -- 图集含透明边，图标按原尺寸居中，点击区保持 146×30。
         place(stock,scrollIcon(40*unit),33,22.5,40*unit,40*unit)
         local balance=place(stock,text("",148,45,21,ink),142,22.5,148,45)
-        place(box,stock,rightX,808.5,146*unit,30*unit)
+        place(box,stock,rightX,stockY,146*unit,30*unit)
         local reduce=action(box,"reduce","减少时间",leftX,buttonY,function()
             if dialog==info then opt.notify("广告加速暂未开放","info") end
         end,true)
@@ -177,7 +179,7 @@ local function build(opt,info,close,upgrade)
             rotate=45,transformOrigin="center",backgroundColor={235,24,19,255},borderWidth=3,
             borderColor={70,25,8,255},pointerEvents="none"})
         -- 当前仅展示配置的初始满充状态，点击不会扣次数或改变到期时间。
-        place(box,text("充能上限  "..view.limit.."/"..view.limit,264,39,22,{50,123,44,255}),leftX,957,264,39)
+        place(box,text("充能上限  "..view.limit.."/"..view.limit,264,39,22,{50,123,44,255}),leftX,buttonY+56*unit,264,39)
         action(box,"speed","加速",rightX,buttonY,function()
             if info.balance==0 then info.sources() else quick(info,upgrade) end
         end)
@@ -194,12 +196,12 @@ local function build(opt,info,close,upgrade)
         strip:AddChild(text("升级时间 "..formatTime(info.duration),520,54,24,{255,246,154,255},"#754219"))
         local track=UI.Panel{borderRadius=6,backgroundColor={97,57,33,255},alignItems="center",justifyContent="center",onClick=info.sources}
         track:AddChild(UI.Panel{position="absolute",left=3,top=3,borderRadius=4,width=569*math.min(1,info.balance/info.need),
-            height=21,backgroundColor={237,173,55,255},pointerEvents="none"})
-        track:AddChild(text(info.balance.."/"..info.need,555,35,18,white,"#63351B"))
-        place(box,track,435,807,383*unit,18*unit)
+            height=30,backgroundColor={237,173,55,255},pointerEvents="none"})
+        track:AddChild(text(info.balance.."/"..info.need,555,35,20,white,"#63351B"))
+        place(box,track,435,stockY,383*unit,24*unit)
         local crystal=UI.Panel{id="hero_world_stock",alignItems="center",justifyContent="center",onClick=info.sources}
         crystal:AddChild(require("hero_icon")("rewards",resources.item(info.material).icon,55))
-        place(box,crystal,135,804,40*unit,40*unit)
+        place(box,crystal,135,stockY,40*unit,40*unit)
         action(box,"upgrade","提升",center,buttonY,upgrade)
     end
     overlay:AddChild(box)

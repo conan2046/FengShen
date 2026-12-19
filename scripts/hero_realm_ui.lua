@@ -17,7 +17,7 @@ local function label(str,n,col,stroke)
 end
 local function card(parent,x,y,w,h,opt)
     local c=put(parent,UI.Panel{onClick=function()end},x,y,w,h)
-    skin.paper(c,w,h)
+    skin.paper(c,opt)
     return c
 end
 local Theme=require("urhox-libs/UI/Core/Theme")
@@ -92,12 +92,6 @@ local function layer(opt,id,close)
     opt.root:AddChild(o)
     return o
 end
-local function title(p,txt,w,close)
-    skin.ribbon(p,w)
-    word(p,txt,w/2,1,240,52,34,white,"#371228")
-    local b=put(p,UI.Panel{onClick=close},w-36,34,48,48)
-    word(b,"×",24,22,45,44,44,{136,84,42,255})
-end
 local realm=require("hero_realm")
 local battle=require("hero_gear_battle")
 local rewards=require("hero_reward_ui")
@@ -144,7 +138,7 @@ function M.open(opt)
         local p=card(finish,360,640,623,440,opt)
         p.props.onClick=dismiss
         compare(p,9,previous,current)
-        title(p,"晋升成功",623,dismiss)
+        skin.heading(p,"晋升成功","realm_finish_close",dismiss)
         local fx=put(p,UI.Panel{id="realm_success_fx",pointerEvents="none"},311.5,227.5,623,440)
         for i=1,12 do
             local a=i*math.pi/6
@@ -160,7 +154,7 @@ function M.open(opt)
     dialog=layer(opt,"realm_view",close)
     window=dialog
     local p=card(dialog,360,675,628,874,opt)
-    title(p,"境界晋升",628,close)
+    skin.heading(p,"境界晋升","realm_close",close)
     compare(p,0,data.rank,data.next)
     rect(p,314,570,560,330,{89,53,23,42},nil,1)
     local function submit(action,id)

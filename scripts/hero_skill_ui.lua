@@ -89,9 +89,12 @@ local function popup(ctx,title,h,back)
         closeModal(ctx)
         if back then back() end
     end
+    local bottom=ctx.root.skillBottom or 1760
+    local center=(bottom+(ctx.root.skillTop or 0))/2+4
     ctx.modal=put(ctx.root,UI.Panel{id="shentong_modal",
-        backgroundColor={30,15,6,152},onClick=dismiss},540,882,1080,1764)
-    local card=paper(ctx.modal,540,884,940,h)
+        backgroundColor={30,15,6,152},onClick=dismiss},540,bottom/2,1080,bottom)
+    ctx.modal.cardCenter=center
+    local card=paper(ctx.modal,540,center,940,h)
     word(card,title,470,80,740,72,34)
     local b=box(card,846,80,76,76,0xf4dab4,38,0x9e5629,dismiss,"shentong_close")
     word(b,"×",38,35,72,72,33)
@@ -263,15 +266,20 @@ end
 local function tree(ctx)
     local p,v=ctx.root,ctx.view
     local dots=ctx.dots
-    local scroll=scrollArea(p,"shentong_tree",540,655,994,988,ctx.access)
+    -- 长屏按神通、被动和符文各行分摊余量。短屏只收窄滚动视口。
+    local gap=math.max(0,math.floor(ctx.extra/(#C.groups+2)))
+    local rowH=197+gap
+    local height=988+ctx.extra-2*gap
+    local scroll=scrollArea(p,"shentong_tree",540,ctx.top+161+height/2,994,height,ctx.access)
     for idx,g in ipairs(C.groups) do
-        local row=line(scroll,994,197)
-        icon(row,40+g.quality,105,99,162)
-        word(row,g.name,105,99,132,60,25,white):SetStyle{textStroke={width=2,color=color(ink)}}
+        local row=line(scroll,994,rowH)
+        local cy=math.ceil(rowH/2)
+        icon(row,40+g.quality,105,cy,162)
+        word(row,g.name,105,cy,132,60,25,white):SetStyle{textStroke={width=2,color=color(ink)}}
         for j=1,3 do
             local s=C.active[(idx-1)*3+j]
             local x=275+258*(j-1)
-            local node=box(row,x,99,218,192,nil,nil,nil,function()details(ctx,s)end,"shentong_"..s.id)
+            local node=box(row,x,cy,218,192,nil,nil,nil,function()details(ctx,s)end,"shentong_"..s.id)
             local selected=v.active[tostring(idx)]==s.id
             local locked=v.level<s.level
             tile(node,s.icon,109,76,126,locked and s.level,selected)
@@ -279,33 +287,34 @@ local function tree(ctx)
             if dots.nodes[s.id] then dot(node,selected and 28 or 103,15) end
         end
     end
-    local passiveTitleY=1188
+    local passiveTitleY=ctx.bottom-572-2*gap
     for _,x in ipairs({260,820}) do box(p,x,passiveTitleY,352,3,0xd9aa74) end
     word(p,"被动神通",540,passiveTitleY,205,50,24)
     for i=1,4 do
         local s=S.byId[v.passive[tostring(i)]]
         local unlocked,_,need,gate=S.slot(GD.main.heroResources,i)
-        local b=box(p,194+(i-1)*230,1300,221,178,nil,nil,nil,function()picker(ctx,i)end,"passive_"..i)
+        local b=box(p,194+(i-1)*230,passiveTitleY+112+gap/2,221,178,nil,nil,nil,function()picker(ctx,i)end,"passive_"..i)
         passiveIcon(b,110,67,121,s,not unlocked)
         local caption=unlocked and (s and s.name or "待装配")
             or (need and "神器"..need.."级解锁" or gate.."级解锁")
         word(b,caption,110,151,215,49,19,unlocked and ink or muted)
         if dots.slots[i] or i==4 and dots.artifact then dot(b,106,13) end
     end
-    box(p,349,1499,566,174,0xf3e2cc,19)
-    word(p,"符文总加成",237,1458,287,60,23,0x733512,"left")
+    local runeY=ctx.bottom-261-gap/2
+    box(p,349,runeY,566,174,0xf3e2cc,19)
+    word(p,"符文总加成",237,runeY-41,287,60,23,0x733512,"left")
     local bonuses=Rune.baseBonuses(GD.main.heroResources)
     if v.runeOpen and #bonuses>0 then
         local labels={[4]="攻击",[5]="防御",[6]="生命"}
         for i,attr in ipairs(bonuses) do
             local value=string.format(attr.scale%100==0 and "%.0f%%" or "%.1f%%",attr.scale/100)
-            word(p,labels[attr.type].." "..value,349+(i-2)*182,1522,180,66,#value>6 and 17 or 19,0x331700)
+            word(p,labels[attr.type].." "..value,349+(i-2)*182,runeY+23,180,66,#value>6 and 17 or 19,0x331700)
         end
     else
-        word(p,v.runeOpen and "暂无加成" or "固定任务 "..C.runeTask.." 开放",349,1519,546,68,21,muted)
+        word(p,v.runeOpen and "暂无加成" or "固定任务 "..C.runeTask.." 开放",349,runeY+20,546,68,21,muted)
     end
     for i,name in ipairs({"符文召唤","符文共鸣"}) do
-        local b=box(p,739+(i-1)*189,1497,177,180,nil,0,nil,function()
+        local b=box(p,739+(i-1)*189,runeY-2,177,180,nil,0,nil,function()
             if not v.runeOpen then ctx.tip("完成 "..C.runeTask.." 个固定任务后开放符文");return end
             local r=require("hero_rune_ui")
             if i==1 then r.summon(ctx) else r.book(ctx) end
@@ -320,18 +329,23 @@ local function peak(ctx)
     local p,v=ctx.root,ctx.view
     local draft={}
     for k,n in pairs(v.points) do draft[k]=n end
-    word(p,"悟道等级　"..v.level,280,226,440,77,26,0x82411b,"left")
-    local remain=word(p,"",741,226,548,77,26,0x82411b,"right")
-    local scroll=scrollArea(p,"wudao_rows",540,849,958,1141,ctx.access)
+    word(p,"悟道等级　"..v.level,280,ctx.top+226,440,77,26,0x82411b,"left")
+    local remain=word(p,"",741,ctx.top+226,548,77,26,0x82411b,"right")
+    local height=1141+ctx.extra
+    -- 保留每行图标和触控间距，初始视口按整行展示。
+    local visible=math.min(#C.points,math.max(1,math.floor(height/152)))
+    local rowH=math.floor(height/visible)
+    local scroll=scrollArea(p,"wudao_rows",540,ctx.top+849+ctx.extra/2,958,rowH*visible,ctx.access)
     local left=v.left
     local cells={}
     local save,refresh
     for i,r in ipairs(C.points) do
-        local row=line(scroll,958,163)
+        local row=line(scroll,958,rowH)
+        local cy=math.ceil(rowH/2)
         local key=tostring(r.id)
-        tile(row,24+i,59,82,116)
-        local attr=word(row,"",353,82,411,86,25,ink,"left")
-        local count=word(row,"",769,82,155,66,24)
+        tile(row,24+i,59,cy,116)
+        local attr=word(row,"",353,cy,411,86,25,ink,"left")
+        local count=word(row,"",769,cy,155,66,24)
         local function adjust(delta)
             local n=(draft[key] or 0)+delta
             if n<0 or left<delta or r.limit>0 and n>r.limit then return end
@@ -340,7 +354,7 @@ local function peak(ctx)
             refresh()
         end
         local function round(x,delta,sign)
-            local b=box(row,x,82,88,100,nil,0,nil,function()adjust(delta)end,"wudao_"..i.."_"..(delta==1 and "plus" or "minus"))
+            local b=box(row,x,cy,88,100,nil,0,nil,function()adjust(delta)end,"wudao_"..i.."_"..(delta==1 and "plus" or "minus"))
             local bg=box(b,44,50,66,66,0xbd6731,33,0x624126)
             word(b,sign,44,46,75,78,35,white)
             return bg
@@ -355,7 +369,8 @@ local function peak(ctx)
             return n~=(v.points[key] or 0)
         end
     end
-    save=button(p,540,1506,280,"确认加点",function()
+    local actionY=ctx.bottom-236
+    save=button(p,540,actionY,280,"确认加点",function()
         if ctx.dirty then commit(ctx,{action="points",points=draft}) end
     end,"wudao_confirm")
     refresh=function()
@@ -367,7 +382,7 @@ local function peak(ctx)
         save.caption:SetStyle{fontColor=color(fg)}
     end
     refresh()
-    local reset=box(p,964,1506,130,140,nil,0,nil,function()
+    local reset=box(p,964,actionY,130,140,nil,0,nil,function()
         if not ctx.dirty and left==v.total then ctx.tip("尚未分配悟道点");return end
         ctx.confirm("重置悟道","重置后返还全部悟道点，是否继续？","重置",function()commit(ctx,{action="points",points={}})end)
     end,"wudao_reset")
@@ -430,13 +445,16 @@ function M.show(root,opt,isPeak)
         if ok then ctx.refresh();return M.show(root,ctx,isPeak) end
         ctx.tip(tostring(why))
     end
-    put(root,UI.Panel{backgroundImage="image/fengshen_ui/hud_wave.png",backgroundFit="fill",pointerEvents="none"},540,73,480,108)
-    word(root,isPeak and "悟道" or "神通",540,73,320,96,39,white)
-    local info=box(root,77,70,78,78,0xffe8ad,39,0x773c1c,function()
+    ctx.top=root.skillTop or 0
+    ctx.bottom=root.skillBottom or 1760
+    ctx.extra=ctx.bottom-ctx.top-1760
+    put(root,UI.Panel{backgroundImage="image/fengshen_ui/hud_wave.png",backgroundFit="fill",pointerEvents="none"},540,ctx.top+73,480,108)
+    word(root,isPeak and "悟道" or "神通",540,ctx.top+73,320,96,39,white)
+    local info=box(root,77,ctx.top+70,78,78,0xffe8ad,39,0x773c1c,function()
         help(ctx)
     end,"shentong_help")
     icon(info,39,39,39,65)
-    local bg=paper(root,540,947,1080,1624)
+    local bg=paper(root,540,ctx.top+947+ctx.extra/2,1080,1624+ctx.extra)
     bg.RenderSlicedImage=opt.renderSlices or root.skillSlices
     root.skillSlices=bg.RenderSlicedImage
     if isPeak then peak(ctx) else tree(ctx) end
@@ -446,7 +464,7 @@ function M.show(root,opt,isPeak)
         local locked=i==2 and ctx.view.level<C.peak
         local cx=540+(i-1.5)*(tabWidth+tabGap)
         local fill,edge,fg=buttonColors(selected,not locked)
-        local b=box(root,cx,1673,tabWidth,78,fill,22,edge,function()
+        local b=box(root,cx,ctx.bottom-87,tabWidth,78,fill,22,edge,function()
             if selected then return end
             if locked then ctx.tip(C.peak.."级解锁悟道");return end
             local function change() M.show(root,ctx,i==2) end
@@ -466,21 +484,16 @@ function M.battleSlots(slots,cd,side,st,open)
     local v=S.read(st)
     for i,slot in ipairs(slots) do
         slot:ClearChildren()
-        slot:SetVisible(i<=#C.groups)
+        local s=S.byId[v.active[tostring(i)]]
+        slot:SetVisible(s~=nil)
         for _,key in ipairs({"onPointerDown","onPointerMove","onPointerUp","onPointerCancel","onLongPressStart",
             "finishPickup","iconWidget","slotData","onClick"}) do slot.props[key]=nil end
-        if i<=#C.groups then
-            local s=S.byId[v.active[tostring(i)]]
-            local limit=C.active[3*i-2].level
-            if s then tile(slot,s.icon,side/2,side/2,side+10)
-            else
-                box(slot,side/2,side/2,side+10,side+10,0xffefcf,15,ink)
-                icon(slot,40+C.groups[i].quality,side/2,side/2-9,94)
-                word(slot,C.groups[i].name,side/2,side/2-10,110,52,18,white)
-                word(slot,limit>v.level and limit.."级" or "待装配",side/2,side-13,116,42,16)
-            end
+        if s then
+            tile(slot,s.icon,side/2,side/2,side+10)
             slot.props.onClick=open
             slot:AddChild(cd[i].overlay)
+        else
+            cd[i].overlay:SetVisible(false)
         end
     end
 end
