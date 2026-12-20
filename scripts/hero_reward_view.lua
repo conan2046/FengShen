@@ -8,8 +8,10 @@ local function before(a,b)
     for _,key in ipairs({"quality","ordination","spineBox","count","id"}) do
         if a[key]~=b[key] then return a[key]>b[key] end
     end
-    return a.order<b.order
+    return (a.order or 0)<(b.order or 0)
 end
+
+M.before=before
 
 function M.describe(id)
     local item=Resources.item(id)

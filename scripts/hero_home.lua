@@ -144,7 +144,7 @@ function M.home(page,go,feedback)
 end
 
 local menus={
-    camp={{"bag","行囊"},{"equipment","装备"},{"pet","灵宠"},{"attr","角色属性"}},
+    legacyCamp={{"bag","行囊"},{"equipment","装备"},{"pet","灵宠"},{"attr","角色属性"}},
     adventure={{"layer","选择关卡"},{"monster_atlas","妖兽图鉴"}},
     town={{"rank","封神榜"},{"evolution","进化"}},
 }
@@ -157,7 +157,7 @@ function M.menu(stage,id,go,bottom)
     local overlay=UI.Panel{id="hero_menu_"..id,position="absolute",left=0,top=0,
         width="100%",height="100%",zIndex=120,backgroundColor={0,0,0,60}}
     local bar=UI.Row{position="absolute",top=bottom-138,height=124,width=#entries*238+20,
-        left=id=="camp" and 30 or 1030-#entries*238,gap=12,paddingHorizontal=16,alignItems="center",
+        left=id=="legacyCamp" and 30 or 1030-#entries*238,gap=12,paddingHorizontal=16,alignItems="center",
         borderRadius=22,borderWidth=3,borderColor=gold,backgroundColor={255,245,225,255}}
     openMenu=overlay
     local closed=false

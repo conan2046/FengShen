@@ -1,0 +1,181 @@
+-- 洞府仓库。两页复用同一格子，合成编辑期间只在窗口内保存所选份数。
+local UI=require("urhox-libs/UI")
+local D=require("hero_dialog")
+local skin=require("hero_realm_skin")
+local View=require("hero_reward_view")
+local Award=require("hero_reward_ui")
+local Access=require("hero_item_access_ui")
+local Bag=require("hero_warehouse")
+local GD=require("gamedata")
+local dot=require("hero_auto_fx").diamond
+local M={}
+local current
+local showGrid,compose
+local function state() return GD.main.heroResources end
+local function balance(id) return tonumber(state().items[tostring(id)]) or 0 end
+local function curtain(c,id,layer,alpha)
+    local veil=UI.Panel{id=id,position="absolute",left=0,top=0,width=c.opt.sw,height=c.opt.sh,
+        backgroundColor={3,3,7,alpha},zIndex=layer,onClick=function()end}
+    c.opt.root:AddChild(veil)
+    return veil
+end
+
+function M.active() return current~=nil end
+function M.close()
+    local c=current
+    if not c then return end
+    current=nil
+    Access.close(c.opt.root)
+    if c.dialog then c.dialog:Destroy() end
+    c.veil:Destroy()
+    c.onClose()
+end
+
+local function hideRecipe(c)
+    if c.dialog then c.dialog:Destroy();c.dialog=nil end
+end
+
+local function inspect(c,id)
+    local extra={}
+    if Bag.recipe(id) and id~=c.product then
+        extra[1]={name="仓库",action="前往合成",page="compose"}
+    end
+    Access.open(c.opt,id,function(route)
+        if current~=c then return end
+        if route.page=="compose" then
+            hideRecipe(c)
+            if not c.compose then showGrid(c,true) end
+            compose(c,id)
+        else
+            M.close()
+            c.opt.go(route)
+        end
+    end,extra)
+end
+
+local function material(c,p,row,index,minimum)
+    local y=312+(index-1)*138
+    local key="compose_"..row.id
+    D.rect(p,300,y,544,127,{97,53,12,23},nil,9)
+    D.reward(c.opt.root,p,{itemId=row.id,count=""},92,y,87,
+        function() inspect(c,row.id) end,key.."_material")
+    local amount,quantity,minus,plus,slider
+    local function paint()
+        if amount then amount:Destroy();quantity:Destroy() end
+        local cost=row.n*row.cost
+        amount=D.word(p,"拥有 "..row.have.."/"..cost,270,y-31,238,35,25,
+            row.have<cost and {179,47,34,255} or D.ink,nil,"left")
+        quantity=D.word(p,"数量 "..row.n,474,y-31,156,35,24,D.ink,nil,"right")
+        minus:SetStyle{opacity=row.max>0 and row.n>minimum and 1 or .52}
+        plus:SetStyle{opacity=row.n<row.max and 1 or .52}
+    end
+    local function choose(n)
+        if row.max==0 then return end
+        n=math.max(minimum,math.min(row.max,math.floor(n+.5)))
+        if n~=row.n then row.n=n;paint() end
+        if slider then slider:SetValue(n) end
+    end
+    local function button(v)
+        local b=D.put(p,UI.Panel{id=key..(v<0 and "_minus" or "_plus"),
+            onClick=function() choose(row.n+v) end},352+v*176,y+24,48,47)
+        skin.confirm(b)
+        b:GetChildren()[1]:SetStyle{left=0,top=0,width=72,height=70.5}
+        D.word(b,v<0 and "−" or "+",24,23,44,43,33,D.white,"#45201A")
+        return b
+    end
+    minus,plus=button(-1),button(1)
+    if row.max>0 then
+        slider=D.put(p,UI.Slider{id=key.."_slider",value=1,min=0,max=row.max,step=1,
+            trackHeight=17,thumbSize=42,trackBgColor={105,64,43,255},
+            trackFillColor={218,138,48,255},thumbColor={255,212,101,255},
+            onChange=function(_,n) choose(n) end},352,y+24,278,48)
+    else
+        -- 原版材料不足时隐藏拖动柄，保留整条金色底条。
+        D.rect(p,352,y+24,278,16,{237,184,57,255},{117,75,37,255},4)
+    end
+    paint()
+end
+
+compose=function(c,id)
+    if current~=c or c.dialog then return end
+    local rows=Bag.rows(state(),id)
+    local sequence=tonumber(state().sequence.compose or 0)+1
+    local owner=curtain(c,"warehouse_recipe",440,168)
+    c.dialog,c.product=owner,id
+    local function close()
+        if c.dialog==owner then hideRecipe(c);c.product=nil end
+    end
+    local h=406+#rows*138
+    local p=D.card(owner,360,640,600,h,c.opt,"compose_card")
+    skin.heading(p,"道具详情","compose_close",close)
+    local info=View.describe(id)
+    D.reward(c.opt.root,p,{itemId=id,count=balance(id)},99,126,104,
+        function() inspect(c,id) end,"compose_target")
+    D.word(p,info.name,336,82,328,38,31,{142,55,28,255},nil,"left")
+    local desc=D.put(p,UI.ScrollView{scrollY=true,showScrollbar=false},367,148,394,96)
+    c.opt.setupScroll(desc)
+    desc:AddChild(UI.Label{width=535,fontFamily="realm-body",fontSize=20,lineHeight=1.19,
+        text=info.description,whiteSpace="normal",fontColor=D.ink,flexShrink=0,pointerEvents="none"})
+    for _,cx in ipairs({126,474}) do D.rect(p,cx,220,176,1.5,{168,118,67,145}) end
+    D.word(p,"合成材料",300,220,152,38,26)
+    for i,row in ipairs(rows) do material(c,p,row,i,#rows>1 and 0 or 1) end
+    local busy=false
+    D.button(p,"compose_ok","合成",300,h-69,false,function()
+        if busy or current~=c or c.dialog~=owner then return end
+        local amounts,total,available=Bag.selection(rows)
+        if not available then inspect(c,rows[1].id);return end
+        if total==0 then c.opt.notify("合成数量至少为 1");return end
+        busy=true
+        local ok,receipt=GD.ChangeHeroResources("compose",sequence,{id=id,amounts=amounts})
+        if not ok then
+            busy=false
+            c.opt.notify(tostring(receipt):gsub("^.-:%d+: ",""),"warning")
+            return
+        end
+        close()
+        showGrid(c,true)
+        c.refresh()
+        if not receipt.duplicate then Award.enqueue(c.opt.root,true,receipt) end
+    end)
+end
+
+showGrid=function(c,recipes)
+    c.compose=recipes
+    if c.panel then c.panel:Destroy() end
+    local frame=D.put(c.veil,UI.Panel{},360,670,649,1023)
+    local p=D.card(frame,324.5,481.5,649,963,c.opt,"warehouse_card")
+    c.panel=frame
+    skin.heading(p,"仓库","warehouse_close",M.close)
+    D.rect(p,324.5,491,587,854,{89,53,23,35})
+    local rows=Bag.list(state(),recipes)
+    local scroll=D.put(p,UI.ScrollView{id="warehouse_list",scrollY=true,showScrollbar=false},324.5,491,587,854)
+    c.opt.setupScroll(scroll)
+    local body=UI.Panel{width=880,height=(math.ceil(#rows/5)*115+14)*1.5,flexShrink=0,pointerEvents="box-none"}
+    scroll:AddChild(body)
+    if #rows==0 then D.word(p,"暂无道具",324,490,520,50,27) end
+    for i,item in ipairs(rows) do
+        local icon=D.reward(c.opt.root,body,{itemId=item.id,count=item.count},
+            64+(i-1)%5*115,64+(i-1)//5*115,102,function()
+                if current~=c or c.dialog or frame~=c.panel then return end
+                if recipes then compose(c,item.id) else inspect(c,item.id) end
+            end,"warehouse_item_"..item.id)
+        if item.red then dot(icon,96,6,"warehouse_ready_"..item.id) end
+    end
+    D.button(frame,"warehouse_items","道具",397,985,recipes,function()
+        if c.compose then showGrid(c,false) end
+    end,true)
+    D.button(frame,"warehouse_recipes","合成",534,985,not recipes,function()
+        if not c.compose then showGrid(c,true) end
+    end,true)
+    if Bag.red(state()) then dot(frame,590,964,"warehouse_recipes_red") end
+end
+
+function M.open(opt,onClose,refresh)
+    if current then return end
+    D.prepare()
+    local c={opt=opt,onClose=onClose,refresh=refresh}
+    current=c
+    c.veil=curtain(c,"warehouse_modal",420,171)
+    showGrid(c,false)
+end
+return M

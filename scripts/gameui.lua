@@ -2835,7 +2835,34 @@ function M.HeroEquipmentOptions()
     return equipmentOptions
 end
 
+function M.CampPetUnlocked()
+    return GD.session.mode=="main" and (M.Pets.Unlocked(GD.main and GD.main.bestLayer)
+        or (M.PetUI.testState and CloudSave.IsGM()))==true
+end
+
+function M.ShowCamp()
+    if not R.camp then
+        R.camp=require("hero_camp_ui").create({warehouse=true},function(id)
+            if pageShown~="camp" then return end
+            if id=="warehouse" then
+                M.WarehouseUI=require("hero_warehouse_ui")
+                M.WarehouseUI.open(M.HeroEquipmentOptions(),function()
+                    R.camp.select(nil)
+                    M.RefreshPetRedDot()
+                end,M.RefreshPetRedDot)
+            elseif id=="pet" then M.OpenHeroDestination(id) end
+        end,function(id)
+            M.ShowWarning(id=="pet" and "灵宠尚未解锁" or "暂未开放",nil,nil,true)
+        end)
+        R.page_camp:AddChild(R.camp.root)
+    end
+    R.camp.select(nil)
+    R.camp.setUnlocked("pet",M.CampPetUnlocked())
+    M.RefreshPetRedDot()
+end
+
 function M.OpenHeroDestination(id,key)
+    if id=="camp" and not M.UsesHeroGear() then id="legacyCamp" end
     if HeroHome.menu(R.stage,id,M.OpenHeroDestination,GEO.tabsTop) then return end
     local active=GD.session.mode=="main" and M.realtimeMode() and M.EquipmentEnabled()
     if id=="task" then
@@ -4772,7 +4799,12 @@ function M.RefreshPetRedDot()
         local cost=pet and pet.owned and M.Pets.UpgradeCost(pet.level)
         if cost and state.essence>=cost then ready=true end
     end
-    R.petRedDot:SetVisible(ready)
+    local warehouse=M.UsesHeroGear() and require("hero_warehouse").red(GD.main.heroResources)
+    if R.camp then
+        R.camp.dots.pet:SetVisible(ready and R.camp.open.pet)
+        R.camp.dots.warehouse:SetVisible(warehouse==true)
+    end
+    R.petRedDot:SetVisible(ready or warehouse==true)
 end
 
 function M.RefreshEvolutionRedDot()
@@ -5806,7 +5838,8 @@ function M.RefreshSkillGemAccess()
 end
 
 function M.ShowPage(id,openSummon)
-    if M.ActivityUI then M.ActivityUI.close() end
+    if M.WarehouseUI then M.WarehouseUI.close() end
+    if M.ActivityUI then M.ActivityUI.close();M.ActivityUI.tick(false) end
     if M.AutoUI then M.AutoUI.close() end
     if M.RealmUI then M.RealmUI.close() end
     require("hero_campaign_ui").clear()
@@ -5837,7 +5870,7 @@ function M.ShowPage(id,openSummon)
         M.ShowWarning('主线达到第 '..tostring(M.Evolution.config.unlockLayer)..' 层后解锁进化',nil,nil,true)
         return
     end
-    if id=='pet' and (GD.session.mode~='main' or not (M.Pets.Unlocked(GD.main and GD.main.bestLayer) or (M.PetUI.testState and CloudSave.IsGM()))) then
+    if id=='pet' and not M.CampPetUnlocked() then
         M.ShowWarning("灵宠尚未解锁",nil,nil,true);return
     end
     if id=='monster_atlas' and not M.MonsterAtlasUI.Unlocked(GD.main and GD.main.bestLayer) then
@@ -5871,6 +5904,10 @@ function M.ShowPage(id,openSummon)
         M.SkillTreeUI.CancelPendingPoints()
     end
     pageShown = id
+    if R.page_camp then
+        R.page_camp:SetVisible(id=="camp")
+        if id=="camp" then M.ShowCamp() end
+    end
     if R.page_shentong then
         R.page_shentong:SetVisible(id=="shentong")
         if id=="shentong" then
@@ -5917,7 +5954,7 @@ function M.ShowPage(id,openSummon)
         R.skillGemTabLabel:SetStyle{fontColor=id=='gem' and {255,255,255,255} or C.ink}
     end
     local pt1 = time:GetElapsedTime()
-    local group={bag="camp",equipment="camp",pet="camp",skill_tree="skill",gem="skill",shentong="skill",
+    local group={camp="camp",bag="camp",equipment="camp",pet="camp",skill_tree="skill",gem="skill",shentong="skill",
         rank="town",evolution="town",monster_atlas="adventure"}
     R.selectTab(group[id] or "battle")
     M.RefreshHeroHome()
@@ -7719,7 +7756,8 @@ function M.UpdateImmediate(dt)
     if M.ActivityUI then
         M.ActivityUI.tick(pageShown=="battle" and M.UsesHeroGear() and not newPlayerGuideOverlay and not offlineRewardOverlay)
     end
-    if newPlayerGuideOverlay or offlineRewardOverlay or (M.ActivityUI and M.ActivityUI.active()) or (M.EquipmentUI and M.EquipmentUI.ComparingDrop())
+    if (M.WarehouseUI and M.WarehouseUI.active()) or newPlayerGuideOverlay or offlineRewardOverlay
+        or (M.ActivityUI and M.ActivityUI.active()) or (M.EquipmentUI and M.EquipmentUI.ComparingDrop())
         or (M.AutoUI and M.AutoUI.active()) or require("hero_campaign_ui").opened()
         or (M.EquipmentUI and M.EquipmentUI.World.active()) or (M.RealmUI and M.RealmUI.active()) then
         M.updateRealtimeGround(dt)
@@ -8395,6 +8433,9 @@ function M.Build(rootPanel)
     R.page_shentong.skillBottom=GEO.tabsTop
     R.page_shentong.skillTop=math.max(GEO.sysTopInset,GEO.menuBottomInset-125,0)
     stage:AddChild(R.page_shentong)
+    R.camp=nil
+    R.page_camp=UI.Panel{id="camp_page",position="absolute",left=0,top=0,width=W,height=SH,visible=false}
+    stage:AddChild(R.page_camp)
     stage:AddChild(buildBottomTabs())
     rootPanel:AddChild(stage)
     M.NewBattle()

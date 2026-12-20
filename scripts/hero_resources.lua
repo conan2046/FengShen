@@ -140,6 +140,7 @@ function M.restore(state)
     for _,k in ipairs({"lastSkillAt","expPool","crystalPool","earnedXp"}) do checked(state[k]) end
     for _,k in ipairs({"cast","batch","recycle"}) do checked(state.sequence[k]) end
     checked(state.sequence.reward)
+    if state.sequence.compose~=nil then checked(state.sequence.compose) end
     for stream,seed in pairs(state.random) do
         assert(type(stream)=="string" and stream~="" and checked(seed)>0 and seed<=0xffffffff)
     end
@@ -172,6 +173,12 @@ local function begin(state,kind,seq)
     local draft=duplicate(state)
     draft.sequence[kind]=seq
     return draft
+end
+
+function M.compose(state,seq,request)
+    local draft=begin(state,"compose",seq)
+    if not draft then return state,{duplicate=true} end
+    return draft,require("hero_warehouse").apply(draft,request,change)
 end
 
 function M.activity(state,seq,request)
