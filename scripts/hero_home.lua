@@ -180,17 +180,18 @@ function M.menu(stage,id,go,bottom)
     return true
 end
 
-local nav={{"camp","洞府","attr"},{"skill","神通","skill"},{"battle","征战","battle"},
+local nav={{"camp","洞府","camp"},{"skill","神通","skill"},{"battle","征战","battle"},
     {"adventure","历练","atlas"},{"town","主城","rank"}}
 function M.navigation(bar,go,feedback,dotImage)
     local tabs={}
     for _,v in ipairs(nav) do
         local key,name,art=table.unpack(v)
-        local cell=({camp=7,adventure=8,town=6})[key]
+        local cell=({adventure=8,town=6})[key]
         local b=UI.Panel{id="tab_"..key,width=208,height=152,
             justifyContent="center",alignItems="center",onClick=function()go(key)end}
-        -- 图集原标签烘在下缘。仅展示图案，名称用封神本地文字。
-        local crop=UI.Panel{width=170,height=99,overflow="hidden",pointerEvents="none",alignItems="center",justifyContent="center"}
+        -- 洞府帧没有烘焙文字，允许金色轮廓越过图案区，保持下方名称基线不变。
+        local crop=UI.Panel{width=170,height=99,overflow=key=="camp" and "visible" or "hidden",
+            pointerEvents="none",alignItems="center",justifyContent="center"}
         local w=140
         local pic=cell and tile("home",cell,99) or UI.Panel{position="absolute",left=(170-w)/2,top=-6,
             width=w,height=w*350/320,backgroundFit="fill",pointerEvents="none",
