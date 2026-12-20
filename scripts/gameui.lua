@@ -93,31 +93,37 @@ local C = {
 local function rgba(c, a) return { c[1], c[2], c[3], a or 255 } end
 
 -- 仅为显式接入的控件添加按压反馈，不改变点击或长按逻辑。
-local function bindPressFeedback(widget, visual)
+local function bindPressFeedback(widget, visual, pressScale)
     visual = visual or widget
     local baseScale = visual.props.scale or 1
     local down, up, cancel, leave = widget.OnPointerDown, widget.OnPointerUp,
         widget.OnPointerCancel, widget.OnPointerLeave
     local pressed = false
-    local function animate(target)
+    local pressedScale = baseScale * (pressScale or 0.94)
+    local function animate(target, completeTap)
         local current = (visual.renderProps_ and visual.renderProps_.scale) or visual.props.scale or baseScale
+        local frames = { [0] = { scale = current }, [1] = { scale = target } }
+        -- 快速轻点时也要呈现放大峰值。取消与滑出直接复位。
+        if completeTap and pressedScale > baseScale and current < pressedScale then
+            frames[0.4] = { scale = pressedScale }
+        end
         visual:StopAnimation()
         visual:SetStyle({ scale = target })
-        visual:Animate({ keyframes = { [0] = { scale = current }, [1] = { scale = target } },
+        visual:Animate({ keyframes = frames,
             duration = 0.12, easing = "easeOut", fillMode = "backwards" })
     end
-    local function release()
-        if pressed then pressed = false; animate(baseScale) end
+    local function release(completeTap)
+        if pressed then pressed = false; animate(baseScale, completeTap) end
     end
     function widget:OnPointerDown(event)
         if down then down(self, event) end
         if event and event:IsPrimaryAction() and not self.props.disabled then
-            pressed = true; animate(baseScale * 0.94)
+            pressed = true; animate(pressedScale)
         end
     end
     function widget:OnPointerUp(event)
         if up then up(self, event) end
-        release()
+        release(true)
     end
     function widget:OnPointerCancel(event)
         if cancel then cancel(self, event) end
@@ -127,6 +133,7 @@ local function bindPressFeedback(widget, visual)
         if leave then leave(self, event) end
         release()
     end
+    return release
 end
 
 -- 界面随机（合成/排序，独立于战斗随机）
@@ -2853,7 +2860,7 @@ function M.ShowCamp()
             elseif id=="pet" then M.OpenHeroDestination(id) end
         end,function(id)
             M.ShowWarning(id=="pet" and "灵宠尚未解锁" or "暂未开放",nil,nil,true)
-        end)
+        end,bindPressFeedback)
         R.page_camp:AddChild(R.camp.root)
     end
     R.camp.select(nil)

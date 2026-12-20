@@ -34,7 +34,7 @@ local function sign(root,name,x,y)
         whiteSpace="nowrap",textAlign="center",verticalAlign="middle",pointerEvents="none"})
 end
 -- unlocked 为入口名到布尔值的映射。选中与按压分别保存，取消按压时恢复之前的选择。
-function M.create(unlocked,onOpen,onLocked)
+function M.create(unlocked,onOpen,onLocked,bindPressFeedback)
     local camp={icons={},open={},dots={}}
     local selected,pressed
     local function paint()
@@ -93,7 +93,20 @@ function M.create(unlocked,onOpen,onLocked)
         camp.icons[id]=target("camp_icon_"..id,x,y,w,h)
         camp.open[id]=unlocked and unlocked[id]==true or false
         local labelW=47+utf8.len(title)*23
-        target("camp_label_"..id,sx-labelW/2,sy-22,labelW,44)
+        local label=target("camp_label_"..id,sx-labelW/2,sy-22,labelW,44)
+        -- 牌匾与建筑共用同一个视觉目标，牌匾和红点保持原位。
+        local icon=camp.icons[id]
+        for _,button in ipairs({icon,label}) do
+            local resetScale=bindPressFeedback(button,icon,1.05)
+            -- 触屏滑出只有 Move，鼠标才会触发 Leave。
+            button.props.onPointerMove=function(ev,node)
+                local r=node:GetAbsoluteLayoutForHitTest()
+                if ev.x<r.x or ev.x>r.x+r.w or ev.y<r.y or ev.y>r.y+r.h then
+                    release()
+                    resetScale()
+                end
+            end
+        end
         sign(root,title,sx,sy)
         if id=="warehouse" or id=="pet" then
             local dot=require("hero_auto_fx").diamond(root,sx+labelW/2-4,sy-15,"camp_dot_"..id)
