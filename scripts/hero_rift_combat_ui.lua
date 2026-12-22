@@ -26,17 +26,22 @@ end
 
 -- 只读取战斗对象。所有交互返回本次阻塞点的答复，不从 UI 指定胜负、出怪或奖励。
 function M.new(c,req,opt)
-    -- 保持战场坐标不变，视口的上下余量分别由天空和底栏衬底覆盖。
+    -- 牧场与征战共用屏幕顶端原点。只扩大战场，操作区按底部安全区定位。
+    -- 秘境的选门和背包仍沿用原有居中坐标。
+    local pasture=opt.pasture
     local w,h=c.width,c.height
+    local height=pasture and h or 1280
+    local bottom=pasture and c.bottom or 0
+    local fieldH=height-bottom-614
     local cover=put(c.root,UI.Panel{backgroundColor=sky,onClick=function()end},w/2,h/2,w,h)
     rect(cover,w/2,(h+c.centerY)/2,w,h-c.centerY,parchment,nil,0)
-    local root=put(cover,UI.Panel{id="rift_battle",backgroundColor=sky},w/2,c.centerY,720,1280)
-    local function txt(s,x,y,w,n,col)
-        return D.word(root,s,x,y,w,n*1.55,n*1.26,col or D.white,"#211725")
+    local root=put(cover,UI.Panel{id="rift_battle",backgroundColor=sky},w/2,pasture and height/2 or c.centerY,720,height)
+    local function txt(parent,s,x,y,w,n,col)
+        return D.word(parent,s,x,y,w,n*1.55,n*1.26,col or D.white,"#211725")
     end
     local h={root=root,speed=1}
-    local function caption(s,x,y,w,n)
-        return D.word(root,s,x,y,w,n*1.55,n*1.26,D.ink,"#FFF4D9")
+    local function caption(parent,s,x,y,w,n)
+        return D.word(parent,s,x,y,w,n*1.55,n*1.26,D.ink,"#FFF4D9")
     end
     local function action(...)
         return Skin.press(c.opt,D.button(...))
@@ -52,51 +57,53 @@ function M.new(c,req,opt)
         local fill=rect(p,x,y,w-8,h-7,color,nil,12)
         return function(k) fill:SetStyle{width=math.max(0,math.min(1,k))*(w-8)*1.5} end
     end
+    local top=pasture and c.combatTop or 0
     local function smallBanner(s)
+        local line=pasture and top>0 and 28 or 92
         for _,i in ipairs({-1,1}) do
-            rect(root,360+i*187,33,92,1,copper)
-            mount(root,360+i*141,33,14,14,function(path) path({0,7,7,1,14,7,7,13},0xffd479)end)
+            rect(root,360+i*(141+line/2),top+33,line,1,copper)
+            mount(root,360+i*141,top+33,14,14,function(path) path({0,7,7,1,14,7,7,13},0xffd479)end)
         end
-        caption(s,360,33,265,29)
+        caption(root,s,360,top+33,265,29)
     end
-    local pasture=opt.pasture
     local floor=cfg.floors[req.floor]
     local glyph=opt.glyph
-    local host=put(root,UI.Panel{id="rift_field",overflow="hidden",pointerEvents="none"},360,333,720,666)
-    local fieldRoot=put(host,UI.Panel{pointerEvents="none"},360,640,720,1280)
+    local host=put(root,UI.Panel{id="rift_field",overflow="hidden",pointerEvents="none"},360,fieldH/2,720,fieldH)
+    local fieldRoot=put(host,UI.Panel{pointerEvents="none"},360,height/2,720,height)
     local field
     local hero=put(root,c.game.CreateCombatPreview("player"),360,532,208,220)
     hero:SetVisible(false)
-    rect(root,360,77,720,154,{255,253,230,34})
+    rect(root,360,77+top/2,720,154+top,{255,253,230,34})
     smallBanner(pasture and ("灵兽牧场 · "..pasture.id.."层") or ("器灵秘境 · "..floor.name))
-    local objective=caption(pasture and "限时击败全部守卫" or "正在恢复秘境",360,76,410,22)
-    local soul=bar(root,340,118,396,30,{50,177,174,255})
-    local progress=txt("",340,117,310,18)
+    local objective=caption(root,pasture and "限时击败全部守卫" or "正在恢复秘境",360,top+76,410,22)
+    local soul=bar(root,340,top+118,396,30,{50,177,174,255})
+    local progress=txt(root,"",340,top+117,310,18)
     if not pasture then glyph(root,14,542,114,60) end
-    local timer=caption("",83,116,100,25)
+    local timer=caption(root,"",83,top+116,100,25)
     local bag=Skin.face(root,655,87,66,66)
     part(bag,"cinnabar",33,33)
     put(bag,require("hero_icon")("rewards",121,87),33,33,58,58)
-    local number=txt("",655,122,80,19)
+    local number=txt(root,"",655,122,80,19)
     if not pasture then
         rect(root,670.5,211,73,63,{255,246,217,200},{205,156,85,225},11)
         glyph(root,21,670.5,199,34)
     else bag:SetVisible(false);number:SetVisible(false) end
-    local clue=not pasture and caption("暂无线索",670.5,228,68,12)
-    local status=caption("",311,192,538,19)
-    rect(root,360,973,720,614,parchment)
-    rect(root,360,667,720,4,copper)
-    rect(root,360,672,720,2,{255,250,224,255})
-    put(root,UI.Panel{backgroundImage="image/fengshen_ui/jinzha_portrait.png",backgroundFit="contain"},83,747,106,106)
-    caption("金吒",180,708,82,24)
-    local stats=caption("",487,708,381,20)
-    local life=bar(root,396,756,494,28,{188,58,45,255})
-    local energy=bar(root,396,792,494,22,{24,141,184,255})
-    local hp=txt("",396,756,450,17)
-    local mp=txt("",396,792,450,16)
-    part(root,"paper",360,1011,694,346)
-    D.word(root,"出战神通",360,891,300,42,34,D.ink)
-    for _,i in ipairs({-1,1}) do rect(root,360+i*165,891,153,2,copper) end
+    local clue=not pasture and caption(root,"暂无线索",670.5,228,68,12)
+    local status=caption(root,"",311,192,538,19)
+    local footer=put(root,UI.Panel{id="rift_battle_footer",backgroundColor=parchment,pointerEvents="box-none"},
+        360,fieldH+(614+bottom)/2,720,614+bottom)
+    rect(footer,360,1,720,4,copper)
+    rect(footer,360,6,720,2,{255,250,224,255})
+    put(footer,UI.Panel{backgroundImage="image/fengshen_ui/jinzha_portrait.png",backgroundFit="contain"},83,81,106,106)
+    caption(footer,"金吒",180,42,82,24)
+    local stats=caption(footer,"",487,42,381,20)
+    local life=bar(footer,396,90,494,28,{188,58,45,255})
+    local energy=bar(footer,396,126,494,22,{24,141,184,255})
+    local hp=txt(footer,"",396,90,450,17)
+    local mp=txt(footer,"",396,126,450,16)
+    part(footer,"paper",360,345,694,346)
+    D.word(footer,"出战神通",360,225,300,42,34,D.ink)
+    for _,i in ipairs({-1,1}) do rect(footer,360+i*165,225,153,2,copper) end
     local slots={}
     local actor=c.v.r and c.v.r.active and c.v.r.active.actor or c.st
     for i=1,5 do
@@ -104,20 +111,20 @@ function M.new(c,req,opt)
         local skill=id and require("hero_skill").byId[id]
         local x=110+(i-1)*125
         local frame=40+({1,2,3,4,1})[i]
-        glyph(root,frame,x,984,113)
-        if skill then glyph(root,skill.icon,x,984,80) end
-        local veil=glyph(root,frame,x,984,113,{0,0,0,145})
-        slots[i]={veil=veil,cd=txt(skill and "" or "空",x,984,80,30),skill=skill}
+        glyph(footer,frame,x,318,113)
+        if skill then glyph(footer,skill.icon,x,318,80) end
+        local veil=glyph(footer,frame,x,318,113,{0,0,0,145})
+        slots[i]={veil=veil,cd=txt(footer,skill and "" or "空",x,318,80,30),skill=skill}
     end
     local function control(x,key,title)
-        local face=Skin.face(root,x,1100,158,72)
+        local face=Skin.face(footer,x,434,158,72)
         Skin.plate(face,key,79,36,153,57)
         return face,D.word(face,title,79,35,130,25*1.55,25*1.26,D.white,"#211725")
     end
     local pauseBtn=control(267,"normal","暂停")
     local speedBtn,speed=control(453,"gold","×2")
-    rect(root,360,1240,720,80,{244,219,177,255})
-    rect(root,360,1200,720,2,copper)
+    rect(footer,360,574+bottom/2,720,80+bottom,{244,219,177,255})
+    rect(footer,360,534,720,2,copper)
     local doors,rows,dropCount=nil,{},-1
     local function setSpeed()
         if field then field:setSpeed((c.mask or h.prompt) and 0 or h.speed) end
@@ -142,11 +149,11 @@ function M.new(c,req,opt)
         action(p,"rift_leave","保留离开",215,306,true,opt.leave)
         action(p,"rift_quit","放弃本局",431,306,true,opt.abandon)
     end
-    hit(root,"pause",267,1100,157,72,pause,pauseBtn)
-    Skin.back(root,c.opt,"rift_battle_back",66,1240,function()
+    hit(footer,"pause",267,434,157,72,pause,pauseBtn)
+    Skin.back(footer,c.opt,"rift_battle_back",66,574,function()
         if h.view and c.fighting and not c.mask then pause() end
     end)
-    hit(root,"speed",453,1100,157,72,function()
+    hit(footer,"speed",453,434,157,72,function()
         h.speed=3-h.speed
         speed:SetText(h.speed==2 and "×1" or "×2")
     end,speedBtn)

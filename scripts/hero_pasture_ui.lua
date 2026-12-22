@@ -110,11 +110,24 @@ local function watch()
     end,"pasture_sweep")
 end
 
+local function safeTop()
+    local ok,ins=pcall(UI.GetSafeAreaInsets)
+    local system=ok and ins and ins.top or c.opt.topInset or 0
+    local menu=c.game.NativeMenuBottom()
+    local top=math.ceil(math.max(system,menu)/1.5)
+    -- 部分模拟器的宿主胶囊不在游戏视口 API 内，按实测长屏预留。
+    if menu==0 then top=math.max(top,math.min(120,math.max(0,c.height-1280))) end
+    local cutout=c.game.IsCutoutScreenLayout()
+    if cutout then top=math.max(top,120) end
+    -- 战斗页右上没有关闭键，标题组收窄至胶囊左侧，只需给中间的挖孔留空。
+    return top,math.max(math.ceil(system/1.5),cutout and 72 or math.min(top,48))
+end
 local function challenge()
     local owner,v=c,c.v
     if c.st.actor.level<v.level.level then c.opt.notify(v.level.level.."级可挑战");return end
     local req=Q.request(v,"challenge")
     c.fighting=true
+    c.safeTop,c.combatTop=safeTop()
     local hud=require("hero_rift_combat_ui").new(c,req,{pasture=v.level,glyph=Skin.glyph,modal=modal,
         dismiss=dismiss,abandon=function()draw()end})
     local thread=coroutine.create(function()return Q.fight(owner.st,v,coroutine.yield)end)
@@ -165,8 +178,12 @@ local function power(p,y)
             end
         end
     end
-    local s="战力  "..require("hero_power").format(c.v.level.fight)
-    label(p,s,360,y+8,268,#s>15 and 25 or 30,gold,"#6c260c")
+    local s="战力要求:"..require("hero_power").format(c.v.level.fight)
+    local theme=require("urhox-libs/UI/Core/Theme")
+    local face=theme.FontFace(nil,"bold")
+    local size=30
+    while size>20 and UI.MeasureTextWidth(s,theme.FontSize(size*1.11),face)>244*1.5 do size=size-1 end
+    label(p,s,360,y+8,256,size,gold,"#6c260c")
 end
 local function rewards(p,x,y,w,row,passed)
     D.rect(p,x,y,w,146,{154,88,18,28},{165,105,48,89},12)
@@ -203,7 +220,8 @@ draw=function()
         end
     end
     put(p,scene,360,h/2,720,h)
-    local header=c.top+89
+    c.safeTop=safeTop()
+    local header=math.max(89,c.safeTop+48)
     local title=Skin.face(p,360,header+27,350,54)
     Realm.ribbon(title,350)
     label(p,"灵兽牧场",360,header,255,33,D.white,"#371228")
@@ -215,15 +233,18 @@ draw=function()
     Realm.closeButton(closeHost,"pasture_close",function()
         if c and c.root==root and not c.busy and not c.fighting and not c.mask then back() end
     end,c.opt.bindPressFeedback)
-    label(p,tostring(v.level.id),360,offset+169,210,59,gold,"#46250f")
-    label(p,"难度",360,offset+221,126,23,D.white,"#3b281c")
+    local difficulty=math.max(offset+169,header+80)
+    label(p,tostring(v.level.id),360,difficulty,210,59,gold,"#46250f")
+    label(p,"难度",360,difficulty+52,126,23,D.white,"#3b281c")
     for _,side in ipairs({-1,1}) do
-        D.rect(p,360+side*85,offset+221,80,1,{248,212,132,190})
-        D.rect(p,360+side*43,offset+221,6,6,gold,nil,4)
+        D.rect(p,360+side*85,difficulty+52,80,1,{248,212,132,190})
+        D.rect(p,360+side*43,difficulty+52,6,6,gold,nil,4)
     end
     local model=c.game.CreateCombatPreview("boss",1,1,1,Q.bossSrc)
     -- 720 宽下，按骨架包围盒等比缩放。锁链落在草地，给待机与战力火焰留空。
-    put(p,model,360,offset+501,623,446)
+    local modelTop=math.max(offset+278,difficulty+97)
+    local modelBottom=math.min(offset+724,h-c.bottom-556)
+    put(p,model,360,(modelTop+modelBottom)/2,623,modelBottom-modelTop)
     local center=h-c.bottom-363
     power(p,center-132)
     Skin.part(p,"paper",360,center,642,210)
@@ -259,7 +280,7 @@ draw=function()
         elapsed=elapsed+dt
         if elapsed>=1 and c and c.root==root and not c.fighting and not c.busy then
             elapsed=0
-            if day~=B.day() then draw() end
+            if day~=B.day() or c.safeTop~=safeTop() then draw() end
         end
     end
 end
@@ -270,9 +291,9 @@ function M.open(opt,game)
     Skin.prefetch()
     local w,h=opt.sw/1.5,opt.sh/1.5
     local extra=math.max(0,h-1280)
-    local bottom=math.min(extra,(opt.bottomInset or 0)/1.5)
-    local top=math.min(extra-bottom,(opt.topInset or 0)/1.5)
-    c={game=game,opt=opt,width=w,height=h,top=top,bottom=bottom,centerY=(top+h-bottom)/2}
+    local bottom=(opt.bottomInset or 0)/1.5
+    local top=math.min(math.max(0,extra-bottom),(opt.topInset or 0)/1.5)
+    c={game=game,opt=opt,width=w,height=h,bottom=bottom,centerY=math.max(640,(top+h-bottom)/2)}
     draw()
 end
 return M

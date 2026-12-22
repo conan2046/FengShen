@@ -5010,9 +5010,8 @@ function M.RefreshTopImmediate()
     end
 end
 
-function M.RefreshTasks()
-    if not R.taskRows then return end
-    -- 胶囊可能晚于首帧就绪，随任务刷新重新取矩形；只移动任务栏。
+-- 胶囊可能晚于首帧就绪。返回和系统安全区相同的设计坐标。
+function M.NativeMenuBottom()
     local menuBottom = GEO.menuBottomInset
     local nativeSdk = sdk --[[@as any]]
     if nativeSdk and type(nativeSdk.GetNativeExitMenuRect) == "function" then
@@ -5023,6 +5022,12 @@ function M.RefreshTasks()
                 and math.max(0, math.ceil(rect.bottom * graphics:GetHeight() / scale)) or 0
         end
     end
+    return menuBottom
+end
+
+function M.RefreshTasks()
+    if not R.taskRows then return end
+    local menuBottom = M.NativeMenuBottom()
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     local visible = GD.session.mode == "main" and not battleTestActive and not arenaTestActive and GD.TaskVisible() or {}
 ]====]
