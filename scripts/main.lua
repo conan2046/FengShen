@@ -192,14 +192,28 @@ function HandleAppWillEnterForeground()
     GameUI.ShowOfflineReward()
 end
 
+-- TEMP 帧尖峰探针（诊断完删除）：frame=相邻 Update 间隔，lua=GameUI.Update 实际耗时，
+-- 两者之差含渲染提交与等帧/VSync，用于分辨尖刺在脚本侧还是渲染侧。带节流防刷屏。
+local probeLastFrame, probeLastReport = nil, 0
 ---@param eventType string
 ---@param eventData UpdateEventData
 function HandleUpdate(eventType, eventData)
     AtlasBatch.CollectRetired()
     if backgroundSince then return end
     local dt = eventData["TimeStep"]:GetFloat()
-    if dt > 0.1 then dt = 0.1 end   -- 切后台钳制，避免逻辑跳帧
+    local clamped = dt > 0.1
+    if clamped then dt = 0.1 end   -- 切后台钳制，避免逻辑跳帧
+    local now = time:GetElapsedTime()
+    local frameMs = probeLastFrame and (now - probeLastFrame) * 1000 or 0
+    probeLastFrame = now
+    local luaStart = now
     GameUI.Update(dt)
+    local luaMs = (time:GetElapsedTime() - luaStart) * 1000
+    if (frameMs >= 40 or luaMs >= 25 or clamped) and now - probeLastReport > 0.5 then
+        probeLastReport = now
+        print(string.format("[probe] frame=%.1fms lua=%.1fms render=%.1fms dt=%.3f fps=%.0f",
+            frameMs, luaMs, math.max(0, frameMs - luaMs), dt, time:GetFramesPerSecond() or 0))
+    end
 end
 
 function Stop()
