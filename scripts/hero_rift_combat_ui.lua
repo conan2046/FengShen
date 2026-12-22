@@ -26,7 +26,11 @@ end
 
 -- 只读取战斗对象。所有交互返回本次阻塞点的答复，不从 UI 指定胜负、出怪或奖励。
 function M.new(c,req,opt)
-    local root=put(c.root,UI.Panel{id="rift_battle",backgroundColor=sky,onClick=function()end},360,640,720,1280)
+    -- 保持战场坐标不变，视口的上下余量分别由天空和底栏衬底覆盖。
+    local w,h=c.width,c.height
+    local cover=put(c.root,UI.Panel{backgroundColor=sky,onClick=function()end},w/2,h/2,w,h)
+    rect(cover,w/2,(h+c.centerY)/2,w,h-c.centerY,parchment,nil,0)
+    local root=put(cover,UI.Panel{id="rift_battle",backgroundColor=sky},w/2,c.centerY,720,1280)
     local function txt(s,x,y,w,n,col)
         return D.word(root,s,x,y,w,n*1.55,n*1.26,col or D.white,"#211725")
     end

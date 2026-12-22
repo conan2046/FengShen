@@ -83,9 +83,10 @@ end
 local function modal(title,height,onClose)
     dismiss()
     local close=onClose or dismiss
-    local mask=put(current.root,UI.Panel{backgroundColor={9,8,16,180},onClick=close},360,640,720,1280)
+    local w,h=current.width,current.height
+    local mask=put(current.root,UI.Panel{backgroundColor={9,8,16,180},onClick=close},w/2,h/2,w,h)
     current.mask=mask
-    local panel=D.card(mask,360,640,646,height,current.opt)
+    local panel=D.card(mask,w/2,h/2,646,height,current.opt)
     require("hero_realm_skin").heading(panel,title,"rift_close",close,current.opt.bindPressFeedback)
     return panel
 end
@@ -110,9 +111,9 @@ function M.close()
     c.game.RefreshHeroHome()
 end
 local function back(p,y)
-    local owner=current
+    local owner,root=current,current.root
     Skin.back(p,owner.opt,"rift_back",54,y or 1210,function()
-        if current~=owner or owner.root~=p or owner.busy then return end
+        if current~=owner or owner.root~=root or owner.busy then return end
         if current.page=="main" then M.close() else draw("main") end
     end)
 end
@@ -438,10 +439,90 @@ local function giftPanel(c,rows,floor,count)
         draw("main")
     end)
 end
+-- 只按需取楼层展示数据。虚拟列表始终知道总高度，向前补页也不会改变触摸锚点。
+local function floorList(c,p,chosen,nextLevel,limit)
+    local base,pitch,firstY=c.v.base,86,539
+    -- 台沿前留 8 像素，末行按选中底框的半高计算。
+    local count=math.min(limit,1+math.floor((953+c.extra-8-36-firstY)/pitch))
+    local step=pitch*1.5
+    local offset=c.floorOffset or math.max(0,math.min(limit-count,chosen-1-math.floor(count/2)))*step
+    c.floorOffset=nil
+    local batch=30
+    local data=setmetatable({},{__len=function()return limit end})
+    local first=math.max(1,math.min(limit-batch+1,math.floor(offset/step)+1-math.floor((batch-count)/2)))
+    local function fill(y)
+        local lo=math.max(1,math.floor(y/step)+1-5)
+        local hi=math.min(limit,math.ceil(y/step)+count+5)
+        -- 以首批起点对齐分页，快速跨页也只补当前视口需要的整批。
+        for start=first+((lo-first)//batch)*batch,hi,batch do
+            local from=math.max(1,start)
+            if not data[from] then
+                for i=from,math.min(limit,start+batch-1) do data[i]=cfg.floors[base+i] end
+            end
+        end
+    end
+    fill(offset)
+    local levels
+    local function selectFloor(cell)
+        local i=cell.index
+        if i~=chosen then
+            local _,y=levels.scrollView_:GetScroll()
+            c.floorOffset=math.max(0,math.min(y,(limit-count)*step))
+            c.selected,c.gifts=i,nil
+            draw("main")
+            return
+        end
+        local f=data[i]
+        local details={{"推荐战力  "..f.fight},{"当前战力  "..require("hero_power").calculate(require("hero_gear").panel(c.st))},
+            {"器灵等级  "..f.powerLevel},{floorTip(f),nil,rust},{"收集魂力  "..f.souls}}
+        local bp=require("hero_special").perfectRule(f)
+        if bp then
+            if f.tip:find("满属性词条",1,true) then table.remove(details,4) end
+            details[#details+1]={string.format("太古、先祖器灵有 %g%% 概率至少一条满值",bp/100),nil,rust}
+        end
+        list(f.name,details)
+    end
+    local function create()
+        return UI.Panel{width=536*1.5,height=step,pointerEvents="box-none"}
+    end
+    local function bind(cell,f,i)
+        cell.index=i
+        local sel,locked=i==chosen,i>nextLevel
+        local state=sel and "gold" or locked and "locked" or "normal"
+        if cell.stateKey~=state then
+            if cell.face then cell.face:Destroy();cell.button:Destroy() end
+            local w,h=sel and 385 or 347,sel and 72 or 65
+            local face=Skin.face(cell,310,43,w,h)
+            Skin.plate(face,state,w/2,h/2,w,h)
+            cell.title=text(face,f.name,w/2,h/2,235,sel and 28 or 25,sel and white or locked and grey or {171,224,244,255})
+            if locked and not sel then glyph(face,35,w/2+136,h/2,31) end
+            if sel then roundButton(face,w/2+142,h/2,31,false,"i",20) end
+            cell.button=tap(cell,"floor"..i,310,43,w,h,function()selectFloor(cell)end,face)
+            cell.face,cell.stateKey=face,state
+        else
+            cell.title:SetText(f.name)
+            cell.button.id="rift_floor"..i
+        end
+        if cell.preview then cell.preview:Destroy();cell.preview=nil end
+        if f.preview>0 then cell.preview=item(cell,f.preview,50,43,62,f.powerLevel) end
+    end
+    levels=UI.VirtualList{id="rift_floors",width=536*1.5,height=count*step,itemHeight=step,
+        data=data,createItem=create,bindItem=bind,showScrollbar=false,poolBuffer=1}
+    put(p,levels,312,firstY+(count-1)*pitch/2,536,count*pitch)
+    local sc=levels.scrollView_
+    local onScroll=sc.props.onScroll
+    sc.props.onScroll=function(self,x,y)
+        fill(y)
+        onScroll(self,x,y)
+    end
+    c.opt.setupScroll(sc)
+    if offset>0 then sc:SetScrollDirect(0,offset) end
+end
 main=function(c,p)
     local v=c.v
-    Skin.gate(p)
-    FX.portal(p)
+    local extra=c.extra
+    Skin.gate(p,extra)
+    FX.portal(p,extra)
     heading(p,"器灵秘境",nil,{{"御剑击敌，手选传送门，集满魂力挑战首领。"},
         {"清剿房间后可激活祭坛、泉或开启限时宝箱。"},
         {"局内背包通关后入账，可暂停并保留进度离开。"},
@@ -469,37 +550,15 @@ main=function(c,p)
     text(p,selected.name,236,452,128,20,{213,185,255,255})
     text(p,selected.powerLevel.."级  "..floorTip(selected),492,452,395,20,gold)
     tap(p,"overview",360,452,716,60,function()overview(v)end,info)
-    local start=math.max(1,math.min(chosen-2,limit-4))
-    for i=start,start+4 do
-        local f=cfg.floors[v.base+i]
-        local y=539+(i-start)*86
-        local sel=i==chosen
-        local locked=i>nextLevel
-        local w,h=sel and 385 or 347,sel and 72 or 65
-        local face=Skin.face(p,354,y,w,h)
-        Skin.plate(face,sel and "gold" or locked and "locked" or "normal",w/2,h/2,w,h)
-        text(face,f.name,w/2,h/2,235,sel and 28 or 25,sel and white or locked and grey or {171,224,244,255})
-        if f.preview>0 then item(p,f.preview,94,y,62,f.powerLevel) end
-        if locked and not sel then glyph(face,35,w/2+136,h/2,31) end
-        if sel then roundButton(face,w/2+142,h/2,31,false,"i",20) end
-        tap(p,"floor"..i,354,y,w,h,function()
-            if not sel then c.selected=i;c.gifts=nil;draw("main");return end
-            local details={{"推荐战力  "..f.fight},{"当前战力  "..require("hero_power").calculate(require("hero_gear").panel(c.st))},
-                {"器灵等级  "..f.powerLevel},{floorTip(f),nil,rust},{"收集魂力  "..f.souls}}
-            local bp=require("hero_special").perfectRule(f)
-            if bp then
-                if f.tip:find("满属性词条",1,true) then table.remove(details,4) end
-                details[#details+1]={string.format("太古、先祖器灵有 %g%% 概率至少一条满值",bp/100),nil,rust}
-            end
-            list(f.name,details)
-        end,face)
-    end
+    floorList(c,p,chosen,nextLevel,limit)
     local rank=side(p,"rank","排行榜",635,536,guarded(ranking),true)
     put(rank,UI.Panel{backgroundImage="image/ui_common_diyi.png",backgroundFit="contain",pointerEvents="none"},60,40,46,46)
     local chest=side(p,"vault","宏伟宝库",635,650,guarded(function()draw("vault")end),true)
     badge(chest,121,60,40,51)
     local huntBtn=side(p,"hunt","狩猎",635,763,guarded(function()draw("hunt","enter")end),true)
     glyph(huntBtn,13,60,40,46)
+    -- 台阶及其上的按钮、点击区共用同一个纵向位移。
+    p=put(p,UI.Panel{id="rift_footer",pointerEvents="box-none"},360,640+extra,720,1280)
     text(p,"赐福",360,998,114,23,gold)
     local gifts={}
     for _,g in pairs(cfg.gifts) do if g.season==selected.season then gifts[#gifts+1]=g end end
@@ -873,17 +932,25 @@ draw=function(page,reason)
     local active=c.st.gear.rift and c.st.gear.rift.active
     if active then c.normal=cfg.floors[active.floor].season==0 end
     c.v=Q.view(c.st,B.day(),page=="main" and c.normal)
+    local w,h=c.width,c.height
     c.root=put(c.opt.root,UI.Panel{id="rift_"..page.."_page",zIndex=580,onClick=function()end,
-        backgroundColor=page=="main" and {14,32,59,255} or {55,34,29,255}},360,640,720,1280)
+        backgroundColor=page=="main" and {14,32,59,255} or {55,34,29,255}},w/2,h/2,w,h)
+    local contentH=1280+(page=="main" and c.extra or 0)
+    local content=put(c.root,UI.Panel{pointerEvents="box-none"},w/2,c.centerY,720,contentH)
     local fn=({main=main,vault=vault,hunt=hunt,exchange=exchange})[page]
-    fn(c,c.root,reason)
+    fn(c,content,reason)
     if active then resume(c,active) end
 end
 function M.open(opt,game)
     if current then return end
     if not Q.unlocked(GD.main.heroResources) then opt.notify("请先领取第58关主线任务奖励");return end
     D.prepare()
-    current={opt=opt,game=game}
+    Skin.prefetch()
+    local w,h=opt.sw/1.5,opt.sh/1.5
+    local spare=math.max(0,h-1280)
+    local bottom=math.min(spare,(opt.bottomInset or 0)/1.5)
+    local top=math.min(spare-bottom,(opt.topInset or 0)/1.5)
+    current={opt=opt,game=game,width=w,height=h,extra=spare-top-bottom,centerY=(top+h-bottom)/2}
     draw("main")
 end
 function M.menu(game,feedback)
@@ -893,6 +960,7 @@ function M.menu(game,feedback)
     end
     local st=Save.read(GD.main)
     if Q.unlocked(st) then
+        Skin.prefetch()
         local v=Q.view(st,B.day())
         rows.rift={label=View.describe(v.ticket).name.." "..v.amount,empty=v.amount==0}
     else rows.rift={label="主线58关",locked=true} end

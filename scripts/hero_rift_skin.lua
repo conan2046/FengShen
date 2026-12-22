@@ -4,6 +4,19 @@ local slices=require("evolution_image_slices")
 local put=require("hero_dialog").put
 local M={}
 local zero={0,0,0,0}
+local atlas="image/ui_atlases/hero_rift.png"
+local loading=false
+function M.prefetch()
+    local images=require("urhox-libs/UI/Core/ImageCache")
+    if loading or images.IsLoaded(atlas) or not cache or not cache.DownloadResources then return end
+    loading=true
+    cache:DownloadResources({atlas},function(ok)
+        loading=false
+        -- 首次进页若早于下载完成，ImageCache 可能已缓存空句柄。
+        if not images.IsLoaded(atlas) then images.Release(atlas) end
+        if not ok then print("[rift] preload failed",atlas) end
+    end)
+end
 
 -- 图案、文字一起缩放，独立热区始终保持原尺寸。
 function M.face(p,x,y,w,h)
@@ -41,16 +54,21 @@ end
 function M.part(parent,key,x,y,w,h)
     local f=assert(frames[key],key)
     local pad=f.pad or 0
-    local node=UI.Panel{backgroundImage="image/ui_atlases/hero_rift.png",backgroundFit="sliced",
+    local node=UI.Panel{backgroundImage=atlas,backgroundFit="sliced",
         backgroundSlice=f.border or zero,pointerEvents="none"}
     node.riftFrame=f
     node.RenderSlicedImage=render
     return put(parent,node,x,y,(w or f[3])+2*pad,(h or f[4])+2*pad)
 end
-function M.gate(p)
+function M.gate(p,extra)
+    local split=math.floor(extra/2)
+    local offset=0
     for _,id in ipairs({"gate","upper","center","post","lower","sill","steps"}) do
         local f=frames[id]
-        M.part(p,id,360,f.y+f[4]/2,720,f[4])
+        local grow=id=="upper" and split or id=="center" and extra-split or 0
+        local height=f[4]+grow
+        M.part(p,id,360,f.y+offset+height/2,720,height)
+        offset=offset+grow
     end
 end
 function M.plate(p,id,x,y,w,h)

@@ -2893,7 +2893,9 @@ function M.OpenHeroDestination(id,key,anchor)
     local active=GD.session.mode=="main" and M.realtimeMode() and M.EquipmentEnabled()
     if id=="rift" and M.UsesHeroGear() then
         M.RiftUI=require("hero_rift_ui")
-        M.RiftUI.open(M.HeroEquipmentOptions(),M)
+        local opt=M.HeroEquipmentOptions()
+        opt.topInset,opt.bottomInset=GEO.sysTopInset,GEO.bottomInset
+        M.RiftUI.open(opt,M)
     elseif id=="currency_tip" and active and M.UsesHeroGear() then
         require("hero_item_access_ui").detail(R.root,key,anchor)
     elseif id=="currency" and active and M.UsesHeroGear() then

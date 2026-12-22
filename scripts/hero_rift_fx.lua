@@ -65,7 +65,7 @@ local function brazier(c,t)
     end
     nvgRestore(c)
 end
-function M.portal(p)
+function M.portal(p,extra)
     effect(p,"gate",360,270,276,266,function(c,t)
         local a=math.min(1,t/.45)
         if t<.2 then
@@ -84,7 +84,7 @@ function M.portal(p)
         star(c,138,74,5+sin(4*t)*2,220)
     end)
     for i,x in ipairs({46,674}) do
-        effect(p,"flame"..x,x,832,94,132,function(c,t)brazier(c,t+(i-1)*1.37)end)
+        effect(p,"flame"..x,x,832+extra,94,132,function(c,t)brazier(c,t+(i-1)*1.37)end)
     end
 end
 function M.door(p,x,left)

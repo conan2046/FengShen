@@ -7,7 +7,6 @@ local gold,copper={255,212,121,255},{182,130,67,255}
 
 -- 以确认稿的三行为基准，增减行数只移动下沿和关闭提示。
 local function decoration(root,extra)
-    rect(root,360,640,720,1280,{5,10,19,190})
     mount(root,360,635+extra/2,720,882+extra,function(_,_,c)
         local function shade(y,h,u,v)
             nvgBeginPath(c);nvgRect(c,0,y,720,h)
@@ -99,7 +98,10 @@ end
 
 return function(parent,rows,advance,inspect,itemIcon,setupScroll)
     D.prepare()
-    local root=put(parent,UI.Panel{id="hero_reward_sheet",zIndex=620,onClick=advance},360,640,720,1280)
+    local w,h=UI.GetWidth()/1.5,UI.GetHeight()/1.5
+    local cover=put(parent,UI.Panel{id="hero_reward_sheet",zIndex=620,onClick=advance,
+        backgroundColor={5,10,19,190}},w/2,h/2,w,h)
+    local root=put(cover,UI.Panel{pointerEvents="box-none"},w/2,h/2,720,1280)
     local lines=math.max(1,math.ceil(#rows/5))
     local height=math.min(4,lines)*119
     local extra=height-357
@@ -115,6 +117,6 @@ return function(parent,rows,advance,inspect,itemIcon,setupScroll)
     end
     for i,row in ipairs(rows) do cell(grid,i,row,inspect,itemIcon) end
     if #rows==0 then D.word(grid,"本次未掉落物品",310,59,460,50,27,D.white,"#211725") end
-    root.actionHint=D.word(root,"点击空白处关闭",360,941+extra,390,36,29,D.white,"#211725")
-    return root
+    cover.actionHint=D.word(root,"点击空白处关闭",360,941+extra,390,36,29,D.white,"#211725")
+    return cover
 end
