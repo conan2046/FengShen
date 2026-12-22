@@ -11,10 +11,11 @@ local CloudSave = require("cloudsave")
 local backgroundSince = nil
 local gameReady = false
 
--- TEMP 测试发放（用完即删）：仅对白名单 UID 一次性补发灵晶，标记写入资源账本防重复。
+-- TEMP 测试发放（用完即删）：仅对白名单 UID 调整世界等级到 15；灵晶发放沿用旧标记防重复。
 local TEST_GRANT_UID = "1812170124"
-local TEST_GRANT_AMOUNT = 1000000
-local function applyTestCrystalGrant()
+local TEST_CRYSTAL_AMOUNT = 1000000
+local TEST_WORLD_LEVEL = 15
+local function applyTestGrant()
     local ok, err = pcall(function()
         if tostring(CloudSave.GetUserId()) ~= TEST_GRANT_UID then return end
         local st = GD.main
@@ -22,17 +23,30 @@ local function applyTestCrystalGrant()
         local save = require("hero_resource_save")
         local rules = require("hero_resources_config").rules
         local state = save.read(st)
-        if not state or state.gmGrantMark then return end
+        if not state or not state.gear then return end
+        local gear = state.gear
+        local changed = false
+        if (tonumber(gear.world) or 0) ~= TEST_WORLD_LEVEL and require("hero_gear").worlds[TEST_WORLD_LEVEL] then
+            gear.world = TEST_WORLD_LEVEL
+            gear.endsAt = nil   -- 清掉升级中状态，validate 才不要求下一档存在
+            changed = true
+        end
         local key = tostring(math.tointeger(rules.crystalItemId))
-        state.items[key] = (state.items[key] or 0) + TEST_GRANT_AMOUNT
-        state.gmGrantMark = 1
+        if not state.gmGrantMark then
+            state.items[key] = (state.items[key] or 0) + TEST_CRYSTAL_AMOUNT
+            state.gmGrantMark = 1
+            changed = true
+        end
+        if not changed then return end
+        local previous = st.heroResources
         st.heroResources = save.stage(st, state).heroResources
         if not GD.SaveNow() then
+            st.heroResources = previous
             print("[gm-grant] 保存失败，本次未发放")
             return
         end
         CloudSave.Push("auto")
-        print("[gm-grant] 测试灵晶已发放 +" .. TEST_GRANT_AMOUNT)
+        print("[gm-grant] 测试发放完成 世界等级=" .. TEST_WORLD_LEVEL)
     end)
     if not ok then print("[gm-grant] 异常: " .. tostring(err)) end
 end
@@ -86,7 +100,7 @@ local function startGameAfterSaveCheck(source,syncAfterStart)
         return
     end
     if syncAfterStart then CloudSave.Push("auto") end
-    applyTestCrystalGrant()  -- TEMP 测试发放（用完即删）
+    applyTestGrant()  -- TEMP 测试发放（用完即删）
     GD.SyncPendingCounterResets()
     if CloudSave.IsLocalPreview() then
         GD.main.audioSettings.musicEnabled = false
