@@ -131,8 +131,9 @@ end
 function M.read(st)
     local level=tonumber(st.actor.level)
     local x=st.skills or {}
+    local remaining=require("hero_rune").tasksRemaining(st)
     local view={level=level,active={},passive={},points={},total=M.total(level),
-        runeOpen=(tonumber(st.gear.taskIndex) or 1)-1>=C.runeTask}
+        runeOpen=remaining==0,runeTasksRemaining=remaining}
     for _,k in ipairs({"active","passive","points"}) do
         for key,n in pairs(x[k] or {}) do view[k][key]=tonumber(n) end
     end

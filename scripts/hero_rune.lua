@@ -25,7 +25,10 @@ function R.item(id)
     end
     return R.name(v.id),R.names[tier.grade].."符文。"..tier.definitionCN,v.id,tier.grade
 end
-function R.open(st) return (tonumber(st.gear.taskIndex) or 1)>S.runeTask end
+function R.tasksRemaining(st)
+    return require("hero_main_task").remaining(st,S.runeTask)
+end
+function R.open(st) return R.tasksRemaining(st)==0 end
 function R.count(st,id) return tonumber(st.items[tostring(id)]) or 0 end
 function R.info(st,id)
     local x=st.skills

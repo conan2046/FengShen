@@ -8,6 +8,12 @@ local function row(g)
     return lookup(tonumber(g.taskIndex) or 1)
 end
 
+-- 主线游标指向当前待领奖任务。按累计条数开放的功能共用此口径。
+function M.remaining(st,target)
+    local claimed=(tonumber(st.gear.taskIndex) or 1)-1
+    return math.max(0,target-claimed)
+end
+
 -- 旧存档使用压缩后的任务序号。独立补做首件链，不移动原任务游标和累计量。
 local trigger=1
 local pastureIndex=1

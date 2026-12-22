@@ -8,11 +8,13 @@ local date=require("hero_weekly").dayIndex
 local M={sign=sign}
 
 local function gate(st,row)
-    local tasks=row.gate=="runeTask" or row.gate=="artifactTask"
-    local current=tasks and tonumber(st.gear.taskIndex)-1 or tonumber(st.actor.level)
     local target=skill[row.gate]
-    if current>=target then return true end
-    if tasks then return false,"再完成 "..(target-current).." 条","主线任务" end
+    if row.gate=="runeTask" or row.gate=="artifactTask" then
+        local left=require("hero_main_task").remaining(st,target)
+        if left>0 then return false,"再完成 "..left.." 条","主线任务" end
+        return true
+    end
+    if tonumber(st.actor.level)>=target then return true end
     return false,"角色 "..target.." 级","开启"
 end
 

@@ -114,6 +114,9 @@ local function commit(ctx,request)
     ctx.tip(request.action=="points" and (next(request.points) and "悟道加点已保存" or "悟道点已重置")
         or request.action=="artifact" and "开天神器已提升" or "神通装配已更新")
 end
+local function runeHint(v)
+    return "再完成 "..v.runeTasksRemaining.." 条主线任务即可解锁符文"
+end
 local function details(ctx,s)
     local v=ctx.view
     if Rune.unread(GD.main.heroResources,s) then
@@ -130,7 +133,7 @@ local function details(ctx,s)
     text.draw(word,card,text.layout(s.desc,796,21,true),72,367,796,21)
     box(card,470,534,796,144,0xf3e2cc,20)
     word(card,"神通符文",470,500,750,55,23)
-    word(card,v.runeOpen and "可选符文 "..#s.variants.." 枚" or "完成 "..C.runeTask.." 个固定任务后开放",470,561,750,54,21,muted)
+    word(card,v.runeOpen and "可选符文 "..#s.variants.." 枚" or runeHint(v),470,561,750,54,21,muted)
     local equipped=v.active[tostring(s.slot)]==s.id
     local locked=v.level<s.level
     button(card,470,703,340,locked and s.level.."级解锁" or equipped and "已装配" or "装配",
@@ -313,11 +316,11 @@ local function tree(ctx)
             word(p,labels[attr.type].." "..value,349+(i-2)*182,runeY+23,180,66,#value>6 and 17 or 19,0x331700)
         end
     else
-        word(p,v.runeOpen and "暂无加成" or "固定任务 "..C.runeTask.." 开放",349,runeY+20,546,68,21,muted)
+        word(p,v.runeOpen and "暂无加成" or runeHint(v),349,runeY+20,546,68,21,muted)
     end
     for i,name in ipairs({"符文召唤","符文共鸣"}) do
         local b=box(p,739+(i-1)*189,runeY-2,177,180,nil,0,nil,function()
-            if not v.runeOpen then ctx.tip("完成 "..C.runeTask.." 个固定任务后开放符文");return end
+            if not v.runeOpen then ctx.tip(runeHint(v));return end
             local r=require("hero_rune_ui")
             if i==1 then r.summon(ctx) else r.book(ctx) end
         end,"shentong_rune_"..i)
