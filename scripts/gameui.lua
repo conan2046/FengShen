@@ -2858,6 +2858,7 @@ local function buildBottomTabs()
     R.skillRedDot=R.tabBtns.skill.dot --[[@as Panel]]
     R.petRedDot=R.tabBtns.camp.dot --[[@as Panel]]
     R.tabBar=bar
+    bar:SetVisible(pageShown~="shentong" and pageShown~="pet")
     return bar
 end
 
@@ -4567,11 +4568,12 @@ function M.RefreshPetMascot(activePet, fromBattle)
     if not fromBattle then activePet=M.rt and M.rt.activePet end
     local petId=(fromBattle or M.rt) and battle and battle.petId or (state and state.equipped)
     if activePet then petId=activePet.id end
-    local def = M.Pets.byId[petId]
+    if not activePet and battle and battle.heroGear and (fromBattle or M.rt) then return end
+    local def = require("hero_pet_roster").byId[petId]
     if not R.scene or not def or GD.session.mode~='main' then return end
     local mascot=UI.Panel{id='pet_mascot',position='absolute',left=HERO_X-125,top=GEO.heroY-67.5,width=150,height=135,
         justifyContent='center',alignItems='center',pointerEvents='auto'}
-    if def.mascot~='' then mascot:SetStyle{backgroundImage=def.mascot,backgroundFit='contain'}
+    if def.art then mascot:SetStyle{backgroundImage=def.art,backgroundFit='contain'}
     else mascot:AddChild(UI.Label{text=def.name,fontSize=18,fontColor={255,255,255,255},fontWeight='bold'}) end
     R.petMascot=mascot;R.scene:AddChild(mascot)
     if activePet then
@@ -4585,6 +4587,11 @@ function M.RefreshPetMascot(activePet, fromBattle)
         mascot:AddChild(R.petHpLabel)
     end
     mascot.props.onClick=function()
+        if activePet and activePet.panel then
+            M.ShowTips(string.format("%s · 攻击 %d   防御 %d   生命 %d/%d",def.name,activePet.atk,
+                activePet.reference.def,activePet.hp,activePet.maxHp),nil,nil,true)
+            return
+        end
         local effect=state and state.pets[petId] and M.Pets.Effect(petId,state.pets[petId].level)
             or (battle and battle.petId==petId and battle.petRate)
         local level=state and state.pets[petId] and state.pets[petId].level
@@ -4775,7 +4782,7 @@ function M.RefreshPetRedDot()
     local state=M.PetUI.testState or (GD.main and GD.main.pets)
     local ready=false
     if not battleTestActive and GD.session.mode=='main' and state then
-        -- 页签红点只提示已上阵宠物可升级，未上阵宠物不参与判定。
+        if M.UsesHeroGear() then ready=require("hero_companions").canClaim(GD.main.heroResources,state) end
         local pet=(state.pets or {})[state.equipped]
         local cost=pet and pet.owned and M.Pets.UpgradeCost(pet.level)
         if cost and state.essence>=cost then ready=true end
@@ -5004,9 +5011,10 @@ function M.RefreshHeroPanel()
     local panel=R.heroPreview
     if not panel and section and section.version=="2" and not battleTestActive
         and GD.session.run and GD.session.run.mode=="main" then
-        if R.heroSnapshot~=section then
+        if R.heroSnapshot~=section or R.heroPets~=GD.main.pets or R.heroFormation~=(GD.main.pets and GD.main.pets.formation) then
             local state=require("hero_resource_save").read(GD.main)
-            R.heroPanel=state.gear and require("hero_gear").panel(state) or require("hero_origin").panel(state.actor)
+            R.heroPanel=state.gear and require("hero_gear_battle").panel() or require("hero_origin").panel(state.actor)
+            R.heroPets,R.heroFormation=GD.main.pets,GD.main.pets and GD.main.pets.formation
             R.heroSnapshot=section
         end
         panel=R.heroPanel
@@ -5938,7 +5946,12 @@ function M.ShowPage(id,openSummon)
         R.pendingSkillPointFlights={}
         M.SkillTreeUI.CancelPendingPoints()
     end
+    if id=="shentong" and pageShown~="shentong" then
+        R.shentongReturnPage=pageShown
+    end
+    if pageShown=="pet" and id~="pet" then M.PetUI.StopEntry() end
     pageShown = id
+    if R.tabBar then R.tabBar:SetVisible(id~="shentong" and id~="pet") end
     if R.page_camp then
         R.page_camp:SetVisible(id=="camp")
         if id=="camp" then M.ShowCamp() end
@@ -5947,12 +5960,14 @@ function M.ShowPage(id,openSummon)
         R.page_shentong:SetVisible(id=="shentong")
         if id=="shentong" then
             local ctx=require("hero_skill_ui").show(R.page_shentong,{
+                back=function() M.ShowPage(R.shentongReturnPage or "battle") end,
+                bindPressFeedback=bindPressFeedback,
                 access=M.HeroEquipmentOptions(),
                 tip=function(s) M.ShowWarning(s,nil,nil,true) end,
                 confirm=M.ShowChoice,refresh=function()
                     if battle and battle.heroGear then require("hero_skill_battle").sync(battle) end
                     M.RefreshAll()
-                end,renderSlices=M.RenderPageSlices})
+                end})
             if openSummon=="runeSummon" and ctx.view.runeOpen then require("hero_rune_ui").summon(ctx) end
         else R.page_shentong:ClearChildren() end
     end
@@ -8204,7 +8219,9 @@ function M.AttachRealtimeField(host,rt)
     return field
 end
 
+M.LuaTween=require("LuaTween")
 function M.Update(dt)
+    M.LuaTween.Update(dt)
     M.WarmNextMonsters()
     local world=M.EquipmentUI and M.EquipmentUI.World
     if world and world.active() then world.tick() end
@@ -8430,7 +8447,9 @@ function M.Build(rootPanel)
     R.skillGemBagRedDot:SetVisible(false)
     R.skillGemTab:AddChild(R.skillGemBagRedDot)
     stage:AddChild(R.page_skill_tree)
-    R.page_pet=M.PetUI.Build{page=makePageFrame(),pageTop=GEO.pageTop,root=rootPanel,sw=SW,sh=SH,
+    R.page_pet=M.PetUI.Build{page=UI.Panel{position="absolute",left=0,top=GEO.pageTop,width=W,height=GEO.PAGE_H},
+        pageTop=GEO.pageTop,root=rootPanel,sw=SW,sh=SH,
+        back=function() M.ShowPage(M.UsesHeroGear() and "camp" or "battle") end,
         isRealtime=function() return M.realtimeMode() and GD.session.mode=='main' end,
         showPage=function(id)M.ShowPage(id)end,bindPressFeedback=bindPressFeedback,
         setupScroll=function(scroll)enableMousePanScroll(scroll);enableScrollInertia(scroll)end,
@@ -8438,8 +8457,8 @@ function M.Build(rootPanel)
         confirm=function(title,body,fn)M.ShowChoice(title,body,'重生',fn)end,
         changed=function(isTest,repeated,kind)
             M.RefreshPetRedDot()
-            if kind=='equip' or kind=='unequip' then M.RefreshPetMascot() end
-            if not isTest and not repeated then M.ShowTips('本层结束后生效',nil,nil,true) end
+            if kind=='equip' or kind=='unequip' or kind=='formation' then M.RefreshPetMascot() end
+            if not isTest and not repeated and kind~='formation' then M.ShowTips('本层结束后生效',nil,nil,true) end
         end}
     stage:AddChild(R.page_pet)
     R.page_evolution=M.EvolutionUI.Build{page=makePageFrame(),root=rootPanel,sw=SW,sh=SH,
@@ -8506,10 +8525,9 @@ function M.Build(rootPanel)
         end
         return opt
     end,GEO.menuBottomInset)
-    R.page_shentong=UI.Panel{id="hero_shentong",position="absolute",top=0,left=0,width=W,height=SH,
-        visible=false,backgroundImage="image/fengshen_ui/approved_background.png",backgroundFit="cover",
-        onClick=function()end}
-    R.page_shentong.skillBottom=GEO.tabsTop
+    R.page_shentong=require("hero_fullscreen").mount(UI.Panel{id="hero_shentong",position="absolute",
+        top=0,left=0,width=W,height=SH,visible=false,onClick=function()end})
+    R.page_shentong.skillBottom=SH-GEO.bottomInset
     R.page_shentong.skillTop=math.max(GEO.sysTopInset,GEO.menuBottomInset-125,0)
     stage:AddChild(R.page_shentong)
     R.camp=nil

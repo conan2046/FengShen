@@ -28,6 +28,9 @@ local function itemIcon(row,size)
         node:AddChild(stars)
         return node
     end
+    if row.pet then
+        return UI.Panel{backgroundImage=row.pet.art,backgroundFit="contain",width=size,height=size,pointerEvents="none"}
+    end
     if row.spirit then
         local art=require("hero_art")
         local slot=require("hero_spirit").slots[row.spirit.slot]

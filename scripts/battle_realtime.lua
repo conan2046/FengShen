@@ -726,7 +726,14 @@ end
 
 function M:updateStep(dt)
     local core = self.core
-    if core.heroGear then HeroSkills.sync(core) end
+    if core.heroGear then
+        if core.heroGear.main and not core.run.riftPanel then
+            local companions=require("hero_pet_battle")
+            self.activePet=companions.sync(core,self.activePet)
+            if self.state=="combat" then companions.tick(core,dt) end
+        end
+        HeroSkills.sync(core)
+    end
     self:syncEquippedSkillStates()
 
     -- 即时制逻辑秒时钟：round 由秒数按 secondPerRound 折算。core 内部仍以
@@ -885,13 +892,14 @@ function M:updateCombat(dt)
     local activeAttackers=0
     for _, m in ipairs(core.monsters) do
         if m.alive and m.rt then
-            if m.rt.skillTimer then m.rt.skillTimer=math.max(0,m.rt.skillTimer-dt) end
+            local aura=core.heroGear and core.heroGear.petEnemy
+            if m.rt.skillTimer then m.rt.skillTimer=math.max(0,m.rt.skillTimer-dt*(1+(aura and aura[44] or 0)/10000)) end
             if m.rt.engaged and (m.heroStun or 0)<=core.time then
                 if m.tier=='normal' then activeAttackers=activeAttackers+1 end
                 local limited=core.run.mode=='main' and m.tier=='normal'
                     and #core.monsters>6 and activeAttackers>RULES.crowd.maxAttackers
                 if not limited then
-                    m.rt.atkTimer = m.rt.atkTimer - dt*HeroSkills.slowFactor(core,m,false)
+                    m.rt.atkTimer = m.rt.atkTimer - dt*HeroSkills.slowFactor(core,m,false)*(1-(aura and aura[105] or 0)/10000)
                     if m.rt.atkTimer <= 0 then
                         m.rt.atkTimer = m.rt.atkCd
                         if not HeroSkills.intercept(core,m) then self:strike(m, core.player, false) end

@@ -5,7 +5,7 @@ local gear=require("hero_gear")
 local campaign=require("hero_campaign")
 local auto=require("hero_auto")
 local M={}
-local lastSection,lastPanel,epoch
+local lastSection,lastPanel,epoch,lastPets,lastFormation,lastEquipped
 local function clock()
     local now=math.floor(time:GetElapsedTime()*1000)
     epoch=epoch or os.time()*1000-now
@@ -45,8 +45,10 @@ end
 function M.panel(core)
     if core and core.run and core.run.riftPanel then return core.run.riftPanel end
     local section=GD.main.heroResources
-    if lastSection~=section then
-        lastPanel=gear.panel(save.read(GD.main))
+    local pets=GD.main.pets
+    if lastSection~=section or lastPets~=pets or pets and (lastFormation~=pets.formation or lastEquipped~=pets.equipped) then
+        lastPanel=gear.panel(save.read(GD.main),nil,nil,nil,pets)
+        lastPets,lastFormation,lastEquipped=pets,pets and pets.formation,pets and pets.equipped
         lastSection=section
     end
     return lastPanel

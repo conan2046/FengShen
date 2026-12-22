@@ -3,6 +3,9 @@ local Pet=require('realtime_pet')
 local M={}
 
 function M.Begin(core)
+    if core.heroGear and core.heroGear.main and not core.run.riftPanel then
+        return require("hero_pet_battle").sync(core,nil)
+    end
     if not core.data.ActivePetSpec or not core.petId or core.petId=='' then
         core:emit('onActivePet','begin',nil);return nil
     end
@@ -15,6 +18,12 @@ end
 
 function M.Attack(core,pet,target,multiplier)
     if not target or not target.alive then return end
+    if pet.panel then
+        local hit=require("hero_pet_battle").hit(core,pet,target,false,multiplier)
+        if not hit.dodged then core:applyDamage(target,hit.dmg,pet.def.name,true,nil,false) end
+        core:emit("onActivePet","attack",pet,target,hit)
+        return
+    end
     local effects=core.data.EquipmentEffects and core.data.EquipmentEffects(core.run)
     local bonus=1+(effects and effects.petDamage or 0)/10000
     local stats={atk=pet.atk,acc=pet.reference.acc or 0,crit=0}
@@ -64,6 +73,12 @@ function M.ShouldTarget(core,pet)
 end
 
 function M.ReceiveAttack(core,pet,monster)
+    if pet.panel then
+        local hit=require("hero_pet_battle").hit(core,pet,monster,true)
+        if not hit.dodged then Pet.Damage(pet,hit.dmg,function(kind,p) core:emit("onActivePet",kind,p,monster,hit) end) end
+        core:emit("onActivePet","enemy_attack",pet,monster,hit)
+        return hit
+    end
     local atk={atk=monster.atk*(1-(monster.attackDown or 0)),crit=monster.crit,
         acc=math.max(0,(monster.acc or 0)-(monster.accDebuff or 0))}
     local hit=core:resolveHit(atk,pet.reference,core.layer,nil,{canCrit=true,petTarget=true},core.activePetRng,false)

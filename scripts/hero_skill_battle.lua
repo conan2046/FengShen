@@ -62,8 +62,11 @@ local function enemyBase(m,core)
     return m.skillTarget
 end
 local function enemy(m,core)
-    return Rift.enemy(m,core.time,enemyBase(m,core))
+    local base=Rift.enemy(m,core.time,enemyBase(m,core))
+    local effects=core.heroGear and core.heroGear.petEnemy
+    return effects and next(effects) and overlay(base,effects) or base
 end
+M.enemy=enemy
 local function random(core)
     return function(lo,hi)
         local f=core.rng:float()
@@ -97,7 +100,9 @@ function M.sync(core)
         h.art=x
     end
     local version=st.sequence.skills
-    if x.version~=version then
+    local slots=h.main.pets and h.main.pets.formation
+    if x.version~=version or x.companions~=st.sequence.companions or slots~=x.petSlots then
+        x.companions,x.petSlots=st.sequence.companions,slots
         if core.syncPlayerMaxHp then core:syncPlayerMaxHp() end
         x.version=version
         x.bar=st.skills.active
@@ -922,7 +927,7 @@ function M.receive(core,m,dmg,ctx)
         if rate>0 then dmg=dmg*math.max(0,rate+Rules[18612].mods[2][2]/10000)/rate end
     end
     dmg=D.incoming(source,a,dmg,ctx)
-    if x.spirit and x.spirit.flags[1992130] and A.get(a,158)>0 and x.random(0,10000)<A.get(a,158) then
+    if A.get(a,158)>0 and x.random(0,10000)<A.get(a,158) then
         dmg=math.floor(dmg*5000/(5000+A.get(a,159))+.5)
     end
     if x.spirit then Attack.receive(core,x,m,ctx,a) end

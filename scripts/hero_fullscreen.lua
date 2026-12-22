@@ -1,0 +1,80 @@
+-- 灵宠、器灵、神通共用。图片与布局参数均以 720 宽为基准。
+local UI=require("urhox-libs/UI")
+local put=require("hero_dialog").put
+local slices=require("evolution_image_slices")
+local M={}
+local titles={
+    pet={"image/fengshen_ui/title_pet.png",83},
+    spirit={"image/fengshen_ui/title_spirit.png",89},
+    shentong={"image/fengshen_ui/title_shentong.png",84},
+}
+local function image(p,path,x,y,w,h)
+    return put(p,UI.Panel{backgroundImage=path,backgroundFit="contain",pointerEvents="none"},x,y,w,h)
+end
+
+-- 源贴图 720×720，只拉伸中段 8px 的纯纸色。目标端固定边换算为设计坐标。
+local function drawPaper(self,vg,handle,iw,ih,l,edges,radius,tint,opacity)
+    local t,r,b,a=table.unpack(edges)
+    local dx=slices.axis(l.x,l.w,a*1.5,r*1.5)
+    local dy=slices.axis(l.y,l.h,t*1.5,b*1.5)
+    slices.Draw(vg,handle,iw,ih,{0,a,iw-r,iw},{0,t,ih-b,ih},dx,dy,tint,opacity)
+end
+
+function M.mount(root)
+    root:SetStyle{backgroundImage="image/fengshen_ui/mist_terrace.png",
+        backgroundFit="sliced",backgroundSlice={600,16,112,16}}
+    root.RenderSlicedImage=drawPaper
+    return root
+end
+
+function M.text(p,text,x,y,w,h,size,color)
+    return put(p,UI.Label{text=text,fontSize=size,fontWeight="bold",fontColor=color or "#3D3026",
+        textAlign="center",verticalAlign="middle",lineHeight=1.1,whiteSpace="nowrap",pointerEvents="none"},x,y,w,h)
+end
+
+function M.plate(p,x,y,w,h,bg,edge)
+    return put(p,UI.Panel{backgroundColor=bg,borderColor=edge,borderWidth=2.4,
+        borderRadius=math.min(8,math.floor(h*.12+.5))*1.5,pointerEvents="none"},x,y,w,h)
+end
+
+function M.title(p,key,top)
+    local f=titles[key]
+    local y=(top or 0)+48
+    image(p,f[1],31+f[2]/2,y,f[2],32)
+    local x=46+f[2]
+    M.plate(p,x,y,17,30,"#A93829","#A93829")
+    M.text(p,"封",x,y-7,17,15,11,"#FFF6DC")
+    M.text(p,"神",x,y+6,17,15,11,"#FFF6DC")
+end
+
+function M.glyph(p,index,x,y,size)
+    local clip=put(p,UI.Panel{overflow="hidden",pointerEvents="none"},x,y,size,size)
+    image(clip,"image/ui_atlases/hero_skills.png",(4-(index-1)%8)*size,(4-(index-1)//8)*size,size*8,size*8)
+end
+
+function M.action(p,x,y,name,index)
+    put(p,UI.Panel{backgroundColor="#FFF1D6",borderRadius=42,borderColor="#735339",
+        borderWidth=2,pointerEvents="none"},x,y,50,50)
+    M.glyph(p,index,x,y,44)
+    M.text(p,name,x,y+36,82,30,17)
+end
+
+function M.back(p,opt,id,fn,y)
+    local node=put(p,UI.Panel{id=id,onClick=fn},54,y or 1234,84,78)
+    local face=image(node,"image/fengshen_ui/back_jade.png",42,39,64,66)
+    if opt.bindPressFeedback then opt.bindPressFeedback(node,face,1.05) end
+end
+
+function M.tab(p,x,y,name,selected,locked)
+    local h=selected and 58 or 56
+    local bg=selected and "#EFC779" or locked and "#E5DDCF" or "#FAF0D9"
+    M.plate(p,x,y,150,h,bg,selected and "#6D502D" or "#8B785C")
+    M.plate(p,x,y,142,h-8,nil,selected and "#FFF1B8" or "#D9C6A0"):SetStyle{borderWidth=1.5}
+    if selected then
+        for _,d in ipairs({-55,55}) do
+            put(p,UI.Panel{backgroundColor="#94602A",rotate=45,pointerEvents="none"},x+d,y,7,7)
+        end
+    end
+    M.text(p,name,x+(locked and 12 or 0),y-1,108,45,26,selected and "#492715" or "#5C5544")
+end
+return M

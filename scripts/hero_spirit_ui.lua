@@ -14,10 +14,8 @@ local white,gold,ink=D.white,{255,222,146,255},D.ink
 local function image(p,path,x,y,w,h)
  return put(p,UI.Panel{backgroundImage=path,backgroundFit="contain",pointerEvents="none"},x,y,w,h)
 end
-local function glyph(p,i,x,y,s)
- local a=put(p,UI.Panel{overflow="hidden",pointerEvents="none"},x,y,s,s)
- image(a,"image/ui_atlases/hero_skills.png",(4-(i-1)%8)*s,(4-(i-1)//8)*s,8*s,8*s)
-end
+local page=require("hero_fullscreen")
+local glyph=page.glyph
 
 local skill=require('hero_skill')
 local attr=require('hero_attributes')
@@ -64,19 +62,9 @@ local function scroller(p,opt,x,y,w,h,content)
  local b=UI.Panel{width=w*1.5,height=content*1.5,flexShrink=0,pointerEvents="box-none"}
  a:AddChild(b);return b,a
 end
-local function badge(p,x,y,i,title)
- local a,b,c=require("hero_home").actionBadge()
- put(p,a,x,y,68,70)
- if i==6 then put(c,require("hero_icon")("actions",4,69),27,26,46,46)
- else glyph(c,i,27,27,47) end
- word(p,title,x,y+37,110,29,20,white,"#462412")
-end
-local function strip(p,x,y,w,h)
- rect(p,x,y,w,h,{64,40,31,220},{239,190,113,255},h*.68)
-end
-local function tab(p,x,name,on)
- image(p,"image/evolution/Button_Skill_"..(on and "Selected" or "Normal")..".png",x,1232,152,68)
- word(p,name,x,1231,119,45,26,white,"#4F2513")
+local function action(p,x,y,w,label,primary)
+ page.plate(p,x,y,w,46,primary and "#32665C" or "#FBEAC9",primary and "#263B32" or "#926335")
+ page.text(p,label,x,y,w-6,40,21,primary and "#FFF9E7" or "#3D3026")
 end
 
 function M.active() return c~=nil end
@@ -543,21 +531,24 @@ local function bagPanel(bagp)
    end
    if #choices>0 then options("选择品质",choices) else c.opt.notify("当前无可分解器灵")end
   end,true)
-  D.button(bagp,"spirit_batch","分解",578,52,false,function()salvage(ids)end,true)
+  action(bagp,578,52,120,"分解",true)
+  tap(bagp,"batch",578,52,122,50,function()salvage(ids)end)
  else
-  D.button(bagp,"spirit_batch","分解",115,52,true,function()c.selected={};draw()end,true)
-  word(bagp,"器灵背包",287,52,142,42,22)
-  word(bagp,#c.bag.."/"..Q.bagCapacity,401,52,111,42,23,brown)
-  rect(bagp,586,52,163,48,{239,211,168,255},{155,101,61,255},8)
-  word(bagp,filter and V.slots[slots[filter]].suffix or "全部",572,52,115,40,22)
-  skin.ornament(bagp,640,53,18,12,function(line)line({0,1,18,1,9,11},0x734227)end)
-  tap(bagp,"filter",586,52,163,50,chooseFilter)
+  action(bagp,110,52,120,"分解",true)
+  tap(bagp,"batch",110,52,122,50,function()c.selected={};draw()end)
+  page.text(bagp,"器灵背包",304,52,129,42,24)
+  page.text(bagp,#c.bag.."/"..Q.bagCapacity,416,52,111,42,21,"#725039")
+  page.plate(bagp,591,52,140,46,"#F8EED9","#947751")
+  page.text(bagp,filter and V.slots[slots[filter]].suffix or "全部",577,52,93,40,21)
+  skin.ornament(bagp,629,53,15,10,function(line)line({0,1,15,1,7,9},0x473427)end)
+  tap(bagp,"filter",591,52,140,50,chooseFilter)
  end
+ rect(bagp,360,94,614,1,{170,131,94,136})
  if #shown==0 then word(bagp,"暂无器灵",364,241,510,55,25,muted);return end
- local grid,list=scroller(bagp,c.opt,364,251,636,328,math.max(328,math.ceil(#shown/5)*109+10))
+ local grid,list=scroller(bagp,c.opt,360,275,636,345,math.max(345,math.ceil(#shown/5)*115))
  for i,v in ipairs(shown) do
-  local x,y=68+125*((i-1)%5),55+109*((i-1)//5)
-  local frame=gear(grid,x,y,v,99)
+  local x,y=68+125*((i-1)%5),58+115*((i-1)//5)
+  local frame=gear(grid,x,y,v,96)
   if selected and selected[v.uid] then glyph(frame,45,82,15,30) end
   tap(grid,"bag_"..v.uid,x,y,99,99,function()
    c.offset=select(2,list:GetScroll())
@@ -580,28 +571,14 @@ draw=function()
  local worn,opt=c.worn,c.opt
  c.counts=Q.effects(worn)
  c.count=0
- local root=put(opt.root,UI.Panel{id="spirit_main",zIndex=9800,backgroundImage="image/fengshen_ui/approved_background.png",
-  backgroundFit="cover",onClick=function()end},360,640,720,1280)
+ local root=page.mount(put(opt.root,UI.Panel{id="spirit_main",zIndex=9800,
+  onClick=function()end},360,640,720,1280))
  c.root=root
- rect(root,360,43,724,88,{52,33,26,200},{247,194,116,255},0)
- local title=put(root,UI.Panel{},360,46,720,1)
- skin.ribbon(title,720)
- word(title,"器灵",360,0,234,51,34,white,"#43172A")
- word(root,"说明",52,43,90,52,23,white,"#471F12")
- skin.ornament(root,360,422,690,670,function(line,box,c)
-  for _,r in ipairs({212,218,284,290}) do
-   nvgBeginPath(c);nvgCircle(c,345,335,r)
-   nvgStrokeColor(c,nvgRGBA(102,63,32,110));nvgStrokeWidth(c,5);nvgStroke(c)
-   nvgStrokeColor(c,nvgRGBA(255,237,168,235));nvgStrokeWidth(c,2.5);nvgStroke(c)
-  end
-  for i=0,35 do
-   local a=math.rad(10*i)
-   local x,y=math.cos(a),math.sin(a)
-   line({345+221*x,335+221*y,345+229*x,335+229*y},nil,0xffe9ab,2)
-  end
- end)
+ page.title(root,"spirit")
+ page.action(root,659,42,"说明",39)
+ page.action(root,562,42,"图鉴",38)
  local sp=GD.cfg.monsters.spine
- local hero=put(root,UI.Spine{src=sp.player,animation=sp.animPlayer.idle,loop=true,objectFit="contain",pma=false,pointerEvents="none"},332,464,232,244)
+ local hero=put(root,UI.Spine{src=sp.player,animation=sp.animPlayer.idle,loop=true,objectFit="contain",pma=false,pointerEvents="none"},346,334,248,272)
  local bounds=require("spine_bounds")[sp.player]
  function hero:Render(nvg)
   local inst=self.spineInstance_
@@ -612,14 +589,16 @@ draw=function()
   inst:SetPosition(l.x+(l.w-bounds.w*scale)*.5-bounds.x*scale,l.y+(l.h-bounds.h*scale)*.5+(bounds.h+bounds.y)*scale)
   nvgSpineRender(nvg,inst)
  end
- local pos={{625,343},{169,196},{95,343},{86,482},{148,590},{572,590},{634,482},{551,196},{360,161},{258,302},{360,270},{462,302}}
+ local left,right=197,523
+ local pos={{right,149},{left,149},{78,222},{78,337},{78,452},{642,452},
+  {642,337},{642,222},{360,138},{left,540},{360,563},{right,540}}
 
- tap(root,"help",52,43,92,69,function()
+ tap(root,"help",659,51,92,88,function()
   info("器灵说明","同一部位只能装配一件器灵，替换后原件回到背包。\n评分按同一角色卸下该部位后，单件基础和词条带来的战力增量计算。套装与特殊效果另计。\n点击等级可强化部位，快速强化优先提升低级部位。锁定后无法分解。\n洗炼消耗材料重新抽取所选位置的词条。")
  end)
  local total=0
  for i,a in ipairs(pos)do
-  local s=i>=10 and 83 or 106
+  local s=i>=10 and 81 or 86
   local v=worn[i]
   total=total+Q.level(st,i)
   if v and cfg.items[v.id] then
@@ -634,43 +613,36 @@ draw=function()
    else c.filter=i;c.selected=nil;draw() end
   end)
  end
- badge(root,56,149,39,"图鉴")
- tap(root,"book",56,151,94,102,function()book(false)end)
- badge(root,56,687,6,"详细属性")
- tap(root,"stats",56,689,105,102,stats)
- strip(root,360,604,128,43)
- word(root,(total//12).." 级",360,604,110,37,23,white)
- tap(root,"levels",360,604,128,48,slotsMenu)
+ tap(root,"book",562,51,94,88,function()book(false)end)
+ action(root,102,639,125,"详细属性",false)
+ tap(root,"stats",102,639,125,54,stats)
+ page.plate(root,360,493,124,38,"#2A594F","#343B30")
+ page.text(root,(total//12).." 级",360,493,110,37,21,white)
+ tap(root,"levels",360,493,128,48,slotsMenu)
  local groups={}
  for id in pairs(c.counts) do groups[#groups+1]=id end
  table.sort(groups)
  if #groups>0 then
-  strip(root,360,686,371,64)
-  local list=scroller(root,opt,360,686,358,61,math.ceil(#groups/3)*61)
+  page.plate(root,360,642,353,55,"#FFF2D8","#9C855F")
+  local list=scroller(root,opt,360,642,350,54,math.ceil(#groups/3)*54)
   for i,k in ipairs(groups)do
-   local x=179+((i-1)%3-(math.min(3,#groups)-1)/2)*113
-   local y=30+61*((i-1)//3)
+   local x=175+((i-1)%3-(math.min(3,#groups)-1)/2)*113
+   local y=27+54*((i-1)//3)
    local t=sets[k]
-   glyph(list,t.glyph,x-30,y,42)
-   word(list,c.counts[k].."/"..t.tiers[#t.tiers][1],x+21,y,65,35,24,gold,"#412513")
-   tap(list,"set_"..k,x,y,110,60,function()info(t.nameCN.."套装",suitText(k))end)
+   glyph(list,t.glyph,x-25,y,36)
+   page.text(list,c.counts[k].."/"..t.tiers[#t.tiers][1],x+22,y,65,35,21)
+   tap(list,"set_"..k,x,y,110,54,function()info(t.nameCN.."套装",suitText(k))end)
   end
  end
- local quick,face,center=require("hero_home").actionBadge()
- put(root,quick,653,693,68,70)
- face:SetStyle{backgroundColor={223,119,45,255}}
- center:SetStyle{backgroundColor={162,52,31,255}}
- word(center,"快速",27,15,48,26,20,white,"#682313")
- word(center,"强化",27,38,48,26,20,white,"#682313")
- local bagp=D.card(root,360,977,728,446,opt)
-
- tap(root,"quick",653,693,83,85,function()upgrade()end)
+ action(root,618,639,125,"快速强化",true)
+ tap(root,"quick",618,639,125,54,function()upgrade()end)
+ page.plate(root,360,932,672,470,"#FFF7EA","#9C805F")
+ local bagp=put(root,UI.Panel{pointerEvents="box-none"},360,930,720,478)
  bagPanel(bagp)
- rect(root,360,1236,724,92,{66,40,30,255},{244,188,100,255},0)
- require("hero_rift_skin").back(root,opt,"spirit_back",54,1234,M.close)
- tab(root,470,"洗炼",false)
- tab(root,624,"器灵",true)
- tap(root,"refine",470,1232,150,68,function()refine()end)
+ page.back(root,opt,"spirit_back",M.close)
+ page.tab(root,288,1234,"洗炼",false)
+ page.tab(root,450,1234,"器灵",true)
+ tap(root,"refine",288,1234,154,78,function()refine()end)
 end
 
 function M.open(opt,close)

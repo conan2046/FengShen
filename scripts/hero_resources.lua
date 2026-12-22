@@ -47,6 +47,16 @@ function M.item(id)
     local item=itemById(id)
     assert(item,"未知源物品")
     local art=artById[id]
+    if item.type==7 then
+        local s=require("hero_companions").items[id]
+        if s then
+            item=copy(item)
+            item.nameCN,item.pet=s.name,s
+            item.displayDesc="可在洞府的灵宠阵位中选择主战或协战。"
+            displayItems[id]=item
+            return item
+        end
+    end
     if item.type==6 then
         local name,desc,rune,grade=require("hero_rune").item(id)
         if name then
@@ -92,6 +102,7 @@ local function duplicate(state)
     if state.gear then draft.gear=copyTree(state.gear) end
     if state.skills then draft.skills=copyTree(state.skills) end
     if state.couponShop then draft.couponShop=copyTree(state.couponShop) end
+    if state.companions then draft.companions=copyTree(state.companions) end
     return draft
 end
 
@@ -141,6 +152,7 @@ function M.restore(state)
         end
     else assert(not state.sequence.gear,"装备段缺失") end
     if state.sequence.spirit then checked(state.sequence.spirit) end
+    if state.companions or state.sequence.companions then require("hero_companions").validate(state) end
     if state.powers then
         require("hero_special").validate(state.powers,state.actor and state.actor.profession)
         require("hero_spirit").validate(state.powers)
@@ -195,6 +207,12 @@ local function begin(state,kind,seq)
     local draft=duplicate(state)
     draft.sequence[kind]=seq
     return draft
+end
+
+function M.companions(state,seq,request,old)
+    local draft=begin(state,"companions",seq)
+    if not draft then return state,{duplicate=true} end
+    return draft,require("hero_companions").apply(draft,request,change,old)
 end
 
 function M.spirit(state,seq,request)
