@@ -75,7 +75,7 @@ function M.prepare(main,kind,sequence,...)
     elseif kind=="skills" then
         nextState,receipt=R.skills(current,sequence,...)
     elseif kind=="gear" then
-        nextState,receipt=R.gear(current,sequence,...)
+        nextState,receipt=R.gear(current,sequence,(...),main.pets)
     elseif kind=="reward" then
         nextState,receipt=R.reward(current,sequence,...)
     elseif kind=="progress" then

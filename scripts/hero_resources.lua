@@ -423,7 +423,7 @@ local function recycleGear(draft,day)
 end
 
 -- 独立序号保护重放。未完成保存前不可发布装备、随机状态、奖励或扣费。
-function M.gear(state,seq,req)
+function M.gear(state,seq,req,petState)
     local draft=begin(state,"gear",seq)
     if not draft then return state,{duplicate=true} end
     local gear=require("hero_gear")
@@ -461,7 +461,7 @@ function M.gear(state,seq,req)
     elseif op=="autoFail" then
         return draft,require("hero_auto").fail(g,req)
     elseif op=="autoResolve" then
-        if require("hero_auto").resolve(draft,req) then return draft,recycleGear(draft,req.day) end
+        if require("hero_auto").resolve(draft,req,petState) then return draft,recycleGear(draft,req.day) end
         return draft,{gained=0}
     elseif op=="realmClaim" or op=="realmPromote" then
         refresh(draft,req.day)
@@ -572,7 +572,7 @@ function M.gear(state,seq,req)
         end
         return draft,result
     end
-    if gear.resolve(draft,req) then return draft,recycleGear(draft,req.day) end
+    if gear.resolve(draft,req,nil,petState) then return draft,recycleGear(draft,req.day) end
     return draft,{gained=0}
 end
 return M

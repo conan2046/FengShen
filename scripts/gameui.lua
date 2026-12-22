@@ -383,146 +383,15 @@ local SynthRng = {
 -- 自适应布局：顶部UI顶部对齐 / 底部UI底部对齐 / 中间战斗区按剩余高度分配
 -- 设计分辨率 1080x1920；实际可用设计尺寸由 UI.GetWidth/GetHeight 给出（竖长屏时高>1920）
 -- ============================================================================
-local W = 1080
-local SW, SH = 1080, 1920          -- 实际可用设计宽高（Build 时经 ComputeGeometry 刷新）
-local OX = 0                       -- 内容水平居中偏移（SW>1080 时）
-
--- 各区块固定高度（设计像素）
-local HUD_H        = 140           -- 顶部HUD（层/波/境界）
-local SLOT_GEM_SPACE = 36         -- 为放大后的技能框上方宝石留高
-local SLOTS_H      = 170 + SLOT_GEM_SPACE -- 技能槽区域（含上方宝石）
-local PAGE_H       = 760           -- 三页内容（属性/技能/榜单）
-local TABS_H       = 160           -- 底部页签栏
---[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
--- 五个页签复用 330x140 底图，以 fill 横向缩放适配底栏。
-local TABS_BTN_W   = 204
-]====]
--- 单个页签按钮尺寸 == 页签底图 Tabs_State_{Selected_Gold,Unselected_Dark}.png 的像素尺寸
--- （330x140）。底图走 backgroundFit="fill" 1:1 直贴，故这两个值必须与底图尺寸一致；
--- 一旦不等，fill 会把底图拉伸变形（改这里就要重新导出底图）。
-local TABS_BTN_W   = 256
-local TABS_BTN_H   = 140
-local GAP_SUM_PAGE = 20            -- 技能槽→内容页 间隙
--- HUD 三块的顶部内边距（块顶 = hudTop + 该值）
-local HUD_PAD_TOP  = 20
-
--- 主角尺寸（x 固定左侧；y 由战斗区居中计算）
-local HERO_X, HERO_W, HERO_H = 180, 160, 300
+local GEO = require("gameui_layout")
+local W = GEO.W
+local SW, SH = W, 1920
+local HERO_X, HERO_W, HERO_H = GEO.HERO_X, GEO.HERO_W, GEO.HERO_H
 M.HERO_HP_WIDTH = math.floor(HERO_W * 2 / 3 + 0.5)
-M.HERO_HP_Y_OFFSET = 50 -- 主角血条贴近头顶；复用模块字段，避免增加文件级 local。
+M.HERO_HP_Y_OFFSET = 50
 
--- 七个技能槽共用一行；底框略大于点击区，图标和冷却遮罩保持同尺寸。
--- 品质底框间距 3，整排居中；可见宽度 1054，两端各留 13。
-local SLOT_BORDER = 3
-local SLOT_SIZE = 118
-local SLOT_FRAME_SIZE = 148
-local SLOT_ICON = 128
-local CD_MASK_SIZE = 128
-local SLOT_GAP = 33
-
--- 头顶血条：底框按档位宽度离线烘焙成 1:1 贴图（fill 单矩形），填充条纯色胶囊圆角；
--- 均不再使用九宫，避免引擎 sliced 在非整数缩放下出现切缝暗线（真机实测）
-
--- 页面共用紧凑九宫底框，四角外侧透明。
-local PAGE_FRAME_IMG   = 'image/fengshen_ui/panel_sliced.png'
-local PAGE_FRAME_PAD   = 64
-
--- 页内容左右内边距 = 主框烘焙贴图左右装饰带（64）→ 内容不压到四角装饰
-local PAGE_PAD_H = PAGE_FRAME_PAD                     -- 64
-local PAGE_CONTENT_W = 1032 - PAGE_PAD_H * 2          -- 904
-
--- 背包格：6 列。底框 150 满幅（见 SLOT_FRAME_SIZE 注释），中心距须 ≥157 才不贴边，
--- 故 gap 40：总宽 6*117 + 5*40 = 902 ≤ 904；纵向行距同为 157，框间隙 7px。
-local BAG_COLS = 6
-local BAG_GAP  = 40
-local BAG_SIZE = math.floor((PAGE_CONTENT_W - (BAG_COLS - 1) * BAG_GAP - 1) / BAG_COLS)   -- 117
-local BAG_FRAME_SIZE = 150
-local BAG_ICON = 128   -- 背包保持原有图标尺寸；拖拽幻影按 1.2 倍自动跟随
--- 底框比格子每侧大出的量。ScrollView 按视口裁剪，首行上沿/两侧格子的框会被切，
--- 用负 margin 把列表视口向外扩这个量（见 buildSkillPage），行内容再居中保持对齐。
-local BAG_OVERFLOW = (BAG_FRAME_SIZE - BAG_SIZE) / 2
-
--- 平台判定：取不到时返回 "Unknown"，供诊断及拖拽图标定位使用。
-local function platformName()
-    local ok, p = pcall(GetPlatform)
-    if ok and type(p) == "string" then return p end
-    return "Unknown"
-end
--- 运行时几何（依实际屏高计算；sceneH 为主角/怪物活动区高度）
-local geoLogged = false    -- ComputeGeometry 首次计算后打印一行诊断（真机排查用）
-
-local GEO = {
-    topInset = 0, bottomInset = 0, menuBottomInset = 0, -- 底部安全区和移动端胶囊菜单底
-    platform  = "Unknown",                              -- GetPlatform() 结果，便于真机排查
-    sysTopInset = 0,                                    -- 系统安全区上报的 top，仅用于诊断
-    hudTop = 0,
-    sceneTop = HUD_H, sceneH = 560, centerY = 280,
-    heroY = 220, groundFront = 520, groundBack = 365, groundBottom = 640,
-    slotsTop = 700, pageTop = 1000, tabsTop = 1760,
-}
-
---- 依据实际可用设计尺寸，计算上/下UI预留高度与战斗区中心（上下对齐、中间自适应）
 function M.ComputeGeometry()
-    SW = math.floor(UI.GetWidth() or W)
-    SH = math.floor(UI.GetHeight() or 1920)
-    if SW < W then SW = W end
-    OX = math.floor((SW - W) / 2)
-    -- 安全区返回设计像素；顶部仅记录用于诊断，底部用于避让 Home 指示条。
-    -- 老运行时无此 API 时 pcall 兜 0，退化为原满屏布局。
-    GEO.topInset, GEO.bottomInset, GEO.menuBottomInset = 0, 0, 0
-    local sysTop = 0
-    local okSA, ins = pcall(UI.GetSafeAreaInsets)
-    if okSA and type(ins) == "table" then
-        sysTop          = math.max(0, math.floor(ins.top or 0))
-        GEO.bottomInset = math.max(0, math.floor(ins.bottom or 0))
-    end
-    GEO.sysTopInset = sysTop
-    -- 移动端原生胶囊菜单（右上角「…」/退出按钮）是 SDK 浮层，不体现在系统安全区里，
-    -- 需单独取矩形底边并换算到设计像素，再合并进 top inset
-    -- （引擎 urhox-libs/UI/Widgets/SafeAreaView.lua 的 nativeMenuInset 同款做法）。
-    GEO.menuLeftInset, GEO.menuTopInset = nil, nil
-    local nativeSdk = sdk --[[@as any]]
-    if nativeSdk and type(nativeSdk.GetNativeExitMenuRect) == "function" then
-        local okM, mr = pcall(function() return nativeSdk:GetNativeExitMenuRect() end)
-        if okM and type(mr) == "table" and mr.bottom then
-            local sc = UI.GetScale() or 1
-            local gh = (graphics and graphics.height) or 0
-            local gw = (graphics and graphics.width) or 0
-            if gh > 0 and sc > 0 then
-                GEO.menuBottomInset = math.floor(mr.bottom * gh / sc)
-                if mr.top then GEO.menuTopInset = math.floor(mr.top * gh / sc) end
-            end
-            -- 胶囊左边缘（设计像素），保留用于布局诊断。
-            if gw > 0 and sc > 0 and mr.left then
-                GEO.menuLeftInset = math.floor(mr.left * gw / sc)
-            end
-        end
-    end
-    -- 顶部 HUD 固定贴顶，不因挖孔、安全区或 TapTap 胶囊下移。
-    GEO.platform   = platformName()
-    GEO.topInset   = 0
-    GEO.hudTop     = 0
-    GEO.tabsTop    = SH - TABS_H - GEO.bottomInset         -- 底部页签栏：整体抬到安全区之上
-    GEO.pageTop    = GEO.tabsTop - PAGE_H
-    -- 属性简表已移除：技能槽整体下移，占据原简表空间（间隙保留，再下探 20 贴近内容页）
-    GEO.slotsTop   = GEO.pageTop - GAP_SUM_PAGE - SLOTS_H + 20
-    GEO.sceneTop   = GEO.hudTop + HUD_H
-    GEO.sceneH     = math.max(240, GEO.slotsTop - GEO.sceneTop)
-    GEO.centerY    = math.floor(GEO.sceneH / 2)
-    -- 我方与敌方共用的站位整体下移；短屏时保留脚底安全间距。
-    GEO.heroY      = math.max(0, math.min(math.floor(GEO.centerY - HERO_H / 2 + 85), GEO.sceneH - HERO_H - 24))
-    GEO.groundFront = GEO.heroY + HERO_H                    -- 前排脚底对齐主角脚底
-    GEO.groundBack  = GEO.groundFront - 210                  -- 后排更远（行距扩大50%）
-    -- 底排更靠近镜头（贴图更大），脚底线下移但限制在战斗区内
-    GEO.groundBottom = math.min(GEO.groundFront + 195, GEO.sceneH)
-
-    if not geoLogged then                                   -- 只在首次计算时打印一行，便于真机排查
-        geoLogged = true
-        print(string.format("[ui] platform=%s SH=%d topInset=%d (sys=%d menu=%d menuTop=%s menuLeft=%s) bottomInset=%d",
-            GEO.platform, SH, GEO.topInset,
-            GEO.sysTopInset, GEO.menuBottomInset, tostring(GEO.menuTopInset),
-            tostring(GEO.menuLeftInset), GEO.bottomInset))
-    end
+    SW, SH = GEO.compute()
 end
 
 local function waveTypeLabel(t)
@@ -711,7 +580,7 @@ function M.buildRealtimeGround(scene)
     local TILE = 1080
     -- 背景起点独立于单位站位，移动角色时不把整片草地一起推下去。
     local originalTop = GEO.sceneTop + GEO.centerY + HERO_H / 2 - 74
-    local originalHeight = math.max(260, GEO.slotsTop + SLOTS_H / 2 - originalTop)
+    local originalHeight = math.max(260, GEO.slotsTop + GEO.SLOTS_H / 2 - originalTop)
     local height = originalHeight * 4 / 3
     -- 保留加高后的尺寸，向下移动，露出角色上方的海面。
     local top = originalTop - (height - originalHeight) + 100
@@ -731,7 +600,7 @@ function M.buildRealtimeFar(scene)
     local farScale = 0.78
     local tile = 3240 * farScale
     local farHeight = (GEO.sceneTop + GEO.sceneH) * farScale
-    local backdropHeight = GEO.slotsTop + SLOTS_H + 50
+    local backdropHeight = GEO.slotsTop + GEO.SLOTS_H + 50
     local band = UI.Panel { position = 'absolute', left = 0, top = 0, width = W,
         height = backdropHeight, backgroundColor = { 139, 215, 244, 255 }, pointerEvents = 'none', overflow = 'hidden', zIndex = 0 }
     -- 海面铺在远山的透明渐变后方，云层和角色继续处于海面上方。
@@ -1385,7 +1254,7 @@ end
 -- 顶部战斗区
 -- ============================================================================
 function M.BuildRealtimeField(top)
-    local topH = GEO.slotsTop + SLOTS_H + 50
+    local topH = GEO.slotsTop + GEO.SLOTS_H + 50
 
     local scenery = UI.Panel { position = "absolute", left = 0, top = 0, width = W,
         height = topH, zIndex = 0, backgroundColor = { 0, 0, 0, 0 }, pointerEvents = "none", overflow = "hidden" }
@@ -1402,7 +1271,7 @@ function M.BuildRealtimeField(top)
 end
 
 local function buildTopBattle()
-    local topH = GEO.slotsTop + SLOTS_H + 50
+    local topH = GEO.slotsTop + GEO.SLOTS_H + 50
     local top = UI.Panel { position = "absolute", left = 0, top = 0, width = W, height = topH, pointerEvents = "box-none" }
     M.BuildRealtimeField(top)
     local scene=R.scene
@@ -1419,7 +1288,7 @@ local function buildTopBattle()
     top:AddChild(R.atlasSceneDismiss)
 
     -- 两端固定，中段横向伸缩；切线避开左侧剑饰和祥云。
-    local waveBlock = UI.Panel { id = "wave_round_panel", position = "absolute", left = (W - 400) / 2, top = GEO.hudTop + HUD_PAD_TOP, width = 400, height = 72,
+    local waveBlock = UI.Panel { id = "wave_round_panel", position = "absolute", left = (W - 400) / 2, top = GEO.hudTop + GEO.HUD_PAD_TOP, width = 400, height = 72,
         alignItems = "center", justifyContent = "center", paddingLeft = 123, paddingRight = 50 }
     R.waveBlock = waveBlock
     local frame = UI.Panel { position='absolute', left=0, right=0, top=0, height=72, pointerEvents='none' }
@@ -1438,7 +1307,7 @@ local function buildTopBattle()
     end)
 
     -- 模式切换（底图 HUD_WavePanel.png）
-    R.modeBtn = UI.Panel { id = "trial_mode_button", position = "absolute", left = 850, top = GEO.hudTop + HUD_PAD_TOP, width = 190, height = 72,
+    R.modeBtn = UI.Panel { id = "trial_mode_button", position = "absolute", left = 850, top = GEO.hudTop + GEO.HUD_PAD_TOP, width = 190, height = 72,
         backgroundImage = A.ui_hud_wave, backgroundFit = "fill", justifyContent = "center", alignItems = "center",
         paddingLeft = 50 }   -- 缩窄后为图标及文字同时留出空间。
     R.modeBtnLabel = UI.Label { text = "", fontSize = 18, fontColor = C.ink, fontWeight = "bold", whiteSpace = "nowrap" }
@@ -1448,7 +1317,7 @@ local function buildTopBattle()
     top:AddChild(R.modeBtn)
 
     -- 功能按钮与关卡牌顶部对齐；转盘入口暂不显示。
-    local btnY = GEO.hudTop + HUD_PAD_TOP
+    local btnY = GEO.hudTop + GEO.HUD_PAD_TOP
     local btnSpec = {
         { img = 'image/fengshen_ui/hud_speed.png', fn = function() M.OnSpeedBtn() end, key = "speedBtn" },
         { img = A.ui_ad,     fn = function() M.OnAdBtn() end },
@@ -1561,7 +1430,7 @@ local function buildTopBattle()
     M.RefreshHudScreenLayout()
 
     -- 任务栏保留足够的触控高度；刷新时避让宿主胶囊和统计文字。
-    local taskTop = GEO.hudTop + HUD_PAD_TOP + 4
+    local taskTop = GEO.hudTop + GEO.HUD_PAD_TOP + 4
     R.taskRows = {}
     for i = 1, 1 do
         local row = UI.Panel { id = "task_reward_" .. i, position = "absolute", right = 10, top = taskTop + (i - 1) * 72,
@@ -1600,29 +1469,29 @@ local function buildTopBattle()
     end
 
     -- 七技能槽
-    local slotsArea = UI.Panel { position = "absolute", left = 0, top = GEO.slotsTop, width = W, height = SLOTS_H,
-        flexDirection = "row", justifyContent = "center", alignItems = "center", gap = SLOT_GAP,
-        paddingTop = SLOT_GEM_SPACE }
+    local slotsArea = UI.Panel { position = "absolute", left = 0, top = GEO.slotsTop, width = W, height = GEO.SLOTS_H,
+        flexDirection = "row", justifyContent = "center", alignItems = "center", gap = GEO.SLOT_GAP,
+        paddingTop = GEO.SLOT_GEM_SPACE }
     R.equipArea=slotsArea
     R.equipSlots = {}
     R.slotCd = {}   -- 每槽冷却遮罩引用 { overlay, mask, text }
     for i = 1, GD.skillSlotCount() do
-        local slot = UI.Panel { id = "battle_skill_slot_"..i, width = SLOT_SIZE, height = SLOT_SIZE,
+        local slot = UI.Panel { id = "battle_skill_slot_"..i, width = GEO.SLOT_SIZE, height = GEO.SLOT_SIZE,
             borderRadius = 14, justifyContent = "center", alignItems = "center" }
         local slotFrame = UI.Panel {
-            position = "absolute", left = (SLOT_SIZE - SLOT_FRAME_SIZE) / 2, top = (SLOT_SIZE - SLOT_FRAME_SIZE) / 2,
-            width = SLOT_FRAME_SIZE, height = SLOT_FRAME_SIZE,
+            position = "absolute", left = (GEO.SLOT_SIZE - GEO.SLOT_FRAME_SIZE) / 2, top = (GEO.SLOT_SIZE - GEO.SLOT_FRAME_SIZE) / 2,
+            width = GEO.SLOT_FRAME_SIZE, height = GEO.SLOT_FRAME_SIZE,
             backgroundImage = GD.qById["q1"].frame, backgroundFit = "fill", pointerEvents = "none",
         }
         slot:AddChild(slotFrame)
         -- 冷却遮罩：扇形逆时针扫描（CdSweep），仅动画表现；box-none 不挡拖拽
         local cdOverlay = UI.Panel {
-            position = "absolute", left = (SLOT_SIZE - CD_MASK_SIZE) / 2, top = (SLOT_SIZE - CD_MASK_SIZE) / 2,
-            width = CD_MASK_SIZE, height = CD_MASK_SIZE,
+            position = "absolute", left = (GEO.SLOT_SIZE - GEO.CD_MASK_SIZE) / 2, top = (GEO.SLOT_SIZE - GEO.CD_MASK_SIZE) / 2,
+            width = GEO.CD_MASK_SIZE, height = GEO.CD_MASK_SIZE,
             pointerEvents = "box-none", justifyContent = "center", alignItems = "center",
             overflow = "hidden", borderRadius = 10 }
         local cdSweep = Sweep { position = "absolute", left = 0, top = 0,
-            width = CD_MASK_SIZE, height = CD_MASK_SIZE, pointerEvents = "none" }
+            width = GEO.CD_MASK_SIZE, height = GEO.CD_MASK_SIZE, pointerEvents = "none" }
         cdOverlay:AddChild(cdSweep)
         -- 冷却剩余回合数（回合制 CD）
         local cdText = UI.Label { text = "", fontSize = 40, fontWeight = "bold",
@@ -1649,11 +1518,11 @@ M.RenderPageSlices=require("evolution_image_slices").Render
 
 -- 共用浅色底框；四角外侧透明，内容文字使用深色。
 local function makePageFrame()
-    local page = UI.Panel { position = "absolute", left = 1, top = GEO.pageTop, width = W - 2, height = PAGE_H,
+    local page = UI.Panel { position = "absolute", left = 1, top = GEO.pageTop, width = W - 2, height = GEO.PAGE_H,
         backgroundColor = { 0, 0, 0, 0 },
-        backgroundImage = PAGE_FRAME_IMG, backgroundFit = 'sliced',
+        backgroundImage = GEO.PAGE_FRAME_IMG, backgroundFit = 'sliced',
         backgroundSlice = { 90, 112, 90, 112 },
-        paddingVertical = 24, paddingHorizontal = PAGE_PAD_H, gap = 8 }   -- 左右 = 主框边框带 64，内容不压四角装饰
+        paddingVertical = 24, paddingHorizontal = GEO.PAGE_PAD_H, gap = 8 }   -- 左右 = 主框边框带 64，内容不压四角装饰
     page.RenderSlicedImage = M.RenderPageSlices
     return page
 end
@@ -1785,7 +1654,7 @@ local function buildSkillPage(isGem)
     local pageNode = assert(findNode(document, "skill_page"), "技能页 UI 缺少 skill_page")
     pageNode.left = 1
     pageNode.width = W - 2
-    pageNode.backgroundImage = PAGE_FRAME_IMG
+    pageNode.backgroundImage = GEO.PAGE_FRAME_IMG
     pageNode.backgroundFit = 'sliced'
     pageNode.backgroundSlice = { 90, 112, 90, 112 }
     pageNode.backgroundColor = { 0, 0, 0, 0 }
@@ -1804,11 +1673,11 @@ local function buildSkillPage(isGem)
     if type(pageNode.bottom) == "number" then pageNode.bottom = pageNode.bottom + GEO.bottomInset end
     listNode.createItem = function()
         ---@type any
-        local row = UI.Row { width = PAGE_CONTENT_W + BAG_OVERFLOW * 2, height = BAG_FRAME_SIZE,
-            gap = BAG_GAP, justifyContent = "center", alignItems = "center" }
-        local iconBatch=IconRowAtlasBatch.Attach(UI,row,PAGE_CONTENT_W + BAG_OVERFLOW * 2,BAG_FRAME_SIZE)
+        local row = UI.Row { width = GEO.PAGE_CONTENT_W + GEO.BAG_OVERFLOW * 2, height = GEO.BAG_FRAME_SIZE,
+            gap = GEO.BAG_GAP, justifyContent = "center", alignItems = "center" }
+        local iconBatch=IconRowAtlasBatch.Attach(UI,row,GEO.PAGE_CONTENT_W + GEO.BAG_OVERFLOW * 2,GEO.BAG_FRAME_SIZE)
         row.cells_ = {}
-        for col = 1, BAG_COLS do
+        for col = 1, GEO.BAG_COLS do
             local cell = createBagCell(isGem)
             row:AddChild(cell)
             iconBatch:AddIcon(cell.atlasIcon_,cell.atlasFrame_,cell)
@@ -1816,14 +1685,14 @@ local function buildSkillPage(isGem)
         end
         -- 格子尺寸由 JSON 决定；放大后收紧列间距，避免六列被布局压缩。
         local cellWidth = tonumber(row.cells_[1].props.width)
-        if cellWidth and BAG_COLS > 1 then
-            local available = PAGE_CONTENT_W + BAG_OVERFLOW * 2
-            row:SetStyle({ gap = math.min(BAG_GAP, math.max(0, (available - BAG_COLS * cellWidth) / (BAG_COLS - 1))) })
+        if cellWidth and GEO.BAG_COLS > 1 then
+            local available = GEO.PAGE_CONTENT_W + GEO.BAG_OVERFLOW * 2
+            row:SetStyle({ gap = math.min(GEO.BAG_GAP, math.max(0, (available - GEO.BAG_COLS * cellWidth) / (GEO.BAG_COLS - 1))) })
         end
         return row
     end
     listNode.bindItem = function(row, rowData, rowIndex)
-        for col = 1, BAG_COLS do row.cells_[col].bind_(rowData[col]) end
+        for col = 1, GEO.BAG_COLS do row.cells_[col].bind_(rowData[col]) end
     end
     ---@type any
     local instance = UI.UILoader.Load(pageNode, path)
@@ -2763,6 +2632,16 @@ function M.EquipmentFlightVisual(item)
     return {frame=quality.frame,icon=icon}
 end
 
+function M.FlyDropToBag(origin,visual)
+    local tab=R.tabBtns and R.tabBtns.camp and R.tabBtns.camp.btn
+    local to=tab and tab:GetAbsoluteLayoutForHitTest()
+    if origin and to and to.w>0 and to.h>0 then
+        return M.SkillPointFly.Play(R.equipmentFlights,UI,R.root,origin.x,origin.y,
+            to.x+to.w/2,to.y+to.h/2,nil,visual)
+    end
+    return false
+end
+
 function M.RefreshHeroHome()
     local state=GD.main and GD.main.equipmentState
     if R.refreshHome and state and pageShown=="battle" then
@@ -2771,7 +2650,7 @@ function M.RefreshHeroHome()
 end
 
 function M.HeroEquipmentOptions()
-    local equipmentOptions={root=R.root,sw=SW,sh=SH,pageLeft=OX,pageTop=GEO.pageTop,modalTop=M.EquipmentModalTop,
+    local equipmentOptions={root=R.root,sw=SW,sh=SH,pageLeft=GEO.OX,pageTop=GEO.pageTop,modalTop=M.EquipmentModalTop,
         refreshAuto=M.RefreshHeroHome,
         playWorldVideo=gameShowAd,
         bindPressFeedback=bindPressFeedback,
@@ -2785,7 +2664,7 @@ function M.HeroEquipmentOptions()
                 if not route.stage then gameToast("击败怪物获得装备后，可在行囊中分解。",{duration=2}) end
             end
         end,
-        pageHeight=PAGE_H,renderSlices=M.RenderPageSlices,
+        pageHeight=GEO.PAGE_H,renderSlices=M.RenderPageSlices,
         setupScroll=function(scroll)enableMousePanScroll(scroll);enableScrollInertia(scroll)end,
         notify=function(text,kind)M.ShowTips(text,TipStyle.Color(kind or 'warning'),nil,true)end,
         getState=function() return GD.main and GD.main.equipmentState end,
@@ -2973,7 +2852,7 @@ end
 
 local function buildBottomTabs()
     local bar=UI.Row{position="absolute",left=0,top=GEO.tabsTop,width=W,zIndex=2,
-        height=TABS_H+GEO.bottomInset,paddingBottom=GEO.bottomInset,
+        height=GEO.TABS_H+GEO.bottomInset,paddingBottom=GEO.bottomInset,
         justifyContent="space-around",alignItems="center"}
     R.tabBtns,R.selectTab,R.focusTab=HeroHome.navigation(bar,M.OpenHeroDestination,bindPressFeedback,A.ui_red_dot)
     R.skillRedDot=R.tabBtns.skill.dot --[[@as Panel]]
@@ -3110,7 +2989,7 @@ end
 local function moveDragGhost(x, y, size, begin)
     local ghost = dragCtx.dragIcon_
     if begin then
-        local platform = platformName()
+        local platform = GEO.platformName()
         dragCtx.ghostOffsetPhysicalY_ = (platform == "Android" or platform == "iOS" or platform == "HarmonyOS") and 100 or 0
     end
     -- 触点上方固定 100 个物理像素；按当前缩放反算布局偏移，拖动中缩放变化也保持距离。
@@ -3869,7 +3748,7 @@ function M.BindTreeSkillDrag(button, sk)
         dragCtx:StartDrag(data,button,sk.name,ev.x,ev.y)
         dragCtx.dragIconLabel_:SetText('')
         dragCtx.dragIcon_:SetStyle {width=96,height=96,scale=1,backgroundColor={0,0,0,0},
-            borderRadius=8,borderWidth=SLOT_BORDER,borderColor=GD.qById[sk.quality].rgba,
+            borderRadius=8,borderWidth=GEO.SLOT_BORDER,borderColor=GD.qById[sk.quality].rgba,
             backgroundImage=sk.icon,backgroundFit='fill'}
         animateDragScale(dragCtx.dragIcon_,1.3)
         moveDragGhost(ev.x,ev.y,96,true)
@@ -3923,7 +3802,7 @@ createBagCell = function(isGem)
     dragCtx:RegisterDropTarget(cell)
 
     -- 幻影使用原尺寸，缩放由按下和拖放动画控制。
-    local GHOST = BAG_ICON
+    local GHOST = GEO.BAG_ICON
     local function moveGhost(x, y, begin)
         moveDragGhost(x, y, GHOST, begin)
     end
@@ -3943,7 +3822,7 @@ createBagCell = function(isGem)
         dragCtx.dragIcon_:SetStyle({
             width = GHOST, height = GHOST, scale = initialScale,
             backgroundColor = { 0, 0, 0, 0 }, borderRadius = 8,
-            borderWidth = isGem and 0 or SLOT_BORDER, borderColor = GD.qById[sk.quality].rgba,
+            borderWidth = isGem and 0 or GEO.SLOT_BORDER, borderColor = GD.qById[sk.quality].rgba,
             backgroundImage = sk.icon, backgroundFit = "fill",
         })
         animateDragScale(dragCtx.dragIcon_, 1.3)
@@ -4555,6 +4434,7 @@ function M.UpdateCombatIcons(dt)
 end
 
 -- 非模态消息最多同时显示三条，其余按到达顺序等待。
+do
 local activeTips, pendingTips, recentTips = {}, {}, {}
 local showNextTip
 local function layoutTips()
@@ -4647,9 +4527,23 @@ function M.ShowTips(text, color, top, center, duration, skillId, gemId, allowRep
         parts = style and style.parts, trailingIcon = style and style.trailingIcon, lines = style and style.lines }
     showNextTip()
 end
+end
 
 function M.ShowWarning(text, color, top, center, duration, skillId, gemId, allowRepeat, style)
     M.ShowTips(text, TipStyle.Color('warning'), top, center, duration, skillId, gemId, allowRepeat, style)
+end
+
+function M.BattleDisplayPower()
+    if battle.heroGear and not battle.run.riftPanel then
+        return require("hero_power").calculate(require("hero_gear_battle").panel())
+    end
+    local stats=battle.data.computeBattleFinals(battle.run,battle.playerBuff,true)
+    if battle.data.FinalizeEquipmentRatings then battle.data.FinalizeEquipmentRatings(stats) end
+    local skillPower=M.SkillCombatPower.Calculate(battle,stats,GD.cfg.global.powerWeights,M.rt~=nil,require('battle_realtime_rules'))
+    if stats.equipmentRatings then
+        for attr,value in pairs(stats.equipmentRatings) do stats[attr]=value end
+    end
+    return GD.AttributeCombatPower(stats)+skillPower
 end
 
 -- 以常驻养成面板为口径，排除关卡临时 Buff。
@@ -4658,13 +4552,7 @@ function M.TrackCombatPower()
         M.powerBattle=nil; M.powerRun=nil
         return
     end
-    local stats=battle.data.computeBattleFinals(battle.run,battle.playerBuff,true)
-    if battle.data.FinalizeEquipmentRatings then battle.data.FinalizeEquipmentRatings(stats) end
-    local skillPower=M.SkillCombatPower.Calculate(battle,stats,GD.cfg.global.powerWeights,M.rt~=nil,require('battle_realtime_rules'))
-    if stats.equipmentRatings then
-        for attr,value in pairs(stats.equipmentRatings) do stats[attr]=value end
-    end
-    local power=GD.AttributeCombatPower(stats)+skillPower
+    local power=M.BattleDisplayPower()
     if M.powerBattle~=battle or M.powerRun~=battle.run or M.powerLayer~=battle.layer then
         M.powerBattle=battle; M.powerRun=battle.run; M.powerLayer=battle.layer
         M.powerBanner.target=nil
@@ -5202,7 +5090,7 @@ function M.RefreshEquip()
     R.shentongBar=not not st
     if R.shentongBar then
         local skills=require("hero_skill_ui")
-        skills.battleSlots(R.equipSlots,R.slotCd,R.compactHome and 90 or SLOT_SIZE,st,function(slot,s)
+        skills.battleSlots(R.equipSlots,R.slotCd,R.compactHome and 90 or GEO.SLOT_SIZE,st,function(slot,s)
             if not R.compactHome then return M.ShowPage("skill") end
             M.CloseSkillTip()
             activeSkillTip=skills.battleTip(R.root,slot,s,M.CloseSkillTip)
@@ -5215,8 +5103,8 @@ function M.RefreshEquip()
         local cd = R.slotCd[i]
         slot:ClearChildren()
         local frameWidget = UI.Panel {
-            position = "absolute", left = (SLOT_SIZE - SLOT_FRAME_SIZE) / 2, top = (SLOT_SIZE - SLOT_FRAME_SIZE) / 2,
-            width = SLOT_FRAME_SIZE, height = SLOT_FRAME_SIZE,
+            position = "absolute", left = (GEO.SLOT_SIZE - GEO.SLOT_FRAME_SIZE) / 2, top = (GEO.SLOT_SIZE - GEO.SLOT_FRAME_SIZE) / 2,
+            width = GEO.SLOT_FRAME_SIZE, height = GEO.SLOT_FRAME_SIZE,
             backgroundImage = GD.qById["q1"].frame, backgroundFit = "fill", pointerEvents = "none",
         }
         slot:AddChild(frameWidget)
@@ -5246,7 +5134,7 @@ function M.RefreshEquip()
         end
         if unlocked and sid and sid ~= "" and GD.skillsById[sid] then
             local sk = GD.skillsById[sid]
-            local skillIcon = icon(sk.icon, SLOT_ICON, SLOT_ICON, "fill") --[[@as any]]
+            local skillIcon = icon(sk.icon, GEO.SLOT_ICON, GEO.SLOT_ICON, "fill") --[[@as any]]
             slot:AddChild(skillIcon)
             slot.props.iconWidget = skillIcon
             frame = GD.qById[sk.quality].frame
@@ -5255,7 +5143,7 @@ function M.RefreshEquip()
             slot.props.finishPickup = function()
                 pressed, dragging = false, false
             end
-            local ghostSize = SLOT_ICON
+            local ghostSize = GEO.SLOT_ICON
             local function moveGhost(x, y, begin)
                 moveDragGhost(x, y, ghostSize, begin)
             end
@@ -5270,7 +5158,7 @@ function M.RefreshEquip()
                 dragCtx:StartDrag({ kind = "equip", idx = i, skillId = sid }, slot, sk.name, x, y)
                 dragCtx.dragIconLabel_:SetText("")
                 dragCtx.dragIcon_:SetStyle({ width = ghostSize, height = ghostSize, scale = initialScale,
-                    backgroundColor = { 0, 0, 0, 0 }, borderRadius = 8, borderWidth = SLOT_BORDER,
+                    backgroundColor = { 0, 0, 0, 0 }, borderRadius = 8, borderWidth = GEO.SLOT_BORDER,
                     borderColor = GD.qById[sk.quality].rgba, backgroundImage = sk.icon, backgroundFit = "fill" })
                 animateDragScale(dragCtx.dragIcon_, 1.3)
                 moveGhost(x, y, true)
@@ -5318,11 +5206,11 @@ function M.RefreshEquip()
         if cd then slot:AddChild(cd.overlay) end   -- 遮罩最后挂载，保证盖在图标上
         local sockets = (run.gemSlots or {})[tostring(i)] or {}
         -- 技能框宽度四等分：每颗宝石为一份正方形，复用背包品质底框，不额外描边。
-        local gemSize = SLOT_FRAME_SIZE / 4
+        local gemSize = GEO.SLOT_FRAME_SIZE / 4
         local gemTray
         if #sockets > 0 then
-            gemTray = UI.Panel { position = "absolute", left = (SLOT_SIZE - SLOT_FRAME_SIZE) / 2,
-                top = (SLOT_SIZE - SLOT_FRAME_SIZE) / 2 - gemSize - 6, width = SLOT_FRAME_SIZE, height = gemSize,
+            gemTray = UI.Panel { position = "absolute", left = (GEO.SLOT_SIZE - GEO.SLOT_FRAME_SIZE) / 2,
+                top = (GEO.SLOT_SIZE - GEO.SLOT_FRAME_SIZE) / 2 - gemSize - 6, width = GEO.SLOT_FRAME_SIZE, height = gemSize,
                 backgroundColor = { 0, 0, 0, 0 }, pointerEvents = "none" }
             slot:AddChild(gemTray)
         end
@@ -5332,7 +5220,7 @@ function M.RefreshEquip()
                 local gemCell = UI.Panel { position = "absolute", left = (j - 1) * gemSize, top = 0,
                     width = gemSize, height = gemSize, backgroundImage = GD.qById[gem.quality].frame,
                     backgroundFit = "fill", pointerEvents = "none" }
-                local gemIconSize = gemSize * BAG_ICON / BAG_FRAME_SIZE
+                local gemIconSize = gemSize * GEO.BAG_ICON / GEO.BAG_FRAME_SIZE
                 gemCell:AddChild(UI.Panel { position = "absolute", left = (gemSize - gemIconSize) / 2,
                     top = (gemSize - gemIconSize) / 2, width = gemIconSize, height = gemIconSize,
                     backgroundImage = gem.icon, backgroundFit = "fill", pointerEvents = "none",
@@ -5403,14 +5291,14 @@ function M.RefreshBag()
         if qa ~= qb then return qa > qb end
         return a.skillId < b.skillId
     end)
-    -- 按配置容量切成每行 BAG_COLS 个交给 VirtualList；超出道具数的索引自然取到 nil，
+    -- 按配置容量切成每行 GEO.BAG_COLS 个交给 VirtualList；超出道具数的索引自然取到 nil，
     -- 由 bindBagCell 渲染成空槽，从而保留「容量可视化」的效果。
     local bagCapacity = GD.cfg.global.bagCapacity
     bagEntries = entries
     local rows = {}
-    for i = 1, bagCapacity, BAG_COLS do
+    for i = 1, bagCapacity, GEO.BAG_COLS do
         local row = {}
-        for col = 0, BAG_COLS - 1 do row[col + 1] = i + col end   -- 行内存全局索引
+        for col = 0, GEO.BAG_COLS - 1 do row[col + 1] = i + col end   -- 行内存全局索引
         rows[#rows + 1] = row
     end
     local t1 = time:GetElapsedTime()
@@ -5440,9 +5328,9 @@ function M.RefreshGemBag()
     gemEntries = entries
     local capacity = GD.cfg.gems.settings.bagCapacity
     local rows = {}
-    for i = 1, capacity, BAG_COLS do
+    for i = 1, capacity, GEO.BAG_COLS do
         local row = {}
-        for col = 0, BAG_COLS - 1 do
+        for col = 0, GEO.BAG_COLS - 1 do
             local index = i + col
             if index <= capacity then row[col + 1] = index end
         end
@@ -5486,7 +5374,7 @@ local function renderRankRows(rows, myRank, myLayer, myPower, metric, localOnly,
         nameBox:AddChild(icon(r.avatar or A.rank_self_avatar, 40, 40, "cover"))
         local name = r.name or GD.TXT("player_fallback", tostring(r.userId or ""))
         -- 按真实字宽缩小，显式限制 Label 宽度，避免自动宽度触发换行。
-        local maxNameWidth = math.floor(((destination and 825 or PAGE_CONTENT_W) - 48) * nameRatio - 40 - 8 - 4)
+        local maxNameWidth = math.floor(((destination and 825 or GEO.PAGE_CONTENT_W) - 48) * nameRatio - 40 - 8 - 4)
         local fontSize, fontFace = 21, Theme.FontFace(nil, "bold")
         local function measureName(text)
             return UI.MeasureTextWidth(text, Theme.FontSize(fontSize), fontFace)
@@ -5676,7 +5564,7 @@ function M.RefreshHudScreenLayout()
     local width = R.waveBlock.props.width or 400
     local left = math.floor((W - width) / 2)
     local top = cutout and math.max(buttons.top + buttons.height + 10, GEO.sysTopInset + 10)
-        or GEO.hudTop + HUD_PAD_TOP
+        or GEO.hudTop + GEO.HUD_PAD_TOP
     R.waveBlock:SetStyle({ left = left, top = top, width = width })
     R.waveLabel:SetStyle({ fontSize = cutout and 24 or 27 })
     M.RefreshFpsLayout()
@@ -5935,10 +5823,10 @@ function M.EquipmentModalTop()
     for _,slot in ipairs(R.equipSlots or {}) do
         if slot:IsVisible() then
             local bounds=slot:GetAbsoluteLayoutForHitTest()
-            if bounds and bounds.h>0 then return bounds.y+(SLOT_SIZE-SLOT_FRAME_SIZE)/2 end
+            if bounds and bounds.h>0 then return bounds.y+(GEO.SLOT_SIZE-GEO.SLOT_FRAME_SIZE)/2 end
         end
     end
-    return GEO.slotsTop+SLOT_GEM_SPACE
+    return GEO.slotsTop+GEO.SLOT_GEM_SPACE
 end
 
 function M.RefreshSkillGemAccess()
@@ -5967,11 +5855,11 @@ function M.LayoutHome(id,tall)
     R.autoStatsLabel:SetStyle{top=home and 269 or bounds.top+89}
     local regular=GEO.slotsTop+(tall and (tall.props.top-GEO.pageTop) or 0)
     R.equipArea:SetStyle{left=home and 18 or 0,top=home and GEO.pageTop-68 or regular,
-        width=home and 770 or W,height=home and 110 or SLOTS_H,paddingTop=home and 0 or SLOT_GEM_SPACE,
-        justifyContent=home and "flex-start" or "center",gap=home and 25 or SLOT_GAP}
+        width=home and 770 or W,height=home and 110 or GEO.SLOTS_H,paddingTop=home and 0 or GEO.SLOT_GEM_SPACE,
+        justifyContent=home and "flex-start" or "center",gap=home and 25 or GEO.SLOT_GAP}
     if not changed then return end
-    local side=home and 90 or SLOT_SIZE
-    local mask=home and 100 or CD_MASK_SIZE
+    local side=home and 90 or GEO.SLOT_SIZE
+    local mask=home and 100 or GEO.CD_MASK_SIZE
     for i,slot in ipairs(R.equipSlots) do
         slot:SetStyle{width=side,height=side}
         local cd=R.slotCd[i]
@@ -6750,15 +6638,11 @@ function M.BindBattleEvents()
             gameToast(GD.TXT("drop_ok", name), { duration = 2.5 })
         end
     end
-    local function flyDropToBag(monster, visual)
+    local function dropOrigin(monster)
         local from=monster and monster._w and monster._w:GetAbsoluteLayoutForHitTest()
-        local tab=R.tabBtns and R.tabBtns.camp and R.tabBtns.camp.btn
-        local to=tab and tab:GetAbsoluteLayoutForHitTest()
-        if from and to and from.w>0 and from.h>0 and to.w>0 and to.h>0 then
-            return M.SkillPointFly.Play(R.equipmentFlights,UI,R.root,from.x+from.w/2,from.y+from.h/2,
-                to.x+to.w/2,to.y+to.h/2,nil,visual)
+        if from and from.w>0 and from.h>0 then
+            return {x=from.x+from.w/2,y=from.y+from.h/2}
         end
-        return false
     end
     battle.events.onGemDrop = function(gemId, monster)
         if battleTestActive then return end
@@ -6767,7 +6651,7 @@ function M.BindBattleEvents()
         local gem = GD.gemsById[gemId]
         if gem then
             local quality=GD.qById[gem.quality] or GD.qById.q1
-            flyDropToBag(monster,{frame=quality.frame,icon=gem.icon})
+            M.FlyDropToBag(dropOrigin(monster),{frame=quality.frame,icon=gem.icon})
         end
     end
     battle.events.onGemDropFailed = function(reason)
@@ -6783,26 +6667,26 @@ function M.BindBattleEvents()
         if pageShown=='equipment' and result.autoEquipped then M.EquipmentPage.Refresh() end
         if result.error then gameToast(result.error, {duration=2,variant='warning'}) end
         if result.items and #result.items > 0 then
-            local from=monster and monster._w and monster._w:GetAbsoluteLayoutForHitTest()
-            local tab=R.tabBtns and R.tabBtns.camp and R.tabBtns.camp.btn
-            local to=tab and tab:GetAbsoluteLayoutForHitTest()
-            local equipment=GD.main and GD.main.equipmentState
-            if from and to and from.w>0 and from.h>0 and to.w>0 and to.h>0 then
+            local origin=dropOrigin(monster)
+            local hero=M.UsesHeroGear()
+            -- 同批同部位的装备要按出队顺序复算。自动模式先记坐标，避免提前飞包。
+            local defer=hero and require("hero_auto").enabled(GD.main.heroResources.gear)
+            if origin and not defer then
+                local equipment=not hero and GD.main and GD.main.equipmentState
                 for _,item in ipairs(result.items) do
-                    local x,y=from.x+from.w/2,from.y+from.h/2
                     local visual=M.EquipmentFlightVisual(item)
                     if equipment and equipment.equipped[item.slot]==item.id and not battleTestActive then
                         R.pendingEquipmentFlights=R.pendingEquipmentFlights or {}
-                        R.pendingEquipmentFlights[#R.pendingEquipmentFlights+1]={x=x,y=y,slot=item.slot,visual=visual,frames=0,
-                        }
+                        R.pendingEquipmentFlights[#R.pendingEquipmentFlights+1]={
+                            x=origin.x,y=origin.y,slot=item.slot,visual=visual,frames=0}
                     else
-                        flyDropToBag(monster,visual)
+                        M.FlyDropToBag(origin,visual)
                     end
                 end
             end
-        end
-        if not battleTestActive and M.EquipmentUI and result.items then
-            M.EquipmentUI.QueueRecommendations(result.items)
+            if not battleTestActive and M.EquipmentUI then
+                M.EquipmentUI.QueueRecommendations(result.items,defer and origin or nil)
+            end
         end
     end
     battle.events.onPetEssence = function()
@@ -8341,13 +8225,15 @@ function M.Update(dt)
             renderSlices=M.RenderPageSlices,
             setupScroll=function(scroll) enableMousePanScroll(scroll);enableScrollInertia(scroll) end,
             notify=function(message,kind) gameToast(message,{duration=2,variant=kind or 'warning'}) end,
-            changed=function(action,item)
+            manualDrop=function(item,origin) M.FlyDropToBag(origin,M.EquipmentFlightVisual(item)) end,
+            changed=function(action,item,origin)
                 if action~='dismantle' and battle and battle.player then
                     battle.evolvedSkills={};battle:applyPassives()
                     M.RefreshHeroHome()
                     R.pendingEquipmentFlights=R.pendingEquipmentFlights or {}
                     R.pendingEquipmentFlights[#R.pendingEquipmentFlights+1]={
-                        x=SW/2+(action=='replaceDrop' and 350 or 115),y=805,slot=item.slot,frames=0,
+                        x=origin and origin.x or SW/2+(action=='replaceDrop' and 350 or 115),
+                        y=origin and origin.y or 805,slot=item.slot,frames=0,
                         visual=M.EquipmentFlightVisual(item)}
                 end
                 M.RefreshTop()
@@ -8497,7 +8383,7 @@ function M.Build(rootPanel)
     rootPanel:AddChild(dragCtx)
 
     -- 内容舞台：宽度固定设计宽1080，水平居中（SW>1080 时两侧露出底图）
-    local stage = UI.Panel { position = "absolute", left = OX, top = 0, width = W, height = SH, zIndex = 10, pointerEvents = "box-none" }
+    local stage = UI.Panel { position = "absolute", left = GEO.OX, top = 0, width = W, height = SH, zIndex = 10, pointerEvents = "box-none" }
     R.stage = stage
     stage:AddChild(buildTopBattle())
     R.page_attr = buildAttrPage(); stage:AddChild(R.page_attr)
@@ -8605,7 +8491,7 @@ function M.Build(rootPanel)
     local summary=UI.Panel{id="home_summary",position="absolute",left=0,top=50,width=W,
         height=SH-GEO.pageTop-50,backgroundColor={255,245,221,255},pointerEvents="box-none"}
     summary:AddChild(UI.Panel{position="absolute",left=0,top=GEO.tabsTop-GEO.pageTop-50,width=W,
-        height=TABS_H+GEO.bottomInset,backgroundColor={247,225,182,255},
+        height=GEO.TABS_H+GEO.bottomInset,backgroundColor={247,225,182,255},
         borderTopWidth=5,borderColor={110,69,33,255},pointerEvents="none"})
     R.homeProfile,R.syncHome=require("hero_home_hud").build(stage,summary,M.OpenHeroDestination)
     R.refreshHome,R.homeSlots,R.updateHomeTask=HeroHome.home(R.page_battle,M.OpenHeroDestination,bindPressFeedback,legacy,summary)
@@ -8627,7 +8513,7 @@ function M.Build(rootPanel)
     R.page_shentong.skillTop=math.max(GEO.sysTopInset,GEO.menuBottomInset-125,0)
     stage:AddChild(R.page_shentong)
     R.camp=nil
-    R.page_camp=UI.Panel{id="camp_page",position="absolute",left=-OX,top=0,width=SW,height=SH,
+    R.page_camp=UI.Panel{id="camp_page",position="absolute",left=-GEO.OX,top=0,width=SW,height=SH,
         alignItems="center",backgroundColor="#B9EAF5",visible=false}
     stage:AddChild(R.page_camp)
     stage:AddChild(buildBottomTabs())
