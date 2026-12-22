@@ -11,6 +11,32 @@ local CloudSave = require("cloudsave")
 local backgroundSince = nil
 local gameReady = false
 
+-- TEMP 测试发放（用完即删）：仅对白名单 UID 一次性补发灵晶，标记写入资源账本防重复。
+local TEST_GRANT_UID = "1812170124"
+local TEST_GRANT_AMOUNT = 1000000
+local function applyTestCrystalGrant()
+    local ok, err = pcall(function()
+        if tostring(CloudSave.GetUserId()) ~= TEST_GRANT_UID then return end
+        local st = GD.main
+        if not st or not st.heroResources then return end
+        local save = require("hero_resource_save")
+        local rules = require("hero_resources_config").rules
+        local state = save.read(st)
+        if not state or state.gmGrantMark then return end
+        local key = tostring(math.tointeger(rules.crystalItemId))
+        state.items[key] = (state.items[key] or 0) + TEST_GRANT_AMOUNT
+        state.gmGrantMark = 1
+        st.heroResources = save.stage(st, state).heroResources
+        if not GD.SaveNow() then
+            print("[gm-grant] 保存失败，本次未发放")
+            return
+        end
+        CloudSave.Push("auto")
+        print("[gm-grant] 测试灵晶已发放 +" .. TEST_GRANT_AMOUNT)
+    end)
+    if not ok then print("[gm-grant] 异常: " .. tostring(err)) end
+end
+
 -- 统计后台资源下载流量。不传 onComplete，观察者就不会在空闲时自动注销，
 -- 因而整个会话的每一次 DWP 下载都能覆盖到。下载扩展由 urhox-libs/Engine 自动加载，
 -- 这里仍做能力探测，缺失时静默降级（统计归零好过启动报错）。
@@ -60,6 +86,7 @@ local function startGameAfterSaveCheck(source,syncAfterStart)
         return
     end
     if syncAfterStart then CloudSave.Push("auto") end
+    applyTestCrystalGrant()  -- TEMP 测试发放（用完即删）
     GD.SyncPendingCounterResets()
     if CloudSave.IsLocalPreview() then
         GD.main.audioSettings.musicEnabled = false
