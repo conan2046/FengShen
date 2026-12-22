@@ -3,7 +3,7 @@ import gzip
 import json
 import re
 from hero_workbook import ROOT, generate, require
-from gen_hero_art import SLOTS
+from gen_hero_art import SLOTS, equipment_colors
 from lua_table import to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-主线装备展示_HeroGearView.xlsx"
@@ -24,13 +24,13 @@ def snapshot(resources):
     tiers = "粗品 凡品 灵品 玄品 地品 天品 神品 仙品 圣品 道品".split()
     prefixes = "素布 青铜 玄铁 青霄 赤霞 紫微 太乙 昆仑 玉虚 混元".split()
     palette = {}
+    colors = equipment_colors()
     for row in rows("uIEquipQuality"):
         v = {c["k"]:row[c["s"]] for c in base["uIEquipQuality"]["key"]}
         q = v["quality"]
         name = tiers[q] if q < 10 else words[f"equipQuality_{q}"]
         prefix = prefixes[q] if q < 10 else name[:2]
-        palette.setdefault(q,[q+1,q,name,prefix,v["textColor"],v["textSideColor"],
-                               v["compareSpineColor"] or v["textColor"],int(bool(v["compareSpine"]))])
+        palette.setdefault(q,[q+1,q,name,prefix,*colors[q],int(bool(v["compareSpine"]))])
     labels = "武器 头盔 肩甲 衣甲 手套 护腿 靴子 护腕 腰带 项链 护符 戒指".split()
     suffix = "神兵 战盔 肩甲 战甲 护手 护腿 云靴 护腕 腰带 灵链 护符 灵戒".split()
     return {"品质":list(palette.values()),"部位":[[i,SLOTS[i],name,suffix[i-1]] for i,name in enumerate(labels,1)]}

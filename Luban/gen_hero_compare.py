@@ -4,6 +4,7 @@ import json
 import re
 
 from hero_workbook import ROOT, generate, require
+from gen_hero_art import equipment_colors
 from lua_table import to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-装备对比_HeroCompare.xlsx"
@@ -18,12 +19,12 @@ def snapshot(resources):
     base = read("realm-base")["lib"]["uIEquipQuality"]
     patch = read("realm-patch")["data"].get("uIEquipQuality", [])
     rows = {}
+    colors = equipment_colors()
     for row in base["data"] + patch:
         v = {c["k"]: row[c["s"]] for c in base["key"]}
         q = v["quality"]
         if 1 <= q <= 8:
-            rows.setdefault(q, [q, v["textColor"], v["textSideColor"],
-                                v["compareSpineColor"] or "none", int(bool(v["compareSpine"]))])
+            rows.setdefault(q, [q, *colors[q], int(bool(v["compareSpine"]))])
     return {"品质": [rows[i] for i in range(1, 9)]}
 
 

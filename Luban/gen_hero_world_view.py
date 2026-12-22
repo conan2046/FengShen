@@ -1,8 +1,8 @@
-"""世界等级品质底色。只读颜色与分组，界面使用纯色块，不依赖外部图集。"""
+"""世界等级沿用原品质分组，以封神装备格颜色绘制纯色行底。"""
 import gzip
 import json
-import plistlib
 import re
+from gen_hero_art import equipment_colors
 from hero_workbook import ROOT, generate, require
 from lua_table import to_lua
 
@@ -12,7 +12,6 @@ SCHEMA = {"品质":"id quality worldLevelBg", "颜色":"key fill edge", "充能"
 
 
 def snapshot(resources):
-    from PIL import Image
     def read(name):
         with gzip.open(resources / "OfflineConfig" / (name + ".bin"), "rt", encoding="utf8") as f:
             return json.load(f)
@@ -22,20 +21,15 @@ def snapshot(resources):
     mapping = {}
     for r in table["data"] + patch.get("uIEquipQuality", []):
         mapping.setdefault(r[fields["quality"]], r[fields["worldLevelBg"]])
-    layout = resources.parent / "RecoveredOriginal/Textures/commonModule/1b/1b757523e__25e75a86.plist"
-    frames = plistlib.loads(layout.read_bytes())["frames"]
-    colors = []
-    with Image.open(layout.with_suffix(".png")) as atlas:
-        for key in dict.fromkeys(mapping.values()):
-            frame = frames[key+".png"]
-            x,y,w,h = map(int,re.findall(r"\d+",frame["textureRect"]))
-            def color(offset):
-                point = (x+offset,y+w//2) if frame["textureRotated"] else (x+w//2,y+offset)
-                return "#"+bytes(atlas.getpixel(point)[:3]).hex().upper()
-            colors.append([key,color(h//2),color(1)])
+    palette = equipment_colors()
+    colors = {}
+    for q, key in mapping.items():
+        _, edge, fill = palette[q]
+        row = [key, fill, edge]
+        require(colors.setdefault(key, row) == row, f"{key} 对应不同装备底色")
     settings = {**base["tGlobalConfig"]["data"], **patch.get("tGlobalConfig", {})}
     keys = ("BlessinglevelChargingTimes", "WorldLevelADSpeedUpTime", "WorldLevelADSpeedUpCD")
-    return {"品质":[[q+1,q,key] for q,key in sorted(mapping.items())], "颜色":colors,
+    return {"品质":[[q+1,q,key] for q,key in sorted(mapping.items())], "颜色":list(colors.values()),
             "充能":[[int(settings[k]) for k in keys]]}
 
 

@@ -3,10 +3,11 @@ import gzip
 import json
 import plistlib
 import re
+import openpyxl
 from collections import defaultdict
 from functools import lru_cache
 
-from hero_workbook import ROOT, generate, require
+from hero_workbook import ROOT, generate, read_book, require
 from lua_table import to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-装备美术_HeroArt.xlsx"
@@ -19,6 +20,39 @@ SCHEMA = {
     "品质": "id prefix",
 }
 SLOTS = "none weapon helmet shoulder chest gloves legs boots bracer belt amulet charm ring".split()
+
+
+def equipment_colors():
+    """返回每档的亮字、深描边和装备格内底。颜色只在导表时读取。"""
+    from PIL import Image
+    quality = openpyxl.load_workbook(ROOT / "Luban/Datas/base/P-品质_Quality.xlsx", read_only=True)
+    try:
+        colors = {row[2]: row[4] for row in quality["Quality"].iter_rows(min_row=5, values_only=True)}
+    finally:
+        quality.close()
+    require(all(f"q{q}" in colors for q in range(1, 9)), "缺少封神基础品质色")
+    art = read_book(BOOK, SCHEMA, set(), {"art", "slot", "file", "kind", "prefix"})
+    frames = json.loads(ATLAS.read_text(encoding="utf-8"))["frames"]
+    bases = {}
+    with Image.open(ATLAS.with_suffix(".png")) as atlas:
+        for key, _, kind, *_ in art["底框"]:
+            rect = frames[key]["frame"]
+            rgb = atlas.getpixel((rect["x"] + rect["w"] // 2, rect["y"] + rect["h"] // 2))[:3]
+            prefix = key.removesuffix(kind)
+            require(bases.setdefault(prefix, rgb) == rgb, f"{key} 与同品质底框颜色不同")
+
+    def code(rgb):
+        return "#" + bytes(rgb).hex().upper()
+
+    result = {}
+    for i, prefix in art["品质"]:
+        q, base = i - 1, bases[prefix]
+        rgb = bytes.fromhex(colors[f"q{q}"][1:]) if f"q{q}" in colors else base
+        # 保持色相，提亮小字并降低暗色底框对文字可读性的影响。
+        fill = code(round(32 + 223 * c / max(rgb)) for c in rgb)
+        outline = code(round(c * 0.26) for c in rgb)
+        result[q] = fill, outline, code(base)
+    return result
 
 
 def snapshot(resources):
