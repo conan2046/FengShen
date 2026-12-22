@@ -17,7 +17,7 @@ end
 function M.state()
     local st=save.read(GD.main)
     if not st or not st.gear then return end
-    local model={source=st,items={},equipped={},pending={}}
+    local model={source=st,pets=GD.main.pets,items={},equipped={},pending={}}
     for key,v in pairs(st.gear.worn) do
         table.insert(model.items,itemView(v))
         model.equipped[key]=v.id
@@ -55,7 +55,7 @@ function M.card(item)
 end
 
 function M.delta(model,id)
-    return gear.compare(model.source,id).delta
+    return gear.compare(model.source,id,model.pets).delta
 end
 
 function M.change(action,id,oldId)

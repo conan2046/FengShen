@@ -118,7 +118,10 @@ function M.build(stage,page,go)
     local previous
     local function sync()
         local section=GD.main and GD.main.heroResources
-        if not profile:IsVisible() or not section or not section.gear or section==previous then return end
+        if not profile:IsVisible() or not section or not section.gear then return end
+        -- 换阵可以只更新主档 pets。复用战斗面板缓存的失效条件。
+        local panel=require("hero_gear_battle").panel()
+        if panel==previous then return end
         local state=require("hero_resource_save").read(GD.main)
         local actor=state.actor
         local _,_,limit=require("hero_origin").check(actor)
@@ -130,10 +133,9 @@ function M.build(stage,page,go)
         shine:SetStyle{width=math.max(0,width-6)}
         set(xp,actor.experience.." / "..limit,16)
         balance(state)
-        local panel=require("hero_gear_battle").panel()
         powerBar:SetPower(require("hero_power").calculate(panel))
         for key,w in pairs(values) do set(w,GD.fmtNum(Attr.get(panel,key)),18) end
-        previous=section
+        previous=panel
     end
     return profile,sync
 end

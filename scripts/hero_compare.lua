@@ -1,4 +1,4 @@
--- 掉落队列只保存实例编号。展示时查当前穿戴，换位预览不改装备和存档。
+-- 队列只保留实例编号和可选的掉落坐标，不持有怪物控件。出队时按当前穿戴重新比较。
 local GD=require("gamedata")
 local E=require("equipment")
 local icons=require("equipment_icons")
@@ -46,11 +46,14 @@ end
 function M.clear() close();queue={} end
 function M.active() return overlay~=nil end
 function M.pending() return overlay~=nil or #queue>0 end
-function M.enqueue(items)
+function M.enqueue(items,origin)
     local seen={}
-    for _,id in ipairs(queue) do seen[id]=true end
+    for _,entry in ipairs(queue) do seen[entry.id]=true end
     for _,item in ipairs(items or {}) do
-        if not seen[item.id] then queue[#queue+1]=item.id;seen[item.id]=true end
+        if not seen[item.id] then
+            queue[#queue+1]={id=item.id,origin=origin}
+            seen[item.id]=true
+        end
     end
 end
 
@@ -68,9 +71,10 @@ function M.tick(opt,affixInfo,selected,inspect)
         end
         return
     end
-    local candidate
+    local candidate,entry
     repeat
-        candidate=E.Find(state,selected or table.remove(queue,1))
+        if not selected then entry=table.remove(queue,1) end
+        candidate=E.Find(state,selected or entry.id)
         if candidate and state.equipped[candidate.slot]~=candidate.id then break end
         candidate=nil
     until selected or #queue==0
@@ -87,11 +91,12 @@ function M.tick(opt,affixInfo,selected,inspect)
             if action then
                 local ok=require("hero_gear_battle").change({action="autoResolve",expected=action,id=id,oldId=oldId})
                 if ok then
-                    if opt.changed then opt.changed(action,candidate) end
+                    if opt.changed then opt.changed(action,candidate,entry.origin) end
                     return
                 end
             end
         end
+        if entry and entry.origin and opt.manualDrop then opt.manualDrop(candidate,entry.origin) end
         left,right=adapter.card(worn),adapter.card(candidate)
     else
         local draft=E.Copy(state)

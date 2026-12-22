@@ -133,10 +133,12 @@ local function find(g,id)
     error("待处理装备已变化")
 end
 
-function M.compare(state,id)
+function M.compare(state,id,petState)
     local item=find(state.gear,id)
     local old=state.gear.worn[M.item(item.configId).slot]
-    local after,before=power.calculate(M.panel(state,item)),power.calculate(M.panel(state))
+    -- 阵容在主档，比较前后必须与首页使用同一份持有和上阵加成。
+    local before=power.calculate(M.panel(state,nil,nil,nil,petState))
+    local after=power.calculate(M.panel(state,item,nil,nil,petState))
     return {new=item,worn=old,delta=after-before,before=before,after=after}
 end
 
@@ -258,14 +260,14 @@ local function recordEquip(g,c,now)
     if c.worn then g.autoUnread=1 end
 end
 
-function M.resolve(draft,req,comparison)
+function M.resolve(draft,req,comparison,petState)
     local g=draft.gear
     local item,i=find(g,req.id)
     local slot=M.item(item.configId).slot
     local worn=g.worn[slot]
     assert((worn and worn.id)==req.oldId,"穿戴位置已变化")
     assert(req.action=="dismantle" or req.action==(worn and "replaceDrop" or "equip"),"无效装备操作")
-    if req.action~="dismantle" then recordEquip(g,comparison or M.compare(draft,req.id),req.now) end
+    if req.action~="dismantle" then recordEquip(g,comparison or M.compare(draft,req.id,petState),req.now) end
     table.remove(g.pending,i)
     if req.action~="dismantle" then g.worn[slot]=item end
     return req.action~="equip"

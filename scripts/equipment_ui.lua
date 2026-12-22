@@ -148,7 +148,7 @@ end
 -- 掉落弹窗独立于行囊的基础属性推荐，按当前装备栏试穿后计算战力。
 local comparison=require("hero_compare")
 M.World=require("hero_world_ui")
-function M.QueueRecommendations(items) comparison.enqueue(items) end
+function M.QueueRecommendations(items,origin) comparison.enqueue(items,origin) end
 function M.ClearRecommendations() comparison.clear() end
 function M.TickRecommendations(options)
     if not options or not options.root or BagDialogs.IsOpen() or Detail.overlay then return end

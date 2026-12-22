@@ -164,10 +164,10 @@ function M.decision(g,item,worn,delta)
     if delta<=0 and M.selected(g,"low") and not cfg.protected[item.configId] then return "dismantle" end
 end
 
-function M.resolve(draft,req)
+function M.resolve(draft,req,petState)
     local gear=require("hero_gear")
     local g=draft.gear
-    local c=gear.compare(draft,req.id)
+    local c=gear.compare(draft,req.id,petState)
     local action=assert(M.decision(g,c.new,c.worn,c.delta),"装备需要手动处理")
     assert(action==req.expected,"装备战力已变化")
     return gear.resolve(draft,{action=action,id=req.id,oldId=req.oldId,now=req.now},c)
