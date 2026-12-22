@@ -102,8 +102,7 @@ local function calendar(st,day,now)
     return r
 end
 function M.unlocked(st)
-    -- 测试期临时默认开启；正式放行前恢复为：return require("hero_main_task").claimed(st,1205)
-    return true
+    return require("hero_main_task").claimed(st,1205)
 end
 function M.view(st,day,normalMode,now)
     local r=calendar(st,day,now)
