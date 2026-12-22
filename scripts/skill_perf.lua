@@ -1,5 +1,6 @@
 -- 限量命中帧诊断：只读计时与缓存状态，不改变结算、存档内容或表现参数。
-local M={enabled=true,remaining=24}
+-- 额度放宽到覆盖整局测试：额度用尽后 Begin 返回 nil、几乎零开销，慢帧（≥50ms）自动打印分解。
+local M={enabled=true,remaining=800}
 local window=0
 local bins={}
 local counts={}

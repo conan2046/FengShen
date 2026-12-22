@@ -6383,7 +6383,6 @@ function M.PrepareSpineFeedback(spine)
             end
             self._whiteFlashSlots = slots
         end
-        local supported = 0
         for _, entry in ipairs(slots) do
             local slot = entry.slot
             entry.r, entry.g, entry.b, entry.a = slot:GetColor()
@@ -6396,14 +6395,11 @@ function M.PrepareSpineFeedback(spine)
                 b + (1 - b) * strength, entry.a)
             slot:SetDarkColor(entry.dr + (1 - entry.dr) * strength,
                 entry.dg + (1 - entry.dg) * strength, entry.db + (1 - entry.db) * strength)
-            if not self._whiteFlashChecked and slot:HasDarkColor() then supported = supported + 1 end
+            -- 群秒时每只怪首次闪白各打一条日志会在同帧喷几十条同步 console 输出，
+            -- 造成肉眼可见的“闪白卡顿”，诊断信息已完成使命，移除。
         end
         self._whiteFlashNeedsRestore = true
         draw(self,nvg)
-        if not self._whiteFlashChecked then
-            self._whiteFlashChecked = true
-            print(string.format("[impact-feedback] white tint slots=%d/%d", supported, #slots))
-        end
         M.SkillPerf.Finish("white",perfStarted)
     end
 end
