@@ -6276,6 +6276,10 @@ function M.UpdateHitStops(dt)
     end
 end
 
+-- TEMP 渲染阶段闪白探针（诊断完删）：分别累计槽位表构建、槽位染色、Spine 实际绘制耗时。
+-- 只用已验证可用的 time:GetElapsedTime；白闪成本在渲染阶段，逻辑阶段探针测不到。
+M.flashProbe = {spines = 0, buildMs = 0, tintMs = 0, drawMs = 0, restoreMs = 0, reportAt = 0}
+
 -- 普通颜色是乘法染色，白色不会提亮贴图；双色 dark tint 才能填白不透明轮廓。
 -- 插槽覆盖保留到渲染队列消费完毕，下次动画更新前还原；受击轨道清除内置红染。
 function M.PrepareSpineFeedback(spine)
@@ -6284,13 +6288,18 @@ function M.PrepareSpineFeedback(spine)
     local render, update = spine.Render, spine.Update
     function spine:RestoreFlashColors()
         if not self._whiteFlashNeedsRestore then return end
+        local probeStarted = time:GetElapsedTime()
         for _, entry in ipairs(self._whiteFlashSlots or {}) do
             if entry.saved then
-                entry.slot:SetColor(entry.r, entry.g, entry.b, entry.a)
+                -- 与染色侧对称：普通色未被改写的槽位不必写回。
+                if not entry.neutralColor then
+                    entry.slot:SetColor(entry.r, entry.g, entry.b, entry.a)
+                end
                 entry.slot:SetDarkColor(entry.dr, entry.dg, entry.db)
                 entry.saved = false
             end
         end
+        M.flashProbe.restoreMs = M.flashProbe.restoreMs + (time:GetElapsedTime() - probeStarted) * 1000
         self._whiteFlashNeedsRestore = false
     end
     function spine:Update(dt)
@@ -6371,7 +6380,9 @@ function M.PrepareSpineFeedback(spine)
         self:RestoreFlashColors()
         local strength = self._hitFlashStrength or 0
         if strength <= 0 and not self._neutralHurt then draw(self,nvg); return end
-        local perfStarted=M.SkillPerf.Begin()
+        local probe = M.flashProbe
+        local probeStarted = time:GetElapsedTime()
+        probe.spines = probe.spines + 1
         local slots = self._whiteFlashSlots
         if not slots then
             slots = {}
@@ -6382,6 +6393,8 @@ function M.PrepareSpineFeedback(spine)
                 end
             end
             self._whiteFlashSlots = slots
+            probe.buildMs = probe.buildMs + (time:GetElapsedTime() - probeStarted) * 1000
+            probeStarted = time:GetElapsedTime()
         end
         for _, entry in ipairs(slots) do
             local slot = entry.slot
@@ -6389,18 +6402,24 @@ function M.PrepareSpineFeedback(spine)
             entry.dr, entry.dg, entry.db = slot:GetDarkColor()
             entry.dr, entry.dg, entry.db = entry.dr or 0, entry.dg or 0, entry.db or 0
             entry.saved = true
-            local r, g, b = entry.r, entry.g, entry.b
-            if self._neutralHurt then r, g, b = 1, 1, 1 end
-            slot:SetColor(r + (1 - r) * strength, g + (1 - g) * strength,
-                b + (1 - b) * strength, entry.a)
+            -- 底色为纯白时向白插值仍是纯白，普通色通道可整条跳过（含还原）。
+            -- _neutralHurt 需强制覆盖为纯白，不可跳过。
+            entry.neutralColor = not self._neutralHurt
+                and entry.r == 1 and entry.g == 1 and entry.b == 1
+            if not entry.neutralColor then
+                local r, g, b = entry.r, entry.g, entry.b
+                if self._neutralHurt then r, g, b = 1, 1, 1 end
+                slot:SetColor(r + (1 - r) * strength, g + (1 - g) * strength,
+                    b + (1 - b) * strength, entry.a)
+            end
             slot:SetDarkColor(entry.dr + (1 - entry.dr) * strength,
                 entry.dg + (1 - entry.dg) * strength, entry.db + (1 - entry.db) * strength)
-            -- 群秒时每只怪首次闪白各打一条日志会在同帧喷几十条同步 console 输出，
-            -- 造成肉眼可见的“闪白卡顿”，诊断信息已完成使命，移除。
         end
+        probe.tintMs = probe.tintMs + (time:GetElapsedTime() - probeStarted) * 1000
         self._whiteFlashNeedsRestore = true
+        probeStarted = time:GetElapsedTime()
         draw(self,nvg)
-        M.SkillPerf.Finish("white",perfStarted)
+        probe.drawMs = probe.drawMs + (time:GetElapsedTime() - probeStarted) * 1000
     end
 end
 
@@ -7878,6 +7897,17 @@ function M.UpdateImmediate(dt)
     end
     M.SkillEffects.WarmTick(R.skillEffects) -- 分摊解码特效图集，放最前保证弹窗早退时也能推进
     M.SkillPerf.Frame(dt)
+    -- TEMP 闪白探针汇总（诊断完删）：每秒一条，报告本秒渲染阶段白闪的分项耗时。
+    do
+        local probe = M.flashProbe
+        local now = time:GetElapsedTime()
+        if probe.spines > 0 and now - probe.reportAt >= 1 then
+            print(string.format("[flash-probe] spines=%d build=%.0fms tint=%.0fms restore=%.0fms draw=%.0fms",
+                probe.spines, probe.buildMs, probe.tintMs, probe.restoreMs, probe.drawMs))
+            probe.reportAt = now
+            probe.spines, probe.buildMs, probe.tintMs, probe.restoreMs, probe.drawMs = 0, 0, 0, 0, 0
+        end
+    end
     M.UpdateHitStops(dt)
     M.UpdateMonsterDeaths(dt)
     M.SkillEffects.Update(R.skillEffects,dt,M.skillEffectDemo and 1 or GameSpeed)
