@@ -110,6 +110,16 @@ end
 
 function M.start(core,boss)
     local g=GD.main.heroResources.gear
+    -- 建立主线会话时预读当前世界的掉落分片，避免首次击杀在命中帧解析大表。
+    -- 只走只读配置缓存，不试抽、不推进随机数或奖励队列。
+    if not boss then
+        local groups=require("hero_gear_config").worlds[tonumber(g.world)].groups
+        local drops=require("hero_drops")
+        for _,ids in pairs(groups) do
+            for _,id in ipairs(ids) do drops.group(id) end
+        end
+        require("hero_campaign_drops")
+    end
     local cleared=tonumber(g.cleared)
     local stage=campaign.current(tonumber(g.jumpTo) or core.layer,cleared)
     core.layer,core.run.layer=stage,stage
