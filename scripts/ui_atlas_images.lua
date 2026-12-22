@@ -18,6 +18,10 @@ local function resolve(path)
     if gear then return 'hero_equipment',gear end
     local item=path:match('^image/hero_rewards/(item_%d+)%.png$')
     if item then return 'hero_rewards',item end
+    local pet=path:match('^image/fengshen_ui/(pet_%w+)%.png$')
+    if pet then return 'hero_pets',pet end
+    local legacy=path:match('^image/pets%-20261103/%w+%-(%w+)%.png$')
+    if legacy then return 'hero_pets','pet_'..legacy end
     local portraitGroup,portraitName=path:match('^image/monster_atlas_spine/(%a+)/(%d+)%.png$')
     if portraitGroup=='display' or portraitGroup=='icon' then return 'monster_'..portraitGroup,portraitName end
     local name,state=path:match('^image/fengshen_ui/(nav_.+_(%a+))%.png$')
@@ -33,7 +37,6 @@ local function resolve(path)
     name=path:match('^image/(ui_dikuang_icon_0[1-8])%.png$')
     if name then return 'icons','frame_'..name end
     if path:match('^image/[^/]+%.png$') or path:match('^image/pet%-ui%-icons/[^/]+%.png$')
-        or path:match('^image/pets%-20261103/[^/]+%.png$')
         or path:match('^image/fengshen_ui/[^/]+%.png$')
         or path:match('^image/evolution/[^/]+%.png$')
         or path:match('^image/equipment_defaults/[^/]+%.png$')

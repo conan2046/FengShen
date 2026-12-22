@@ -1,0 +1,672 @@
+{
+  "frames": {
+    "pet_turtle": {
+      "frame": {
+        "x": 2,
+        "y": 2,
+        "w": 236,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 236,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 236,
+        "h": 194
+      }
+    },
+    "pet_p6015": {
+      "frame": {
+        "x": 242,
+        "y": 2,
+        "w": 231,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 231,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 231,
+        "h": 194
+      }
+    },
+    "pet_mouse": {
+      "frame": {
+        "x": 477,
+        "y": 2,
+        "w": 223,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 223,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 223,
+        "h": 194
+      }
+    },
+    "pet_p6026": {
+      "frame": {
+        "x": 704,
+        "y": 2,
+        "w": 221,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 221,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 221,
+        "h": 194
+      }
+    },
+    "pet_p6029": {
+      "frame": {
+        "x": 929,
+        "y": 2,
+        "w": 220,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 220,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 220,
+        "h": 194
+      }
+    },
+    "pet_p6003": {
+      "frame": {
+        "x": 1153,
+        "y": 2,
+        "w": 219,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 219,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 219,
+        "h": 194
+      }
+    },
+    "pet_p6016": {
+      "frame": {
+        "x": 2,
+        "y": 200,
+        "w": 219,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 219,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 219,
+        "h": 194
+      }
+    },
+    "pet_p6019": {
+      "frame": {
+        "x": 225,
+        "y": 200,
+        "w": 216,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 216,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 216,
+        "h": 194
+      }
+    },
+    "pet_p6014": {
+      "frame": {
+        "x": 445,
+        "y": 200,
+        "w": 215,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 215,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 215,
+        "h": 194
+      }
+    },
+    "pet_p6018": {
+      "frame": {
+        "x": 664,
+        "y": 200,
+        "w": 215,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 215,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 215,
+        "h": 194
+      }
+    },
+    "pet_p6031": {
+      "frame": {
+        "x": 883,
+        "y": 200,
+        "w": 215,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 215,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 215,
+        "h": 194
+      }
+    },
+    "pet_p6025": {
+      "frame": {
+        "x": 1102,
+        "y": 200,
+        "w": 213,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 213,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 213,
+        "h": 194
+      }
+    },
+    "pet_beast": {
+      "frame": {
+        "x": 2,
+        "y": 398,
+        "w": 209,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 209,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 209,
+        "h": 194
+      }
+    },
+    "pet_p6022": {
+      "frame": {
+        "x": 215,
+        "y": 398,
+        "w": 209,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 209,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 209,
+        "h": 194
+      }
+    },
+    "pet_p6033": {
+      "frame": {
+        "x": 428,
+        "y": 398,
+        "w": 206,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 206,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 206,
+        "h": 194
+      }
+    },
+    "pet_p6013": {
+      "frame": {
+        "x": 638,
+        "y": 398,
+        "w": 205,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 205,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 205,
+        "h": 194
+      }
+    },
+    "pet_p6021": {
+      "frame": {
+        "x": 847,
+        "y": 398,
+        "w": 205,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 205,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 205,
+        "h": 194
+      }
+    },
+    "pet_p6009": {
+      "frame": {
+        "x": 1056,
+        "y": 398,
+        "w": 202,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 194
+      }
+    },
+    "pet_p6034": {
+      "frame": {
+        "x": 1262,
+        "y": 398,
+        "w": 202,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 202,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 202,
+        "h": 194
+      }
+    },
+    "pet_p6017": {
+      "frame": {
+        "x": 2,
+        "y": 596,
+        "w": 201,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 201,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 201,
+        "h": 194
+      }
+    },
+    "pet_p6030": {
+      "frame": {
+        "x": 207,
+        "y": 596,
+        "w": 201,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 201,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 201,
+        "h": 194
+      }
+    },
+    "pet_p6024": {
+      "frame": {
+        "x": 412,
+        "y": 596,
+        "w": 198,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 198,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 198,
+        "h": 194
+      }
+    },
+    "pet_p6027": {
+      "frame": {
+        "x": 614,
+        "y": 596,
+        "w": 196,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 196,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 196,
+        "h": 194
+      }
+    },
+    "pet_p6028": {
+      "frame": {
+        "x": 814,
+        "y": 596,
+        "w": 195,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 195,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 195,
+        "h": 194
+      }
+    },
+    "pet_p6020": {
+      "frame": {
+        "x": 1013,
+        "y": 596,
+        "w": 191,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 191,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 191,
+        "h": 194
+      }
+    },
+    "pet_p6023": {
+      "frame": {
+        "x": 1208,
+        "y": 596,
+        "w": 184,
+        "h": 194
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 184,
+        "h": 194
+      },
+      "sourceSize": {
+        "w": 184,
+        "h": 194
+      }
+    },
+    "pet_p6007": {
+      "frame": {
+        "x": 2,
+        "y": 794,
+        "w": 236,
+        "h": 188
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 236,
+        "h": 188
+      },
+      "sourceSize": {
+        "w": 236,
+        "h": 188
+      }
+    },
+    "pet_fox": {
+      "frame": {
+        "x": 242,
+        "y": 794,
+        "w": 174,
+        "h": 181
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 174,
+        "h": 181
+      },
+      "sourceSize": {
+        "w": 174,
+        "h": 181
+      }
+    },
+    "pet_p6010": {
+      "frame": {
+        "x": 420,
+        "y": 794,
+        "w": 236,
+        "h": 178
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 236,
+        "h": 178
+      },
+      "sourceSize": {
+        "w": 236,
+        "h": 178
+      }
+    },
+    "pet_p6001": {
+      "frame": {
+        "x": 660,
+        "y": 794,
+        "w": 236,
+        "h": 164
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 236,
+        "h": 164
+      },
+      "sourceSize": {
+        "w": 236,
+        "h": 164
+      }
+    },
+    "pet_falcon": {
+      "frame": {
+        "x": 900,
+        "y": 794,
+        "w": 182,
+        "h": 162
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 182,
+        "h": 162
+      },
+      "sourceSize": {
+        "w": 182,
+        "h": 162
+      }
+    },
+    "pet_deer": {
+      "frame": {
+        "x": 1086,
+        "y": 794,
+        "w": 124,
+        "h": 139
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 124,
+        "h": 139
+      },
+      "sourceSize": {
+        "w": 124,
+        "h": 139
+      }
+    },
+    "pet_rhino": {
+      "frame": {
+        "x": 1214,
+        "y": 794,
+        "w": 166,
+        "h": 127
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 166,
+        "h": 127
+      },
+      "sourceSize": {
+        "w": 166,
+        "h": 127
+      }
+    }
+  },
+  "meta": {
+    "image": "hero_pets.png",
+    "size": {
+      "w": 1504,
+      "h": 984
+    },
+    "scale": "1"
+  }
+}

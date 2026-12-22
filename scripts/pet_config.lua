@@ -1,5 +1,5 @@
 -- 宠物升级与精华投放读取表格生成的配置。
--- icon 和 mascot 使用独立项目副本；原始素材保留在 Outputs/GeneratedImages。
+-- icon 和 mascot 的历史路径由 ui_atlas_images 映射到灵宠图集。
 local upgrade = assert(require("data").petUpgrade, "缺少宠物升级配置")
 local system = require("system_config_data")
 ---@type any

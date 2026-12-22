@@ -7,6 +7,7 @@ local P=require("hero_companions")
 local entry=require("hero_recruit_entry")
 local dot=require("hero_auto_fx").diamond
 local tile=require("hero_icon")
+local iconBatch=require("ui_nav_atlas_batch")
 local put,plate,text,glyph=D.put,page.plate,page.text,page.glyph
 local white,ink,brown,jade="#FFF9E7","#3D3026","#725039","#2A695F"
 local M={}
@@ -46,14 +47,25 @@ local function mark(p,v,x,y)
     plate(p,x,y,29,34,main and "#A33826" or jade,"#F9DB96")
     text(p,main and "主" or "协",x,y,28,30,19,white)
 end
-local function card(p,v,x,y,click)
+-- 底板、同排立绘、角标依次绘制。可滚动区域只为可见行申请合批纹理。
+local function petRow(p,list,width,y,count)
+    if count<2 then return end
+    return iconBatch.Attach(UI,p,width*1.5,114*1.5,{sheet="hero_pets",clip=list,top=(y-57)*1.5,
+        pattern="^image/fengshen_ui/(pet_%w+)%.png$",id="pet_row_"..y})
+end
+local function cardBack(p,v,x,y)
     local s=v.s
     local purple=s.q==2
     local accent=purple and "#A5829B" or "#7BA1AA"
     plate(p,x,y,148,205,purple and "#EFE2E8" or "#DFEDEB",purple and "#765476" or "#456677")
     plate(p,x,y,139,196,nil,accent):SetStyle{borderWidth=1.5}
     circle(p,x,y-20,122,{255,248,236,138},"#FFFAF4")
-    actor(p,s,x,y-19,math.min(119,109*s.w/s.h))
+    return accent
+end
+local function card(p,v,x,y,accent,batch,click)
+    local s=v.s
+    local icon=actor(p,s,x,y-19,math.min(119,109*s.w/s.h))
+    if batch then batch:AddIcon(icon) end
     mark(p,v,x+48,y-84)
     glyph(p,s.icon,x-50,y-77,27)
     D.rect(p,x,y+45,112,1,accent)
@@ -183,8 +195,15 @@ local function home(c)
     local function group(rows,y,label,empty)
         section(body,y,label.."（"..#rows.."）")
         if #rows==0 then text(body,empty,360,y+83,625,46,20,brown) end
+        local accents,batch={}
         for i,v in ipairs(rows) do
-            card(body,v,108+168*((i-1)%4),y+140+224*((i-1)//4),function()
+            local col,cy=(i-1)%4,y+140+224*((i-1)//4)
+            if col==0 then
+                local count=math.min(4,#rows-i+1)
+                for k=0,count-1 do accents[k]=cardBack(body,rows[i+k],108+168*k,cy) end
+                batch=petRow(body,list,720,cy-19,count)
+            end
+            card(body,v,108+168*col,cy,accents[col],batch,function()
                 c.offset=select(2,list:GetScroll())
                 if v.copy==0 then c.train(v.s.id)
                 else choose(c,v.slot or 1,v) end
@@ -298,12 +317,14 @@ local function book(c)
         local g=b.g
         local n,y=#g.members,25+356*(i-1)
         plate(p,323,y+109,608,239,i%2==1 and "#F1E6D9" or "#E3E9DE","#BEAF93")
+        local batch=petRow(p,list,646,y+113,n)
         for k,id in ipairs(g.members) do
             local x=323+(k-(n+1)/2)*605/n
             local s=P.items[id]
             local owned=view.best[s.id]~=nil
             text(p,s.name,x,y+28,140,40,20)
-            actor(p,s,x,y+113,math.min(118,112*s.w/s.h),not owned)
+            local icon=actor(p,s,x,y+113,math.min(118,112*s.w/s.h),not owned)
+            if batch then batch:AddIcon(icon) end
             tap(p,"book_"..s.id,x,y+90,138,174,function()
                 c.opt.notify(s.name.." · "..(owned and "已收集" or P.eligible[id] and "可前往招募" or s.season>0 and "赛季限定" or "限定灵宠"))
             end)

@@ -1,42 +1,53 @@
--- 底部导航同层图标的离屏图集合批。保留原控件作为资源未就绪、重叠或失败时的回退。
+-- 同层图标的离屏图集合批。保留原控件作为资源未就绪、重叠或失败时的回退。
 local Mesh=require('ui_atlas_batch')
 local M={}
 
-function M.Attach(UI,bar,width,height)
-    local view=UI.Panel{id='nav_atlas_batch',position='absolute',left=0,top=-20,width=width,height=height+40,pointerEvents='none'}
+function M.Attach(UI,bar,width,height,options)
+    options=options or {}
+    local sheet=options.sheet or 'nav'
+    local pattern=options.pattern or '^image/fengshen_ui/(nav_.+)%.png$'
+    local view=UI.Panel{id=options.id or 'nav_atlas_batch',position='absolute',left=0,top=(options.top or 0)-20,
+        width=width,height=height+40,pointerEvents='none'}
     bar:AddChild(view)
     local batch
     local retry=0
     local icons={}
     local oldUpdate,oldRender,oldDestroy=view.Update,view.Render,view.Destroy
     local dirty=true
-    local lastX,lastY,lastW,lastH
+    local lastW,lastH
     function view:Render(nvg)
         oldRender(self,nvg)
-        if batch and batch.ready and not batch:Draw(nvg,self:GetAbsoluteLayout()) then batch.ready=false end
+        if batch and batch.ready and not batch:Draw(nvg,self:GetAbsoluteLayout()) then batch.ready=false;dirty=true end
     end
     function view:Update(dt)
         if oldUpdate then oldUpdate(self,dt) end
+        local outer=UI.GetVisualRect(self)
+        if options.clip then
+            local clip=UI.GetVisualRect(options.clip)
+            if outer.y+outer.h<=clip.y or outer.y>=clip.y+clip.h then
+                if batch then batch:Destroy();batch=nil;self.atlasBatch_=nil;dirty=true end
+                return
+            end
+        end
         if not batch then
             retry=retry-1
             if retry>0 then return end
             retry=15
-            batch=Mesh.New(self,{sheet='nav',width=width+16,height=height+40,pad=8,rejectOverlap=true})
+            batch=Mesh.New(self,{sheet=sheet,width=width+16,height=height+40,pad=8,rejectOverlap=true})
             if not batch then return end
             self.atlasBatch_=batch
         end
-        local outer=UI.GetVisualRect(self)
         local sx,sy=outer.w/width,outer.h/(height+40)
         if sx<=0 or sy<=0 then batch.ready=false;dirty=true;return end
-        if outer.x~=lastX or outer.y~=lastY or outer.w~=lastW or outer.h~=lastH then
-            dirty=true;lastX,lastY,lastW,lastH=outer.x,outer.y,outer.w,outer.h
+        if outer.w~=lastW or outer.h~=lastH then
+            dirty=true;lastW,lastH=outer.w,outer.h
         end
         if not dirty then batch:Update();return end
         local frames={}
         for _,icon in ipairs(icons) do
             local props=icon.props;local rp=icon.renderProps_ or {}
             local path=props.backgroundImage or ''
-            local key=path:match('^image/fengshen_ui/(nav_.+)%.png$')
+            local key=path:match(pattern)
             local entry=key and batch.sheet:GetFrameByKey(key)
             if not entry then batch.ready=false;return end
             local r=UI.GetVisualRect(icon)

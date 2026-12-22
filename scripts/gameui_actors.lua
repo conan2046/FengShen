@@ -352,12 +352,15 @@ return function(M, ctx)
         else mascot:AddChild(UI.Label{text=def.name,fontSize=18,fontColor={255,255,255,255},fontWeight='bold'}) end
         ctx.view.petMascot=mascot;ctx.view.scene:AddChild(mascot)
         if activePet then
-            local track=UI.Panel{position='absolute',left=19,top=116,width=112,height=12,
+            -- 立绘居中等比缩放，血条跟随浮动，离画面上缘留 4 个运行像素。
+            local artH=math.min(135,150*def.h/def.w)
+            local hpTop=(135-artH)/2-18
+            local track=UI.Panel{id='pet_active_hp_track',position='absolute',left=19,top=hpTop,width=112,height=12,
                 backgroundColor={55,37,31,230},borderRadius=6,pointerEvents='none'}
             ctx.view.petHpFill=UI.Panel{id='pet_active_hp_fill',position='absolute',left=1,top=1,width=110*activePet.hp/activePet.maxHp,height=10,
                 backgroundColor={80,222,34,255},borderRadius=5,pointerEvents='none'}
             track:AddChild(ctx.view.petHpFill);mascot:AddChild(track)
-            ctx.view.petHpLabel=UI.Label{id='pet_active_state',position='absolute',left=29,top=94,width=92,height=22,
+            ctx.view.petHpLabel=UI.Label{id='pet_active_state',position='absolute',left=29,top=hpTop-24,width=92,height=22,
                 text=activePet.alive and '' or '复活中',fontSize=17,fontColor={255,224,190,255},pointerEvents='none'}
             mascot:AddChild(ctx.view.petHpLabel)
         end
