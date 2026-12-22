@@ -4486,8 +4486,6 @@ end
 
 -- 战斗图片字保留1秒真实阅读时间，同一角色的相同提示重复触发时续时。
 local function showCombatIcon(unit, assetKey, action, dodge)
-    print(string.format("[COMBO_DEBUG] showCombatIcon key=%s scene=%s asset=%s unit=%s",
-        tostring(assetKey), tostring(R.scene ~= nil), tostring(A[assetKey] ~= nil), tostring(unit ~= nil)))
     if not R.scene or not unit or not A[assetKey] then return end
     R.combatIcons = R.combatIcons or {}
     for _, entry in ipairs(R.combatIcons) do
@@ -4753,6 +4751,7 @@ function M.InitScene()
     R.combatIcons = {}
     R.floaters = {}
     R.skillShout = nil
+    M.CombatFloaters.Destroy(R.combatFloaters)   -- 连池中控件一并销毁，避免旧场景节点泄漏
     R.combatFloaters = M.CombatFloaters.New()
     R.hitStops = {}
     -- 凤凰装饰（暂时隐藏）
@@ -6455,7 +6454,9 @@ local function playAnim(who, animName)
             return
         end
         if hurt then
-            for _, previous in ipairs(sp:GetAnimationNames() or {}) do sp:SetMix(previous, animName, 0) end
+            local names = sp._animNamesCache
+            if not names then names = sp:GetAnimationNames() or {}; sp._animNamesCache = names end
+            for _, previous in ipairs(names) do sp:SetMix(previous, animName, 0) end
         end
         local realtimePlayerAttack = M.rt and who.__isPlayer and animName == playerAnim.attack
         local fastAttack = realtimePlayerAttack and GameSpeed > 1
@@ -6639,7 +6640,6 @@ function M.BindBattleEvents()
         end
     end
     battle.events.onComboAttackStart = function(who, action)
-        print("[COMBO_DEBUG] onComboAttackStart fired (who ok=" .. tostring(who ~= nil) .. ")")
         showCombatIcon(who, "combotext", action)
     end
     battle.events.onAttackAnimationEnd = function(who, action)
@@ -6656,7 +6656,6 @@ function M.BindBattleEvents()
         if counterer then playAct(counterer, "attack") end
     end
     battle.events.onCombo = function(who)
-        print("[COMBO_DEBUG] onCombo trigger fired")
         local message = (who and who.__isPlayer and "玩家" or "单位") .. "触发连击（追加普攻）"
         appendBattleTestLog(message)
         if not battleTestActive and R.logLabel then R.logLabel:SetText(message) end

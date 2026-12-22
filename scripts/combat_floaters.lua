@@ -11,7 +11,19 @@ local styles = {
 }
 
 function M.New()
-    return {items = {}, serial = setmetatable({}, {__mode = "k"})}
+    return {items = {}, pool = {}, serial = setmetatable({}, {__mode = "k"})}
+end
+
+-- 场景重建前调用：池中挂接已随旧场景作废，控件必须显式销毁，避免节点泄漏。
+function M.Destroy(state)
+    if not state then return end
+    for i = #state.items, 1, -1 do
+        local widget = state.items[i].widget
+        if widget then widget:Destroy() end
+        state.items[i] = nil
+    end
+    for _, widget in ipairs(state.pool or {}) do widget:Destroy() end
+    if state.pool then for k in pairs(state.pool) do state.pool[k] = nil end end
 end
 
 local function clamp(value, low, high)
@@ -35,7 +47,14 @@ local function pose(f)
 end
 
 local function remove(state, index)
-    state.items[index].widget:Destroy()
+    local f = state.items[index]
+    -- 控件隐藏后回收进池复用，避免每次命中同步销毁/新建 Label（命中帧尖刺来源）。
+    local widget = f.widget
+    if widget then
+        widget:SetVisible(false)
+        state.pool = state.pool or {}
+        if #state.pool < 48 then state.pool[#state.pool + 1] = widget else widget:Destroy() end
+    end
     table.remove(state.items, index)
 end
 
@@ -103,14 +122,28 @@ function M.Spawn(state, ui, scene, owner, x, y, text, kind, sceneW, sceneH)
             remove(state, i)
         end
     end
-    local widget = ui.Label {
-        position = "absolute", left = bestX - width / 2, top = bestY,
-        width = width, height = height, text = text, textAlign = "center", maxLines = 1,
-        fontSize = style.size, fontColor = style.color, fontWeight = "bold",
-        textStroke = {width = style.stroke or 3, color = "#17131B"}, pointerEvents = "none",
-        scale = 0.65, transformOrigin = "center", zIndex = 110,
-    }
-    scene:AddChild(widget)
+    local widget = state.pool and #state.pool > 0 and table.remove(state.pool) or nil
+    if widget then
+        -- 池化复用：重置文本、样式与上一轮残留的动画属性，再挂回当前场景。
+        widget:SetText(text)
+        widget:SetStyle({
+            left = bestX - width / 2, top = bestY, width = width, height = height,
+            fontSize = style.size, fontColor = style.color,
+            textStroke = {width = style.stroke or 3, color = "#17131B"},
+            scale = 0.65, opacity = 1, translateX = 0, translateY = 0,
+        })
+        widget:SetVisible(true)
+        scene:AddChild(widget)
+    else
+        widget = ui.Label {
+            position = "absolute", left = bestX - width / 2, top = bestY,
+            width = width, height = height, text = text, textAlign = "center", maxLines = 1,
+            fontSize = style.size, fontColor = style.color, fontWeight = "bold",
+            textStroke = {width = style.stroke or 3, color = "#17131B"}, pointerEvents = "none",
+            scale = 0.65, transformOrigin = "center", zIndex = 110,
+        }
+        scene:AddChild(widget)
+    end
     local f = {widget = widget, owner = owner, kind = kind, x = bestX, y = bestY,
         width = width, height = height, side = bestSide, elapsed = 0,
         duration = (kind == "critical" or kind == "hurtCritical") and 0.88 or 0.78,
