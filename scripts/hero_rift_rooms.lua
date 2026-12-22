@@ -7,8 +7,9 @@ local A=require("hero_attributes")
 local cfg=require("hero_rift_config")
 local route=require("hero_rift_route")
 local M={}
-local function monster(id,i,row,boss)
-    local role=cfg.monsters[id]
+local function monster(id,i,row,boss,activity)
+    local role=(activity and activity.roles or cfg.monsters)[id]
+    if activity then boss=role.kind==4 end
     local scale=boss and row.bossScale or row.mobScale
     local attrs={}
     for _,v in ipairs(boss and row.bossAttrs or row.mobAttrs) do
@@ -16,9 +17,15 @@ local function monster(id,i,row,boss)
     end
     local panel=A.calculate(role.attrs,{equip=attrs})
     panel.roleId=id
-    for k=4,6 do panel.values[k]=math.max(k==5 and 0 or 1,math.floor(A.get(panel,k)*scale[k-3]/10000+.5)) end
+    for k=4,6 do
+        local multiplier=scale[k-3]
+        if activity then multiplier=tonumber(multiplier)+0.0 end -- 高层倍率超出整数范围
+        panel.values[k]=math.max(k==5 and 0 or 1,math.floor(A.get(panel,k)*multiplier/10000+.5))
+    end
     local hp=panel.values[6]
-    return {tid=id,slot=i,tier=boss and "boss" or "normal",name=boss and "秘境首领" or "秘境妖兵",
+    local tier=boss and "boss" or activity and role.kind==2 and "elite" or "normal"
+    return {tid=id,slot=i,tier=tier,activitySpine=activity and boss and activity.bossSrc or nil,
+        name=activity and (boss and "金光仙" or "牧场守卫") or (boss and "秘境首领" or "秘境妖兵"),
         heroPanel=panel,__isMonster=true,alive=true,hp=hp,maxHp=hp,atk=panel.values[4],def=panel.values[5],
         spd=A.get(panel,43),acc=A.get(panel,7),crit=A.get(panel,68),evasion=A.get(panel,8),effectHit=0,
         controlResist=0,lifesteal=0,combo=0,counter=0,hitFlash=0,adv=0}
@@ -57,8 +64,9 @@ local function tick(view)
         end
     end
 end
-function M.run(st,floor,seed,progress,play,hunt,bag)
-    local row=assert(cfg.rooms[floor.id])
+function M.run(st,floor,seed,progress,play,hunt,bag,activity)
+    local row=activity and {mobTime=activity.seconds,mobScale=activity.scale,bossScale=activity.scale,
+        mobAttrs={},bossAttrs={}} or assert(cfg.rooms[floor.id])
     local run={riftPanel=require("hero_gear").panel(st),mode="main",layer=1,bestLayer=1,bestWave=1,
         startWave=1,alloc={},bag={},equip={},locked={},dex={},free=0,kills=0,simSeed=seed}
     local data=setmetatable({WithCombatSaveBatch=function(_,fn)return fn()end,
@@ -97,9 +105,9 @@ function M.run(st,floor,seed,progress,play,hunt,bag)
         view.index,view.room,view.map,view.stop,view.hunt=index,room,map,stop,target
         if target then room.target=target.id end
         core.wave=core.wave+1
-        core.waveType=boss and "boss" or "normal"
+        core.waveType=(boss or activity and activity.roles[ids[1]].kind==4) and "boss" or "normal"
         core.monsters={}
-        for i,id in ipairs(ids) do core.monsters[i]=monster(id,i,row,boss) end
+        for i,id in ipairs(ids) do core.monsters[i]=monster(id,i,row,boss,activity) end
         local dead=0
         function core:afterKill(m)
             assert(not m.alive and not m.riftCounted)
@@ -121,7 +129,7 @@ function M.run(st,floor,seed,progress,play,hunt,bag)
             if play then play("frame",view) end
             rt:updateStep(math.min(1/30,stop-core.time))
             report.frames=report.frames+1
-            if core.player.hp<=0 and play and report.revived<cfg.season[1].revives and core.time<stop-1e-8 then
+            if not activity and core.player.hp<=0 and play and report.revived<cfg.season[1].revives and core.time<stop-1e-8 then
                 if play("dead",view)==1 then
                     report.revived=report.revived+1
                     core.player.hp=core.player.maxHp
@@ -158,6 +166,7 @@ function M.run(st,floor,seed,progress,play,hunt,bag)
             end
         end
     end
+    if activity then return activity.run(fight,report),nil,nil,report end
     local kills,doors,souls=route(floor,seed,fight,play and choose,play and cleared)
     if kills and hunt then
         local target=hunt()

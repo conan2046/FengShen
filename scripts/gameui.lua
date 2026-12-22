@@ -1589,6 +1589,7 @@ local function buildTopBattle()
                 elseif receipt then
                     M.ShowTips(tostring(receipt),TipStyle.Color("warning"),nil,true)
                 end
+            elseif item.task.sourceId==1062 then M.OpenHeroDestination("pasture")
             elseif item.task.sourceId==1206 then M.OpenHeroDestination("rift")
             elseif item.task.sourceId==1207 then M.ShowPage("camp")
             elseif item.task.kind == "skill" then M.ShowPage("skill")
@@ -2891,8 +2892,8 @@ function M.OpenHeroDestination(id,key,anchor)
         and require("hero_rift_ui").menu(M,bindPressFeedback)
     if HeroHome.menu(R.stage,id,M.OpenHeroDestination,GEO.tabsTop,adventure,R.focusTab) then return end
     local active=GD.session.mode=="main" and M.realtimeMode() and M.EquipmentEnabled()
-    if id=="rift" and M.UsesHeroGear() then
-        M.RiftUI=require("hero_rift_ui")
+    if (id=="rift" or id=="pasture") and M.UsesHeroGear() then
+        M.RiftUI=id=="pasture" and require("hero_pasture_ui") or require("hero_rift_ui")
         local opt=M.HeroEquipmentOptions()
         opt.topInset,opt.bottomInset=GEO.sysTopInset,GEO.bottomInset
         M.RiftUI.open(opt,M)
@@ -4147,10 +4148,10 @@ local function guardSpineUntilSized(spine)
 end
 
 -- 战斗外的首领预览与战斗实体共用骨架包围盒、朝向与皮肤。
-function M.CreateCombatPreview(tier,slot,wave,layer)
+function M.CreateCombatPreview(tier,slot,wave,layer,override)
     local sp=GD.cfg.monsters.spine
     local hero=tier=="player"
-    local src=hero and sp.player or pickSpineSrc(tier,slot,wave,layer)
+    local src=override or (hero and sp.player or pickSpineSrc(tier,slot,wave,layer))
     local idle=(hero and sp.animPlayer or sp.animMonster).idle
     local model=UI.Spine{src=src,animation=idle,loop=true,objectFit="contain",
         flipX=not hero,pma=false,pointerEvents="none"}
@@ -4281,7 +4282,7 @@ function M.makeMonsterWidget(m)
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     local src = m.__arenaPlayer and GD.cfg.monsters.spine.player or pickSpineSrc(m.tier, m.slot)
 ]====]
-    local src = pickSpineSrc(m.tier, m.slot, battle.wave, battle.layer)
+    local src = m.activitySpine or pickSpineSrc(m.tier, m.slot, battle.wave, battle.layer)
     local visualH = lay.h
     if spineUsable(src) then
         local spine = M.TakeWarmMonster(src)
@@ -8348,6 +8349,7 @@ function M.Update(dt)
         and not (M.RealmUI and M.RealmUI.active())
         and not (M.AutoUI and M.AutoUI.active()) and not require("hero_campaign_ui").opened()
         and not newPlayerGuideOverlay and not offlineRewardOverlay and not HeroHome.menuActive()
+        and not (M.RiftUI and M.RiftUI.active())
         and not require("hero_reward_ui").isOpen(R.root) then
         M.EquipmentUI.TickRecommendations({root=R.root,sw=SW,sh=SH,confirm=M.ShowChoice,onOpen=M.RefreshTasks,hero=M.UsesHeroGear(),
             getState=function() return GD.main and GD.main.equipmentState end,

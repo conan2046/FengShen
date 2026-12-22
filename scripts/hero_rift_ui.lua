@@ -39,12 +39,7 @@ local function scroll(p,x,y,w,h,content,wide)
     sc:AddChild(node)
     return node,sc
 end
-local function glyph(p,i,x,y,s,tint)
-    local clip=put(p,UI.Panel{overflow="hidden",pointerEvents="none"},x,y,s,s)
-    put(clip,UI.Panel{backgroundImage="image/ui_atlases/hero_skills.png",imageTint=tint,backgroundFit="fill",pointerEvents="none"},
-        (4-(i-1)%8)*s,(4-(i-1)//8)*s,s*8,s*8)
-    return clip
-end
+local glyph=Skin.glyph
 local function icon(p,id,x,y,size)
     return put(p,Reward.itemIcon(View.describe(id),size*1.5),x,y,size,size)
 end
@@ -236,9 +231,9 @@ local function guarded(fn)
         fn()
     end
 end
-local function side(p,id,title,x,y,fn,blue)
+local function side(p,id,title,x,y,fn,blue,video)
     local face=Skin.face(p,x,y+14,120,108)
-    medal(face,60,40,blue,62)
+    if video then Skin.video(face,60,40,60) else medal(face,60,40,blue,62) end
     text(face,title,60,83,115,19)
     tap(p,id,x,y+12,102,93,fn,face)
     return face
@@ -635,8 +630,7 @@ main=function(c,p)
         else challenge(c,{op="challenge",floor=selected.id,gifts=c.gifts,count=count}) end
     end,startBtn)
     back(p)
-    local ticket=side(p,"ticket","免费钥匙",630,1042,function()watchTicket(c)end)
-    text(ticket,"广告",60,40,51,19)
+    side(p,"ticket","免费钥匙",630,1042,function()watchTicket(c)end,false,true)
     text(p,v.extra.."/"..rule.adLimit,630,1106,65,17,gold)
     local auto=side(p,"auto","自动挑战",630,1194,function()notify("自动挑战需要月卡特权")end,true)
     put(auto,require("hero_icon")("actions",1,67),60,40,44,44)
@@ -955,17 +949,23 @@ function M.open(opt,game)
 end
 function M.menu(game,feedback)
     local rows={}
-    for _,k in ipairs({"arena","pasture","leader","cross","invasion","abyss"}) do
+    for _,k in ipairs({"arena","leader","cross","invasion","abyss"}) do
         rows[k]={locked=true,label="暂未开放"}
     end
     local st=Save.read(GD.main)
+    local pasture=require("hero_pasture")
+    if pasture.unlocked(st) then
+        Skin.prefetch()
+        local v=pasture.view(st,B.day())
+        rows.pasture={label="扫荡次数 "..v.remaining.."/"..v.limit,empty=v.remaining==0,red=v.red}
+    else rows.pasture={locked=true,label="主线13关"} end
     if Q.unlocked(st) then
         Skin.prefetch()
         local v=Q.view(st,B.day())
         rows.rift={label=View.describe(v.ticket).name.." "..v.amount,empty=v.amount==0}
     else rows.rift={label="主线58关",locked=true} end
     return {rows=rows,renderSlices=game.RenderPageSlices,feedback=feedback,onSelect=function(id,name)
-        if id=="rift" then game.OpenHeroDestination(id) else game.ShowWarning(name.."暂未开放",nil,nil,true) end
+        if id=="rift" or id=="pasture" then game.OpenHeroDestination(id) else game.ShowWarning(name.."暂未开放",nil,nil,true) end
     end}
 end
 return M

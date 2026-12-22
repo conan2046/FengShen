@@ -64,6 +64,9 @@ function M.heading(p,txt,id,close,press)
         text=txt,fontSize=34,fontWeight="bold",fontColor={255,247,210,255},
         textStroke={width=2.8,color="#371228"},lineHeight=1.1,whiteSpace="nowrap",
         textAlign="center",verticalAlign="middle",pointerEvents="none"})
+    M.closeButton(p,id,close,press)
+end
+function M.closeButton(p,id,close,press)
     -- 浅色叉号与浅色云纹分离，图像和点击区同步放大。
     local b=UI.Panel{id=id,position="absolute",right=16.5,top=15,width=87,height=87,
         alignItems="center",justifyContent="center",onClick=close}

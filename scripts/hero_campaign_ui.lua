@@ -55,13 +55,7 @@ function M.clear()
     entry=nil
 end
 
-local function powerText(value)
-    local units={"万","亿","兆","京","垓"}
-    local n=(#value-1)//4
-    if #value<=8 or not units[n] then return value end
-    local digits=#value-4*n
-    return value:sub(1,digits).."."..value:sub(digits+1,digits+2)..units[n]
-end
+local powerText=require("hero_power").format
 
 function M.ready(opt,rt,stage)
     if entry then return end

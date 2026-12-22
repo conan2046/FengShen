@@ -59,6 +59,7 @@ function M.new(c,req,opt)
         end
         caption(s,360,33,265,29)
     end
+    local pasture=opt.pasture
     local floor=cfg.floors[req.floor]
     local glyph=opt.glyph
     local host=put(root,UI.Panel{id="rift_field",overflow="hidden",pointerEvents="none"},360,333,720,666)
@@ -67,19 +68,21 @@ function M.new(c,req,opt)
     local hero=put(root,c.game.CreateCombatPreview("player"),360,532,208,220)
     hero:SetVisible(false)
     rect(root,360,77,720,154,{255,253,230,34})
-    smallBanner("器灵秘境 · "..floor.name)
-    local objective=caption("正在恢复秘境",360,76,410,22)
+    smallBanner(pasture and ("灵兽牧场 · "..pasture.id.."层") or ("器灵秘境 · "..floor.name))
+    local objective=caption(pasture and "限时击败全部守卫" or "正在恢复秘境",360,76,410,22)
     local soul=bar(root,340,118,396,30,{50,177,174,255})
     local progress=txt("",340,117,310,18)
-    glyph(root,14,542,114,60)
+    if not pasture then glyph(root,14,542,114,60) end
     local timer=caption("",83,116,100,25)
     local bag=Skin.face(root,655,87,66,66)
     part(bag,"cinnabar",33,33)
     put(bag,require("hero_icon")("rewards",121,87),33,33,58,58)
     local number=txt("",655,122,80,19)
-    rect(root,670.5,211,73,63,{255,246,217,200},{205,156,85,225},11)
-    glyph(root,21,670.5,199,34)
-    local clue=caption("暂无线索",670.5,228,68,12)
+    if not pasture then
+        rect(root,670.5,211,73,63,{255,246,217,200},{205,156,85,225},11)
+        glyph(root,21,670.5,199,34)
+    else bag:SetVisible(false);number:SetVisible(false) end
+    local clue=not pasture and caption("暂无线索",670.5,228,68,12)
     local status=caption("",311,192,538,19)
     rect(root,360,973,720,614,parchment)
     rect(root,360,667,720,4,copper)
@@ -95,7 +98,7 @@ function M.new(c,req,opt)
     D.word(root,"出战神通",360,891,300,42,34,D.ink)
     for _,i in ipairs({-1,1}) do rect(root,360+i*165,891,153,2,copper) end
     local slots={}
-    local actor=c.v.r.active and c.v.r.active.actor or c.st
+    local actor=c.v.r and c.v.r.active and c.v.r.active.actor or c.st
     for i=1,5 do
         local id=actor.skills and actor.skills.active[tostring(i)]
         local skill=id and require("hero_skill").byId[id]
@@ -126,6 +129,13 @@ function M.new(c,req,opt)
         if doors then doors:Destroy();doors=nil end
     end
     local function pause()
+        if pasture then
+            local p=opt.modal("战斗暂停",292)
+            D.word(p,"退出本次挑战将不获得奖励",323,109,540,50,28,D.ink)
+            action(p,"pasture_quit","退出挑战",213,210,true,opt.abandon)
+            action(p,"pasture_continue","继续战斗",433,210,false,opt.dismiss)
+            return
+        end
         local p=opt.modal("战斗暂停",408)
         D.word(p,"免费复活剩余 "..(cfg.season[1].revives-h.view.report.revived).." 次",323,109,540,50,28,D.ink)
         action(p,"rift_continue","继续战斗",323,194,false,opt.dismiss)
@@ -140,7 +150,7 @@ function M.new(c,req,opt)
         h.speed=3-h.speed
         speed:SetText(h.speed==2 and "×1" or "×2")
     end,speedBtn)
-    hit(root,"bag",655,88,106,110,function()
+    if not pasture then hit(root,"bag",655,88,106,110,function()
         local p=opt.modal("局内背包",596)
         local grid=opt.scroll(p,323,306,570,368,math.max(368,math.ceil(#rows/5)*113))
         for i,row in ipairs(rows) do
@@ -148,7 +158,7 @@ function M.new(c,req,opt)
         end
         if #rows==0 then D.word(p,"尚未获得物品",323,280,520,50,28,D.ink) end
         D.word(p,"通关后结算，战败或放弃不保留",323,530,560,50,26,D.ink)
-    end,bag)
+    end,bag) end
     local function ask(kind,v)
         local title,message,yes,no
         if kind=="dead" then
@@ -183,11 +193,16 @@ function M.new(c,req,opt)
         end
         local objectiveText=v.hunt and ("狩猎 · "..v.hunt.name) or not v.map and "击败秘境守卫" or v.map.name.." · 消灭守卫的手下"
         if kind=="door" then objectiveText="选择下一间秘境" end
-        objective:SetText(objectiveText)
+        objective:SetText(pasture and (core.waveType=="boss" and "金光仙现身" or "限时击败全部守卫") or objectiveText)
         timer:SetText(clock(v.stop-core.time))
-        soul(r.souls/floor.souls)
-        progress:SetText("魂力  "..r.souls.." / "..floor.souls)
-        clue:SetText(v.hunt and "狩猎中" or "暂无线索")
+        if pasture then
+            soul(v.index/r.total)
+            progress:SetText("第 "..v.index.." / "..r.total.." 波")
+        else
+            soul(r.souls/floor.souls)
+            progress:SetText("魂力  "..r.souls.." / "..floor.souls)
+            clue:SetText(v.hunt and "狩猎中" or "暂无线索")
+        end
         local buffs={}
         for id,b in pairs(v.effects) do buffs[#buffs+1]=cfg.altars[id].name.." "..math.ceil(b.untilTime-core.time).."秒" end
         status:SetText(table.concat(buffs,"   "))
@@ -195,7 +210,7 @@ function M.new(c,req,opt)
             local left=v.map.seconds-core.time+v.room.start
             status:SetText(left>0 and "诅咒宝箱  "..clock(left) or "宝箱已超时")
         end
-        stats:SetText("第 "..v.index.." 房   ·   已击败 "..r.kills)
+        stats:SetText((pasture and "牧场" or "第 "..v.index.." 房").."   ·   已击败 "..r.kills)
         life(p.hp/p.maxHp)
         hp:SetText(math.floor(p.hp).." / "..math.floor(p.maxHp))
         local art=core.heroGear.art
@@ -210,7 +225,7 @@ function M.new(c,req,opt)
                 s.cd:SetText(cd>0 and tostring(cd) or "")
             end
         end
-        if #r.drops~=dropCount then
+        if not pasture and #r.drops~=dropCount then
             dropCount=#r.drops
             rows=dropCount==0 and {} or View.riftRows(v.bag(r.drops))
             number:SetText(tostring(#rows))

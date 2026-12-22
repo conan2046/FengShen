@@ -10,10 +10,15 @@ end
 
 -- 旧存档使用压缩后的任务序号。独立补做首件链，不移动原任务游标和累计量。
 local trigger=1
+local pastureIndex=1
+while pastureIndex<=M.last and lookup(pastureIndex)[1]~=1061 do pastureIndex=pastureIndex+1 end
+titles[10]="完成%d次灵兽牧场"
 while trigger<=M.last and lookup(trigger)[1]~=1205 do trigger=trigger+1 end
 titles[28],titles[29]="参与%d次器灵秘境","装配%d件器灵"
 local function bridge(g)
     local i=tonumber(g.taskIndex) or 1
+    -- 只给本版领取 1061 的角色插入任务，停在 1063 的老档保留原进度。
+    if i==pastureIndex+1 and tonumber(g.pastureTask)==0 then return {1062,10,1,7,1} end
     if i<=trigger then return end
     local after=tonumber(g.riftTask) or 0
     if after>=2 then return end
@@ -24,6 +29,7 @@ end
 -- 迁移时会跳过尚未接入的任务。只认已领取的源任务 ID，不用数量推断。
 function M.claimed(st,id)
     if not st or not st.gear then return false end
+    if id==1062 then return tonumber(st.gear.pastureTask)==1 end
     if id==1206 or id==1207 then return (tonumber(st.gear.riftTask) or 0)>=id-1205 end
     local last=math.min(M.last,tonumber(st.gear.taskIndex or 1)-1)
     for i=1,last do
@@ -33,6 +39,7 @@ function M.claimed(st,id)
 end
 
 function M.validate(g)
+    assert(not g.pastureTask or g.pastureTask==0 or g.pastureTask==1,"牧场任务进度无效")
     assert(not g.riftTask or g.riftTask==1 or g.riftTask==2,"秘境任务进度无效")
     local i,n=g.taskIndex or 1,g.taskAmount or 0
     assert(math.tointeger(i) and i>=1 and i<=M.last+1,"主线任务序号无效")
@@ -48,6 +55,7 @@ function M.record(g,kind,value)
 end
 
 local function progress(st,r)
+    if r[2]==10 then return st.gear.pasture and tonumber(st.gear.pasture.passed)>0 and 1 or 0 end
     if r[2]==28 then return math.min(r[3],tonumber(st.gear.riftAttempts) or 0) end
     if r[2]==29 then
         local n=0
@@ -96,10 +104,13 @@ function M.claim(draft,req)
         plan.power={level=require("hero_rift_config").floors[1].powerLevel,createdAt=req.now}
     end
     local nextState,receipt=require("hero_resources").reward(draft,draft.sequence.reward+1,plan)
-    if extra then
+    if r[1]==1062 then
+        nextState.gear.pastureTask=1
+    elseif extra then
         nextState.gear.riftTask=(g.riftTask or 0)+1
     else
         nextState.gear.taskIndex=(g.taskIndex or 1)+1
+        if r[1]==1061 then nextState.gear.pastureTask=0 end
         nextState.gear.taskAmount=nil
     end
     receipt.autoClose=req.automatic==true

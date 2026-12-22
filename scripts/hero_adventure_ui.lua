@@ -39,6 +39,10 @@ return function(host,bottom,options)
         D.put(row,D.label(name,33,{70,38,20,255}),180,33,152,44)
         local color=state.locked and {88,55,33,255} or state.empty and {180,54,35,255} or {36,128,77,255}
         D.put(row,D.label(state.label,22,color),180,72,151,34)
+        if state.red then
+            D.put(row,UI.Panel{backgroundImage=require("gamedata").cfg.assets.ui_red_dot,
+                backgroundFit="contain",pointerEvents="none"},244,15,21,21)
+        end
         if state.locked then
             D.rect(row,131,50,262,100,{44,38,32,94},nil,27)
             lock(row)

@@ -3,6 +3,15 @@ local config = require("hero_stats_config")
 local mathx = require("hero_math")
 local M = {}
 
+-- 战力预览沿用表中十进制原文，截取两位小数，避免高层大数精度损失。
+local units={"万","亿","兆","京","垓"}
+function M.format(value)
+    local n=(#value-1)//4
+    if #value<=8 or not units[n] then return value end
+    local digits=#value-4*n
+    return value:sub(1,digits).."."..value:sub(digits+1,digits+2)..units[n]
+end
+
 local function safe(value)
     assert(math.tointeger(value) and math.abs(value + 0.0) <= 9007199254740991, "角色战力数值超出安全整数")
     return value + 0.0
