@@ -6551,7 +6551,7 @@ function M.BindBattleEvents()
             stats.kills = (stats.kills or 0) + 1
             GD.RequestCombatSave(battle.run)
             if GD.main.cloudSaveMode == "kill" then
-                if M.rt and M.frameRefreshPending then M.frameRefreshPending.killSave = GD.main
+                if M.rt and M.frameRefreshPending then M.frameRefreshPending.combatSync = GD.main
                 else CloudSave.Push("auto") end
             end
             refreshAutoStatsHud()
@@ -6595,7 +6595,10 @@ function M.BindBattleEvents()
             stats.lastWaveDamagePerRound = autoWaveDamagePerRound
             GD.RequestCombatSave(battle.run)
             if GD.session.mode == "main" then GD.UploadCounterRank("kills") end
-            if GD.main.cloudSaveMode == "wave" then CloudSave.Push("auto") end
+            if GD.main.cloudSaveMode == "wave" then
+                if M.rt and M.frameRefreshPending then M.frameRefreshPending.combatSync = GD.main
+                else CloudSave.Push("auto") end
+            end
             refreshAutoStatsHud()
         end
         appendBattleTestLog("清理完第" .. w .. "波")
@@ -8360,8 +8363,8 @@ function M.Update(dt)
     local ok, err = xpcall(M.UpdateImmediate, debug.traceback, dt)
     local pending = M.frameRefreshPending
     M.frameRefreshPending = nil
-    -- 按击杀同步时，同帧只上传结算后的完整快照，避免逐怪复制并保存整份主档。
-    if pending.killSave and pending.killSave == GD.main then CloudSave.Push("auto") end
+    -- 按击杀或按波同步时，等本帧掉落结算后再同步最终快照。
+    if pending.combatSync and pending.combatSync == GD.main then CloudSave.Push("auto") end
     -- 同帧只提交最终显示；奖励、配装、被动和技能状态已在原回调即时更新。
     if pending.equip then M.RefreshEquip() end
     if pending.bag then M.RefreshBag() end
