@@ -1,0 +1,275 @@
+-- 本地隔离服务。外部提供独立账本、服务器日历和持久化回调，禁止在客户端直接写正式榜。
+local cfg=require("hero_arena_config")
+local rule=cfg.rule
+local Bots=require("hero_arena_bots")
+local Duel=require("hero_arena_duel")
+local Tasks=require("hero_main_task")
+local R=require("hero_resources")
+local Random=require("hero_random")
+local Drops=require("hero_drops")
+local Period=require("hero_arena_period")
+local Gear=require("hero_gear")
+local Skill=require("hero_skill")
+local titles=require("hero_realm_config").titles
+local M={rule=rule}
+local function copy(t)
+    if type(t)~="table" then return t end
+    local result={}
+    for k,v in pairs(t) do result[k]=copy(v) end
+    return result
+end
+function M.unlocked(st)
+    return Tasks.claimed(st,rule.unlockTask)
+end
+function M.quick(st,days)
+    return days~=nil and days>=rule.quickDays and Tasks.claimed(st,rule.quickTask)
+end
+function M.menu(st)
+    if not M.unlocked(st) then return {locked=true,label="领取第11关任务奖励"} end
+    local n=R.balance(st,rule.ticket)
+    return {label="挑战虎符 "..n,empty=n==0}
+end
+
+-- 只保留公开防守快照，不持有来源角色存档。
+function M.defense(st,version)
+    local battle=Duel.capture(st)
+    local loadout={level=st.actor.level,gear={},active={},passive={}}
+    for slot,item in pairs(st.gear.worn) do
+        loadout.gear[slot]={configId=item.configId,level=item.level,quality=Gear.item(item.configId).quality}
+    end
+    for i=1,5 do
+        local s=Skill.cfg.active[(i-1)*3+1]
+        loadout.active[i]=battle.bar[i] or (st.actor.level>=s.level and 0 or -1)
+    end
+    for i=1,4 do
+        local id=st.skills and st.skills.passive and st.skills.passive[tostring(i)]
+        loadout.passive[i]=id or (Skill.slot(st,i) and 0 or -1)
+    end
+    return {version=version,battle=Duel.pack(battle),title=st.actor.title,power=battle.power,loadout=loadout}
+end
+local function ranked(opt,record)
+    local rows={{uid=opt.uid,score=record.score,name=opt.name,face=opt.face,
+        title=titles[record.defense.title],power=record.defense.power}}
+    for _,row in ipairs(opt.opponents or {}) do rows[#rows+1]=row end
+    return Bots.board(rows)
+end
+local function profile(row,full)
+    if not row.bot then
+        return {uid=row.uid,score=row.score,name=row.name,face=row.face,title=row.title,power=row.power,level=row.level}
+    end
+    local v=Bots.profile(row.bot)
+    v.level=cfg.bots[row.bot].level
+    if full then v.power=Duel.capture(Bots.build(row.bot)).power end
+    return v
+end
+
+-- persist(next,expectedRevision) 需原子保存包含 resources 和 record 的整份候选值。
+function M.localSession(opt)
+    assert(type(opt.persist)=="function" and type(opt.uid)=="string" and type(opt.calendar)=="function")
+    local st,record=opt.resources,opt.record
+    if not M.unlocked(st) then return nil,"请先领取第11关主线任务奖励" end
+    if not record then
+        record={owner=opt.uid,revision=0,seed=assert(opt.seed),score=rule.baseScore,losses=0,
+            list=Bots.nearest(rule.baseScore),logs={},triple=false,defense=M.defense(st,1)}
+    end
+    assert(record.owner==opt.uid and #record.list==5 and record.score>=0,"擂台档案与角色不匹配")
+    local rows,index
+    local function sync()
+        local cal=opt.calendar()
+        local clock=Period.clock(cal)
+        if not record.periods or record.periods.daily.key~=clock.day then
+            local nextRecord=copy(record)
+            Period.advance(nextRecord,clock)
+            record=nextRecord
+            rows,index=ranked(opt,record)
+        end
+        return cal,clock
+    end
+    sync()
+    if not rows then rows,index=ranked(opt,record) end
+    local api={}
+    function api.view()
+        local cal,clock=sync()
+        local quick=M.quick(st,cal.days)
+        local rank=index[opt.uid]
+        local v={rank=rank,score=record.score,revision=record.revision,tickets=R.balance(st,rule.ticket),
+            cap=rule.limit+(cal.extraLimit or 0),cash=R.balance(st,rule.refreshItem),quick=quick,
+            triple=quick and record.triple,top={},rivals={},power=Duel.capture(st).power,
+            day=clock.date,unread=record.unread,hasReward=Period.hasReward(record),
+            saved=record.saved,title=titles[st.actor.title],
+            wins=Drops.fixed({Bots.band(rank).win},st.actor.profession)}
+        for i=1,math.min(6,#rows) do v.top[i]=profile(rows[i]) end
+        for i,ref in ipairs(record.list) do
+            local row=rows[index[ref.uid]]
+            if row then
+                local p=profile(row,true)
+                p.slot=ref.slot
+                v.rivals[#v.rivals+1]=p
+            end
+        end
+        table.sort(v.rivals,function(a,b)
+            return a.score<b.score or a.score==b.score and a.slot<b.slot
+        end)
+        return v
+    end
+    local function revengeState(log,clock)
+        if log.revenge then return "已复仇" end
+        if not log.defending or log.won or log.skipped then return end
+        if log.week~=clock.week then return "已过期" end
+        return "复仇"
+    end
+    function api.logs()
+        local _,clock=sync()
+        local list=copy(record.logs)
+        for _,v in ipairs(list) do
+            v.opponent=v.opponent or (index[v.uid] and profile(rows[index[v.uid]])) or {name="未知对手"}
+            v.action=revengeState(v,clock)
+        end
+        return list
+    end
+    function api.defense()
+        local d=record.saved and copy(record.defense) or M.defense(st,record.defense.version)
+        d.saved,d.face,d.name=record.saved,opt.face,opt.name
+        return d
+    end
+    function api.profile(uid)
+        sync()
+        local row=rows[index[uid]]
+        if not row then return nil,"对手资料已变化" end
+        if uid==opt.uid then return api.defense() end
+        local d=row.bot and M.defense(Bots.build(row.bot),1) or copy(row.defense)
+        if not d or not d.loadout then return nil,"防守资料尚未同步" end
+        local header=profile(row)
+        d.face,d.name,d.bot=header.face,header.name,header.bot
+        return d
+    end
+    function api.ranking(start,count)
+        sync()
+        start,count=start or 0,count or 100
+        assert(start>=0 and count>=0 and math.tointeger(start) and math.tointeger(count))
+        local list={}
+        for i=start+1,math.min(start+count,100,#rows) do list[#list+1]=profile(rows[i]) end
+        return list,math.min(100,#rows)
+    end
+    function api.rewards(weekly)
+        local _,clock=sync()
+        return Period.preview(st,record,clock,weekly)
+    end
+    function api.clock(weekly)
+        local clock=Period.clock(opt.calendar())
+        return Period.countdown(clock,weekly),clock.date
+    end
+
+    local function transact(req,incoming)
+        local cal,clock=sync()
+        if req.revision~=record.revision then return nil,"名单已更新，请重新选择" end
+        if req.day and req.day~=clock.date then return nil,"日期已更新，请重新选择" end
+        local draft,resources=copy(record),st
+        local result={}
+        local rank=index[opt.uid]
+        local stream=Random(draft.seed)
+        local function log(target,slot,won,defending,skipped)
+            table.insert(draft.logs,1,{id=record.revision+1,uid=target.uid,day=cal.day,
+                seconds=clock.seconds,week=clock.week,opponent=profile(target,true),
+                won=won,delta=draft.score-record.score,score=draft.score,slot=slot,
+                defending=defending,skipped=skipped})
+            if #draft.logs>rule.logLimit then table.remove(draft.logs) end
+        end
+        if incoming then
+            -- 防守分差由可信宿主回执提供。仅接收当前防守版本的有序记录。
+            local target=rows[index[incoming.uid]]
+            if not draft.saved or incoming.version~=draft.defense.version or incoming.day~=clock.date
+                or incoming.serial~=(draft.serial or 0)+1 or not target or target.uid==opt.uid
+                or not Bots.band(rank).slots[incoming.slot] or type(incoming.won)~="boolean"
+                or type(incoming.delta)~="number" or not math.tointeger(incoming.delta)
+                or incoming.delta>9007199254740991-draft.score then return nil,"防守回执无效或已处理" end
+            draft.serial=incoming.serial
+            draft.score=math.max(0,draft.score+incoming.delta)
+            draft.unread=true
+            log(target,incoming.slot,incoming.won,true,incoming.skipped)
+        elseif req.op=="read" then
+            if not draft.unread then return result end
+            draft.unread=false
+        elseif req.op=="claim" then
+            resources,result=Period.claim(st,draft,clock)
+            if not resources then return nil,result end
+        elseif req.op=="toggle" then
+            if not M.quick(st,cal.days) then return nil,"三倍挑战尚未开放" end
+            draft.triple=not draft.triple
+        elseif req.op=="defense" then
+            if not clock.stamp then return nil,"时间未同步" end
+            if draft.savedAt and clock.stamp-draft.savedAt<5 then return nil,"保存过于频繁，请稍后再试" end
+            draft.defense=M.defense(st,draft.defense.version+1)
+            draft.saved,draft.savedAt=true,clock.stamp
+        elseif req.op=="refresh" then
+            local cash=R.balance(st,rule.refreshItem)
+            if cash<rule.refreshCost then return nil,"灵晶不足" end
+            -- 单独保存付费名单和刷新序号，战斗次数不改变下一次匹配的随机流。
+            draft.rivalSeed=(draft.rivalSeed or 0)%0xffffffff+1
+            draft.list=Bots.search(rows,rank,cal.week,draft.losses,Random(draft.rivalSeed))
+            resources=R.restore(st)
+            resources.items[tostring(rule.refreshItem)]=cash-rule.refreshCost
+        elseif req.op=="fight" or req.op=="revenge" then
+            if cal.closed then return nil,"赛季结算中，暂不可挑战" end
+            local ref
+            local revenge=req.op=="revenge"
+            if revenge then
+                for _,v in ipairs(draft.logs) do if v.id==req.logId then ref=v;break end end
+                if not ref or revengeState(ref,clock)~="复仇" then return nil,"该战报不可复仇" end
+                ref.revenge=true
+            else
+                for _,candidate in ipairs(record.list) do
+                    if candidate.uid==req.uid then ref=candidate end
+                end
+            end
+            local target=ref and rows[index[ref.uid]]
+            if not target or ref.uid==opt.uid then return nil,"对手已变化，请刷新" end
+            local count=not revenge and M.quick(st,cal.days) and draft.triple and rule.multiple or 1
+            if R.balance(st,rule.ticket)<count then return nil,"挑战虎符不足" end
+            -- 三倍与单次分别结算。未经确认的三倍收益不由客户端推导。
+            if count>1 then return nil,"三倍结算暂未接入" end
+            local defense=target.bot and Duel.capture(Bots.build(target.bot))
+                or target.defense and target.defense.battle or target.battle
+            if not defense then return nil,"防守阵容不可用，请刷新" end
+            local battle=Duel.run(Duel.capture(st),defense,stream:nextInt(0xffffffff)+1)
+            local band=Bots.band(rank)
+            local score=band.slots[ref.slot]
+            draft.score=math.max(0,record.score+(battle.won and score.gain or -score.loss))
+            draft.losses=battle.won and 0 or record.losses+1
+            resources,result=R.reward(st,st.sequence.reward+1,{day=cal.day,mode="fixed",
+                ids={battle.won and band.win or band.lose},costs={{itemId=rule.ticket,count=count}},
+                accepts=function(id) return id==rule.refreshItem or id==108 end})
+            result.battle=battle
+            result.delta=draft.score-record.score
+            draft.participated=true
+            log(target,ref.slot,battle.won,false,false)
+            draft.seed=stream.state
+            if not draft.rivalSeed then draft.list=Bots.nearest(draft.score) end
+        else return nil,"无效擂台操作" end
+        draft.revision=record.revision+1
+        local newRows,newIndex=rows,index
+        if result.battle or incoming or req.op=="defense" then newRows,newIndex=ranked(opt,draft) end
+        if result.battle or incoming then Period.finish(draft,newIndex[opt.uid],clock) end
+        if not opt.persist({resources=resources,record=draft},record.revision) then
+            return nil,"擂台保存失败，本次操作未生效"
+        end
+        st,record,rows,index=resources,draft,newRows,newIndex
+        return result
+    end
+    local busy=false
+    local function execute(req,incoming)
+        if busy then return nil,"操作处理中" end
+        busy=true
+        local ok,result,reason=pcall(transact,req,incoming)
+        busy=false
+        if not ok then error(result) end
+        return result,reason
+    end
+    function api.execute(req) return execute(req) end
+    function api.receiveDefense(receipt)
+        if type(receipt)~="table" then return nil,"缺少防守回执" end
+        return execute({revision=record.revision},receipt)
+    end
+    return api
+end
+return M
