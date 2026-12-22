@@ -937,7 +937,8 @@ draw=function(page,reason)
 end
 function M.open(opt,game)
     if current then return end
-    if not Q.unlocked(GD.main.heroResources) then opt.notify("请先领取第58关主线任务奖励");return end
+    local st=GD.main.heroResources
+    if not Q.unlocked(st) then opt.notify((Q.lockHint(st)));return end
     D.prepare()
     Skin.prefetch()
     local w,h=opt.sw/1.5,opt.sh/1.5
@@ -958,12 +959,12 @@ function M.menu(game,feedback)
         Skin.prefetch()
         local v=pasture.view(st,B.day())
         rows.pasture={label="扫荡次数 "..v.remaining.."/"..v.limit,empty=v.remaining==0,red=v.red}
-    else rows.pasture={locked=true,label="主线13关"} end
+    else rows.pasture={locked=true,label=select(2,pasture.lockHint(st))} end
     if Q.unlocked(st) then
         Skin.prefetch()
         local v=Q.view(st,B.day())
         rows.rift={label=View.describe(v.ticket).name.." "..v.amount,empty=v.amount==0}
-    else rows.rift={label="主线58关",locked=true} end
+    else rows.rift={locked=true,label=select(2,Q.lockHint(st))} end
     return {rows=rows,renderSlices=game.RenderPageSlices,feedback=feedback,onSelect=function(id,name)
         if id=="rift" or id=="pasture" then game.OpenHeroDestination(id) else game.ShowWarning(name.."暂未开放",nil,nil,true) end
     end}

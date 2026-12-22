@@ -4,7 +4,9 @@ local rule=cfg.rules[1001]
 local R=require("hero_resources")
 local M={cfg=cfg,rule=rule,bossSrc="sprites/045_45/hero_9207.json"}
 local function dayKey(day) return assert(tonumber((day:gsub("-","")))) end
-function M.unlocked(st) return require("hero_main_task").claimed(st,1061) end
+local unlockTask=1061
+function M.unlocked(st) return require("hero_main_task").claimed(st,unlockTask) end
+function M.lockHint(st) return require("hero_main_task").stageHint(st,unlockTask) end
 
 function M.validate(p)
     if not p then return end
@@ -37,7 +39,7 @@ function M.request(v,op)
 end
 
 local function challenge(st,v)
-    assert(M.unlocked(st),"请先领取第13关主线任务奖励")
+    if not M.unlocked(st) then error(M.lockHint(st),0) end
     assert(not v.complete,"牧场已全部通关")
     assert(st.actor.level>=v.level.level,v.level.level.."级可挑战")
 end
@@ -91,7 +93,7 @@ function M.fight(st,v,play)
 end
 
 function M.apply(st,req)
-    assert(M.unlocked(st),"灵兽牧场尚未开放")
+    if not M.unlocked(st) then error(M.lockHint(st),0) end
     local v=M.view(st,req.day)
     local p=v.p
     assert(p.passed==req.passed,"牧场进度已变化")

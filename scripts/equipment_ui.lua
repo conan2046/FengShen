@@ -46,7 +46,10 @@ end
 local function state() return M.options.getState() end
 local function perform(action, ...)
     local ok, message=M.options.change(action, ...)
-    if M.options.notify and message then M.options.notify(message,ok and 'success' or 'warning') end
+    if action=='autoDelegate' and ok then message='自动委托设置已保存' end
+    if action~='equip' and action~='dismantle' and M.options.notify and message then
+        M.options.notify(message,ok and 'success' or 'warning')
+    end
     if ok and M.options.changed then M.options.changed() end
     return ok
 end
@@ -163,7 +166,6 @@ local function detail(id, onNavigate, replaceSourceId, fromBag)
         onEquip=function()
             local ok
             if replaceSourceId and state().equipped[item.slot]~=replaceSourceId then
-                if M.options.notify then M.options.notify('装备状态已变化，请重新选择') end
                 Detail.Close();return
             end
             if state().equipped[item.slot]==id then ok=perform('unequip',item.slot)

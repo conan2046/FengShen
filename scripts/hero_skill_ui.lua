@@ -139,21 +139,39 @@ local function details(ctx,s)
     button(card,470,703,340,locked and s.level.."级解锁" or equipped and "已装配" or "装配",
         not (locked or equipped) and function()commit(ctx,{action="active",slot=s.slot,id=s.id})end or nil,"skill_equip")
 end
-local function artifact(ctx)
-    local lv,row,open=S.artifact(GD.main.heroResources)
-    if not open then ctx.tip("完成"..C.artifactTask.."个固定任务后开启神器");return end
+local function slotHint(st,need,gate)
+    if need then
+        local _,_,open,left=S.artifact(st)
+        if not open then return "主线还差"..left.."条" end
+        return "神器需"..need.."级"
+    end
+    return gate.."级解锁"
+end
+local function artifact(ctx,need)
+    local st=GD.main.heroResources
+    local lv,row,open,left=S.artifact(st)
+    if not open then ctx.tip("再完成 "..left.." 条主线任务即可解锁开天神器");return end
     if not row then ctx.tip("开天神器已满级");return end
     local remain=Rune.count(GD.main.heroResources,row.item)
-    local desc=row.unlock>0 and "解锁第四被动位（角色45级）" or row.enhance>0 and "强化第"..row.enhance.."个被动位"
-    if not desc then
+    local desc
+    if row.unlock>0 then
+        desc=tonumber(st.actor.level)<C.fourthLevel and "提升后，角色达到"..C.fourthLevel.."级解锁第四被动位" or "提升后解锁第四被动位"
+    elseif row.enhance>0 then
+        desc="强化第"..row.enhance.."个被动位"
+    else
         local a=row.attrs[1]
         local attr=require("hero_attributes").definition(a[1])
         desc=(attr.note or attr.name)..string.format(" +%g%%",(a[2]+a[3])/100)
     end
+    if need and row.unlock==0 then
+        local extra=tonumber(st.actor.level)<C.fourthLevel and "、角色"..C.fourthLevel.."级" or ""
+        local hint="第四被动位需神器"..need.."级"..extra
+        desc=hint.."\n"..desc
+    end
     ctx.confirm("开天神器 "..lv.." → "..(lv+1).."级",desc.."\n真悟晶块 "..remain.."/"..row.count,
         "提升",function()commit(ctx,{action="artifact",level=lv})end)
 end
-local function passiveIcon(host,x,y,size,s,locked,selected)
+local function passiveIcon(host,x,y,size,s,locked,selected,remind)
     if selected then
         box(host,x,y,size+15,size+15,0xffb431,(size+15)/2,0xa33914)
         box(host,x,y,size+7,size+7,0xffed92,(size+7)/2)
@@ -163,13 +181,18 @@ local function passiveIcon(host,x,y,size,s,locked,selected)
     if locked then icon(host,35,x,y,size*.6)
     elseif s then icon(host,s.icon,x,y,size*.79)
     else word(host,"+",x,y-3,size-15,84,39) end
+    if remind then
+        -- 取圆周右上 45°，从神通布局坐标换到 diamond 使用的 720 宽坐标。
+        local offset=size/2/math.sqrt(2)
+        dot(host,(x+offset)/1.5,(y-offset)/1.5)
+    end
 end
 local function picker(ctx,slot)
     local v,st=ctx.view,GD.main.heroResources
     local function available(i)
         local open,_,need,gate=S.slot(st,i)
         if open then return true end
-        if need then artifact(ctx) else ctx.tip(gate.."级解锁") end
+        if need then artifact(ctx,need) else ctx.tip(i==4 and "角色达到"..gate.."级解锁第四被动位" or gate.."级解锁") end
         return false
     end
     if not available(slot) then return end
@@ -219,14 +242,14 @@ local function picker(ctx,slot)
                 offset=0
                 paint()
             end,"passive_equip_"..s.id)
-            passiveIcon(cell,99,77,123,s,locked,active)
+            local unread=not visited[tostring(s.id)] and Rune.unread(st,s)
+            passiveIcon(cell,99,77,123,s,locked,active,unread)
             if taken then
                 local status=word(cell,"已装配",99,79,160,59,22,0xe2ff9d)
                 status:SetStyle{textStroke={width=3,color=color(0x304721)}}
             end
             word(cell,locked and s.level.."级解锁" or s.name,99,165,197,48,21,
                 active and red or locked and muted or ink)
-            if not visited[tostring(s.id)] and Rune.unread(st,s) then dot(cell,137,25) end
         end
         for _,power in ipairs(powerRows) do
             local on=powers[power.slot]==power.id
@@ -252,7 +275,7 @@ local function picker(ctx,slot)
             end,"passive_slot_"..i)
             if slot==i then require("hero_rune_fx").pointer(cell,101,-3) end
             passiveIcon(cell,101,92,119,s,not open,slot==i)
-            local name=open and (s and s.name or "待装配") or (need and "神器"..need.."级解锁" or gate.."级解锁")
+            local name=open and (s and s.name or "待装配") or slotHint(st,need,gate)
             word(cell,name,101,182,202,49,19,slot==i and red or open and ink or muted)
         end
         button(a,259,1299,251,"取消",function()closeModal(ctx)end,"passive_cancel")
@@ -299,11 +322,10 @@ local function tree(ctx)
         local s=S.byId[v.passive[tostring(i)]]
         local unlocked,_,need,gate=S.slot(GD.main.heroResources,i)
         local b=box(p,194+(i-1)*230,passiveTitleY+112+gap/2,221,178,nil,nil,nil,function()picker(ctx,i)end,"passive_"..i)
-        passiveIcon(b,110,67,121,s,not unlocked)
+        passiveIcon(b,110,67,121,s,not unlocked,nil,dots.slots[i] or i==4 and dots.artifact)
         local caption=unlocked and (s and s.name or "待装配")
-            or (need and "神器"..need.."级解锁" or gate.."级解锁")
+            or slotHint(GD.main.heroResources,need,gate)
         word(b,caption,110,151,215,49,19,unlocked and ink or muted)
-        if dots.slots[i] or i==4 and dots.artifact then dot(b,106,13) end
     end
     local runeY=ctx.bottom-261-gap/2+contentOffset
     box(p,349,runeY,566,174,0xf3e2cc,19)

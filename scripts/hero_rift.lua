@@ -101,9 +101,9 @@ local function calendar(st,day,now)
     end
     return r
 end
-function M.unlocked(st)
-    return require("hero_main_task").claimed(st,1205)
-end
+local unlockTask=1205
+function M.unlocked(st) return require("hero_main_task").claimed(st,unlockTask) end
+function M.lockHint(st) return require("hero_main_task").stageHint(st,unlockTask) end
 function M.view(st,day,normalMode,now)
     local r=calendar(st,day,now)
     local guide=not require("hero_main_task").claimed(st,1206)
@@ -120,7 +120,7 @@ function M.view(st,day,normalMode,now)
     end
     for k,v in ipairs(cfg.energy) do if v.required<=energy then rank=math.max(k,rank) end end
     local reason
-    if not M.unlocked(st) then reason="请先领取第58关主线任务奖励"
+    if not M.unlocked(st) then reason=M.lockHint(st)
     elseif not normal and age>rule.durationDays then reason="本期秘境已结束"
     elseif not nextFloor then reason="秘境已全部通关"
     elseif nextFloor.condition>0 and nextFloor.condition>base+cleared then reason="请先通关前置层"
@@ -313,7 +313,7 @@ local function vault(st,req,v)
 end
 
 function M.apply(st,req,change)
-    assert(M.unlocked(st),"秘境尚未开放")
+    if not M.unlocked(st) then error(M.lockHint(st),0) end
     local v=M.view(st,req.day,req.normal,req.now)
     local r=v.r
     local op=req.op

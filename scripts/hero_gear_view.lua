@@ -59,14 +59,7 @@ function M.delta(model,id)
 end
 
 function M.change(action,id,oldId)
-    local ok,receipt=require("hero_gear_battle").change({action=action,id=id,oldId=oldId})
-    if not ok then return false,receipt end
-    local message=action=="dismantle" and "已分解" or (action=="equip" and "已穿戴" or "已替换")
-    if receipt.gained>0 then
-        local rules=require("hero_resources_config").rules
-        message=message.."，"..require("hero_resources").item(rules.crystalItemId).nameCN.." +"..receipt.gained
-    end
-    return true,message
+    return require("hero_gear_battle").change({action=action,id=id,oldId=oldId})
 end
 
 return M

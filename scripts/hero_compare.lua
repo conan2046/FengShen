@@ -85,20 +85,17 @@ function M.tick(opt,affixInfo,selected,inspect)
         if not selected then
             local action=require("hero_auto").decision(state.source.gear,candidate,worn,delta)
             if action then
-                local ok,err=require("hero_gear_battle").change({action="autoResolve",expected=action,id=id,oldId=oldId})
+                local ok=require("hero_gear_battle").change({action="autoResolve",expected=action,id=id,oldId=oldId})
                 if ok then
-                    if action=="dismantle" then notify("已自动分解低战力装备","success") end
                     if opt.changed then opt.changed(action,candidate) end
                     return
                 end
-                notify(err)
             end
         end
         left,right=adapter.card(worn),adapter.card(candidate)
     else
         local draft=E.Copy(state)
-        local ok,err=E.Equip(draft,id)
-        if not ok then notify(err);return end
+        if not E.Equip(draft,id) then return end
         delta=GD.AttributeCombatPower(E.Stats(draft))-GD.AttributeCombatPower(E.Stats(state))
         left,right=describe(worn,affixInfo),describe(candidate,affixInfo)
     end
@@ -114,11 +111,9 @@ function M.tick(opt,affixInfo,selected,inspect)
             local now=getState()
             local current=now and E.Find(now,id)
             if not current or current.slot~=slot or now.equipped[slot]~=oldId then
-                close();notify("装备状态已变化，请在行囊查看");return
+                close();return
             end
-            local success,msg=change(action,id,oldId)
-            if msg then notify(msg,success and "success" or "warning") end
-            if success then
+            if change(action,id,oldId) then
                 close()
                 if opt.changed then opt.changed(action,current) end
             end
@@ -140,7 +135,6 @@ function M.tick(opt,affixInfo,selected,inspect)
                     swapped=false
                 else
                     swapped=not swapped
-                    if swapped then notify("已预览替换，分解右侧原装备后生效。点空白保留两件。","info") end
                 end
                 close();show();return
             end

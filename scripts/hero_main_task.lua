@@ -77,6 +77,27 @@ local function complete(st,r)
     return progress(st,r)==(r[2]==5 and 1 or r[3])
 end
 
+-- 仅供尚未开放的历练入口使用。已过关也可能停在前面的主线任务。
+local stageTasks={[1061]=pastureIndex,[1205]=trigger}
+function M.stageHint(st,id)
+    local index=stageTasks[id]
+    local target=lookup(index)
+    local g=st.gear
+    local stage="第"..target[3].."关"
+    local left=M.remaining(st,index)
+    -- 1062 独立于旧档游标。尚未领过 1061 的角色也会接到它。
+    if index>pastureIndex and ((tonumber(g.taskIndex) or 1)<=pastureIndex or bridge(g)) then
+        left=left+1
+    end
+    if not complete(st,target) then
+        return "还差 "..left.." 条主线任务，需通关"..stage,"通关"..stage
+    end
+    if left>1 then
+        return "已通关"..stage.."，还差 "..left.." 条主线任务需完成并领奖","主线差"..left.."条"
+    end
+    return "请领取"..stage.."主线任务奖励","领取任务奖励"
+end
+
 local function canAuto(g,r)
     return r[5]==1 and auto.enabled(g) and auto.selected(g,"task")
 end

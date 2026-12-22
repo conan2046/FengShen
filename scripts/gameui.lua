@@ -2876,7 +2876,7 @@ function M.ShowCamp()
                 end)
             elseif id=="pet" then M.OpenHeroDestination(id) end
         end,function(id)
-            M.ShowWarning(id=="pet" and "灵宠尚未解锁" or id=="power" and "完成秘境任务后开放器灵" or "暂未开放",nil,nil,true)
+            M.ShowWarning(id=="pet" and "灵宠尚未解锁" or id=="power" and require("hero_spirit").lockHint(GD.main.heroResources) or "暂未开放",nil,nil,true)
         end,bindPressFeedback,enableMousePanScroll,SH,GEO.tabsTop)
         R.page_camp:AddChild(R.camp.root)
     end
@@ -6792,9 +6792,6 @@ function M.BindBattleEvents()
         if result.grants then
             result.autoClose=battle.heroGear and require("hero_auto").enabled(GD.main.heroResources.gear)
             showHeroRewards(true,result)
-        end
-        if result.autoDismantled and result.crystals and result.crystals>0 then
-            gameToast("自动分解 "..result.autoDismantled.." 件，"..require("hero_resources").item(101).nameCN.." +"..result.crystals,{duration=1.6})
         end
         if result.autoEquipped then M.RefreshHeroHome() end
         if pageShown=='bag' and M.EquipmentUI then M.EquipmentUI.RefreshBag() end

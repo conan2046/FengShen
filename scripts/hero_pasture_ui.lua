@@ -286,7 +286,8 @@ draw=function()
 end
 function M.open(opt,game)
     if c then return end
-    if not Q.unlocked(GD.main.heroResources) then opt.notify("请先领取第13关主线任务奖励");return end
+    local st=GD.main.heroResources
+    if not Q.unlocked(st) then opt.notify((Q.lockHint(st)));return end
     D.prepare()
     Skin.prefetch()
     local w,h=opt.sw/1.5,opt.sh/1.5

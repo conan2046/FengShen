@@ -36,10 +36,20 @@ function M.description(row)
     return typeName.." · 器灵"..(row.effect>0 and "\n"..cfg.passives[row.effect].definitionCN or "")
 end
 
-function M.open(st)
-    return require("hero_main_task").claimed(st,1206)
-        and tonumber(st.actor.profession)==2 and tonumber(st.actor.level)>=require("hero_skill").cfg.level
+function M.lockHint(st)
+    local tasks=require("hero_main_task")
+    if not tasks.claimed(st,1206) then
+        local target=season.tasks[1206].target
+        if tasks.claimed(st,1205) and (tonumber(st.gear.riftAttempts) or 0)>=target then
+            return "请领取「参与"..target.."次器灵秘境」主线任务奖励"
+        end
+        return "参与 "..target.." 次器灵秘境并领取主线任务奖励"
+    end
+    local skill=require("hero_skill").cfg
+    if tonumber(st.actor.profession)~=skill.job then return "当前门派暂未开放器灵" end
+    if tonumber(st.actor.level)<skill.level then return "角色达到"..skill.level.."级解锁器灵" end
 end
+function M.open(st) return M.lockHint(st)==nil end
 
 function M.level(st,slot)
     local levels=st.powers and st.powers.levels
@@ -243,7 +253,8 @@ function M.validate(bag)
 end
 
 function M.apply(st,req,change)
-    assert(M.open(st),"完成秘境任务后开放器灵")
+    local reason=M.lockHint(st)
+    if reason then error(reason,0) end
     local worn,_,all=M.index(st)
     local bag=assert(st.powers,"尚未获得器灵")
     local action=req.action
