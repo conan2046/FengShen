@@ -8,8 +8,8 @@ local options={"low","equip","boss","stop","skip","task"}
 local parent={equip="low",stop="boss",skip="boss"}
 
 -- 普通秘境独立于主线和极限试炼。尚无该秘境的通关记录时按 0 层处理。
--- TEMP 本地测试放行（自动打怪测试完删除）：首领挑战/失败停止/快速跳过按最低档无条件解锁。
-local TEST_FREE_KEYS={boss=true,stop=true,skip=true}
+-- TEMP 本地测试放行（自动打怪测试完删除）：首领挑战/失败停止/快速跳过/自动完成任务按最低档无条件解锁。
+local TEST_FREE_KEYS={boss=true,stop=true,skip=true,task=true}
 function M.lockReason(g,key)
     if TEST_FREE_KEYS[key] then return end
     local rule=assert(cfg.gates[key],"未知自动模式选项")
