@@ -8,6 +8,7 @@ local page = require("hero_fullscreen")
 local roster=require("hero_pet_roster")
 local screen=require("hero_pet_ui")
 local entry=require("hero_recruit_entry")
+local geo=require("gameui_layout")
 local M = {selected='mouse'}
 -- 展示顺序与设计稿一致；解锁仍按 pet_config 的层数判定。
 local displayOrder={'fox','turtle','deer','falcon','rhino','beast','mouse'}
@@ -102,22 +103,39 @@ M.ActiveDescription=activeDescription
 function M.Build(options)
     M.StopEntry()
     M.options=options
+    -- 主界面按 720 宽布局。保留完整遮罩高度，底栏、图鉴和招募共用安全底边。
+    local height=options.sh/1.5
+    local bottom=height-geo.bottomInset/1.5
+    local top=math.max(0,geo.sysTopInset/1.5-8)
+    local helpX=659
+    if geo.menuBottomInset>0 then
+        local left=geo.menuLeftInset and (geo.menuLeftInset-geo.OX)/1.5 or 520
+        helpX=math.min(helpX,left-55)
+        if helpX<240 then
+            helpX=659
+            top=math.max(top,geo.menuBottomInset/1.5)
+        end
+    end
     M.page=page.mount(UI.Panel{id="pet_fullscreen",position="absolute",left=0,top=0,width=1080,
         height=options.sh,onClick=function()end})
     M.home=UI.Panel{position="absolute",left=0,top=0,width=1080,height=options.sh}
     M.page:AddChild(M.home)
     M.training=UI.Panel{position="absolute",left=0,top=0,width=1080,height=options.sh,visible=false}
     M.page:AddChild(M.training)
-    page.title(M.training,"pet")
+    page.title(M.training,"pet",top)
     page.back(M.training,options,"pet_train_back",function()
         M.CancelUpgradeHold()
         M.inTraining=false
         M.Refresh()
-    end,options.sh/1.5-46)
+    end,bottom-46)
     M.preview=UI.Panel{position="absolute",left=0,top=0,width=1080,height=855,pointerEvents="none"}
     M.training:AddChild(M.preview)
+    -- 培养页头像紧接云台，操作按钮仍跟随页底，扩展中间的效果说明区。
+    local start=math.min(options.pageTop,1000)
+    options.page:SetStyle{top=start,height=options.pageTop+geo.PAGE_H-start}
     M.training:AddChild(options.page)
-    local ctx={root=M.home,opt=options,refresh=function()M.Refresh()end}
+    local ctx={root=M.home,opt=options,height=height,bottom=bottom,top=top,helpX=helpX,
+        refresh=function()M.Refresh()end}
     local destroy=M.home.Destroy
     function M.home:Destroy()
         entry.stop(ctx)
@@ -270,11 +288,11 @@ function M.Refresh(preserveActions)
     page.plate(M.preview,360,484,124,38,"#2A594F","#343B30")
     page.text(M.preview,status,360,484,110,36,20,"#FFF9E7")
     page.text(M.preview,def.name,360,525,240,40,24)
-    local effectBackground=UI.Panel{position='absolute',left=0,right=0,top=172,height=300,pointerEvents='none',
+    local effectBackground=UI.Panel{position='absolute',left=0,right=0,top=172,bottom=242,pointerEvents='none',
         backgroundImage='image/evolution/Button_PickerItem_Normal.png',backgroundFit='sliced',
         backgroundSlice={12,12,12,12}}
     M.details:AddChild(effectBackground)
-    local scroll=UI.ScrollView{id='pet_effect_scroll',position='absolute',left=0,right=0,top=172,height=300,scrollY=true,scrollX=false,showScrollbar=false}
+    local scroll=UI.ScrollView{id='pet_effect_scroll',position='absolute',left=0,right=0,top=172,bottom=242,scrollY=true,scrollX=false,showScrollbar=false}
     M.options.setupScroll(scroll);M.details:AddChild(scroll)
     local body=UI.Panel{width='100%',flexDirection='column',padding=22,gap=12};scroll:AddChild(body)
     local function heading(text)
@@ -391,10 +409,10 @@ end
 
 -- GM 预览使用与进化引导相同的遮罩和提示卡，不修改正式引导存档。
 local guideText={
-    {'宠物系统已开启','在洞府中选择灵宠，即可回到这里。','pet_back',520,600},
-    {'认识你的灵宠','同种灵宠只计一只，主战和协战会标在卡片上。','pet_roster',340,510},
-    {'查看加成','收集同种灵宠只计算一次属性，协战天赋加在主战灵宠身上。','pet_bonus',340,230},
-    {'上阵与培养','点击阵位选择灵宠。已按主线层数解锁的灵宠，可点卡片进入培养。','pet_slot_1',340,150},
+    {'宠物系统已开启','在洞府中选择灵宠，即可回到这里。','pet_back',520},
+    {'认识你的灵宠','同种灵宠只计一只，主战和协战会标在卡片上。','roster',340,660},
+    {'查看加成','收集同种灵宠只计算一次属性，协战天赋加在主战灵宠身上。','pet_bonus',340,1000},
+    {'上阵与培养','点击阵位选择灵宠。已按主线层数解锁的灵宠，可点卡片进入培养。','pet_slot_1',340,950},
 }
 function M.CloseGuide(completed)
     if M.guide then M.guide:Destroy();M.guide=nil end
@@ -411,13 +429,13 @@ function M.Guide(step)
     M.guideStep=step
     local entry=guideText[step]
     local overlay=UI.Panel{id='pet_guide_overlay',position='absolute',left=(M.options.sw-1080)/2,
-        top=M.options.sh-1020,width=1080,height=1020,zIndex=610,pointerEvents='box-none'}
+        top=0,width=1080,height=M.options.sh,zIndex=610,pointerEvents='box-none'}
     function overlay:Render(vg)
         local target=UI.GetRoot():FindById(entry[3]);if not target then return end
         local l=target:GetAbsoluteLayout();local a=self:GetAbsoluteLayout()
         if l.w<=0 or l.h<=0 then return end
         local radius=step==4 and 12 or 0
-        local maskTop=a.y+math.max(0,M.options.pageTop-(M.options.sh-1020))
+        local maskTop=a.y
         nvgSave(vg);nvgIntersectScissor(vg,a.x,maskTop,a.w,math.max(0,a.y+a.h-maskTop))
         nvgBeginPath(vg);nvgRect(vg,a.x,maskTop,a.w,math.max(0,a.y+a.h-maskTop))
         nvgRoundedRect(vg,l.x,l.y,l.w,l.h,radius);nvgPathWinding(vg,2)
@@ -428,7 +446,8 @@ function M.Guide(step)
         nvgBeginPath(vg);nvgRoundedRect(vg,l.x-2.5,l.y-2.5,l.w+5,l.h+5,radius+2.5)
         nvgStrokeWidth(vg,5);nvgStrokeColor(vg,nvgRGBA(255,227,148,255));nvgStroke(vg);nvgRestore(vg)
     end
-    local box=UI.Panel{id='pet_guide',position='absolute',left=entry[4],top=entry[5],width=470,height=240,
+    local guideY=entry[5] or M.roster.bottom*1.5-422
+    local box=UI.Panel{id='pet_guide',position='absolute',left=entry[4],top=guideY,width=470,height=240,
         backgroundGradient={type='linear',direction='to-bottom',from={255,248,222,255},to={237,219,179,255}},
         borderWidth=4,borderColor={182,140,63,255},borderRadius=16,
         boxShadow={{x=0,y=8,blur=30,color={0,0,0,119}},{x=0,y=0,blur=0,spread=2,color={251,231,182,255}}}}
