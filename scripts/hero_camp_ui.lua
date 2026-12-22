@@ -17,20 +17,54 @@ local entries={
     {"relic","遗物",462,1313,190,191,557,1290},
 }
 
--- 两端各六个入口，中间两排共用。尺寸按 720 宽资源换算至设计坐标。
-local viewH,mapH=1140*1.5,1516*1.5
-local travel=mapH-viewH
-local function scene(camp,enableMousePanScroll)
-    local page=UI.Panel{id="hero_camp",width=1080,height=1920}
-    local scroll=UI.ScrollView{id="camp_scroll",width=1080,height=viewH,flexShrink=0,
-        scrollY=true,bounces=false,showScrollbar=false,scrollbarInteractive=false}
-    if enableMousePanScroll then enableMousePanScroll(scroll) end
+local mapH,gap=1516*1.5,50
+local function needsScroll(tabsTop)
+    return tabsTop+gap<mapH
+end
+
+-- 首页后台下载，避免把整套三态贴图加入启动阻塞组。
+function M.prefetch(open,tabsTop)
+    if not cache or not cache.DownloadResources then return end
+    local files={art.."islands.png",art.."cloud.png"}
+    if needsScroll(tabsTop) then files[#files+1]=art.."arrow.png" end
+    for _,row in ipairs(entries) do
+        local id=row[1]
+        files[#files+1]=art..id..(open[id] and "_unlocked.png" or "_locked.png")
+    end
+    for _,row in ipairs(entries) do
+        if open[row[1]] then files[#files+1]=art..row[1].."_selected.png" end
+    end
+    cache:DownloadResources(files,function(ok,failed)
+        if not ok then print("[camp] preload failed",failed) end
+    end)
+end
+
+local function scene(camp,enableMousePanScroll,sh,tabsTop)
+    local scrollable=needsScroll(tabsTop)
+    local viewH=scrollable and tabsTop-gap or math.min(mapH,tabsTop)
+    local travel=scrollable and mapH-viewH or 0
+    local page=UI.Panel{id="hero_camp",width=1080,height=sh,flexShrink=0,
+        overflow="hidden",backgroundColor="#B9EAF5",onClick=function()end}
+    local scroll
+    if scrollable then
+        scroll=UI.ScrollView{id="camp_scroll",width=1080,height=viewH,flexShrink=0,
+            scrollY=true,bounces=false,showScrollbar=false,scrollbarInteractive=false}
+        if enableMousePanScroll then enableMousePanScroll(scroll) end
+    else
+        scroll=UI.Panel{id="camp_view",width=1080,height=viewH,overflow="hidden",flexShrink=0}
+    end
     local map=UI.Panel{id="camp_map",width=1080,height=mapH,flexShrink=0,
         backgroundImage=art.."islands.png",backgroundFit="fill",overflow="hidden"}
     page:AddChild(scroll)
     scroll:AddChild(map)
-    page:AddChild(UI.Panel{position="absolute",left=0,top=1126*1.5,width=1080,height=154*1.5,
+    page:AddChild(UI.Panel{id="camp_cloud",position="absolute",left=0,top=viewH-21,width=1080,height=sh-viewH+21,
         backgroundImage=art.."cloud.png",backgroundFit="fill",pointerEvents="none"})
+    camp.root=page
+    if not scrollable then
+        map.props.onClick=function()camp.select(nil)end
+        local function noop()end
+        return map,noop,noop,(mapH-viewH)/1.5
+    end
     local idle,holding,slide=0,false,nil
     local function begin(ev)
         if ev and not ev:IsPrimaryAction() then return end
@@ -46,7 +80,7 @@ local function scene(camp,enableMousePanScroll)
         slide={from=y,to=y<travel/2 and travel or 0,elapsed=0}
         finish()
     end
-    local button=UI.Panel{id="camp_jump",position="absolute",left=302*1.5,top=1068*1.5,
+    local button=UI.Panel{id="camp_jump",position="absolute",left=302*1.5,top=viewH-72*1.5,
         width=116*1.5,height=90*1.5,onClick=jump,onPointerDown=begin,
         onPointerUp=finish,onPointerCancel=finish,onPointerLeave=finish}
     local arrow=UI.Panel{id="camp_arrow",position="absolute",left=18*1.5,top=24*1.5,
@@ -86,8 +120,7 @@ local function scene(camp,enableMousePanScroll)
     map:AddChild(UI.Panel{id="camp_clear",position="absolute",left=0,top=0,width="100%",height="100%",
         onPointerDown=begin,onPointerUp=finish,onPointerCancel=finish,onPointerLeave=finish,
         onClick=function()camp.select(nil)end})
-    camp.root=page
-    return map,begin,finish
+    return map,begin,finish,0
 end
 
 local function sign(root,name,x,y)
@@ -109,7 +142,7 @@ local function sign(root,name,x,y)
         whiteSpace="nowrap",textAlign="center",verticalAlign="middle",pointerEvents="none"})
 end
 -- unlocked 为入口名到布尔值的映射。选中与按压分别保存，取消按压时恢复之前的选择。
-function M.create(unlocked,onOpen,onLocked,bindPressFeedback,enableMousePanScroll)
+function M.create(unlocked,onOpen,onLocked,bindPressFeedback,enableMousePanScroll,sh,tabsTop)
     local camp={icons={},open={},dots={}}
     local selected,pressed
     local function paint()
@@ -137,9 +170,11 @@ function M.create(unlocked,onOpen,onLocked,bindPressFeedback,enableMousePanScrol
         end
         paint()
     end
-    local root,begin,finish=scene(camp,enableMousePanScroll)
+    local root,begin,finish,lift=scene(camp,enableMousePanScroll,sh,tabsTop)
     for _,row in ipairs(entries) do
         local id,title,x,y,w,h,sx,sy=table.unpack(row)
+        -- 仅差少量高度时把最下方的遗物和牌匾一起上移，保留地图与图标原比例。
+        if id=="relic" then y,sy=y-lift,sy-lift end
         local function down(ev)
             begin(ev)
             if camp.open[id] and ev and ev:IsPrimaryAction() then pressed=id;paint() end
@@ -188,6 +223,28 @@ function M.create(unlocked,onOpen,onLocked,bindPressFeedback,enableMousePanScrol
         end
     end
     paint()
+    -- 真实纹理到达前遮住零散牌匾；底栏仍可离开，弱网超时也不会锁住入口。
+    local images=require("urhox-libs/UI/Core/ImageCache")
+    local cover=UI.Panel{id="camp_loading",position="absolute",left=0,top=0,width=1080,height=sh,
+        backgroundColor="#B9EAF5",justifyContent="center",alignItems="center",onClick=function()end}
+    cover:AddChild(UI.Label{text="正在进入洞府…",fontSize=30,fontColor="#375F70"})
+    camp.root:AddChild(cover)
+    local elapsed=0
+    local function ready(path,width)
+        images.Get(path)
+        return images.GetSize(path)>=width
+    end
+    function cover:Update(dt)
+        elapsed=elapsed+dt
+        if elapsed<8 then
+            if not ready(art.."islands.png",720) or not ready(art.."cloud.png",720) then return end
+            for _,row in ipairs(entries) do
+                if not ready(camp.icons[row[1]].props.backgroundImage,row[5]) then return end
+            end
+        end
+        self:SetVisible(false)
+        self.Update=nil
+    end
     return camp
 end
 

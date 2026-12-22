@@ -1643,35 +1643,8 @@ end
 -- ============================================================================
 -- 页面主框（属性 / 技能 / 榜单 三页共用）
 -- ============================================================================
--- 九宫块在内侧重叠少量像素，消除非整数 UI 缩放时的抗锯齿缝；外边界不外扩。
-function M.RenderPageSlices(self, nvg, handle, iw, ih, layout, slice, radius, tint, opacity)
-    local sx = { 0, slice[4], iw - slice[2], iw }
-    local sy = { 0, slice[1], ih - slice[3], ih }
-    local dx = { layout.x, layout.x + slice[4], layout.x + layout.w - slice[2], layout.x + layout.w }
-    local dy = { layout.y, layout.y + slice[1], layout.y + layout.h - slice[3], layout.y + layout.h }
-    local alpha = opacity or 1
-    local color = tint and nvgRGBA(tint[1], tint[2], tint[3], math.floor((tint[4] or 255) * alpha)) or nil
-    for row = 1, 3 do
-        for col = 1, 3 do
-            local sw, sh = sx[col + 1] - sx[col], sy[row + 1] - sy[row]
-            local dw, dh = dx[col + 1] - dx[col], dy[row + 1] - dy[row]
-            if sw > 0 and sh > 0 and dw > 0 and dh > 0 then
-                local scaleX, scaleY = dw / sw, dh / sh
-                local ox, oy = dx[col] - sx[col] * scaleX, dy[row] - sy[row] * scaleY
-                local paint = color and nvgImagePatternTinted(nvg, ox, oy, iw * scaleX, ih * scaleY, 0, handle, color)
-                    or nvgImagePattern(nvg, ox, oy, iw * scaleX, ih * scaleY, 0, handle, alpha)
-                local x0 = dx[col] - (col > 1 and 0.75 or 0)
-                local y0 = dy[row] - (row > 1 and 0.75 or 0)
-                local x1 = dx[col + 1] + (col < 3 and 0.75 or 0)
-                local y1 = dy[row + 1] + (row < 3 and 0.75 or 0)
-                nvgBeginPath(nvg)
-                nvgRect(nvg, x0, y0, x1 - x0, y1 - y0)
-                nvgFillPaint(nvg, paint)
-                nvgFill(nvg)
-            end
-        end
-    end
-end
+-- 单图与图集共用同一套九宫切口规则。
+M.RenderPageSlices=require("evolution_image_slices").Render
 
 -- 共用浅色底框；四角外侧透明，内容文字使用深色。
 local function makePageFrame()
@@ -2873,9 +2846,16 @@ function M.CampPetUnlocked()
         or (M.PetUI.testState and CloudSave.IsGM()))==true
 end
 
+local function campOpenState()
+    return {warehouse=true,pet=M.CampPetUnlocked(),
+        power=require("hero_main_task").claimed(GD.main.heroResources,1206)
+            and require("hero_spirit").open(GD.main.heroResources)}
+end
+
 function M.ShowCamp()
+    local open=campOpenState()
     if not R.camp then
-        R.camp=require("hero_camp_ui").create({warehouse=true},function(id)
+        R.camp=require("hero_camp_ui").create(open,function(id)
             if pageShown~="camp" then return end
             if id=="warehouse" then
                 M.WarehouseUI=require("hero_warehouse_ui")
@@ -2893,13 +2873,12 @@ function M.ShowCamp()
             elseif id=="pet" then M.OpenHeroDestination(id) end
         end,function(id)
             M.ShowWarning(id=="pet" and "灵宠尚未解锁" or id=="power" and "完成秘境任务后开放器灵" or "暂未开放",nil,nil,true)
-        end,bindPressFeedback,enableMousePanScroll)
+        end,bindPressFeedback,enableMousePanScroll,SH,GEO.tabsTop)
         R.page_camp:AddChild(R.camp.root)
     end
     R.camp.select(nil)
-    R.camp.setUnlocked("pet",M.CampPetUnlocked())
-    R.camp.setUnlocked("power",require("hero_main_task").claimed(GD.main.heroResources,1206)
-        and require("hero_spirit").open(GD.main.heroResources))
+    R.camp.setUnlocked("pet",open.pet)
+    R.camp.setUnlocked("power",open.power)
     M.RefreshPetRedDot()
 end
 
@@ -8627,7 +8606,8 @@ function M.Build(rootPanel)
     R.page_shentong.skillTop=math.max(GEO.sysTopInset,GEO.menuBottomInset-125,0)
     stage:AddChild(R.page_shentong)
     R.camp=nil
-    R.page_camp=UI.Panel{id="camp_page",position="absolute",left=0,top=0,width=W,height=SH,visible=false}
+    R.page_camp=UI.Panel{id="camp_page",position="absolute",left=-OX,top=0,width=SW,height=SH,
+        alignItems="center",backgroundColor="#B9EAF5",visible=false}
     stage:AddChild(R.page_camp)
     stage:AddChild(buildBottomTabs())
     rootPanel:AddChild(stage)
@@ -8635,6 +8615,7 @@ function M.Build(rootPanel)
     M.InitScene(); rebuildMonsters()
     M.ShowPage("battle")
     M.RefreshAll()
+    if M.UsesHeroGear() then require("hero_camp_ui").prefetch(campOpenState(),GEO.tabsTop) end
     if not M.ShowNewPlayerGuide() then M.ShowOfflineReward() end
     -- 恢复帧率悬浮开关（写回 GD.main 无变化，这里只同步 UI 可见性）
     fpsEnabled = GD.main and GD.main.showFps == true or false

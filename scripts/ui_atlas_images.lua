@@ -1,7 +1,12 @@
 -- 将历史图片路径作为图集帧标识；UI 退化绘制也直接读取图集，不依赖已删除的碎图。
 local SpriteSheet=require('urhox-libs/Sprite/SpriteSheet')
 local ImageCache=require('urhox-libs/UI/Core/ImageCache')
+local slices=require("evolution_image_slices")
 local M={}
+-- 进化材料底板的纯色中心有一行五个透明像素。中心只取完好的色块，边框仍取完整原图。
+local centerRegions={
+    ["image/evolution/Panel_Materials_Default.png"]={32,32,16,16},
+}
 local compressedSlices={
     ['image/Panel_Attr_RowBg_904.png']={slice={0,32,0,32}},
     ['image/Panel_Attr_RowBg.png']={slice={0,32,0,32}},
@@ -73,6 +78,8 @@ function M.Install(UI)
     local Widget=UI.Widget
     if Widget.fengshenAtlasImagesInstalled_ then return end
     Widget.fengshenAtlasImagesInstalled_=true
+    -- 未进图集的单图和 JSON 组件也使用同一默认绘制，节点专用回调仍优先。
+    Widget.RenderSlicedImage=slices.Render
     local original=Widget.RenderBackgroundImage
     function Widget:RenderBackgroundImage(nvg,path,l,fit,slice,radius,tint,opacity)
         local group,key=resolve(path)
@@ -103,32 +110,13 @@ function M.Install(UI)
                 local scale=originalFit=='contain' and math.min(w/aspect,h) or math.max(w/aspect,h)
                 w,h=aspect*scale,scale;x=l.x+(l.w-w)/2;y=l.y+(l.h-h)/2
             end
-            local fx=left+right>0 and math.min(1,w/(left+right)) or 1
-            local fy=top+bottom>0 and math.min(1,h/(top+bottom)) or 1
-            local dx={x,x+left*fx,x+w-right*fx}
-            local dy={y,y+top*fy,y+h-bottom*fy}
-            local dw={left*fx,w-(left+right)*fx,right*fx};local dh={top*fy,h-(top+bottom)*fy,bottom*fy}
-            local sx={0,sl,sw-sr};local sy={0,st,sh-sb}
-            local widths={sl,sw-sl-sr,sr};local heights={st,sh-st-sb,sb}
+            local dx=slices.axis(x,w,left,right)
+            local dy=slices.axis(y,h,top,bottom)
             local f=frame.frame
+            local sx={f.x,f.x+sl,f.x+sw-sr,f.x+sw}
+            local sy={f.y,f.y+st,f.y+sh-sb,f.y+sh}
             nvgSave(nvg);nvgIntersectScissor(nvg,l.x,l.y,l.w,l.h)
-            -- 器灵图鉴淡显时不重复叠画接缝。其他九宫保留原有边缘抗锯齿。
-            local bleed=self.spiritFrame and 0 or 0.5
-            if self.spiritFrame then nvgShapeAntiAlias(nvg,0) end
-            for row=1,3 do for col=1,3 do
-                if dw[col]>0 and dh[row]>0 and widths[col]>0 and heights[row]>0 then
-                    local xs,ys=dw[col]/widths[col],dh[row]/heights[row]
-                    local px=dx[col]-(f.x+sx[col])*xs;local py=dy[row]-(f.y+sy[row])*ys
-                    local paint
-                    if tint then
-                        paint=nvgImagePatternTinted(nvg,px,py,aw*xs,ah*ys,0,image,
-                            nvgRGBA(tint[1],tint[2],tint[3],math.floor((tint[4] or 255)*(opacity~=nil and opacity or 1))))
-                    else paint=nvgImagePattern(nvg,px,py,aw*xs,ah*ys,0,image,opacity~=nil and opacity or 1) end
-                    -- Slight overlap closes antialiased gaps at fractional display scales.
-                    nvgBeginPath(nvg);nvgRect(nvg,dx[col]-bleed,dy[row]-bleed,dw[col]+bleed*2,dh[row]+bleed*2)
-                    nvgFillPaint(nvg,paint);nvgFill(nvg)
-                end
-            end end
+            slices.Draw(nvg,image,aw,ah,sx,sy,dx,dy,tint,opacity,centerRegions[path])
             nvgRestore(nvg);return
         end
         local x,y,w,h=l.x,l.y,l.w,l.h

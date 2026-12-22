@@ -33,7 +33,6 @@ local function itemIcon(row,size)
         local slot=require("hero_spirit").slots[row.spirit.slot]
         local frame=UI.Panel(art.frame(slot,row.quality))
         frame:SetStyle{width=size,height=size,alignItems="center",justifyContent="center",pointerEvents="none"}
-        frame.spiritFrame=true
         frame:AddChild(UI.Panel{width=size*.78,height=size*.78,pointerEvents="none",
             backgroundImage=art.icon(slot,row.spirit.art),backgroundFit="contain"})
         return frame

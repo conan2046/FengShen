@@ -1,5 +1,6 @@
 local UI=require("urhox-libs/UI")
 local frames=require("hero_rift_frames")
+local slices=require("evolution_image_slices")
 local put=require("hero_dialog").put
 local M={}
 local zero={0,0,0,0}
@@ -29,22 +30,11 @@ local function render(self,c,handle,iw,ih,l,edge,radius,tint,opacity)
     local x,y,w,h=f[1],f[2],f[3],f[4]
     local t,r,b,a=table.unpack(edge)
     local sx,sy={x,x+a,x+w-r,x+w},{y,y+t,y+h-b,y+h}
-    local dx,dy={0,a*1.5,l.w-r*1.5,l.w},{0,t*1.5,l.h-b*1.5,l.h}
+    local dx,dy=slices.axis(0,l.w,a*1.5,r*1.5),slices.axis(0,l.h,t*1.5,b*1.5)
     nvgSave(c)
     nvgTranslate(c,l.x,l.y)
     nvgIntersectScissor(c,0,0,l.w,l.h)
-    for j=1,3 do for i=1,3 do
-        local sw,sh=sx[i+1]-sx[i],sy[j+1]-sy[j]
-        local dw,dh=dx[i+1]-dx[i],dy[j+1]-dy[j]
-        if sw>0 and sh>0 and dw>0 and dh>0 then
-            local u,v=dw/sw,dh/sh
-            local paint=nvgImagePattern(c,dx[i]-sx[i]*u,dy[j]-sy[j]*v,iw*u,ih*v,0,handle,opacity or 1)
-            nvgBeginPath(c)
-            nvgRect(c,dx[i]-.65,dy[j]-.65,dw+1.3,dh+1.3)
-            nvgFillPaint(c,paint)
-            nvgFill(c)
-        end
-    end end
+    slices.Draw(c,handle,iw,ih,sx,sy,dx,dy,tint,opacity)
     nvgRestore(c)
 end
 

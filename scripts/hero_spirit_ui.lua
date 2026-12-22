@@ -29,7 +29,6 @@ local brown,active,muted={138,73,33,255},{30,119,76,255},{136,107,83,255}
 local function gear(p,x,y,v,s,book,dim)
  local slot=slots[v.type]
  local frame=put(p,UI.Panel(art.frame(slot,v.quality)),x,y,s,s)
- frame.spiritFrame=true
  local path=art.icon(slot,cfg.items[v.id].art)
  local suit=sets[cfg.items[v.id].suit]
  image(frame,path,s/2,s*(book and .5 or .45),s*(book and .78 or .72),s*(book and .78 or .72))
@@ -628,7 +627,6 @@ draw=function()
    c.count=c.count+1
   else
    local tile=put(root,UI.Panel(art.frame(slots[i],0)),a[1],a[2],s,s)
-   tile.spiritFrame=true
    word(tile,v and "神通" or V.slots[slots[i]].suffix,s/2,s/2,s-12,37,21,ink)
   end
   tap(root,"slot_"..i,a[1],a[2],s,s,function()
