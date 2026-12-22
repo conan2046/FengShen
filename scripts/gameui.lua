@@ -2374,6 +2374,9 @@ local function buildAutoPushSettingsPage()
         local equipmentTestButton=UI.Button{id='gm_equipment_test',text='生成装备符文测试套装',width=430,height=58,fontSize=22,
             backgroundColor=rgba(C.navy),fontColor=rgba(C.white),onClick=function()M.GMAddEquipmentFixture()end}
         bindPressFeedback(equipmentTestButton);equipmentTests:AddChild(equipmentTestButton)
+        local crystalTestButton=UI.Button{id='gm_crystals_1m',text='灵晶 +100万',width=250,height=58,fontSize=22,
+            backgroundColor=rgba(C.navy),fontColor=rgba(C.white),onClick=function()M.GMAddCrystals(1000000)end}
+        bindPressFeedback(crystalTestButton);equipmentTests:AddChild(crystalTestButton)
         assert(instance:Find('settings_content')):AddChild(equipmentTests)
         R.gmSpeedButtons = {}
         for index, rule in ipairs(SPEED_RULES) do
@@ -3059,6 +3062,34 @@ function M.GMAddSkillBooks()
     end
     M.RefreshBag();M.RefreshSkillRedDot();M.EvolutionUI.Refresh()
     gameToast('已随机增加10本技能书（本次不触发自动合成）');return true
+end
+
+-- GM：给英雄资源账本加灵晶（测试期入口）。
+function M.GMAddCrystals(amount)
+    if not CloudSave.IsGM() or GD.session.mode~='main' or battleTestActive then return false end
+    local save=require("hero_resource_save")
+    local rules=require("hero_resources_config").rules
+    local ok,newSection=pcall(function()
+        local st=GD.main
+        local state=save.read(st)
+        if not state then return nil end
+        local key=tostring(math.tointeger(rules.crystalItemId))
+        state.items[key]=(state.items[key] or 0)+amount
+        return save.stage(st,state).heroResources
+    end)
+    if not ok or not newSection then
+        gameToast('灵晶增加失败（需已初始化战斗资源段）',{variant='warning'});return false
+    end
+    local previous=GD.main.heroResources
+    GD.main.heroResources=newSection
+    if not GD.SaveNow() then
+        GD.main.heroResources=previous
+        gameToast('保存失败，未增加灵晶',{variant='warning'});return false
+    end
+    print("[gm] 灵晶 +"..amount)
+    M.RefreshHeroHome()
+    gameToast('灵晶 +'..GD.fmtNum(amount))
+    return true
 end
 
 -- ============================================================================
