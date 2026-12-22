@@ -1,0 +1,479 @@
+-- 即时战场布局、滚动背景与场景绘制。由 gameui 统一装配。
+local UI = require("urhox-libs/UI")
+local Widget = UI.Widget
+local GD = require("gamedata")
+local GEO = require("gameui_layout")
+local W = GEO.W
+local HERO_X, HERO_W, HERO_H = GEO.HERO_X, GEO.HERO_W, GEO.HERO_H
+
+return function(M, ctx)
+    -- 怪物布局（战斗场景局部坐标，场景 1080x560，地面基线约 y=500）
+    -- 修复：脚底对齐地面基线（不再被底边裁切）；前后两排分开站位（不再互相压住显得残缺）
+    function M.monsterLayout(i, count, tier)
+        local baseW = { normal = 150, elite = 200, strong = 220, boss = 300 }
+        local big = (tier == "boss" or tier == "elite" or tier == "strong")
+        local ratio = big and 1.5 or 1.0
+        if count == 1 then
+            local w = baseW[tier] or 200
+            local h = math.floor(w * ratio)
+            local y = GEO.groundFront - h
+            if y + h > GEO.sceneH then y = GEO.sceneH - h end
+            if y < 8 then y = 8 end
+            return { x = math.floor(790 - w / 2), y = y, w = w, h = h }
+        end
+        -- 生成顺序（按设计标注 1-6）：右列 前→后→底，然后左列 前→后→底
+        -- 两列对齐（左 cx=680 / 右 cx=940），三行纵深：上后下前
+        -- 脚底统一对齐由战斗区中心线派生的地线（随屏幕高度自适应）
+        local COL_L, COL_R = 680, 940
+        ---@type table<string, number>[]
+        local spots = {
+            { cx = COL_R, ground = GEO.groundFront,  scale = 1.0 },    -- 1 前右
+            { cx = COL_R, ground = GEO.groundBack,   scale = 1.0 },    -- 2 后右
+            { cx = COL_R, ground = GEO.groundBottom, scale = 1.0 },    -- 3 底右
+            { cx = COL_L, ground = GEO.groundFront,  scale = 1.0 },    -- 4 前左
+            { cx = COL_L, ground = GEO.groundBack,   scale = 1.0 },    -- 5 后左
+            { cx = COL_L, ground = GEO.groundBottom, scale = 1.0 },    -- 6 底左
+        }
+        local s = spots[((i - 1) % 6) + 1]
+        local w = math.floor((baseW[tier] or 150) * s.scale)
+        local h = math.floor(w * ratio)
+        local x = math.floor(s.cx - w / 2)
+        local y = math.floor(s.ground - h)
+        if y + h > GEO.sceneH then y = GEO.sceneH - h end
+        if y < 8 then y = 8 end
+        if x < 560 then x = 560 end
+        return { x = x, y = y, w = w, h = h }
+    end
+
+    -- ============================================================================
+    -- 即时制横版渲染：战斗时以固定坐标原点映射主角、怪物与飞剑。
+    -- 背景独立匀速滚动，角色移动和击退不会移动镜头。
+    -- 本区不新增文件级 local：常量全部内联到函数体，引擎实例与开关走 M.* 字段。
+    -- ============================================================================
+
+    -- 即时制怪物屏幕位置：rel = 怪在主角右前方的距离（可 <0 表示已贴身）。
+    -- 横版推图是单条地平线：怪物统一站在主角同一地线，只按 rel 左右铺位（不做纵深排，
+    -- 否则后排怪脚会悬在滚动地面上方）。尺寸沿用 widget 初算的 lay.w/lay.h。
+    function M.rtMonsterPos(mon, rel)
+        local anchorCx = HERO_X + HERO_W / 2   -- 主角身体中心锚点（HERO_* 为固定设计常量）
+        local lay = mon._lay
+        local w, h = lay.w, lay.h
+        -- 屏幕中心：随相对距离线性铺开。远处怪允许超出右屏（scene overflow=hidden 裁掉），
+        -- 随主角推进 / 怪左移自然「走进」画面；同波多怪 rel 已按 MONSTER_STRIDE 错开，不会叠成一坨。
+        local cx = anchorCx + M.Realtime.RULES.visualCenterOffset + rel
+        if cx < anchorCx + 40 then cx = anchorCx + 40 end
+        -- 脚底贴主角所在前排地线（滚动地面顶缘即在此线附近）。
+        local y = math.floor(GEO.groundFront - h)
+        if y + h > GEO.sceneH then y = GEO.sceneH - h end
+        if y < 8 then y = 8 end
+        return math.floor(cx - w / 2), y, cx, GEO.groundFront
+    end
+
+    --- 即时制并行攻击的车道排布：多只怪逼近/交战时，把横向重叠的怪依次推入更右的
+    --- 车道并提高前排层级，保证双方各自出手动画完整可见、互不遮挡。
+    --- 每帧重算写入 m._rtLaneX/_rtLaneY，渲染循环直接读取。
+    function M.layoutRealtimeLanes(dt)
+        if not (M.rt and ctx.battle) then return end
+        for _, m in ipairs(ctx.battle.monsters) do
+            if m.alive and m.rt and m._lay then
+                local left, top = M.rtMonsterPos(m, m.rt.wx-M.rt:screenOrigin())
+                top=top+(m.rt.laneGroundOffset or 0)
+                if m.rt.laneRel then
+                    left = HERO_X+HERO_W/2+m.rt.laneRel-m._lay.w/2
+                end
+                m._rtLaneCurrentX = left
+                m._rtVisualMoving = m.rt.laneMoving == true
+                m._rtLaneX = math.floor(left)
+                m._rtLaneY = top
+            end
+        end
+    end
+
+    --- 即时制出手前冲：推进所有计时（0.22s sin 半波），到期自动清除。
+    function M.advanceRealtimeLunge(dt)
+        local tbl = ctx.view.rtLunge
+        if not tbl then return end
+        for u, t in pairs(tbl) do
+            local nt = t + math.max(0, dt)
+            tbl[u] = nt < 0.22 and nt or nil
+        end
+    end
+
+    --- 飞剑由主角站定释放，只有怪物出手时附加前冲或后坐位移。
+    function M.rtLungeOff(u)
+        if u.__isPlayer then return 0 end
+        local tbl = ctx.view.rtLunge
+        local t = tbl and tbl[u]
+        if not t then return 0 end
+        local mag = (u.rt and u.rt.ranged) and 14 or 30
+        return -math.sin(t / 0.22 * math.pi) * mag
+    end
+
+    -- 云层作为 UI 特效绘制：上下边缘逐步降至零透明度，不改变底下的远山。
+    local CloudGround = Widget:Extend('CloudGround')
+    function CloudGround:Render(nvg)
+        local l = self:GetAbsoluteLayout()
+        M.RepeatAtlas=M.RepeatAtlas or require('ui_repeat_atlas')
+        self.repeatFrame=self.repeatFrame or M.RepeatAtlas.Load('cloud')
+        if not self.repeatFrame then return end
+        local steps = 64
+        local scale = math.max(0.01, UI.GetScale())
+        local function boundary(i)
+            return math.floor((l.y + l.h*i/steps)*scale + 0.5)/scale
+        end
+        for i = 0, steps-1 do
+            local edge = math.min(1, math.max(0, math.min(i, steps-1-i) / 24))
+            local alpha = edge*edge*(3-2*edge)
+            -- 中段不分条，避免相邻透明条带重复混合造成横纹。
+            if i == 24 then
+                nvgSave(nvg)
+                nvgIntersectScissor(nvg, l.x, boundary(24), l.w, boundary(40)-boundary(24))
+                M.RepeatAtlas.Draw(nvg,self.repeatFrame,l,self.scrollTileWidth,self.scrollX,1)
+                nvgRestore(nvg)
+            elseif alpha > 0 and (i < 24 or i >= 40) then
+                nvgSave(nvg)
+                nvgIntersectScissor(nvg, l.x, boundary(i), l.w, boundary(i+1)-boundary(i))
+                M.RepeatAtlas.Draw(nvg,self.repeatFrame,l,self.scrollTileWidth,self.scrollX,alpha)
+                nvgRestore(nvg)
+            end
+        end
+    end
+
+    -- 用绘制偏移而非 Yoga 布局位置滚动，避免坐标被取整到物理像素。
+    M.ScrollingImage = Widget:Extend('RealtimeScrollingImage')
+    function M.ScrollingImage:Render(nvg)
+        local l = self:GetAbsoluteLayout()
+        M.RepeatAtlas=M.RepeatAtlas or require('ui_repeat_atlas')
+        self.repeatFrame=self.repeatFrame or M.RepeatAtlas.Load(self.props.atlasKey or 'ocean')
+        M.RepeatAtlas.Draw(nvg,self.repeatFrame,l,self.scrollTileWidth,self.scrollX,1)
+    end
+
+    -- 即时制云海：背景推进和云层自身的缓慢流动分别计算。
+    -- 图 1080x260 与控件等宽 → backgroundFit=fill 为 1:1，无缝循环（生成时左右镜像对齐）。
+    function M.buildRealtimeGround(scene)
+        local TILE = 1080
+        -- 背景起点独立于单位站位，移动角色时不把整片草地一起推下去。
+        local originalTop = GEO.sceneTop + GEO.centerY + HERO_H / 2 - 74
+        local originalHeight = math.max(260, GEO.slotsTop + GEO.SLOTS_H / 2 - originalTop)
+        local height = originalHeight * 4 / 3
+        -- 保留加高后的尺寸，向下移动，露出角色上方的海面。
+        local top = originalTop - (height - originalHeight) + 100
+        local band = UI.Panel { position = "absolute", left = 0, top = top, width = W, height = height,
+            backgroundColor = { 0, 0, 0, 0 }, pointerEvents = "none", overflow = "hidden", zIndex = 0 }
+        local a = CloudGround { position = "absolute", left = 0, top = 0, width = W, height = height, pointerEvents = "none" }
+        a.scrollTileWidth = TILE
+        band:AddChild(a)
+        band:SetVisible(M.rt ~= nil)   -- 仅即时制可见，避免回合制首帧一闪
+        scene:AddChild(band)
+        ctx.view.rtGround = { band = band, a = a, tile = TILE }
+    end
+
+    -- 远山与前景以不同速度循环，关卡之间保持同一场景。
+    function M.buildRealtimeFar(scene)
+        -- 同比缩小远山，将地平线抬高，让战斗发生在远山前上方的云海中。
+        local farScale = 0.78
+        local tile = 3240 * farScale
+        local farHeight = (GEO.sceneTop + GEO.sceneH) * farScale
+        local backdropHeight = GEO.slotsTop + GEO.SLOTS_H + 50
+        local band = UI.Panel { position = 'absolute', left = 0, top = 0, width = W,
+            height = backdropHeight, backgroundColor = { 139, 215, 244, 255 }, pointerEvents = 'none', overflow = 'hidden', zIndex = 0 }
+        -- 海面铺在远山的透明渐变后方，云层和角色继续处于海面上方。
+        local seaTop = farHeight * 0.68
+        local seaHeight = backdropHeight - seaTop
+        local seaTile = 1620
+        local seaA = M.ScrollingImage { position = 'absolute', left = 0, top = seaTop, width = W, height = seaHeight,
+            pointerEvents = 'none' }
+        band:AddChild(seaA)
+        local a = M.ScrollingImage { position = 'absolute', left = 0, top = 0, width = W, height = farHeight,
+            atlasKey = 'mountain', pointerEvents = 'none' }
+        a.scrollTileWidth, seaA.scrollTileWidth = tile, seaTile
+        band:AddChild(a); band:SetVisible(false); scene:AddChild(band)
+        ctx.view.rtFar = { band = band, a = a, tile = tile, seaA = seaA, seaTile = seaTile }
+    end
+
+    -- 每帧推进滚动：世界向右流动 → 贴图像左移；scroll ∈ [0, TILE)。
+    function M.updateRealtimeGround(dt)
+        local g = ctx.view.rtGround
+        if not g then return end
+        if not M.rt then
+            g.band:SetVisible(false)
+            if ctx.view.rtFar then ctx.view.rtFar.band:SetVisible(false) end
+            return
+        end
+        g.band:SetVisible(true)
+        g.backgroundElapsed = (g.backgroundElapsed or 0) + math.max(0, dt or 0)
+        local scroll = M.rt.rules.backgroundOffset(g.backgroundElapsed, g.tile)
+        g.a.scrollX = -scroll
+        local far = ctx.view.rtFar
+        if far then
+            far.band:SetVisible(true)
+            local offset = M.rt.rules.backgroundOffset(g.backgroundElapsed, far.tile)
+            far.a.scrollX = -offset
+            local seaOffset = M.rt.rules.backgroundOffset(g.backgroundElapsed, far.seaTile)
+            far.seaA.scrollX = -seaOffset
+        end
+    end
+
+    function M.RenderBattleScene(dt)
+        local visualDt = dt * ctx.gameSpeed
+        require('jinzha_sword_effect').Update(ctx.view.jinzhaEffect,visualDt)
+        if M.rt then
+            require('jinzha_sword_effect').SyncCombat(ctx.view.jinzhaEffect,M.rt,HERO_X+HERO_W/2,GEO.groundFront)
+        end
+        if not ctx.view.activity then M.RefreshSkillCd() end
+        -- 白闪由受击动画自己的轨道时间驱动；停顿时冻结，恢复时与受击动作同步衰减。
+        -- 出手位移：读取 battle.action（who/target）+ who.adv 插值，近战走到目标身前再回位
+        -- （即时制无回合出手动作，battle.action 恒为 nil → 主角/怪均走即时制位置映射分支）
+        local act = ctx.battle.action
+        -- 闪避计时推进：0.25s 完成"后移-归位"（sin 半波，峰值 40px）
+        local DODGE_T = 0.25
+        if ctx.view.dodges then
+            for u, t in pairs(ctx.view.dodges) do
+                t = t + visualDt
+                ctx.view.dodges[u] = (t < DODGE_T) and t or nil
+            end
+        end
+        -- 即时制：推进出手前冲计时 + 重算车道（并行攻击不重叠的关键步）
+        if M.rt then
+            M.advanceRealtimeLunge(visualDt)
+            M.layoutRealtimeLanes(visualDt)
+            local function syncLocomotion(who, spine)
+                if not who or not spine or not spine:IsLoaded() then return end
+                if who.__isPlayer and ctx.battle.state == "dead" then return end
+                local anim = ctx.feedback.locomotionAnimation(who)
+                local config = who.__isPlayer and GD.cfg.monsters.spine.animPlayer or GD.cfg.monsters.spine.animMonster
+                local current = spine._currentAnimation
+                local actionFinished = current and spine._completedAnimation == current
+                local movingPlayer = who.__isPlayer and M.rt._playerMoving
+                -- 接敌最后一小段位移和起手可能同帧发生，已起手就先让攻击首帧出画。
+                local movingCanInterrupt = movingPlayer and (ctx.gameSpeed <= 1 or current ~= config.attack or spine:GetTrackTime(0) > 0)
+                if anim and current ~= anim and (not current or current == config.idle or current == config.move
+                    or (who.__isPlayer and (actionFinished or movingCanInterrupt))) then
+                    if movingPlayer and current then spine:SetMix(current, anim, 0) end
+                    spine:SetAnimation(anim, true)
+                end
+            end
+            syncLocomotion(ctx.battle.player, ctx.view.heroSpine)
+            for _, monster in ipairs(ctx.battle.monsters) do
+                if monster.alive then syncLocomotion(monster, monster._spine) end
+            end
+        end
+        local function dodgeOff(u)
+            local t = ctx.view.dodges and ctx.view.dodges[u]
+            if not t then return 0 end
+            local dir = u.__isPlayer and -1 or 1   -- 怪物向右撤（远离主角），主角向左撤
+            -- 后退距离 = 目标模型宽度的一半
+            local dist = u.__isPlayer and (HERO_W / 2) or ((u._lay and u._lay.w or 150) / 2)
+            return dir * math.sin(t / DODGE_T * math.pi) * dist
+        end
+        -- 护盾跟随位置：默认站桩位置，有 Spine 时下面按身体实际位置覆盖
+        local shieldCx, shieldFeetY = HERO_X + HERO_W / 2, GEO.heroY + HERO_H
+        if ctx.battle.player then
+            ctx.view.playerHpFill:SetStyle({ width = math.max(0, math.floor((ctx.view.playerHpW or HERO_W) * (ctx.battle.player.hp / ctx.battle.player.maxHp))) })
+            -- 主角 Spine 已按包围盒归一化，身体位于框中心 → 位移/血条都按"身体中心"计算
+            local fit = ctx.view.heroFit --[[@as any]]
+            if fit and ctx.view.heroSpine then
+                local bodyCx, bottom = fit.restCx, fit.restBottom
+                if act and act.who == ctx.battle.player and act.target and act.target._lay then
+                    local tl = act.target._lay
+                    local adv = ctx.battle.player.adv or 0
+                    bodyCx = fit.restCx + ((tl.x - 40) - fit.restCx) * adv            -- 目标身体左侧前方
+                    bottom = fit.restBottom + ((tl.y + tl.h) - fit.restBottom) * adv  -- 深度：走到目标所在行地线
+                end
+                bodyCx = bodyCx + dodgeOff(ctx.battle.player) + (M.rt and M.rtLungeOff(ctx.battle.player) or 0)
+                -- 御剑时在活动区内上下左右漂移。
+                if M.rt then
+                    bodyCx = bodyCx + M.rt:playerScreenOffset() + M.rt.rules.heroHoverOffsetX(M.rt.core.time)
+                    bottom = bottom + M.rt.rules.heroHoverOffset(M.rt.core.time)
+                end
+                local art=M.rt and M.rt.core.heroGear and M.rt.core.heroGear.art
+                local scale=1
+                if art then
+                    local t=M.rt.core.time
+                    if t<art.leap then
+                        local arc=math.sin((art.leap-t)/.65*math.pi)
+                        bottom=bottom-116*arc
+                    end
+                    if t<art.rage then scale=1.10+(art.rageRune==1142 and art.surge*(art.rageMax and .04 or .02) or 0) end
+                    if art.spirit then scale=scale*require("hero_spirit_proc").body(art,t) end
+                end
+                if (art and art.allies) or ctx.view.artAllies then
+                    ctx.view.artAllies=ctx.view.artAllies or {}
+                    for i=1,3 do
+                        local unit=art and art.allies and art.allies[i]
+                        local node=ctx.view.artAllies[i]
+                        if unit and unit.alive and M.rt.core.time<unit.untilTime then
+                            node=node or require("hero_skill_ui").parts.icon(ctx.view.scene,14,bodyCx,bottom,104)
+                            ctx.view.artAllies[i]=node
+                            node:SetVisible(true)
+                            node:SetStyle{left=bodyCx+unit.wx-M.rt.distance-52,top=bottom-154-(i-1)*95+8*math.sin(M.rt.core.time*5)}
+                        elseif node then node:SetVisible(false) end
+                    end
+                end
+                local pose={left=bodyCx-fit.boxW*fit.frac*scale,top=bottom-fit.targetH*scale}
+                if scale~=(fit.artScale or 1) then
+                    pose.width,pose.height=fit.boxW*scale,fit.targetH*scale
+                    fit.artScale=scale
+                end
+                ctx.view.heroSpine:SetStyle(pose)
+                shieldCx, shieldFeetY = bodyCx, bottom   -- 护盾跟随身体（含出手位移/闪避）
+    --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
+                if arenaTestActive and R.arenaMyName then
+                    R.arenaMyName:SetStyle({left = bodyCx - (HERO_W + 50) / 2,
+                        top = math.min(GEO.sceneH - 36, bottom + 3)})
+                end
+    ]====]
+                if ctx.view.heroHpTrack then
+                    local hpTop = math.max(2, fit.hpTop + (bottom - fit.restBottom))
+                    local hpLeft = bodyCx - M.HERO_HP_WIDTH / 2
+                    ctx.view.heroHpTrack:SetStyle({ left = hpLeft, top = hpTop })
+                    ctx.view.heroHpLeft, ctx.view.heroHpTop = hpLeft, hpTop
+                end
+            else
+                ctx.view.heroNode:SetStyle({ left = HERO_X+HERO_W*0.25 })
+    --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
+                if arenaTestActive and R.arenaMyName then
+                    R.arenaMyName:SetStyle({left = HERO_X - 25, top = math.min(GEO.sceneH - 36, GEO.heroY + HERO_H + 3)})
+                end
+    ]====]
+                local hpLeft = HERO_X + (HERO_W - M.HERO_HP_WIDTH) / 2
+                ctx.view.heroHpTrack:SetStyle({ left = hpLeft })
+                ctx.view.heroHpLeft, ctx.view.heroHpTop = hpLeft, (GEO.heroY or 0) + M.HERO_HP_Y_OFFSET
+            end
+        end
+        if ctx.view.heroSword then M.SyncFlyingMount(ctx.view,shieldCx,shieldFeetY,visualDt) end
+        if ctx.view.jinzhaFireReady then
+            M.FireJinzhaSwords(ctx.view.jinzhaFireReady)
+            ctx.view.jinzhaFireReady = nil
+        end
+        M.ShieldEffect.Update(ctx.view.shieldEffect, ctx.battle.player, ctx.battle.round,
+            shieldCx, shieldFeetY, HERO_H, ctx.gameSpeed, ctx.view.heroHpTop)
+        for _, m in ipairs(ctx.battle.monsters) do
+            if m._w and m._lay then
+                local left, top
+                if M.rt and m.rt then
+                    -- 即时制：车道排布后的屏幕位（保证并行出手时各怪主体不重叠）；
+                    -- 死亡怪冻结在生前最后位置淡出。
+                    if m.alive then
+                        left, top = m._rtLaneX, m._rtLaneY
+                        -- 走动 bob：未交战（仍在逼近）时按步频相位上下起伏，脚底不脱地线。
+                        if m._rtVisualMoving then
+                            top = top - math.floor(3 + 4 * (0.5 + 0.5 * math.sin(m.rt.walkAcc * 9 + m.slot)))
+                        end
+                        -- 出手前冲：近战怪向左扑 30px、远程怪后坐 14px，与主角前冲同步可读
+                        left = left + M.rtLungeOff(m)
+                        m._rtShownX, m._rtShownY = left, top
+                        -- 入场淡入：出生 0.45 秒内由 0 渐显到 1，避免新怪瞬间弹出。
+                        if (m._rtOpacity ~= 1 or m.rt.spawnDt < 0.45) then
+                            local op = math.min(1, m.rt.spawnDt / 0.45)
+                            if op ~= m._rtOpacity then
+                                m._rtOpacity = op
+                                m._w:SetStyle({ opacity = op })
+                            end
+                        end
+                    else
+                        left, top = m._rtShownX or m._lay.x, m._rtShownY or m._lay.y
+                    end
+                else
+                    left, top = m._lay.x, m._lay.y
+                    if act and act.who == m and m._lay.x > 0 then
+                        -- 靠近主角：水平站定其右侧前方 + 深度走到主角所在行（远程不移动：adv 恒为 0）
+                        local adv = m.adv or 0
+                        local stand = HERO_X + HERO_W + 8
+                        if stand < m._lay.x then left = m._lay.x + (stand - m._lay.x) * adv end
+                        local tTop = GEO.groundFront - m._lay.h
+                        top = m._lay.y + (tTop - m._lay.y) * adv
+                    end
+                end
+                left = left + dodgeOff(m)
+                -- 停在原位的怪物无需重复写 Yoga，避免 24 个单位每帧使布局变脏。
+                if m._w.props.left ~= left or m._w.props.top ~= top then
+                    m._w:SetStyle({ left = left, top = top })
+                end
+                -- 用初始骨骼包围盒和脚底作基准，避免缩放漂移，血条只跟随高度。
+                local fit=m._bodyFit
+                local scale=m.rt and m.rt.bodyScale or 1
+                if fit and fit.scale~=scale then
+                    fit.scale=scale
+                    local cx=m._lay.w/2
+                    m._visualH=fit.height*scale
+                    if m._spine then
+                        m._spine:SetStyle{left=cx+(fit.left-cx)*scale,top=m._lay.h-m._visualH,
+                            width=fit.width*scale,height=m._visualH}
+                    end
+                    m._hpBarTop=fit.hpTop+fit.height-m._visualH
+                    fit.hpTrack:SetStyle{top=m._hpBarTop}
+                end
+                -- 每只怪独立护盾特效（怪物当前无护盾来源时 Amount=0，不会创建 widget）
+                M.ShieldEffect.Update(ctx.view.shieldEffect, m, ctx.battle.round,
+                    left + m._lay.w / 2, top + m._lay.h, m._visualH or m._lay.h, ctx.gameSpeed, nil)
+    --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
+                m._renderHpLeft, m._renderHpTop = left, top + (m._hpBarTop or 0)
+    ]====]
+                m._renderHpLeft, m._renderHpTop = left + (m._hpOffsetX or 0), top + m._hpBarTop
+            end
+        end
+        M.UpdateCombatIcons(dt)
+        M.SkillEffects.Follow(ctx.view.skillEffects)
+        M.updateRealtimeGround(dt)
+    end
+
+    -- 玩法只提供同一即时制内核的对局数据。征战的场景构建、命中事件和逐帧绘制在此复用。
+    -- 只在同步调用内切换渲染上下文，禁止在这里推进对局、挂起协程或切换 GD.session。
+    function M.AttachRealtimeField(host,rt)
+        local resources={activity=true,root=host,stage=host}
+        local core=rt.core
+        local field={speed=1}
+        local function invoke(fn,...)
+            local oldR,oldBattle,oldRt,oldSpeed=ctx.view,ctx.battle,M.rt,ctx.gameSpeed
+            ctx.view,ctx.battle,M.rt,ctx.gameSpeed=resources,core,rt,field.speed
+            local ok,err=pcall(fn,...)
+            ctx.view,ctx.battle,M.rt,ctx.gameSpeed=oldR,oldBattle,oldRt,oldSpeed
+            if not ok then error(err,0) end
+        end
+        invoke(M.BuildRealtimeField,host)
+        invoke(M.InitScene)
+        -- 只转发表现。关卡推进、任务、主线掉落、死亡重试均留在原对局。
+        local events=core.events
+        core.events={}
+        invoke(M.BindBattleEvents)
+        local visuals=core.events
+        core.events=events
+        for _,name in ipairs({"onAttackImpact","onMonsterHurt","onKill","onUnitAttackStart",
+            "onComboAttackStart","onAttackAnimationEnd","onUnitDodge","onPlayerHurt","onPlayerHeal",
+            "onShield","onSkillImpact","onRuneImpact","onSkillHeal"}) do
+            local prior,visual=events[name],assert(visuals[name])
+            events[name]=function(...)
+                if prior then prior(...) end
+                if field.wave==core.wave then invoke(visual,...) end
+            end
+        end
+        function field:showUnits(visible)
+            resources.scene:SetVisible(visible)
+        end
+        function field:setSpeed(speed)
+            if speed==self.speed then return end
+            self.speed=speed
+            invoke(ctx.speed.gameApplySpineSpeed)
+        end
+        local function render(dt)
+            if field.wave~=core.wave then
+                field.wave=core.wave
+                ctx.actors.rebuildMonsters()
+            end
+            M.SkillEffects.WarmTick(ctx.view.skillEffects)
+            M.UpdateHitStops(dt)
+            M.UpdateMonsterDeaths(dt)
+            M.SkillEffects.Update(ctx.view.skillEffects,dt,ctx.gameSpeed)
+            ctx.feedback.updateCombatFeedback(dt)
+            M.RenderBattleScene(dt)
+        end
+        function field:sync(speed)
+            self:setSpeed(speed)
+            local elapsed=core.time-(self.time or core.time)
+            self.time=core.time
+            invoke(render,elapsed/math.max(1,speed))
+        end
+        return field
+    end
+end
