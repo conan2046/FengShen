@@ -271,7 +271,8 @@ local function tree(ctx)
     local gap=math.max(0,math.floor(ctx.extra/(#C.groups+2)))
     local rowH=197+gap
     local height=988+ctx.extra-2*gap
-    local scroll=scrollArea(p,"shentong_tree",540,ctx.top+161+height/2,994,height,ctx.access)
+    local contentOffset=15 -- 720 宽下主动列表与被动区整体下移 10 像素
+    local scroll=scrollArea(p,"shentong_tree",540,ctx.top+161+contentOffset+height/2,994,height,ctx.access)
     for idx,g in ipairs(C.groups) do
         local row=line(scroll,994,rowH)
         local cy=math.ceil(rowH/2)
@@ -288,7 +289,7 @@ local function tree(ctx)
             if dots.nodes[s.id] then dot(node,selected and 28 or 103,15) end
         end
     end
-    local passiveTitleY=ctx.bottom-572-2*gap
+    local passiveTitleY=ctx.bottom-572-2*gap+contentOffset
     for _,x in ipairs({260,820}) do box(p,x,passiveTitleY,352,3,0xd9aa74) end
     word(p,"被动神通",540,passiveTitleY,205,50,24)
     for i=1,4 do
