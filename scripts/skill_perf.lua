@@ -4,6 +4,7 @@ local window=0
 local bins={}
 local counts={}
 local marked=false
+local frameStart,groupReports=nil,0
 local lastSkill,snapshot,beforeCache
 local wrapped=setmetatable({},{__mode='k'})
 local function now()
@@ -54,16 +55,29 @@ function M.Install(battle,getSnapshot)
     end)
     M.Wrap(battle.events,'onMonsterHurt','hurt')
     M.Wrap(battle.events,'onSkillImpact','effect')
-    M.Wrap(battle.events,'onKill','kill')
+    -- 即时制神通可在 tick 直接击杀，不经过 doCastEffects。首杀开启本帧采样。
+    M.Wrap(battle.events,'onKill','kill',function()
+        if groupReports<8 and window<=0 then window=1 end
+    end)
 end
 function M.Frame(dt)
     if not M.enabled or M.remaining<=0 then return end
+    if groupReports>=8 and window<=0 then frameStart=nil;return end
+    -- 主循环的 dt 会被钳到 100ms。用相邻两次更新的实际间隔覆盖中间的渲染时间。
+    local t=now()
+    local elapsed=frameStart and t-frameStart or math.max(0,dt or 0)*1000
+    frameStart=t
     if window<=0 then return end
     if window>0 then
-        local frameMs=math.max(0,dt or 0)*1000
+        local frameMs=elapsed
         local slow=frameMs>=50
         for _,ms in pairs(bins) do if ms>=8 then slow=true end end
-        if marked or slow then
+        if (counts.kill or 0)>=4 and groupReports<8 then
+            print(string.format('[group-kill] kills=%d frame=%.1fms saves=%d save=%.1fms',
+                counts.kill,frameMs,counts.save or 0,bins.save or 0))
+            groupReports=groupReports+1
+            M.remaining=M.remaining-1
+        elseif marked or slow then
             local fields={}
             for _,label in ipairs({'cast_start','resolve','hurt','effect','kill','save','attr','top','white'}) do
                 if bins[label] then fields[#fields+1]=string.format('%s=%.1f/%d',label,bins[label],counts[label]) end

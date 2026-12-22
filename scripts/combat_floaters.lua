@@ -58,10 +58,11 @@ local function remove(state, index)
     table.remove(state.items, index)
 end
 
-local function overlapArea(x, y, width, height, other, ox, oy)
-    if ox == nil then ox, oy = pose(other) end
+local function overlapArea(x, y, width, height, other)
+    local ox, oy = other.drawX, other.drawY
     -- 预留弹出最大缩放和双方的横向漂移，不只比较当前缩小后的字框。
     local overlapW = math.max(0, (width + other.width) * 0.62 + 36 - math.abs(x - ox))
+    if overlapW == 0 then return 0 end
     local overlapH = math.max(0, (height + other.height) * 0.62 + 10
         - math.abs(y + height / 2 - oy - other.height / 2))
     return overlapW * overlapH
@@ -91,12 +92,7 @@ function M.Spawn(state, ui, scene, owner, x, y, text, kind, sceneW, sceneH)
     local baseY = clamp(y, minY, maxY)
     rise = math.min(rise, math.max(0, baseY - 140))
     local bestX, bestY, bestScore, bestSide
-    -- 同一批候选轨道计算期间，已有飘字的位置不会变化；每条只采样一次。
-    local positions = {}
-    for i, other in ipairs(state.items) do
-        local ox, oy = pose(other)
-        positions[i] = {other = other, x = ox, y = oy}
-    end
+    -- 沿用上一次实际绘制位置。同帧新飘字尚未移动，不必逐个重算旧飘字轨迹。
     -- 左右交替作为首选；按已显示数字的位置挑选较空的轨道，不使用战斗随机源。
     -- 文本容器较宽，但不能按容器宽度把飘字推到其他单位或空处。
     local stepX, stepY = 38, 12
@@ -107,8 +103,10 @@ function M.Spawn(state, ui, scene, owner, x, y, text, kind, sceneW, sceneH)
             local cx = clamp(x + direction * stepX * laneOffset, width * 0.62 + 24, sw - width * 0.62 - 24)
             local cy = clamp(baseY + row * stepY, minY, maxY)
             local score = row * 30 + (lane - 1) * 10
-            for _, item in ipairs(positions) do
-                score = score + overlapArea(cx, cy, width, height, item.other, item.x, item.y)
+            for _, other in ipairs(state.items) do
+                -- 重叠面积非负，平分时保留先入选的轨道。
+                if bestScore and score >= bestScore then break end
+                score = score + overlapArea(cx, cy, width, height, other)
             end
             if not bestScore or score < bestScore then
                 bestX, bestY, bestScore, bestSide = cx, cy, score, direction
@@ -145,7 +143,7 @@ function M.Spawn(state, ui, scene, owner, x, y, text, kind, sceneW, sceneH)
         scene:AddChild(widget)
     end
     local f = {widget = widget, owner = owner, kind = kind, x = bestX, y = bestY,
-        width = width, height = height, side = bestSide, elapsed = 0,
+        width = width, height = height, side = bestSide, elapsed = 0, drawX = bestX, drawY = bestY,
         duration = (kind == "critical" or kind == "hurtCritical") and 0.88 or 0.78,
         rise = rise}
     state.items[#state.items + 1] = f
@@ -161,6 +159,7 @@ function M.Update(state, dt)
             remove(state, i)
         else
             local x, y, scale, opacity = pose(f)
+            f.drawX, f.drawY = x, y
             -- 飘字只改变绘制变换和透明度；直接更新表现属性，避免每个数字
             -- 每帧把整棵 Yoga 布局标脏。带显式过渡的控件保留原有路径。
             local widget = f.widget

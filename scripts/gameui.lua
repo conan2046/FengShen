@@ -6234,8 +6234,15 @@ function M.ApplyGmHitStopForWave()
     M.RefreshGmHitStopControls()
 end
 
+-- 即时制小怪死亡时白闪和倒地连续播放。首领、非致命命中和 GM 指定顿帧仍按原设置。
+function M.ContinuousMonsterDeath(m)
+    return M.rt and m and not m.__isPlayer and m.tier ~= "boss" and m.hp and m.hp <= 0
+        and battle and battle.hitStopFrames == nil
+end
+
 -- 停顿只作用于碰撞双方，按实际时间保留，避免高倍速下短于一个显示帧。
 function M.PauseImpact(who, target, critical, action)
+    if M.ContinuousMonsterDeath(target) then return end
     -- 远程施法及技能演示保留受击/白闪，不继承普攻或反击的碰撞顿帧。
     if M.skillEffectDemo or (not M.rt and battle and battle.pendingCast) then return end
     local cfg = GD.cfg.global.combatFeedback
@@ -6498,7 +6505,8 @@ function M.BindBattleEvents()
                 sourceName or "我方", m.name, GD.fmtNum(dmg), GD.fmtNum(math.max(0, m.hp)), GD.fmtNum(m.maxHp)))
         end
         if m._w and m._w:IsVisible() then
-            playAct(m, "hurt")   -- 受击动画（若同帧死亡，onKill 的 die 会覆盖轨道）
+            -- 致命伤紧接着就会切到死亡轨道，跳过会被覆盖的受击和待机动画。
+            if not M.ContinuousMonsterDeath(m) then playAct(m, "hurt") end
             M.StartRealtimeHitFeedback(m, critical)
             m._w.props.hpFill:SetStyle({ width = math.max(0, math.floor((m.hp / m.maxHp) * m._w.props.hpW)) })
             M.SpawnCombatFloat(m, dmg, critical and "critical" or "damage")
@@ -6542,7 +6550,10 @@ function M.BindBattleEvents()
             GD.main.autoPushStats = stats
             stats.kills = (stats.kills or 0) + 1
             GD.RequestCombatSave(battle.run)
-            if GD.main.cloudSaveMode == "kill" then CloudSave.Push("auto") end
+            if GD.main.cloudSaveMode == "kill" then
+                if M.rt and M.frameRefreshPending then M.frameRefreshPending.killSave = GD.main
+                else CloudSave.Push("auto") end
+            end
             refreshAutoStatsHud()
         end
         appendBattleTestLog("击败 " .. m.name)
@@ -6554,6 +6565,11 @@ function M.BindBattleEvents()
             local die = GD.cfg.monsters.spine.animMonster.die
             local dieDur = 0.9
             if m._spine and die then
+                -- 多段攻击的前一次命中可能还在顿帧，不能让它冻结死亡动画。
+                if M.ContinuousMonsterDeath(m) and R.hitStops and R.hitStops[m._spine] then
+                    R.hitStops[m._spine] = nil
+                    gameSpineSpeedOn(m._spine)
+                end
                 pcall(function() m._spine:SetAnimation(die, false) end)
                 local d = nil
                 pcall(function() d = m._spine:GetAnimationDuration(0) end)
@@ -8022,7 +8038,9 @@ function M.UpdateImmediate(dt)
         if paused then
             if not R.autoEnergyPaused then gameToast("混沌石不足，自动战斗已暂停") end
         else
-            realtime:Update(dt * GameSpeed)
+            -- 一次即时制更新同时覆盖延时技能、持续伤害、飞剑和波末。只合并普通
+            -- 战斗保存请求；资源事务依旧同步写入，失败回滚与重试沿用原有逻辑。
+            GD.WithCombatSaveBatch(battle.run, realtime.Update, realtime, dt * GameSpeed)
         end
         if realtime.state~="bossReady" then R.autoEnergyPaused=paused end
         -- 交战追赶、波间推进和过关冲刺都按实际位移驱动跑步；施法停步时保持静止。
@@ -8342,6 +8360,8 @@ function M.Update(dt)
     local ok, err = xpcall(M.UpdateImmediate, debug.traceback, dt)
     local pending = M.frameRefreshPending
     M.frameRefreshPending = nil
+    -- 按击杀同步时，同帧只上传结算后的完整快照，避免逐怪复制并保存整份主档。
+    if pending.killSave and pending.killSave == GD.main then CloudSave.Push("auto") end
     -- 同帧只提交最终显示；奖励、配装、被动和技能状态已在原回调即时更新。
     if pending.equip then M.RefreshEquip() end
     if pending.bag then M.RefreshBag() end
