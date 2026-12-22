@@ -97,13 +97,14 @@ local function choose(c,slot,pick,offset)
         if c.figures then c.figures:SetVisible(true) end
     end
     c.figures:SetVisible(false)
-    local mask=put(c.root,UI.Panel{id="pet_dismiss",backgroundColor={31,41,45,186},onClick=dismiss},360,640,720,1280)
+    local mask=put(c.root,UI.Panel{id="pet_dismiss",backgroundColor={31,41,45,186},onClick=dismiss},360,c.height/2,720,c.height)
+    local extra=math.max(-60,c.bottom-1280)
     c.mask=mask
     actor(mask,v.s,360,318,218)
     badge(mask,360,438,roster.names[slot],true)
     text(mask,v.s.name,360,482,235,42,26,white)
-    tap(mask,"chooser",360,814,628,590,function()end)
-    plate(mask,360,814,628,590,"#FFF6E6","#9C805F")
+    tap(mask,"chooser",360,814+extra/2,628,590+extra,function()end)
+    plate(mask,360,814+extra/2,628,590+extra,"#FFF6E6","#9C805F")
     mini(mask,v,142,621)
     text(mask,"灵宠定位",310,582,193,36,21)
     text(mask,roster.focus(v.s),310,638,210,44,18,jade)
@@ -121,7 +122,7 @@ local function choose(c,slot,pick,offset)
         text(mask,(enemy and "敌方光环  " or "角色光环  ")..table.concat(halos,"  "),360,715,598,33,17,jade)
     end
     section(mask,758,"可选灵宠")
-    local body,list=scroll(mask,c.opt,"choices",360,878,560,173,math.ceil(#view.all/5)*110)
+    local body,list=scroll(mask,c.opt,"choices",360,878+extra/2,560,173+extra,math.ceil(#view.all/5)*110)
     for i,item in ipairs(view.all) do
         local x,y=66+107*((i-1)%5),55+110*((i-1)//5)
         mini(body,item,x,y,item==v)
@@ -130,9 +131,9 @@ local function choose(c,slot,pick,offset)
         end)
     end
     if offset then list:SetScrollDirect(0,offset) end
-    plate(mask,360,1030,195,58,old==v and "#E1D9C5" or "#EBC078","#6E502E")
-    text(mask,old==v and "已上阵" or old and "替换" or "上阵",360,1030,180,48,24)
-    tap(mask,"confirm",360,1030,195,66,function()
+    plate(mask,360,1030+extra,195,58,old==v and "#E1D9C5" or "#EBC078","#6E502E")
+    text(mask,old==v and "已上阵" or old and "替换" or "上阵",360,1030+extra,180,48,24)
+    tap(mask,"confirm",360,1030+extra,195,66,function()
         if old==v or c.busy then return end
         c.busy=true
         local ok,why=c.assign(slot,v.uid)
@@ -141,7 +142,7 @@ local function choose(c,slot,pick,offset)
         dismiss()
         c.refresh()
     end)
-    text(mask,"点击空白处返回",360,1150,270,40,21,white)
+    text(mask,"点击空白处返回",360,c.bottom-130,270,40,21,white)
 end
 
 local function home(c)
@@ -191,7 +192,8 @@ local function home(c)
     tap(p,"bonus",360,591,650,56,function()c.opt.notify("收集同种灵宠只计算一次，天赋需上阵后生效")end)
     local function block(list) return math.max(1,math.ceil(#list/4))*224+60 end
     local height=block(view.active)+block(view.extra)
-    local body,list=scroll(p,c.opt,"roster",360,912,720,560,height)
+    local visible=c.bottom-88-632
+    local body,list=scroll(p,c.opt,"roster",360,632+visible/2,720,visible,height)
     local function group(rows,y,label,empty)
         section(body,y,label.."（"..#rows.."）")
         if #rows==0 then text(body,empty,360,y+83,625,46,20,brown) end
@@ -237,14 +239,14 @@ local function recruit(c)
     local record=view.record
     if not record then return end
     local round=tonumber(record.round)
-    local heading=put(p,UI.Panel{id="pet_heading",pointerEvents="box-none"},90,48,180,96)
+    local heading=put(p,UI.Panel{id="pet_heading",pointerEvents="box-none"},90,48+c.top,180,96)
     page.title(heading,"pet")
     local cards={}
-    plate(p,137,147,203,43,"#FFF3DC","#826749")
-    jadeAmount(p,107,147,view.jade)
-    circle(p,215,147,34,jade,"#5D4729")
-    text(p,"+",215,145,30,31,22,white)
-    tap(p,"jade",215,147,52,56,function()c.opt.notify("集齐灵宠图鉴组合可获得引魂玉")end)
+    plate(p,137,147+c.top,203,43,"#FFF3DC","#826749")
+    jadeAmount(p,107,147+c.top,view.jade)
+    circle(p,215,147+c.top,34,jade,"#5D4729")
+    text(p,"+",215,145+c.top,30,31,22,white)
+    tap(p,"jade",215,147+c.top,52,56,function()c.opt.notify("集齐灵宠图鉴组合可获得引魂玉")end)
     for i,r in ipairs(record.offers) do
         local s=P.items[tonumber(r.item)]
         local p=put(p,UI.Panel{id="pet_offer_"..i,pointerEvents="box-none"},140+220*(i-1),471,200,418)
@@ -268,18 +270,20 @@ local function recruit(c)
             end)
         end
     end
-    section(p,733,"心愿灵宠")
-    plate(p,360,833,628,127,"#F9F1E1","#9C805F")
-    plate(p,133,833,83,83,"#F6E6CC","#93734A")
+    local wishY=833+(c.bottom-1280)*.5
+    section(p,wishY-100,"心愿灵宠")
+    plate(p,360,wishY,628,127,"#F9F1E1","#9C805F")
+    plate(p,133,wishY,83,83,"#F6E6CC","#93734A")
     local wish=P.items[tonumber(record.wish)]
-    if wish then actor(p,wish,133,833,math.min(74,72*wish.w/wish.h)) else text(p,"+",133,829,70,62,38,brown) end
-    text(p,wish and wish.name or "点击选择心仪灵宠",365,818,312,47,24)
-    text(p,"心愿进度  "..record.misses.."/"..P.cfg.pool.limit,365,859,288,32,18,brown)
-    tap(p,"wish",294,833,464,105,function()
+    if wish then actor(p,wish,133,wishY,math.min(74,72*wish.w/wish.h)) else text(p,"+",133,wishY-4,70,62,38,brown) end
+    text(p,wish and wish.name or "点击选择心仪灵宠",365,wishY-15,312,47,24)
+    text(p,"心愿进度  "..record.misses.."/"..P.cfg.pool.limit,365,wishY+26,288,32,18,brown)
+    tap(p,"wish",294,wishY,464,105,function()
         if c.entry then return end
-        local mask=tap(p,"wish_close",360,640,720,1280,function()c.mask=nil;c.refresh()end)
-        c.mask=mask
-        mask:SetStyle{backgroundColor={24,28,27,161}}
+        local overlay=tap(p,"wish_close",360,c.height/2,720,c.height,function()c.mask=nil;c.refresh()end)
+        c.mask=overlay
+        overlay:SetStyle{backgroundColor={24,28,27,161}}
+        local mask=put(overlay,UI.Panel{pointerEvents="box-none"},360,(c.top+c.bottom)/2,720,1280)
         plate(mask,360,640,648,412,"#FFF7EA","#987958")
         section(mask,486,"选择心愿")
         for i,s in ipairs(P.wishes) do
@@ -292,16 +296,16 @@ local function recruit(c)
         end
         text(mask,"再次点击已选灵宠可取消心愿",360,811,500,32,18,brown)
     end)
-    circle(p,596,833,44,jade,"#84643C")
-    text(p,"?",596,832,36,40,26,white)
-    tap(p,"wish_info",596,833,64,70,function()c.opt.notify("设置心愿后，每出现"..P.cfg.pool.limit.."只五品灵宠必有心愿灵宠")end)
+    circle(p,596,wishY,44,jade,"#84643C")
+    text(p,"?",596,wishY-1,36,40,26,white)
+    tap(p,"wish_info",596,wishY,64,70,function()c.opt.notify("设置心愿后，每出现"..P.cfg.pool.limit.."只五品灵宠必有心愿灵宠")end)
     local cost=P.cfg.pool.refresh
-    local button=put(p,UI.Panel{id="pet_refresh_group",pointerEvents="box-none"},360,1033,254,150)
+    local button=put(p,UI.Panel{id="pet_refresh_group",pointerEvents="box-none"},360,c.bottom-247,254,150)
     plate(button,127,44,240,66,jade,"#56472F")
     text(button,"刷新",127,43,190,55,26,white)
     tap(button,"refresh",127,44,245,72,function()trade(c,{action="refresh",round=round})end)
     jadeAmount(button,127,113,cost[2])
-    text(p,"刷新将更换当前所有候选灵宠",360,1124,526,40,19,brown)
+    text(p,"刷新将更换当前所有候选灵宠",360,c.bottom-156,526,40,19,brown)
     if c.reveal then
         c.reveal=nil
         entry.play(c,heading,cards,button)
@@ -310,8 +314,10 @@ end
 
 local function book(c)
     local view=c.view
-    plate(c.root,360,554,662,898,"#FFF7EA","#9C805F")
-    local p,list=scroll(c.root,c.opt,"pet_book_list",360,554,646,870,#view.books*356)
+    local first,last=105+c.top,c.bottom-277
+    local center=(first+last)/2
+    plate(c.root,360,center,662,last-first,"#FFF7EA","#9C805F")
+    local p,list=scroll(c.root,c.opt,"pet_book_list",360,center,646,last-first-28,#view.books*356)
     local complete=0
     for i,b in ipairs(view.books) do
         local g=b.g
@@ -346,10 +352,10 @@ local function book(c)
         end
     end
     list:SetScrollDirect(0,c.bookOffset or 0)
-    section(c.root,1041,"图鉴进度")
-    plate(c.root,360,1117,650,57,"#F9EFD9","#987958")
-    text(c.root,"已收集 "..#view.active.."/"..#roster.species,206,1117,250,39,21)
-    text(c.root,"集齐组合 "..complete.."/"..#view.books,511,1117,250,39,21,jade)
+    section(c.root,c.bottom-239,"图鉴进度")
+    plate(c.root,360,c.bottom-163,650,57,"#F9EFD9","#987958")
+    text(c.root,"已收集 "..#view.active.."/"..#roster.species,206,c.bottom-163,250,39,21)
+    text(c.root,"集齐组合 "..complete.."/"..#view.books,511,c.bottom-163,250,39,21,jade)
 end
 local pages={home,recruit,book}
 function M.show(c)
@@ -358,17 +364,18 @@ function M.show(c)
     p:ClearChildren()
     c.mask=nil
     local tab=c.tab or 1
-    if tab~=2 then page.title(p,"pet") end
-    page.action(p,659,42,"说明",39)
-    tap(p,"help",659,51,84,88,function()
+    if tab~=2 then page.title(p,"pet",c.top) end
+    page.action(p,c.helpX,c.top+42,"说明",39)
+    tap(p,"help",c.helpX,c.top+51,84,88,function()
         c.opt.notify(({"主战宠物出击，协战天赋加在主战宠物身上","点击价格招募，刷新会替换全部候选","集齐组合即可领奖，每组限领一次"})[tab])
     end)
-    page.back(p,c.opt,"pet_back",c.opt.back)
+    local tabY=c.bottom-46
+    page.back(p,c.opt,"pet_back",c.opt.back,tabY)
     for i,name in ipairs({"灵宠","招募","图鉴"}) do
         local x=369+(i-2)*162
-        page.tab(p,x,1234,name,i==tab)
-        if i==3 and c.view.canClaim then dot(p,x+55,1212) end
-        tap(p,"tab_"..i,x,1234,154,78,function()
+        page.tab(p,x,tabY,name,i==tab)
+        if i==3 and c.view.canClaim then dot(p,x+55,tabY-22) end
+        tap(p,"tab_"..i,x,tabY,154,78,function()
             if i==2 and not c.view.record then trade(c,{action="open"},2);return end
             if i~=tab then
                 entry.stop(c)
