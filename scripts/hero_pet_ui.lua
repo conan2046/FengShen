@@ -337,10 +337,10 @@ local function book(c)
         end
         if b.n==n then complete=complete+1 end
         text(p,g.name.."（"..b.n.."/"..n.."）",323,y+194,430,42,23,brown)
-        local award=g.rewards[1]
-        local info=require("hero_reward_view").describe(award[1])
-        put(p,tile("rewards",info.icon,70),59,y+283,47,47)
-        text(p,info.name.." × "..award[2],228,y+283,277,40,21)
+        for j,award in ipairs(g.rewards) do
+            D.reward(c.opt.root,p,{itemId=award[1],count=award[2]},72+(j-1)*90,y+283,80,nil,
+                "pet_book_reward_"..g.id.."_"..j)
+        end
         plate(p,538,y+283,145,46,b.ready and jade or "#FBEAC9","#926335")
         text(p,b.claimed and "已领取" or b.ready and "领取" or "未集齐",538,y+283,130,36,21,b.ready and white or ink)
         if b.ready then
