@@ -9,7 +9,7 @@
   "taptap_publish": {
     "title": "这一次由我来封神",
     "category": "casual",
-    "screen_orientation": "landscape",
+    "screen_orientation": "portrait",
     "collection_type": "sce",
     "app_platforms": "1,2",
     "app_id": 1080436,
