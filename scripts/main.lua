@@ -192,41 +192,14 @@ function HandleAppWillEnterForeground()
     GameUI.ShowOfflineReward()
 end
 
--- TEMP 帧尖峰探针（诊断完删除）：用墙钟毫秒计时，frame=相邻 Update 间隔，lua=GameUI.Update 耗时，
--- save=该帧内 SaveNow 累计耗时/次数（战斗结算每帧落盘是头号嫌疑），batch=全帧绘制批次。
-local probeLastMs, probeLastReport = nil, 0
-local probeSaveWrapped, probeSaveMs, probeSaveCalls = false, 0, 0
 ---@param eventType string
 ---@param eventData UpdateEventData
 function HandleUpdate(eventType, eventData)
     AtlasBatch.CollectRetired()
-    if backgroundSince then probeLastMs = nil return end   -- 后台时长不计入帧间隔
+    if backgroundSince then return end
     local dt = eventData["TimeStep"]:GetFloat()
-    local clamped = dt > 0.1
-    if clamped then dt = 0.1 end   -- 切后台钳制，避免逻辑跳帧
-    if not probeSaveWrapped then
-        probeSaveWrapped = true
-        local rawSave = GD.SaveNow
-        GD.SaveNow = function(...)
-            local started = time:GetTimeSinceEpochMs()
-            local result = rawSave(...)
-            probeSaveMs = probeSaveMs + (time:GetTimeSinceEpochMs() - started)
-            probeSaveCalls = probeSaveCalls + 1
-            return result
-        end
-    end
-    local now = time:GetTimeSinceEpochMs()
-    local frameMs = probeLastMs and now - probeLastMs or 0
-    probeLastMs = now
-    probeSaveMs, probeSaveCalls = 0, 0
+    if dt > 0.1 then dt = 0.1 end   -- 切后台钳制，避免逻辑跳帧
     GameUI.Update(dt)
-    local luaMs = time:GetTimeSinceEpochMs() - now
-    if (frameMs >= 40 or luaMs >= 25 or clamped) and now - probeLastReport > 500 then
-        probeLastReport = now
-        print(string.format("[probe] frame=%dms lua=%dms save=%dms x%d fps=%d dt=%.3f batch=%d",
-            math.floor(frameMs), math.floor(luaMs), math.floor(probeSaveMs), probeSaveCalls,
-            math.floor(time:GetFramesPerSecond() or 0), dt, math.floor(graphics:GetNumBatches() or 0)))
-    end
 end
 
 function Stop()
