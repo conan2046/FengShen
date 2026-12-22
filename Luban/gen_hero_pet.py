@@ -7,6 +7,7 @@ from lua_table import to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-灵宠_HeroPet.xlsx"
 OUT = ROOT / "scripts/hero_pet_config.lua"
+ATLAS = ROOT / "assets/image/ui_atlases/hero_pets.json"
 SCHEMA = {"灵宠": "item key name q duty art growth inherit skills chances price pool season place halo",
           "图鉴": "id name members rewards sort", "招募": "id refresh limit normal low",
           "天赋": "id weight attrs"}
@@ -82,11 +83,19 @@ def render(data):
     books, pool, talents = rows("图鉴"), rows("招募")[0], rows("天赋")
     require(len(pets) == len({p["id"] for p in species}) == len({p["art"] for p in species}) == 33, "物种或贴图重复")
     require(set(pets) == {i for g in books for i in g["members"]}, "图鉴未覆盖全部物种")
+    sheet = json.loads(ATLAS.read_text(encoding="utf-8"))
+    frames = sheet["frames"]
+    require(set(frames) == {"pet_" + p["id"] for p in species}, "灵宠图集帧与配置不符")
+    with ATLAS.with_suffix(".png").open("rb") as f:
+        header = f.read(24)
+    w, h = struct.unpack(">II", header[16:])
+    require(header[:4] == b"\x89PNG" and sheet["meta"]["size"] == dict(w=w, h=h), "灵宠图集尺寸")
     for p in species:
-        with (ROOT / "assets" / p["art"]).open("rb") as f:
-            header = f.read(24)
-        require(header[:4] == b"\x89PNG", p["name"])
-        p["w"], p["h"] = struct.unpack(">II", header[16:])
+        key = "pet_" + p["id"]
+        require(p["art"] == f"image/fengshen_ui/{key}.png", p["name"])
+        rect = frames[key]["frame"]
+        p["w"], p["h"] = rect["w"], rect["h"]
+        require(0 <= rect["x"] <= w - p["w"] and 0 <= rect["y"] <= h - p["h"], p["name"])
         require(p["price"][0] == 106 and p["price"][1] > 0 and all(0 <= v <= 100 for v in p["chances"]), p["name"])
     for k in ("normal", "low"):
         require(all(i in pets and v > 0 and (k == "normal" or pets[i]["q"] < 5) for i, v in pool[k]), k)

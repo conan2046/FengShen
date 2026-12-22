@@ -340,150 +340,10 @@
         "h": 128
       }
     },
-    "image__pets-20261103__chitong-fox": {
+    "image__book": {
       "frame": {
         "x": 1313,
         "y": 486,
-        "w": 128,
-        "h": 128
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 128,
-        "h": 128
-      },
-      "sourceSize": {
-        "w": 128,
-        "h": 128
-      }
-    },
-    "image__pets-20261103__huichun-deer": {
-      "frame": {
-        "x": 1445,
-        "y": 486,
-        "w": 128,
-        "h": 128
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 128,
-        "h": 128
-      },
-      "sourceSize": {
-        "w": 128,
-        "h": 128
-      }
-    },
-    "image__pets-20261103__jifeng-falcon": {
-      "frame": {
-        "x": 1577,
-        "y": 486,
-        "w": 128,
-        "h": 128
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 128,
-        "h": 128
-      },
-      "sourceSize": {
-        "w": 128,
-        "h": 128
-      }
-    },
-    "image__pets-20261103__jujiao-rhino": {
-      "frame": {
-        "x": 1709,
-        "y": 486,
-        "w": 128,
-        "h": 128
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 128,
-        "h": 128
-      },
-      "sourceSize": {
-        "w": 128,
-        "h": 128
-      }
-    },
-    "image__pets-20261103__liejia-beast": {
-      "frame": {
-        "x": 1841,
-        "y": 486,
-        "w": 128,
-        "h": 128
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 128,
-        "h": 128
-      },
-      "sourceSize": {
-        "w": 128,
-        "h": 128
-      }
-    },
-    "image__pets-20261103__xuanjia-turtle": {
-      "frame": {
-        "x": 2,
-        "y": 658,
-        "w": 128,
-        "h": 128
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 128,
-        "h": 128
-      },
-      "sourceSize": {
-        "w": 128,
-        "h": 128
-      }
-    },
-    "image__pets-20261103__zhaocai-mouse": {
-      "frame": {
-        "x": 134,
-        "y": 658,
-        "w": 128,
-        "h": 128
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 128,
-        "h": 128
-      },
-      "sourceSize": {
-        "w": 128,
-        "h": 128
-      }
-    },
-    "image__book": {
-      "frame": {
-        "x": 266,
-        "y": 658,
         "w": 124,
         "h": 124
       },
@@ -502,8 +362,8 @@
     },
     "image__gen": {
       "frame": {
-        "x": 394,
-        "y": 658,
+        "x": 1441,
+        "y": 486,
         "w": 124,
         "h": 124
       },
@@ -522,8 +382,8 @@
     },
     "image__evolution__Panel_Materials_Default": {
       "frame": {
-        "x": 522,
-        "y": 658,
+        "x": 1569,
+        "y": 486,
         "w": 138,
         "h": 116
       },
@@ -542,8 +402,8 @@
     },
     "image__evolution__Button_Skill_Normal": {
       "frame": {
-        "x": 664,
-        "y": 658,
+        "x": 1711,
+        "y": 486,
         "w": 212,
         "h": 112
       },
@@ -562,7 +422,7 @@
     },
     "image__evolution__Button_Skill_Selected": {
       "frame": {
-        "x": 880,
+        "x": 2,
         "y": 658,
         "w": 212,
         "h": 112
@@ -582,7 +442,7 @@
     },
     "image__evolution__Divider_Columns_Default": {
       "frame": {
-        "x": 1096,
+        "x": 218,
         "y": 658,
         "w": 2,
         "h": 109
@@ -602,7 +462,7 @@
     },
     "image__ui_fuben_suolian": {
       "frame": {
-        "x": 1102,
+        "x": 224,
         "y": 658,
         "w": 112,
         "h": 100
@@ -622,7 +482,7 @@
     },
     "image__buff_damage_native_20261107": {
       "frame": {
-        "x": 1218,
+        "x": 340,
         "y": 658,
         "w": 100,
         "h": 100
@@ -642,7 +502,7 @@
     },
     "image__buff_defense_native_20261107": {
       "frame": {
-        "x": 1322,
+        "x": 444,
         "y": 658,
         "w": 100,
         "h": 100
@@ -662,7 +522,7 @@
     },
     "image__buff_health_native_20261107": {
       "frame": {
-        "x": 1426,
+        "x": 548,
         "y": 658,
         "w": 100,
         "h": 100
@@ -682,7 +542,7 @@
     },
     "image__icon_11002": {
       "frame": {
-        "x": 1530,
+        "x": 652,
         "y": 658,
         "w": 100,
         "h": 100
@@ -702,7 +562,7 @@
     },
     "image__pet-ui-icons__equip": {
       "frame": {
-        "x": 1634,
+        "x": 756,
         "y": 658,
         "w": 100,
         "h": 100
@@ -722,7 +582,7 @@
     },
     "image__pet-ui-icons__essence": {
       "frame": {
-        "x": 1738,
+        "x": 860,
         "y": 658,
         "w": 100,
         "h": 100
@@ -742,7 +602,7 @@
     },
     "image__pet-ui-icons__rebirth": {
       "frame": {
-        "x": 1842,
+        "x": 964,
         "y": 658,
         "w": 100,
         "h": 100
@@ -762,7 +622,7 @@
     },
     "image__pet-ui-icons__unequip": {
       "frame": {
-        "x": 1946,
+        "x": 1068,
         "y": 658,
         "w": 100,
         "h": 100
@@ -782,8 +642,8 @@
     },
     "image__skill_tree__skill_point": {
       "frame": {
-        "x": 2,
-        "y": 790,
+        "x": 1172,
+        "y": 658,
         "w": 100,
         "h": 100
       },
@@ -802,8 +662,8 @@
     },
     "image__Buttons_Plus_Blue": {
       "frame": {
-        "x": 106,
-        "y": 790,
+        "x": 1276,
+        "y": 658,
         "w": 97,
         "h": 99
       },
@@ -822,8 +682,8 @@
     },
     "image__SkillSlot_Empty": {
       "frame": {
-        "x": 207,
-        "y": 790,
+        "x": 1377,
+        "y": 658,
         "w": 94,
         "h": 94
       },
@@ -842,8 +702,8 @@
     },
     "image__ad": {
       "frame": {
-        "x": 305,
-        "y": 790,
+        "x": 1475,
+        "y": 658,
         "w": 84,
         "h": 85
       },
@@ -862,8 +722,8 @@
     },
     "image__fengshen_ui__hud_settings": {
       "frame": {
-        "x": 393,
-        "y": 790,
+        "x": 1563,
+        "y": 658,
         "w": 84,
         "h": 85
       },
@@ -882,8 +742,8 @@
     },
     "image__fengshen_ui__hud_speed": {
       "frame": {
-        "x": 481,
-        "y": 790,
+        "x": 1651,
+        "y": 658,
         "w": 84,
         "h": 85
       },
@@ -902,8 +762,8 @@
     },
     "image__item_1001": {
       "frame": {
-        "x": 569,
-        "y": 790,
+        "x": 1739,
+        "y": 658,
         "w": 84,
         "h": 84
       },
@@ -922,8 +782,8 @@
     },
     "image__equipment_page__02_Button_PrimaryAction_Default_001": {
       "frame": {
-        "x": 657,
-        "y": 790,
+        "x": 1827,
+        "y": 658,
         "w": 84,
         "h": 82
       },
@@ -942,8 +802,8 @@
     },
     "image__Icons_Attr_Attack_Sword": {
       "frame": {
-        "x": 745,
-        "y": 790,
+        "x": 1915,
+        "y": 658,
         "w": 80,
         "h": 80
       },
@@ -962,8 +822,8 @@
     },
     "image__Icons_Attr_Crit_Sun": {
       "frame": {
-        "x": 829,
-        "y": 790,
+        "x": 2,
+        "y": 774,
         "w": 80,
         "h": 80
       },
@@ -982,8 +842,8 @@
     },
     "image__Icons_Attr_Defense_Shield": {
       "frame": {
-        "x": 913,
-        "y": 790,
+        "x": 86,
+        "y": 774,
         "w": 80,
         "h": 80
       },
@@ -1002,8 +862,8 @@
     },
     "image__Icons_Attr_Dodge_Wing": {
       "frame": {
-        "x": 997,
-        "y": 790,
+        "x": 170,
+        "y": 774,
         "w": 80,
         "h": 80
       },
@@ -1022,8 +882,8 @@
     },
     "image__Icons_Attr_Hit_Target": {
       "frame": {
-        "x": 1081,
-        "y": 790,
+        "x": 254,
+        "y": 774,
         "w": 80,
         "h": 80
       },
@@ -1042,8 +902,8 @@
     },
     "image__Icons_Attr_HP_Heart": {
       "frame": {
-        "x": 1165,
-        "y": 790,
+        "x": 338,
+        "y": 774,
         "w": 80,
         "h": 80
       },
@@ -1062,8 +922,8 @@
     },
     "image__Icons_Attr_Speed_Boot": {
       "frame": {
-        "x": 1249,
-        "y": 790,
+        "x": 422,
+        "y": 774,
         "w": 80,
         "h": 80
       },
@@ -1082,8 +942,8 @@
     },
     "image__ui_common_diyi": {
       "frame": {
-        "x": 1333,
-        "y": 790,
+        "x": 506,
+        "y": 774,
         "w": 80,
         "h": 79
       },
@@ -1102,8 +962,8 @@
     },
     "image__item_3001": {
       "frame": {
-        "x": 1417,
-        "y": 790,
+        "x": 590,
+        "y": 774,
         "w": 78,
         "h": 78
       },
@@ -1122,8 +982,8 @@
     },
     "image__fengshen_ui__hud_stage": {
       "frame": {
-        "x": 1499,
-        "y": 790,
+        "x": 672,
+        "y": 774,
         "w": 300,
         "h": 75
       },
@@ -1142,8 +1002,8 @@
     },
     "image__fengshen_ui__hud_wave": {
       "frame": {
-        "x": 2,
-        "y": 894,
+        "x": 976,
+        "y": 774,
         "w": 320,
         "h": 72
       },
@@ -1162,8 +1022,8 @@
     },
     "image__evolution__Button_Feed_Normal": {
       "frame": {
-        "x": 326,
-        "y": 894,
+        "x": 1300,
+        "y": 774,
         "w": 165,
         "h": 72
       },
@@ -1182,8 +1042,8 @@
     },
     "image__evolution__Button_Evolve_Pressed": {
       "frame": {
-        "x": 495,
-        "y": 894,
+        "x": 1469,
+        "y": 774,
         "w": 159,
         "h": 72
       },
@@ -1202,8 +1062,8 @@
     },
     "image__evolution__Button_Feed_Disabled": {
       "frame": {
-        "x": 658,
-        "y": 894,
+        "x": 1632,
+        "y": 774,
         "w": 147,
         "h": 72
       },
@@ -1222,8 +1082,8 @@
     },
     "image__evolution__Button_Feed_Pressed": {
       "frame": {
-        "x": 809,
-        "y": 894,
+        "x": 1783,
+        "y": 774,
         "w": 146,
         "h": 72
       },
@@ -1242,8 +1102,8 @@
     },
     "image__evolution__Button_Evolve_Normal": {
       "frame": {
-        "x": 959,
-        "y": 894,
+        "x": 2,
+        "y": 858,
         "w": 136,
         "h": 72
       },
@@ -1262,8 +1122,8 @@
     },
     "image__fengshen_ui__hud_stage_left": {
       "frame": {
-        "x": 1099,
-        "y": 894,
+        "x": 142,
+        "y": 858,
         "w": 123,
         "h": 72
       },
@@ -1282,8 +1142,8 @@
     },
     "image__evolution__Button_Evolve_Disabled": {
       "frame": {
-        "x": 1226,
-        "y": 894,
+        "x": 269,
+        "y": 858,
         "w": 119,
         "h": 72
       },
@@ -1302,8 +1162,8 @@
     },
     "image__fengshen_ui__hud_stage_right": {
       "frame": {
-        "x": 1349,
-        "y": 894,
+        "x": 392,
+        "y": 858,
         "w": 88,
         "h": 72
       },
@@ -1322,8 +1182,8 @@
     },
     "image__fengshen_ui__hud_stage_middle": {
       "frame": {
-        "x": 1441,
-        "y": 894,
+        "x": 484,
+        "y": 858,
         "w": 81,
         "h": 72
       },
@@ -1342,8 +1202,8 @@
     },
     "image__ui_common_dier": {
       "frame": {
-        "x": 1526,
-        "y": 894,
+        "x": 569,
+        "y": 858,
         "w": 71,
         "h": 69
       },
@@ -1362,8 +1222,8 @@
     },
     "image__ui_common_disan": {
       "frame": {
-        "x": 1601,
-        "y": 894,
+        "x": 644,
+        "y": 858,
         "w": 71,
         "h": 69
       },
@@ -1382,8 +1242,8 @@
     },
     "image__ui_btn_common": {
       "frame": {
-        "x": 1676,
-        "y": 894,
+        "x": 719,
+        "y": 858,
         "w": 210,
         "h": 68
       },
@@ -1402,8 +1262,8 @@
     },
     "image__ui_btn_xuanzhong": {
       "frame": {
-        "x": 2,
-        "y": 970,
+        "x": 933,
+        "y": 858,
         "w": 210,
         "h": 68
       },
@@ -1422,8 +1282,8 @@
     },
     "image__equipment_detail__frame_white": {
       "frame": {
-        "x": 216,
-        "y": 970,
+        "x": 1147,
+        "y": 858,
         "w": 64,
         "h": 64
       },
@@ -1442,8 +1302,8 @@
     },
     "image__ui_tips": {
       "frame": {
-        "x": 284,
-        "y": 970,
+        "x": 1215,
+        "y": 858,
         "w": 64,
         "h": 64
       },
@@ -1462,8 +1322,8 @@
     },
     "image__combotext": {
       "frame": {
-        "x": 352,
-        "y": 970,
+        "x": 1283,
+        "y": 858,
         "w": 113,
         "h": 62
       },
@@ -1482,8 +1342,8 @@
     },
     "image__crittext": {
       "frame": {
-        "x": 469,
-        "y": 970,
+        "x": 1400,
+        "y": 858,
         "w": 113,
         "h": 62
       },
@@ -1502,8 +1362,8 @@
     },
     "image__dodgetext": {
       "frame": {
-        "x": 586,
-        "y": 970,
+        "x": 1517,
+        "y": 858,
         "w": 113,
         "h": 62
       },
@@ -1522,8 +1382,8 @@
     },
     "image__injurytext": {
       "frame": {
-        "x": 703,
-        "y": 970,
+        "x": 1634,
+        "y": 858,
         "w": 113,
         "h": 62
       },
@@ -1542,8 +1402,8 @@
     },
     "image__ui_common_right": {
       "frame": {
-        "x": 820,
-        "y": 970,
+        "x": 1751,
+        "y": 858,
         "w": 60,
         "h": 62
       },
@@ -1562,8 +1422,8 @@
     },
     "image__Dropdown_Bg": {
       "frame": {
-        "x": 884,
-        "y": 970,
+        "x": 2,
+        "y": 934,
         "w": 271,
         "h": 60
       },
@@ -1582,8 +1442,8 @@
     },
     "image__Dropdown_Bg_176": {
       "frame": {
-        "x": 1159,
-        "y": 970,
+        "x": 277,
+        "y": 934,
         "w": 176,
         "h": 60
       },
@@ -1602,8 +1462,8 @@
     },
     "image__dt_bg_03": {
       "frame": {
-        "x": 1339,
-        "y": 970,
+        "x": 457,
+        "y": 934,
         "w": 60,
         "h": 60
       },
@@ -1622,8 +1482,8 @@
     },
     "image__equipment_page__level_plate_h58": {
       "frame": {
-        "x": 1403,
-        "y": 970,
+        "x": 521,
+        "y": 934,
         "w": 412,
         "h": 58
       },
@@ -1642,8 +1502,8 @@
     },
     "image__evolution__Button_PickerLowQuality_Normal": {
       "frame": {
-        "x": 1819,
-        "y": 970,
+        "x": 937,
+        "y": 934,
         "w": 176,
         "h": 58
       },
@@ -1662,8 +1522,8 @@
     },
     "image__evolution__Button_PickerConfirm_Normal": {
       "frame": {
-        "x": 2,
-        "y": 1042,
+        "x": 1117,
+        "y": 934,
         "w": 145,
         "h": 58
       },
@@ -1682,8 +1542,8 @@
     },
     "image__item_selected": {
       "frame": {
-        "x": 151,
-        "y": 1042,
+        "x": 1266,
+        "y": 934,
         "w": 58,
         "h": 58
       },
@@ -1702,8 +1562,8 @@
     },
     "image__Btn_Reset": {
       "frame": {
-        "x": 213,
-        "y": 1042,
+        "x": 1328,
+        "y": 934,
         "w": 56,
         "h": 56
       },
@@ -1722,8 +1582,8 @@
     },
     "image__xmfs_btn_08": {
       "frame": {
-        "x": 273,
-        "y": 1042,
+        "x": 1388,
+        "y": 934,
         "w": 53,
         "h": 55
       },
@@ -1742,8 +1602,8 @@
     },
     "image__hz_btn_04": {
       "frame": {
-        "x": 330,
-        "y": 1042,
+        "x": 1445,
+        "y": 934,
         "w": 124,
         "h": 53
       },
@@ -1762,8 +1622,8 @@
     },
     "image__jb_btn_03": {
       "frame": {
-        "x": 458,
-        "y": 1042,
+        "x": 1573,
+        "y": 934,
         "w": 124,
         "h": 53
       },
@@ -1778,32 +1638,32 @@
       "sourceSize": {
         "w": 124,
         "h": 53
-      }
-    },
-    "image__Panel_Attr_RowBg_904": {
-      "frame": {
-        "x": 586,
-        "y": 1042,
-        "w": 96,
-        "h": 52
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 96,
-        "h": 52
-      },
-      "sourceSize": {
-        "w": 96,
-        "h": 52
       }
     },
     "image__Panel_Attr_RowBg": {
       "frame": {
-        "x": 686,
-        "y": 1042,
+        "x": 1701,
+        "y": 934,
+        "w": 96,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 52
+      }
+    },
+    "image__Panel_Attr_RowBg_904": {
+      "frame": {
+        "x": 1801,
+        "y": 934,
         "w": 96,
         "h": 52
       },
@@ -1822,8 +1682,8 @@
     },
     "image__buff_4": {
       "frame": {
-        "x": 786,
-        "y": 1042,
+        "x": 1901,
+        "y": 934,
         "w": 50,
         "h": 50
       },
@@ -1842,8 +1702,8 @@
     },
     "image__buff_7": {
       "frame": {
-        "x": 840,
-        "y": 1042,
+        "x": 1955,
+        "y": 934,
         "w": 50,
         "h": 50
       },
@@ -1862,8 +1722,8 @@
     },
     "image__equipment_page__attribute_plate_plain_h48": {
       "frame": {
-        "x": 894,
-        "y": 1042,
+        "x": 2,
+        "y": 998,
         "w": 323,
         "h": 48
       },
@@ -1882,8 +1742,8 @@
     },
     "image__evolution__Badge_Unlocked_Default": {
       "frame": {
-        "x": 1221,
-        "y": 1042,
+        "x": 329,
+        "y": 998,
         "w": 178,
         "h": 44
       },
@@ -1902,8 +1762,8 @@
     },
     "image__evolution__Button_Add_Disabled": {
       "frame": {
-        "x": 1403,
-        "y": 1042,
+        "x": 511,
+        "y": 998,
         "w": 94,
         "h": 39
       },
@@ -1922,8 +1782,8 @@
     },
     "image__evolution__Button_Add_Normal": {
       "frame": {
-        "x": 1501,
-        "y": 1042,
+        "x": 609,
+        "y": 998,
         "w": 94,
         "h": 39
       },
@@ -1942,8 +1802,8 @@
     },
     "image__evolution__Button_Add_Pressed": {
       "frame": {
-        "x": 1599,
-        "y": 1042,
+        "x": 707,
+        "y": 998,
         "w": 94,
         "h": 39
       },
@@ -1962,8 +1822,8 @@
     },
     "image__js_ys_01": {
       "frame": {
-        "x": 1697,
-        "y": 1042,
+        "x": 805,
+        "y": 998,
         "w": 38,
         "h": 38
       },
@@ -1982,8 +1842,8 @@
     },
     "image__evolution__Progress_Track_Full": {
       "frame": {
-        "x": 1739,
-        "y": 1042,
+        "x": 847,
+        "y": 998,
         "w": 147,
         "h": 35
       },
@@ -2002,8 +1862,8 @@
     },
     "image__evolution__Progress_Track_Normal": {
       "frame": {
-        "x": 1890,
-        "y": 1042,
+        "x": 998,
+        "y": 998,
         "w": 142,
         "h": 35
       },
@@ -2022,8 +1882,8 @@
     },
     "image__Dropdown_Arrow": {
       "frame": {
-        "x": 2,
-        "y": 1104,
+        "x": 1144,
+        "y": 998,
         "w": 50,
         "h": 35
       },
@@ -2042,8 +1902,8 @@
     },
     "image__zl_ys_03": {
       "frame": {
-        "x": 56,
-        "y": 1104,
+        "x": 1198,
+        "y": 998,
         "w": 24,
         "h": 35
       },
@@ -2062,8 +1922,8 @@
     },
     "image__zl_ys_04": {
       "frame": {
-        "x": 84,
-        "y": 1104,
+        "x": 1226,
+        "y": 998,
         "w": 24,
         "h": 35
       },
@@ -2082,8 +1942,8 @@
     },
     "image__evolution__Icon_Close_Default": {
       "frame": {
-        "x": 112,
-        "y": 1104,
+        "x": 1254,
+        "y": 998,
         "w": 32,
         "h": 32
       },
@@ -2102,8 +1962,8 @@
     },
     "image__ui_tishi_hongdian": {
       "frame": {
-        "x": 148,
-        "y": 1104,
+        "x": 1290,
+        "y": 998,
         "w": 30,
         "h": 30
       },
@@ -2122,8 +1982,8 @@
     },
     "image__evolution__Progress_Fill_Normal": {
       "frame": {
-        "x": 182,
-        "y": 1104,
+        "x": 1324,
+        "y": 998,
         "w": 172,
         "h": 29
       },
@@ -2142,8 +2002,8 @@
     },
     "image__evolution__Progress_Preview_Stripes": {
       "frame": {
-        "x": 358,
-        "y": 1104,
+        "x": 1500,
+        "y": 998,
         "w": 150,
         "h": 29
       },
@@ -2162,8 +2022,8 @@
     },
     "image__evolution__Progress_Fill_Full": {
       "frame": {
-        "x": 512,
-        "y": 1104,
+        "x": 1654,
+        "y": 998,
         "w": 134,
         "h": 29
       },
@@ -2182,8 +2042,8 @@
     },
     "image__evolution__Icon_Remove_Normal": {
       "frame": {
-        "x": 650,
-        "y": 1104,
+        "x": 1792,
+        "y": 998,
         "w": 29,
         "h": 29
       },
@@ -2202,8 +2062,8 @@
     },
     "image__evolution__Icon_Remove_Pressed": {
       "frame": {
-        "x": 683,
-        "y": 1104,
+        "x": 1825,
+        "y": 998,
         "w": 29,
         "h": 29
       },
@@ -2222,8 +2082,8 @@
     },
     "image__evolution__Icon_SelectedTick_Default": {
       "frame": {
-        "x": 716,
-        "y": 1104,
+        "x": 1858,
+        "y": 998,
         "w": 29,
         "h": 29
       },
@@ -2242,8 +2102,8 @@
     },
     "image__HPBars_Frame_Dark_160": {
       "frame": {
-        "x": 749,
-        "y": 1104,
+        "x": 2,
+        "y": 1050,
         "w": 160,
         "h": 26
       },
@@ -2258,32 +2118,32 @@
       "sourceSize": {
         "w": 160,
         "h": 26
-      }
-    },
-    "image__df_ys_21_2": {
-      "frame": {
-        "x": 913,
-        "y": 1104,
-        "w": 32,
-        "h": 19
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 32,
-        "h": 19
-      },
-      "sourceSize": {
-        "w": 32,
-        "h": 19
       }
     },
     "image__df_ys_21": {
       "frame": {
-        "x": 949,
-        "y": 1104,
+        "x": 166,
+        "y": 1050,
+        "w": 32,
+        "h": 19
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 19
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 19
+      }
+    },
+    "image__df_ys_21_2": {
+      "frame": {
+        "x": 202,
+        "y": 1050,
         "w": 32,
         "h": 19
       },
@@ -2302,8 +2162,8 @@
     },
     "image__evolution__Divider_Details_Default": {
       "frame": {
-        "x": 985,
-        "y": 1104,
+        "x": 238,
+        "y": 1050,
         "w": 98,
         "h": 1
       },
@@ -2325,7 +2185,7 @@
     "image": "common.png",
     "size": {
       "w": 2048,
-      "h": 1141
+      "h": 1078
     },
     "scale": "1"
   }
