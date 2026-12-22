@@ -40,8 +40,8 @@ function M.describe(id)
             "\n"..card.star.."星绘章，通过提交对应战利品和钥匙获得。"
     end
     local color=colors[math.min(#colors,math.max(1,q))]
-    return {id=id,spirit=item.spirit,name=name:gsub("侍从","仙侍"):gsub("暗能","器灵"):gsub("威能","器灵"),rune=item.rune,runeGrade=item.runeGrade,
-        huntCard=card,description=desc:gsub("<.->",""):gsub("侍从","仙侍"):gsub("祝福等级","世界等级")
+    return {id=id,pet=item.pet,spirit=item.spirit,name=name:gsub("侍从","灵宠"):gsub("仙侍","灵宠"):gsub("暗能","器灵"):gsub("威能","器灵"),rune=item.rune,runeGrade=item.runeGrade,
+        huntCard=card,description=desc:gsub("<.->",""):gsub("侍从","灵宠"):gsub("仙侍","灵宠"):gsub("祝福等级","世界等级")
             :gsub("暗能","器灵"):gsub("威能","器灵"),
         icon=item.icon or 15,quality=q,ordination=data.ordination,spineBox=data.spineBox,hideCount=data.hideCount,
         border=color,base={color[1]//2,color[2]//3,color[3]//2,255}}

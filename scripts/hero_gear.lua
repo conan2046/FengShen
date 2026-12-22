@@ -93,7 +93,7 @@ function M.init(state,seed)
     state.gear,state.random.gear=g,random(seed).state
 end
 
-function M.panel(state,preview,trace,scoring)
+function M.panel(state,preview,trace,scoring,petState)
     local rows={}
     local slot=preview and M.item(preview.configId).slot
     local function append(item)
@@ -117,12 +117,15 @@ function M.panel(state,preview,trace,scoring)
         bonuses=bonuses or {}
         for _,row in ipairs(attrs) do bonuses[#bonuses+1]=row end
     end
-    local panel=origin.panel(state.actor,{equip=rows,peakLevel=state.skills and require("hero_skill").attributes(state),
+    local collection,halo,formation=require("hero_pet_roster").effects(petState,state)
+    local panel=origin.panel(state.actor,{equip=rows,attendant=collection,attendantSkill=halo,
+        peakLevel=state.skills and require("hero_skill").attributes(state),
         sqPassSkill=state.skills and state.skills.artifact and require("hero_skill").artifactAttributes(state),
         equipPower=bonuses,
         talentSkillBook=state.skills and state.skills.resonance and require("hero_synergy").attributes(state),
         talentSkill=state.skills and state.skills.runes and require("hero_rune").attributes(state)},trace)
     panel.spirits=flags
+    panel.formation=formation
     return panel
 end
 

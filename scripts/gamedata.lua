@@ -1514,6 +1514,11 @@ function M.ChangePet(action, id)
         return false, "宠物功能尚未解锁"
     end
     local fn = ({equip=Pets.Equip, unequip=Pets.Unequip, upgrade=Pets.Upgrade, rebirth=Pets.Rebirth})[action]
+    if action=="formation" and type(id)=="table" then
+        fn=function(state,request)
+            return require("hero_pet_roster").assign(state,M.main.heroResources,request.slot,request.uid)
+        end
+    end
     if not fn then return false, "无效操作" end
     local old = Pets.NewState(M.main.pets)
     local updated, activity, total = M.main.saveUpdatedAt, M.main.lastActivityAt, M.main.totalFree

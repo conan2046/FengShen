@@ -1,5 +1,6 @@
--- 1080×1920 神通与悟道。与征战共用底栏；关闭时丢弃未确认的加点。
+-- 神通与悟道。内容使用 1080 设计坐标，共用全屏组件使用 720 显示坐标。
 local UI=require("urhox-libs/UI")
+local page=require("hero_fullscreen")
 local GD=require("gamedata")
 local S=require("hero_skill")
 local C=S.cfg
@@ -86,6 +87,7 @@ local function popup(ctx,title,h,back)
     closeModal(ctx)
     -- 最后挂载遮罩。指定 zIndex 会使 UI 库对同层底板与内容做不稳定排序。
     local function dismiss()
+        if ctx.entry and ctx.finish then ctx.finish() end
         if ctx.playing then return end
         closeModal(ctx)
         if back then back() end
@@ -96,7 +98,7 @@ local function popup(ctx,title,h,back)
         backgroundColor={30,15,6,152},onClick=dismiss},540,bottom/2,1080,bottom)
     ctx.modal.cardCenter=center
     local card=paper(ctx.modal,540,center,940,h)
-    word(card,title,470,80,740,72,34)
+    card.heading=word(card,title,470,80,740,72,34)
     local b=box(card,846,80,76,76,0xf4dab4,38,0x9e5629,dismiss,"shentong_close")
     word(b,"×",38,35,72,72,33)
     return card
@@ -293,20 +295,18 @@ end
 local function tree(ctx)
     local p,v=ctx.root,ctx.view
     local dots=ctx.dots
-    -- 长屏按神通、被动和符文各行分摊余量。短屏只收窄滚动视口。
-    local gap=math.max(0,math.floor(ctx.extra/(#C.groups+2)))
-    local rowH=197+gap
-    local height=988+ctx.extra-2*gap
-    local contentOffset=15 -- 720 宽下主动、被动和符文区统一下移 10 像素
-    local scroll=scrollArea(p,"shentong_tree",540,ctx.top+176+contentOffset+height/2,994,height,ctx.access)
+    local height=975+ctx.extra
+    local rowH=math.max(195,math.floor(height/#C.groups))
+    local scroll=scrollArea(p,"shentong_tree",540,ctx.top+176+height/2,982,height,ctx.access)
     for idx,g in ipairs(C.groups) do
-        local row=line(scroll,994,rowH)
+        local row=line(scroll,982,rowH)
         local cy=math.ceil(rowH/2)
         icon(row,40+g.quality,105,cy,162)
         word(row,g.name,105,cy,132,60,25,white):SetStyle{textStroke={width=2,color=color(ink)}}
         for j=1,3 do
             local s=C.active[(idx-1)*3+j]
-            local x=275+258*(j-1)
+            -- 三列整体右移 20 个显示像素，图标、名称、标记和热区随容器一起移动。
+            local x=307+261*(j-1)
             local node=box(row,x,cy,218,192,nil,nil,nil,function()details(ctx,s)end,"shentong_"..s.id)
             local selected=v.active[tostring(idx)]==s.id
             local locked=v.level<s.level
@@ -315,20 +315,21 @@ local function tree(ctx)
             if dots.nodes[s.id] then dot(node,selected and 28 or 103,15) end
         end
     end
-    local passiveTitleY=ctx.bottom-557-2*gap+contentOffset
+    local passiveTitleY=ctx.bottom-705
     for _,x in ipairs({260,820}) do box(p,x,passiveTitleY,352,3,0xd9aa74) end
     word(p,"被动神通",540,passiveTitleY,205,50,24)
     for i=1,4 do
         local s=S.byId[v.passive[tostring(i)]]
         local unlocked,_,need,gate=S.slot(GD.main.heroResources,i)
-        local b=box(p,194+(i-1)*230,passiveTitleY+112+gap/2,221,178,nil,nil,nil,function()picker(ctx,i)end,"passive_"..i)
+        local b=box(p,194+(i-1)*230,passiveTitleY+136,221,178,nil,nil,nil,function()picker(ctx,i)end,"passive_"..i)
         passiveIcon(b,110,67,121,s,not unlocked,nil,dots.slots[i] or i==4 and dots.artifact)
         local caption=unlocked and (s and s.name or "待装配")
             or slotHint(GD.main.heroResources,need,gate)
         word(b,caption,110,151,215,49,19,unlocked and ink or muted)
     end
-    local runeY=ctx.bottom-261-gap/2+contentOffset
-    box(p,349,runeY,566,174,0xf3e2cc,19)
+    local runeY=ctx.bottom-303
+    page.plate(p,360,runeY/1.5,668,160,"#FFF7EA","#9C805F")
+    box(p,635,runeY,2,170,0xd9bb91)
     word(p,"符文总加成",237,runeY-41,287,60,23,0x733512,"left")
     local bonuses=Rune.baseBonuses(GD.main.heroResources)
     if v.runeOpen and #bonuses>0 then
@@ -464,6 +465,7 @@ end
 function M.show(root,opt,isPeak)
     root:ClearChildren()
     local ctx={root=root,tip=opt.tip,confirm=opt.confirm,refresh=opt.refresh,peak=isPeak,access=opt.access,
+        back=opt.back,bindPressFeedback=opt.bindPressFeedback,
         view=S.read(GD.main.heroResources)}
     local st=GD.main.heroResources
     ctx.dots=Rune.dots(st,require("hero_gear_battle").day())
@@ -473,33 +475,32 @@ function M.show(root,opt,isPeak)
         ctx.tip(tostring(why))
     end
     ctx.top=root.skillTop or 0
-    ctx.bottom=root.skillBottom or 1760
-    ctx.extra=ctx.bottom-ctx.top-1760
-    put(root,UI.Panel{backgroundImage="image/fengshen_ui/hud_wave.png",backgroundFit="fill",pointerEvents="none"},540,ctx.top+73,480,108)
-    word(root,isPeak and "悟道" or "神通",540,ctx.top+73,320,96,39,white)
-    local info=box(root,77,ctx.top+70,78,78,0xffe8ad,39,0x773c1c,function()
-        help(ctx)
-    end,"shentong_help")
-    icon(info,39,39,39,65)
-    local bg=paper(root,540,ctx.top+947+ctx.extra/2,1080,1624+ctx.extra)
-    bg.RenderSlicedImage=opt.renderSlices or root.skillSlices
-    root.skillSlices=bg.RenderSlicedImage
-    if isPeak then peak(ctx) else tree(ctx) end
-    local tabWidth,tabGap=270,54
+    ctx.bottom=root.skillBottom or 1920
+    ctx.extra=ctx.bottom-ctx.top-1920
+    page.title(root,"shentong",ctx.top/1.5)
+    page.action(root,659,ctx.top/1.5+42,"说明",39)
+    box(root,988,ctx.top+76,138,132,nil,nil,nil,function()help(ctx)end,"shentong_help")
+    if isPeak then
+        page.plate(root,360,(ctx.top+ctx.bottom-40)/3,668,(ctx.bottom-ctx.top-340)/1.5,"#FFF7EA","#9C805F")
+        peak(ctx)
+    else tree(ctx) end
+    local function leave(fn)
+        if ctx.dirty then ctx.confirm("离开悟道","放弃尚未确认的加点？","放弃",fn) else fn() end
+    end
+    local y=ctx.bottom/1.5-46
+    if ctx.back then page.back(root,ctx,"shentong_back",function()leave(ctx.back)end,y) end
     for i,label in ipairs({"神通","悟道"}) do
         local selected=(i==2)==(isPeak==true)
         local locked=i==2 and ctx.view.level<C.peak
-        local cx=540+(i-1.5)*(tabWidth+tabGap)
-        local fill,edge,fg=buttonColors(selected,not locked)
-        local b=box(root,cx,ctx.bottom-87,tabWidth,78,fill,22,edge,function()
+        local x=369+(i-1.5)*162
+        page.tab(root,x,y,label,selected,locked)
+        local b=box(root,x*1.5,y*1.5,231,117,nil,nil,nil,function()
             if selected then return end
             if locked then ctx.tip(C.peak.."级解锁悟道");return end
-            local function change() M.show(root,ctx,i==2) end
-            if ctx.dirty then ctx.confirm("离开悟道","放弃尚未确认的加点？","放弃",change) else change() end
+            leave(function() M.show(root,ctx,i==2) end)
         end,"shentong_tab_"..i)
-        if locked then icon(b,35,76,39,40) end
-        word(b,label,locked and 159 or 135,38,170,70,24,fg)
-        if i==1 and ctx.dots.tree or i==2 and ctx.dots.peak then dot(b,172,6) end
+        if locked then icon(b,35,53,58,40) end
+        if i==1 and ctx.dots.tree or i==2 and ctx.dots.peak then dot(b,137,13) end
     end
     return ctx
 end

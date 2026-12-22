@@ -28,6 +28,13 @@ function M.NewState(saved)
         state.pets[def.id] = {owned=old.owned == true, level=math.max(1, math.min(config.maxLevel, uint(old.level))), spent=uint(old.spent)}
     end
     if state.pets[saved.equipped] and state.pets[saved.equipped].owned then state.equipped = saved.equipped end
+    if type(saved.formation)=="table" then
+        state.formation={}
+        for i=1,3 do
+            local uid=saved.formation[i]
+            state.formation[i]=type(uid)=="string" and uid or ""
+        end
+    end
     return state
 end
 
@@ -69,12 +76,17 @@ function M.Equip(state, id)
     local pet = state and state.pets and state.pets[id]
     if not pet or not pet.owned then return false, "未拥有该宠物" end
     state.equipped = id
+    if state.formation then
+        state.formation={id,state.formation[2],state.formation[3]}
+        for i=2,3 do if state.formation[i]==id then state.formation[i]="" end end
+    end
     return true
 end
 
 function M.Unequip(state, id)
     if not state or state.equipped ~= id or id == '' then return false, "该宠物未上阵" end
     state.equipped = ''
+    if state.formation then state.formation={"",state.formation[2],state.formation[3]} end
     return true
 end
 

@@ -1,0 +1,98 @@
+"""封神灵宠，首次导入后以工作簿为准。"""
+import gzip
+import json
+import struct
+from hero_workbook import ROOT, generate, require
+from lua_table import to_lua
+
+BOOK = ROOT / "Luban/Datas/func/R-灵宠_HeroPet.xlsx"
+OUT = ROOT / "scripts/hero_pet_config.lua"
+SCHEMA = {"灵宠": "item key name q duty art growth inherit skills chances price pool season place halo",
+          "图鉴": "id name members rewards sort", "招募": "id refresh limit normal low",
+          "天赋": "id weight attrs"}
+ARRAYS = set("growth inherit skills chances price halo members rewards refresh normal low attrs".split())
+TEXT = {"name", "art", "key"}
+OLD = {6002: ("rhino", "巨角犀"), 6004: ("falcon", "疾风隼"), 6005: ("turtle", "玄甲龟"),
+       6006: ("deer", "回春鹿"), 6008: ("fox", "赤瞳狐"), 6011: ("beast", "裂甲兽"), 6012: ("mouse", "招财鼠")}
+NEW = {6001: "磐石獾",
+       6003: "逐风兔",
+       6007: "焰尾貂",
+       6009: "云角羊",
+       6010: "铁背熊",
+       6013: "霜翎鹤",
+       6014: "鸣雷猫",
+       6015: "青兕",
+       6016: "赤翎鸾",
+       6017: "驮山象",
+       6018: "金睛猊",
+       6019: "玄水鲤",
+       6020: "墨麒麟",
+       6021: "白额虎",
+       6022: "夔牛",
+       6023: "朱雀",
+       6024: "哮天犬",
+       6025: "九尾灵狐",
+       6026: "金翅鹏",
+       6027: "玄冰螭",
+       6028: "毕方",
+       6029: "玄武",
+       6030: "青龙",
+       6031: "谛听",
+       6033: "三足金乌",
+       6034: "四不像"}
+GROUPS = "三方镇岳 风雷双鸣 浮生三相 四灵守山 云雷山石 水陆同行 林间三友 瑞兽呈祥 追风逐焰 麟鸾和鸣 听风辨邪 冰火相济 日御昆仑".split()
+
+
+def snapshot(resources):
+    def read(name):
+        return json.loads(gzip.decompress((resources / "OfflineConfig" / (name + ".bin")).read_bytes()).decode("utf-8-sig"))
+
+    def tables(name):
+        base, patch = read(name + "-base")["lib"], read(name + "-patch")["data"]
+        return lambda k: {r[0]: r for r in base[k]["data"] + patch.get(k, [])}
+
+    realm = tables("realm")
+    drops = tables("drop")("warFalling")
+    war = read("war-config")["lib"]
+    passive = {r[0]: r[7] for r in war["gPassSkill"]["data"]}
+    effects = {r[0]: r[19] for r in war["gSkillContinue"]["data"]}
+    pets = []
+    for i, r in sorted(realm("tAttendant").items()):
+        key, name = OLD[i] if i in OLD else ("p" + str(i), NEW[i])
+        file = "fengshen_ui/pet_" + key
+        halo = [[b, a[0], a[1][2]] for b in passive.get(r[22], []) for a in effects[b] if a[0] and a[1][2]]
+        pets.append([i, key, name, r[3], r[7], "image/" + file + ".png", r[8:11], r[14:19], r[19:23],
+                     r[23], r[30], *r[31:34], halo])
+    books = [[r[0], GROUPS[r[0]-1], r[1], r[3], r[9]] for r in realm("tAttendantBook").values()]
+    traits = [[r[0], r[4], r[6]] for r in realm("tAttendantSkillData").values() if r[2] == 1]
+    pool = realm("attendantCardPool")[1]
+    def weights(k):
+        return [[r[2], r[1]] for r in drops[k][9]]
+    return {"灵宠": pets, "图鉴": sorted(books, key=lambda r: r[-1]),
+            "招募": [[1, pool[5], pool[4], weights(pool[1]), weights(pool[8])]], "天赋": traits}
+
+
+def render(data):
+    def rows(name):
+        return [dict(zip(SCHEMA[name].split(), row, strict=True)) for row in data[name]]
+    species = rows("灵宠")
+    for p in species:
+        p["id"] = p.pop("key")
+    pets = {r["item"]: r for r in species}
+    books, pool, talents = rows("图鉴"), rows("招募")[0], rows("天赋")
+    require(len(pets) == len({p["id"] for p in species}) == len({p["art"] for p in species}) == 33, "物种或贴图重复")
+    require(set(pets) == {i for g in books for i in g["members"]}, "图鉴未覆盖全部物种")
+    for p in species:
+        with (ROOT / "assets" / p["art"]).open("rb") as f:
+            header = f.read(24)
+        require(header[:4] == b"\x89PNG", p["name"])
+        p["w"], p["h"] = struct.unpack(">II", header[16:])
+        require(p["price"][0] == 106 and p["price"][1] > 0 and all(0 <= v <= 100 for v in p["chances"]), p["name"])
+    for k in ("normal", "low"):
+        require(all(i in pets and v > 0 and (k == "normal" or pets[i]["q"] < 5) for i, v in pool[k]), k)
+    require(all(r["weight"] > 0 for r in talents), "天赋权重")
+    return "-- 由 R-灵宠_HeroPet.xlsx 生成。\nreturn " + to_lua(dict(species=species, books=books, pool=pool, talents=talents)) + "\n"
+
+
+if __name__ == "__main__":
+    generate(BOOK, OUT, SCHEMA, ARRAYS, TEXT, snapshot, render)

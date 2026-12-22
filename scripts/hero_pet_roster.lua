@@ -1,0 +1,125 @@
+-- 以持有记录生成阵容视图。账本物品和旧宠分别保留，不在打开界面时迁移或消耗。
+local P=require("hero_companions")
+local random=require("hero_random")
+local M={unlock={5,30,40},names={"主战","协战一","协战二"},species=P.cfg.species,byId={}}
+for _,s in ipairs(M.species) do M.byId[s.id]=s end
+
+function M.focus(s)
+    return (s.duty==1 and "守御" or "攻伐").. " · "..(#s.halo>0 and "携带光环" or "天赋助战")
+end
+
+-- 旧档和任务直发的实例没有随机记录。固定种子补算，不因重登或查看而重抽。
+function M.traits(v,record)
+    local ids=record and record.talents[v.uid] or P.talents(v.s,random(v.s.item*65537+v.copy))
+    local list={}
+    for _,id in ipairs(ids) do
+        for _,a in ipairs(P.traits[tonumber(id)].attrs) do
+            list[#list+1]={type=a[1],up=a[2],scale=a[3],res=a[4],uid=v.uid}
+        end
+    end
+    return list
+end
+
+local function before(a,b)
+    if a.slot~=b.slot then return (a.slot or 4)<(b.slot or 4) end
+    if a.s.q~=b.s.q then return a.s.q>b.s.q end
+    if a.level~=b.level then return a.level>b.level end
+    if a.s.item~=b.s.item then return a.s.item<b.s.item end
+    return a.copy<b.copy
+end
+
+function M.read(state,hero)
+    state=state or {}
+    local items=hero and hero.items or {}
+    local record=hero and hero.companions
+    local view={level=tonumber(hero and hero.actor and hero.actor.level) or 1,
+        all={},index={},slots={},active={},extra={},best={},bonus=0,jade=tonumber(items["106"]) or 0,
+        record=record,seq=tonumber(hero and hero.sequence and hero.sequence.companions) or 0}
+    local function add(s,uid,copy,level)
+        local v={uid=uid,s=s,copy=copy,level=level}
+        view.index[uid]=v
+        view.all[#view.all+1]=v
+    end
+    for _,s in ipairs(M.species) do
+        local old=state.pets and state.pets[s.id]
+        if old and old.owned then add(s,s.id,0,old.level) end
+        local count=tonumber(items[tostring(s.item)]) or 0
+        for n=1,math.min(count,200) do add(s,s.item.."_"..n,n,1) end
+    end
+    local assigned={}
+    for i=1,3 do
+        local key=state.formation and state.formation[i] or (i==1 and state.equipped)
+        local v=view.index[key]
+        if v and (view.level>=M.unlock[i] or i==1 and key==state.equipped) and not assigned[v.s.id] then
+            v.slot=i
+            view.slots[i]=v
+            assigned[v.s.id]=true
+        end
+    end
+    table.sort(view.all,before)
+    for _,v in ipairs(view.all) do
+        if view.best[v.s.id] then view.extra[#view.extra+1]=v
+        else
+            view.best[v.s.id]=v
+            view.active[#view.active+1]=v
+            view.bonus=view.bonus+v.s.bonus/100
+        end
+    end
+    view.books={}
+    for _,g in ipairs(P.cfg.books) do
+        local n=0
+        for _,id in ipairs(g.members) do if view.best[P.items[id].id] then n=n+1 end end
+        local claimed=record and record.claimed[tostring(g.id)]~=nil
+        local ready=n==#g.members and not claimed
+        if ready then view.canClaim=true end
+        view.books[#view.books+1]={g=g,n=n,ready=ready,claimed=claimed}
+    end
+    return view
+end
+
+function M.effects(state,hero)
+    local view=M.read(state,hero)
+    local owned,halo,enemy,traits={},{},{},{}
+    for _,v in ipairs(view.active) do
+        for i,growth in ipairs(v.s.growth) do
+            owned[#owned+1]={type=i+3,scale=growth[3]+growth[4],uid=v.uid}
+        end
+    end
+    local drain=false
+    for i=1,3 do
+        local v=view.slots[i]
+        if v then
+            for _,a in ipairs(M.traits(v,view.record)) do traits[#traits+1]=a end
+            for _,a in ipairs(v.s.halo) do
+                if a[1]==601820 or a[1]==602320 then enemy[a[2]]=a[3]
+                else halo[#halo+1]={type=a[2],up=a[3],uid=v.uid} end
+            end
+            if v.s.item==6033 then drain=true end
+        end
+    end
+    return owned,halo,{main=view.slots[1],traits=traits,enemy=enemy,drain=drain}
+end
+
+function M.assign(state,hero,slot,uid)
+    local view=M.read(state,hero)
+    if not M.unlock[slot] or view.level<M.unlock[slot] then return false,"阵位尚未开启" end
+    local v=view.index[uid]
+    if not v then return false,"灵宠持有状态已变化" end
+    local nextSlots={"","",""}
+    for i=1,3 do
+        local old=view.slots[i]
+        if old and i~=slot and old.s==v.s and old~=v then return false,"同种灵宠只能上阵一只" end
+        if old then nextSlots[i]=old.uid end
+    end
+    if v.slot==slot then return false,"已在该阵位" end
+    if v.slot then nextSlots[v.slot]=nextSlots[slot] end
+    nextSlots[slot]=v.uid
+    state.formation=nextSlots
+    -- 旧装备字段仅记录已解锁的旧宠，招募实例由 formation 标识。
+    if slot==1 or v.slot==1 then
+        local main=view.index[nextSlots[1]]
+        state.equipped=main and main.copy==0 and main.s.id or ""
+    end
+    return true
+end
+return M

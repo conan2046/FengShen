@@ -4,11 +4,22 @@ local UIInput = require('urhox-libs/UI/Core/Input')
 local Theme = require('urhox-libs/UI/Core/Theme')
 local GD = require('gamedata')
 local Pets = require('pets')
+local page = require("hero_fullscreen")
+local roster=require("hero_pet_roster")
+local screen=require("hero_pet_ui")
+local entry=require("hero_recruit_entry")
 local M = {selected='mouse'}
 -- 展示顺序与设计稿一致；解锁仍按 pet_config 的层数判定。
 local displayOrder={'fox','turtle','deer','falcon','rhino','beast','mouse'}
+function M.StopEntry()
+    entry.stop(M.roster)
+end
 function M.OnShown()
+    M.StopEntry()
     local state=M.testState or (GD.main and GD.main.pets)
+    M.inTraining=false
+    M.roster.tab,M.roster.offset,M.roster.list,M.roster.mask=1,0,nil,nil
+    M.roster.bookOffset=0
     M.visibleOrder={}
     local equipped=state and state.equipped
     if equipped and Pets.byId[equipped] then
@@ -89,14 +100,63 @@ local function activeDescription(id,level)
 end
 M.ActiveDescription=activeDescription
 function M.Build(options)
-    M.options=options; M.page=options.page
-    -- 复用属性页的面板位置和高度，内容不足时由效果区滚动。
-    M.page:SetStyle{padding=0,gap=0}
+    M.StopEntry()
+    M.options=options
+    M.page=page.mount(UI.Panel{id="pet_fullscreen",position="absolute",left=0,top=0,width=1080,
+        height=options.sh,onClick=function()end})
+    M.home=UI.Panel{position="absolute",left=0,top=0,width=1080,height=options.sh}
+    M.page:AddChild(M.home)
+    M.training=UI.Panel{position="absolute",left=0,top=0,width=1080,height=options.sh,visible=false}
+    M.page:AddChild(M.training)
+    page.title(M.training,"pet")
+    page.back(M.training,options,"pet_train_back",function()
+        M.CancelUpgradeHold()
+        M.inTraining=false
+        M.Refresh()
+    end,options.sh/1.5-46)
+    M.preview=UI.Panel{position="absolute",left=0,top=0,width=1080,height=855,pointerEvents="none"}
+    M.training:AddChild(M.preview)
+    M.training:AddChild(options.page)
+    local ctx={root=M.home,opt=options,refresh=function()M.Refresh()end}
+    local destroy=M.home.Destroy
+    function M.home:Destroy()
+        entry.stop(ctx)
+        destroy(self)
+    end
+    ctx.trade=function(req)
+        if M.testState then return false,"演示模式下无法结算" end
+        local ok,result=GD.ChangeHeroResources("companions",ctx.view.seq+1,req)
+        if not ok then return false,tostring(result):match("([^:]+)$") end
+        if result.duplicate then return false,"灵宠数据已更新" end
+        if result.grants then require("hero_reward_ui").enqueue(options.root,true,result) end
+        if result.item then options.notify("获得灵宠 · "..require("hero_companions").items[result.item].name,"success") end
+        options.changed(false,true,"companions")
+        return true
+    end
+    ctx.train=function(id)
+        M.selected=id
+        M.inTraining=true
+        M.Refresh()
+    end
+    ctx.assign=function(slot,uid)
+        local ok,why
+        if M.testState then
+            ok,why=roster.assign(M.testState,GD.main.heroResources,slot,uid)
+        else
+            ok,why=GD.ChangePet("formation",{slot=slot,uid=uid})
+        end
+        if ok then
+            M.options.changed(M.testState~=nil,false,"formation")
+            M.options.notify("灵宠阵容已更新","success")
+        end
+        return ok,why
+    end
+    M.roster=ctx
     M.content=UI.Panel{position='absolute',left=46,right=46,top=24,bottom=22}
-    M.page:AddChild(M.content)
+    options.page:AddChild(M.content)
     M.details=UI.Panel{position='absolute',left=0,right=0,top=0,bottom=0,pointerEvents='box-none'}
     M.content:AddChild(M.details)
-    M.Refresh(); return M.page
+    return M.page
 end
 
 -- 保留字号与数值高亮；按实际宽度换行，由外层效果区滚动。
@@ -139,6 +199,7 @@ function M.CancelUpgradeHold()
 end
 function M.Refresh(preserveActions)
     if not M.content then return end
+    if not M.inTraining and (M.roster.mask or M.roster.entry) then return end
     if not preserveActions then
         M.CancelUpgradeHold()
         if M.actions then M.actions:Destroy();M.actions=nil end
@@ -146,6 +207,13 @@ function M.Refresh(preserveActions)
     M.details:ClearChildren()
     local state=M.testState or (GD.main and GD.main.pets)
     if not state then return end
+    M.home:SetVisible(not M.inTraining)
+    M.training:SetVisible(M.inTraining==true)
+    if not M.inTraining then
+        M.roster.view=roster.read(state,GD.main.heroResources)
+        screen.show(M.roster)
+        return
+    end
     local order=M.visibleOrder or displayOrder
     local petScroll=UI.ScrollView{id='pet_portrait_scroll',position='absolute',left=0,right=0,top=0,height=156,
         scrollX=true,scrollY=false,showScrollbar=false,bounces=false,
@@ -159,7 +227,7 @@ function M.Refresh(preserveActions)
         local def=Pets.byId[id]; local p=state.pets[id]
         local card=UI.Panel{id='pet_card_'..id,width=140,height=140,backgroundImage='image/SkillSlot_Empty.png',backgroundFit='fill',flexShrink=0,
             imageTint=not p.owned and {130,130,130,255} or nil}
-        if def.icon~='' then put(card,UI.Panel{backgroundImage=def.icon,backgroundFit='contain',pointerEvents='none',
+        if def.icon~='' then put(card,UI.Panel{backgroundImage=roster.byId[id].art,backgroundFit='contain',pointerEvents='none',
             imageTint=not p.owned and {125,125,125,255} or nil},3,3,134,134)
         else put(card,label(def.name,18,{255,245,214,255}),8,20,96,30) end
         if not p.owned then
@@ -193,6 +261,15 @@ function M.Refresh(preserveActions)
         M.options.bindPressFeedback(card);row:AddChild(card)
     end
     local def=Pets.byId[M.selected]; local p=state.pets[M.selected]
+    M.preview:ClearChildren()
+    local sprite=roster.byId[def.id]
+    local w,h=sprite.w*1.5,sprite.h*1.5
+    put(M.preview,UI.Panel{backgroundImage=sprite.art,backgroundFit="contain",pointerEvents="none",
+        imageTint=not p.owned and {140,140,140,255} or nil},540-w/2,675-h,w,h)
+    local status=not p.owned and "未解锁" or state.equipped==def.id and "已上阵" or "未上阵"
+    page.plate(M.preview,360,484,124,38,"#2A594F","#343B30")
+    page.text(M.preview,status,360,484,110,36,20,"#FFF9E7")
+    page.text(M.preview,def.name,360,525,240,40,24)
     local effectBackground=UI.Panel{position='absolute',left=0,right=0,top=172,height=300,pointerEvents='none',
         backgroundImage='image/evolution/Button_PickerItem_Normal.png',backgroundFit='sliced',
         backgroundSlice={12,12,12,12}}
@@ -314,10 +391,10 @@ end
 
 -- GM 预览使用与进化引导相同的遮罩和提示卡，不修改正式引导存档。
 local guideText={
-    {'宠物系统已开启','在洞府中选择灵宠，即可回到这里。','tab_camp',520,600},
-    {'认识你的宠物','达到指定主线层数即可解锁对应宠物。招财鼠已解锁，点击头像可查看详情。','pet_portrait_scroll',340,510},
-    {'查看宠物效果','这里展示宠物的当前效果与下级效果，升级后效果会提升。','pet_effect_scroll',340,30},
-    {'上阵与培养','点击「上阵」让宠物生效；消耗基础精华可升级。重生可返还该宠物消耗的升级材料。','pet_action_upgrade',340,150},
+    {'宠物系统已开启','在洞府中选择灵宠，即可回到这里。','pet_back',520,600},
+    {'认识你的灵宠','同种灵宠只计一只，主战和协战会标在卡片上。','pet_roster',340,510},
+    {'查看加成','收集同种灵宠只计算一次属性，协战天赋加在主战灵宠身上。','pet_bonus',340,230},
+    {'上阵与培养','点击阵位选择灵宠。已按主线层数解锁的灵宠，可点卡片进入培养。','pet_slot_1',340,150},
 }
 function M.CloseGuide(completed)
     if M.guide then M.guide:Destroy();M.guide=nil end

@@ -5,6 +5,7 @@ local S=require("hero_skill")
 local U=require("hero_skill_ui")
 local textStyle=require("hero_skill_text")
 local runeFx=require("hero_rune_fx")
+local entry=require("hero_recruit_entry")
 local R=require("hero_rune")
 local C,P=R.cfg,R.cfg.pool
 local day=require("hero_gear_battle").day
@@ -309,39 +310,65 @@ local function header(ctx,a,n,d)
     span("符文")
 end
 
-local function rewards(ctx,parent,rows,done)
+local function rewards(ctx,parent,rows,done,drawButton,skip)
     local total=#rows
     local current=1
     local list=box(parent,470,703,813,710,nil,0,nil,function()end,"rune_results")
     list:SetStyle{backgroundColor={34,26,43,171}}
     local colors={0xa9ebff,0xeec4ff,0xffdf7b,0xffab71}
-    local function show()
+    local function show(animate)
+        if ctx.playing then return end
         list:ClearChildren()
         local first=(current-1)*10+1
+        local bands={}
+        -- 单抽居中，十连维持两行五列。两侧各两列、中间一列，三组共用原片段。
+        for i=1,total==1 and 1 or 3 do
+            bands[i]=box(list,406.5,355,813,710,nil,0,nil,nil,"rune_band_"..i)
+        end
         for n=first,math.min(first+9,total) do
             local a=rows[n]
             local j=n-first
+            local host=bands[total==1 and 1 or j%5<2 and 1 or j%5==2 and 2 or 3]
             local x=total==1 and 406 or 86+160*(j%5)
             local y=total==1 and 269 or 124+276*(j//5)
             local name=C.runes[a.id].nameCN
             local skill=S.byId[C.runes[a.id].parent].name
             local size=total==1 and 172 or 105
-            M.seal(list,a.id,a.q,x,y,size,false)
+            M.seal(host,a.id,a.q,x,y,size,false)
             if total==1 then
-                word(list,grade(a.q).."　"..R.name(a.id),x,y+151,765,76,28,colors[a.q])
+                word(host,grade(a.q).."　"..R.name(a.id),x,y+151,765,76,28,colors[a.q])
             else
-                word(list,name,x,y+96,158,51,22,colors[a.q])
-                word(list,skill,x,y+141,158,47,18,0xfff6da)
+                word(host,name,x,y+96,158,51,22,colors[a.q])
+                word(host,skill,x,y+141,158,47,18,0xfff6da)
             end
-            if a.fragments then word(list,"碎片 ×"..a.fragments,x,y+(total==1 and 223 or 186),total==1 and 420 or 160,52,total==1 and 24 or 18,0xffce80) end
+            if a.fragments then word(host,"碎片 ×"..a.fragments,x,y+(total==1 and 223 or 186),total==1 and 420 or 160,52,total==1 and 24 or 18,0xffce80) end
         end
         if total>10 then
             if current>1 then label(list,197,678,163,"上一页",function()current=current-1;show()end,"rune_prev") end
             word(list,current.."/"..total//10,406,667,230,66,22,0xffedbb)
             if current<total//10 then label(list,615,678,163,"下一页",function()current=current+1;show()end,"rune_next") end
         end
+        if animate then
+            ctx.playing=true
+            local cover=box(list,406.5,355,813,710,nil,0,nil,function()
+                if ctx.finish then ctx.finish() end
+            end,"rune_cast")
+            local function finish()
+                entry.stop(ctx)
+                ctx.playing,ctx.finish=false,nil
+                cover:Destroy()
+            end
+            ctx.finish=finish
+            local destroy=list.Destroy
+            function list:Destroy()
+                entry.stop(ctx)
+                ctx.playing,ctx.finish=false,nil
+                destroy(self)
+            end
+            entry.play(ctx,parent.heading,bands,drawButton,finish)
+        end
     end
-    show()
+    show(not skip)
     word(parent,"多余的非传奇符文按已激活品质转为同名碎片",470,1097,856,60,19,muted)
     label(parent,757,1370,189,"收起",done,"rune_return")
 end
@@ -403,22 +430,6 @@ function M.summon(ctx,n,rows)
     local b=button(a,470,1370,306,amount==0 and "免费召唤" or n==1 and "召唤" or n==10 and "十连召唤" or "百连召唤",call,"rune_draw")
     if not why then dot(b,187,7) end
     word(a,"今日还可召唤 "..(P.limit-d.used).." 次　仅得本门符文",470,1482,842,58,20,muted)
-    if rows then
-        ctx.playing=true
-        local function finish()
-            if not ctx.playing then return end
-            ctx.playing=false
-            ctx.finish=nil
-            rewards(ctx,a,rows,function()change()end)
-        end
-        if skip then finish() else
-            local effect=box(a,470,703,813,710,nil,0,nil,function()ctx.finish()end,"rune_cast")
-            effect:SetStyle{backgroundColor={25,27,61,181}}
-            ctx.finish=function()effect:SetVisible(false);finish()end
-            require("hero_rune_fx").play(effect,rows,function()
-                if ctx.playing then effect:SetVisible(false);finish() end
-            end)
-        end
-    end
+    if rows then rewards(ctx,a,rows,function()change()end,b,skip) end
 end
 return M
