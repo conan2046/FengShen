@@ -13,6 +13,7 @@ local function add(pool,owner,a,b,id,c)
     local duration=(c.duration or X.pow(row.time,c.level))+(c.extTime or 0)
     assert(duration>0 and spec[2]>1 and owner~=nil)
     local period=duration/spec[2]
+    if c.bleedHaste then period=period/(1+c.bleedHaste/W) end
     if pool.period then
         local left=pool.elapsed-pool.period*(pool.times-pool.fired)+pool.offset
         pool.offset=left/pool.period*period
@@ -43,6 +44,17 @@ local function add(pool,owner,a,b,id,c)
     return item
 end
 M.add=add
+
+-- 计算已入池、尚未结算的基础创伤，不提前抽取暴击和浮动。
+function M.remaining(pool,b)
+    local total=0
+    for _,item in ipairs(pool and pool.rows or {}) do
+        local atk=A.get(item.panel,4)
+        local base=math.max(atk-A.get(b,5),atk*war.damageFormulaParameterA/W)
+        total=total+item.scale/W*base+item.res+item.flat
+    end
+    return total
+end
 
 -- filters 只包含 buffFilterEffect 返回的生效项。
 local function filter(filters,level,key)

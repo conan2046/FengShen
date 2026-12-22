@@ -57,7 +57,7 @@ function M.paper(p,opt)
         backgroundFit="sliced",backgroundSlice={90,112,90,112}}
     p.RenderSlicedImage=opt.renderSlices
 end
-function M.heading(p,txt,id,close)
+function M.heading(p,txt,id,close,press)
     local width=p.props.width
     M.ribbon(p,width/1.5)
     p:AddChild(UI.Label{position="absolute",left=width/2-180,top=-37.5,width=360,height=78,
@@ -72,6 +72,7 @@ function M.heading(p,txt,id,close)
     b:AddChild(UI.Panel{position="absolute",left=6,top=6,width=75,height=75,
         backgroundImage="image/xmfs_btn_08.png",backgroundFit="contain",pointerEvents="none"})
     p:AddChild(b)
+    if press then press(b,nil,1.05) end
 end
 function M.ribbon(p,w)
     ornament(p,w/2,0,350,54,function(line,box,c)

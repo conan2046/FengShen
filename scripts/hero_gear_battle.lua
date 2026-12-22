@@ -42,7 +42,8 @@ function M.active(run)
         and GD.main and GD.main.heroResources and GD.main.heroResources.gear~=nil
 end
 
-function M.panel()
+function M.panel(core)
+    if core and core.run and core.run.riftPanel then return core.run.riftPanel end
     local section=GD.main.heroResources
     if lastSection~=section then
         lastPanel=gear.panel(save.read(GD.main))
@@ -122,6 +123,7 @@ end
 
 -- 飞剑齐射按一次普攻发起，追加连击和同一轮的多把剑不重复计费。
 function M.cast(core)
+    if core.run.riftPanel then return end
     local now,day=clock()
     local g=GD.main.heroResources.gear
     table.insert(core.heroGear.queue,{action="cast",now=now,day=day,cost=auto.enabled(g) and tonumber(g.auto.cost) or 1})

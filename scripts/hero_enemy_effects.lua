@@ -30,6 +30,7 @@ function M.restore(m,t)
         flat=flat+A.get(p,39,m.basicUsage)
     end
     if t<(m.energyDownTo or 0) then rate=rate-m.energyDown end
+    if t<(m.shoutTo or 0) then rate=rate+require("hero_spirit_proc_config")[18612].mods[1][2] end
     local before=m.energy or 0
     m.energy=math.min(cap,before+math.max(0,round(skill.restore*(1+rate/10000)+flat)))
     return m.energy-before

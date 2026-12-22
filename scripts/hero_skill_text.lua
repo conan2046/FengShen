@@ -7,8 +7,8 @@ local terms={
     "离火旋风","玉清神雷","地涌金锥","金莲护盾","护盾","重击","创伤","易伤","点燃","冻伤","荆棘",
     "寒冷","眩晕","虚弱","重伤","狂暴","免控","神将","神雷","真火","旋风","缚灵","流血",
 }
-function M.layout(text,w,size,active)
-    local face=Theme.FontFace(nil,"bold")
+function M.layout(text,w,size,active,face)
+    face=face or Theme.FontFace(nil,"bold")
     local font=Theme.FontSize(size)
     local function width(str) return UI.MeasureTextWidth(str,font,face) end
     local lines={{}}

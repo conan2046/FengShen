@@ -102,7 +102,7 @@ local function draw(st,req,change)
     local coins=missing*P.coin[2]
     assert(req.cost==amount and (req.coins or 0)==coins,"召唤消耗已变化，请重新确认")
     if coins>0 then
-        assert(R.count(st,P.coin[1])>=coins,"铜钱不足")
+        assert(R.count(st,P.coin[1])>=coins,"金锭不足")
         change(st,P.coin[1],-coins)
     end
     if amount==0 then d.free=d.free+1

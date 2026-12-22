@@ -55,17 +55,19 @@ local function badge(cell)
     return foot,cell==1 and fx.spin(foot,face,center,icon)
 end
 
-function M.home(page,go,feedback)
+function M.home(page,go,feedback,legacy,summary)
+    page:AddChild(legacy)
+    page:AddChild(summary)
     local head=UI.Row{height=98,alignItems="center",paddingHorizontal=12,gap=20}
     head:AddChild(text(nil,"随身装备",40))
     head:AddChild(UI.Panel{flexGrow=1})
-    local profile=UI.Panel{id="hero_profile",width=236,height=64,borderRadius=30,
+    local profile=UI.Panel{id="legacy_hero_profile",width=236,height=64,borderRadius=30,
         backgroundColor={137,65,26,255},borderWidth=3,borderColor=gold,alignItems="center",
         justifyContent="center",onClick=function()go("attr")end}
     profile:AddChild(text(nil,"角色属性  ›",26,white))
     head:AddChild(profile)
-    page:AddChild(head)
-    local grid=UI.Panel{height=350,width=950,alignSelf="center"}
+    legacy:AddChild(head)
+    local grid=UI.Panel{position="absolute",left=65,top=130,height=350,width=950}
     local slots={}
     for _,v in ipairs(M.slots) do
         local key,label,x,y,w,h=table.unpack(v)
@@ -92,20 +94,25 @@ function M.home(page,go,feedback)
     manage:AddChild(tag)
     grid:AddChild(manage)
     page:AddChild(grid)
-    local strip=UI.Row{flexGrow=1,alignItems="center",justifyContent="space-between",paddingHorizontal=16}
+    local strip=UI.Row{position="absolute",left=65,top=488,width=950,height=248,
+        alignItems="center",justifyContent="space-between",paddingHorizontal=16}
     local holder=UI.Panel{width=504,height=138,justifyContent="center",paddingLeft=12}
     local updateTask=require("hero_task_ui")(holder,go,feedback)
     strip:AddChild(holder)
     ---@type table
     local worldButton,realmButton
     local spin
-    local dots={}
+    local dots,labels,buttons={},{},{}
     for i,key in ipairs({"auto","advance","world"}) do
         local b=UI.Panel{id="hero_"..key,width=120,height=138,alignItems="center",justifyContent="center",
             onClick=function()go(key)end}
         local visual,activate=badge(i)
         if activate then spin=activate end
         b:AddChild(visual)
+        buttons[i]=b
+        labels[i]=text("hero_"..key.."_label",({"自动","进阶","世界等级"})[i],25)
+        labels[i]:SetStyle{position="absolute",left=0,top=119,width=160,height=39,verticalAlign="middle"}
+        b:AddChild(labels[i])
         feedback(b,visual)
         if i~=1 then b:SetStyle{opacity=0.74} end
         if key=="world" then worldButton=b end
@@ -115,9 +122,27 @@ function M.home(page,go,feedback)
         strip:AddChild(b)
     end
     page:AddChild(strip)
+    local compact
     local function refresh(state)
-        worldButton:SetStyle{opacity=state.source and state.source.gear and 1 or 0.74}
         local active=state.source and state.source.gear
+        local modern=not not active
+        if compact~=modern then
+            compact=modern
+            legacy:SetVisible(not modern)
+            summary:SetVisible(modern)
+            grid:SetStyle{top=modern and 206 or 130}
+            -- 加宽三组文字和热区，保留原按钮中心间距。
+            strip:SetStyle{top=modern and 556 or 488,width=modern and 970 or 950,height=modern and 204 or 248,
+                paddingHorizontal=modern and 0 or 16}
+            holder:SetStyle{width=modern and 471 or 504,paddingLeft=modern and 7 or 12,
+                paddingBottom=modern and 31 or 0}
+            for i,b in ipairs(buttons) do
+                b:SetStyle{width=modern and 160 or 120,height=modern and 160 or 138,paddingBottom=modern and 42 or 0}
+                dots[i]:SetStyle{left=modern and 115.5 or 85.5}
+                labels[i]:SetVisible(modern)
+            end
+        end
+        worldButton:SetStyle{opacity=state.source and state.source.gear and 1 or 0.74}
         realmButton:SetStyle{opacity=active and 1 or 0.74}
         local auto=require("hero_auto")
         spin(active and auto.enabled(active) or false)
@@ -151,23 +176,39 @@ local menus={
 
 local openMenu
 function M.menuActive() return openMenu~=nil end
-function M.menu(stage,id,go,bottom)
+function M.menu(stage,id,go,bottom,adventure,focusTab)
     local entries=menus[id]
     if not entries then return false end
     local overlay=UI.Panel{id="hero_menu_"..id,position="absolute",left=0,top=0,
         width="100%",height="100%",zIndex=120,backgroundColor={0,0,0,60}}
-    local bar=UI.Row{position="absolute",top=bottom-138,height=124,width=#entries*238+20,
-        left=id=="legacyCamp" and 30 or 1030-#entries*238,gap=12,paddingHorizontal=16,alignItems="center",
-        borderRadius=22,borderWidth=3,borderColor=gold,backgroundColor={255,245,225,255}}
     openMenu=overlay
+    local focus=id=="adventure" and focusTab
+    if focus then focus(id) end
     local closed=false
     local function close()
         if closed then return end
         closed=true
-        if openMenu==overlay then openMenu=nil end
+        if openMenu==overlay then
+            openMenu=nil
+            if focus then focus(nil) end
+        end
         overlay:Destroy()
     end
     overlay.props.onClick=close
+    if id=="adventure" and adventure then
+        overlay:SetStyle{backgroundColor={0,0,0,0}}
+        local selectEntry=adventure.onSelect
+        adventure.onSelect=function(key,name)
+            close()
+            selectEntry(key,name)
+        end
+        require("hero_adventure_ui")(overlay,bottom,adventure)
+        stage:AddChild(overlay)
+        return true
+    end
+    local bar=UI.Row{position="absolute",top=bottom-138,height=124,width=#entries*238+20,
+        left=id=="legacyCamp" and 30 or 1030-#entries*238,gap=12,paddingHorizontal=16,alignItems="center",
+        borderRadius=22,borderWidth=3,borderColor=gold,backgroundColor={255,245,225,255}}
     for _,entry in ipairs(entries) do
         bar:AddChild(action(entry[1],entry[2],function(nextId)
             if closed then return end
@@ -211,14 +252,31 @@ function M.navigation(bar,go,feedback,dotImage)
     local function select(key)
         for id,t in pairs(tabs) do
             local on=key==id
-            local width=on and 166 or 140
-            if t.cell then t.ic:SetStyle{scale=on and 1.06 or 0.92}
+            local width=on and (id=="battle" and 188 or 166) or 140
+            if id=="adventure" then
+                t.ic.parent:SetStyle{height=on and 135 or 99,marginTop=on and -36 or 0}
+                t.ic:SetStyle{scale=on and 1.36 or 0.92}
+            elseif t.cell then t.ic:SetStyle{scale=on and 1.06 or 0.92}
             else t.ic:SetStyle{left=(170-width)/2,top=on and -24 or -6,width=width,height=width*350/320,
                 backgroundImage="image/fengshen_ui/nav_"..t.art..(on and "_selected.png" or "_normal.png")}
             end
             t.label:SetStyle{fontColor=on and {255,230,107,255} or white}
+            if id=="battle" then
+                t.ic.parent:SetStyle{height=on and 139 or 99,marginTop=on and -40 or 0}
+                if on then t.ic:SetStyle{top=-6} end
+            end
         end
     end
-    return tabs,select
+    -- 弹层暂时选中历练，收起时恢复下层页面的选中状态。
+    local page,focus="battle",nil
+    local function selectPage(key)
+        page=key
+        select(focus or page)
+    end
+    local function focusTab(key)
+        focus=key
+        select(focus or page)
+    end
+    return tabs,selectPage,focusTab
 end
 return M

@@ -119,11 +119,13 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“泰坦僚机”。",
+        confirmType = 2,
     },
     [500005] = {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“空天战翼”。",
+        confirmType = 2,
     },
     [500006] = {
         ordination = 0,
@@ -244,11 +246,13 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“金甲蝶翼”。",
+        confirmType = 2,
     },
     [500030] = {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“飞螳蝶翼”。",
+        confirmType = 2,
     },
     [500031] = {
         ordination = 0,
@@ -294,11 +298,13 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“时尚书包”。",
+        confirmType = 2,
     },
     [500040] = {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“时尚直伞”。",
+        confirmType = 2,
     },
     [500041] = {
         ordination = 0,
@@ -314,11 +320,13 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“天狐绒尾”。",
+        confirmType = 2,
     },
     [500044] = {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“灵狐绒尾”。",
+        confirmType = 2,
     },
     [500045] = {
         ordination = 0,
@@ -349,21 +357,25 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“克拉肯之触”。",
+        confirmType = 2,
     },
     [500051] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 2,
     },
     [500052] = {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“盖世旌旗”。",
+        confirmType = 2,
     },
     [500053] = {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“芳菲绫缎”。",
+        confirmType = 2,
     },
     [500054] = {
         ordination = 0,
@@ -419,6 +431,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“流霞幻翼”。",
+        confirmType = 2,
     },
     [500065] = {
         ordination = 0,
@@ -504,6 +517,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“糖果幽灵”。",
+        confirmType = 2,
     },
     [500082] = {
         ordination = 0,
@@ -514,6 +528,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“电音驭手”。",
+        confirmType = 2,
     },
     [500084] = {
         ordination = 0,
@@ -569,6 +584,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“星雪绮梦”。",
+        confirmType = 2,
     },
     [500095] = {
         ordination = 0,
@@ -594,6 +610,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“玄晶御主”。",
+        confirmType = 2,
     },
     [500101] = {
         ordination = 0,
@@ -654,6 +671,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 2,
     },
     [500113] = {
         ordination = 0,
@@ -669,6 +687,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“狂蜂蝶翼”。",
+        confirmType = 2,
     },
     [500116] = {
         ordination = 0,
@@ -709,31 +728,37 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“狂翼怒涛”。",
+        confirmType = 2,
     },
     [500124] = {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“狂翼焚天”。",
+        confirmType = 2,
     },
     [500125] = {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“狂翼惊雷”。",
+        confirmType = 2,
     },
     [500126] = {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“赤月之影”。",
+        confirmType = 2,
     },
     [500127] = {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“清秋枫络”。",
+        confirmType = 2,
     },
     [500128] = {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“赤龙承愿”。",
+        confirmType = 2,
     },
     [500129] = {
         ordination = 0,
@@ -764,6 +789,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“幻卡迷魂”。",
+        confirmType = 2,
     },
     [500135] = {
         ordination = 0,
@@ -799,6 +825,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“天外深邃之耀”。",
+        confirmType = 2,
     },
     [500142] = {
         ordination = 0,
@@ -809,6 +836,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "用于解锁翅膀“戏谑之神眼”。",
+        confirmType = 2,
     },
     [500144] = {
         ordination = 0,
@@ -854,6 +882,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "元神化形",
+        confirmType = 2,
     },
     [500153] = {
         ordination = 0,
@@ -899,41 +928,49 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501003] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501004] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501005] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501006] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501007] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501008] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501011] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501012] = {
         ordination = 0,
@@ -964,11 +1001,13 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501021] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501024] = {
         ordination = 0,
@@ -979,6 +1018,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501027] = {
         ordination = 0,
@@ -1004,6 +1044,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501033] = {
         ordination = 0,
@@ -1014,11 +1055,13 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501037] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501040] = {
         ordination = 0,
@@ -1039,6 +1082,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501047] = {
         ordination = 0,
@@ -1049,6 +1093,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501051] = {
         ordination = 0,
@@ -1059,6 +1104,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501056] = {
         ordination = 0,
@@ -1074,16 +1120,19 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501061] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501063] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501066] = {
         ordination = 0,
@@ -1094,11 +1143,13 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501068] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501070] = {
         ordination = 0,
@@ -1109,16 +1160,19 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501074] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501076] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [501078] = {
         ordination = 0,
@@ -1154,6 +1208,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [502003] = {
         ordination = 0,
@@ -1164,26 +1219,31 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [502011] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [502021] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [502049] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [502063] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [502066] = {
         ordination = 0,
@@ -1199,6 +1259,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [502070] = {
         ordination = 0,
@@ -1209,16 +1270,19 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [502074] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [502076] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [502078] = {
         ordination = 0,
@@ -1254,6 +1318,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507003] = {
         ordination = 0,
@@ -1269,11 +1334,13 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507006] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507007] = {
         ordination = 0,
@@ -1284,11 +1351,13 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507011] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507012] = {
         ordination = 0,
@@ -1319,11 +1388,13 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507021] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507024] = {
         ordination = 0,
@@ -1334,6 +1405,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507027] = {
         ordination = 0,
@@ -1359,6 +1431,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507033] = {
         ordination = 0,
@@ -1369,11 +1442,13 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507037] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507040] = {
         ordination = 0,
@@ -1394,6 +1469,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507047] = {
         ordination = 0,
@@ -1404,6 +1480,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507051] = {
         ordination = 0,
@@ -1414,6 +1491,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507056] = {
         ordination = 0,
@@ -1429,16 +1507,19 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507061] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507063] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507066] = {
         ordination = 0,
@@ -1454,6 +1535,7 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507070] = {
         ordination = 0,
@@ -1464,16 +1546,19 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507074] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507076] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507078] = {
         ordination = 0,
@@ -1494,11 +1579,13 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [507084] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        confirmType = 8,
     },
     [600001] = {
         ordination = 79998,

@@ -1631,6 +1631,12 @@ function M.StartMainline(role,remoteVerified)
         end
         st.saveUpdatedAt=math.max(os.time(),savedAt+1)
     end
+    if st.heroResources.gear and not st.heroResources.gear.rift then
+        local save=require("hero_resource_save")
+        local state=save.read(st)
+        require("hero_rift").start(state,require("hero_gear_battle").day())
+        st.heroResources=save.stage(st,state).heroResources
+    end
     st.battleMode="realtime"
     M.session.run=M.BuildMainRun()
     if (reset and not M.SaveTrial()) or not M.MarkSessionStarted() then
@@ -3101,8 +3107,20 @@ end
 
 --- 我的上榜成绩（按模式）。主线 = 最高层 + 当前主线构筑战力；
 --- 极限 = 最高层 + 刷新纪录时保存的战力
+local function rankRule(mode)
+    if mode=="rift" then
+        local season=require("hero_rift_config").season[1]
+        return {cloudKey=season.cloudKey,powerKey=season.powerKey,scoreBase=1,powerCap=0,
+            fetchLimit=M.cfg.rankRules.main.fetchLimit}
+    end
+    return assert(M.cfg.rankRules[mode], "未配置排行榜规则: " .. tostring(mode))
+end
 function M.myRankScore(mode)
-    assert(M.cfg.rankRules[mode], "未配置排行榜规则: " .. tostring(mode))
+    rankRule(mode)
+    if mode=="rift" then
+        local gear=M.main and M.main.heroResources and M.main.heroResources.gear
+        return tonumber(gear and gear.rift and gear.rift.cleared) or 0,0
+    end
     local layer, power
     if mode == "trial" then
         layer = (M.trial and M.trial.bestLayer) or 0
@@ -3271,8 +3289,9 @@ function M.UploadRank(mode)
     mode = mode or "main"
     local ok = pcall(function()
         local layer, power = M.myRankScore(mode)
-        local rule = assert(M.cfg.rankRules[mode], "未配置排行榜规则: " .. tostring(mode))
-        uploadRankPower(mode, layer, power, rule)
+        local rule = rankRule(mode)
+        if mode~="rift" then uploadRankPower(mode, layer, power, rule)
+        elseif layer==0 then return end
         local score = layer * rule.scoreBase + math.min(power, rule.powerCap)
         if uploadedScore[mode] ~= nil and score <= uploadedScore[mode] then return end
         clientCloud:SetInt(rule.cloudKey, score, {
@@ -3285,8 +3304,9 @@ end
 --- 拉取真实榜单前 N 名。cb(rows, myRank)；rows: {name, layer, power, self}
 --- 云不可用/未登录时回调 nil，由 UI 回退本地榜
 function M.FetchRank(mode, n, cb)
+    if mode=="rift" and M.previewProfile then cb(nil);return end
     if not clientCloud or not clientCloud.GetRankList then cb(nil) return end
-    local rule = assert(M.cfg.rankRules[mode], "未配置排行榜规则: " .. tostring(mode))
+    local rule = rankRule(mode)
     local key, limit = rule.cloudKey, math.max(1, math.floor(n or rule.fetchLimit))
     local rows, myId, boundaryLayer, finished = {}, clientCloud.userId, nil, false
     local function finish(result, rank)

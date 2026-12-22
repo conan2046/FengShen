@@ -4,6 +4,7 @@ local D=require("hero_dialog")
 local skin=require("hero_realm_skin")
 local Parts=require("hero_skill_ui").parts
 local Award=require("hero_reward_ui")
+local Access=require("hero_item_access_ui")
 local tile=require("hero_icon")
 local diamond=require("hero_auto_fx").diamond
 local Activity=require("hero_activity")
@@ -18,7 +19,11 @@ end
 function M.active() return mask~=nil end
 function M.close()
     dismiss()
-    if mask then mask:Destroy();mask=nil end
+    if mask then
+        Access.closeDetail(opt.root)
+        mask:Destroy()
+        mask=nil
+    end
     timeLabel,page=nil,nil
 end
 
@@ -95,11 +100,11 @@ local function repair(owner,index,cycle)
     local balance=tonumber(state().items[tostring(cfg.itemId)] or 0)
     word(p,"补领第 "..index.." 天的签到赏赐",298,106,516,52,27)
     D.icon(p,cfg.itemId,205,168,45)
-    word(p,"消耗铜钱 "..cfg.cost,328,168,186,50,24)
+    word(p,"消耗金锭 "..cfg.cost,328,168,186,50,24)
     local enough=balance>=cfg.cost
-    word(p,"现有铜钱 "..balance,298,219,428,42,21,enough and {123,73,39,255} or {180,39,22,255})
+    word(p,"现有金锭 "..balance,298,219,428,42,21,enough and {123,73,39,255} or {180,39,22,255})
     D.button(p,"repair_cancel","取消",188,299,true,dismiss)
-    local btn=D.button(p,"repair_confirm",enough and "确认补签" or "铜钱不足",408,299,false,function()
+    local btn=D.button(p,"repair_confirm",enough and "确认补签" or "金锭不足",408,299,false,function()
         if dialog~=alert or not enough then return end
         dismiss()
         claim(owner,{kind="makeup",index=index,cycle=cycle})
@@ -125,7 +130,7 @@ local function attendance()
         local y=170+((i-1)//2)*190
         local signed,makeup,ready=row.status=="claimed",row.status=="makeup",row.status=="ready"
         local function onClick()
-            if owner~=mask or alert or Award.isOpen(opt.root) then return end
+            if owner~=mask or alert or opt.root.heroItemDetail or Award.isOpen(opt.root) then return end
             if ready then claim(owner,{kind="sign",index=i,cycle=cycle})
             elseif makeup then repair(owner,i,cycle)
             elseif not signed then opt.notify("签到时辰未到","info") end
@@ -141,11 +146,17 @@ local function attendance()
         if makeup or ready then diamond(b,w-13,9,"sign_red_"..i) end
         local rows=Activity.rewards(state(),row)
         for j,r in ipairs(rows) do
-            local cell=D.reward(opt.root,b,r,cx+(j-(#rows+1)/2)*(wide and 124 or 112),109,80,nil,"sign_item_"..i.."_"..j)
+            local function inspect(cell)
+                if owner~=mask or alert or opt.root.heroItemDetail or Award.isOpen(opt.root) then return end
+                Access.detail(opt.root,r.itemId,cell)
+            end
+            local cell=D.reward(opt.root,b,r,cx+(j-(#rows+1)/2)*(wide and 124 or 112),109,80,inspect,"sign_item_"..i.."_"..j)
             if signed then tick(cell,80) end
         end
     end
     timeLabel=word(p,remaining(),317.5,856,448,40,19,{112,65,32,255})
+    local preview=Access.detailPreview()
+    if preview then preview.entry(p,opt.root) end
 end
 
 function M.sync(options)

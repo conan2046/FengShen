@@ -7,12 +7,12 @@ return function(sheet,cell,side)
     end
     if sheet=="actions" then
         -- 按角色风格图集的图案边界取景，避免不同留白导致图标大小不一。
-        local x,y,w,h=table.unpack(({ {70,80,492,492},{686,72,474,518},
-            {55,695,552,500},{744,642,356,590} })[cell])
+        local x,y,w,h=table.unpack(({ {2,2,47,47},{53,2,43,47},
+            {2,53,47,43},{53,53,43,71} })[cell])
         local k=side/math.max(w,h)
         local outer=UI.Panel{width=side,height=side,alignItems="center",justifyContent="center",pointerEvents="none"}
         local clip=UI.Panel{width=w*k,height=h*k,overflow="hidden",pointerEvents="none"}
-        clip:AddChild(UI.Panel{position="absolute",left=-x*k,top=-y*k,width=1254*k,height=1254*k,
+        clip:AddChild(UI.Panel{position="absolute",left=-x*k,top=-y*k,width=98*k,height=126*k,
             backgroundImage="image/ui_atlases/hero_actions.png",backgroundFit="fill",pointerEvents="none"})
         outer:AddChild(clip)
         return outer

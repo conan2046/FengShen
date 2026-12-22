@@ -7,14 +7,27 @@ local B=require("hero_bleed")
 local R=require("hero_rune")
 local F=require("hero_rune_battle")
 local Enemy=require("hero_enemy_effects")
+local Spirit=require("hero_spirit_battle")
+local Proc=require("hero_spirit_proc")
+local Attack=require("hero_spirit_attacks")
+local Rift=require("hero_rift_battle")
+local Rules=require("hero_spirit_proc_config")
 local M={}
+local summon
 local function overlay(a,extra)
     local values=setmetatable({},{__index=a.values})
     for k,v in pairs(extra) do values[k]=A.get(a,k)+v end
     return {values=values,scopes=a.scopes}
 end
 local function energy(x,a,n)
+    local before=x.energy
     x.energy=math.max(0,math.min(A.get(a,94),x.energy+n))
+    if x.energy>before and x.spirit and x.spirit.flags[1993140] then Rift.marks.gain(x,x.energy-before) end
+end
+function M.restoreRiftEnergy(core,bp)
+    local x=M.sync(core)
+    local panel=core.run.riftPanel
+    if x and panel then energy(x,panel,A.get(panel,94)*bp/10000) end
 end
 local function ultimate(x,n)
     local id=tonumber(x.bar["5"])
@@ -29,7 +42,10 @@ local function vuln(m,t,n)
     m.vulnerable=math.min(200,((m.vulnTo or 0)>t and m.vulnerable or 0)+n)
     m.vulnTo=t+5
 end
-local function enemy(m,core)
+local function enemyBase(m,core)
+    if (m.spiritWoundTo or 0)>core.time and m.heroPanel then
+        return Proc.delta(m.heroPanel,54,Rules[16001].mods[1][2]*m.spiritWound)
+    end
     if m.heroPanel then return m.heroPanel end
     local acc=math.max(0,(m.acc or 0)-(m.accDebuff or 0))
     local ev=m.evasion or 0
@@ -42,7 +58,11 @@ local function enemy(m,core)
         m.skillTarget=A.calculate({{4,m.atk or 0},{5,m.def or 0},{6,math.max(1,m.maxHp or m.hp)},
             {7,10000},{8,dodge},{171,pnta}},{})
     end
+    if (m.spiritWoundTo or 0)>core.time then return Proc.delta(m.skillTarget,54,Rules[16001].mods[1][2]*m.spiritWound) end
     return m.skillTarget
+end
+local function enemy(m,core)
+    return Rift.enemy(m,core.time,enemyBase(m,core))
 end
 local function random(core)
     return function(lo,hi)
@@ -53,7 +73,7 @@ local function random(core)
 end
 local function recover(core,rate)
     local p=core.player
-    if p.hp>0 and p.hp<p.maxHp then core:healPlayer(H.treatment(require("hero_gear_battle").panel(),(p.maxHp-p.hp)*rate)) end
+    if p.hp>0 and p.hp<p.maxHp then core:healPlayer(H.treatment(require("hero_gear_battle").panel(core),(p.maxHp-p.hp)*rate)) end
 end
 local function courage(x,t)
     if not x.pass[1002] then return end
@@ -94,7 +114,8 @@ function M.sync(core)
         end
         local old=x.pass
         x.pass,x.effects={},{}
-        local panel=require("hero_gear_battle").panel()
+        local panel=require("hero_gear_battle").panel(core)
+        Spirit.sync(x,panel,core.time)
         for slot,id in pairs(st.skills.passive) do
             local s=S.byId[tonumber(id)]
             local value,e=S.passiveValue(s,st,tonumber(slot),panel)
@@ -124,6 +145,9 @@ function M.onKill(core)
     if not x then return end
     if x.pass[1000] then recover(core,.2) end
     courage(x,core.time)
+    if Proc.ready(x,15230,core.time) then
+        summon(core,x,S.byId[1130],Spirit.panel(core,x,require("hero_gear_battle").panel(core)),0,false,true)
+    end
 end
 
 local function active(x,i)
@@ -138,14 +162,18 @@ end
 
 -- 急速和移速分别计时，减速抗性只抵消负向比例，不影响已有增益。
 function M.slowFactor(core,unit,moving)
+    if moving and core.time<(unit.markRoot or 0) then return 0 end
     local untilTime=moving and (unit.moveSlowTo or 0) or (unit.slowTo or 0)
     local chill=not moving and core.time<(unit.chillTo or 0)
-    if core.time>=untilTime and not chill then return 1 end
+    local hinder=not moving and core.time<(unit.spiritSlow or 0)
+    if core.time>=untilTime and not chill and not hinder then return 1 end
+    if unit==core.player and core.heroGear and core.heroGear.art and Proc.immune(core.heroGear.art,core.time) then return 1 end
     local slow=core.time<untilTime and (moving and (unit.moveSlow or 0) or (unit.slow or 0)) or 0
     if chill then slow=slow+.15 end
+    if hinder then slow=slow+Rules[16531].mods[1][2]/10000 end
     local player=unit==core.player
     local state=player and core.heroGear and core.heroGear.art or unit
-    local panel=player and core.heroGear and core.heroGear.art and require("hero_gear_battle").panel()
+    local panel=player and core.heroGear and core.heroGear.art and require("hero_gear_battle").panel(core)
         or unit.panel or unit.heroPanel
     local resist=(panel and A.get(panel,107)/10000 or 0)+(core.time<(state.slowResist or 0) and .5 or 0)
     return math.max(0,1-slow*math.max(0,1-resist))
@@ -154,7 +182,7 @@ end
 function M.rate(core)
     local x=M.sync(core)
     if not x then return 1 end
-    local a=require("hero_gear_battle").panel()
+    local a=Spirit.panel(core,x,require("hero_gear_battle").panel(core))
     local base=active(x,1)
     local t=core.time
     return (1+(A.get(a,42)+(base and A.get(a,25,base.id) or 0))/10000+(t<x.wind and x.windCount*x.windRate or 0)
@@ -166,15 +194,21 @@ function M.begin(core)
     local x=M.sync(core)
     if not x then return end
     local t=core.time
-    local a=require("hero_gear_battle").panel()
+    local a=Spirit.panel(core,x,require("hero_gear_battle").panel(core))
     conditions(core,x,a)
     for _,i in ipairs({5,3,4,2,1}) do
         local s=active(x,i)
         local tier=s and x.runes[s.id]
         local spec=tier or s
-        if s and (x.untilTime[s.id] or 0)<=t and spec.fee<=x.energy then
+        local usage=s and S.cfg.groups[i].quality
+        local fee=s and spec.fee
+        if x.spirit and s then fee=usage==2 and x.spirit.free and 0 or fee*(1+A.get(a,38,usage)/10000) end
+        if x.spirit and x.spirit.season and usage==2 then fee=math.max(0,fee+A.get(a,40,usage)) end
+        if s and (x.untilTime[s.id] or 0)<=t and fee<=x.energy then
             local v,q=tier and tier.rune or 0,tier and tier.grade or 0
-            local cd=spec.cd/1000*(1-math.min(.6,A.get(a,44)/10000))
+            local cdReduction=A.get(a,44)
+            if x.spirit then cdReduction=cdReduction+A.get(a,24,s.id)+A.get(a,33,usage) end
+            local cd=spec.cd/1000*(1-math.min(.6,cdReduction/10000))
             if i==5 then cd=cd*(1-(x.pass[1006] or 0)) end
             x.duration[s.id],x.untilTime[s.id]=cd,t+cd
             local bonus=A.get(a,95)/10000+(t<x.restore and .2 or 0)
@@ -185,8 +219,19 @@ function M.begin(core)
                 restore=restore+(q==4 and 40 or 20)
                 x.immune=math.max(x.immune or 0,t+(q==4 and 4 or 2))
             end
-            local spent=spec.fee*(1-(t<x.restore and x.refund or 0))
-            energy(x,a,restore*(1+bonus)-spent)
+            local spent=fee*(1-(t<x.restore and x.refund or 0))
+            local extra=Spirit.cast(core,x,s.id,usage)
+            if x.spirit then
+                restore=restore+A.get(a,39,usage)
+                extra=Proc.cast(core,x,s.id,usage,a,extra)
+                if x.spirit.season then
+                    local gain
+                    spent,gain=Rift.cast(core,x,s.id,usage,a,spent)
+                    extra=extra+gain
+                    a=Spirit.panel(core,x,require("hero_gear_battle").panel(core))
+                end
+            end
+            energy(x,a,restore*(1+bonus)+extra-spent)
             if x.pass[1007] and spent>0 then
                 x.spent=x.spent+spent
                 while x.spent>=10 do x.spent=x.spent-10;recover(core,x.pass[1007]) end
@@ -205,7 +250,11 @@ function M.begin(core)
             local effect=first and first[2]
             local triggered=effect==101110 or effect==101140 or effect==106110 or effect==106140
                 or effect==106210 or effect==106240 or effect==106310 or effect==106340
-            return {s=s,panel=a,owner=x,wave=core.wave,v=v,q=q,proc=triggered,route=route}
+            if x.spirit then
+                a=Proc.snapshot(x,Spirit.panel(core,x,require("hero_gear_battle").panel(core)),usage,spent)
+                a=Rift.snapshot(x,a,s.id,usage,spent)
+            end
+            return {s=s,panel=Spirit.castPanel(x,s.id,a),owner=x,wave=core.wave,v=v,q=q,proc=triggered,route=route}
         end
     end
 end
@@ -218,7 +267,9 @@ local function woundPool(m,t)
     m.heroWound,m.woundAt=pool,t
     return pool
 end
+Attack.enemy,Attack.pool,Attack.vuln=enemy,woundPool,vuln
 local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
+    if x.spirit then a=Proc.target(x,m,core.time,a) end
     if x.parent then ally=x end
     local b=enemy(m,core)
     local t=core.time
@@ -251,13 +302,14 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
         if x.pass[1001] and hp*10000>=x.effects[1001].threshold then add=add+x.pass[1001]*(m.tier=="boss" and 2 or 1) end
         if t<x.brave then add=add+x.stacks*(x.pass[1002] or 0) end
     end
-    c.hurtAdd=add
+    c.hurtAdd=add*Rift.outgoing(x,m,t,a)*(cast and cast.markFactor or 1)
+    if x.spirit and x.spirit.season then Rift.marks.beforeHit(x,m,t,c) end
     if not ally and t<x.rage then
         local sky=x.rageRune==1143
         a=overlay(a,{[68]=sky and 2500 or 1500,[70]=sky and 8000 or 5000,
             [47]=x.rageRune==1142 and x.surge*(x.rageMax and 500 or 250) or 0})
     end
-    c.critical=c.kind~="HurtDot" and D.crit(a,b,c,x.random)
+    c.critical=c.kind~="HurtDot" and (Spirit.critical(x,c.usage,hp) or Rift.critical(x,m,c.usage,hp,cast) or D.crit(a,b,c,x.random))
     if c.kind=="HurtCa" then
         c.hurtAddScale,c.matchedLayers={0},0
         if t<x.spin then a=overlay(a,{[75]=3000}) end
@@ -267,7 +319,8 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
         x.surge=math.min(10,x.surge+(c.critical and 2 or 1))
     end
     local p=ally or core.player
-    local amount=H.actionHeal({panel=a,hp=p.hp,absorbs={}},{panel=b},action,math.floor(t*1000),c.kind,s.id)
+    local amount=not ally and Rift.heal(core,x,a,b,action,c.kind,s.id)
+        or H.actionHeal({panel=a,hp=p.hp,absorbs={}},{panel=b},action,math.floor(t*1000),c.kind,s.id)
     if amount>0 then
         if ally then ally.hp=math.min(ally.maxHp,ally.hp+amount) else core:healPlayer(amount) end
     end
@@ -296,18 +349,31 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
             end
         end
     end
-    if not ally then core:emit("onAttackImpact",p,m,c.critical) end
+    if not ally then
+        if c.kind=="HurtSkill" then Spirit.hit(x,s.id,t) end
+        core:emit("onAttackImpact",p,m,c.critical)
+    end
     if ally and ally.v==1132 and c.critical and F.check(ally.max and 11321 or 11320,ally.s,a,x.random) then
-        energy(ally.parent,require("hero_gear_battle").panel(),(ally.max and 5 or 3)*(t<ally.restore and 1.2 or 1))
+        energy(ally.parent,require("hero_gear_battle").panel(core),(ally.max and 5 or 3)*(t<ally.restore and 1.2 or 1))
         ultimate(ally.parent,ally.max and 1 or .5)
     end
     -- 青莲续命从稀有起换成 115310 / 115340，仅有直击和回复，不挂 11501。
     if m.alive and cast and wound[s.id] and not (v==1153 and q>=2) then
-        woundPool(m,t)
         if t<(m.woundedTo or 0) then b=overlay(b,{[78]=m.heavy}) end
-        B.add(m.heroWound,p,a,b,v==1031 and q==4 and 10311 or wound[s.id],c)
-        if v==1061 and q==4 and c.critical then B.add(m.heroWound,p,a,b,10600,c) end
+        if x.spirit and x.spirit.flags[16140] then
+            c.bleedHaste=math.max(0,A.get(a,42)+A.get(a,25,s.id)
+                +(t<x.wind and x.windCount*x.windRate*10000 or 0)+(t<x.haste and 5000 or 0)+(t<x.boost and 3000 or 0))
+        end
+        Rift.wound(core,x,m,p,a,b,v==1031 and q==4 and 10311 or wound[s.id],c)
+        if m.alive and v==1061 and q==4 and c.critical then Rift.wound(core,x,m,p,a,b,10600,c) end
         if v==1152 and q>=2 then m.woundedTo=t+5;m.heavy=q==4 and 10000 or 5000 end
+    end
+    if x.spirit and x.spirit.flags[1991110] and c.element:sub(1,3)=="Ele" then
+        Rift.marks.element(core,x,x.spirit.season,a)
+    end
+    if x.spirit and cast and c.kind=="HurtSkill" then
+        Attack.hit(core,x,m,cast.panel,s.id,c.usage,c.critical)
+        Rift.hit(core,x,m,cast.panel,cast,c,ultimate)
     end
     return c.critical
 end
@@ -337,8 +403,7 @@ local function area(core,x,cast,pos,r,eid)
                     if m.heroWound then m.corrupt=core.time+6 end
                     local a=cast.panel
                     if core.time<x.storm then a=F.storm(a,x.stormStacks) end
-                    woundPool(m,core.time)
-                    B.add(m.heroWound,x.parent and x or core.player,a,enemy(m,core),10632,c)
+                    Rift.wound(core,x,m,x.parent and x or core.player,a,enemy(m,core),10632,c)
                 end
             end
         end
@@ -430,6 +495,7 @@ local function strike(core,x,cast,m,scale,eid)
         end
     elseif v==1012 and crit and (t>=x.ward or x.critShield<=0) then
         x.ward=t+6;x.critShield=shield(core,x,cast.panel,max and .10 or .05)
+        if x.spirit and x.spirit.flags[1992130] then Rift.marks.parry(x,t) end
     elseif v==1031 then vuln(m,t,2)
     elseif v==1032 and not cast.healed then
         cast.healed=true
@@ -487,17 +553,21 @@ local function position(core)
     return core.realtimePosition and core.realtimePosition.distance or 0
 end
 
-local function summon(core,x,s,a,v,max)
-    local rate=v==1131 and 1 or s.ratios[1]/10000
+summon=function(core,x,s,a,v,max,bonus)
+    local rate=bonus and Rules[15230].params[1]/10000 or v==1131 and 1 or s.ratios[1]/10000
     local barrier=v==1133 and (max and .30 or .15) or 0
     if barrier>0 then x.extraBarrier=shield(core,x,a,barrier) end
-    for _,old in ipairs(x.allies or {}) do old.alive=false end
-    x.allies={}
+    local kept={}
+    for _,old in ipairs(x.allies or {}) do
+        if old.bonus~=(not not bonus) and old.alive and old.untilTime>core.time then kept[#kept+1]=old
+        else old.alive=false end
+    end
+    x.allies=kept
     for i=1,(v==1131 and max and 2 or 1) do
         local role=max and ((v==1131 and i==2 and 11) or (v==1132 and 12) or (v==1133 and 13)) or 10
         local panel,basic,extra=F.ally(a,role,rate,x.random)
         local hp=A.get(panel,6)
-        x.allies[i]={untilTime=core.time+15,next=core.time,s=s,panel=panel,v=v,max=max,role=role,
+        x.allies[#x.allies+1]={bonus=not not bonus,untilTime=core.time+(bonus and Rules[15230].params[2]/1000 or 15),next=core.time,s=s,panel=panel,v=v,max=max,role=role,
             parent=x,basic=basic,extra=extra,queue=x.queue,random=x.random,storm=0,stormStacks=0,
             wind=0,windCount=0,haste=0,spin=0,
             hp=hp,maxHp=hp,def=A.get(panel,5),atk=A.get(panel,4),alive=true,wx=position(core)+i*42,
@@ -523,10 +593,16 @@ local function updateAllies(core,x,t)
                 local step=math.max(0,t-(ally.last or t))*speed
                 ally.wx=math.max(position(core),ally.wx+math.max(-step,math.min(step,dest-ally.wx)))
                 if t+1e-8>=ally.next and math.abs(best.rt.wx-ally.wx)<=S.cfg.actions[1010].radius then
+                    if x.spirit and x.spirit.flags[16360] and ally.role>10 and t>=(ally.controlAt or 0) then
+                        local skill=S.byId[Rules[16360].params[ally.role-10]]
+                        ally.controlAt=t+skill.cd/1000
+                        M.impact(core,{s=skill,panel=Proc.ally(x,ally.panel,t),owner=ally,wave=core.wave,v=0,q=0},best)
+                    end
                     local sid,v,q,route,interval=F.allyAction(ally,t)
-                    ally.next=t+interval/math.max(.01,M.slowFactor(core,ally,false))
+                    local aura=x.spirit and x.spirit.flags[1992080] and require("hero_rift_config").combat[1992081].mods[2][2] or 0
+                    ally.next=t+interval/math.max(.01,M.slowFactor(core,ally,false)*(1+aura/10000))
                     local effect=route.strikes[1][2]
-                    local cast={s=S.byId[sid],panel=ally.panel,owner=ally,wave=core.wave,v=v,q=q,route=route,
+                    local cast={s=S.byId[sid],panel=Proc.ally(x,ally.panel,t),owner=ally,wave=core.wave,v=v,q=q,route=route,
                         proc=effect==106140 or effect==106240 or effect==106340}
                     ally.lastSkill=v~=0 and v or ally.basic.basic
                     if v==1043 and F.check(104319,cast.s,ally.panel,ally.random) then energy(ally,ally.panel,30) end
@@ -552,7 +628,7 @@ function M.intercept(core,m)
         {canCrit=true,trueHit=true,petTarget=true},core.rng,false)
     local source=enemy(m,core)
     if not D.hit(source,nearest.panel,{hitType="dodge"},x.random) then return {dodged=true} end
-    local dmg=math.floor(D.incoming(source,nearest.panel,res.dmg,res)
+    local dmg=math.floor(D.incoming(source,Proc.ally(x,nearest.panel,core.time),res.dmg,res)
         *(core.time<(m.weaken or 0) and .75 or 1)*Enemy.damageRate(m,core.time))
     local block=math.min(dmg,nearest.barrier)
     nearest.barrier=nearest.barrier-block
@@ -583,8 +659,49 @@ function M.impact(core,cast,target)
     cast.action={}
     cast.center=target.rt and target.rt.wx or 0
     local motion=S.cfg.actions[id]
+    if x.spirit and not cast.echo then
+        local usage=S.cfg.groups[s.slot].quality
+        local flags=x.spirit.flags
+        Rift.impact(core,x,cast,usage,target)
+        if usage==2 and Proc.ready(x,16130,t,nil,a) then Attack.zone(core,x,a,161300) end
+        local extra=Proc.extra(x,id,t)
+        if extra then
+            local side=S.byId[R.cfg.runes[extra].parent]
+            local route=F.action(extra,4,x.random)
+            M.impact(core,{s=side,owner=x,panel=a,v=extra,q=4,wave=core.wave,route=route,echo=true},target)
+        end
+        if id==1040 then
+            -- 多重施法沿用原始耗能和技能快照
+            local initial=x.spirit.buffs[16031]
+            local count=initial and initial.stop>t and initial.n or 0
+            for i=1,Proc.copies(x,t) do
+                later(x,cast,t+motion.duration*i/1000,function()
+                    if not (x.spirit and x.spirit.flags[16030]) then return end
+                    local copyTarget=target
+                    if not target.alive then
+                        for _,m in ipairs(core.monsters)do if m.alive then copyTarget=m;break end end
+                    end
+                    if copyTarget.alive then
+                        local stacks=Proc.repeatCast(x,core.time)
+                        local panel=Proc.delta(a,47,Rules[16031].mods[1][2]*(stacks-count))
+                        M.impact(core,{s=s,owner=x,panel=panel,v=v,q=q,wave=cast.wave,echo=true,route=cast.route},copyTarget)
+                    end
+                end)
+            end
+        end
+        if flags[16440] or flags[16470] then
+            later(x,cast,t+motion.duration/1000,function()
+                Proc.finish(core,x,id,usage,require("hero_gear_battle").panel(core))
+            end)
+        end
+    end
+    if x.spirit and (x.spirit.flags[16390] or x.spirit.flags[18670]) then
+        later(x,cast,t+motion.duration/1000,function()
+            Spirit.finish(x,id,S.cfg.groups[s.slot].quality,core.time)
+        end)
+    end
     local origin=x.parent and x.wx or position(core)
-    if (id==1070 or id==1080) and core.realtimePosition then
+    if not x.parent and (id==1070 or id==1080) and core.realtimePosition then
         local delta=motion.distance
         if id==1080 then
             for _,m in ipairs(core.monsters) do
@@ -630,6 +747,7 @@ function M.impact(core,cast,target)
         end
     elseif id==1140 then
         x.rage=t+(v==1143 and max and 18 or 12)
+        Spirit.rage(x,t)
         x.rageRune,x.rageMax,x.surge=special and v or 0,max,0
     elseif id==1130 then
         summon(core,x,s,a,special and v or 0,max)
@@ -655,13 +773,16 @@ function M.impact(core,cast,target)
             local scale=eid and R.cfg.damage[eid].scale or s.ratios[1]/(id==1050 and 6 or 1)
             local radius=row and row[3] or motion.radius
             local center=cast.center
-            local travel=(id==1070 or id==1080) and core.realtimePosition
+            local travel=not x.parent and (id==1070 or id==1080) and core.realtimePosition
             if travel then
                 center=id==1070 and origin+motion.distance*index*.2/(motion.travel/1000) or position(core)
             elseif id==1100 then center=origin end
             for _,m in ipairs(core.monsters) do
                 if near(m,center,radius) and strike(core,x,cast,m,scale,eid) then
-                    if id==1100 then m.heroStun=core.time+1+(v==1101 and special and (max and 1 or .5) or 0) end
+                    if id==1100 then
+                        m.heroStun=core.time+1+(v==1101 and special and (max and 1 or .5) or 0)
+                        if x.spirit and x.spirit.flags[1993110] then Rift.marks.controlled(m,core.time) end
+                    end
                     if id==1070 and m.rt and m.tier~="boss" then m.rt.wx=math.max(m.rt.wx+115,center+radius) end
                 end
             end
@@ -711,17 +832,21 @@ end
 local function endShield(core,x,t)
     if x.guard==0 or t<x.guard and x.barrier>0 then return end
     x.guard,x.barrier=0,0
-    if x.renew>0 and F.check(x.renew==1 and 109141 or 109111,S.byId[1090],require("hero_gear_battle").panel(),x.random) then
+    Attack.broken(core,x)
+    if x.renew>0 and F.check(x.renew==1 and 109141 or 109111,S.byId[1090],require("hero_gear_battle").panel(core),x.random) then
         x.guard=t+6;x.renew=0
-        x.barrier=shield(core,x,require("hero_gear_battle").panel(),x.guardRate)
+        x.barrier=shield(core,x,require("hero_gear_battle").panel(core),x.guardRate)
     elseif x.afterGuard>0 then x.reduction=t+6 end
 end
 
 function M.tick(core)
     local x=M.sync(core)
     if not x or not core.player or core.player.hp<=0 then return end
-    if x.pass[1004] or x.pass[1008] then conditions(core,x,require("hero_gear_battle").panel()) end
+    if x.pass[1004] or x.pass[1008] then conditions(core,x,require("hero_gear_battle").panel(core)) end
     local t=core.time
+    Spirit.tick(core,x,energy)
+    if x.spirit then Proc.tick(core,x,require("hero_gear_battle").panel(core),Attack.broken) end
+    if x.riftHp or x.spirit and x.spirit.season then Rift.tick(core,x,require("hero_gear_battle").panel(core),Attack.broken) end
     move(core,x,t)
     endShield(core,x,t)
     if #x.queue>0 then
@@ -736,7 +861,7 @@ function M.tick(core)
     end
     if x.regenTick and x.regenTick<=x.regen and t>=x.regenTick and t<x.regen+1 then
         x.regenTick=x.regenTick+1
-        core:healPlayer(H.treatment(require("hero_gear_battle").panel(),core.player.maxHp*x.regenRate))
+        core:healPlayer(H.treatment(require("hero_gear_battle").panel(core),core.player.maxHp*x.regenRate))
     end
     if t>=x.nextBrave then x.nextBrave=t+10;courage(x,t) end
     for _,m in ipairs(core.monsters or {}) do
@@ -747,7 +872,10 @@ function M.tick(core)
             if t<(m.corrupt or 0) then filters.dHitFilters={{dHit={10000},dHitRes={0},hurt={10000}}} end
             B.run(pool,math.floor((t-m.woundAt)*1000000+.5)/1000,enemy(m,core),filters,x.random,function(v)
                 local dmg=math.max(0,-v.main-v.additional)
-                if dmg>0 then core:applyDamage(m,dmg,"创伤",true,nil,v.critical) end
+                if dmg>0 then
+                    dmg=Rift.marks.tickDamage(core,x,m,dmg)
+                    core:applyDamage(m,dmg,"创伤",true,nil,v.critical)
+                end
                 return m.alive
             end)
             if pool.times>=pool.total then m.heroWound=nil end
@@ -767,7 +895,7 @@ function M.receive(core,m,dmg,ctx)
     dmg=dmg*Enemy.damageRate(m,t)
     if t<x.reduction then dmg=dmg*(1-x.afterGuard) end
     if t<x.protect then dmg=dmg*.5 end
-    local a=require("hero_gear_battle").panel()
+    local a=Spirit.panel(core,x,require("hero_gear_battle").panel(core))
     conditions(core,x,a)
     if x.lowHp then dmg=dmg*(1-x.pass[1004]) end
     local dodge=t<x.step and x.pass[1003] or 0
@@ -779,6 +907,9 @@ function M.receive(core,m,dmg,ctx)
     local source=enemy(m,core)
     local defender=dodge>0 and overlay(a,{[8]=dodge*10000}) or a
     if not (ctx and ctx.trueHit) and not D.hit(source,defender,{hitType="dodge"},x.random) then
+        Spirit.dodge(core,x,a)
+        Rift.evade(core,x,t,false,a)
+        Attack.knives(core,x,a,"dodge")
         if ctx then ctx.dodged=true end
         return 0
     end
@@ -786,10 +917,23 @@ function M.receive(core,m,dmg,ctx)
         and x.random()*10000<=A.get(source,49)-A.get(a,130) then
         ctx.additionalBase=dmg
     end
+    if (m.shoutTo or 0)>t and ctx and ctx.crit then
+        local rate=ctx.critMultiplier or A.get(source,70)/10000
+        if rate>0 then dmg=dmg*math.max(0,rate+Rules[18612].mods[2][2]/10000)/rate end
+    end
     dmg=D.incoming(source,a,dmg,ctx)
+    if x.spirit and x.spirit.flags[1992130] and A.get(a,158)>0 and x.random(0,10000)<A.get(a,158) then
+        dmg=math.floor(dmg*5000/(5000+A.get(a,159))+.5)
+    end
+    if x.spirit then Attack.receive(core,x,m,ctx,a) end
     if t<x.blockTo then rate=rate+x.blockRate;boost=boost+x.blockPower end
     if t<x.guard then rate=rate+.05;boost=boost+.20 end
-    if rate>0 and x.random()<rate then dmg=math.max(0,dmg-A.get(a,5)*2*boost) end
+    if rate>0 and x.random()<rate then
+        dmg=math.max(0,dmg-A.get(a,5)*2*boost)
+        if x.spirit then Proc.block(core,x,a);Attack.knives(core,x,a,"block") end
+        Rift.evade(core,x,t,true,a)
+    end
+    if x.spirit then dmg=Proc.absorb(core,x,Rift.receive(core,x,dmg,a,ctx,m),Attack.broken) end
     if t<x.spin then a=overlay(a,{[74]=2000,[75]=3000});energy(x,a,3) end
     local flame=x.runes[1050]
     if flame and flame.rune==1052 and flame.grade==4 and F.check(10521,S.byId[1050],a,x.random) then
@@ -799,10 +943,12 @@ function M.receive(core,m,dmg,ctx)
     if t<x.ward and x.critShield>0 then
         local n=math.min(x.critShield,dmg)
         x.critShield,dmg=x.critShield-n,dmg-n
+        if x.critShield==0 then Attack.broken(core,x) end
     end
     if x.extraBarrier>0 then
         local n=math.min(x.extraBarrier,dmg)
         x.extraBarrier,dmg=x.extraBarrier-n,dmg-n
+        if x.extraBarrier==0 then Attack.broken(core,x) end
     end
     if t<x.guard and x.barrier>0 then
         local absorbed=math.min(dmg,x.barrier)
@@ -812,8 +958,12 @@ function M.receive(core,m,dmg,ctx)
     if x.pass[1005] and x.random()<x.pass[1005] then x.energy=math.min(A.get(a,94),x.energy+5) end
     if m.alive and A.get(a,74)>0 then
         local hit=D.thorns(a,source,{},x.random)
-        if hit and hit.main<0 then core:applyDamage(m,-hit.main,"荆棘",true) end
+        if hit and hit.main<0 then
+            core:applyDamage(m,-hit.main,"荆棘",true)
+            Rift.thorns(x,m,t)
+            if m.alive and Proc.ready(x,16450,t) then vuln(m,t,1) end
+        end
     end
-    return math.floor(dmg)
+    return Spirit.guard(core,x,math.floor(dmg))
 end
 return M

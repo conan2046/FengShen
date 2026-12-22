@@ -34,9 +34,10 @@ local function icon(p,i,x,y,size)
     v:AddChild(frame)
     return v
 end
+local skillRadius=17
 local function tile(p,i,x,y,size,locked,selected)
     if selected then box(p,x,y,size+16,size+16,0xffb01d,24,0xa44917) end
-    box(p,x,y,size,size,0xffefcf,17,locked and muted or ink)
+    box(p,x,y,size,size,0xffefcf,skillRadius,locked and muted or ink)
     box(p,x,y,size-13,size-13,locked and 0xc9c1b7 or palette[(i-1)%15+1],12)
     local image=icon(p,i,x,y,size-20)
     if locked then
@@ -227,7 +228,7 @@ local function picker(ctx,slot)
         for _,power in ipairs(powerRows) do
             local on=powers[power.slot]==power.id
             local entry=line(list,816,125)
-            word(entry,"威能"..power.slot.." · "..power.name.." +"..power.bonus.."级",289,63,534,60,23)
+            word(entry,"器灵"..power.slot.." · "..power.name.." +"..power.bonus.."级",289,63,534,60,23)
             button(entry,698,62,190,on and "卸下" or "装配",function()
                 local preview=require("hero_resource_save").read(GD.main)
                 if on then powers[power.slot]=nil else powers[power.slot]=power.id end
@@ -480,6 +481,34 @@ end
 M.parts={box=box,word=word,icon=icon,tile=tile,popup=popup,button=button,paragraph=paragraph,
     put=put,scroll=scrollArea,scrollFrame=scrollFrame,row=line,dot=dot,color=color}
 
+-- 只展示已装配神通的名称和效果，不进入养成页，也不修改已读状态。
+function M.battleTip(root,slot,s,close)
+    local text=require("hero_skill_text")
+    local w,pad,size=600,24,23
+    local lines=text.layout(s.desc,w-pad*2,size,true)
+    local step=text.lineHeight(size)
+    local h=86+#lines*step
+    local overlay=UI.Panel{id="hero_skill_tip",position="absolute",left=0,top=0,
+        width="100%",height="100%",zIndex=300,onClick=close}
+    local card,cx,above=require("hero_item_access_ui").tipPanel(root,slot,"hero_skill_tip_panel",w,h,30)
+    overlay:AddChild(card)
+    local edge=card.props.top+(above and h or 0)
+    require("hero_realm_skin").ornament(overlay,cx/1.5,edge/1.5+(above and 4 or -4),24,12,function(path)
+        local base,tip=above and 1 or 11,above and 11 or 1
+        local points={1,base,12,tip,23,base}
+        path(points,0x342011)
+        path(points,nil,0xba8a4f,2)
+    end)
+    word(card,s.name,w/2,38,w-pad*2,46,26,white,"left")
+    for i,line in ipairs(lines) do
+        local parts={}
+        for j,span in ipairs(line) do parts[j]=span.text end
+        word(card,table.concat(parts),w/2,65+(i-.5)*step,w-pad*2,step,size,0xffcf61,"left")
+    end
+    root:AddChild(overlay)
+    return overlay
+end
+
 function M.battleSlots(slots,cd,side,st,open)
     local v=S.read(st)
     for i,slot in ipairs(slots) do
@@ -490,7 +519,8 @@ function M.battleSlots(slots,cd,side,st,open)
             "finishPickup","iconWidget","slotData","onClick"}) do slot.props[key]=nil end
         if s then
             tile(slot,s.icon,side/2,side/2,side+10)
-            slot.props.onClick=open
+            cd[i].sweep.skillRadius=skillRadius
+            slot.props.onClick=function()open(slot,s)end
             slot:AddChild(cd[i].overlay)
         else
             cd[i].overlay:SetVisible(false)

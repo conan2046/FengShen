@@ -7,13 +7,88 @@ local art="image/hero_camp/"
 -- 720×1280 坐标。三态同尺寸同锚点，透明留白和选框已包含在尺寸内。
 -- 入口、名称、左上、宽高、牌匾中心
 local entries={
-    {"power","威能",156,68,256,222,284,48},
-    {"mail","邮件",468,204,221,190,567,185},
+    {"power","器灵",156,68,256,222,284,48},
+    {"mount","坐骑",454,198,232,178,568,181},
     {"warehouse","仓库",51,434,256,173,180,411},
     {"gem","宝石",424,516,256,173,550,491},
     {"pet","灵宠",97,853,185,151,165,782},
     {"herb","灵脉采集",508,842,208,253,579,815},
+    {"mark","刻印",91,1179,147,166,164,1160},
+    {"relic","遗物",462,1313,190,191,557,1290},
 }
+
+-- 两端各六个入口，中间两排共用。尺寸按 720 宽资源换算至设计坐标。
+local viewH,mapH=1140*1.5,1516*1.5
+local travel=mapH-viewH
+local function scene(camp,enableMousePanScroll)
+    local page=UI.Panel{id="hero_camp",width=1080,height=1920}
+    local scroll=UI.ScrollView{id="camp_scroll",width=1080,height=viewH,flexShrink=0,
+        scrollY=true,bounces=false,showScrollbar=false,scrollbarInteractive=false}
+    if enableMousePanScroll then enableMousePanScroll(scroll) end
+    local map=UI.Panel{id="camp_map",width=1080,height=mapH,flexShrink=0,
+        backgroundImage=art.."islands.png",backgroundFit="fill",overflow="hidden"}
+    page:AddChild(scroll)
+    scroll:AddChild(map)
+    page:AddChild(UI.Panel{position="absolute",left=0,top=1126*1.5,width=1080,height=154*1.5,
+        backgroundImage=art.."cloud.png",backgroundFit="fill",pointerEvents="none"})
+    local idle,holding,slide=0,false,nil
+    local function begin(ev)
+        if ev and not ev:IsPrimaryAction() then return end
+        scroll.state.velocityY=0
+        idle,holding,slide=0,true,nil
+    end
+    local function finish()
+        idle,holding=0,false
+    end
+    local function jump()
+        local _,y=scroll:GetScroll()
+        scroll.state.velocityY=0
+        slide={from=y,to=y<travel/2 and travel or 0,elapsed=0}
+        finish()
+    end
+    local button=UI.Panel{id="camp_jump",position="absolute",left=302*1.5,top=1068*1.5,
+        width=116*1.5,height=90*1.5,onClick=jump,onPointerDown=begin,
+        onPointerUp=finish,onPointerCancel=finish,onPointerLeave=finish}
+    local arrow=UI.Panel{id="camp_arrow",position="absolute",left=18*1.5,top=24*1.5,
+        width=120,height=41*1.5,backgroundImage=art.."arrow.png",backgroundFit="contain",
+        pointerEvents="none",transformOrigin="center",opacity=1}
+    button:AddChild(arrow)
+    page:AddChild(button)
+    local wheel=scroll.OnWheel
+    function scroll:OnWheel(dx,dy)
+        slide=nil
+        self.state.velocityY=0
+        finish()
+        wheel(self,dx,dy)
+    end
+    local previous=0
+    function arrow:Update(dt)
+        if page.parent and not page.parent:IsVisible() then
+            idle,holding,slide=0,false,nil
+            return
+        end
+        if scroll.state.isDragging then slide=nil;holding=false end
+        if slide then
+            slide.elapsed=slide.elapsed+dt
+            local f=math.min(1,slide.elapsed/0.46)
+            scroll:SetScroll(0,slide.from+(slide.to-slide.from)*(1-(1-f)^3))
+            if f>=1 then slide=nil end
+        end
+        local _,y=scroll:GetScroll()
+        if holding or scroll.state.isDragging or y~=previous then idle=0 else idle=idle+dt end
+        previous=y
+        local angle=y>=travel/2 and 180 or 0
+        local alpha=idle<=1 and 1 or 0.725+0.275*math.cos((idle-1)*math.pi*2/1.8)
+        if self.props.rotate~=angle or self.props.opacity~=alpha then
+            self:SetStyle{rotate=angle,opacity=alpha}
+        end
+    end
+    map:AddChild(UI.Panel{id="camp_clear",position="absolute",left=0,top=0,width="100%",height="100%",
+        onPointerDown=begin,onPointerUp=finish,onPointerCancel=finish,onPointerLeave=finish,
+        onClick=function()camp.select(nil)end})
+    camp.root=page
+    return map,begin,finish
+end
 
 local function sign(root,name,x,y)
     local w=47+utf8.len(name)*23
@@ -34,7 +109,7 @@ local function sign(root,name,x,y)
         whiteSpace="nowrap",textAlign="center",verticalAlign="middle",pointerEvents="none"})
 end
 -- unlocked 为入口名到布尔值的映射。选中与按压分别保存，取消按压时恢复之前的选择。
-function M.create(unlocked,onOpen,onLocked,bindPressFeedback)
+function M.create(unlocked,onOpen,onLocked,bindPressFeedback,enableMousePanScroll)
     local camp={icons={},open={},dots={}}
     local selected,pressed
     local function paint()
@@ -62,17 +137,15 @@ function M.create(unlocked,onOpen,onLocked,bindPressFeedback)
         end
         paint()
     end
-    local root=UI.Panel{id="hero_camp",width=1080,height=1920,backgroundImage=art.."islands.png",
-        backgroundFit="cover"}
-    root:AddChild(UI.Panel{id="camp_clear",position="absolute",left=0,top=0,width="100%",height="100%",
-        onClick=function()camp.select(nil)end})
-    camp.root=root
+    local root,begin,finish=scene(camp,enableMousePanScroll)
     for _,row in ipairs(entries) do
         local id,title,x,y,w,h,sx,sy=table.unpack(row)
         local function down(ev)
+            begin(ev)
             if camp.open[id] and ev and ev:IsPrimaryAction() then pressed=id;paint() end
         end
         local function release()
+            finish()
             if pressed==id then pressed=nil;paint() end
         end
         local function activate()

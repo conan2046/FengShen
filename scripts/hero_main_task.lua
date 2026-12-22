@@ -8,7 +8,32 @@ local function row(g)
     return lookup(tonumber(g.taskIndex) or 1)
 end
 
+-- 旧存档使用压缩后的任务序号。独立补做首件链，不移动原任务游标和累计量。
+local trigger=1
+while trigger<=M.last and lookup(trigger)[1]~=1205 do trigger=trigger+1 end
+titles[28],titles[29]="参与%d次器灵秘境","装配%d件器灵"
+local function bridge(g)
+    local i=tonumber(g.taskIndex) or 1
+    if i<=trigger then return end
+    local after=tonumber(g.riftTask) or 0
+    if after>=2 then return end
+    local t=require("hero_rift_config").tasks[1206+after]
+    return {t.id,t.kind,t.target,t.reward,t.automatic}
+end
+
+-- 迁移时会跳过尚未接入的任务。只认已领取的源任务 ID，不用数量推断。
+function M.claimed(st,id)
+    if not st or not st.gear then return false end
+    if id==1206 or id==1207 then return (tonumber(st.gear.riftTask) or 0)>=id-1205 end
+    local last=math.min(M.last,tonumber(st.gear.taskIndex or 1)-1)
+    for i=1,last do
+        if lookup(i)[1]==id then return true end
+    end
+    return false
+end
+
 function M.validate(g)
+    assert(not g.riftTask or g.riftTask==1 or g.riftTask==2,"秘境任务进度无效")
     local i,n=g.taskIndex or 1,g.taskAmount or 0
     assert(math.tointeger(i) and i>=1 and i<=M.last+1,"主线任务序号无效")
     local r=row(g)
@@ -17,11 +42,18 @@ end
 
 function M.record(g,kind,value)
     if not g or value==0 then return end
+    if bridge(g) then return end
     local r=row(g)
     if r and r[2]==kind then g.taskAmount=math.min(r[3],(g.taskAmount or 0)+value) end
 end
 
 local function progress(st,r)
+    if r[2]==28 then return math.min(r[3],tonumber(st.gear.riftAttempts) or 0) end
+    if r[2]==29 then
+        local n=0
+        for _,uid in pairs(st.skills and st.skills.powerSlots or {}) do if tonumber(uid)>0 then n=n+1 end end
+        return math.min(n,r[3])
+    end
     if r[2]==2 then return math.min(tonumber(st.actor.level),r[3]) end
     if r[2]==5 then return tonumber(st.gear.cleared)>=r[3] and 1 or 0 end
     return tonumber(st.gear.taskAmount) or 0
@@ -37,7 +69,7 @@ end
 
 local rewards={}
 function M.visible(st)
-    local r=row(st.gear)
+    local r=bridge(st.gear) or row(st.gear)
     if not r then return {} end
     local key=st.actor.profession.."/"..r[4]
     if not rewards[key] then
@@ -46,7 +78,7 @@ function M.visible(st)
     end
     ---@type {count:integer},{icon:integer,quality:integer}
     local grant,view=rewards[key].grant,rewards[key].view
-    local task={code="HERO_"..r[1],sourceId=r[1],kind="hero",target=r[3],
+    local task={code="HERO_"..r[1],sourceId=r[1],kind="hero",target=r[3],rewardSpirit=view.spirit and grant.itemId,
         description=string.format(titles[r[2]],r[3]),reward=grant.count,rewardIcon=view.icon,
         rewardQuality=view.quality,autoTask=r[5]==1}
     return {{task=task,current=progress(st,r),total=r[2]==5 and 1 or r[3],complete=complete(st,r)}}
@@ -54,13 +86,22 @@ end
 
 function M.claim(draft,req)
     local g=draft.gear
-    local r=assert(row(g),"主线任务已全部完成")
+    local extra=bridge(g)
+    local r=assert(extra or row(g),"主线任务已全部完成")
     assert(req.id==r[1] and complete(draft,r),"主线任务已变化或未完成")
     if req.automatic then assert(canAuto(g,r),"本任务不能自动领取") end
-    local nextState,receipt=require("hero_resources").reward(draft,draft.sequence.reward+1,
-        {mode="fixed",day=req.day,ids={r[4]},accepts=function()return true end})
-    nextState.gear.taskIndex=(g.taskIndex or 1)+1
-    nextState.gear.taskAmount=nil
+    local plan={mode="fixed",day=req.day,ids={r[4]},accepts=function()return true end}
+    if r[1]==1206 then
+        plan.firstSpirit,plan.stream,plan.seed=true,"firstSpirit",draft.random.gear
+        plan.power={level=require("hero_rift_config").floors[1].powerLevel,createdAt=req.now}
+    end
+    local nextState,receipt=require("hero_resources").reward(draft,draft.sequence.reward+1,plan)
+    if extra then
+        nextState.gear.riftTask=(g.riftTask or 0)+1
+    else
+        nextState.gear.taskIndex=(g.taskIndex or 1)+1
+        nextState.gear.taskAmount=nil
+    end
     receipt.autoClose=req.automatic==true
     return nextState,receipt
 end

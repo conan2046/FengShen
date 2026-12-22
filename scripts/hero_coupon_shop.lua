@@ -37,7 +37,7 @@ function M.exchange(st,req,change)
     local x=st.couponShop or {first={},daily={day=req.day,counts={}}}
     assert(req.day>=x.daily.day,"坊市日期无效")
     assert(not left or left>0,"今日已领完")
-    assert((st.items[tostring(C.id)] or 0)>=price,"广告券不足")
+    assert((st.items[tostring(C.id)] or 0)>=price,"广告代金券不足")
     if req.day>x.daily.day then x.daily={day=req.day,counts={}} end
     local k=tostring(req.id)
     if first then x.first[k]=1 end

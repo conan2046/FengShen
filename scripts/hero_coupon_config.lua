@@ -1,6 +1,6 @@
 -- 由 R-符文共鸣与坊市_HeroSynergy.xlsx 生成。
 return {
-id=99800001,nameCN="广告券",task=36,prices={
+id=99800001,nameCN="广告代金券",task=36,prices={
 [201]=6,
 [202]=12,
 [203]=18,

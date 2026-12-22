@@ -93,7 +93,7 @@ function M.init(state,seed)
     state.gear,state.random.gear=g,random(seed).state
 end
 
-function M.panel(state,preview,trace)
+function M.panel(state,preview,trace,scoring)
     local rows={}
     local slot=preview and M.item(preview.configId).slot
     local function append(item)
@@ -103,11 +103,27 @@ function M.panel(state,preview,trace)
     end
     for name,item in pairs(state.gear.worn) do if name~=slot then append(item) end end
     if preview then append(preview) end
-    return origin.panel(state.actor,{equip=rows,peakLevel=state.skills and require("hero_skill").attributes(state),
+    local bonuses,flags
+    if state.skills and state.skills.powerSlots then
+        bonuses,flags=require("hero_skill").powerAttributes(state,scoring)
+    end
+    if state.gear.rift and state.gear.rift.markSlots then
+        local _,attrs,skills=require("hero_rift_marks").effects(state.gear.rift)
+        if next(skills) and not scoring then
+            flags=flags or {}
+            flags.markSkills=skills
+            for id in pairs(skills) do flags[id*10]=true end
+        end
+        bonuses=bonuses or {}
+        for _,row in ipairs(attrs) do bonuses[#bonuses+1]=row end
+    end
+    local panel=origin.panel(state.actor,{equip=rows,peakLevel=state.skills and require("hero_skill").attributes(state),
         sqPassSkill=state.skills and state.skills.artifact and require("hero_skill").artifactAttributes(state),
-        equipPower=state.skills and state.skills.powerSlots and require("hero_skill").powerAttributes(state),
+        equipPower=bonuses,
         talentSkillBook=state.skills and state.skills.resonance and require("hero_synergy").attributes(state),
         talentSkill=state.skills and state.skills.runes and require("hero_rune").attributes(state)},trace)
+    panel.spirits=flags
+    return panel
 end
 
 local function find(g,id)

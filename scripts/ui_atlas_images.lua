@@ -39,6 +39,36 @@ local function resolve(path)
         return 'common',(path:gsub('%.png$',''):gsub('/','__'))
     end
 end
+
+-- 公共图集下载失败或仍是占位图时，保留弹窗的可读底色和关闭标记。
+local function missingDialogArt(ctx,key,l,opacity)
+    if key~="image__fengshen_ui__panel_sliced" and key~="image__xmfs_btn_08" then return end
+    local x,y,w,h=l.x,l.y,l.w,l.h
+    if w<=0 or h<=0 then return end
+    local alpha=math.floor(255*(opacity or 1))
+    nvgSave(ctx)
+    nvgBeginPath(ctx)
+    if key=="image__fengshen_ui__panel_sliced" then
+        nvgRoundedRect(ctx,x,y,w,h,math.min(24,w/2,h/2))
+        nvgFillColor(ctx,nvgRGBA(255,246,226,alpha))
+        nvgFill(ctx)
+    else
+        local cx,cy,r=x+w/2,y+h/2,math.min(w,h)/2
+        nvgCircle(ctx,cx,cy,r)
+        nvgFillColor(ctx,nvgRGBA(161,56,23,alpha))
+        nvgFill(ctx)
+        nvgBeginPath(ctx)
+        nvgMoveTo(ctx,cx-r*.5,cy-r*.5)
+        nvgLineTo(ctx,cx+r*.5,cy+r*.5)
+        nvgMoveTo(ctx,cx-r*.5,cy+r*.5)
+        nvgLineTo(ctx,cx+r*.5,cy-r*.5)
+        nvgStrokeColor(ctx,nvgRGBA(255,246,226,alpha))
+        nvgStrokeWidth(ctx,r*.2)
+        nvgStroke(ctx)
+    end
+    nvgRestore(ctx)
+end
+
 function M.Install(UI)
     local Widget=UI.Widget
     if Widget.fengshenAtlasImagesInstalled_ then return end
@@ -53,7 +83,10 @@ function M.Install(UI)
         local page,aw,ah=sheet:GetPageForFrame(1)
         local image=ImageCache.Get(page)
         local iw,ih=ImageCache.GetSize(page)
-        if image<=0 or iw~=aw or ih~=ah then return end
+        if image<=0 or iw~=aw or ih~=ah then
+            if group=='common' then missingDialogArt(nvg,key,l or self:GetAbsoluteLayout(),opacity) end
+            return
+        end
         l=l or self:GetAbsoluteLayout();fit=fit or 'fill';radius=radius or 0
         if not l or l.w<=0 or l.h<=0 then return end
         local sw,sh=frame.sourceSize.w,frame.sourceSize.h
@@ -79,6 +112,9 @@ function M.Install(UI)
             local widths={sl,sw-sl-sr,sr};local heights={st,sh-st-sb,sb}
             local f=frame.frame
             nvgSave(nvg);nvgIntersectScissor(nvg,l.x,l.y,l.w,l.h)
+            -- 器灵图鉴淡显时不重复叠画接缝。其他九宫保留原有边缘抗锯齿。
+            local bleed=self.spiritFrame and 0 or 0.5
+            if self.spiritFrame then nvgShapeAntiAlias(nvg,0) end
             for row=1,3 do for col=1,3 do
                 if dw[col]>0 and dh[row]>0 and widths[col]>0 and heights[row]>0 then
                     local xs,ys=dw[col]/widths[col],dh[row]/heights[row]
@@ -89,7 +125,7 @@ function M.Install(UI)
                             nvgRGBA(tint[1],tint[2],tint[3],math.floor((tint[4] or 255)*(opacity~=nil and opacity or 1))))
                     else paint=nvgImagePattern(nvg,px,py,aw*xs,ah*ys,0,image,opacity~=nil and opacity or 1) end
                     -- Slight overlap closes antialiased gaps at fractional display scales.
-                    nvgBeginPath(nvg);nvgRect(nvg,dx[col]-0.5,dy[row]-0.5,dw[col]+1,dh[row]+1)
+                    nvgBeginPath(nvg);nvgRect(nvg,dx[col]-bleed,dy[row]-bleed,dw[col]+bleed*2,dh[row]+bleed*2)
                     nvgFillPaint(nvg,paint);nvgFill(nvg)
                 end
             end end

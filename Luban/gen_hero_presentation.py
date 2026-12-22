@@ -8,7 +8,7 @@ from lua_table import to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-物品展示_HeroPresentation.xlsx"
 OUTPUT = ROOT / "scripts/hero_presentation_config.lua"
-SCHEMA = {"物品": "id ordination spineBox definitionCN", "版本": "file sha256"}
+SCHEMA = {"物品": "id ordination spineBox definitionCN confirmType hideCount", "版本": "file sha256"}
 FILES = [f"OfflineConfig/{v}.bin" for v in ("realm-base", "realm-patch")]
 
 
@@ -25,13 +25,20 @@ def snapshot(resources):
                 for row in base[name]["data"] + patch.get(name, [])}
 
     names = merged("languageText")
-    return {"物品": [[i, v["ordination"], v["spineBox"], names.get(v["desc"], {}).get("cn", "")]
+    return {"物品": [[i, v["ordination"], v["spineBox"], names.get(v["desc"], {}).get("cn", ""),
+                    (v["twiceConfirm"] or [0])[0], v["isShowCount"]]
                    for i, v in merged("tItem").items()],
             "版本": [[p, hashlib.sha256((resources / p).read_bytes()).hexdigest().upper()] for p in FILES]}
 
 
 def render(tables):
-    rows = {i: dict(ordination=o, spineBox=s, desc=d) for i, o, s, d in tables["物品"]}
+    rows = {}
+    for i, o, s, d, confirm, hide in tables["物品"]:
+        rows[i] = dict(ordination=o, spineBox=s, desc=d)
+        if confirm:
+            rows[i]["confirmType"] = confirm
+        if hide:
+            rows[i]["hideCount"] = True
     require(len(rows) == 9756 and set(dict(tables["版本"])) == set(FILES), "展示表不完整")
     ids = sorted(rows)
     outputs, index = {}, []

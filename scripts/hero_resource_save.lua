@@ -70,6 +70,8 @@ function M.prepare(main,kind,sequence,...)
         nextState,receipt=R.activity(current,sequence,...)
     elseif kind=="couponShop" then
         nextState,receipt=R.couponShop(current,sequence,...)
+    elseif kind=="spirit" then
+        nextState,receipt=R.spirit(current,sequence,...)
     elseif kind=="skills" then
         nextState,receipt=R.skills(current,sequence,...)
     elseif kind=="gear" then

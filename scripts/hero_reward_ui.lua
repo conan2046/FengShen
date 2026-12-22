@@ -19,20 +19,45 @@ local function bottomHint(overlay,id,text)
 end
 
 local function itemIcon(row,size)
+    if row.huntCard then
+        local node=UI.Panel{width=size,height=size,pointerEvents="none",flexShrink=0}
+        node:AddChild(UI.Panel{position="absolute",top=size*.12,left=size*.07,width=size*.86,height=size*.78,
+            backgroundImage=View.huntArt(row.huntCard.huntId),backgroundFit="contain",pointerEvents="none"})
+        local stars=label(nil,string.rep("★",row.huntCard.star),size*.146,gold)
+        stars:SetStyle{position="absolute",left=0,top=0,width=size,height=size*.19}
+        node:AddChild(stars)
+        return node
+    end
+    if row.spirit then
+        local art=require("hero_art")
+        local slot=require("hero_spirit").slots[row.spirit.slot]
+        local frame=UI.Panel(art.frame(slot,row.quality))
+        frame:SetStyle{width=size,height=size,alignItems="center",justifyContent="center",pointerEvents="none"}
+        frame.spiritFrame=true
+        frame:AddChild(UI.Panel{width=size*.78,height=size*.78,pointerEvents="none",
+            backgroundImage=art.icon(slot,row.spirit.art),backgroundFit="contain"})
+        return frame
+    end
     if not row.rune then return tile("rewards",row.icon,size) end
     local host=UI.Panel{width=size,height=size,flexShrink=0,pointerEvents="none"}
     require("hero_rune_ui").seal(host,row.rune,row.runeGrade,size/2,size/2,size,false)
     return host
 end
+M.itemIcon=itemIcon
 local function cell(row,index,inspect)
     local frame=UI.Panel{id="hero_reward_item_"..index,width=150,height=150,
         borderRadius=10,borderWidth=5,borderColor=row.border,alignItems="center",justifyContent="center",
         backgroundGradient={type="linear",direction="to-bottom",from={46,20,15,255},to=row.base},
-        onClick=function()inspect(row)end}
-    frame:AddChild(itemIcon(row,126))
-    local number=label("hero_reward_amount_"..index,row.amount,math.min(26,math.floor(138/#row.amount)),{255,255,255,255})
-    number:SetStyle{position="absolute",bottom=0,right=5,textStroke={width=4,color="#1d0a06"}}
-    frame:AddChild(number)
+        onClick=function(anchor)inspect(row,anchor)end}
+    if row.spirit then
+        frame=UI.Panel{id="hero_reward_item_"..index,width=150,height=150,onClick=function(anchor)inspect(row,anchor)end}
+    end
+    frame:AddChild(itemIcon(row,row.spirit and 150 or 126))
+    if row.amount~="" then
+        local number=label("hero_reward_amount_"..index,row.amount,math.min(26,math.floor(138/utf8.len(row.amount))),{255,255,255,255})
+        number:SetStyle{position="absolute",bottom=0,right=5,textStroke={width=4,color="#1d0a06"}}
+        frame:AddChild(number)
+    end
     local outer=UI.Panel{width=180,height=row.rune and 222 or 209,alignItems="center",gap=6,pointerEvents="box-none"}
     outer:AddChild(frame)
     if row.rune then
@@ -93,31 +118,20 @@ local function display(root,queue)
         table.remove(queue,1)
         if queue[1] then display(root,queue) end
     end
-    local function inspect(row)
-        if detail or not overlay then return end
+    local function inspect(row,anchor)
+        if detail or not overlay or root.heroItemDetail then return end
         overlay.actionHint:SetVisible(false)
-        detail=UI.Panel{id="hero_reward_detail",position="absolute",left=0,top=0,width="100%",height="100%",
-            alignItems="center",justifyContent="center",backgroundColor={0,0,0,166},zIndex=630,
-            onClick=function()
-                if detail then
-                    detail:Destroy()
-                    detail=nil
-                    overlay.actionHint:SetVisible(true)
-                end
-            end}
-        local panel=UI.Panel{width=770,padding=40,gap=20,borderWidth=3,borderRadius=18,
-            borderColor=row.border,backgroundColor={70,36,19,255},alignItems="center",pointerEvents="none"}
-        panel:AddChild(itemIcon(row,156))
-        panel:AddChild(label(nil,row.name.." ×"..row.amount,math.min(36,math.floor(610/(utf8.len(row.name)+#row.amount+2))),gold))
-        if row.description~="" then
-            panel:AddChild(UI.Label{width="100%",text=row.description,fontSize=26,lineHeight=1.35,
-                fontColor=white,textAlign="center",whiteSpace="normal",pointerEvents="none"})
-        end
-        detail:AddChild(panel)
-        bottomHint(detail,"hero_reward_back","点击返回")
-        root:AddChild(detail)
+        detail=true
+        require("hero_item_access_ui").detail(root,row.id,anchor,function()
+            detail=nil
+            if overlay then overlay.actionHint:SetVisible(true) end
+        end,row.powerUid,row.markUid)
     end
-    overlay=render(root,page.rows,page.preview,advance,inspect,page.more)
+    if page.victory then
+        overlay=require("hero_rift_settle_ui")(root,page.rows,advance,inspect,itemIcon,page.setupScroll)
+    else
+        overlay=render(root,page.rows,page.preview,advance,inspect,page.more)
+    end
     if page.autoClose then
         local elapsed=0
         function overlay:Update(dt)
@@ -132,15 +146,22 @@ function M.isOpen(root)
     return root.heroRewardQueue~=nil and #root.heroRewardQueue>0
 end
 
-function M.enqueue(root,ok,receipt,preview)
-    local pages=View.pages(ok,receipt)
-    if #pages==0 then return end
+local function push(root,page)
     local queue=root.heroRewardQueue or {}
     root.heroRewardQueue=queue
-    local start=#queue==0
+    queue[#queue+1]=page
+    if #queue==1 then display(root,queue) end
+end
+
+function M.enqueueRiftVictory(root,receipt,setupScroll)
+    if receipt.failed or receipt.duplicate then return end
+    push(root,{victory=true,rows=View.riftRows(receipt),setupScroll=setupScroll})
+end
+
+function M.enqueue(root,ok,receipt,preview)
+    local pages=View.pages(ok,receipt)
     for i,rows in ipairs(pages) do
-        queue[#queue+1]={rows=rows,preview=preview,more=i<#pages,autoClose=receipt.autoClose}
+        push(root,{rows=rows,preview=preview,more=i<#pages,autoClose=receipt.autoClose})
     end
-    if start then display(root,queue) end
 end
 return M

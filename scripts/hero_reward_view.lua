@@ -13,21 +13,89 @@ end
 
 M.before=before
 
+-- ItemTouch.Details 的入口分派。物品类型与卡片实例分开，持有碎片或自选箱不算已获得仙侍。
+local details={[3]="gift",[32]="gift",[5]="equipment",[9]="power",[12]="relic",
+    [18]="fashion",[24]="wing",[25]="mark",[28]="attendantSkin",[30]="card",[35]="mountTrinket"}
+function M.detailKind(id,ownedCard)
+    local kind=Resources.item(id).type
+    if kind==7 then return ownedCard and "attendantOwned" or "attendant" end
+    if kind==22 then return lookup(id).confirmType==11 and "card" or "gift" end
+    return details[kind] or "item"
+end
+
+function M.huntArt(hunt)
+    local art=({19,28,23,38,45,27,20,22,32,39,42,40,24,17,26,37,44,31})[hunt]
+    return string.format("image/monster_atlas_spine/icon/%03d.png",art)
+end
 function M.describe(id)
     local item=Resources.item(id)
     local data=id==require("hero_coupon_config").id and {ordination=0,spineBox=0} or assert(lookup(id))
     local name=item.nameCN
     if not name or name=="" then name="物品 "..id end
     local q=item.quality
+    local card=item.type==22 and require("hero_rift_config").huntCards[id] or nil
+    local desc=item.displayDesc or data.desc
+    if card then
+        desc="秘境狩猎图鉴 · "..require("hero_rift_config").hunts[card.huntId].title..
+            "\n"..card.star.."星绘章，通过提交对应战利品和钥匙获得。"
+    end
     local color=colors[math.min(#colors,math.max(1,q))]
-    return {id=id,name=name:gsub("侍从","仙侍"),rune=item.rune,runeGrade=item.runeGrade,
-        description=(item.displayDesc or data.desc):gsub("<.->",""):gsub("侍从","仙侍"):gsub("祝福等级","世界等级"),
-        icon=item.icon or 15,quality=q,ordination=data.ordination,spineBox=data.spineBox,
+    return {id=id,spirit=item.spirit,name=name:gsub("侍从","仙侍"):gsub("暗能","器灵"):gsub("威能","器灵"),rune=item.rune,runeGrade=item.runeGrade,
+        huntCard=card,description=desc:gsub("<.->",""):gsub("侍从","仙侍"):gsub("祝福等级","世界等级")
+            :gsub("暗能","器灵"):gsub("威能","器灵"),
+        icon=item.icon or 15,quality=q,ordination=data.ordination,spineBox=data.spineBox,hideCount=data.hideCount,
         border=color,base={color[1]//2,color[2]//3,color[3]//2,255}}
+end
+
+-- 秘境按实例展示器灵和铭印，同类普通材料合并。展示顺序不回写结算回执。
+function M.riftRows(receipt)
+    local cfg=require("hero_rift_config")
+    local rows,merged,uidIndex={},{},0
+    for _,g in ipairs(receipt.grants) do
+        local id=g.itemId
+        local power,mark=g.kind=="power",cfg.marks[id]
+        local single=power or mark
+        for index=1,single and g.count or 1 do
+            local row=not single and not g.gift and not g.privilege and merged[id]
+            if not row then
+                row=M.describe(id)
+                row.count,row.order=0,#rows+1
+                row.priority=cfg.order[id] and cfg.order[id].priority or 0
+                row.section=(Resources.item(id).type==22 and 0 or 3)+(g.gift and 0 or g.privilege and 1 or 2)
+                row.markUid=g.markIds and g.markIds[index]
+                rows[#rows+1]=row
+                if not single and not g.gift and not g.privilege then merged[id]=row end
+            end
+            row.count=row.count+(single and 1 or g.count)
+            row.amount=mark and "" or tostring(row.count)
+            if power then
+                uidIndex=uidIndex+1
+                row.powerUid=receipt.powerIds[uidIndex]
+                row.amount=(g.level or receipt.riftLevel).."级"
+            end
+        end
+    end
+    table.sort(rows,function(a,b)
+        if a.section~=b.section then return a.section<b.section end
+        if a.priority~=b.priority then return a.priority>b.priority end
+        if a.id~=b.id then return a.id>b.id end
+        return a.order<b.order
+    end)
+    return rows
+end
+
+local function riftPages(receipt)
+    local pages={}
+    for i,row in ipairs(M.riftRows(receipt)) do
+        if (i-1)%M.pageSize==0 then pages[#pages+1]={} end
+        table.insert(pages[#pages],row)
+    end
+    return pages
 end
 
 function M.pages(ok,receipt)
     if not ok or not receipt or receipt.duplicate or not receipt.grants then return {} end
+    if receipt.riftLevel then return riftPages(receipt) end
     local pages={}
     for i,grant in ipairs(receipt.grants) do
         if (i-1)%M.pageSize==0 then pages[#pages+1]={} end

@@ -245,13 +245,13 @@ local function purchase(ctx,n)
     sheet:SetStyle{backgroundColor={28,14,4,155}}
     local b=box(sheet,540,875+offset,788,516,0x492c20,22,0xc9904f,function()end)
     word(b,"购买唤法符卷",394,63,690,78,29,gold)
-    word(b,"每卷 "..P.coin[2].." 铜钱　已有 "..R.count(st,P.single[1]).." 卷",394,145,744,64,22,cream)
+    word(b,"每卷 "..P.coin[2].." 金锭　已有 "..R.count(st,P.single[1]).." 卷",394,145,744,64,22,cream)
     local num=word(b,"",338,235,178,70,25,gold)
     local total=word(b,"",394,332,760,72,22,cream)
     local function set(v)
         count=math.min(limit,math.max(1,v))
         num:SetText(tostring(count))
-        total:SetText("共需 "..count*P.coin[2].." 铜钱　拥有 "..R.count(st,P.coin[1]).." 铜钱")
+        total:SetText("共需 "..count*P.coin[2].." 金锭　拥有 "..R.count(st,P.coin[1]).." 金锭")
     end
     if limit>0 then
         button(b,190,235,88,"－",function()set(count-1)end,"rune_buy_minus")
@@ -259,8 +259,8 @@ local function purchase(ctx,n)
         button(b,617,235,134,"最大",function()set(limit)end,"rune_buy_max")
         set(count)
     else
-        word(b,R.count(st,P.coin[1])<P.coin[2] and "铜钱不足" or "符卷已达持有上限",394,235,698,78,25,gold)
-        total:SetText("拥有 "..R.count(st,P.coin[1]).." 铜钱")
+        word(b,R.count(st,P.coin[1])<P.coin[2] and "金锭不足" or "符卷已达持有上限",394,235,698,78,25,gold)
+        total:SetText("拥有 "..R.count(st,P.coin[1]).." 金锭")
     end
     button(b,243,437,237,"取消",close,"rune_buy_cancel")
     button(b,545,437,237,"确认购买",limit>0 and function()
@@ -392,9 +392,9 @@ function M.summon(ctx,n,rows)
         if missing>0 then
             local coins=missing*P.coin[2]
             if coins>R.count(state(),P.coin[1]) then
-                ctx.confirm("铜钱不足","补齐 "..missing.." 卷需要 "..coins.." 铜钱。","获取铜钱",function()access(ctx,n,P.coin[1])end)
+                ctx.confirm("金锭不足","补齐 "..missing.." 卷需要 "..coins.." 金锭。","获取金锭",function()access(ctx,n,P.coin[1])end)
             else
-                ctx.confirm("补足唤法符卷","还差 "..missing.." 卷，需 "..coins.." 铜钱。\n是否补齐并召唤 "..n.." 次？",
+                ctx.confirm("补足唤法符卷","还差 "..missing.." 卷，需 "..coins.." 金锭。\n是否补齐并召唤 "..n.." 次？",
                     "确认召唤",function()draw(coins)end)
             end
         elseif why then ctx.tip(why)

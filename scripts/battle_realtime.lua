@@ -83,6 +83,9 @@ local function heroMoveMultiplier(core)
     local art = core.heroGear and core.heroGear.art
     local speed = 1 + (art and art.moveUntil and math.ceil(math.max(0,art.moveUntil-core.time))/4 or 0)
     if art and core.time<art.rally then speed=speed+.1 end
+    if art and art.spirit and art.spirit.buffs[18604] then
+        speed=speed+require("hero_spirit_proc_config")[18604].mods[1][2]/10000
+    end
     local threshold = core.data.EquipmentLowHpThreshold and core.data.EquipmentLowHpThreshold()
     local moveFactor=p and HeroSkills.slowFactor(core,p,true) or 1
     if not p or not threshold or not p.maxHp or p.maxHp <= 0 or p.hp / p.maxHp > threshold then return speed*moveFactor end
@@ -309,6 +312,7 @@ end
 function M:monsterSpecialStrike(monster)
     local core=self.core
     if not monster.alive or not core.player or core.player.hp<=0 or not monster.rt.skill then return false end
+    if monster.staggerMark and core.heroGear and core.heroGear.art and require("hero_rift_battle").marks.enemyCast(core,core.heroGear.art,monster) then return false end
     if core.heroGear and not EnemyEffects.pay(monster) then return false end
     local stats={atk=monster.atk*(1-(monster.attackDown or 0)),acc=monster.acc or 0,crit=0}
     local hit=core:resolveHit(stats,core:playerStats(),core.layer,nil,
@@ -378,6 +382,7 @@ end
 function M:strike(attacker, target, attackerIsPlayer, isComboAttack)
     local core = self.core
     if not target then return nil end
+    if not attackerIsPlayer and attacker.staggerMark and core.heroGear and core.heroGear.art and require("hero_rift_battle").marks.enemyCast(core,core.heroGear.art,attacker) then return nil end
     if attackerIsPlayer then
         if core.heroGear and not isComboAttack then require("hero_gear_battle").cast(core) end
         core:emit('onUnitAttackStart',attacker)

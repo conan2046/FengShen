@@ -99,27 +99,16 @@ local function validType(k)
     return k==0 or k==1 or k==5
 end
 
-local function draw(g,profession,season,rng,out)
-    standard(g)
-    if rng:nextInt(10000)>=g.probability then return end
+-- 预览与实抽共用内容引用、职业路由和季节校验。只读路径不建立随机流。
+local function source(g,profession,season)
     local ref=g.fallingContent~=0
     local src=ref and assert(M.content(g.fallingContent),"掉落内容缺失") or g
     -- random 路径仅赛季内容引用走职业 7，其余非 4 职业使用默认分支。
     local tag=profession==4 and "Wizard" or season~=0 and profession==7 and ref and "DemonHunter" or ""
-    local function add(power,id,n,level)
-        local count=amount(rng,n,season)
-        if season~=0 and count==0 then return end
-        out[#out+1]={kind=power and "power" or "item",itemId=natural(id),count=natural(count),level=level}
-    end
-    for _,rows in ipairs({src.commonFixedFalling,src["fixedFalling"..tag]}) do
-        for _,v in ipairs(rows) do
-            assert(#v==5 and validType(v[1]) and v[4]==0 and (v[5]==0 or v[5]==season),"未支持的固定项")
-            add(v[1]==5,v[2],v[3])
-        end
-    end
+    return src,tag
+end
+local function pool(src,tag,season)
     local candidates={}
-    ---@type {count:integer,weight:integer}[]
-    local counts={}
     for _,rows in ipairs({src.commonRandomFalling,src["randomFalling"..tag]}) do
         for _,v in ipairs(rows) do
             local level
@@ -133,6 +122,35 @@ local function draw(g,profession,season,rng,out)
                 id=natural(v[3]),count=v[4],level=level}
         end
     end
+    return candidates
+end
+
+function M.randomCandidates(id,profession,season)
+    assert(suffix[profession],"未支持的职业")
+    local g=assert(M.group(id),"掉落组缺失")
+    standard(g)
+    local src,tag=source(g,profession,season)
+    return pool(src,tag,season)
+end
+
+local function draw(g,profession,season,rng,out)
+    standard(g)
+    if rng:nextInt(10000)>=g.probability then return end
+    local src,tag=source(g,profession,season)
+    local function add(power,id,n,level)
+        local count=amount(rng,n,season)
+        if season~=0 and count==0 then return end
+        out[#out+1]={kind=power and "power" or "item",itemId=natural(id),count=natural(count),level=level}
+    end
+    for _,rows in ipairs({src.commonFixedFalling,src["fixedFalling"..tag]}) do
+        for _,v in ipairs(rows) do
+            assert(#v==5 and validType(v[1]) and v[4]==0 and (v[5]==0 or v[5]==season),"未支持的固定项")
+            add(v[1]==5,v[2],v[3])
+        end
+    end
+    local candidates=pool(src,tag,season)
+    ---@type {count:integer,weight:integer}[]
+    local counts={}
     for _,v in ipairs(g.randomType) do
         assert(#v==2)
         counts[#counts+1]={count=natural(v[1],season~=0 and 0 or 1),weight=natural(v[2],0)}
@@ -145,13 +163,20 @@ local function draw(g,profession,season,rng,out)
     end
 end
 
-function M.randomized(ids,profession,state,season)
+function M.randomized(ids,profession,state,season,giftIndex,privilegeAfter)
     assert(suffix[profession],"未支持的职业")
     local rng,out=random(state),{}
     season=natural(season or 0,0)
-    for _,id in ipairs(ids) do
+    for index,id in ipairs(ids) do
         local group=M.group(natural(id))
+        local first=#out+1
         if group then draw(group,profession,season,rng,out) end
+        if index==giftIndex then
+            for i=first,#out do out[i].gift=true end
+        end
+        if privilegeAfter and index>privilegeAfter then
+            for i=first,#out do out[i].privilege=true end
+        end
     end
     return out,rng.state
 end

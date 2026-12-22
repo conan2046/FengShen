@@ -1,0 +1,143 @@
+-- 征战专用。坐标按 main.png 的 720 宽标注，实际布局换算至 1080。
+local UI=require("urhox-libs/UI")
+local Theme=require("urhox-libs/UI/Core/Theme")
+local GD=require("gamedata")
+local Cloud=require("cloudsave")
+local Resources=require("hero_resources")
+local Attr=require("hero_attributes")
+local M={}
+local ink,cream="#482918","#FFF4D4"
+local function at(root,node,x,y,w,h)
+    node:SetStyle{position="absolute",left=x*1.5,top=y*1.5,width=w*1.5,height=h*1.5}
+    root:AddChild(node)
+    return node
+end
+local function box(root,x,y,w,h,bg,r,edge,id,click)
+    return at(root,UI.Panel{id=id,backgroundColor=bg,borderRadius=(r or 0)*1.5,
+        borderWidth=edge and 3 or 0,borderColor=edge,pointerEvents=click and "auto" or "none",
+        onClick=click},x,y,w,h)
+end
+local unit=1.5/Theme.FontSize(1)
+local function label(root,id,value,x,y,w,h,n,color,align,edge)
+    return at(root,UI.Label{id=id,text=value,fontSize=n*unit,fontWeight="bold",fontColor=color or ink,
+        lineHeight=1.05,textAlign=align or "center",verticalAlign="middle",whiteSpace="nowrap",
+        textStroke=edge and {width=3,color=edge},pointerEvents="none"},x,y,w,h)
+end
+local function set(widget,text,n)
+    if widget.props.text==text then return end
+    local face=Theme.FontFace(nil,"bold")
+    while n>12 and UI.MeasureTextWidth(text,Theme.FontSize(n*unit),face)>widget.props.width-2 do n=n-1 end
+    widget:SetStyle{fontSize=n*unit}
+    widget:SetText(text)
+end
+local function identity(host,powerBar)
+    local name=label(host,"home_nickname","",109,9,94,38,23,"#FFFCF2","left",ink)
+    local face=Theme.FontFace(nil,"bold")
+    local function show(value)
+        -- 保留短昵称的原布局，长昵称向右借用战力栏后的空白。
+        local n=23
+        local function width() return math.ceil(UI.MeasureTextWidth(value,Theme.FontSize(n*unit),face)/1.5) end
+        while n>18 and width()>180 do n=n-1 end
+        while width()>180 do
+            local pos=utf8.offset(value,-2)
+            if not pos then break end
+            value=value:sub(1,pos-1).."…"
+        end
+        local w=math.max(94,width()+3)
+        name:SetStyle{width=w*1.5,fontSize=n*unit}
+        name:SetText(value)
+        powerBar:SetStyle{left=(115+w)*1.5}
+    end
+    show("新手封神助手")
+    local uid=Cloud.GetUserId()
+    if not uid or tostring(uid)=="0" or uid=="" or not GetUserNickname then return end
+    pcall(GetUserNickname,{userIds={uid},onError=function()end,onSuccess=function(rows)
+        local info=type(rows)=="table" and rows[1]
+        if not name.parent or type(info)~="table" then return end
+        if info.userId~=nil and tostring(info.userId)~=tostring(uid) then return end
+        local value=info.nickname
+        if type(value)~="string" or not utf8.len(value) then return end
+        value=value:gsub("　"," "):gsub("%s+"," "):gsub("%c",""):match("^%s*(.-)%s*$")
+        if value~="" then show(value) end
+    end})
+end
+local function wallet(root,go)
+    local fields={}
+    local ids={require("hero_rune_config").pool.coin[1],require("hero_resources_config").rules.crystalItemId,
+        require("hero_coupon_config").id}
+    for i,id in ipairs(ids) do
+        local x=105+(i-1)*148
+        local plus=i<3
+        local b
+        b=box(root,x,54,148,42,nil,nil,nil,"home_money_"..id,function()
+            go(plus and "currency" or "currency_tip",id,b)
+        end)
+        box(b,10,7,135,27,{46,57,59,238},14)
+        at(b,require("hero_icon")("rewards",Resources.item(id).icon,52),0,3,35,35)
+        fields[id]=label(b,"home_amount_"..id,"",36,3,plus and 83 or 104,34,16,"#FFF9DE")
+        if plus then
+            box(b,121,7,27,27,"#FFC56A",14,ink)
+            label(b,"home_plus_"..id,"+",120,4,29,31,23)
+        end
+    end
+    return function(state)
+        for id,w in pairs(fields) do set(w,GD.fmtNum(Resources.balance(state,id)),16) end
+    end
+end
+
+function M.build(stage,page,go)
+    local profile=at(stage,UI.Panel{id="home_identity",pointerEvents="box-none",visible=false},0,0,560,96)
+    box(profile,7,9,87,87,"#FFCA66",44,ink)
+    at(profile,UI.Panel{backgroundImage="image/fengshen_ui/jinzha_portrait.png",backgroundFit="contain",
+        pointerEvents="none"},12,14,77,77)
+    box(profile,1,6,32,32,"#285554",16,"#FFE293")
+    local level=label(profile,"home_level","",1,6,32,32,16,cream)
+    local powerBar=box(profile,209,15,198,30,{168,71,27,190},8,nil,"home_power_bar")
+    require("hero_skill_ui").parts.icon(powerBar,13,15.5,21.5,55)
+    local power=label(powerBar,"home_power","",33,-5,160,40,20,"#FFE183","left","#873711")
+    identity(profile,powerBar)
+    local balance=wallet(profile,go)
+    local growth=box(page,0,0,720,55,"#F9DFAC")
+    box(growth,0,0,720,2,ink)
+    box(growth,0,54,720,1,"#996635")
+    local rank=label(growth,"home_realm","",20,4,183,47,22,ink,"left")
+    box(growth,210,17,484,25,"#614A34",13,ink)
+    local fill=box(growth,213,20,478,19,"#FFBC41",10)
+    local shine=box(growth,216,21,472,6,"#FFE582",3)
+    local xp=label(growth,"home_exp","",218,13,468,32,16,cream,"center",ink)
+    local attrs=box(page,0,55,720,49,nil,0,nil,"hero_profile",function()go("attr")end)
+    local values={}
+    for i,key in ipairs({"hpMax","atk","def","speed"}) do
+        local x=37+157*(i-1)
+        label(attrs,nil,({"生命","攻击","防御","速度"})[i],x,3,44,44,17,"#805133","left")
+        values[key]=label(attrs,"home_"..key,"",x+46,3,100,44,18,ink,"left")
+    end
+    require("hero_realm_skin").ornament(attrs,671,26,30,30,function(path,rect)
+        rect(0,0,30,30,15,0x98613c)
+        rect(7,6,12,12,6,nil,0xfff4d4,2.5)
+        path({17,16,24,23},nil,0xfff4d4,3)
+    end)
+    local previous
+    local function sync()
+        local section=GD.main and GD.main.heroResources
+        if not profile:IsVisible() or not section or not section.gear or section==previous then return end
+        local state=require("hero_resource_save").read(GD.main)
+        local actor=state.actor
+        local _,_,limit=require("hero_origin").check(actor)
+        local title=require("hero_realm_config").titles[actor.title].name
+        set(level,tostring(actor.level),16)
+        set(rank,actor.level.."级 · "..title,22)
+        local width=478*math.min(1,actor.experience/math.max(1,limit))
+        fill:SetStyle{width=width}
+        shine:SetStyle{width=math.max(0,width-6)}
+        set(xp,actor.experience.." / "..limit,16)
+        balance(state)
+        local panel=require("hero_gear_battle").panel()
+        set(power,"战力 "..GD.fmtNum(require("hero_power").calculate(panel)),20)
+        for key,w in pairs(values) do set(w,GD.fmtNum(Attr.get(panel,key)),18) end
+        previous=section
+    end
+    return profile,sync
+end
+
+return M

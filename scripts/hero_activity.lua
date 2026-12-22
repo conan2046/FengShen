@@ -113,7 +113,7 @@ function M.apply(st,req,change,balance)
         assert(req.cycle==index and (req.kind=="sign" and row.status=="ready"
             or req.kind=="makeup" and row.status=="makeup"),"签到状态已变化")
         if req.kind=="makeup" then
-            assert(balance(st,sign.itemId)>=sign.cost,"铜钱不足")
+            assert(balance(st,sign.itemId)>=sign.cost,"金锭不足")
             change(st,sign.itemId,-sign.cost)
         end
         grants=M.rewards(st,row)

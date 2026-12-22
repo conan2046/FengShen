@@ -383,8 +383,8 @@ function T.computeBattleFinals(run, passiveBuffs, excludeTemporary)
     local equipment= T.UsesEquipmentProgression(run) and GD.main and GD.main.equipmentState
     ---@type table<string, any>
     local f=T.computeFinals(run.alloc,not equipment and passiveBuffs or nil)
-    if T.UsesHeroGear(run) then
-        local panel=require("hero_gear_battle").panel()
+    if run.riftPanel or T.UsesHeroGear(run) then
+        local panel=run.riftPanel or require("hero_gear_battle").panel()
         local attr=require("hero_attributes")
         f.atk,f.def,f.hp=attr.get(panel,4),attr.get(panel,5),attr.get(panel,6)
         f.heroPanel=panel

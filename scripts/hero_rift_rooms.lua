@@ -1,0 +1,174 @@
+-- 秘境独立战斗，不切换 GD.main/session，不产生主线击杀、挂机消耗或宠物结算。
+local Battle=require("battle")
+local Data=require("battle_realtime_data")
+local RT=require("battle_realtime")
+local Swords=require("realtime_swords")
+local A=require("hero_attributes")
+local cfg=require("hero_rift_config")
+local route=require("hero_rift_route")
+local M={}
+local function monster(id,i,row,boss)
+    local role=cfg.monsters[id]
+    local scale=boss and row.bossScale or row.mobScale
+    local attrs={}
+    for _,v in ipairs(boss and row.bossAttrs or row.mobAttrs) do
+        attrs[#attrs+1]={type=v[1],up=v[2],arg=v[3]}
+    end
+    local panel=A.calculate(role.attrs,{equip=attrs})
+    panel.roleId=id
+    for k=4,6 do panel.values[k]=math.max(k==5 and 0 or 1,math.floor(A.get(panel,k)*scale[k-3]/10000+.5)) end
+    local hp=panel.values[6]
+    return {tid=id,slot=i,tier=boss and "boss" or "normal",name=boss and "秘境首领" or "秘境妖兵",
+        heroPanel=panel,__isMonster=true,alive=true,hp=hp,maxHp=hp,atk=panel.values[4],def=panel.values[5],
+        spd=A.get(panel,43),acc=A.get(panel,7),crit=A.get(panel,68),evasion=A.get(panel,8),effectHit=0,
+        controlResist=0,lifesteal=0,combo=0,counter=0,hitFlash=0,adv=0}
+end
+local function restore(core,e,bp)
+    if e.attr==6 then
+        local p=core.player
+        p.hp=math.min(p.maxHp,p.hp+math.floor(p.maxHp*bp/10000))
+    elseif e.attr==94 then
+        require("hero_skill_battle").restoreRiftEnergy(core,bp)
+    end
+end
+
+-- 相同祭坛刷新时长，保持本局基础面板不变。泉的恢复走战斗能量上限。
+local function activate(view,e)
+    local core=view.core
+    local values=core.run.riftPanel.values
+    local old=view.effects[e.id]
+    local base=old and old.base or A.get(core.run.riftPanel,e.attr)
+    if e.amount>0 then
+        values[e.attr]=base+(e.attr==5 and math.floor(base*e.amount/10000+.5) or e.amount)
+    else restore(core,e,e.instant) end
+    view.effects[e.id]={base=base,untilTime=core.time+e.ms/1000,nextTick=core.time+e.interval/1000}
+end
+local function tick(view)
+    local core=view.core
+    for id,v in pairs(view.effects) do
+        local e=cfg.altars[id]
+        if e.interval>0 and core.time+1e-8>=v.nextTick then
+            restore(core,e,e.restore)
+            v.nextTick=v.nextTick+e.interval/1000
+        end
+        if core.time+1e-8>=v.untilTime then
+            if e.amount>0 then core.run.riftPanel.values[e.attr]=v.base end
+            view.effects[id]=nil
+        end
+    end
+end
+function M.run(st,floor,seed,progress,play,hunt,bag)
+    local row=assert(cfg.rooms[floor.id])
+    local run={riftPanel=require("hero_gear").panel(st),mode="main",layer=1,bestLayer=1,bestWave=1,
+        startWave=1,alloc={},bag={},equip={},locked={},dex={},free=0,kills=0,simSeed=seed}
+    local data=setmetatable({WithCombatSaveBatch=function(_,fn)return fn()end,
+        CandidateMonsterSkill=false,monstersById=false},{__index=Data})
+    local core=Battle.new(run,data)
+    function core:usesMainlineMonsterRules() return false end
+    local rt=RT.new(core)
+    local main=require("hero_resource_save").stage({},st)
+    local report={rooms={},kills=0,souls=0,drops={},revived=0,frames=0}
+    local view={core=core,rt=rt,report=report,floor=floor,effects={},bag=bag}
+    core.events.onMonsterHurt=function(_,damage)
+        if damage>0 and not view.room.firstHit then view.room.firstHit=damage end
+    end
+    function rt:beginStage()
+        core.heroGear={main=main,queue={}}
+        self._waveCount=1
+    end
+    function rt:finishWave()
+        self.state="cleared"
+        self.swords=Swords.New(self,self.rules.swordAttack)
+        self.skillSwordVolleys={}
+        core.pendingWaveClear=nil
+    end
+    core:applyPassives()
+    rt:Begin()
+    local stop=row.mobTime
+    local function fight(index,map,ids,confirm,target)
+        local boss=not map
+        if boss then stop=core.time+row.bossTime end
+        local room=report.rooms[index]
+        if not room then
+            room={map=map and map.id or 0,stars=map and map.stars or 0,hpIn=core.player.hp,start=core.time,waves=0,kills=0}
+            report.rooms[index]=room
+        end
+        room.waves=room.waves+1
+        view.index,view.room,view.map,view.stop,view.hunt=index,room,map,stop,target
+        if target then room.target=target.id end
+        core.wave=core.wave+1
+        core.waveType=boss and "boss" or "normal"
+        core.monsters={}
+        for i,id in ipairs(ids) do core.monsters[i]=monster(id,i,row,boss) end
+        local dead=0
+        function core:afterKill(m)
+            assert(not m.alive and not m.riftCounted)
+            m.riftCounted=true
+            dead=dead+1
+            if not target then
+                report.souls=confirm(m.tid)
+                report.drops[#report.drops+1]=m.tid
+            end
+            room.kills=room.kills+1
+            report.kills=report.kills+1
+            self:emit("onKill",m,0)
+        end
+        rt.state="combat"
+        rt._waveCount=core.wave
+        rt:spawnCurrentWave()
+        local elapsed=0
+        while rt.state=="combat" and core.player.hp>0 and core.time<stop-1e-8 do
+            if play then play("frame",view) end
+            rt:updateStep(math.min(1/30,stop-core.time))
+            report.frames=report.frames+1
+            if core.player.hp<=0 and play and report.revived<cfg.season[1].revives and core.time<stop-1e-8 then
+                if play("dead",view)==1 then
+                    report.revived=report.revived+1
+                    core.player.hp=core.player.maxHp
+                    core.state,rt.state="fighting","combat"
+                end
+            end
+            if core.player.hp>0 then tick(view) end
+            elapsed=elapsed+1
+            if progress and elapsed%30==0 then progress(index,boss,core.player.hp,report.souls) end
+        end
+        room.hpOut,room.finish,room.souls=core.player.hp,core.time,report.souls
+        if core.player.hp<=0 or dead~=#ids then
+            report.reason=core.player.hp<=0 and "战败" or "超时"
+            return false
+        end
+        if progress then progress(index,boss,core.player.hp,report.souls) end
+        return true
+    end
+    local function choose(i,left,right)
+        view.left,view.right=left,right
+        return play("door",view)
+    end
+    local function cleared(i,map)
+        local room=report.rooms[i]
+        if not room then return end
+        if map.kind==11 and play("altar",view)==1 then
+            room.altar=map.effect
+            if map.effect>0 then activate(view,assert(cfg.altars[map.effect])) end
+        elseif map.kind==12 then
+            room.expired=core.time-room.start>map.seconds+1e-8
+            if not room.expired and play("chest",view)==1 then
+                room.chest=map.machine
+                report.drops[#report.drops+1]=-map.machine
+            end
+        end
+    end
+    local kills,doors,souls=route(floor,seed,fight,play and choose,play and cleared)
+    if kills and hunt then
+        local target=hunt()
+        if target then
+            local group=assert(cfg.enemies[target.monster]).pool
+            local id=group[1][2][1][2][1]
+            assert(#group==1 and cfg.monsters[id].kind==4,"猎物首领配置无效")
+            if not fight(#report.rooms+1,nil,{id},nil,target) then return nil,doors,souls,report end
+            report.hunted=id
+        end
+    end
+    return kills,doors,souls,report
+end
+return M

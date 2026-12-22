@@ -604,11 +604,13 @@ return {
         ordination = 0,
         spineBox = 0,
         desc = "获得后可提高野蛮人职业熟练度",
+        hideCount = true,
     },
     [222] = {
         ordination = 0,
         spineBox = 0,
         desc = "获得后可提高秘法师职业熟练度",
+        hideCount = true,
     },
     [223] = {
         ordination = 0,
@@ -1384,11 +1386,13 @@ return {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        hideCount = true,
     },
     [378] = {
         ordination = 0,
         spineBox = 1,
         desc = "",
+        hideCount = true,
     },
     [379] = {
         ordination = 0,
@@ -2609,6 +2613,7 @@ return {
         ordination = 0,
         spineBox = 0,
         desc = "获得后可提高暗影游侠职业熟练度",
+        hideCount = true,
     },
     [1601] = {
         ordination = 0,

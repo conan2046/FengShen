@@ -20,7 +20,7 @@ def snapshot(resources):
     gates={v[0]:v[4] for v in rows("OpenFeat")}
     require(gates[63]==gates[5]==[[23,136]] and gates[102]==gates[32]==[[23,36]],"功能门槛变化")
     item=99800001
-    require(all(r[0]!=item for r in rows("tItem")),"广告券编号冲突")
+    require(all(r[0]!=item for r in rows("tItem")),"广告代金券编号冲突")
     groups=[[i,n,ids] for i,ids,n in rows("skillGroupExp")]
     prices,offers=[],[]
     for r in rows("rechargeTableData"):
@@ -32,7 +32,7 @@ def snapshot(resources):
         require((r[12]==0 if kind==0 else r[12]==1) and not r[15] and not r[18],"专属商品")
         offers.append([key,1 if kind==0 else 2,r[3],r[11],r[13]])
     return {"共鸣组":groups,"共鸣等级":rows("newSkillGroupLevelUp"),
-            "券规则":[[item,"广告券",100,gates[32][0][1]]],"券价":prices,"坊市":offers}
+            "券规则":[[item,"广告代金券",100,gates[32][0][1]]],"券价":prices,"坊市":offers}
 
 
 def render(t):

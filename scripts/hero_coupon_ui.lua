@@ -18,8 +18,8 @@ function M.open(ctx,n,tab)
     local function back() require("hero_rune_ui").summon(ctx,n) end
     local a=p.popup(ctx,"仙家坊市",1610,back)
     local balance=R.count(st,C.id)
-    word(a,"广告券 "..balance.."　　 铜钱 "..R.count(st,R.cfg.pool.coin[1]),470,178,820,70,23)
-    for i,name in ipairs({"铜钱兑换","每日礼包"}) do
+    word(a,"广告代金券 "..balance.."　　 金锭 "..R.count(st,R.cfg.pool.coin[1]),470,178,820,70,23)
+    for i,name in ipairs({"金锭兑换","每日礼包"}) do
         local b=box(a,291+(i-1)*358,279,325,85,i==tab and 0xb64c26 or 0xf5dfba,25,0x934720,
             function()M.open(ctx,n,i)end,"coupon_tab_"..i)
         word(b,name,162,42,310,72,24,i==tab and 0xffefcf or 0x693318)
@@ -41,17 +41,17 @@ function M.open(ctx,n,tab)
         end
         local function selectOffer()
             if price==0 then pay();return end
-            if balance<price then ctx.tip("广告券不足，还差 "..(price-balance).." 张");return end
+            if balance<price then ctx.tip("广告代金券不足，还差 "..(price-balance).." 张");return end
             local names={}
             for _,v in ipairs(grants) do names[#names+1]=text(v) end
-            ctx.confirm("确认兑换","消耗 "..price.." 张广告券兑换\n"..table.concat(names,"、").."？","兑换",pay)
+            ctx.confirm("确认兑换","消耗 "..price.." 张广告代金券兑换\n"..table.concat(names,"、").."？","兑换",pay)
         end
         if tab==1 then
             local coin=grants[1]
             p.put(card,tile("rewards",resources.item(coin.itemId).icon,111),92,100,111,111)
             local amount=first and coin.count//2 or coin.count
-            word(card,"铜钱 ×"..amount,351,73,366,65,26,nil,"left")
-            word(card,first and "首兑加赠 "..amount.." 铜钱" or "已享首兑加赠",351,139,366,62,20,0xa44c16,"left")
+            word(card,"金锭 ×"..amount,351,73,366,65,26,nil,"left")
+            word(card,first and "首兑加赠 "..amount.." 金锭" or "已享首兑加赠",351,139,366,62,20,0xa44c16,"left")
         else
             for j,v in ipairs(grants) do
                 local y=100+(j-(#grants+1)/2)*59
@@ -60,7 +60,7 @@ function M.open(ctx,n,tab)
                 word(card,name,324,y,430,65,math.min(22,math.floor(307/utf8.len(name))),nil,"left")
             end
         end
-        local title=left==0 and "已领完" or price==0 and "免费领取" or price.." 广告券"
+        local title=left==0 and "已领完" or price==0 and "免费领取" or price.." 广告代金券"
         p.button(card,678,tab==1 and 100 or 76,238,title,left~=0 and selectOffer or nil,"coupon_offer_"..id)
         if left then word(card,"今日剩余 "..left.."/"..row.daily,678,150,256,54,19,0x845635) end
     end
@@ -68,6 +68,6 @@ function M.open(ctx,n,tab)
     local b=box(a,470,1513,598,77,0xf5dfba,25,0xac6937,function()
         require("hero_item_access_ui").open(ctx.access,R.cfg.pool.coin[1])
     end,"coupon_coin_route")
-    word(b,"查看铜钱掉落途径",299,38,586,70,22)
+    word(b,"查看金锭掉落途径",299,38,586,70,22)
 end
 return M

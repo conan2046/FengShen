@@ -13,8 +13,7 @@ local function random()
     return seed / 2147483647
 end
 
-function M.New(ui, scene, stage, layout, preview, onOpen, onClose)
-    local s={ui=ui,scene=scene,active={},tune=M.tune,onOpen=onOpen,onClose=onClose}
+function M.NewCombat(ui,scene)
     -- 开战前请求拖尾图集，避免第一批技能剑出现时才触发资源下载。
     local SpriteSheet=require('urhox-libs/Sprite/SpriteSheet')
     local ImageCache=require('urhox-libs/UI/Core/ImageCache')
@@ -23,6 +22,12 @@ function M.New(ui, scene, stage, layout, preview, onOpen, onClose)
         local page=sheet and sheet:GetPageForFrame(1)
         if page then ImageCache.Get(page) end
     end
+    return {ui=ui,scene=scene,active={},tune=M.tune}
+end
+
+function M.New(ui, scene, stage, layout, preview, onOpen, onClose)
+    local s=M.NewCombat(ui,scene)
+    s.onOpen,s.onClose=onOpen,onClose
     local panel=ui.Panel{id='jinzha_effect_panel',position='absolute',left=0,top=layout.top,
         width=layout.width,height=layout.height,zIndex=150,backgroundColor={20,30,45,250},borderRadius=10}
     s.panel=panel

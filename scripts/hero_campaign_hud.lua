@@ -1,5 +1,6 @@
 -- 720 宽逻辑尺寸。普通房、回刷和独立首领房共用主线房间进度。
 local UI=require("urhox-libs/UI")
+local Transition=require("urhox-libs/UI/Core/Transition")
 local C=require("hero_campaign")
 local ornament=require("hero_realm_skin").ornament
 local M={}
@@ -13,20 +14,21 @@ local function label(host,text,x,y,w,n,fg,edge,id)
         verticalAlign="middle",whiteSpace="nowrap",lineHeight=1.05,fontColor=fg,
         textStroke={width=2,color=edge},pointerEvents="none"},x,y,w,n+15)
 end
-local art={{16,2,96,124},{144,2,96,124},{2,133,124,118},{130,131,124,122}}
-local function sprite(p,i,x,y,w,h,id)
+-- 图集按 720 宽实跑像素打包。帧的宽高直接决定显示尺寸，独立于点击区域。
+local art={enemy={102,2,32,30},elite={102,36,32,30},swords={138,2,33,33}}
+local function sprite(p,i,x,y,id)
     local a=art[i]
-    local node=put(p,UI.Panel{id=id,overflow="hidden",pointerEvents="none"},x,y,w,h)
-    local sx,sy=1.5*w/a[3],1.5*h/a[4]
-    node:AddChild(UI.Panel{position="absolute",left=-a[1]*sx,top=-a[2]*sy,width=256*sx,height=256*sy,
+    local node=put(p,UI.Panel{id=id,overflow="hidden",pointerEvents="none"},x,y,a[3],a[4])
+    node:AddChild(UI.Panel{position="absolute",left=-a[1]*1.5,top=-a[2]*1.5,width=173*1.5,height=69*1.5,
         backgroundImage="image/ui_atlases/hero_campaign.png",backgroundFit="fill",pointerEvents="none"})
     return node
 end
+local rowY=62
 local function stone(p,x,variant,lit,done)
     local edge=lit and 0x71371c or 0x564736
     local face=done and 0x99d8bb or lit and 0xffcd78 or 0xcac1ac
     local shade=done and 0x519e8c or lit and 0xde8036 or 0x968f82
-    ornament(p,x,62,50,46,function(line,box)
+    ornament(p,x,rowY,50,46,function(line,box)
         local k=variant%5
         local base={2,12,8,12,8,7,15,3+k,35,4,41,8,41,13,48,13,48,33,42,33,42,39,33,43,14,42,8,38,8,33,2,33}
         line(base,shade,edge,2)
@@ -37,13 +39,68 @@ local function stone(p,x,variant,lit,done)
         end
     end)
 end
+-- 触区顶部在进度条内 y=3，绘制和提示位置与石格共用中心线。
+local gateY=rowY-3
+local function gateBody(p,ready,boss)
+    local t=0
+    local ink=0x502b1a
+    local node=ornament(p,23,gateY,46,48,function(path,box,c)
+        local gold=ready and 0xffb33f or 0xe6bc7b
+        local red=ready and 0xd8582d or 0x976245
+        box(7,14,32,30,2,0x432119,ink,2)
+        if ready or boss then
+            local sway=ready and math.sin(t*5) or 0
+            local tip=22+sway+(ready and 12*math.max(0,1-t/.32) or 0)
+            nvgBeginPath(c)
+            nvgMoveTo(c,23,44)
+            nvgBezierTo(c,12,44,14,34,18,29)
+            nvgLineTo(c,19,34)
+            nvgBezierTo(c,24,31,24,tip+4,22+sway,tip)
+            nvgBezierTo(c,31,27,35,44,23,44)
+            nvgFillColor(c,nvgRGBA(255,111,26,255))
+            nvgFill(c)
+            path({19,43,19,38,21,39,24,tip+8,27,39,26,43},0xffed89)
+        else
+            box(13,18,20,25,0,0xb76036)
+            path({23,19,23,43},nil,ink,2)
+            box(19,27,8,9,2,gold,ink,1.5)
+        end
+        for _,x in ipairs({7,33}) do
+            box(x,15,6,28,1,red,ink,2)
+            box(x+1,20,2,18,1,gold)
+            box(x-2,39,10,6,2,0xffe4a7,ink,2)
+        end
+        box(12,43,22,4,1,0xe8b775,ink,2)
+        box(6,13,34,6,2,red,ink,2)
+        -- 单层飞檐，两端上挑。用完整色块保留小尺寸下的轮廓。
+        nvgBeginPath(c)
+        nvgMoveTo(c,2,6)
+        nvgBezierTo(c,9,13,14,3,23,3)
+        nvgBezierTo(c,32,3,37,13,44,6)
+        nvgBezierTo(c,44,12,41,15,36,15)
+        nvgLineTo(c,10,15)
+        nvgBezierTo(c,5,15,2,12,2,6)
+        nvgClosePath(c)
+        nvgFillColor(c,nvgRGBA(gold>>16,(gold>>8)&255,gold&255,255))
+        nvgFill(c)
+        nvgStrokeColor(c,nvgRGBA(80,43,26,255))
+        nvgStrokeWidth(c,2)
+        nvgStroke(c)
+        path({7,11,13,11,21,7},nil,0xffeaad,2)
+        path({17,11,23,5,29,11,23,17},0xfff1be,ink,2)
+    end,ready and "hero_gate_open" or "hero_gate")
+    if ready then
+        function node:Update(dt) t=t+dt end
+    end
+end
 local function spark(line,x,y,r)
     line({x,y-r,x+r*.25,y-r*.24,x+r*.8,y,x+r*.23,y+r*.25,x,y+r,x-r*.24,y+r*.25,x-r*.8,y,x-r*.25,y-r*.24},0xffffc8,0xe58019,1)
 end
-local function flame(p)
+local function drawGate(p,ready,boss)
+    if not ready then return gateBody(p,false,boss) end
     local t=0
-    -- 原始锚点(31/63,45.39794/100.52)，Y 轴从下向上，宿主不能裁掉外圈。
-    local cx,cy=23.5,50+6.687+(0.451631-.5)*100.52
+    -- 原特效盒的光圈中心在 (31,47)，与门楼对齐，锚点不参与热区计算。
+    local cx,cy=23.5,gateY+100.52/2-47
     local halo=ornament(p,cx,cy,63,100.52,function(line,box,c)
         local intro=math.min(1,t/.52)
         local beat=(math.sin(t*5)+1)*.5
@@ -62,8 +119,8 @@ local function flame(p)
             nvgStroke(c)
         end
     end,"hero_gate_aura")
-    sprite(p,2,23,50,46,65,"hero_gate_open")
-    ornament(p,cx,cy,63,100.52,function(line,box,c)
+    gateBody(p,true,boss)
+    ornament(p,cx,cy,63,100.52,function(line)
         for i=0,5 do
             local k=(t*.77+i*.31)%1
             local x=31+(-1)^i*(16+math.sin(k*6+i)*8)
@@ -76,6 +133,35 @@ local function flame(p)
         t=t+dt
     end
 end
+-- 以首个可见房间之前的距离为进度。战斗图标切换会重建节点，动画进度留在宿主。
+local function roomStrip(p,x,w,first)
+    local target=first*50
+    if p.first and first>p.first then
+        local slide=p.slide or {base=p.first,pool={}}
+        Transition.Start(slide.pool,"translateX",p.first*50,target,.32,"easeInOutCubic")
+        p.slide=slide
+    end
+    p.first=first
+    local slide=p.slide
+    local base=slide and slide.base or first
+    local viewport=put(p,UI.Panel{id="hero_room_viewport",overflow="hidden",pointerEvents="none"},x+w/2,53,w,106)
+    local width=w+(first-base)*50
+    local strip=put(viewport,UI.Panel{id="hero_room_strip",pointerEvents="none"},width/2,53,width,106)
+    if slide then
+        local function position()
+            local offset=Transition.GetValue(slide.pool,"translateX") or target
+            strip:SetStyle{left=(base*50-offset)*1.5}
+        end
+        position()
+        function strip:Update(dt)
+            if p.slide~=slide then return end
+            local running=Transition.Update(slide.pool,dt)
+            position()
+            if not running then p.slide=nil end
+        end
+    end
+    return strip,base
+end
 local function paint(p,layer,done,combat,boss,ready)
     p:ClearChildren()
     local row,rooms=C.get(layer)
@@ -87,24 +173,25 @@ local function paint(p,layer,done,combat,boss,ready)
     label(p,"【普通】封神路 "..(row.chapter-999).."-"..row.sort,157,22,241,21,"#FFCF61","#54270F","hero_room_title")
     ornament(p,160,62,w+50,20,function(_,box)
         box(0,3,w+50,14,6,0xb99b76,0x60391e,2)
-        box(1,4,math.min(w+48,48+50*(done-first)),11,5,0xffbb60)
+        local offset=p.slide and Transition.GetValue(p.slide.pool,"translateX") or first*50
+        box(1,4,math.min(w+48,48+50*done-offset),11,5,0xffbb60)
     end)
     put(p,require("hero_icon")("actions",3,69),x-25,62,47,56)
-    for i=1,visible do
-        local k=first+i
-        local cx=x+(i-.5)*50
-        stone(p,cx,(row.chapter+row.sort+3*k)%5,k<=done+1,k<=done)
+    local strip,base=roomStrip(p,x,w,first)
+    for k=base+1,first+visible do
+        local cx=(k-base-.5)*50
+        stone(strip,cx,(row.chapter+row.sort+3*k)%5,k<=done+1,k<=done)
         if k>done then
             local r=rooms[k]
             if combat and k==done+1 then
-                local blades=require("hero_skill_ui").parts.icon(p,13,cx*1.5,62*1.5,50)
+                local blades=sprite(strip,"swords",cx,62,"hero_room_swords")
                 local age=0
                 function blades:Update(dt)
                     age=age+dt
                     self:SetStyle{top=68-3*math.sin(age*6)}
                 end
             else
-                local enemy=sprite(p,r[1]==0 and r[2]>0 and 4 or 3,cx,61,32,30)
+                local enemy=sprite(strip,r[1]==0 and r[2]>0 and "elite" or "enemy",cx,61)
                 if k>done+1 then enemy:SetStyle{opacity=.66} end
             end
         end
@@ -113,14 +200,11 @@ local function paint(p,layer,done,combat,boss,ready)
     local gate=put(host,UI.Panel{id="hero_boss_entry",pointerEvents=ready and "auto" or "none",
         onClick=ready and p.open or nil},30,43,46,100)
     local gateX=170+w/2+18.5
+    drawGate(gate,ready,boss)
     if ready then
-        flame(gate)
-        label(p,"挑战首领",gateX,89,90,17,"#FFE990","#852607","hero_boss_caption")
-    else
-        sprite(gate,boss and 2 or 1,23,50,46,65,"hero_gate")
-        if not boss and done<count then
-            label(p,math.floor(done/count*100+.5).."%",gateX,84.203,60,16,"#FFF2C9","#402013","hero_room_percent")
-        end
+        label(p,"挑战首领",gateX,rowY+37,90,17,"#FFE990","#852607","hero_boss_caption")
+    elseif not boss and done<count then
+        label(p,math.floor(done/count*100+.5).."%",gateX,rowY+36,60,16,"#FFF2C9","#402013","hero_room_percent")
     end
 end
 function M.create(wave,open)
@@ -134,7 +218,7 @@ function M.create(wave,open)
                 self:SetVisible(false)
                 wave:SetStyle{height=72}
                 wave:SetVisible(true)
-                self.layer=nil
+                self.layer,self.first,self.slide=nil,nil,nil
             end
             return
         end
@@ -144,7 +228,7 @@ function M.create(wave,open)
             wave:SetStyle{height=self.props.height-12}
             self:SetVisible(true)
         end
-        local top=math.max(0,wave.props.top-12)
+        local top=self.homeTop or math.max(0,wave.props.top-12)
         if self.props.top~=top then self:SetStyle{top=top} end
         local layer=core.layer
         local boss=session.plan.bossRoom~=nil
@@ -156,6 +240,9 @@ function M.create(wave,open)
         else done=tonumber(g.stage)==layer and tonumber(g.replayRoom) or 0 end
         local combat=not ready and not boss and rt.state=="combat"
         if self.layer==layer and self.done==done and self.combat==combat and self.boss==boss and self.ready==ready then return end
+        if self.layer~=layer or done<self.done or ready or boss then
+            self.first,self.slide=nil,nil
+        end
         self.layer,self.done,self.combat,self.boss,self.ready=layer,done,combat,boss,ready
         paint(self,layer,done,combat,boss,ready)
     end

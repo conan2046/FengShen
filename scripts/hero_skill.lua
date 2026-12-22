@@ -64,20 +64,9 @@ function M.artifactAttributes(st)
     return rows
 end
 
--- 仅已装配的威能参与加级，背包中的实例不计入。
-function M.powerAttributes(st)
-    local rows={}
-    local slots=st.skills and st.skills.powerSlots
-    if slots then
-        for _,p in ipairs(st.powers.list) do
-            if slots[tostring(p.type)]==p.uid then
-                for _,v in ipairs(p.randomAttributes) do
-                    if v.type==147 then rows[#rows+1]={type=147,arg=v.arg,up=v.up,scale=v.scale} end
-                end
-            end
-        end
-    end
-    return rows
+-- 普通与被动共享实例和槽位，147 只汇入一次。
+function M.powerAttributes(st,scoring)
+    return require("hero_spirit").attributes(st,scoring)
 end
 function M.powers(st)
     local list={}
@@ -117,7 +106,11 @@ function M.validate(st)
     if x.powerSlots then
         local valid={}
         for _,p in ipairs(M.powers(st)) do if p.on then valid[p.slot]=true end end
-        for k in pairs(x.powerSlots) do assert(valid[k],"被动威能无效") end
+        for _,p in ipairs(st.powers and st.powers.list or {}) do
+            local slot=tostring(p.type)
+            if x.powerSlots[slot]==p.uid and require("hero_spirit").cfg.items[p.id] then valid[slot]=true end
+        end
+        for k in pairs(x.powerSlots) do assert(valid[k],"器灵槽位无效") end
     end
     for key,id in pairs(x.active) do
         local s=M.byId[id]
@@ -164,9 +157,18 @@ function M.apply(st,request,change)
             assert(type(k)=="string" and k:match("^[1-4]$") and type(id)=="number","被动槽无效")
             x.passive[k]=id
         end
+        -- 神通界面只允许操作带被动加级的器灵，不能借草稿重排普通槽。
+        local allowed={}
+        for _,p in ipairs(M.powers(st)) do allowed[p.id]=p.slot end
+        for k,id in pairs(request.powers) do
+            assert((x.powerSlots or {})[k]==id or allowed[id]==k,"请在洞府装配器灵")
+        end
+        for k,id in pairs(x.powerSlots or {}) do
+            assert(allowed[id] or request.powers[k],"普通器灵不能在此卸下")
+        end
         x.powerSlots=nil
         for k,id in pairs(request.powers) do
-            assert(type(id)=="number","被动威能无效")
+            assert(type(id)=="number","被动器灵无效")
             x.powerSlots=x.powerSlots or {}
             x.powerSlots[k]=id
         end
@@ -195,7 +197,7 @@ function M.apply(st,request,change)
     elseif request.action=="passivePower" then
         local match
         for _,p in ipairs(M.powers(st)) do if p.id==request.uid then match=p;break end end
-        assert(match and request.remove==match.on,"威能状态已变化")
+        assert(match and request.remove==match.on,"器灵状态已变化")
         x.powerSlots=x.powerSlots or {}
         if match.on then x.powerSlots[match.slot]=nil else x.powerSlots[match.slot]=match.id end
         if not next(x.powerSlots) then x.powerSlots=nil end

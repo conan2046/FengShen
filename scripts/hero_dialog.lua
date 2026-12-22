@@ -60,7 +60,7 @@ local function btn(parent,id,text,x,y,cancel,callback,compact)
 end
 -- 功课、预告和签到共用同一品质格、角标数量与物品预览。
 local View=require("hero_reward_view")
-local Award=require("hero_reward_ui")
+local Access=require("hero_item_access_ui")
 local tile=require("hero_icon")
 local function icon(host,id,x,y,size)
     local item=View.describe(id)
@@ -69,7 +69,7 @@ end
 local function reward(root,host,row,x,y,size,click,id)
     local v=View.describe(row.itemId)
     local cell=put(host,UI.Panel{id=id,borderColor=v.border,borderWidth=4,borderRadius=10,
-        backgroundColor=v.base,onClick=click or function() Award.enqueue(root,true,{grants={row}},true) end},x,y,size,size)
+        backgroundColor=v.base,onClick=click or function(cell) Access.detail(root,row.itemId,cell) end},x,y,size,size)
     icon(cell,row.itemId,size/2-2,size/2-5,size*.79)
     word(cell,tostring(row.count),size/2-4,size-14,size-9,23,21,white,"#27150B","right")
     return cell

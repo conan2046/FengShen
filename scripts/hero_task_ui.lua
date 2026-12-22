@@ -47,15 +47,16 @@ return function(holder,go,feedback)
         ready(item~=nil and item.complete==true)
         if not item then return end
         local task=item.task
-        if iconId~=task.rewardIcon then
-            iconId=task.rewardIcon
+        if iconId~=(task.rewardSpirit or task.rewardIcon) then
+            iconId=task.rewardSpirit or task.rewardIcon
             icon:Destroy()
-            icon=iconId and tile("rewards",iconId,80) or tile("actions",4,80)
+            icon=task.rewardSpirit and require("hero_reward_ui").itemIcon(require("hero_reward_view").describe(iconId),96)
+                or iconId and tile("rewards",iconId,80) or tile("actions",4,80)
             token:InsertChild(icon,1)
         end
-        local q=task.rewardQuality or 0
+        local q=task.rewardSpirit and -1 or task.rewardQuality or 0
         if previous~=q then
-            token:SetStyle(art.frame("helmet",q))
+            token:SetStyle(q==-1 and {backgroundImage="",backgroundColor={0,0,0,0}} or art.frame("helmet",q))
             previous=q
         end
         amount:SetText(tostring(task.reward))

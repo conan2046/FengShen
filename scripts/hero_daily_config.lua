@@ -36,7 +36,7 @@ return {
         [6010] = {
             guide = 6,
             name = "聚灵成晶",
-            desc = "收集昆仑灵晶%d枚",
+            desc = "收集灵晶%d枚",
             route = "bag",
         },
     },

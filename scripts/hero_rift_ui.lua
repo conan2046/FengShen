@@ -1,0 +1,903 @@
+-- 视图统一用 720 坐标，领取、扣费、周结转由角色事务校验。
+local UI=require("urhox-libs/UI")
+local GD=require("gamedata")
+local B=require("hero_gear_battle")
+local R=require("hero_resources")
+local Save=require("hero_resource_save")
+local Q=require("hero_rift")
+local Marks=require("hero_rift_marks")
+local D=require("hero_dialog")
+local Skin=require("hero_rift_skin")
+local FX=require("hero_rift_fx")
+local View=require("hero_reward_view")
+local Reward=require("hero_reward_ui")
+local Access=require("hero_item_access_ui")
+local cfg,rule=Q.cfg,Q.rule
+local put,rect,part=D.put,D.rect,Skin.part
+local white,gold,dark,ink=D.white,{255,211,131,255},{13,28,48,255},D.ink
+local rust,green,grey={144,59,26,255},{38,122,75,255},{150,165,183,255}
+local M={}
+local current,draw,main,vault,hunt,exchange,ranking
+local function text(p,s,x,y,w,n,color,plain)
+    return D.word(p,tostring(s),x,y,w,n*1.55,n*1.26,color or white,not plain and "#211725" or nil)
+end
+local function action(...)
+    return Skin.press(current.opt,D.button(...))
+end
+local function tap(p,id,x,y,w,h,fn,visual)
+    local owner,root=current,current.root
+    local button=put(p,UI.Panel{id="rift_"..id,onClick=function(node)
+        if current==owner and current.root==root and (not current.busy or id=="back" and current.fighting) then fn(node) end
+    end},x,y,w,h)
+    return Skin.press(owner.opt,button,visual)
+end
+local function scroll(p,x,y,w,h,content,wide)
+    local sc=put(p,UI.ScrollView{scrollY=not wide,scrollX=wide or false,showScrollbar=false},x,y,w,h)
+    current.opt.setupScroll(sc)
+    local node=UI.Panel{width=(wide and content or w)*1.5,height=(wide and h or content)*1.5,
+        flexShrink=0,pointerEvents="box-none"}
+    sc:AddChild(node)
+    return node,sc
+end
+local function glyph(p,i,x,y,s,tint)
+    local clip=put(p,UI.Panel{overflow="hidden",pointerEvents="none"},x,y,s,s)
+    put(clip,UI.Panel{backgroundImage="image/ui_atlases/hero_skills.png",imageTint=tint,backgroundFit="fill",pointerEvents="none"},
+        (4-(i-1)%8)*s,(4-(i-1)//8)*s,s*8,s*8)
+    return clip
+end
+local function icon(p,id,x,y,size)
+    return put(p,Reward.itemIcon(View.describe(id),size*1.5),x,y,size,size)
+end
+local function badge(p,frame,x,y,size)
+    return put(p,require("hero_icon")("rewards",frame,size*1.5),x,y,size,size)
+end
+local function item(p,id,x,y,size,count)
+    local node=D.reward(current.opt.root,p,{itemId=id,count=count or 1},x,y,size)
+    return node
+end
+local function medal(p,x,y,blue,size)
+    size=size or 64
+    part(p,blue and "jade" or "cinnabar",x,y,size,size*66/64)
+end
+local function roundButton(p,x,y,size,blue,label,n)
+    local face=Skin.face(p,x,y,size,size)
+    medal(face,size/2,size/2,blue,size)
+    text(face,label,size/2,size/2,size,n)
+    return face
+end
+local function banner(p,s,y)
+    Skin.plate(p,"gold",360,y,308,58)
+    text(p,s,360,y,274,25)
+end
+local function notify(s,kind) current.opt.notify(s,kind) end
+local function button(p,id,s,x,y,w,h,on,fn)
+    local face=Skin.face(p,x,y,w,h)
+    Skin.plate(face,on and "red" or "locked",w/2,h/2,w,h)
+    local label=text(face,s,w/2,h/2,w-26,h>70 and 29 or 22,on and white or grey)
+    tap(p,id,x,y,w,h,fn,face)
+    return label
+end
+local function dismiss()
+    if current and current.mask then current.mask:Destroy();current.mask=nil end
+end
+local function modal(title,height,onClose)
+    dismiss()
+    local close=onClose or dismiss
+    local mask=put(current.root,UI.Panel{backgroundColor={9,8,16,180},onClick=close},360,640,720,1280)
+    current.mask=mask
+    local panel=D.card(mask,360,640,646,height,current.opt)
+    require("hero_realm_skin").heading(panel,title,"rift_close",close,current.opt.bindPressFeedback)
+    return panel
+end
+local function list(title,rows,onClose)
+    local h=math.min(970,130+#rows*67)
+    local p=modal(title,h,onClose)
+    local grid=scroll(p,323,h/2+26,572,h-105,#rows*67)
+    for i,r in ipairs(rows) do
+        local y=33+(i-1)*67
+        if i>1 then rect(grid,286,y-33,530,1,{165,104,48,100}) end
+        local label=text(grid,r[1],286,y,540,20,r[3] or ink,true)
+        if r[2] then tap(grid,"option"..i,286,y,564,66,function()dismiss();r[2]()end,label) end
+    end
+end
+function M.active() return current~=nil end
+function M.close()
+    if not current then return end
+    local c=current
+    current=nil
+    c.root:Destroy()
+    c.game.RefreshTasks()
+    c.game.RefreshHeroHome()
+end
+local function back(p,y)
+    local owner=current
+    Skin.back(p,owner.opt,"rift_back",54,y or 1210,function()
+        if current~=owner or owner.root~=p or owner.busy then return end
+        if current.page=="main" then M.close() else draw("main") end
+    end)
+end
+local function heading(p,name,scene,help)
+    if scene then part(p,scene,360,259) end
+    rect(p,360,39,720,78,{10,25,47,205},nil,0)
+    for _,side in ipairs({-1,1}) do
+        rect(p,360+side*170,39,96,2,{255,214,122,180})
+    end
+    text(p,name,360,39,290,35)
+    tap(p,"help",44,39,72,72,function()list(name,help)end,roundButton(p,44,39,43,false,"?",24))
+end
+local function commit(req)
+    local c=current
+    if c.busy then return end
+    c.busy=true
+    req.action="rift"
+    req.normal=c.page=="main" and c.v.normal
+    local ok,receipt=B.change(req)
+    c.busy=false
+    if req.play then
+        c.fighting,c.hud=nil,nil
+        if not ok or receipt.failed or receipt.duplicate then draw("main") end
+    end
+    if not ok then notify(tostring(receipt):gsub("^.-:%d+: ",""));return end
+    if receipt.duplicate then return end
+    c.game.RefreshTasks()
+    c.game.RefreshHeroHome()
+    if receipt.season==1 then GD.UploadRank("rift") end
+    if receipt.failed then
+        local function finish()
+            if c.v.guide then M.close() else dismiss() end
+        end
+        local r=receipt.report
+        local panel=modal(r.reason=="超时" and "挑战超时" or "挑战失败",266,finish)
+        text(panel,"第 "..#r.rooms.." 房   ·   击败 "..r.kills.."   ·   复活 "..r.revived.." 次",323,125,555,23,ink,true)
+        text(panel,"未消耗钥匙、免费次数和赐福，本局掉落未入账",323,191,570,20,rust,true)
+        return
+    end
+    if req.op=="challenge" then c.selected=nil;c.gifts=nil end
+    if req.op=="exchange" then c.loot=nil;c.key=nil end
+    if req.op=="claim" then c.choice,c.second=nil,nil end
+    if receipt.season==0 and c.v.guide then M.close() else draw(c.page,req.op) end
+    if receipt.hunted then c.opt.notify("狩猎成功 · "..cfg.hunts[receipt.hunted].name,"success") end
+    if req.op=="challenge" then
+        Reward.enqueueRiftVictory(c.opt.root,receipt,c.opt.setupScroll)
+    elseif receipt.grants and req.op=="exchange" then
+        c.busy=true
+        local wait=put(c.root,UI.Panel{pointerEvents="none"},0,0,1,1)
+        local elapsed=0
+        function wait:Update(dt)
+            elapsed=elapsed+dt
+            if elapsed<.72 then return end
+            self.Update=nil
+            c.busy=false
+            Reward.enqueue(c.opt.root,true,receipt)
+        end
+    elseif receipt.grants then Reward.enqueue(c.opt.root,true,receipt) end
+end
+local function abandon(c)
+    local ok,msg=B.change{action="rift",op="abandon"}
+    if not ok then notify(tostring(msg));return end
+    c.busy,c.fighting=false,nil
+    draw("main")
+end
+local function challenge(c,req)
+    local journal=require("hero_rift_journey").new(GD,req)
+    c.fighting=true
+    local function leave()
+        local ok,msg=pcall(journal.save,journal)
+        if not ok then notify(tostring(msg));return end
+        M.close()
+    end
+    local hud=require("hero_rift_combat_ui").new(c,req,{modal=modal,dismiss=dismiss,scroll=scroll,
+        glyph=glyph,leave=leave,abandon=function() abandon(c) end})
+    c.hud=hud
+    req.play=function(kind,v) return journal:play(kind,v,coroutine.yield) end
+    local thread=coroutine.create(function() commit(req) end)
+    c.busy=true
+    local budget=0
+    function hud.root:Update(dt)
+        if current~=c or c.hud~=hud or not c.fighting then self.Update=nil;return end
+        if c.mask or hud.prompt and hud.answer==nil then hud.setSpeed();return end
+        budget=math.min(.2,budget+dt*hud.speed)
+        if hud.view and hud.answer==nil and budget<1/30 then hud.setSpeed();return end
+        local ok,kind,v
+        repeat
+            budget=math.max(0,budget-1/30)
+            local reply=hud.answer
+            hud.answer,hud.prompt=nil,nil
+            c.busy=false
+            ok,kind,v=coroutine.resume(thread,reply)
+            if not ok or coroutine.status(thread)=="dead" then
+                self.Update=nil
+                if not ok and current==c then
+                    c.busy,c.fighting,c.hud=false,nil,nil
+                    draw("main")
+                    notify(tostring(kind))
+                end
+                return
+            end
+            c.busy=true
+        until kind~="frame" or budget<1/30
+        if kind~="frame" and kind~="loading" then hud.prompt=kind end
+        hud:refresh(kind,v)
+    end
+end
+local function resume(c,a)
+    local p=modal("未完成的挑战",340,M.close)
+    D.word(p,cfg.floors[a.floor].name.." · 已战斗 "..(a.frame//30).." 秒",323,141,567,57,30,ink)
+    action(p,"rift_abandon","放弃本局",213,243,true,function() abandon(c) end)
+    action(p,"rift_resume","继续挑战",433,243,false,function()
+        dismiss()
+        challenge(c,{op="challenge",floor=a.floor,count=a.count,gift=a.gift,gifts=a.gifts})
+    end)
+end
+local function guarded(fn)
+    return function()
+        if current.v.guide then notify("请先完成主线器灵秘境任务");return end
+        fn()
+    end
+end
+local function side(p,id,title,x,y,fn,blue)
+    local face=Skin.face(p,x,y+14,120,108)
+    medal(face,60,40,blue,62)
+    text(face,title,60,83,115,19)
+    tap(p,id,x,y+12,102,93,fn,face)
+    return face
+end
+local function floorTip(f)
+    if f.tip:find("满属性词条",1,true) then
+        local bp=require("hero_special").perfectRule(f)
+        if bp then return string.format("太古、先祖出满值词条 %g%%",bp/100) end
+    end
+    return f.tip
+end
+local function overview(v)
+    local rows={}
+    local last
+    for i=1,(v.normal and 240 or 800) do
+        local f=cfg.floors[v.base+i]
+        local label=floorTip(f)
+        if not last or f.preview>0 or f.powerLevel~=last.powerLevel or label~=floorTip(last) then
+            last=f
+            rows[#rows+1]=f
+        end
+    end
+    local p=modal("掉落总览",970)
+    rect(p,323,97,576,48,{113,66,35,255})
+    text(p,"秘境层数",108,97,139,20,gold,true)
+    text(p,"掉落详情",394,97,385,20,gold,true)
+    local grid=scroll(p,323,525,576,792,#rows*72)
+    for i,f in ipairs(rows) do
+        local y=i*72-38
+        local done=f.level<=v.cleared
+        rect(grid,288,y,575,65,{245,226,192,255},{219,185,139,255},5)
+        rect(grid,74,y,145,62,done and {204,224,197,255} or {232,201,153,255})
+        local title=text(grid,f.name,74,y,137,20,done and green or rust,true)
+        local label=floorTip(f):gsub("^本层开始掉落","掉落")
+        local split=utf8.len(label)>17 and utf8.offset(label,math.ceil(utf8.len(label)/2)+1) or nil
+        D.word(grid,f.powerLevel.."级",194,y,80,40,23,rust)
+        D.word(grid,split and label:sub(1,split-1) or label,401,split and y-13 or y,330,29,23,ink,nil,"left")
+        if split then D.word(grid,label:sub(split),401,y+13,330,29,23,ink,nil,"left") end
+        if f.preview>0 then
+            tap(grid,"preview"..i,288,y,572,65,function(node)Access.detail(current.opt.root,f.preview,node)end,title)
+        end
+    end
+end
+local function inventory(c)
+    local rows={}
+    for _,p in ipairs(c.st.powers and c.st.powers.list or {}) do
+        if cfg.spirits[p.id] then
+            local desc=View.describe(p.id)
+            rows[#rows+1]={desc.name.."   "..p.level.."级   ·   评分 "..require("hero_spirit").score(c.st,p),function()
+                Access.detail(c.opt.root,p.id,nil,function()if current==c then inventory(c) end end,p.uid)
+            end}
+        end
+    end
+    if #rows==0 then rows[1]={"尚未获得秘境器灵"} end
+    list("秘境器灵",rows)
+end
+local function markBag(c)
+    local r=c.v.r
+    local rows={}
+    local function inspect(m)
+        local def,level=cfg.marks[m.id],Marks.level(m)
+        local worn=(r.markSlots or {})[tostring(def.slot)] or 0
+        local function act(op)
+            commit{op=op,uid=m.uid,previous=m.level,worn=worn}
+        end
+        local unlock=cfg.capacity[1].unlock[def.slot+1]
+        local score=0
+        for _,v in ipairs(m.entries) do score=score+v.score end
+        local details={{"第 "..(def.slot+1).." 槽    "..m.level.." 级    能量 +"..level.attrs[1][2].."    评分 "..score}}
+        for _,v in ipairs(m.entries) do
+            local a=cfg.entries[v.id].values[1]
+            local range=#a[2]>0 and a[2] or a[3]
+            local value=range[1]+((range[2]-range[1])*v.ratio+5000)//10000
+            local attr=require("hero_attributes").definition(a[1])
+            local amount=(#a[3]>0 or attr.viewType==1) and string.format("%g%%",value/100) or tostring(value)
+            details[#details+1]={attr.nameCN.." +"..amount.."    评分 "..v.score}
+        end
+        details[#details+1]={r.cleared<unlock and "通关"..unlock.."层后解锁" or worn==m.uid and "卸下" or worn>0 and "替换" or "装配",
+            r.cleared>=unlock and function()act("wearMark")end or nil,rust}
+        local nextLevel=cfg.markLevels[level.id+1]
+        if nextLevel and nextLevel.levelGroup==level.levelGroup then
+            local id,n=table.unpack(level.cost)
+            details[#details+1]={"升级    "..View.describe(id).name.."   "..R.balance(c.st,id).." / "..n,
+                function()act("upgradeMark")end,green}
+        else details[#details+1]={"已满级"} end
+        if worn~=m.uid then
+            local id,n=table.unpack(def.recycle)
+            details[#details+1]={"分解获得 "..View.describe(id).name.." × "..n,function()
+                list("分解铭印",{{"确认分解 "..View.describe(m.id).name.."？"},{"获得 "..View.describe(id).name.." × "..n},
+                    {"确认分解",function()act("recycleMark")end,rust}},function()inspect(m)end)
+            end,rust}
+        end
+        list(View.describe(m.id).name,details,function()markBag(c)end)
+    end
+    for i=#(r.marks or {}),1,-1 do
+        local m=r.marks[i]
+        local on=Marks.equipped(r,m)
+        rows[#rows+1]={(on and "已装配    " or "")..View.describe(m.id).name.."    "..m.level.."级    #" ..m.uid,
+            function()inspect(m)end,on and green or ink}
+    end
+    if #rows==0 then rows[1]={"尚未获得铭印"} end
+    list("铭印背包  "..#(r.marks or {}).."/"..Marks.capacity,rows)
+end
+local function watchTicket(c)
+    local v=c.v
+    if v.extra<1 then notify("今日免费钥匙已领完");return end
+    if not c.opt.playRiftVideo then notify("广告暂不可用");return end
+    local finished=false
+    c.busy=true
+    c.opt.playRiftVideo(function(ok)
+        if finished then return end
+        finished=true
+        if current~=c or c.v~=v then return end
+        c.busy=false
+        if ok~=true then notify("广告未完整播放，未领取钥匙");return end
+        commit{op="ticket",videoCompleted=true,used=v.r.extra,adDay=v.r.day,ticket=v.ticket}
+    end)
+end
+local function ticketSources(c)
+    local v=c.v
+    Access.open(c.opt,v.ticket,function(route,id)
+        if route.page=="riftTicket" then watchTicket(c)
+        elseif c.opt.go then M.close();c.opt.go(route,id) end
+    end,{{name="器灵秘境",action=v.extra>0 and "观看广告领"..v.adAmount.."把" or "今日已领完",page="riftTicket"}})
+end
+local function giftPanel(c,rows,floor,count)
+    local height=425+#rows*116
+    local panel=modal("放入赐福",height)
+    local draft,total={},0
+    for k,n in pairs(c.gifts or {}) do draft[k]=n;total=total+n end
+    rect(panel,323,162,570,185,{247,230,198,211},{214,173,116,190},6)
+    for _,x in ipairs({153,493}) do rect(panel,x,100,116,2,{194,141,73,182}) end
+    text(panel,"额外获得",323,100,196,22,rust,true)
+    local empty=text(panel,"尚未放入赐福",323,182,476,21,{143,105,75,255},true)
+    local caption=text(panel,"",323,height-126,552,22,rust,true)
+    local summary={}
+    for i=1,#rows do summary[i]=text(panel,"",323,184,528,19,ink,true) end
+    local function refresh()
+        caption:SetText("已放入  "..total.." / "..count)
+        empty:SetVisible(total==0)
+        local labels={}
+        for _,g in ipairs(rows) do
+            local n=draft[tostring(g.id)]
+            if n then
+                local label=View.describe(g.id).description:match("额外掉落1件([^。（]+)")
+                label=(label or View.describe(g.id).name):gsub("幽冥","器灵"):gsub("天品/套装$","天品/套装器灵")
+                labels[#labels+1]=label.."  × "..n
+            end
+        end
+        for i,node in ipairs(summary) do
+            node:SetText(labels[i] or "")
+            node:SetStyle{top=(169+(i-(#labels+1)/2)*31)*1.5}
+        end
+    end
+    refresh()
+    for i,g in ipairs(rows) do
+        local y=325+(i-1)*116
+        local id,key=g.id,tostring(g.id)
+        local held=R.balance(c.st,id)
+        local locked=floor.level<g.level
+        rect(panel,323,y,570,108,{232,199,152,91},{213,171,114,165},7)
+        local d=View.describe(id)
+        rect(panel,94,y,79,79,d.base,d.border,7)
+        local art=icon(panel,id,94,y,68)
+        tap(panel,"gift_detail"..i,94,y,92,100,function(node)Access.detail(c.opt.root,id,node)end,art)
+        D.word(panel,d.name,248,y-19,186,38,26,ink,nil,"left")
+        D.word(panel,"拥有 "..held,248,y+19,186,38,23,rust,nil,"left")
+        if locked then
+            local target=cfg.floors[1000*g.season+g.level]
+            rect(panel,477,y,226,39,{186,81,31,28})
+            text(panel,(target and target.name or g.level.."层").."起可用",477,y,211,19,rust,true)
+        else
+            local number=text(panel,draft[key] or 0,429,y,54,22,ink,true)
+            for j,label in ipairs({"−","+","最大"}) do
+                local x=({372,486,563})[j]
+                local face
+                if j==3 then
+                    face=Skin.face(panel,x,y,76,44)
+                    rect(face,38,22,76,44,{140,74,35,255})
+                    text(face,label,38,22,60,17)
+                else face=roundButton(panel,x,y,45,j==1,label,24) end
+                tap(panel,"adjust"..i.."_"..j,x,y,j==3 and 78 or 58,68,function()
+                    local n=draft[key] or 0
+                    local delta=j==1 and -1 or j==2 and 1 or math.min(held-n,count-total)
+                    if n+delta<0 then return end
+                    if j>1 and n>=held then notify("赐福不足");return end
+                    if total+delta>count or delta==0 then notify("已达本次赐福上限");return end
+                    total=total+delta
+                    draft[key]=n+delta>0 and n+delta or nil
+                    number:SetText(tostring(n+delta))
+                    refresh()
+                end,face)
+            end
+        end
+    end
+    action(panel,"rift_gifts_ok","放入",323,height-68,false,function()
+        c.gifts=next(draft) and draft or nil
+        draw("main")
+    end)
+end
+main=function(c,p)
+    local v=c.v
+    Skin.gate(p)
+    FX.portal(p)
+    heading(p,"器灵秘境",nil,{{"御剑击敌，手选传送门，集满魂力挑战首领。"},
+        {"清剿房间后可激活祭坛、泉或开启限时宝箱。"},
+        {"局内背包通关后入账，可暂停并保留进度离开。"},
+        {"战败、超时或中途退出不消耗钥匙和赐福。"},{"首次参与后返回征战领取首件器灵。"},
+        {"点钥匙切换秘境，点加号查看来源。"},
+        {"秘境能量  "..v.energy.."  ·  "..v.rank.."级"},{"查看已获得的秘境器灵",function()inventory(c)end,rust},
+        {"铭印背包    "..#(v.r.marks or {}).." / "..Marks.capacity,guarded(function()markBag(c)end),rust}})
+    part(p,"ticket",88,112,144,42)
+    local key=Skin.face(p,63,111,104,54)
+    icon(key,v.ticket,28,27,37)
+    text(key,v.amount,75,27,58,22)
+    tap(p,"key_info",139,111,55,56,function()ticketSources(c)end,roundButton(p,139,111,38,false,"+",24))
+    tap(p,"key_mode",63,111,96,55,function()
+        if v.guide then ticketSources(c);return end
+        c.normal,c.selected,c.gifts,c.count=not v.normal,nil,nil,1
+        draw("main")
+    end,key)
+    local limit=v.normal and 240 or 800
+    local nextLevel=math.min(limit,v.cleared+1)
+    local chosen=c.selected or nextLevel
+    local selected=cfg.floors[v.base+chosen]
+    rect(p,360,452,720,60,{10,25,43,241},nil,0)
+    text(p,"掉落总览",77,452,128,21,gold)
+    local info=roundButton(p,148,451,29,false,"i",18)
+    text(p,selected.name,236,452,128,20,{213,185,255,255})
+    text(p,selected.powerLevel.."级  "..floorTip(selected),492,452,395,20,gold)
+    tap(p,"overview",360,452,716,60,function()overview(v)end,info)
+    local start=math.max(1,math.min(chosen-2,limit-4))
+    for i=start,start+4 do
+        local f=cfg.floors[v.base+i]
+        local y=539+(i-start)*86
+        local sel=i==chosen
+        local locked=i>nextLevel
+        local w,h=sel and 385 or 347,sel and 72 or 65
+        local face=Skin.face(p,354,y,w,h)
+        Skin.plate(face,sel and "gold" or locked and "locked" or "normal",w/2,h/2,w,h)
+        text(face,f.name,w/2,h/2,235,sel and 28 or 25,sel and white or locked and grey or {171,224,244,255})
+        if f.preview>0 then item(p,f.preview,94,y,62,f.powerLevel) end
+        if locked and not sel then glyph(face,35,w/2+136,h/2,31) end
+        if sel then roundButton(face,w/2+142,h/2,31,false,"i",20) end
+        tap(p,"floor"..i,354,y,w,h,function()
+            if not sel then c.selected=i;c.gifts=nil;draw("main");return end
+            local details={{"推荐战力  "..f.fight},{"当前战力  "..require("hero_power").calculate(require("hero_gear").panel(c.st))},
+                {"器灵等级  "..f.powerLevel},{floorTip(f),nil,rust},{"收集魂力  "..f.souls}}
+            local bp=require("hero_special").perfectRule(f)
+            if bp then
+                if f.tip:find("满属性词条",1,true) then table.remove(details,4) end
+                details[#details+1]={string.format("太古、先祖器灵有 %g%% 概率至少一条满值",bp/100),nil,rust}
+            end
+            list(f.name,details)
+        end,face)
+    end
+    local rank=side(p,"rank","排行榜",635,536,guarded(ranking),true)
+    put(rank,UI.Panel{backgroundImage="image/ui_common_diyi.png",backgroundFit="contain",pointerEvents="none"},60,40,46,46)
+    local chest=side(p,"vault","宏伟宝库",635,650,guarded(function()draw("vault")end),true)
+    badge(chest,121,60,40,51)
+    local huntBtn=side(p,"hunt","狩猎",635,763,guarded(function()draw("hunt","enter")end),true)
+    glyph(huntBtn,13,60,40,46)
+    text(p,"赐福",360,998,114,23,gold)
+    local gifts={}
+    for _,g in pairs(cfg.gifts) do if g.season==selected.season then gifts[#gifts+1]=g end end
+    table.sort(gifts,function(a,b)return a.level<b.level or a.level==b.level and a.id<b.id end)
+    local tier=1
+    for i=1,v.tiers do if rule.costs[i]==c.count then tier=i end end
+    local count=rule.costs[tier]
+    if c.count and count~=c.count then c.gifts,c.count=nil,count end
+    local slots={}
+    local emptyBorder={88,110,125,255}
+    for i,g in ipairs(gifts) do
+        local x=360+90*(i-(#gifts+1)/2)
+        local locked=selected.level<g.level
+        local n=c.gifts and c.gifts[tostring(g.id)] or 0
+        local face=Skin.face(p,x,1054,80,80)
+        local frame=rect(face,40,40,68,68,{39,54,74,255},n>0 and gold or emptyBorder,9)
+        icon(face,g.id,40,38,53)
+        if locked then
+            rect(face,40,40,65,65,{19,29,46,190})
+            glyph(face,35,40,30,29)
+            text(face,g.level.."层",40,60,63,15)
+        else
+            medal(face,64,60,false,27)
+            slots[#slots+1]={frame=frame,label=text(face,n>0 and n or "+",64,60,24,16,gold)}
+        end
+        tap(p,"gift"..i,x,1054,79,80,function()giftPanel(c,gifts,selected,count)end,face)
+    end
+    local active=(not v.reason and chosen==nextLevel) or (v.normal and chosen<=v.cleared)
+    local multiplier=text(p,count.."倍掉落",360,1125,186,23,gold)
+    c.challengeText=active and "挑战" or chosen<nextLevel and "已通关" or "未开放"
+    local startBtn=Skin.face(p,360,1207,274,86)
+    Skin.plate(startBtn,active and "red" or "locked",137,43,273,86)
+    icon(startBtn,v.ticket,114,24,29)
+    local cost=text(startBtn,"× "..count,160,24,60,19,gold)
+    c.challenge=text(startBtn,c.challengeText,137,60,208,28,active and white or grey)
+    local minus=roundButton(p,230,1125,43,true,"−",25)
+    local plus=roundButton(p,490,1125,43,false,"+",25)
+    local function refreshTiers()
+        minus:SetStyle{opacity=tier==1 and .6 or 1}
+        plus:SetStyle{opacity=tier>=v.tiers and .6 or 1}
+    end
+    local function adjust(delta)
+        local target=tier+delta
+        if target<1 then notify("已是最低倍率 "..count.." 倍");return end
+        if target>v.tiers then
+            local lv=rule.levels[target]
+            if lv then notify("通关第 "..lv.." 层后解锁 "..rule.costs[target].." 倍掉落")
+            elseif target>#rule.costs then notify("已是最高倍率 "..count.." 倍")
+            else notify("需要秘境倍率特权") end
+            return
+        end
+        if delta>0 and v.amount<rule.costs[target] then ticketSources(c);return end
+        tier,count=target,rule.costs[target]
+        c.count=count
+        if delta<0 and c.gifts then
+            c.gifts=nil
+            for _,slot in ipairs(slots) do
+                slot.frame:SetStyle{borderColor=emptyBorder}
+                slot.label:SetText("+")
+            end
+        end
+        multiplier:SetText(count.."倍掉落")
+        cost:SetText("× "..count)
+        refreshTiers()
+    end
+    refreshTiers()
+    tap(p,"multi1",230,1125,61,55,function()adjust(-1)end,minus)
+    tap(p,"multi2",490,1125,61,55,function()adjust(1)end,plus)
+    tap(p,"challenge",360,1207,273,86,function()
+        if not active then
+            if chosen~=nextLevel then c.selected=nil;c.gifts=nil;draw("main");notify("已定位当前挑战层")
+            else notify(v.reason) end
+        elseif v.amount<count then ticketSources(c)
+        else challenge(c,{op="challenge",floor=selected.id,gifts=c.gifts,count=count}) end
+    end,startBtn)
+    back(p)
+    local ticket=side(p,"ticket","免费钥匙",630,1042,function()watchTicket(c)end)
+    text(ticket,"广告",60,40,51,19)
+    text(p,v.extra.."/"..rule.adLimit,630,1106,65,17,gold)
+    local auto=side(p,"auto","自动挑战",630,1194,function()notify("自动挑战需要月卡特权")end,true)
+    put(auto,require("hero_icon")("actions",1,67),60,40,44,44)
+    glyph(auto,35,81,57,26)
+end
+
+ranking=function()
+    local c=current
+    local panel=modal("秘境排行榜",985)
+    local mask=c.mask
+    rect(panel,323,110,564,56,{176,131,77,53})
+    for i,s in ipairs({"名次","玩家","通关层数"}) do
+        text(panel,s,({84,250,514})[i],110,155,21,ink,true)
+    end
+    local sc=put(panel,UI.ScrollView{scrollY=true,showScrollbar=false},323,494,550,693)
+    c.opt.setupScroll(sc)
+    local body=UI.Column{width=825,gap=9,flexShrink=0}
+    sc:AddChild(body)
+    local status=text(panel,"榜单加载中",323,908,510,21,ink,true)
+    local mine=GD.myRankScore("rift")
+    GD.UploadRank("rift")
+    local finished=false
+    local function show(rows,rank)
+        if current~=c or c.mask~=mask or finished then return end
+        finished=true
+        local offline=not rows
+        if offline then rows={{self=true,layer=mine,name=GD.TXT("me")}} end
+        c.game.RenderRiftRank(body,rows,offline)
+        if #rows==0 then text(panel,"暂无通关记录",323,434,400,21,ink,true) end
+        local label=offline and "离线  ·  —" or rank or "未上榜"
+        status:SetText("我的名次  "..label.."       通关 "..mine.." 层")
+        if offline then
+            button(panel,"retry","刷新",323,809,142,55,true,ranking)
+        end
+    end
+    local elapsed=0
+    local clock=put(panel,UI.Panel{pointerEvents="none"},1,1,1,1)
+    function clock:Update(dt)
+        elapsed=elapsed+dt
+        if not finished and elapsed>=6 then show(nil) end
+    end
+    GD.FetchRank("rift",nil,show)
+end
+
+local function vaultPreview(c,w,i)
+    local rows=Q.vaultPreview(c.st,w,i)
+    if not rows or #rows==0 then return end
+    local preview=Q.slot(w,i).previewItem
+    local power=rows[1].level~=nil
+    local panel=modal("道具详情",820)
+    icon(panel,preview,99,136,90)
+    local title=View.describe(preview).name:gsub("幽冥","器灵")
+    D.word(panel,"随机"..title,374,96,425,46,31,rust,nil,"left")
+    local info=power and "开箱时从当前职业的器灵中随机抽取一件" or "开箱时从以下自选匣中随机抽取一个"
+    D.word(panel,info,374,141,425,38,24,ink,nil,"left")
+    local hint=power and (w.cells[i].level and "任务已完成，等级锁定为 "..rows[1].level.." 级" or "等级随通关层数提升，完成任务时锁定")
+        or "完成对应任务后可参与选奖"
+    D.word(panel,hint,374,175,425,38,23,ink,nil,"left")
+    rect(panel,323,209,564,2,{196,148,87,160})
+    local grid=scroll(panel,323,507,568,568,((#rows+3)//4)*142)
+    for j,r in ipairs(rows) do
+        local x,y=71+(j-1)%4*142,57+(j-1)//4*142
+        local d=View.describe(r.id)
+        if not r.level then rect(grid,x,y,94,94,d.base,d.border,7) end
+        local art=icon(grid,r.id,x,y,r.level and 96 or 78)
+        if not r.owned then
+            rect(grid,x-26,y-40,70,25,{159,52,35,255})
+            text(grid,"未拥有",x-26,y-40,66,15)
+        end
+        if r.level then text(grid,r.level.."级",x-24,y+35,49,16) end
+        text(grid,"×"..r.count,x+29,y+35,36,17)
+        text(grid,d.name,x,y+68,135,17,ink,true)
+        tap(grid,"candidate"..j,x,y+10,137,138,function(node)Access.detail(c.opt.root,r.id,node)end,art)
+    end
+end
+vault=function(c,p,reason)
+    local w=c.v.week
+    local ids,total=Q.ready(w)
+    if c.choiceWeek~=w.index then c.choice,c.second,c.choiceWeek=nil,nil,w.index end
+    local double=w.extra and #ids>=2
+    heading(p,"宏伟宝库","scene_vault",{{"本周完成全部已开放任务，可提前开启。"},
+        {"每周一结算，已完成的任务可在下周开箱。"},{"先领取往期奖励，按开箱提示选择器灵。"}})
+    FX.chest(p,reason=="open",w.opened,w.claimed)
+    local magic=badge(p,203,645,139,53)
+    text(p,"魔钥宝箱",645,182,139,19)
+    tap(p,"magic",645,155,117,112,function()notify("魔钥宝箱暂未开放")end,magic)
+    banner(p,w==c.v.r.current and "本周宝库" or "往期宝库",442)
+    text(p,w.claimed and "本周奖励已领取" or w.opened and (double and "选择两项不同奖励领取" or "选择一项奖励领取")
+        or "器灵等级随秘境层数提升，任务完成时锁定",360,503,679,20)
+    for i,cell in ipairs(w.cells) do
+        local row=Q.slot(w,i)
+        local x,y=188+(i-1)%2*344,598+(i-1)//2*137
+        local locked=row.paid~=0 and not w.monthly
+        part(p,locked and "task_locked" or "task",x,y,332,125)
+        if locked then
+            glyph(p,35,x-102,y,47)
+            text(p,"月卡特权",x+38,y-17,224,22)
+            text(p,"尚未激活",x+38,y+22,221,18,gold)
+        elseif cell.reward then
+            local d=View.describe(cell.reward)
+            local reward=icon(p,cell.reward,x-107,y,68)
+            text(p,d.name,x+38,y-18,213,20,ink,true)
+            text(p,d.spirit and cell.level.." 级" or "自选匣",x+38,y+20,183,19,rust,true)
+            if reason=="open" then FX.flash(p,x,y,i,d.quality==4 and "purple") end
+            if (w.claimed or c.choice)==i or (w.second or c.second)==i then glyph(p,45,x+131,y+30,40) end
+            tap(p,"choice"..i,x,y,325,120,function(node)
+                if w.claimed or not double and c.choice==i then Access.detail(c.opt.root,cell.reward,node)
+                elseif double then
+                    if c.choice==i then c.choice,c.second=c.second,nil
+                    elseif c.second==i then c.second=nil
+                    elseif not c.choice then c.choice=i
+                    else c.second=i end
+                    draw("vault")
+                else c.choice=i;draw("vault") end
+            end,reward)
+        else
+            local preview=icon(p,row.previewItem,x-108,y,72)
+            tap(p,"vault_preview"..i,x-108,y,94,103,function()vaultPreview(c,w,i)end,preview)
+            if cell.level then glyph(p,45,x-84,y+26,34) end
+            local s=row.title
+            local cut=utf8.offset(s,10)
+            text(p,cut and s:sub(1,cut-1) or s,x+40,y-33,220,20,ink,true)
+            text(p,cut and s:sub(cut) or "",x+40,y-6,220,20,ink,true)
+            local max=Q.target(row)
+            rect(p,x+40,y+32,194,25,{72,58,66,255},nil,7)
+            local width=192*cell.progress/max
+            if width>0 then rect(p,x-56+width/2,y+32,width,23,green,nil,7) end
+            text(p,cell.progress.." / "..max,x+40,y+32,180,17)
+        end
+    end
+    text(p,"已完成 "..#ids.." / "..total.."     ·     周一结算",360,1121,612,21,gold)
+    local enabled=w.opened and c.choice and (not double or c.second) or not w.opened and (#ids==total or w~=c.v.r.current)
+    button(p,"vault_action",w.claimed and "已领取" or w.opened and "领取奖励" or "开启宝库",360,1205,268,79,enabled and not w.claimed,function()
+        if w.claimed then notify("本周奖励已领取");return end
+        commit{op=w.opened and "claim" or "open",week=w.index,slot=c.choice,second=c.second}
+    end)
+    back(p)
+end
+
+local function counter(c,p,sell,reason)
+    heading(p,"秘境狩猎","scene_hunt",{{"通关秘境有机会遇到已选择的猎物。"},{"击败猎物获得对应战利品。"},
+        {"选择战利品和钥匙，提交后随机获得图鉴绘章。"},{"集齐每一组绘章可领取任务奖励。"}})
+    FX.counter(p,reason=="enter",reason=="exchange")
+    banner(p,sell and "战利品兑换处" or "任务柜台",443)
+    rect(p,360,1228,720,105,{35,27,36,255})
+    back(p,1227)
+    for i,name in ipairs({"狩猎","战利品"}) do
+        local x=452+(i-1)*165
+        local active=(i==2)==sell
+        if active then rect(p,x,1228,152,99,{103,66,40,255});rect(p,x,1178,152,3,gold) end
+        local face=Skin.face(p,x,1228,154,100)
+        if i==1 then glyph(face,13,77,31,51) else badge(face,15,77,31,51) end
+        text(face,name,77,75,140,21,active and gold or white)
+        tap(p,"tab"..i,x,1228,154,100,function()draw(i==1 and "hunt" or "exchange")end,face)
+    end
+end
+local function portrait(parent,i,x,y,s)
+    return put(parent,UI.Panel{backgroundImage=View.huntArt(i),
+        backgroundFit="contain",pointerEvents="none"},x,y,s,s)
+end
+local function wrap(p,s,x,y,width,limit)
+    local n=0
+    for i=1,utf8.len(s),limit do
+        local a,b=utf8.offset(s,i),utf8.offset(s,i+limit) or #s+1
+        D.word(p,s:sub(a,b-1),x,y+29*n,width,29,24,ink,nil,"left")
+        n=n+1
+    end
+end
+local function cards(p,c,t,y,x,width)
+    local entries=Q.cards(t)
+    local row=scroll(p,x,y,width,116,95*#entries,true)
+    for j,id in ipairs(entries) do
+        local cx=47+(j-1)*95
+        local d=View.describe(id)
+        local cell=put(row,UI.Panel{borderWidth=4,borderRadius=7,borderColor=d.border,
+            backgroundColor=d.base,onClick=function(node)Access.detail(c.opt.root,id,node)end},cx,45,70,83)
+        put(cell,Reward.itemIcon(d,102),33,38,68,68)
+        text(cell,"×"..Q.cardAmount(t,j),48,67,38,15)
+        if R.balance(c.st,id)>0 then glyph(cell,45,10,68,20) end
+        text(row,d.name,cx,100,91,16,ink,true)
+    end
+end
+hunt=function(c,p,reason)
+    counter(c,p,false,reason)
+    local r=c.v.r
+    local t=cfg.hunts[c.viewHunt or r.hunt]
+    local grid,sc=scroll(p,360,539,648,100,108*#cfg.hunts,true)
+    local offset=math.min(#cfg.hunts-6,math.max(0,t.id-4))*162
+    if offset>0 then
+        local timer=put(p,UI.Panel{pointerEvents="none"},0,0,1,1)
+        function timer:Update()
+            sc:SetScroll( offset,0)
+            self.Update=nil
+        end
+    end
+    for i,h in ipairs(cfg.hunts) do
+        local x=54+(i-1)*108
+        rect(grid,x,50,80,80,dark,t.id==i and gold or grey,7)
+        local art=portrait(grid,i,x,50,68)
+        if not Q.huntOpen(r,h) then glyph(grid,35,x+25,71,25) end
+        tap(grid,"hunter"..i,x,50,98,96,function()c.viewHunt=i;draw("hunt")end,art)
+    end
+    part(p,"paper",360,875,684,550)
+    banner(p,t.title,643)
+    rect(p,156,827,217,243,{36,53,74,255},{163,108,57,255},12)
+    local target=portrait(p,t.id,156,813,177)
+    rect(p,156,921,215,51,{23,19,31,225})
+    text(p,t.name.."   "..t.level.."级",156,922,205,21)
+    local open=Q.huntOpen(r,t)
+    rect(p,104,713,129,41,{150,47,33,255})
+    text(p,not open and "未解锁" or r.hunt==t.id and "狩猎中" or "选择狩猎",104,713,128,20,gold)
+    tap(p,"target",156,827,217,250,function()
+        if not open then notify("通关层数或提交次数不足")
+        elseif r.hunt~=t.id then commit{op="hunt",target=t.id} end
+    end,target)
+    local function section(s,left,y,w)
+        rect(p,left+w/2,y,w,39,{115,66,36,255},{181,126,69,255},5)
+        part(p,"pin_gold",left+13,y)
+        D.word(p,s,left+w/2+8,y,w-38,36,25,gold,nil,"left")
+    end
+    section("出没地点",284,720,383)
+    local line=t.floor>0 and "通关"..t.floor.."层后有机会遇到"..t.name or "通关秘境后有机会遇到"..t.name
+    if not open and r.submitted<t.gifts then
+        line=(t.floor>0 and "通关"..t.floor.."层，" or "").."累计提交"..t.gifts.."件战利品"
+    end
+    D.word(p,line,478,763,379,40,24,ink,nil,"left")
+    section("图鉴绘章    "..Q.collected(c.st,t).." / "..#Q.cards(t),284,805,383)
+    cards(p,c,t,889,478,387)
+    section("委托人    "..t.client,50,989,617)
+    local desc=scroll(p,360,1070,606,108,math.max(108,math.ceil(utf8.len(t.story)/30)*29))
+    wrap(desc,t.story,303,15,606,30)
+end
+local function quests(c)
+    local rows={}
+    for _,q in pairs(cfg.quests) do
+        local done=c.v.r.claims[tostring(q.id)]
+        local count=Q.questCount(c.st,q)
+        local s=(q.kind==194 and "累计提交战利品 " or "集齐绘章组 " )..math.min(count,q.target).." / "..q.target
+        local ready=count>=q.target and not done
+        rows[#rows+1]={s..(done and "   已领取" or ready and "   领取" or ""),ready and function()
+            commit{op="quest",id=q.id}
+        end or nil,ready and green or ink,q.id}
+    end
+    table.sort(rows,function(a,b)return a[4]<b[4]end)
+    list("绘章奖励",rows)
+end
+exchange=function(c,p,reason)
+    counter(c,p,true,reason)
+    part(p,"paper",360,825,684,649)
+    banner(p,"图鉴绘章预览",552)
+    local t=cfg.hunts[c.loot or c.v.r.hunt]
+    cards(p,c,t,666,360,525)
+    text(p,"金钥随机获得 2 枚绘章，银钥随机获得 1 枚",360,751,621,20,rust,true)
+    rect(p,360,790,590,1,{183,136,77,191})
+    local function choose(key)
+        local rows={}
+        for _,h in ipairs(key and {rule.silver,rule.gold} or cfg.hunts) do
+            local id=key and h or h.trophy
+            local n=R.balance(c.st,id)
+            rows[#rows+1]={View.describe(id).name.."  × "..n,function()
+                if n<1 then notify("材料不足");return end
+                if key then c.key=id else c.loot=h.id end
+                draw("exchange")
+            end,n>0 and green or ink}
+        end
+        list(key and "选择钥匙" or "选择战利品",rows)
+    end
+    for i,x in ipairs({247,473}) do
+        local id
+        if i==1 and c.loot then id=t.trophy elseif i==2 then id=c.key end
+        text(p,i==1 and "选择战利品" or "选择钥匙",x,846,200,22,ink,true)
+        local face=Skin.face(p,x,926,98,98)
+        part(face,"socket",49,49,98,98)
+        if id then icon(face,id,49,47,68);text(face,R.balance(c.st,id).." / 1",49,82,80,16)
+        else text(face,"+",49,47,96,49) end
+        tap(p,"socket"..i,x,926,112,116,function()choose(i==2)end,face)
+    end
+    local ready=c.loot and c.key
+    text(p,ready and "消耗各 1 件，提交后获得随机绘章" or "请先放入战利品和钥匙",360,1016,540,20,ink,true)
+    button(p,"submit","提交",360,1092,233,68,ready,function()
+        if not ready then choose(c.loot~=nil) else commit{op="exchange",target=c.loot,key=c.key} end
+    end)
+    local book=badge(p,138,611,1077,55);text(p,"绘章",611,1120,100,18)
+    tap(p,"quests",611,1091,108,109,function()quests(c)end,book)
+end
+draw=function(page,reason)
+    local c=current
+    if not c then return end
+    if c.root then c.root:Destroy() end
+    c.mask=nil
+    c.page=page
+    c.st=Save.read(GD.main)
+    local active=c.st.gear.rift and c.st.gear.rift.active
+    if active then c.normal=cfg.floors[active.floor].season==0 end
+    c.v=Q.view(c.st,B.day(),page=="main" and c.normal)
+    c.root=put(c.opt.root,UI.Panel{id="rift_"..page.."_page",zIndex=580,onClick=function()end,
+        backgroundColor=page=="main" and {14,32,59,255} or {55,34,29,255}},360,640,720,1280)
+    local fn=({main=main,vault=vault,hunt=hunt,exchange=exchange})[page]
+    fn(c,c.root,reason)
+    if active then resume(c,active) end
+end
+function M.open(opt,game)
+    if current then return end
+    if not Q.unlocked(GD.main.heroResources) then opt.notify("请先领取第58关主线任务奖励");return end
+    D.prepare()
+    current={opt=opt,game=game}
+    draw("main")
+end
+function M.menu(game,feedback)
+    local rows={}
+    for _,k in ipairs({"arena","pasture","leader","cross","invasion","abyss"}) do
+        rows[k]={locked=true,label="暂未开放"}
+    end
+    local st=Save.read(GD.main)
+    if Q.unlocked(st) then
+        local v=Q.view(st,B.day())
+        rows.rift={label=View.describe(v.ticket).name.." "..v.amount,empty=v.amount==0}
+    else rows.rift={label="主线58关",locked=true} end
+    return {rows=rows,renderSlices=game.RenderPageSlices,feedback=feedback,onSelect=function(id,name)
+        if id=="rift" then game.OpenHeroDestination(id) else game.ShowWarning(name.."暂未开放",nil,nil,true) end
+    end}
+end
+return M

@@ -1,0 +1,317 @@
+-- 与被动神通共享装配索引。所有操作针对已解码的资源草稿，实例不在两个容器间复制。
+local base=require("hero_spirit_config")
+local season=require("hero_rift_config")
+local cfg=setmetatable({items={},sets={},passives={}}, {__index=base})
+for _,key in ipairs({"sets","passives"}) do
+    for id,row in pairs(base[key]) do cfg[key][id]=row end
+    for id,row in pairs(season[key]) do cfg[key][id]=cfg[key][id] or row end
+end
+local art={}
+for id,row in pairs(base.items) do
+    cfg.items[id]=row
+    local key=row.slot*100+row.quality
+    if not art[key] or art[key].id>id then art[key]=row end
+end
+-- 共用相同部位、品质的正式帧。S1 套装不套用普通器灵的被动编号。
+for id,row in pairs(season.spirits) do
+    local source=art[row.slot*100+row.quality] or art[row.slot*100]
+    cfg.items[id]=setmetatable({art=source and source.art,season=1},{__index=row})
+end
+local special=require("hero_special")
+local M={cfg=cfg,slots={"weapon","helmet","shoulder","chest","gloves","legs","boots","bracer","belt","amulet","charm","ring"}}
+
+function M.suitText(k)
+    local a={}
+    for _,tier in ipairs(cfg.sets[k].tiers)do
+        a[#a+1]=tier[1].."件  "..cfg.passives[tier[2]].definitionCN
+    end
+    return table.concat(a,"\n")
+end
+
+function M.description(row)
+    local typeName=require("hero_gear_view_config").slots[M.slots[row.slot]].suffix
+    if row.season then typeName=typeName.." · 秘境能量 +"..row.power end
+    local t=cfg.sets[row.suit]
+    if t then return typeName.." · "..t.nameCN.."套装\n"..M.suitText(row.suit) end
+    return typeName.." · 器灵"..(row.effect>0 and "\n"..cfg.passives[row.effect].definitionCN or "")
+end
+
+function M.open(st)
+    return require("hero_main_task").claimed(st,1206)
+        and tonumber(st.actor.profession)==2 and tonumber(st.actor.level)>=require("hero_skill").cfg.level
+end
+
+function M.level(st,slot)
+    local levels=st.powers and st.powers.levels
+    return levels and levels[tostring(slot)] or 0
+end
+
+function M.index(st)
+    local worn,bag,all,owned={},{},{},{}
+    local slots=st.skills and st.skills.powerSlots or {}
+    for _,v in ipairs(st.powers and st.powers.list or {}) do
+        all[v.uid]=v
+        if cfg.items[v.id] then owned[v.id]=true end
+        if slots[tostring(v.type)]==v.uid then worn[v.type]=v
+        elseif cfg.items[v.id] then bag[#bag+1]=v end
+    end
+    table.sort(bag,function(a,b)return a.uid>b.uid end)
+    return worn,bag,all,owned
+end
+
+M.bagCapacity=season.capacity[1].bag
+function M.checkBag(st)
+    local _,bag=M.index(st)
+    assert(#bag<=M.bagCapacity,"器灵背包已满，请先分解")
+end
+
+function M.effects(worn)
+    local counts,pass={},{}
+    for i=1,12 do
+        local row=worn[i] and cfg.items[worn[i].id]
+        if row then
+            if row.suit>0 then counts[row.suit]=(counts[row.suit] or 0)+1
+            elseif row.effect>0 then pass[row.effect]=true end
+        end
+    end
+    for k,n in pairs(counts) do
+        for _,tier in ipairs(cfg.sets[k].tiers)do
+            if n>=tier[1] then pass[tier[2]]=true end
+        end
+    end
+    return counts,pass
+end
+
+function M.attributes(st,scoring)
+    local worn={}
+    local slots=st.skills and st.skills.powerSlots or {}
+    for _,v in ipairs(st.powers and st.powers.list or {})do
+        if slots[tostring(v.type)]==v.uid then worn[v.type]=v end
+    end
+    local rows,flags={},{}
+    for i=1,12 do
+        local v=worn[i]
+        if v then
+            local ordinary=cfg.items[v.id]
+            if ordinary then
+                flags.ordinary=true
+                for _,a in ipairs(v.attributes)do rows[#rows+1]={type=a[1],scale=a[2]} end
+            end
+            for j,e in ipairs(v.randomAttributes)do
+                if ordinary and M.level(st,i)>=cfg.rules[1].condition[j] or not ordinary and e.type==147 then
+                    rows[#rows+1]=e
+                end
+            end
+        end
+    end
+    if not scoring then
+        local _,pass=M.effects(worn)
+        for id in pairs(pass) do
+            for _,key in ipairs(cfg.passives[id].buffs)do flags[key]=true end
+            for _,e in ipairs(cfg.passives[id].attrs)do
+                rows[#rows+1]={type=e[1],up=e[2],scale=e[3],arg=e[4]}
+            end
+        end
+    end
+    if flags[16110] or flags[1016310] then
+        local n=0
+        for _,v in pairs(worn)do
+            local row=cfg.items[v.id]
+            if row and row.suit==0 then n=n+1 end
+        end
+        if flags[16110] then
+            for _,e in ipairs(cfg.events[16110].modifiers)do rows[#rows+1]={type=e[1],up=e[2]*n} end
+        end
+        if flags[1016310] then
+            for _,e in ipairs(season.combat[1016310].mods) do rows[#rows+1]={type=e[1],up=e[2]*n} end
+        end
+    end
+    -- 这几项复用相同的战斗触发器，常驻属性仍只按本件配置汇总一次。
+    for key,shared in pairs({[1010210]=16140,[1010740]=16350,[1010750]=16530,[1010910]=16360,[1011120]=16400}) do
+        if flags[key] then flags[shared]=true end
+    end
+    return rows,flags
+end
+
+-- 仅拷贝变化的三层。装入候选不会写回背包或改变实际装配。
+function M.score(st,v)
+    local gear,power=require("hero_gear"),require("hero_power")
+    local function copy(t)
+        local x={}
+        for k,val in pairs(t or {}) do x[k]=val end
+        return x
+    end
+    local view=copy(st)
+    view.skills=copy(st.skills)
+    local slots=copy(view.skills.powerSlots)
+    view.skills.powerSlots=slots
+    local function calc(uid)
+        slots[tostring(v.type)]=uid
+        return power.calculate(gear.panel(view,nil,nil,true))
+    end
+    local base=calc(nil)
+    return math.max(0,calc(v.uid)-base)
+end
+
+function M.price(v)
+    local rule=cfg.prices[v.quality]
+    if not rule or cfg.items[v.id].limit==0 then return end
+    return rule.prices[math.min(#rule.prices,(v.refreshNum or 0)+1)]
+end
+
+function M.returns(st,v)
+    local row=cfg.items[v.id]
+    local pending=st.powers.pending
+    if not row or #row.materials==0 or v.locked or pending and pending.uid==v.uid
+        or (st.skills and st.skills.powerSlots or {})[tostring(v.type)]==v.uid then return end
+    local sums={}
+    for _,m in ipairs(row.materials)do sums[m[1]]=(sums[m[1]] or 0)+m[2] end
+    if v.refreshNum then
+        local rule=cfg.prices[v.quality]
+        local n,total=v.refreshNum,0
+        for i=1,math.min(#rule.prices,n) do total=total+rule.prices[i] end
+        total=total+math.max(0,n-#rule.prices)*rule.prices[#rule.prices]
+        sums[rule.item]=(sums[rule.item] or 0)+total*cfg.rules[1].refund//10000
+    end
+    return sums
+end
+
+function M.materials(st,ids)
+    assert(#ids>0,"请先选择器灵")
+    local _,_,all=M.index(st)
+    local selected,totals={},{}
+    for _,uid in ipairs(ids)do
+        assert(not selected[uid] and all[uid],"器灵已变化")
+        local rewards=assert(M.returns(st,all[uid]),"此器灵不可分解")
+        selected[uid]=true
+        for k,n in pairs(rewards)do totals[k]=(totals[k] or 0)+n end
+    end
+    return totals,selected
+end
+
+-- 每一步均按原单槽规则检查。快速强化优先最低级、同级按槽位排序。
+function M.plan(st,slot)
+    local worn=M.index(st)
+    local levels,steps,total={},0,0
+    for i=1,12 do levels[i]=M.level(st,i) end
+    local funds=st.items["120"] or 0
+    while true do
+        local pick
+        for i=1,12 do
+            if (not slot or slot==i) and worn[i] and cfg.items[worn[i].id]
+                and (not pick or levels[i]<levels[pick]) then pick=i end
+        end
+        if not pick then return levels,steps,total,"请先装配器灵" end
+        local rule=cfg.levels[levels[pick]+1]
+        if not rule then return levels,steps,total,"已达强化上限" end
+        for i=1,12 do
+            if i~=pick and levels[i]<rule.minimum then
+                return levels,steps,total,"其余槽位需强化至"..rule.minimum.."级"
+            end
+        end
+        if funds<total+rule.cost then return levels,steps,total,"强化材料不足",rule.cost end
+        levels[pick]=levels[pick]+1
+        total,steps=total+rule.cost,steps+1
+        if slot then return levels,steps,total end
+    end
+end
+
+function M.validate(bag)
+    for k,l in pairs(bag.levels or {})do
+        local slot=tonumber(k)
+        assert(slot and math.tointeger(slot) and slot>=1 and slot<=12 and tostring(slot)==k and cfg.levels[l],"器灵强化等级无效")
+    end
+    local pending=bag.pending
+    for _,v in ipairs(bag.list)do
+        assert(not v.locked or v.locked==1,"锁定状态无效")
+        local count=0
+        for _,e in ipairs(v.randomAttributes)do
+            if e.refreshable then assert(e.refreshable==1);count=count+1 end
+        end
+        if v.refreshNum or count>0 then
+            assert(cfg.items[v.id] and M.price(v) and count>0 and count<=cfg.items[v.id].limit
+                and v.refreshNum and v.refreshNum>=count and v.refreshNum<=0xffffffff,"洗炼次数无效")
+        end
+        if pending and pending.uid==v.uid then
+            local old=v.randomAttributes[pending.index]
+            assert(old and old.refreshable and not pending.entry.refreshable,"待选词条无效")
+            special.checkEntry(special.power(v.id).groups[pending.index],pending.entry)
+            pending=nil
+        end
+    end
+    assert(not pending,"待选器灵缺失")
+end
+
+function M.apply(st,req,change)
+    assert(M.open(st),"完成秘境任务后开放器灵")
+    local worn,_,all=M.index(st)
+    local bag=assert(st.powers,"尚未获得器灵")
+    local action=req.action
+    local result={action=action}
+    if action=="salvage" then
+        local totals,selected=M.materials(st,req.ids)
+        local keep={}
+        for _,v in ipairs(bag.list)do if not selected[v.uid] then keep[#keep+1]=v end end
+        bag.list=keep
+        result.rewards={}
+        for id,n in pairs(totals)do
+            change(st,id,n)
+            result.rewards[#result.rewards+1]={itemId=id,count=n}
+        end
+    elseif action=="upgrade" then
+        local levels,steps,cost,reason=M.plan(st,req.slot)
+        assert(steps>0,reason)
+        assert(cost==req.cost and steps==req.steps,"强化方案已变化")
+        change(st,120,-cost)
+        bag.levels=bag.levels or {}
+        for _,p in ipairs(bag.list)do
+            if cfg.items[p.id] and levels[p.type]~=M.level(st,p.type) then
+                for i,r in ipairs(special.power(p.id).base)do
+                    p.attributes[i][2]=special.base(r[2],p.level,levels[p.type])
+                end
+            end
+        end
+        for i,l in ipairs(levels)do if l>0 then bag.levels[tostring(i)]=l end end
+    else
+        local v=assert(all[req.uid],"器灵已变化")
+        local row=assert(cfg.items[v.id],"该赛季器灵暂不支持操作")
+        if action=="lock" then
+            v.locked=not v.locked and 1 or nil
+        elseif action=="equip" then
+            local prev=worn[v.type]
+            assert((prev and prev.uid or 0)==req.previous and prev~=v,"装配已变化")
+            st.skills=st.skills or {active={},passive={},points={}}
+            local x=st.skills
+            x.powerSlots=x.powerSlots or {}
+            x.powerSlots[tostring(v.type)]=v.uid
+        elseif action=="roll" then
+            assert(not bag.pending,"请先处理待选词条")
+            local price=assert(M.price(v),"该品质不可洗炼")
+            local e=assert(v.randomAttributes[req.index],"请选择词条")
+            local n=0
+            for _,r in ipairs(v.randomAttributes)do if r.refreshable then n=n+1 end end
+            assert(e.refreshable or n<row.limit,"洗炼位置已达上限")
+            assert(price==req.cost and (st.items["121"] or 0)>=price,"洗炼材料不足或价格已变化")
+            change(st,121,-price)
+            local item,seed=special.reroll(v.id,req.index,st.random.spirit or st.random.gear)
+            st.random.spirit=seed
+            v.refreshNum=(v.refreshNum or 0)+1
+            e.refreshable=1
+            bag.pending={uid=v.uid,index=req.index,entry=item}
+        elseif action=="choose" then
+            local p=assert(bag.pending,"没有待选词条")
+            assert(p.uid==v.uid and type(req.replace)=="boolean","器灵已变化")
+            if req.replace then
+                p.entry.refreshable=1
+                v.randomAttributes[p.index]=p.entry
+            end
+            bag.pending=nil
+        else error("未知器灵操作") end
+    end
+    if st.skills and (action=="equip" or action=="upgrade" or action=="choose") then
+        st.sequence.skills=(st.sequence.skills or 0)+1
+    end
+    require("hero_resources").restore(st)
+    return result
+end
+return M

@@ -1,0 +1,360 @@
+-- 首件引导与 S1 的记录、票据分开；所有写操作由 gear 事务提交。
+local cfg=require("hero_rift_config")
+local rule=cfg.season[1]
+local random=require("hero_random")
+local Drops=require("hero_drops")
+local R=require("hero_resources")
+local Marks=require("hero_rift_marks")
+local M={cfg=cfg,rule=rule}
+local function dayNumber(day)
+    local y,m,d=day:match("^(%d+)%-(%d+)%-(%d+)$")
+    y,m,d=tonumber(y),tonumber(m),tonumber(d)
+    if m<3 then y,m=y-1,m+12 end
+    return 365*y+y//4-y//100+y//400+(153*(m-3)+2)//5+d-719469
+end
+function M.start(st,day)
+    local g=st.gear
+    if not g.rift then
+        g.rift={first=dayNumber(day),cleared=0,normal=0,used=0,extra=0,hunt=1,
+            trophies=0,submitted=0,misses=0,encounters=0,claims={},pending={}}
+    end
+    return g.rift
+end
+local function has(t,v)
+    for _,k in ipairs(t) do if k==v then return true end end
+    return false
+end
+local function week(day) return (day+3)//7 end
+local function template(n) return math.min(n,#cfg.vault//8) end
+function M.slot(w,i) return cfg.vault[(w.template-1)*8+i] end
+function M.vaultPreview(st,w,i)
+    local row,cell=M.slot(w,i),w.cells[i]
+    if not cell or cell.reward or row.paid~=0 and not w.monthly then return end
+    local job=st.actor.profession
+    local _,_,_,owned=require("hero_spirit").index(st)
+    local level=cell.level or cfg.floors[1000+math.max(1,st.gear.rift.cleared)].powerLevel
+    local rows={}
+    for _,p in ipairs(Drops.randomCandidates(row.group,job,rule.id)) do
+        local id=p.power and require("hero_special").resolve(p.id,job) or p.id
+        rows[#rows+1]={id=id,count=p.count,level=p.power and level or nil,
+            owned=p.power and owned[id] or not p.power and R.balance(st,id)>0}
+    end
+    return rows
+end
+function M.target(row)
+    local goal=row.goal
+    return goal[1]==105 and goal[2] or goal[#goal]
+end
+function M.ready(w)
+    local ready,total={},0
+    for i,v in ipairs(w.cells) do
+        if M.slot(w,i).paid==0 or w.monthly then
+            total=total+1
+            if v.level then ready[#ready+1]=i end
+        end
+    end
+    return ready,total
+end
+local function credit(r,results)
+    local w=r.current
+    if w.opened then return end
+    for i,v in ipairs(w.cells) do
+        local row=M.slot(w,i)
+        if (row.paid==0 or w.monthly) and not v.level then
+            local goal=row.goal
+            local k,a,b=table.unpack(goal)
+            local n=0
+            if k==105 then n=r.cleared-v.progress
+            elseif k==107 then n=results.ticket or 0
+            elseif k==128 then n=results.kills and #results.kills or 0
+            else
+                local list=({[110]=results.kills,[130]=results.doors,[141]=results.powers,[143]=results.marks})[k]
+                for _,x in ipairs(list or {}) do
+                    if k==110 and x==a or k~=110 and has(k==143 and b or a,x) then n=n+1 end
+                end
+            end
+            v.progress=math.min(M.target(row),v.progress+n)
+            if v.progress==M.target(row) then v.level=cfg.floors[1000+math.max(1,r.cleared)].powerLevel end
+        end
+    end
+end
+local function calendar(st,day,now)
+    local r=M.start(st,day)
+    local today=dayNumber(day)
+    assert(today>=(r.day or r.first),"设备日期异常")
+    if today~=r.day then
+        r.day,r.used,r.extra,r.encounters,r.normalUsed=today,0,0,0,0
+    end
+    local index=week(today)-week(r.first)+1
+    local w=r.current
+    if not w or index~=w.index then
+        if w and not w.claimed and #M.ready(w)>0 then r.pending[#r.pending+1]=w end
+        w={index=index,template=template(index),cells={}}
+        for i=1,8 do w.cells[i]={progress=0} end
+        r.current=w
+        credit(r,{})
+    end
+    if not w.opened and st.privilegeCards then
+        local perks=require("hero_rift_loot").perks(st,(now or os.time()*1000)//1000)
+        if perks[27] and not w.monthly then w.monthly=1;credit(r,{}) end
+        if perks[28] then w.extra=1 end
+    end
+    return r
+end
+function M.unlocked(st)
+    return require("hero_main_task").claimed(st,1205)
+end
+function M.view(st,day,normalMode,now)
+    local r=calendar(st,day,now)
+    local guide=not require("hero_main_task").claimed(st,1206)
+    local normal=guide or normalMode==true
+    local base=normal and 0 or 1000
+    local cleared=normal and r.normal or r.cleared
+    local ticket=normal and rule.normalTicket or rule.ticket
+    local age=r.day-r.first+1
+    local nextFloor=cfg.floors[base+cleared+1]
+    local rank,energy=1,Marks.effects(r)
+    local slots=st.skills and st.skills.powerSlots or {}
+    for _,p in ipairs(st.powers and st.powers.list or {}) do
+        if slots[tostring(p.type)]==p.uid and cfg.spirits[p.id] then energy=energy+cfg.spirits[p.id].power end
+    end
+    for k,v in ipairs(cfg.energy) do if v.required<=energy then rank=math.max(k,rank) end end
+    local reason
+    if not M.unlocked(st) then reason="请先领取第58关主线任务奖励"
+    elseif not normal and age>rule.durationDays then reason="本期秘境已结束"
+    elseif not nextFloor then reason="秘境已全部通关"
+    elseif nextFloor.condition>0 and nextFloor.condition>base+cleared then reason="请先通关前置层"
+    elseif age<nextFloor.day then reason="第"..nextFloor.day.."天开放"
+    elseif rank<nextFloor.rank then reason="需要赛季能量"..nextFloor.rank.."级" end
+    local tiers=require("hero_rift_loot").perks(st,(now or os.time()*1000)//1000).ticketTiers or 0
+    for _,level in ipairs(rule.levels) do if cleared>=level then tiers=tiers+1 end end
+    return {r=r,normal=normal,guide=guide,rank=rank,energy=energy,base=base,cleared=cleared,age=age,reason=reason,
+        nextFloor=nextFloor,week=r.pending[1] or r.current,ticket=ticket,amount=R.balance(st,ticket),
+        tiers=math.min(tiers,#rule.costs),adAmount=normal and rule.normalAdAmount or rule.adAmount,
+        extra=math.max(0,rule.adLimit-r.extra-(r.normalUsed or 0))}
+end
+
+function M.cards(target)
+    local out={}
+    for _,v in ipairs(Drops.group(target.silverPool).commonRandomFalling) do out[#out+1]=v[3] end
+    return out
+end
+function M.cardAmount(target,index)
+    return Drops.group(target.silverPool).commonRandomFalling[index][4]
+end
+function M.collected(st,t)
+    local count=0
+    for _,id in ipairs(M.cards(t)) do if R.balance(st,id)>0 then count=count+1 end end
+    return count
+end
+function M.huntOpen(r,t)
+    return r.cleared>=t.floor and r.submitted>=t.gifts
+end
+function M.questCount(st,row)
+    if row.kind==194 then return st.gear.rift.submitted end
+    local n=0
+    for _,t in ipairs(cfg.hunts) do if M.collected(st,t)==#M.cards(t) then n=n+1 end end
+    return n
+end
+local function roll(st,req,groups,costs,level,season,stream)
+    return R.reward(st,st.sequence.reward+1,{day=req.day,mode="random",ids=groups,
+        stream=stream,seed=st.random.gear,costs=costs,season=season,
+        power={level=level,createdAt=req.now},accepts=function()return true end})
+end
+local function hunt(st,r,groups)
+    local target=cfg.hunts[r.hunt]
+    if r.encounters>=rule.bossLimit or not M.huntOpen(r,target) then return end
+    local rng=random(st.random.hunt or st.random.gear)
+    r.pity=r.pity or (rule.guarantee[1]+rng:nextInt(rule.guarantee[2]-rule.guarantee[1]+1))
+    r.misses=r.misses+1
+    if r.misses>=r.pity or rng:nextInt(10000)<rule.bossChance then
+        r.encounters,r.misses,r.pity=r.encounters+1,0,nil
+        groups[#groups+1]=target.group
+    end
+    st.random.hunt=rng.state
+    if #groups>0 then return target end
+end
+local function challenge(st,req,v)
+    local r=v.r
+    local floor=assert(cfg.floors[req.floor],"当前无可挑战楼层")
+    local replay=v.normal and floor.season==0 and floor.level<=v.cleared
+    assert(replay or not v.reason,v.reason)
+    assert(replay or req.floor==v.nextFloor.id,"当前楼层已变化")
+    local count=req.count or 1
+    local allowed=false
+    for i=1,v.tiers do if count==rule.costs[i] then allowed=true end end
+    assert(allowed,"当前倍率未解锁")
+    assert(v.amount>=count,"钥匙不足")
+    local costs,groups={},{}
+    local gifts,ids={},{}
+    assert(not (req.gifts and req.gift),"赐福重复")
+    local amounts=req.gifts or (req.gift and {[tostring(req.gift)]=1}) or {}
+    for key,n in pairs(amounts) do
+        local id=tonumber(key)
+        assert(id and tostring(id)==key and cfg.gifts[id] and math.tointeger(n) and n>0,"无效赐福")
+        ids[#ids+1]=id
+    end
+    table.sort(ids)
+    for _,id in ipairs(ids) do
+        local gift,n=cfg.gifts[id],amounts[tostring(id)]
+        assert(gift.season==floor.season and floor.level>=gift.level,"赐福尚未解锁")
+        assert(#gifts+n<=count and R.balance(st,id)>=n,"赐福数量不符")
+        costs[#costs+1]={itemId=id,count=n}
+        for _=1,n do gifts[#gifts+1]=gift.group end
+    end
+    if v.normal then st.gear.riftAttempts=(st.gear.riftAttempts or 0)+1 end
+    local stream=v.normal and "riftNormal" or "riftSeason"
+    local events={powers={},marks={},ticket=count}
+    local active=r.active
+    r.active=nil
+    local actor=active and active.actor or st
+    if active then
+        for k,n in pairs(active.gifts or {}) do assert(amounts[k]==n,"已保存的赐福有变化") end
+        for k,n in pairs(req.gifts or {}) do assert(active.gifts and active.gifts[k]==n,"已保存的赐福有变化") end
+        assert(req.play and active.floor==floor.id and active.count==count and active.gift==req.gift
+            and active.actor.gear.rift.hunt==r.hunt,"请先处理未完成的挑战")
+    end
+    local seed=actor.random[stream] or actor.random.gear
+    local plan={day=req.day,mode="rift",ids=floor.groups,stream=stream,seed=seed,costs=costs,
+        season=floor.season,floor=floor,tickets=count,hunt=groups,gifts=gifts,
+        accepts=function()return true end,power={level=floor.powerLevel,createdAt=req.now}}
+    local function bag(path)
+        plan.path=path
+        return R.riftPreview(actor,plan)
+    end
+    local encounter
+    local function meet()
+        encounter=R.restore(st)
+        local trial=encounter.gear.rift
+        trial.cleared=floor.level
+        return hunt(encounter,trial,groups)
+    end
+    local report
+    events.kills,events.doors,events.souls,report=require("hero_rift_rooms").run(
+        actor,floor,seed,req.progress,req.play,not v.normal and meet,bag)
+    if not events.kills then return st,{failed=true,report=report} end
+    costs[#costs+1]={itemId=v.ticket,count=count}
+    if v.normal then r.normal=math.max(floor.level,r.normal)
+    else
+        r.cleared=floor.level
+        local trial=encounter.gear.rift
+        r.encounters,r.misses,r.pity=trial.encounters,trial.misses,trial.pity
+        st.random.hunt=encounter.random.hunt
+    end
+    plan.path=report.drops
+    local ns,receipt=R.reward(st,st.sequence.reward+1,plan)
+    receipt.kills,receipt.souls,receipt.doors=#events.kills,events.souls,#events.doors
+    receipt.riftLevel=floor.powerLevel
+    receipt.report=report
+    r=ns.gear.rift
+    ns.gear.riftCleared=ns.gear.riftCleared or {}
+    ns.gear.riftCleared["3001"],ns.gear.riftCleared["3002"]=r.normal,r.cleared
+    if not v.normal then
+        for _,item in ipairs(receipt.grants) do
+            local id=item.itemId
+            if item.kind=="power" then
+                for _=1,item.count do table.insert(events.powers,require("hero_special").power(id).quality) end
+            elseif cfg.marks[id] then
+                for _=1,item.count do table.insert(events.marks,cfg.marks[id].quality) end
+            elseif id==cfg.hunts[r.hunt].trophy then
+                r.trophies=r.trophies+item.count
+                receipt.hunted=r.hunt
+            end
+        end
+        credit(r,events)
+    end
+    receipt.floor=floor.level
+    receipt.season=floor.season
+    return ns,receipt
+end
+
+local function vault(st,req,v)
+    local w=v.week
+    assert(w.index==req.week and not w.claimed,"宝库进度已更新")
+    local ready,total=M.ready(w)
+    if req.op=="open" then
+        assert(not w.opened and #ready>0 and (w~=v.r.current or #ready==total),"本周需全部完成，或等周一结算")
+        local seed=st.random.vault or st.random.gear
+        for _,i in ipairs(ready) do
+            local cell=w.cells[i]
+            cell.seed=seed
+            local list
+            list,seed=Drops.randomized({M.slot(w,i).group},st.actor.profession,seed,rule.id)
+            cell.reward=assert(list[1],"宝库奖励为空").itemId
+        end
+        st.random.vault=seed
+        w.opened=1
+        return st,{opened=true}
+    end
+    local n=math.min(#ready,w.extra and 2 or 1)
+    assert(w.opened and n>0 and has(ready,req.slot),"请选择已解锁奖励")
+    if n==2 then
+        assert(req.second~=req.slot and has(ready,req.second),"请选择两项不同奖励")
+        w.second=req.second
+    else assert(not req.second,"本次只能领取一项奖励") end
+    w.claimed=req.slot
+    if w~=v.r.current then table.remove(v.r.pending,1) end
+    -- 每格分别锁定等级和种子。外层 gear 事务只提交一次。
+    local result={grants={},powerIds={}}
+    for _,i in ipairs({req.slot,req.second}) do
+        local c=w.cells[i]
+        st.random.vaultClaim=c.seed
+        local receipt
+        st,receipt=roll(st,req,{M.slot(w,i).group},{},c.level,rule.id,"vaultClaim")
+        assert(receipt.grants[1].itemId==c.reward,"宝库奖励配置变化")
+        for _,g in ipairs(receipt.grants) do
+            if g.kind=="power" then g.level=c.level;result.riftLevel=c.level end
+            result.grants[#result.grants+1]=g
+        end
+        for _,uid in ipairs(receipt.powerIds or {}) do result.powerIds[#result.powerIds+1]=uid end
+    end
+    if #result.powerIds>0 then require("hero_spirit").checkBag(st) end
+    return st,result
+end
+
+function M.apply(st,req,change)
+    assert(M.unlocked(st),"秘境尚未开放")
+    local v=M.view(st,req.day,req.normal,req.now)
+    local r=v.r
+    local op=req.op
+    if op=="abandon" then r.active=nil;return st,{} end
+    if op=="challenge" then return challenge(st,req,v) end
+    assert(not r.active,"请先完成或放弃本局")
+    if op=="ticket" then
+        assert(req.videoCompleted==true,"请先完整观看广告")
+        assert(v.normal or v.age<=rule.durationDays,"本期秘境已结束")
+        assert(v.extra>0 and req.used==r.extra and req.adDay==r.day and req.ticket==v.ticket,"今日免费钥匙已领完或状态已变化")
+        change(st,v.ticket,v.adAmount)
+        r.extra=r.extra+1
+        return st,{grants={{itemId=v.ticket,count=v.adAmount}}}
+    end
+    assert(not v.guide,"请先完成秘境引导任务")
+    assert(v.age<=rule.durationDays,"本期秘境已结束")
+    if op=="wearMark" or op=="upgradeMark" or op=="recycleMark" then
+        local state,result=Marks.apply(st,req,change)
+        if op~="recycleMark" and st.skills then st.sequence.skills=(st.sequence.skills or 0)+1 end
+        return state,result
+    end
+    if op=="open" or op=="claim" then
+        return vault(st,req,v)
+    elseif op=="hunt" then
+        local h=assert(cfg.hunts[req.target],"猎物不存在")
+        assert(M.huntOpen(r,h),"猎物尚未解锁")
+        r.hunt=h.id
+        return st,{}
+    elseif op=="exchange" then
+        local h=assert(cfg.hunts[req.target],"请选择战利品")
+        assert(req.key==rule.silver or req.key==rule.gold,"请选择金钥或银钥")
+        assert(R.balance(st,h.trophy)>0 and R.balance(st,req.key)>0,"战利品或钥匙不足")
+        r.submitted=r.submitted+1
+        return roll(st,req,{req.key==rule.gold and h.goldPool or h.silverPool},
+            {{itemId=h.trophy,count=1},{itemId=req.key,count=1}},1,rule.id,"trophy")
+    elseif op=="quest" then
+        local q=assert(cfg.quests[req.id],"绘章任务不存在")
+        assert(not r.claims[tostring(q.id)] and M.questCount(st,q)>=q.target,"尚不能领取")
+        r.claims[tostring(q.id)]=1
+        return roll(st,req,{q.group},{},1,rule.id,"huntQuest")
+    end
+    error("未知秘境操作")
+end
+return M

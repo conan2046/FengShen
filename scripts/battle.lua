@@ -352,7 +352,7 @@ function Battle:applyPlayerControl(buffId, duration, source)
     local buffTypes = self.data.cfg.types.buff --[[@as any]]
     if not buff or (buff.type ~= buffTypes.stun and buff.type ~= buffTypes.silence) then return false end
     local art=self.heroGear and self.heroGear.art
-    if art and ((art.immune or 0)>(self.time or 0)
+    if art and (art.spirit and require("hero_spirit_proc").immune(art,self.time or 0) or (art.immune or 0)>(self.time or 0)
         or buff.type==buffTypes.stun and (art.stunResist or 0)>(self.time or 0)) then
         self:emit("onBattleEvent", "player_resisted_control", {buffId = buffId, source = source})
         return false
@@ -377,6 +377,8 @@ function Battle:applyPlayerControl(buffId, duration, source)
         return false
     end
     if buff.type == buffTypes.stun then
+        if art and art.spirit then require("hero_spirit_proc").control(self,art) end
+        if art and art.spirit and art.spirit.season and require("hero_rift_battle").control(self,art) then return false end
         p.stunExpiresAfterRound = math.max(p.stunExpiresAfterRound or 0,
             (self.round or 0) + (duration or buff.param2 or 1))
     elseif buff.type == buffTypes.silence then
@@ -1508,6 +1510,8 @@ function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical)
                 end
             end
         end
+        local art=self.heroGear and self.heroGear.art
+        if art and art.spirit and art.spirit.season then dmg=require("hero_rift_battle").guard(self,art,dmg) end
         local incomingHpDamage = dmg
         local lethalSave = self.player.lethalSaveOnce
         if lethalSave and dmg >= self.player.hp and self.player.hp > 0 then
@@ -1516,6 +1520,11 @@ function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical)
             self:emit("onBattleEvent", "lethal_save", {sourceSkill = lethalSave.sourceSkill, prevented = incomingHpDamage - dmg})
         end
         self.player.hp = self.player.hp - dmg
+        if art and art.spirit and dmg>0 then
+            local panel=require("hero_spirit_battle").panel(self,art,require("hero_gear_battle").panel(self))
+            require("hero_spirit_proc").loss(self,art,dmg,panel,require("hero_spirit_attacks").zone)
+            if art.spirit.season then require("hero_rift_battle").loss(self,art,panel) end
+        end
         local refund = self.player.healRefund
         if refund and refund.pending and (self.round or 0) <= refund.expiresRound then
             refund.pending = false

@@ -41,7 +41,7 @@ local itemById=require("hero_config_pages")(config.pages)
 local artById=require("hero_item_art_config")
 local displayItems={}
 local coupon=require("hero_coupon_config")
-displayItems[coupon.id]={nameCN=coupon.nameCN,quality=4,type=2,icon=201,displayDesc="可在仙家坊市兑换铜钱和礼包。"}
+displayItems[coupon.id]={nameCN=coupon.nameCN,quality=4,type=2,icon=201,displayDesc="观看广告可获得广告代金券，可在仙家坊市兑换金锭和每日礼包。"}
 function M.item(id)
     if displayItems[id] then return displayItems[id] end
     local item=itemById(id)
@@ -56,9 +56,25 @@ function M.item(id)
             return item
         end
     end
+    if item.type==9 then
+        local spirit=require("hero_spirit").cfg.items[id]
+        if spirit then
+            item=copy(item)
+            item.nameCN,item.quality=spirit.nameCN,spirit.quality
+            item.spirit=spirit
+            item.displayDesc=require("hero_spirit").description(spirit)
+            displayItems[id]=item
+            return item
+        end
+    end
     if art then
         item=copy(item)
         item.nameCN,item.icon,item.displayDesc=art.nameCN,art.icon,art.desc
+            if item.displayDesc then
+                item.displayDesc=item.displayDesc:gsub("幽冥秘境","器灵秘境")
+            item.displayDesc=item.displayDesc:gsub("强化幽冥","强化器灵"):gsub("洗炼幽冥","洗炼器灵")
+                :gsub("品质幽冥","品质器灵"):gsub("暗能","器灵"):gsub("威能","器灵")
+        end
         displayItems[id]=item
     end
     return item
@@ -123,7 +139,11 @@ function M.restore(state)
             end
         end
     else assert(not state.sequence.gear,"装备段缺失") end
-    if state.powers then require("hero_special").validate(state.powers,state.actor and state.actor.profession) end
+    if state.sequence.spirit then checked(state.sequence.spirit) end
+    if state.powers then
+        require("hero_special").validate(state.powers,state.actor and state.actor.profession)
+        require("hero_spirit").validate(state.powers)
+    end
     if state.activity or state.sequence.activity then
         require("hero_activity").validate(state)
     end
@@ -151,6 +171,7 @@ function M.restore(state)
     assert(m.level==0 or config.manual[m.level],"未知秘典等级")
     if state.skills or state.sequence.skills then require("hero_skill").validate(state) end
     local restored=duplicate(state)
+    if restored.gear and restored.gear.rift then require("hero_rift_marks").restore(restored) end
     if restored.gear then require("hero_auto").restore(restored.gear) end
     return restored
 end
@@ -173,6 +194,12 @@ local function begin(state,kind,seq)
     local draft=duplicate(state)
     draft.sequence[kind]=seq
     return draft
+end
+
+function M.spirit(state,seq,request)
+    local draft=begin(state,"spirit",seq)
+    if not draft then return state,{duplicate=true} end
+    return draft,require("hero_spirit").apply(draft,request,change)
 end
 
 function M.compose(state,seq,request)
@@ -305,18 +332,20 @@ function M.settle(state,kind,seq,day,monsterCount)
     return draft,settlePool(draft,kind,day,monsterCount)
 end
 
--- 威能 UID 只在当前账号独立实例表内递增，装备及普通背包不共用此编号。
+-- 器灵 UID 只在当前账号独立实例表内递增，装备及普通背包不共用此编号。
 local function grantPower(draft,row,plan,job,ids)
-    local spec=assert(plan.power,"缺少威能结算上下文")
+    local spec=assert(plan.power,"缺少器灵结算上下文")
     local special=require("hero_special")
     local id=special.resolve(row.itemId,job)
     local slot=special.power(id).slot
-    local level=spec.slots and spec.slots[slot] or 0
-    assert(checked(row.count)<=10000,"威能数量超出范围")
+    local level=require("hero_spirit").level(draft,slot)
+    if level==0 and spec.slots then level=spec.slots[slot] or 0 end
+    assert(checked(row.count)<=10000,"器灵数量超出范围")
     local bag=draft.powers or {nextId=1,list={}}
     for _=1,row.count do
         local uid=bag.nextId
-        local instance,seed=special.generate(id,row.level or spec.level,level,uid,spec.createdAt,draft.random[plan.stream])
+        local instance,seed=special.generate(id,row.level or spec.level,level,uid,spec.createdAt,
+            draft.random[plan.stream],plan.mode=="rift" and plan.floor or nil)
         bag.nextId=checked(uid+1)
         bag.list[#bag.list+1]=instance
         ids[#ids+1]=uid
@@ -324,6 +353,12 @@ local function grantPower(draft,row,plan,job,ids)
     end
     draft.powers=bag
     row.itemId=id
+end
+
+-- 局内背包只在副本上按击杀和开箱顺序重放，连器灵生成消耗的随机数也保持一致。
+function M.riftPreview(state,plan)
+    local grants=require("hero_rift_loot").roll(M.restore(state),plan,grantPower,true)
+    return {grants=grants,riftLevel=plan.floor.powerLevel,powerIds={}}
 end
 
 -- 仅供业务层已验资格的收支。装备实例等必须转交专用事务。
@@ -340,19 +375,28 @@ function M.reward(state,seq,plan)
         assert(checked(cost.count)>0,"成本无效")
         change(draft,cost.itemId,-cost.count)
     end
-    local grants
-    if plan.mode=="random" then
+    local grants,ids
+    if plan.mode=="rift" then
+        grants,ids=require("hero_rift_loot").roll(draft,plan,grantPower)
+    elseif plan.mode=="random" then
         assert(type(plan.stream)=="string" and plan.stream~="","缺少业务随机流")
         local seed=draft.random[plan.stream] or plan.seed
-        grants,draft.random[plan.stream]=drops.randomized(plan.ids,job,seed,plan.season)
+        grants,draft.random[plan.stream]=drops.randomized(plan.ids,job,seed,plan.season,plan.giftIndex)
     else
         assert(plan.mode=="fixed" and #plan.ids>0,"无效奖励方式")
         grants=drops.fixed(plan.ids,job,plan)
+        if plan.firstSpirit then
+            assert(#grants==1 and grants[1].count==1 and M.item(grants[1].itemId).type==9,"首件器灵配置异常")
+            grants[1].kind="power"
+            draft.random[plan.stream]=draft.random[plan.stream] or plan.seed
+        end
     end
-    local ids={}
+    ids=ids or {}
     for _,row in ipairs(grants) do
         if row.kind=="power" then
-            grantPower(draft,row,plan,job,ids)
+            if plan.mode~="rift" then grantPower(draft,row,plan,job,ids) end
+        elseif row.markIds then
+            assert(plan.mode=="rift","铭印结算来源无效")
         else
             assert(not row.kind or row.kind=="item","特殊掉落不能作为普通物品")
             local item=M.item(row.itemId)
@@ -385,6 +429,7 @@ function M.gear(state,seq,req)
     local op=req.action
     if op=="init" then
         gear.init(draft,req.seed)
+        require("hero_rift").start(draft,draft.manual.day)
         return draft,{}
     end
     local g=assert(draft.gear)
@@ -392,7 +437,9 @@ function M.gear(state,seq,req)
     if g.endsAt and checked(req.now)>=g.endsAt then
         g.world,g.endsAt=g.world+1,nil
     end
-    if op=="mainTask" then
+    if op=="rift" then
+        return require("hero_rift").apply(draft,req,change)
+    elseif op=="mainTask" then
         return require("hero_main_task").claim(draft,req)
     elseif op=="autoSettings" then
         return draft,require("hero_auto").settings(g,req)

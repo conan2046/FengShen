@@ -53,6 +53,9 @@ function M.incoming(a,b,damage,ctx)
         if rate>0 then factor=math.max(0,rate-A.get(b,71)/W)/rate end
         factor=factor*math.max(minimum,1-A.get(b,120)/W)
     end
+    if ctx and ctx.kind=="HurtDot" then
+        factor=factor*math.max(minimum,1+(A.get(a,51)-A.get(b,102))/W)
+    end
     if ctx and ctx.kind=="HurtCa" then
         factor=factor*math.max(0,(A.get(a,75)-A.get(b,101))/W)*math.max(minimum,1-A.get(b,184)/W)
     end

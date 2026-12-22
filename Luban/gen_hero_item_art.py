@@ -17,7 +17,9 @@ def render(tables):
     require({a[0] for a in arts} == set(range(1,464)), '帧编号不连续')
     require(len({(b,c) for _,_,_,_,b,c,_ in arts})==len(arts), '重复使用原画')
     used = {row[2] for row in rows}
-    require(used == set(range(1,464)) - {16}, '道具图标绑定不完整')
+    # 旧铜钱帧 12 留在图集，金锭使用已有的元宝帧，其他物品的帧号不变。
+    require(used == set(range(1,464)) - {12,16}, '道具图标绑定不完整')
+    require(next(row[2] for row in rows if row[0]==105)==445, '金锭图标错误')
     frames, plan = {}, []
     width = 2560
     x = y = line = 0
@@ -50,7 +52,14 @@ def render(tables):
 
 def snapshot(path):
     # 初次导入来自已审核的原创美术清单。重建时不依赖竞品的图片。
-    return json.loads((path/'item-art.json').read_text(encoding='utf-8'))
+    data = json.loads((path/'item-art.json').read_text(encoding='utf-8'))
+    for row in data['物品']:
+        if row[0]==105:
+            row[2]=445
+        for i in (1,3):
+            if row[i]:
+                row[i]=row[i].replace("铜钱","金锭").replace("昆仑灵晶","灵晶")
+    return data
 
 
 if __name__=='__main__':

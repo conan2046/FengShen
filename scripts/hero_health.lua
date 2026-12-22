@@ -45,17 +45,20 @@ local function protect(target,damage,now)
     return amount
 end
 
+function M.defer(delays,main,extra)
+    local fraction=1-war.injurePercent/W
+    local first,second=main*fraction,extra*fraction
+    local delayed=main-first+(extra-second)
+    table.insert(delays,{main=first-main,additional=second-extra,elapsed=0,pending=0,left=delayed})
+    return first,second,delayed
+end
+
 function M.apply(target,hit,now)
     local main,extra=math.max(1.0,-hit.main),math.max(0.0,-hit.additional)
     local result={raw=main+extra,absorbed=0.0,lost=0.0,vampBase=0.0,delayed=0.0}
     if target.ignoreHP or target.invincible then result.vampBase=result.raw; return result end
     if target.injure and not hit.tick then
-        local fraction=1-war.injurePercent/W
-        local first,second=main*fraction,extra*fraction
-        result.delayed=main-first+(extra-second)
-        table.insert(target.delays,{main=first-main,additional=second-extra,
-            elapsed=0,pending=0,left=result.delayed})
-        main,extra=first,second
+        main,extra,result.delayed=M.defer(target.delays,main,extra)
     end
     if not hit.disableShield then
         local had=#target.shields>0
@@ -93,24 +96,29 @@ function M.apply(target,hit,now)
 end
 
 -- 源 run 每帧每条至多结算一次，延伤可被护盾吸收，不再拆分，也不再触发吸血。
-function M.tick(target,dt,now)
-    local events={}
+function M.tickDelays(delays,dt,apply)
     local i=1
-    while i<=#target.delays do
-        local d=target.delays[i]
+    while i<=#delays do
+        local d=delays[i]
         d.elapsed,d.pending=d.elapsed+dt,d.pending+dt
         if d.pending>=war.injureTime then
             local ratio=war.injureTime/war.injureTotalTime
             local main,extra=round(d.main*ratio),round(d.additional*ratio)
             d.left=d.left-math.abs(main+extra)
             d.pending=d.pending-war.injureTime
-            local event=M.apply(target,{main=main,additional=extra,tick=true},now)
-            event.vampBase=0
-            events[#events+1]=event
+            apply(main,extra)
         end
-        if d.left<=0 or d.elapsed>=war.injureTotalTime then table.remove(target.delays,i)
+        if d.left<=0 or d.elapsed>=war.injureTotalTime then table.remove(delays,i)
         else i=i+1 end
     end
+end
+function M.tick(target,dt,now)
+    local events={}
+    M.tickDelays(target.delays,dt,function(main,extra)
+        local event=M.apply(target,{main=main,additional=extra,tick=true},now)
+        event.vampBase=0
+        events[#events+1]=event
+    end)
     return events
 end
 

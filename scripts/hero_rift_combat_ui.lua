@@ -1,0 +1,227 @@
+local UI=require("urhox-libs/UI")
+local D=require("hero_dialog")
+local Skin=require("hero_rift_skin")
+local Realm=require("hero_realm_skin")
+local A=require("hero_attributes")
+local cfg=require("hero_rift_config")
+local View=require("hero_reward_view")
+local put,part,rect=D.put,Skin.part,D.rect
+local gold={255,212,121,255}
+local sky={139,215,244,255}
+local parchment={249,232,199,255}
+local copper={182,130,67,255}
+local mount=Realm.ornament
+local M={}
+local function clock(t)
+    local n=math.max(0,math.ceil(t-1e-8))
+    return string.format("%d:%02d",n//60,n%60)
+end
+
+local function portal(root,x,left,map)
+    local ring=require("hero_rift_fx").door(root,x,left)
+    D.word(root,map.name,x,339,210,47,32,D.white,"#462517")
+    D.word(root,string.rep("★",map.stars),x,486,137,47,28,gold,"#4A2315")
+    return ring
+end
+
+-- 只读取战斗对象。所有交互返回本次阻塞点的答复，不从 UI 指定胜负、出怪或奖励。
+function M.new(c,req,opt)
+    local root=put(c.root,UI.Panel{id="rift_battle",backgroundColor=sky,onClick=function()end},360,640,720,1280)
+    local function txt(s,x,y,w,n,col)
+        return D.word(root,s,x,y,w,n*1.55,n*1.26,col or D.white,"#211725")
+    end
+    local h={root=root,speed=1}
+    local function caption(s,x,y,w,n)
+        return D.word(root,s,x,y,w,n*1.55,n*1.26,D.ink,"#FFF4D9")
+    end
+    local function action(...)
+        return Skin.press(c.opt,D.button(...))
+    end
+    local function hit(p,id,x,y,w,height,fn,visual)
+        local node=put(p,UI.Panel{id="rift_"..id,onClick=function()
+            if h.view and c.fighting and not c.mask then fn() end
+        end},x,y,w,height)
+        Skin.press(c.opt,node,visual)
+    end
+    local function bar(p,x,y,w,h,color)
+        rect(p,x,y,w,h,{78,58,43,255},{211,160,81,255},15)
+        local fill=rect(p,x,y,w-8,h-7,color,nil,12)
+        return function(k) fill:SetStyle{width=math.max(0,math.min(1,k))*(w-8)*1.5} end
+    end
+    local function smallBanner(s)
+        for _,i in ipairs({-1,1}) do
+            rect(root,360+i*187,33,92,1,copper)
+            mount(root,360+i*141,33,14,14,function(path) path({0,7,7,1,14,7,7,13},0xffd479)end)
+        end
+        caption(s,360,33,265,29)
+    end
+    local floor=cfg.floors[req.floor]
+    local glyph=opt.glyph
+    local host=put(root,UI.Panel{id="rift_field",overflow="hidden",pointerEvents="none"},360,333,720,666)
+    local fieldRoot=put(host,UI.Panel{pointerEvents="none"},360,640,720,1280)
+    local field
+    local hero=put(root,c.game.CreateCombatPreview("player"),360,532,208,220)
+    hero:SetVisible(false)
+    rect(root,360,77,720,154,{255,253,230,34})
+    smallBanner("器灵秘境 · "..floor.name)
+    local objective=caption("正在恢复秘境",360,76,410,22)
+    local soul=bar(root,340,118,396,30,{50,177,174,255})
+    local progress=txt("",340,117,310,18)
+    glyph(root,14,542,114,60)
+    local timer=caption("",83,116,100,25)
+    local bag=Skin.face(root,655,87,66,66)
+    part(bag,"cinnabar",33,33)
+    put(bag,require("hero_icon")("rewards",121,87),33,33,58,58)
+    local number=txt("",655,122,80,19)
+    rect(root,670.5,211,73,63,{255,246,217,200},{205,156,85,225},11)
+    glyph(root,21,670.5,199,34)
+    local clue=caption("暂无线索",670.5,228,68,12)
+    local status=caption("",311,192,538,19)
+    rect(root,360,973,720,614,parchment)
+    rect(root,360,667,720,4,copper)
+    rect(root,360,672,720,2,{255,250,224,255})
+    put(root,UI.Panel{backgroundImage="image/fengshen_ui/jinzha_portrait.png",backgroundFit="contain"},83,747,106,106)
+    caption("金吒",180,708,82,24)
+    local stats=caption("",487,708,381,20)
+    local life=bar(root,396,756,494,28,{188,58,45,255})
+    local energy=bar(root,396,792,494,22,{24,141,184,255})
+    local hp=txt("",396,756,450,17)
+    local mp=txt("",396,792,450,16)
+    part(root,"paper",360,1011,694,346)
+    D.word(root,"出战神通",360,891,300,42,34,D.ink)
+    for _,i in ipairs({-1,1}) do rect(root,360+i*165,891,153,2,copper) end
+    local slots={}
+    local actor=c.v.r.active and c.v.r.active.actor or c.st
+    for i=1,5 do
+        local id=actor.skills and actor.skills.active[tostring(i)]
+        local skill=id and require("hero_skill").byId[id]
+        local x=110+(i-1)*125
+        local frame=40+({1,2,3,4,1})[i]
+        glyph(root,frame,x,984,113)
+        if skill then glyph(root,skill.icon,x,984,80) end
+        local veil=glyph(root,frame,x,984,113,{0,0,0,145})
+        slots[i]={veil=veil,cd=txt(skill and "" or "空",x,984,80,30),skill=skill}
+    end
+    local function control(x,key,title)
+        local face=Skin.face(root,x,1100,158,72)
+        Skin.plate(face,key,79,36,153,57)
+        return face,D.word(face,title,79,35,130,25*1.55,25*1.26,D.white,"#211725")
+    end
+    local pauseBtn=control(267,"normal","暂停")
+    local speedBtn,speed=control(453,"gold","×2")
+    rect(root,360,1240,720,80,{244,219,177,255})
+    rect(root,360,1200,720,2,copper)
+    local doors,rows,dropCount=nil,{},-1
+    local function setSpeed()
+        if field then field:setSpeed((c.mask or h.prompt) and 0 or h.speed) end
+    end
+    local function respond(value)
+        if h.answer~=nil or not h.prompt then return end
+        h.answer=value
+        opt.dismiss()
+        if doors then doors:Destroy();doors=nil end
+    end
+    local function pause()
+        local p=opt.modal("战斗暂停",408)
+        D.word(p,"免费复活剩余 "..(cfg.season[1].revives-h.view.report.revived).." 次",323,109,540,50,28,D.ink)
+        action(p,"rift_continue","继续战斗",323,194,false,opt.dismiss)
+        action(p,"rift_leave","保留离开",215,306,true,opt.leave)
+        action(p,"rift_quit","放弃本局",431,306,true,opt.abandon)
+    end
+    hit(root,"pause",267,1100,157,72,pause,pauseBtn)
+    Skin.back(root,c.opt,"rift_battle_back",66,1240,function()
+        if h.view and c.fighting and not c.mask then pause() end
+    end)
+    hit(root,"speed",453,1100,157,72,function()
+        h.speed=3-h.speed
+        speed:SetText(h.speed==2 and "×1" or "×2")
+    end,speedBtn)
+    hit(root,"bag",655,88,106,110,function()
+        local p=opt.modal("局内背包",596)
+        local grid=opt.scroll(p,323,306,570,368,math.max(368,math.ceil(#rows/5)*113))
+        for i,row in ipairs(rows) do
+            D.reward(c.opt.root,grid,{itemId=row.id,count=row.amount},59+(i-1)%5*113,58+(i-1)//5*113,96,nil,"rift_loot_"..i)
+        end
+        if #rows==0 then D.word(p,"尚未获得物品",323,280,520,50,28,D.ink) end
+        D.word(p,"通关后结算，战败或放弃不保留",323,530,560,50,26,D.ink)
+    end,bag)
+    local function ask(kind,v)
+        local title,message,yes,no
+        if kind=="dead" then
+            title,message="金吒战败","原地满血复活，剩余 "..(cfg.season[1].revives-v.report.revived).." 次"
+            yes,no="免费复活","结束挑战"
+        elseif kind=="chest" then
+            title,message,yes="诅咒宝箱","限时清剿完成，开启后放入局内背包","开启"
+        else
+            local e=cfg.altars[v.map.effect]
+            title=e and e.name or v.map.name
+            local label=({[5]="防御",[68]="暴击",[42]="急速",[6]="生命",[94]="能量"})[e and e.attr]
+            message=e and (e.amount>0 and (label.."提升 "..e.amount//100 .."%")
+                or ("回满"..label.."，每秒恢复 "..e.restore//100 .."%")).."，持续 "..e.ms//1000 .." 秒" or "机关灵力已散"
+            yes=e and "激活" or "查看"
+        end
+        local p=opt.modal(title,335,function() respond(0) end)
+        D.word(p,message,323,138,590,55,27,D.ink)
+        action(p,"rift_skip",no or "跳过",213,240,true,function() respond(0) end)
+        action(p,"rift_accept",yes,433,240,false,function() respond(1) end)
+    end
+    function h:refresh(kind,v)
+        if kind=="loading" then return end
+        self.view=v
+        local core,r=v.core,v.report
+        local p=core.player
+        local fighting=kind=="frame" or kind=="dead"
+        field=field or c.game.AttachRealtimeField(fieldRoot,v.rt)
+        field:showUnits(fighting)
+        hero:SetVisible(not fighting)
+        if fighting then
+            field:sync(self.speed)
+        end
+        local objectiveText=v.hunt and ("狩猎 · "..v.hunt.name) or not v.map and "击败秘境守卫" or v.map.name.." · 消灭守卫的手下"
+        if kind=="door" then objectiveText="选择下一间秘境" end
+        objective:SetText(objectiveText)
+        timer:SetText(clock(v.stop-core.time))
+        soul(r.souls/floor.souls)
+        progress:SetText("魂力  "..r.souls.." / "..floor.souls)
+        clue:SetText(v.hunt and "狩猎中" or "暂无线索")
+        local buffs={}
+        for id,b in pairs(v.effects) do buffs[#buffs+1]=cfg.altars[id].name.." "..math.ceil(b.untilTime-core.time).."秒" end
+        status:SetText(table.concat(buffs,"   "))
+        if v.map and v.map.kind==12 and kind~="door" then
+            local left=v.map.seconds-core.time+v.room.start
+            status:SetText(left>0 and "诅咒宝箱  "..clock(left) or "宝箱已超时")
+        end
+        stats:SetText("第 "..v.index.." 房   ·   已击败 "..r.kills)
+        life(p.hp/p.maxHp)
+        hp:SetText(math.floor(p.hp).." / "..math.floor(p.maxHp))
+        local art=core.heroGear.art
+        local max=A.get(core.run.riftPanel,94)
+        local value=art and art.energy or 0
+        energy(max>0 and value/max or 0)
+        mp:SetText(math.floor(value).." / "..math.floor(max))
+        for i,s in ipairs(slots) do
+            if s.skill then
+                local cd=math.ceil(math.max(0,art and (art.untilTime[s.skill.id] or 0)-core.time or 0))
+                s.veil:SetVisible(cd>0)
+                s.cd:SetText(cd>0 and tostring(cd) or "")
+            end
+        end
+        if #r.drops~=dropCount then
+            dropCount=#r.drops
+            rows=dropCount==0 and {} or View.riftRows(v.bag(r.drops))
+            number:SetText(tostring(#rows))
+        end
+        if kind=="door" then
+            doors=put(root,UI.Panel{pointerEvents="box-none"},360,640,720,1280)
+            for i,map in ipairs({v.left,v.right}) do
+                local x=i==1 and 142 or 578
+                local ring=portal(doors,x,i==1,map)
+                hit(doors,"door"..i,x,469,226,314,function() respond(map.id) end,ring)
+            end
+        elseif kind~="frame" then ask(kind,v) end
+        setSpeed()
+    end
+    h.setSpeed=setSpeed
+    return h
+end
+return M
