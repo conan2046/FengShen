@@ -271,8 +271,8 @@ local function tree(ctx)
     local gap=math.max(0,math.floor(ctx.extra/(#C.groups+2)))
     local rowH=197+gap
     local height=988+ctx.extra-2*gap
-    local contentOffset=15 -- 720 宽下主动列表与被动区整体下移 10 像素
-    local scroll=scrollArea(p,"shentong_tree",540,ctx.top+161+contentOffset+height/2,994,height,ctx.access)
+    local contentOffset=15 -- 720 宽下主动、被动和符文区统一下移 10 像素
+    local scroll=scrollArea(p,"shentong_tree",540,ctx.top+176+contentOffset+height/2,994,height,ctx.access)
     for idx,g in ipairs(C.groups) do
         local row=line(scroll,994,rowH)
         local cy=math.ceil(rowH/2)
@@ -289,7 +289,7 @@ local function tree(ctx)
             if dots.nodes[s.id] then dot(node,selected and 28 or 103,15) end
         end
     end
-    local passiveTitleY=ctx.bottom-572-2*gap+contentOffset
+    local passiveTitleY=ctx.bottom-557-2*gap+contentOffset
     for _,x in ipairs({260,820}) do box(p,x,passiveTitleY,352,3,0xd9aa74) end
     word(p,"被动神通",540,passiveTitleY,205,50,24)
     for i=1,4 do
@@ -302,7 +302,7 @@ local function tree(ctx)
         word(b,caption,110,151,215,49,19,unlocked and ink or muted)
         if dots.slots[i] or i==4 and dots.artifact then dot(b,106,13) end
     end
-    local runeY=ctx.bottom-261-gap/2
+    local runeY=ctx.bottom-261-gap/2+contentOffset
     box(p,349,runeY,566,174,0xf3e2cc,19)
     word(p,"符文总加成",237,runeY-41,287,60,23,0x733512,"left")
     local bonuses=Rune.baseBonuses(GD.main.heroResources)
