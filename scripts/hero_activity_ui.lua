@@ -44,7 +44,8 @@ local function expand()
     local unlocked=Progress.unlocked(st)
     local h=unlocked and 408 or 296
     -- 与遮罩共用收起操作，列表内只有各功能入口单独响应。
-    local panel=D.card(host,638,117+h/2,164,h,opt,"activity_panel",dismiss)
+    local panelTop=(entry.props.top+entry.props.height)/1.5+4
+    local panel=D.card(host,638,panelTop+h/2,164,h,opt,"activity_panel",dismiss)
     local function action(id,name,icon,y,open)
         local function activate()
             if menu~=host then return end
@@ -71,13 +72,16 @@ local function expand()
     panel:Animate{duration=.15,keyframes={[0]={translateX=246},[1]={translateX=0}}}
 end
 
-function M.bind(root,options)
+function M.bind(root,options,menuBottomInset)
     M.close()
     getOptions=options
     lastCheck=nil
     Daily.bind(options)
-    entry=D.put(root,UI.Panel{id="activity_entry",onClick=expand,zIndex=280},660,62,87,103)
-    badge(entry,43,38,121)
+    -- 图标中心对齐关卡进度石格，原生胶囊较低时连同热区、文字和红点一起让位。
+    local iconY=38
+    local top=math.max(require("hero_campaign_hud").homeRowY-iconY,(menuBottomInset or 0)/1.5+4)
+    entry=D.put(root,UI.Panel{id="activity_entry",onClick=expand,zIndex=280},660,top+103/2,87,103)
+    badge(entry,43,iconY,121)
     D.put(entry,D.label("活动",21,D.white,"#50260F"),43,81,83,27)
     entry.red=diamond(entry,73,12,"activity_entry_red")
     entry:SetVisible(false)

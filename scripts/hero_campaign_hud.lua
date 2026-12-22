@@ -24,6 +24,8 @@ local function sprite(p,i,x,y,id)
     return node
 end
 local rowY=62
+M.homeTop=88
+M.homeRowY=M.homeTop+rowY
 local function stone(p,x,variant,lit,done)
     local edge=lit and 0x71371c or 0x564736
     local face=done and 0x99d8bb or lit and 0xffcd78 or 0xcac1ac

@@ -162,29 +162,6 @@ local function action(p,id,title,x,y,on,fn)
     label(face,title,88.5,33,144,30,on and D.white or {213,210,202,255},on and "#542117" or "#464441")
     tap(p,id,x,y,177,66,fn,face)
 end
-local function power(p,y)
-    for i=0,1 do
-        local clip=put(p,UI.Panel{pointerEvents="none",overflow="hidden"},360,y-10,300,300*96/370)
-        local frame=put(clip,UI.Panel{pointerEvents="none",backgroundFit="fill",
-            backgroundImage="image/combat_power/efx_main_zhanlitisheng_down.png"},
-            (420-i*372)*300/370,-324*300/370,844*300/370,844*300/370)
-        if i==1 then
-            local render=frame.Render
-            function frame:Render(ctx)
-                local l=clip:GetAbsoluteLayout()
-                nvgSave(ctx);nvgTranslate(ctx,2*l.x+l.w,0);nvgScale(ctx,-1,1)
-                render(self,ctx)
-                nvgRestore(ctx)
-            end
-        end
-    end
-    local s="战力要求:"..require("hero_power").format(c.v.level.fight)
-    local theme=require("urhox-libs/UI/Core/Theme")
-    local face=theme.FontFace(nil,"bold")
-    local size=30
-    while size>20 and UI.MeasureTextWidth(s,theme.FontSize(size*1.11),face)>244*1.5 do size=size-1 end
-    label(p,s,360,y+8,256,size,gold,"#6c260c")
-end
 local function rewards(p,x,y,w,row,passed)
     D.rect(p,x,y,w,146,{154,88,18,28},{165,105,48,89},12)
     local title=(passed and "扫荡奖励" or "关卡奖励").." · "..row.id.."层"
@@ -246,7 +223,7 @@ draw=function()
     local modelBottom=math.min(offset+724,h-c.bottom-556)
     put(p,model,360,(modelTop+modelBottom)/2,623,modelBottom-modelTop)
     local center=h-c.bottom-363
-    power(p,center-132)
+    D.powerBadge(p,360,center-142,300,"战力要求:"):SetPower(v.level.fight)
     Skin.part(p,"paper",360,center,642,210)
     local both=v.passed and not v.complete
     if not v.complete then rewards(p,both and 257 or 360,center,both and 370 or 574,v.level,false) end

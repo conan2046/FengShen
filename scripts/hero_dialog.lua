@@ -9,8 +9,8 @@ local function put(root,o,x,y,w,h)
     root:AddChild(o)
     return o
 end
-local function label(str,n,col,stroke)
-    return UI.Label{text=str,fontSize=n,fontWeight="bold",lineHeight=1.1,fontColor=col or ink,
+local function label(str,n,col,stroke,id)
+    return UI.Label{id=id,text=str,fontSize=n,fontWeight="bold",lineHeight=1.1,fontColor=col or ink,
         whiteSpace="nowrap",textAlign="center",verticalAlign="middle",pointerEvents="none",
         textStroke=stroke and {width=3,color=stroke}}
 end
@@ -20,6 +20,38 @@ local function card(parent,x,y,w,h,opt,id,onBlank)
     return c
 end
 local Theme=require("urhox-libs/UI/Core/Theme")
+-- 首页和牧场共用同一帧火焰。左右两半按原图集比例裁切，战力变化只更新文字。
+local function powerBadge(parent,x,y,w,prefix,id)
+    local k,h=w/300,w*96/370
+    local host=put(parent,UI.Panel{id=id and id.."_bar",pointerEvents="none"},x,y,w,h)
+    for i=0,1 do
+        local clip=put(host,UI.Panel{pointerEvents="none",overflow="hidden"},w/2,h/2,w,h)
+        local frame=put(clip,UI.Panel{pointerEvents="none",backgroundFit="fill",
+            backgroundImage="image/combat_power/efx_main_zhanlitisheng_down.png"},
+            (420-i*372)*w/370,-324*w/370,844*w/370,844*w/370)
+        if i==1 then
+            local render=frame.Render
+            function frame:Render(ctx)
+                local l=clip:GetAbsoluteLayout()
+                nvgSave(ctx);nvgTranslate(ctx,2*l.x+l.w,0);nvgScale(ctx,-1,1)
+                render(self,ctx)
+                nvgRestore(ctx)
+            end
+        end
+    end
+    local caption=label("",30*k*1.11,{255,223,126,255},"#6c260c",id)
+    put(host,caption,w/2,h/2+18*k,256*k,30*1.55*k)
+    function host:SetPower(value)
+        local s=prefix..require("hero_power").format(tostring(value))
+        if caption.props.text==s then return end
+        local face=Theme.FontFace(nil,"bold")
+        local size=30
+        while size>20 and UI.MeasureTextWidth(s,Theme.FontSize(size*k*1.11),face)>244*k*1.5 do size=size-1 end
+        caption:SetStyle{fontSize=size*k*1.11}
+        caption:SetText(s)
+    end
+    return host
+end
 local font="realm-body"
 local function word(p,s,x,y,w,h,size,color,stroke,align)
     local n=label(s,size,color,stroke)
@@ -75,4 +107,4 @@ local function reward(root,host,row,x,y,size,click,id)
     return cell
 end
 return {prepare=prepare,ink=ink,white=white,put=put,label=label,card=card,word=word,rect=rect,
-    button=btn,icon=icon,reward=reward}
+    button=btn,icon=icon,reward=reward,powerBadge=powerBadge}

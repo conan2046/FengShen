@@ -5953,7 +5953,7 @@ function M.LayoutHome(id,tall)
     R.homeProfile:SetVisible(home)
     local changed=R.compactHome~=home
     R.compactHome=home
-    R.roomProgress.homeTop=home and 132 or nil
+    R.roomProgress.homeTop=home and require("hero_campaign_hud").homeTop*1.5 or nil
     R.roomProgress:SetStyle{left=home and 216 or 285}
     R.roomProgress:sync(M.rt)
     local bounds=R.hudButtonBounds
@@ -8630,7 +8630,7 @@ function M.Build(rootPanel)
             else opt.notify(title.." · 在征战中施法斩妖即可推进功课") end
         end
         return opt
-    end)
+    end,GEO.menuBottomInset)
     R.page_shentong=UI.Panel{id="hero_shentong",position="absolute",top=0,left=0,width=W,height=SH,
         visible=false,backgroundImage="image/fengshen_ui/approved_background.png",backgroundFit="cover",
         onClick=function()end}
