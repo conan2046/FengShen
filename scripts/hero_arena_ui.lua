@@ -123,8 +123,8 @@ submit=function(op,uid,logId)
     elseif receipt.battle then
         if c.opt.arenaResult then c.opt.arenaResult(receipt)
         else
-            c.opt.notify(string.format("%s　积分 %+d",receipt.battle.won and "挑战胜利" or "挑战失败",receipt.delta))
-            Reward.enqueue(c.opt.root,true,receipt)
+            local heading=string.format("%s　积分 %+d",receipt.battle.won and "挑战胜利" or "挑战失败",receipt.delta)
+            Reward.enqueue(c.opt.root,true,receipt,false,heading)
         end
     elseif op=="defense" then c.opt.notify("防守阵容已保存")
     elseif op=="refresh" then c.opt.notify("已刷新对手") end

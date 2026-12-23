@@ -14,6 +14,7 @@ LABELS = {
     6004: ("熔炼兵甲", "分解兵甲%d件", "bag"),
     6009: ("寻访神符", "召唤神通符文%d次", "skill"),
     6010: ("聚灵成晶", "收集灵晶%d枚", "bag"),
+    6011: ("振羽凌霄", "羽翼升级%d次", "wing"),
 }
 
 
@@ -43,7 +44,7 @@ def render(tables):
     require(0 < gates[33] <= gates[24], "入口顺序")
     for key, guide, name, desc, route in tables["功课"]:
         require(key in LABELS and name and desc.count("%d") == 1 and desc.count("%") == 1, "功课文案")
-        require(route in {"battle", "bag", "skill"}, "前往目标")
+        require(route in {"battle", "bag", "skill", "wing"}, "前往目标")
         rows[key] = dict(guide=guide, name=name, desc=desc, route=route)
     require(set(rows) == set(LABELS), "功课列表不全")
     return "-- 由 R-每日功课_HeroDaily.xlsx 生成。\nreturn " + to_lua(

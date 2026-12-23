@@ -180,7 +180,18 @@ return function(M, ctx)
             and require("hero_rift_ui").menu(M,ctx.common.bindPressFeedback)
         if HeroHome.menu(ctx.view.stage,id,M.OpenHeroDestination,GEO.tabsTop,adventure,ctx.view.focusTab) then return end
         local active=GD.session.mode=="main" and M.realtimeMode() and M.EquipmentEnabled()
-        if (id=="rift" or id=="pasture" or id=="marks" or id=="abyss") and M.UsesHeroGear() then
+        if id=="arena" and M.UsesHeroGear() then
+            if not active then M.ShowWarning("请在主线实时战斗中使用");return end
+            if M.RiftUI and M.RiftUI.active() then return end
+            local opt=M.HeroEquipmentOptions()
+            local name=opt.root:FindById("home_nickname")
+            local api,hint=require("hero_arena").mainSession(GD,name and name.props.text)
+            if not api then opt.notify(hint);return end
+            -- 与牧场共用历练弹窗的暂停、关页和消息层级。
+            M.RiftUI=require("hero_arena_ui")
+            opt.arenaClosed=function() M.RefreshHeroHome();M.RefreshTop() end
+            M.RiftUI.open(opt,api)
+        elseif (id=="rift" or id=="pasture" or id=="marks" or id=="abyss") and M.UsesHeroGear() then
             M.RiftUI=id=="pasture" and require("hero_pasture_ui") or require("hero_rift_ui")
             local opt=M.HeroEquipmentOptions()
             opt.topInset,opt.bottomInset=GEO.sysTopInset,GEO.bottomInset
@@ -207,6 +218,9 @@ return function(M, ctx)
         elseif id=="advance" and active and M.UsesHeroGear() then
             M.RealmUI=require("hero_realm_ui")
             M.RealmUI.open(M.HeroEquipmentOptions())
+        elseif id=="wing" and active and M.UsesHeroGear() then
+            M.WingUI=require("hero_wing_ui")
+            M.WingUI.open(M.HeroEquipmentOptions())
         elseif id=="advance" or id=="world" or id=="wing" then
             M.ShowWarning(({advance="进阶",world="世界等级",wing="羽翼"})[id].."暂未开放",nil,nil,true)
         elseif id=="equipment" or id=="bag" or id=="slot" or id=="layer" then
@@ -397,6 +411,7 @@ return function(M, ctx)
         if M.ActivityUI then M.ActivityUI.close();M.ActivityUI.tick(false) end
         if M.AutoUI then M.AutoUI.close() end
         if M.RealmUI then M.RealmUI.close() end
+        if M.WingUI then M.WingUI.close() end
         require("hero_campaign_ui").clear()
         if ctx.view.root then require("hero_item_access_ui").close(ctx.view.root) end
         if M.EquipmentUI then M.EquipmentUI.World.close() end

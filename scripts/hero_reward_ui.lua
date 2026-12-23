@@ -78,7 +78,7 @@ local function cell(row,index,inspect)
     return outer
 end
 
-local function render(root,rows,preview,advance,inspect,more)
+local function render(root,rows,preview,advance,inspect,more,heading)
     local overlay=UI.Panel{id="hero_reward_sheet",position="absolute",left=0,top=0,
         width="100%",height="100%",zIndex=620,backgroundColor={0,0,0,190},
         alignItems="center",justifyContent="center",onClick=advance}
@@ -91,13 +91,15 @@ local function render(root,rows,preview,advance,inspect,more)
         alignItems="center",justifyContent="center",paddingTop=42,pointerEvents="box-none"}
     local head=UI.Row{position="absolute",top=-60,width="100%",height=112,alignItems="center",
         justifyContent="center",gap=15,pointerEvents="none"}
-    head:AddChild(UI.Panel{width=206,height=3,backgroundColor=gold})
+    local lineWidth=heading and 105 or 206
+    head:AddChild(UI.Panel{width=lineWidth,height=3,backgroundColor=gold})
     head:AddChild(tile("rewards",16,68))
-    local title=label("hero_reward_title",preview and "奖励预览" or "恭喜获得",55,{255,239,143,255})
+    local title=label("hero_reward_title",heading or (preview and "奖励预览" or "恭喜获得"),heading and 35 or 55,{255,239,143,255})
+    if heading then title:SetStyle{width=640,flexShrink=0} end
     title:SetStyle{textStroke={width=5,color="#953600"}}
     head:AddChild(title)
     head:AddChild(tile("rewards",16,68))
-    head:AddChild(UI.Panel{width=206,height=3,backgroundColor=gold})
+    head:AddChild(UI.Panel{width=lineWidth,height=3,backgroundColor=gold})
     card:AddChild(head)
     for r=1,length do
         local line=UI.Row{width=math.min(5,#rows)*183,height=lineHeight,pointerEvents="box-none",gap=3}
@@ -133,7 +135,7 @@ local function display(root,queue)
     if page.victory then
         overlay=require("hero_rift_settle_ui")(root,page.rows,advance,inspect,itemIcon,page.setupScroll)
     else
-        overlay=render(root,page.rows,page.preview,advance,inspect,page.more)
+        overlay=render(root,page.rows,page.preview,advance,inspect,page.more,page.heading)
     end
     if page.autoClose then
         local elapsed=0
@@ -161,10 +163,10 @@ function M.enqueueRiftVictory(root,receipt,setupScroll)
     push(root,{victory=true,rows=View.riftRows(receipt),setupScroll=setupScroll})
 end
 
-function M.enqueue(root,ok,receipt,preview)
+function M.enqueue(root,ok,receipt,preview,heading)
     local pages=View.pages(ok,receipt)
     for i,rows in ipairs(pages) do
-        push(root,{rows=rows,preview=preview,more=i<#pages,autoClose=receipt.autoClose})
+        push(root,{rows=rows,preview=preview,more=i<#pages,autoClose=receipt.autoClose,heading=heading})
     end
 end
 return M

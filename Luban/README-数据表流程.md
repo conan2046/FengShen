@@ -1,5 +1,13 @@
 # 游戏配置打表流程
 
+## 羽翼
+
+正式数据源为 [R-羽翼_HeroWing.xlsx](Datas/func/R-羽翼_HeroWing.xlsx)。在工程根执行 `py -3 Luban/gen_hero_wing.py --apply`，再执行 `py -3 Luban/gen_hero_wing.py --check`。核对首次导入的基表和补丁可在检查时加 `--compare E:/yx-local/creator-client/assets/resources`。日常导表无需参考工程。导出 27 套名录和按阶延迟读取的 21 个分片。阶内等级仅展示，存档主键为累计等级。满级行不消耗材料。表中 arenaUp 和 arenaDown 均为万分点，仅供擂台结算。
+
+激活按外观表 stage 升序，0 阶首套默认激活。sourceId 用于追溯持有属性，造型编号按封神自身 id 读取。进阶时按新阶同时激活全部达标外观，不消耗专属道具，不生成星级表。功课 6011 的条件与奖励见 HeroProgress，界面入口维护在 HeroDaily。
+
+缩略图打包使用 `node tools/pack_wing_icons.cjs`，需要 Node 可解析 @napi-rs/canvas。由已选的 27 张动画预览帧生成共用图集与首页安全显示尺寸。调整数值无需重新打图。
+
 ## 统一属性与战斗参数
 
 `Datas/func/R-统一属性_HeroStats.xlsx` 由独立入口 `gen_hero_stats.py` 维护。与即时制养成表分开生成。命令在工程根目录执行。

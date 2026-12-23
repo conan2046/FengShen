@@ -15,11 +15,14 @@ function M.remaining(st,target)
 end
 
 -- 旧存档使用压缩后的任务序号。独立补做首件链，不移动原任务游标和累计量。
-local trigger=1
-local pastureIndex=1
-while pastureIndex<=M.last and lookup(pastureIndex)[1]~=1061 do pastureIndex=pastureIndex+1 end
+local stageTasks={}
+for i=1,M.last do
+    local r=lookup(i)
+    if r[2]==5 then stageTasks[r[1]]=i end
+    if r[1]==1205 then break end
+end
+local pastureIndex,trigger=stageTasks[1061],stageTasks[1205]
 titles[10]="完成%d次灵兽牧场"
-while trigger<=M.last and lookup(trigger)[1]~=1205 do trigger=trigger+1 end
 titles[28],titles[29]="参与%d次器灵秘境","装配%d件器灵"
 local function bridge(g)
     local i=tonumber(g.taskIndex) or 1
@@ -38,6 +41,7 @@ function M.claimed(st,id)
     if id==1062 then return tonumber(st.gear.pastureTask)==1 end
     if id==1206 or id==1207 then return (tonumber(st.gear.riftTask) or 0)>=id-1205 end
     local last=math.min(M.last,tonumber(st.gear.taskIndex or 1)-1)
+    if stageTasks[id] then return stageTasks[id]<=last end
     for i=1,last do
         if lookup(i)[1]==id then return true end
     end
@@ -78,7 +82,6 @@ local function complete(st,r)
 end
 
 -- 仅供尚未开放的历练入口使用。已过关也可能停在前面的主线任务。
-local stageTasks={[1061]=pastureIndex,[1205]=trigger}
 function M.stageHint(st,id)
     local index=stageTasks[id]
     local target=lookup(index)

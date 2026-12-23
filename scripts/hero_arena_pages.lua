@@ -68,6 +68,18 @@ local function gear(c,p,loadout)
         local item=loadout.gear[name]
         local wing=name=="wing"
         local cell=Parts.face(p,x,y,w,h)
+        if wing and loadout.wing then
+            local v=loadout.wing
+            local id=v.wear>0 and v.wear or require("hero_wing").rules.defaultSet
+            local s=require("hero_wing").sets[id]
+            cell:SetStyle(Art.frame(name,s.quality))
+            cell.RenderSlicedImage=c.opt.renderSlices
+            put(cell,require("hero_icon")("wings",id,138),w/2,h/2,92,92)
+            tap(p,"gear_wing",x,y,w,h,function()
+                c.opt.notify(s.nameCN.."　"..v.stage.."阶"..v.level.."级")
+            end,cell)
+            return
+        end
         cell:SetStyle(Art.frame(name,item and item.quality or wing and 1 or 0))
         cell.RenderSlicedImage=c.opt.renderSlices
         local size=wing and 92 or math.min(w,h)-7

@@ -315,6 +315,7 @@ function M.Build(rootPanel)
         local opt=M.HeroEquipmentOptions()
         opt.goTask=function(route,title)
             if route=="skill" then M.ShowPage("skill","runeSummon")
+            elseif route=="wing" then M.OpenHeroDestination("wing")
             elseif route=="bag" then M.OpenHeroDestination("bag")
             else opt.notify(title.." · 在征战中施法斩妖即可推进功课") end
         end

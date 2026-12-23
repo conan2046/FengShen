@@ -85,13 +85,41 @@ function M.home(page,go,feedback,legacy,summary)
         alignItems="center",gap=10,justifyContent="center",
         onClick=function()go("wing")end}
     manage:SetStyle(art.frame("wing",1))
-    local wings=UI.Panel{width=154,height=154,backgroundImage=art.icon("wing"),backgroundFit="contain",pointerEvents="none"}
-    wings:SetStyle{opacity=0.65}
+    local wings=UI.Panel{width=154,height=154,pointerEvents="none"}
     manage:AddChild(wings)
     local tag=UI.Panel{gap=6,alignItems="center"}
     tag:AddChild(text(nil,"羽翼",26))
     tag:AddChild(text(nil,"未开放",20,{133,85,49,255}))
     manage:AddChild(tag)
+    local wingStatus=UI.Label{id="hero_level_wing",position="absolute",right=12,bottom=8,width=260,height=38,
+        fontSize=18,fontWeight="bold",textAlign="right",verticalAlign="middle",whiteSpace="nowrap",
+        fontColor="#FFFFFF",textStroke={width=3,color="#000000"},pointerEvents="none"}
+    manage:AddChild(wingStatus)
+    local wingDot=fx.diamond(manage,201,6,"wing_reminder")
+    wingDot:SetVisible(false)
+    local wingSet
+    local function refreshWing(st)
+        local Wing=require("hero_wing")
+        local v=st and Wing.view(st)
+        local id=v and (v.wear>0 and v.wear or Wing.rules.defaultSet) or 0
+        if id~=wingSet then
+            wings:ClearChildren()
+            if v then
+                local side=require("hero_wing_icon_sizes")[id]*1.5
+                local image=tile("wings",id,side)
+                image:SetStyle{position="absolute",left=(154-side)/2,top=(154-side)/2-8}
+                wings:AddChild(image)
+            else wings:AddChild(UI.Panel{width=154,height=154,backgroundImage=art.icon("wing"),
+                backgroundFit="contain",opacity=.65,pointerEvents="none"}) end
+            manage:SetStyle(art.frame("wing",v and Wing.sets[id].quality or 1))
+            wingSet=id
+        end
+        tag:SetVisible(not v)
+        wingStatus:SetVisible(v~=nil)
+        wingDot:SetVisible(v and (v.ready or v.unread~=0) or false)
+        if v then wingStatus:SetText(v.row.stage.."阶"..v.row.level.."级") end
+    end
+    refreshWing(nil)
     grid:AddChild(manage)
     page:AddChild(grid)
     local strip=UI.Row{position="absolute",left=65,top=488,width=950,height=248,
@@ -126,6 +154,7 @@ function M.home(page,go,feedback,legacy,summary)
     local function refresh(state)
         local active=state.source and state.source.gear
         local modern=not not active
+        refreshWing(active and state.source)
         if compact~=modern then
             compact=modern
             legacy:SetVisible(not modern)

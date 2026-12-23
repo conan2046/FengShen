@@ -821,6 +821,7 @@ function M.LoadSaves(isGM)
     local st = {
         version = d.version or 1,
         heroResources = d.heroResources,
+        heroArena = d.heroArena,
         saveUpdatedAt = saveUpdatedAt,
         localSaveExists = hasLocalSave,
         -- 已移除开局配点引导；后续引导仍使用此标记判断前置流程。
@@ -1178,6 +1179,7 @@ local function mainSaveData()
     return {
         version = M.main.version, bestLayer = M.main.bestLayer, curLayer = M.main.curLayer,
         heroResources = M.main.heroResources,
+        heroArena = M.main.heroArena,
         newPlayerGuideDone = M.main.newPlayerGuideDone == true,
         petGuideState = M.main.petGuideState,
         savedAt = M.main.saveUpdatedAt or 0,
@@ -1572,6 +1574,7 @@ function M.MarkSessionStarted()
 end
 
 local function clearProgress(st)
+    st.heroArena = nil
     st.bestLayer, st.curLayer, st.bestWave, st.totalFree = 1, 1, 1, 0
     st.tasks = Tasks.newState()
     st.petGuideState = 'waiting'
