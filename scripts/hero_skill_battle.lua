@@ -191,7 +191,9 @@ function M.rate(core)
     local base=active(x,1)
     local t=core.time
     return (1+(A.get(a,42)+(base and A.get(a,25,base.id) or 0))/10000+(t<x.wind and x.windCount*x.windRate or 0)
-        +(t<x.haste and .5 or 0)+(t<x.boost and .3 or 0))*M.slowFactor(core,core.player,false)
+        +(t<x.haste and .5 or 0)+(t<x.boost and .3 or 0)
+        +(t<(core.player.petHasteTo or 0) and core.player.petHaste or 0)
+        +(core.player.petCommand or 0)*.1)*M.slowFactor(core,core.player,false)
 end
 
 -- 同一齐射的所有碰撞共用施法对象。若该组未装配，则沿用当前普攻。
@@ -237,6 +239,10 @@ function M.begin(core)
                 end
             end
             energy(x,a,restore*(1+bonus)+extra-spent)
+            local pet=core.heroGear.petUnit
+            if pet and pet.alive and pet.spec.s.item==6030 and pet.args[2] and i>1 then
+                pet.energy=math.min(pet.energyCap,pet.energy+pet.energyCap*pet.args[2])
+            end
             if x.pass[1007] and spent>0 then
                 x.spent=x.spent+spent
                 while x.spent>=10 do x.spent=x.spent-10;recover(core,x.pass[1007]) end
@@ -297,6 +303,9 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
     local hp=m.hp/math.max(m.maxHp or m.hp,1)
     local rally=t<(ally or x).rally
     local add=(rally and 1.2 or 1)*(not ally and t<x.boost and 1.3 or 1)
+    add=add*(1+(core.player.petCommand or 0)*.3)
+    if t<(m.petBrand or 0) then add=add*1.2 end
+    if t<(m.petVulnerableTo or 0) then add=add*(1+m.petVulnerable*.01) end
     if rally and (ally or x).hitHeal then a=overlay(a,{[57]=(ally or x).hitHeal}) end
     if t<x.storm then
         a=F.storm(a,x.stormStacks)
@@ -894,6 +903,9 @@ function M.receive(core,m,dmg,ctx)
     if not x or not m or dmg<=0 then return dmg end
     local t,p=core.time,core.player
     if t<x.leap then return 0 end
+    if t<(p.petGuardTo or 0) then dmg=dmg*(1-p.petGuard) end
+    if p.petShield and p.petShield.guard and t<p.petShield.expiresAt then dmg=dmg*(1-p.petShield.guard) end
+    if p.petProtection then dmg=require("hero_pet_actions").absorb(p,t,dmg) end
     if t<x.rush then dmg=dmg*.2 end
     if t<x.rage then dmg=dmg*(x.rageRune==1143 and .75 or .85) end
     if t<(m.weaken or 0) then dmg=dmg*.75 end

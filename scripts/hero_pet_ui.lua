@@ -109,15 +109,21 @@ local function choose(c,slot,pick,offset)
     text(mask,"灵宠定位",310,582,193,36,21)
     text(mask,roster.focus(v.s),310,638,210,44,18,jade)
     text(mask,"收集加成",518,582,171,36,21)
-    text(mask,"三维 +"..(v.s.bonus//100).."%",518,638,177,42,20,jade)
+    text(mask,("三维 +%g%%"):format(v.bonus[1]/100),518,638,177,42,20,jade)
     local traits,halos={},{}
     for _,a in ipairs(roster.traits(v,view.record)) do
         traits[#traits+1]=attribute(a.type,a.scale~=0 and a.scale or a.up)
     end
-    for _,a in ipairs(v.s.halo) do halos[#halos+1]=attribute(a[2],a[3]) end
-    if v.s.item==6033 then halos[#halos+1]="每2秒削减敌方3点能量" end
+    local buffs,loss=roster.halo(v)
+    for _,a in ipairs(buffs) do halos[#halos+1]=attribute(a.type,a.up) end
+    if loss then halos[#halos+1]=("每2秒削减敌方%g点能量"):format(loss) end
     local enemy=v.s.item==6018 or v.s.item==6023
-    text(mask,"主宠天赋  "..table.concat(traits,"  "),360,681,598,33,17,brown)
+    for row=0,1 do
+        if row==0 or #traits>4 then
+            text(mask,(row==0 and "主宠天赋  " or "")..table.concat(traits,"  ",1+4*row,math.min(#traits,4+4*row)),
+                360,#traits>4 and 668+row*23 or 681,598,27,17,brown)
+        end
+    end
     if #halos>0 then
         text(mask,(enemy and "敌方光环  " or "角色光环  ")..table.concat(halos,"  "),360,715,598,33,17,jade)
     end
@@ -207,8 +213,7 @@ local function home(c)
             end
             card(body,v,108+168*col,cy,accents[col],batch,function()
                 c.offset=select(2,list:GetScroll())
-                if v.copy==0 then c.train(v.s.id)
-                else choose(c,v.slot or 1,v) end
+                require("hero_pet_detail").show(c,v)
             end)
         end
     end

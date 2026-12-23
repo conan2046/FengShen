@@ -1,0 +1,248 @@
+local UI=require("urhox-libs/UI")
+local GD=require("gamedata")
+local G=require("hero_pet_growth")
+local cfg=G.cfg
+local M={}
+local D=require("hero_dialog")
+local skin=require("hero_realm_skin")
+local F=require("hero_fullscreen")
+local R=require("hero_pet_roster")
+local put,plate,txt,glyph=D.put,F.plate,F.text,F.glyph
+local jade,ink,brown,white="#235A50","#402E23","#815739","#FFF8DD"
+local function area(p,id,x,y,w,h,fn)
+ return put(p,UI.Panel{id=id,onClick=fn},x,y,w,h)
+end
+local function im(p,src,x,y,w,h)
+ return put(p,UI.Panel{backgroundImage=src,backgroundFit="contain",pointerEvents="none"},x,y,w,h)
+end
+local function jewel(p,x,y)
+ put(p,UI.Panel{backgroundColor="#C48B45",rotate=45,pointerEvents="none"},x,y,7,7)
+end
+local function divider(p,name,y)
+ for _,a in ipairs({-1,1}) do D.rect(p,310+a*178,y,158,1.1,"#C19B6C");jewel(p,310+a*90,y) end
+ txt(p,name,310,y,165,38,25,ink)
+end
+local function stage(p,v,c)
+ local s=v.s
+ local window=put(p,UI.Panel{overflow="hidden",borderRadius=16,pointerEvents="none"},310,220,578,390)
+ im(window,"image/fengshen_ui/mist_terrace.png",289,180,578,578)
+ im(p,s.art,310,301-s.h/2,s.w,s.h)
+ plate(p,310,342,186,43,"#24584F","#A77848")
+ glyph(p,s.icon,248,342,31)
+ txt(p,s.name,324,341,136,42,25,white)
+ txt(p,v.level.." 级"..(v.star>0 and "  ·  "..v.star.." 星" or ""),310,386,190,36,23,ink)
+ for _,d in ipairs({-1,1})do jewel(p,310+d*(v.star>0 and 106 or 56),386) end
+ if c.tab==1 then
+ local idx={}
+ for k=4,1,-1 do if s.skills[k]~=0 then idx[#idx+1]=k end end
+ for i,k in ipairs(idx) do
+  local y=232+(i-(#idx+1)/2)*83
+  plate(p,529,y,110,77,({"#F7E7C5","#E1EBEF","#E1EBDA","#FBE1D2"})[k],"#946D42")
+  local skill,level=G.skill(v,k)
+  glyph(p,skill.icon,505,y-12,43)
+  plate(p,549,y-24,47,23,jade,"#9C7442")
+  txt(p,({"被动","普攻","主动","光环"})[k],549,y-24,48,24,16,white)
+  txt(p,level.."级",549,y-2,44,25,16,ink)
+  txt(p,skill.name,529,y+20,102,27,19,ink)
+  area(p,"detail_skill_"..k,529,y,110,78,function() c:info(k) end)
+ end
+ end
+ for i,k in ipairs({39,24,12})do
+  local y=92+(i-1)*114
+  put(p,UI.Panel{backgroundColor="#FFF6DE",borderRadius=44,borderColor="#936840",borderWidth=2,pointerEvents="none"},77,y,50,50)
+  glyph(p,k,77,y,40)
+  txt(p,({"说明","放逐","重置"})[i],77,y+40,78,28,19,brown)
+  area(p,"detail_action_"..i,77,y+12,80,88,function() c:action(i) end)
+ end
+ if c.tab~=1 then return end
+ plate(p,310,468,572,105,"#F9EFD9","#BC9466")
+ D.rect(p,310,468,539,1,"#DBC29F")
+ for i,h in ipairs({"继承比例","角色加成"})do
+  local y=442+(i-1)*52
+  txt(p,h,94,y,118,39,21,brown)
+  for j,k in ipairs({1,3,2})do
+   local x=190+(j-1)*140
+   local num=i==1 and s.inherit[k] or v.bonus[k]
+   txt(p,({"攻击","生命","防御"})[j],x,y,52,38,20,ink)
+   txt(p,("＋%g%%"):format(num/100),x+66,y,89,38,21,jade)
+  end
+ end
+end
+
+local function balance(id)
+    return tonumber(GD.main.heroResources.items[tostring(id)]) or 0
+end
+local function price(p,id,n,x,y)
+    local have=balance(id)
+    local label=have.." / "..n
+    local w=math.max(90,#label*11)
+    D.icon(p,id,x-w/2-6,y,32)
+    txt(p,label,x+19,y,w+14,34,math.min(21,320/#label),have>=n and jade or "#A33826")
+end
+local function button(p,id,label,x,y,w,fn,disabled)
+    plate(p,x,y,w,60,disabled and "#E9DDC9" or jade,"#795335")
+    txt(p,label,x,y,w-10,54,26,disabled and brown or white)
+    area(p,id,x,y,w,64,fn)
+end
+local colors={{"#D9EEE4","#598A72"},{"#E1E8F4","#6585A0"},{"#F0E2F1","#9C749C"},{"#F8E6C0","#B37A30"}}
+local function tile(p,v,i,x,y,w,h,ids,onChoose)
+    local id=(ids or v.ids)[i]
+    if not G.visible(v,i) or not id then
+        plate(p,x,y,w,h,"#F2E2CB","#BA9872")
+        txt(p,"?",x,y,w,h,math.min(36,h*.6),"#B9976C")
+        return
+    end
+    local row=cfg.traits[id]
+    local a=require("hero_companions").traits[id].attrs[1]
+    local attr=require("hero_attributes").definition(a[1]).note
+    local value=((a[3]~=0 and a[3] or a[2])*v.ranks[i])/100
+    plate(p,x,y,w,h,table.unpack(colors[row.quality]))
+    txt(p,row.name,x,y-h*.25,w-3,26,math.min(19,(w-6)/4),ink)
+    if h>=74 then
+        txt(p,attr,x,y+1,w-4,23,16,brown)
+        txt(p,("%+g%%"):format(value),x,y+22,w-4,26,18,jade)
+    else
+        txt(p,v.ranks[i].."级",x,y+h*.21,w-4,25,17,jade)
+    end
+    area(p,(onChoose and "detail_choice_" or "detail_talent_")..i,x,y,w,h,onChoose or function()
+        require("gameui").ShowTips(("%s  %d级  %s%+g%%"):format(row.name,v.ranks[i],attr,value))
+    end)
+end
+M.parts={tile=tile,button=button,price=price,area=area,im=im,divider=divider}
+local Session={}
+Session.__index=Session
+function Session:notice(str) self.ctx.opt.notify(str) end
+function Session:close()
+    if self.ctx.mask~=self.mask then return end
+    self.ctx.mask=nil
+    self.mask:Destroy()
+    if self.dirty then self.ctx.refresh() end
+end
+function Session:popup(title,h)
+    if self.modal then self.modal:Destroy() end
+    local function close() self.modal:Destroy();self.modal=nil end
+    self.modal=area(self.mask,"detail_shade",360,self.ctx.height/2,720,self.ctx.height,close)
+    self.modal:SetStyle{backgroundColor={21,19,19,163}}
+    local p=D.card(self.modal,360,self.center,570,h,self.ctx.opt,"pet_secondary")
+    skin.closeButton(p,"secondary_close",close,self.ctx.opt.bindPressFeedback)
+    txt(p,title,285,54,370,54,29,ink)
+    for _,sign in ipairs({-1,1}) do
+        jewel(p,285+sign*119,54)
+        D.rect(p,285+sign*162,54,65,1.5,"#BA9463")
+    end
+    return p,close
+end
+function Session:submit(req)
+    if self.busy or self.ctx.mask~=self.mask then return end
+    req.uid=self.v.uid
+    self.busy=true
+    local ok,result=self.ctx.trade(req)
+    self.busy=false
+    if not ok then self:notice(result);return end
+    self.dirty=true
+    self.ctx.view=R.read(GD.main.pets,GD.main.heroResources)
+    self.v=self.ctx.view.index[req.uid]
+    self.material,self.locks=nil,{}
+    if not self.v then self:close() else self:draw() end
+    return result
+end
+function Session:info(k)
+    local skill,lv,args=G.skill(self.v,k)
+    local hint=skill.name.."  "..lv.."级"
+    if k==2 then
+        hint=hint..("  %d次%g%%"):format(skill.hits,skill.multiplier/100)
+            ..(skill.element=="Ele" and "元素" or "物理").."伤害"
+        if skill.gain>0 then hint=hint.."，回能"..skill.gain end
+    else
+        local values={}
+        for i,n in ipairs(args) do values[i]=skill.args[i][5]==1 and ("%g%%"):format(n*100) or ("%g"):format(n) end
+        hint=hint.."  "..skill.brief:gsub("{(%d+)}",function(i) return values[tonumber(i)] end)
+    end
+    self:notice(hint)
+end
+function Session:action(i)
+    if i==1 then return self:notice("同种灵宠仅一只提供角色加成，主战灵宠按继承比例参战") end
+    return self.extra.refund(self,i==3)
+end
+function Session:awake(row,choices,selected)
+    local dy=choices and 155 or 0
+    local p=self:popup("灵宠觉醒",370+dy)
+    txt(p,self.v.s.name.."  ·  觉醒至 "..row.stage.." 阶",285,118,480,44,24,ink)
+    txt(p,("攻击、生命、防御加成各 +%g%%"):format(row.attrs[1][3]/100),285,165,495,40,21,jade)
+    if choices then
+        txt(p,"选择一项新天赋",285,212,450,38,21,brown)
+        for i,id in ipairs(choices) do
+            local x=285+(i-(#choices+1)/2)*158
+            if selected==id then plate(p,x,292,145,110,jade,jade) end
+            tile(p,{ids=choices,ranks={1,1,1}},i,x,292,135,100,nil,function()
+                self:awake(row,choices,id)
+            end)
+        end
+    end
+    price(p,row.cost[1],row.cost[2],285,229+dy)
+    button(p,"detail_awake_ok","觉 醒",285,302+dy,190,function()
+        self:submit{action="awaken",choice=selected}
+    end)
+end
+function Session:upgrade(body)
+    local v=self.v
+    divider(body,"灵宠天赋",32)
+    for i=1,8 do tile(body,v,i,310+((i-1)%4-1.5)*105,100+((i-1)//4)*91,98,79) end
+    local count=self.batch and 10 or 1
+    local id,n,steps=G.cost(v,count,balance(G.cost(v,1)))
+    if steps>0 then price(body,id,n,310,258) end
+    button(body,"detail_upgrade",steps==0 and "已满级" or "升 级",310,310,186,function()
+        if steps==0 then return end
+        if self:submit{action="level",count=count} then self:notice("灵宠升至 "..self.v.level.." 级") end
+    end,steps==0)
+    plate(body,67,310,27,27,"#F6EAD3","#916842")
+    if self.batch then glyph(body,45,67,310,28) end
+    txt(body,self.batch and steps>0 and ("连升"..steps.."级") or "连升10级",138,310,119,34,20,brown)
+    area(body,"detail_batch",125,310,169,58,function()self.batch=not self.batch;self:draw()end)
+    if cfg.awake[v.s.item*100+1] then
+        glyph(body,33,523,292,52)
+        txt(body,"觉醒",523,330,96,30,20,brown)
+        area(body,"detail_awake",523,304,96,90,function()
+            local a=cfg.awake[v.s.item*100+v.awake+1]
+            if not a then return self:notice("灵宠已达最高觉醒阶数") end
+            local choices=G.choices(v,a)
+            self:awake(a,choices,choices and choices[1])
+        end)
+    end
+end
+function Session:draw()
+    local ctx=self.ctx
+    self.mask:ClearChildren()
+    self.modal=nil
+    local panel=D.card(self.mask,360,self.center-30,620,876,ctx.opt,"detail_panel")
+    stage(panel,self.v,self)
+    plate(panel,310,3,250,58,"#23564D","#764A29")
+    plate(panel,310,3,238,48,nil,"#E8C48C")
+    txt(panel,"灵宠详情",310,2,180,52,27,white)
+    for _,sign in ipairs({-1,1}) do jewel(panel,310+sign*87,3) end
+    skin.closeButton(panel,"detail_close",function()self:close()end,ctx.opt.bindPressFeedback)
+    local body=put(self.mask,UI.Panel{pointerEvents="box-none"},310+50,self.center+300,620,488)
+    for i,name in ipairs({"升级","升星","洗练"}) do
+        local x=310+(i-2)*167
+        local locked=i==3 and self.v.star<cfg.rules.washStar
+        F.tab(body,x,397,name,i==self.tab,locked)
+        if locked then glyph(body,35,x-43,397,27) end
+        area(body,"detail_tab_"..i,x,397,152,68,function()
+            if locked then return self:notice("灵宠达到 "..cfg.rules.washStar.." 星解锁洗练") end
+            self.tab=i
+            self:draw()
+        end)
+    end
+    if self.tab==1 then self:upgrade(body)
+    else self.extra.page(self,panel) end
+end
+function M.show(ctx,v)
+    if ctx.mask then return end
+    local c=setmetatable({ctx=ctx,v=v,center=(ctx.top+ctx.bottom)/2,tab=1,locks={},
+        extra=require("hero_pet_foster")},Session)
+    c.mask=area(ctx.root,"detail_mask",360,ctx.height/2,720,ctx.height,function()c:close()end)
+    ctx.mask=c.mask
+    c.mask:SetStyle{backgroundColor={21,22,25,179}}
+    c:draw()
+end
+return M

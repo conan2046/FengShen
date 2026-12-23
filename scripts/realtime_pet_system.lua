@@ -63,19 +63,22 @@ function M.Update(core,pet,dt,target)
     local shield=core.player and core.player.petShield
     if shield and (core.time or 0)>=shield.expiresAt then core.player.petShield=nil end
     if not pet then return end
+    if pet.spec then return require("hero_pet_actions").update(core,pet,dt,target) end
     Pet.Update(pet,dt,target,{attack=function(p,t,m) M.Attack(core,p,t,m) end,
         skill=function(p,t) M.Skill(core,p,t) end,
         event=function(kind,p) core:emit('onActivePet',kind,p) end})
 end
 
 function M.ShouldTarget(core,pet)
+    local e=pet and pet.effects
+    if e and (e.attach or core.time<(e.leap or 0)) then return false end
     return pet and pet.alive and core.activePetRng:float()<pet.rules.petTargetChanceBp/10000
 end
 
 function M.ReceiveAttack(core,pet,monster)
     if pet.panel then
         local hit=require("hero_pet_battle").hit(core,pet,monster,true)
-        if not hit.dodged then Pet.Damage(pet,hit.dmg,function(kind,p) core:emit("onActivePet",kind,p,monster,hit) end) end
+        if not hit.dodged then require("hero_pet_actions").receive(core,pet,monster,hit) end
         core:emit("onActivePet","enemy_attack",pet,monster,hit)
         return hit
     end

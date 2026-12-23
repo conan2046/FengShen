@@ -769,7 +769,11 @@ function M:updateStep(dt)
 
     local petTarget,petDistance
     if self.state=='combat' then petTarget,petDistance=self:frontMonster() end
-    if not petDistance or petDistance>RULES.engageGap+24 then petTarget=nil end
+    local petReach=RULES.engageGap+24
+    if self.activePet and self.activePet.spec then
+        petReach=require("hero_pet_actions").reach(self.activePet,petReach)
+    end
+    if not petDistance or petDistance>petReach then petTarget=nil end
     PetSystem.Update(core,self.activePet,dt,petTarget)
 
     -- 技能演出管线先行：施法只冻结玩家（casting），不再冻结全场
