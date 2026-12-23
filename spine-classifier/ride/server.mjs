@@ -4,6 +4,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawn} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
+import {validShadow} from './shadow.mjs';
 
 const home = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(home, '../..');
@@ -11,13 +12,16 @@ const draft = path.join(root, '.local/ride-calibration/站点.json');
 const files = new Map([
   ['/', path.join(home,'index.html')],
   ['/app.js',path.join(home,'app.js')],
+  ['/shadow.mjs',path.join(home,'shadow.mjs')],
+  ['/landscape.png',path.join(root,'assets/image/ui_atlases/landscape.png')],
+  ['/landscape.json',path.join(root,'assets/image/ui_atlases/landscape.json')],
   ['/style.css',path.join(home,'style.css')],
   ['/spine.js',path.resolve(home,'../node_modules/@esotericsoftware/spine-webgl/dist/iife/spine-webgl.min.js')]
 ]);
 for (const ext of ['atlas','json','png']) {
   files.set('/hero.'+ext,path.join(root,'assets/sprites/012_12/hero_2101.'+ext));
 }
-const mime = {'.js':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png',
+const mime = {'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.css':'text/css','.png':'image/png',
   '.json':'application/json','.atlas':'text/plain'};
 
 // 初值以 1080 设计坐标计。11 号从原 200×72 容器扣除 contain 留白。
@@ -36,6 +40,7 @@ const rides = await Promise.all(points.map(async ([x,y],i)=>{
 function validate(data) {
   if(data?.version!==1 || !Array.isArray(data.items) || data.items.length!==rides.length) return false;
   return data.items.every((v,i)=>v?.id===rides[i].id && typeof v.checked==='boolean' &&
+    (v.shadow===undefined || validShadow(v.shadow)) &&
     [v.x,v.y].every(n=>Number.isFinite(n) && Math.abs(n)<=500));
 }
 async function readDraft(){
@@ -65,11 +70,13 @@ async function save(req,res){
   if(saving) return send(res,409,{error:'其他页面正在保存'});
   saving=true;
   try {
-    if((await readDraft()).revision!==data.revision) return send(res,409,{error:'其他页面已修改，请先导出备份再刷新'});
+    const previous=await readDraft();
+    if(previous.revision!==data.revision) return send(res,409,{error:'其他页面已修改，请先导出备份再刷新'});
     const revision=randomUUID();
     const items=rides.map(({id,src,width,height},i)=>{
       const {x,y,checked}=data.items[i];
-      return {id,src,width,height,x,y,checked};
+      const shadow=data.items[i].shadow??previous.items[i].shadow;
+      return {id,src,width,height,x,y,checked,shadow};
     });
     await fs.mkdir(path.dirname(draft),{recursive:true});
     await fs.writeFile(draft+'.tmp',JSON.stringify({version:1,designWidth:1080,revision,items},null,2)+'\n','utf8');

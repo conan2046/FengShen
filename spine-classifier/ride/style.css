@@ -52,4 +52,22 @@ hr{border:none;border-top:1px solid var(--line);margin:18px 0}
 .primary,#uncheck{width:100%;margin-bottom:10px}
 .primary{background:var(--jade);color:white;border:none;padding:12px;font-weight:bold}
 .primary:hover{background:#0d5549}
+.tabs{display:flex;gap:4px;padding:3px;background:#edf2ef;border-radius:10px}
+.tabs button{flex:1;border:0;padding:8px 0;background:transparent}
+.tabs .selected{background:var(--jade);color:white}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+fieldset:disabled{opacity:.46}
+#shadowPanel label{margin:9px 0}
+#shadowPanel .coords label{margin:0}
+#shadowPanel input[type=range]{display:block;margin:4px 0;width:100%}
+output{float:right;color:var(--jade);font-variant-numeric:tabular-nums}
+.water .overlay{color:white;text-shadow:0 1px 3px #1a3749;background:#18394eb8;border-radius:8px;padding:6px 10px;align-items:center}
+.water #view{cursor:move}
+.water #view.locked{cursor:default}
+article:has(.selected#shadowTab) label{margin:8px 0}
+article:has(.selected#shadowTab) p{margin-bottom:8px}
+article:has(.selected#shadowTab){padding-block:12px}
+article:has(.selected#shadowTab) label.row{margin:6px 0}
+article:has(.selected#shadowTab) select{padding:5px 10px}
+article:has(.selected#shadowTab) hr{margin:8px 0}
 @media(max-width:1060px){body{padding:0 8px}main{grid-template-columns:156px minmax(380px,1fr) 240px;gap:8px}.heading,.transport,article{padding:12px}button{padding:6px 8px}header{height:64px}}
