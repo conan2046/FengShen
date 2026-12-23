@@ -25,14 +25,15 @@ do
     table.sort(ids)
     for i,id in ipairs(ids) do index[id]=i-1 end
 end
+-- 彩色和灰态共用 21 列的坐标。每个 96 像素格子只显示中间的 92 像素。
+local iconSize=92
 local function icon(p,v,x,y,size,locked)
     local i=index[v.id]
-    local sheet=i//64+1
-    local k=size*1.5/112
+    local k=size*1.5/iconSize
     local clip=put(p,UI.Panel{pointerEvents="none",overflow="hidden",opacity=locked and .66 or 1},x,y,size,size)
     clip:AddChild(UI.Panel{position="absolute",pointerEvents="none",backgroundFit="fill",
-        backgroundImage="image/hero_relic/"..(locked and "locked_" or "icons_")..sheet..".png",
-        left=-(2+i%8*116)*k,top=-(2+i//8%8*116)*k,width=928*k,height=(sheet==7 and 580 or 928)*k})
+        backgroundImage=locked and "image/hero_relic/locked_1.png" or "image/hero_relic/icons_1.png",
+        left=-(2+i%21*96)*k,top=-(2+i//21*96)*k,width=2048*k,height=2048*k})
 end
 local function tap(p,id,x,y,w,h,fn)
     return put(p,UI.Panel{id="relic_"..id,onClick=fn},x,y,w,h)
@@ -182,7 +183,7 @@ detail=function(v)
     local can,star,level,cost,price,balance=Q.cost(c.x,v)
     local owned=a.level>0
     local p=modal("灵宝详情",792)
-    icon(p,v,303,152,112,false)
+    icon(p,v,303,152,iconSize,false)
     name(p,v,303,238,220)
     word(p,Q.quality[v.grade].."    "..(owned and (a.level.." 级   "..a.star.." 星") or "尚未合成"),303,285,500,40,23,colors[v.grade])
     local preview=owned and a or {star=0,level=1,hits=0}
@@ -222,7 +223,7 @@ local function collectible(p,v,x,y,w,id)
     local a=Q.info(c.x,v.id)
     local can,star,level=Q.cost(c.x,v)
     rect(p,x,y+50,93,8,"#F1E3CF",nil,18)
-    icon(p,v,x,y,112,a.level==0 and not can)
+    icon(p,v,x,y,iconSize,a.level==0 and not can)
     if a.level>0 then
         word(p,a.level.."级",x+39,y+46,55,25,17,cream,"#482515")
         for i=1,5 do
@@ -346,7 +347,7 @@ local function rewards(p,result)
         local row=rows[i]
         local v=C.items[row.id]
         local x=one and 331.5 or 67+132.4*((i-1)%5)
-        local size=one and 112 or 81
+        local size=one and iconSize or 81
         fx.backlight(host,x*1.5,y*1.5,size*1.5,v.grade-2,i)
         icon(host,v,x,y,size)
         local tone=({"#AAE1FF","#E4B7FF","#FFD570","#FF917E"})[v.grade]
