@@ -3,6 +3,7 @@ local UI = require("urhox-libs/UI")
 local GD = require("gamedata")
 local A = GD.cfg.assets
 local GEO = require("gameui_layout")
+local Ride = require("ride_visual")
 local W = GEO.W
 local HERO_X, HERO_W, HERO_H = GEO.HERO_X, GEO.HERO_W, GEO.HERO_H
 
@@ -102,7 +103,16 @@ return function(M, ctx)
                 anchorY + (y - anchorY) * hitY)
             if not self._boundsPoseReady then inst:Update(0); self._boundsPoseReady = true end
             renderBattleBackground(self,nvg)
-            nvgSpineRender(nvg, inst)
+            -- 活动战场绘制时 ctx.view 可能已切回主线，跟随骨架实例判断。
+            local slot = self._riding and inst:FindSlot("yingying")
+            if slot and slot:IsValid() then
+                local r,g,b,a=slot:GetColor()
+                slot:SetColor(r,g,b,0)
+                nvgSpineRender(nvg,inst)
+                slot:SetColor(r,g,b,a)
+            else
+                nvgSpineRender(nvg,inst)
+            end
         end
         M.PrepareSpineFeedback(spine)
     end
@@ -121,20 +131,10 @@ return function(M, ctx)
     end
 
     function M.SyncFlyingMount(state,shieldCx,shieldFeetY,visualDt)
-        local tune = M.heroSwordTune or require('flying_sword_debug').Reset({})
-        local swordLeft = shieldCx - 62.5*tune.scale + tune.x*0.5
-        local swordTop = shieldFeetY - 33*tune.scale + tune.y*0.5
-        if state.heroSwordLeft ~= swordLeft or state.heroSwordTop ~= swordTop or state.heroSwordScale ~= tune.scale then
-            local heroSword = state.heroSword --[[@as any]]
-            heroSword:SetStyle({left = swordLeft, top = swordTop, width = 125*tune.scale, height = 45*tune.scale})
-            state.heroSwordLeft, state.heroSwordTop, state.heroSwordScale = swordLeft, swordTop, tune.scale
-        end
-        state.heroSwordTime = (state.heroSwordTime or 0) + visualDt
-        local swordFrame = 1 + math.floor(state.heroSwordTime * 10) % 8
-        if swordFrame ~= state.heroSwordFrame then
-            state.heroSword:GotoAndStop(string.format("sword_%02d", swordFrame))
-            state.heroSwordFrame = swordFrame
-        end
+        Ride.sync(state.ride,shieldCx,shieldFeetY,GEO.groundFront,M.heroSwordTune,visualDt)
+        local riding = M.rt ~= nil and state.rtGround ~= nil
+        if state.heroSpine then state.heroSpine._riding=riding end
+        if state.rtGround then state.rtGround.shadow.ride=riding and state.ride or nil end
     end
 
     function M.CreateBossPreview(layer)
@@ -469,16 +469,9 @@ return function(M, ctx)
         local swordDebug = require('flying_sword_debug')
         M.heroSwordTune = M.heroSwordTune or swordDebug.Reset({})
         local swordTune = M.heroSwordTune
-        ctx.view.heroSword = UI.Sprite {
-            id = "hero_flying_sword", src = "image/ride/flying_sword.sprite.json",
-            autoPlay = false, loop = true, position = "absolute",
-            left = HERO_X + HERO_W / 2 - 62.5*swordTune.scale + swordTune.x*0.5,
-            top = GEO.heroY + HERO_H - 33*swordTune.scale + swordTune.y*0.5,
-            width = 125*swordTune.scale, height = 45*swordTune.scale,
-            objectFit = "contain", pointerEvents = "none", zIndex = -1,
-        }
-        ctx.view.heroSword:GotoAndStop("sword_01")
-        ctx.view.heroSwordTime, ctx.view.heroSwordFrame = 0, 1
+        ctx.view.ride = Ride.new(Ride.defaultId)
+        ctx.view.heroSword = ctx.view.ride.sprite
+        M.SyncFlyingMount(ctx.view,HERO_X+HERO_W/2,GEO.groundFront,0)
         ctx.view.scene:AddChild(ctx.view.heroSword)
         ctx.view.scene:AddChild(ctx.view.heroNode)
         if ctx.view.activity then
@@ -505,7 +498,6 @@ return function(M, ctx)
             function() M.FireJinzhaSwords() end, showSwordEditor, closeSwordEditor)
         M.SetGmSwordDebugVisible(M.gmSwordDebugVisible)
         end
-        ctx.view.heroSwordLeft, ctx.view.heroSwordTop, ctx.view.heroSwordScale = nil, nil, nil
         ctx.view.artAllies=nil
         if not ctx.view.activity then M.RefreshPetMascot() end
         -- 主角血条复用同一张底框图，填充条锁左端。
