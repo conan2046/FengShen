@@ -1,0 +1,181 @@
+{
+  "frames": {
+    "ride_01": {
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "w": 83,
+        "h": 57
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 83,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 83,
+        "h": 57
+      },
+      "duration": 133.33333333333334
+    },
+    "ride_02": {
+      "frame": {
+        "x": 83,
+        "y": 0,
+        "w": 83,
+        "h": 57
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 83,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 83,
+        "h": 57
+      },
+      "duration": 133.33333333333334
+    },
+    "ride_03": {
+      "frame": {
+        "x": 0,
+        "y": 57,
+        "w": 83,
+        "h": 57
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 83,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 83,
+        "h": 57
+      },
+      "duration": 133.33333333333334
+    },
+    "ride_04": {
+      "frame": {
+        "x": 83,
+        "y": 57,
+        "w": 83,
+        "h": 57
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 83,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 83,
+        "h": 57
+      },
+      "duration": 133.33333333333334
+    },
+    "ride_05": {
+      "frame": {
+        "x": 0,
+        "y": 114,
+        "w": 83,
+        "h": 57
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 83,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 83,
+        "h": 57
+      },
+      "duration": 133.33333333333334
+    },
+    "ride_06": {
+      "frame": {
+        "x": 83,
+        "y": 114,
+        "w": 83,
+        "h": 57
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 83,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 83,
+        "h": 57
+      },
+      "duration": 133.33333333333334
+    },
+    "ride_07": {
+      "frame": {
+        "x": 0,
+        "y": 171,
+        "w": 83,
+        "h": 57
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 83,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 83,
+        "h": 57
+      },
+      "duration": 133.33333333333334
+    },
+    "ride_08": {
+      "frame": {
+        "x": 83,
+        "y": 171,
+        "w": 83,
+        "h": 57
+      },
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 83,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 83,
+        "h": 57
+      },
+      "duration": 133.33333333333334
+    }
+  },
+  "animations": [
+    {
+      "name": "ride",
+      "frames": [
+        "ride_01",
+        "ride_02",
+        "ride_03",
+        "ride_04",
+        "ride_05",
+        "ride_06",
+        "ride_07",
+        "ride_08"
+      ],
+      "repeat": 0,
+      "fps": 7.5
+    }
+  ],
+  "meta": {
+    "image": "R_2_qczd.png",
+    "size": {
+      "w": 166,
+      "h": 228
+    },
+    "app": "Legacy ImodAnim import"
+  }
+}

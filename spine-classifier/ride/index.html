@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>坐骑站点核对 · 封神</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<header>
+  <h1>坐骑站点核对</h1><span class="sub">封神 · 金吒</span>
+  <span class="push" id="status" role="status">正在加载…</span>
+  <button id="export">导出 JSON</button>
+</header>
+<main hidden>
+  <aside>
+    <div class="row"><strong>坐骑列表</strong><span id="progress" class="push"></span></div>
+    <progress max="20" value="0"></progress>
+    <div id="list"></div>
+  </aside>
+  <section>
+    <div class="row heading">
+      <h2 id="name"></h2><small id="flag"></small>
+      <button class="push" id="prev">上一只</button><button id="next">下一只</button>
+    </div>
+    <div class="stage">
+      <canvas id="view"></canvas>
+      <div class="overlay"><span id="ratio"></span><span>拖动金吒或点击放置站点</span></div>
+    </div>
+    <div class="row transport">
+      <button id="play">暂停</button><button id="back" title="上一帧">‹</button>
+      <input type="range" min="1" max="8" value="1" aria-label="动画帧" id="scrub">
+      <button id="step" title="下一帧">›</button><span id="frame"></span>
+      <span class="push" id="fps"></span>
+    </div>
+  </section>
+  <article>
+    <strong>角色站点</strong>
+    <div class="row coords">
+      <label>X <input id="x" type="number" step="0.1" min="-500" max="500"></label>
+      <label>Y <input id="y" type="number" step="0.1" min="-500" max="500"></label>
+    </div>
+    <p>坐标从帧左上角向右、向下计，按 1080 宽换算。十字标出鞋底，Y 值含脚下 8 像素留白。</p>
+    <div class="row"><button id="undo">撤销调整</button><button id="reset">恢复初值</button></div>
+    <hr>
+    <strong>预览</strong>
+    <label class="row">角色动作<select class="push" id="motion"><option value="Idle">待机</option><option value="Atk">普攻</option><option value="Skill">施法</option></select></label>
+    <label class="row">画面比例<select class="push" id="zoom"><option value="0">自动放大</option><option value="1">720 原大</option><option value="2">2 倍</option><option value="3">3 倍</option></select></label>
+    <label><input type="checkbox" id="guides" checked> 站点和帧边界</label>
+    <label><input type="checkbox" id="hero" checked> 显示金吒</label>
+    <label><input type="checkbox" id="light"> 浅色背景</label>
+    <hr>
+    <p>方向键微调 1 像素，按住 Shift 移动 5 像素。空格播放或暂停。</p>
+    <button class="primary" id="confirm">确认并看下一只</button>
+    <button id="uncheck" hidden>取消核对</button>
+    <p>坐标自动保存。调整已核对的站点后，需重新确认。</p>
+  </article>
+</main>
+<script src="/spine.js"></script>
+<script type="module" src="/app.js"></script>
+</html>
