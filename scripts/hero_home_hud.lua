@@ -87,9 +87,20 @@ end
 
 function M.build(stage,page,go)
     local profile=at(stage,UI.Panel{id="home_identity",pointerEvents="box-none",visible=false},0,0,560,96)
-    box(profile,7,9,87,87,"#FFCA66",44,ink)
-    at(profile,UI.Panel{backgroundImage="image/fengshen_ui/jinzha_portrait.png",backgroundFit="contain",
-        pointerEvents="none"},12,14,77,77)
+    local portrait=box(profile,0,0,101,96,nil,0,nil,"home_avatar",function() go("profile") end)
+    local art=require("hero_profile_art")
+    local looks=require("hero_profile")
+    local signature
+    local function refreshPortrait(g)
+        local v=looks.view(g)
+        local key=table.concat({v.mask.wear,v.frame.wear,v.title.wear,v.red and 1 or 0},"/")
+        if key==signature then return end
+        signature=key
+        portrait:ClearChildren()
+        art.avatar(portrait,51,50,88,v.mask.wear,v.frame.wear)
+        art.title(portrait,51,87,104,v.title.wear)
+        if v.red then require("hero_auto_fx").diamond(portrait,88,19,"profile_new") end
+    end
     box(profile,1,6,32,32,"#285554",16,"#FFE293")
     local level=label(profile,"home_level","",1,6,32,32,16,cream)
     local powerBar=require("hero_dialog").powerBadge(profile,314,18,210,"战力:","home_power")
@@ -122,6 +133,7 @@ function M.build(stage,page,go)
         -- 换阵可以只更新主档 pets。复用战斗面板缓存的失效条件。
         local panel=require("hero_gear_battle").panel()
         if panel==previous then return end
+        refreshPortrait(section.gear)
         local state=require("hero_resource_save").read(GD.main)
         local actor=state.actor
         local _,_,limit=require("hero_origin").check(actor)

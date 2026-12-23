@@ -270,6 +270,7 @@ return function(M, ctx)
             end
         end
         ctx.common.bindPressFeedback(copyButton)
+        local audioChecks={}
         local function bindToggle(id, readValue, writeValue)
             local row = type(id) == 'table' and id or assert(instance:Find(id), "设置页 UI 缺少 " .. id)
             local name = type(id) == 'string' and id or 'gm_sword_debug'
@@ -284,11 +285,12 @@ return function(M, ctx)
             row.props.onClick = function() writeValue(not readValue()); refresh() end
             ctx.common.bindPressFeedback(row, box)
             refresh()
+            if id=="music" or id=="sfx" then audioChecks[id]=refresh end
         end
         bindToggle("music", function() return audioSettings.musicEnabled == true end,
-            function(enabled) audioSettings.musicEnabled = enabled; Audio.SetMusicEnabled(enabled) end)
+            function(enabled) Audio.SetMusicEnabled(enabled) end)
         bindToggle("sfx", function() return audioSettings.sfxEnabled == true end,
-            function(enabled) audioSettings.sfxEnabled = enabled; Audio.SetSfxEnabled(enabled) end)
+            function(enabled) Audio.SetSfxEnabled(enabled) end)
         bindToggle("fps", function() return M.IsFpsVisible() end, M.SetFpsVisible)
         bindToggle("cutout_screen", function() return GD.main.cutoutScreenLayout == true end, M.SetCutoutScreenLayout)
         -- 新主线统一即时制，不能通过旧偏好切回原战斗、任务与技能树。
@@ -616,6 +618,21 @@ return function(M, ctx)
         end
         -- GM 动态附加项也必须排在版本号和游戏说明之前。
         content:AddChild(assert(instance:Find("version_info_row"), "设置页 UI 缺少 version_info_row"))
+        -- 主线直接挂载同一个设置列表。旧模式继续使用原页和原权限。
+        api.copyId=copyButton.props.onClick
+        api.mountSettings=function(parent)
+            local duplicate={instance:Find("uid_row"),instance:Find("music"),instance:Find("sfx")}
+            for _,row in ipairs(duplicate) do row:SetVisible(false) end
+            parent:AddChild(scroll)
+            scroll:SetScrollDirect(0,0)
+            ctx.view.refreshBuildSettings()
+            api.refreshTelemetryLabels()
+            return function()
+                page:AddChild(scroll)
+                for _,row in ipairs(duplicate) do row:SetVisible(true) end
+                for _,refresh in pairs(audioChecks) do refresh() end
+            end
+        end
         return page
     end
 

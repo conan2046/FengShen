@@ -12,11 +12,27 @@ local bgmSource_ = nil
 local sfxScene_ = nil
 local sfxSources_ = {}
 local sfxIdx_ = 0
+local sfxBase_ = {}
+local musicBase_ = 0
 local adMuted_ = false
 local wheelActive_ = false
 
 -- 补充音频配置由数据表生成；常规音效表的同名配置优先。
 local EXTRA_AUDIO = require("system_config_data").extraAudio
+
+-- 0 使用旧开关静音，保留上次非零音量，旧设置页重新打开时恢复。
+function M.Volume(kind)
+    local s=GD.main and GD.main.audioSettings or {}
+    return s[kind.."Enabled"]==false and 0 or (s[kind.."Volume"] or 100)
+end
+
+function M.PreviewVolume(kind,n)
+    if kind=="music" then
+        if bgmSource_ then bgmSource_:SetGain(musicBase_*n/100) end
+    else
+        for src,base in pairs(sfxBase_) do src:SetGain(base*n/100) end
+    end
+end
 
 local function audioConfig(code)
     if adMuted_ then return nil end
@@ -73,7 +89,8 @@ function M.PlayBgm(code)
     pcall(function()
         snd:SetLooped(cfg.loop == true)
         bgmSource_:Stop()
-        bgmSource_:Play(snd, 0, cfg.volume)   -- frequency=0 → 用素材采样率
+        musicBase_=cfg.volume
+        bgmSource_:Play(snd, 0, musicBase_*M.Volume("music")/100)
     end)
 end
 
@@ -115,19 +132,33 @@ function M.SetAdMuted(muted)
     end
 end
 
-function M.SetMusicEnabled(enabled)
-    GD.main.audioSettings.musicEnabled = enabled == true
-    if enabled then
-        if bgm_ then M.PlayBgm(bgm_) end
-    else
-        M.StopBgm()
+function M.SetVolume(kind,n)
+    assert(kind=="music" or kind=="sfx")
+    n=math.max(0,math.min(100,math.floor(n+.5)))
+    local s=GD.main.audioSettings
+    local key,flag=kind.."Volume",kind.."Enabled"
+    local old,enabled,stamp,configured=s[key],s[flag],GD.main.saveUpdatedAt,s.volumeConfigured
+    s.volumeConfigured=true
+    s[flag]=n>0
+    if n>0 then s[key]=n end
+    if not GD.SaveSettingsNow() then
+        s[key],s[flag],GD.main.saveUpdatedAt=old,enabled,stamp
+        s.volumeConfigured=configured
+        M.PreviewVolume(kind,M.Volume(kind))
+        return false
     end
-    GD.SaveSettingsNow()
+    if kind=="music" and n==0 then M.StopBgm()
+    elseif kind=="music" and not enabled and bgm_ then M.PlayBgm(bgm_)
+    else M.PreviewVolume(kind,n) end
+    return true
+end
+
+function M.SetMusicEnabled(enabled)
+    return M.SetVolume("music",enabled and (GD.main.audioSettings.musicVolume or 100) or 0)
 end
 
 function M.SetSfxEnabled(enabled)
-    GD.main.audioSettings.sfxEnabled = enabled == true
-    GD.SaveSettingsNow()
+    return M.SetVolume("sfx",enabled and (GD.main.audioSettings.sfxVolume or 100) or 0)
 end
 
 --- 播放一次性音效（轮转通道，重叠播放互不打断）
@@ -140,7 +171,8 @@ function M.PlaySfx(code, gain)
     if not ok or not snd then print("[audio] 音效加载失败: " .. cfg.path) return end
     sfxIdx_ = sfxIdx_ % #sfxSources_ + 1
     local src = sfxSources_[sfxIdx_]
-    local volume = gain or cfg.volume
+    sfxBase_[src]=gain or cfg.volume
+    local volume = sfxBase_[src]*M.Volume("sfx")/100
     pcall(function() snd:SetLooped(cfg.loop == true) end)
     -- sfxRate ≠ 1 时按素材采样率 × 倍率变速播放（加速时音效同步变调）
     local rate = cfg.fixedRate and 1.0 or M.sfxRate

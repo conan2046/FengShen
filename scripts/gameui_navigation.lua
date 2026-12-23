@@ -180,7 +180,14 @@ return function(M, ctx)
             and require("hero_rift_ui").menu(M,ctx.common.bindPressFeedback)
         if HeroHome.menu(ctx.view.stage,id,M.OpenHeroDestination,GEO.tabsTop,adventure,ctx.view.focusTab) then return end
         local active=GD.session.mode=="main" and M.realtimeMode() and M.EquipmentEnabled()
-        if id=="arena" and M.UsesHeroGear() then
+        if id=="profile" and active and M.UsesHeroGear() then
+            M.ProfileUI=require("hero_profile_ui")
+            local opt=M.HeroEquipmentOptions()
+            opt.syncPortrait=ctx.view.syncHome
+            opt.mountSettings=ctx.settings.mountSettings
+            opt.copyId=ctx.settings.copyId
+            M.ProfileUI.open(opt)
+        elseif id=="arena" and M.UsesHeroGear() then
             if not active then M.ShowWarning("请在主线实时战斗中使用");return end
             if M.RiftUI and M.RiftUI.active() then return end
             local opt=M.HeroEquipmentOptions()
@@ -412,6 +419,7 @@ return function(M, ctx)
         if M.AutoUI then M.AutoUI.close() end
         if M.RealmUI then M.RealmUI.close() end
         if M.WingUI then M.WingUI.close() end
+        if M.ProfileUI then M.ProfileUI.close() end
         require("hero_campaign_ui").clear()
         if ctx.view.root then require("hero_item_access_ui").close(ctx.view.root) end
         if M.EquipmentUI then M.EquipmentUI.World.close() end

@@ -150,12 +150,12 @@ function M.Spawn(state, ui, scene, owner, x, y, text, kind, sceneW, sceneH)
     return f
 end
 
-function M.Update(state, dt)
+function M.Update(state, dt, showDamage)
     if not state then return end
     for i = #state.items, 1, -1 do
         local f = state.items[i]
         f.elapsed = f.elapsed + math.max(0, dt)
-        if f.elapsed >= f.duration then
+        if f.elapsed >= f.duration or (showDamage==false and f.kind~="heal" and f.kind~="shield") then
             remove(state, i)
         else
             local x, y, scale, opacity = pose(f)

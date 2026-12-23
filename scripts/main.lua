@@ -88,7 +88,7 @@ local function startGameAfterSaveCheck(source,syncAfterStart)
     if syncAfterStart then CloudSave.Push("auto") end
     applyTestCrystalGrant()  -- TEMP 测试发放（用完即删）
     GD.SyncPendingCounterResets()
-    if CloudSave.IsLocalPreview() then
+    if CloudSave.IsLocalPreview() and not GD.main.audioSettings.volumeConfigured then
         GD.main.audioSettings.musicEnabled = false
         GD.main.audioSettings.sfxEnabled = false
     end

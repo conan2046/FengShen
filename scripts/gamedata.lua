@@ -50,6 +50,9 @@ local EMPTY_SKILL_RULE = {}
 ---@class PlayerAudioSettings
 ---@field musicEnabled boolean
 ---@field sfxEnabled boolean
+---@field musicVolume integer
+---@field sfxVolume integer
+---@field volumeConfigured boolean
 ---@class PlayerMainState
 ---@field heroResources? table
 ---@field autoPushSettings PlayerAutoPushSettings
@@ -916,7 +919,11 @@ function M.LoadSaves(isGM)
             -- 新账号默认开启；保留玩家明确保存的关闭选择。
             musicEnabled = savedAudio.musicEnabled ~= false,
             sfxEnabled = savedAudio.sfxEnabled ~= false,
+            musicVolume = math.max(1,math.min(100,math.floor(tonumber(savedAudio.musicVolume) or 100))),
+            sfxVolume = math.max(1,math.min(100,math.floor(tonumber(savedAudio.sfxVolume) or 100))),
+            volumeConfigured = savedAudio.volumeConfigured == true,
         },
+        showDamage = savedSettings.showDamage ~= false,
         -- 帧率显示开关。属于本机偏好，不进云存档快照（见 BuildCloudSaveSnapshot）。
         -- 新玩家默认关闭；保留玩家明确保存的开关选择。
         showFps = savedSettings.showFps == true,
@@ -1221,6 +1228,7 @@ local function mainSaveData()
         dismantleOnReplace = M.main.dismantleOnReplace == true,
         dailyTraffic = M.main.dailyTraffic,
         audioSettings = M.main.audioSettings,
+        showDamage = M.main.showDamage,
         autoBuildSettings = M.main.autoBuildSettings,
         cloudSaveMode = M.main.cloudSaveMode,
     }
@@ -1239,6 +1247,7 @@ function M.BuildCloudSaveSnapshot()
         settings = {
             autoPushSettings = M.main.autoPushSettings,
             audioSettings = M.main.audioSettings,
+            showDamage = M.main.showDamage,
             autoBuildSettings = M.main.autoBuildSettings,
             battleSpeedIndex = M.main.battleSpeedIndex,
             normalBattleSpeedIndex = M.main.normalBattleSpeedIndex,
@@ -1679,6 +1688,7 @@ function M.SaveSettingsNow()
         savedAt = M.main.saveUpdatedAt,
         autoPushSettings = M.main.autoPushSettings,
         audioSettings = M.main.audioSettings,
+        showDamage = M.main.showDamage,
         autoBuildSettings = M.main.autoBuildSettings,
         battleSpeedIndex = M.main.battleSpeedIndex,
         normalBattleSpeedIndex = M.main.normalBattleSpeedIndex,

@@ -62,6 +62,7 @@ return function(M, ctx)
         ctx.view.autoClaimCode,ctx.view.autoClaimTime,ctx.view.autoEnergyPaused=nil,0,false
         if M.RealmUI then M.RealmUI.close() end
         if M.WingUI then M.WingUI.close() end
+        if M.ProfileUI then M.ProfileUI.close() end
         require("hero_campaign_ui").clear()
         M.ClearMonsterWarmup()
         if M.EquipmentUI then M.EquipmentUI.ClearRecommendations() end
@@ -105,6 +106,7 @@ return function(M, ctx)
                     if ctx.pageShown~="battle" or ctx.dialogs.newPlayerGuideOverlay or ctx.dialogs.offlineRewardOverlay
                         or HeroHome.menuActive() or M.EquipmentUI.World.active() or (M.ActivityUI and M.ActivityUI.active())
                         or (M.WingUI and M.WingUI.active())
+                        or (M.ProfileUI and M.ProfileUI.active())
                         or require("hero_compare").pending() or require("hero_reward_ui").isOpen(ctx.view.root) then return end
                     local section=GD.main.heroResources
                     local auto=require("hero_auto")
