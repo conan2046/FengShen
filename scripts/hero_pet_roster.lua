@@ -1,7 +1,7 @@
 -- 以持有记录生成阵容视图。账本物品和旧宠分别保留，不在打开界面时迁移或消耗。
 local P=require("hero_companions")
 local growth=require("hero_pet_growth")
-local M={unlock={5,30,40},names={"主战","协战一","协战二"},species=P.cfg.species,byId={}}
+local M={unlock={5,30,40},names={"主战","助战一","助战二"},species=P.cfg.species,byId={}}
 for _,s in ipairs(M.species) do M.byId[s.id]=s end
 
 function M.focus(s)

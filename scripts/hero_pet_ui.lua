@@ -49,12 +49,6 @@ local function scroll(p,opt,id,x,y,w,h,len)
     list:AddChild(body)
     return body,list
 end
-local function mark(p,v,x,y)
-    if not v.slot then return end
-    local main=v.slot==1
-    plate(p,x,y,29,34,main and "#A33826" or jade,"#F9DB96")
-    text(p,main and "主" or "协",x,y,28,30,19,white)
-end
 -- 底板、同排立绘、角标依次绘制。可滚动区域只为可见行申请合批纹理。
 local function petRow(p,list,width,y,count)
     if count<2 then return end
@@ -72,9 +66,9 @@ local function card(p,v,x,y,accent,batch,click)
     local s=v.s
     local icon=actor(p,s,x,y-19,math.min(119,(v.star>0 and 94 or 109)*s.w/s.h))
     if batch then batch:AddIcon(icon) end
-    mark(p,v,x+43,y-82)
+    require("hero_pet_detail").seatMark(p,v,x-74,y-102)
     if v.canStar then dot(p,x+67,y-96,"pet_star_dot_"..v.uid) end
-    glyph(p,s.icon,x-50,y-77,27)
+    glyph(p,s.icon,v.slot and x+49 or x-50,v.slot and y-69 or y-77,27)
     if v.star>0 then
         require("hero_pet_detail").stars(p,x,y+39,v.star,19,"pet_stars_"..v.uid)
     else D.rect(p,x,y+45,112,1,accent) end
@@ -90,7 +84,7 @@ local function mini(p,v,x,y,chosen)
     actor(p,v.s,x,y-(starred and 11 or 4),math.min(78,(starred and 59 or 72)*v.s.w/v.s.h))
     if starred then require("hero_pet_detail").stars(p,x-14,y+30,v.star,9) end
     text(p,v.level.."级",x+(starred and 25 or 19),y+30,49,26,starred and 14 or 16,white):SetStyle{textStroke={width=2,color=ink}}
-    mark(p,v,x-30,y-29)
+    require("hero_pet_detail").seatMark(p,v,x-44,y-44,true)
     if chosen then glyph(p,45,x+30,y-31,31) end
 end
 
@@ -584,7 +578,7 @@ function M.show(c)
     if tab~=2 then page.title(p,"pet",c.top) end
     page.action(p,c.helpX,c.top+42,"说明",39)
     tap(p,"help",c.helpX,c.top+51,84,88,function()
-        c.opt.notify(({"主战宠物出击，协战天赋加在主战宠物身上","点击价格招募，刷新会替换全部候选","集齐组合领奖，再升级图鉴获得属性加成"})[tab])
+        c.opt.notify(({"主战宠物出击，助战天赋加在主战宠物身上","点击价格招募，刷新会替换全部候选","集齐组合领奖，再升级图鉴获得属性加成"})[tab])
     end)
     local tabY=c.bottom-46
     page.back(p,c.opt,"pet_back",c.opt.back,tabY)

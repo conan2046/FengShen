@@ -659,6 +659,46 @@
         "w": 166,
         "h": 127
       }
+    },
+    "pet_deployed": {
+      "frame": {
+        "x": 1384,
+        "y": 794,
+        "w": 52,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 52,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 52,
+        "h": 48
+      }
+    },
+    "pet_assist": {
+      "frame": {
+        "x": 1440,
+        "y": 794,
+        "w": 52,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 52,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 52,
+        "h": 48
+      }
     }
   },
   "meta": {

@@ -1,4 +1,4 @@
--- 迁移主线仅调度一只主战灵宠，协战只提供天赋与光环。
+-- 迁移主线仅调度一只主战灵宠，助战只提供天赋与光环。
 local A=require("hero_attributes")
 local D=require("hero_damage")
 local Pet=require("realtime_pet")
