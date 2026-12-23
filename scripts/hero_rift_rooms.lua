@@ -25,7 +25,7 @@ local function monster(id,i,row,boss,activity)
     local hp=panel.values[6]
     local tier=boss and "boss" or activity and role.kind==2 and "elite" or "normal"
     return {tid=id,slot=i,tier=tier,activitySpine=activity and boss and activity.bossSrc or nil,
-        name=activity and (boss and "金光仙" or "牧场守卫") or (boss and "秘境首领" or "秘境妖兵"),
+        name=activity and (boss and (activity.bossName or "金光仙") or activity.guardName) or (boss and "秘境首领" or "秘境妖兵"),
         heroPanel=panel,__isMonster=true,alive=true,hp=hp,maxHp=hp,atk=panel.values[4],def=panel.values[5],
         spd=A.get(panel,43),acc=A.get(panel,7),crit=A.get(panel,68),evasion=A.get(panel,8),effectHit=0,
         controlResist=0,lifesteal=0,combo=0,counter=0,hitFlash=0,adv=0}
@@ -66,7 +66,7 @@ local function tick(view)
 end
 function M.run(st,floor,seed,progress,play,hunt,bag,activity)
     local row=activity and {mobTime=activity.seconds,mobScale=activity.scale,bossScale=activity.scale,
-        mobAttrs={},bossAttrs={}} or assert(cfg.rooms[floor.id])
+        mobAttrs=activity.attrs or {},bossAttrs=activity.attrs or {}} or assert(cfg.rooms[floor.id])
     local run={riftPanel=require("hero_gear").panel(st),mode="main",layer=1,bestLayer=1,bestWave=1,
         startWave=1,alloc={},bag={},equip={},locked={},dex={},free=0,kills=0,simSeed=seed}
     local data=setmetatable({WithCombatSaveBatch=function(_,fn)return fn()end,
@@ -105,13 +105,14 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity)
         view.index,view.room,view.map,view.stop,view.hunt=index,room,map,stop,target
         if target then room.target=target.id end
         core.wave=core.wave+1
-        core.waveType=(boss or activity and activity.roles[ids[1]].kind==4) and "boss" or "normal"
+        core.waveType=(boss or activity and (activity.bossGoal or activity.roles[ids[1]].kind==4)) and "boss" or "normal"
         core.monsters={}
         for i,id in ipairs(ids) do core.monsters[i]=monster(id,i,row,boss,activity) end
         local dead=0
         function core:afterKill(m)
             assert(not m.alive and not m.riftCounted)
             m.riftCounted=true
+            if activity and activity.bossGoal and m.tier=="boss" then report.bossKilled=true end
             dead=dead+1
             if not target then
                 report.souls=confirm(m.tid)
@@ -125,7 +126,20 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity)
         rt._waveCount=core.wave
         rt:spawnCurrentWave()
         local elapsed=0
-        while rt.state=="combat" and core.player.hp>0 and core.time<stop-1e-8 do
+        while rt.state=="combat" and core.player.hp>0 and not report.bossKilled and core.time<stop-1e-8 do
+            if activity and activity.reinforce then
+                local more=activity.reinforce(core.time)
+                if more then
+                    local first=#core.monsters+1
+                    for _,id in ipairs(more) do
+                        local slot=#core.monsters+1
+                        core.monsters[slot]=monster(id,slot,row,false,activity)
+                    end
+                    rt:spawnCurrentWave(first)
+                    room.waves=room.waves+1
+                    view.index=room.waves
+                end
+            end
             if play then play("frame",view) end
             rt:updateStep(math.min(1/30,stop-core.time))
             report.frames=report.frames+1
@@ -141,7 +155,9 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity)
             if progress and elapsed%30==0 then progress(index,boss,core.player.hp,report.souls) end
         end
         room.hpOut,room.finish,room.souls=core.player.hp,core.time,report.souls
-        if core.player.hp<=0 or dead~=#ids then
+        local cleared=dead==#ids
+        if activity and activity.bossGoal then cleared=report.bossKilled end
+        if core.player.hp<=0 or not cleared then
             report.reason=core.player.hp<=0 and "战败" or "超时"
             return false
         end

@@ -104,6 +104,20 @@ end
 local unlockTask=1205
 function M.unlocked(st) return require("hero_main_task").claimed(st,unlockTask) end
 function M.lockHint(st) return require("hero_main_task").stageHint(st,unlockTask) end
+-- 洞府铭印与历练深渊共用首件引导进度，不以当前是否还有可挑战的秘境层判断。
+function M.seasonOpen(st,day)
+    if not require("hero_main_task").claimed(st,1206) or not M.unlocked(st) then
+        return false,"请先完成主线器灵秘境任务并领奖"
+    end
+    local r=st.gear.rift
+    if r and r.first and dayNumber(day)-tonumber(r.first)>=rule.durationDays then
+        return false,"本期秘境已结束"
+    end
+    return true
+end
+function M.seasonAge(st,day)
+    return dayNumber(day)-M.start(st,day).first+1
+end
 function M.view(st,day,normalMode,now)
     local r=calendar(st,day,now)
     local guide=not require("hero_main_task").claimed(st,1206)

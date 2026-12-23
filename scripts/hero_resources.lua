@@ -80,8 +80,9 @@ function M.item(id)
     if art then
         item=copy(item)
         item.nameCN,item.icon,item.displayDesc=art.nameCN,art.icon,art.desc
-            if item.displayDesc then
-                item.displayDesc=item.displayDesc:gsub("幽冥秘境","器灵秘境")
+        if item.displayDesc then
+            if id==360 then item.displayDesc=item.displayDesc:gsub("绝境幽冥","归墟深渊") end
+            item.displayDesc=item.displayDesc:gsub("幽冥秘境","器灵秘境")
             item.displayDesc=item.displayDesc:gsub("强化幽冥","强化器灵"):gsub("洗炼幽冥","洗炼器灵")
                 :gsub("品质幽冥","品质器灵"):gsub("暗能","器灵"):gsub("威能","器灵")
         end
@@ -140,6 +141,7 @@ function M.restore(state)
         require("hero_gear").validate(state)
         require("hero_main_task").validate(state.gear)
         if state.gear.pasture then require("hero_pasture").validate(state.gear.pasture) end
+        if state.gear.abyssFloor then require("hero_abyss").validate(state.gear.abyssFloor) end
         local drops=state.gear.daily
         if drops then
             validDay(drops.day)
@@ -397,7 +399,7 @@ function M.reward(state,seq,plan)
     local grants,ids
     if plan.mode=="rift" then
         grants,ids=require("hero_rift_loot").roll(draft,plan,grantPower)
-    elseif plan.mode=="random" then
+    elseif plan.mode=="random" or plan.mode=="abyss" then
         assert(type(plan.stream)=="string" and plan.stream~="","缺少业务随机流")
         local seed=draft.random[plan.stream] or plan.seed
         grants,draft.random[plan.stream]=drops.randomized(plan.ids,job,seed,plan.season,plan.giftIndex)
@@ -414,6 +416,8 @@ function M.reward(state,seq,plan)
     for _,row in ipairs(grants) do
         if row.kind=="power" then
             if plan.mode~="rift" then grantPower(draft,row,plan,job,ids) end
+        elseif plan.mode=="abyss" and require("hero_rift_config").marks[row.itemId] then
+            require("hero_rift_marks").grant(draft,row,plan.stream)
         elseif row.markIds then
             assert(plan.mode=="rift","铭印结算来源无效")
         else
@@ -460,6 +464,8 @@ function M.gear(state,seq,req,petState)
         return require("hero_rift").apply(draft,req,change)
     elseif op=="pasture" then
         return require("hero_pasture").apply(draft,req)
+    elseif op=="abyss" then
+        return require("hero_abyss").apply(draft,req)
     elseif op=="mainTask" then
         return require("hero_main_task").claim(draft,req)
     elseif op=="autoSettings" then

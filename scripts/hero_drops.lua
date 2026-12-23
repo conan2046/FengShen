@@ -133,6 +133,29 @@ function M.randomCandidates(id,profession,season)
     return pool(src,tag,season)
 end
 
+-- 同时列出固定项和可抽取的随机项，不改变 randomCandidates 的纯随机语义。
+function M.previewGroup(id,profession,season)
+    local g=M.group(id)
+    local result={}
+    if not g or g.probability==0 then return result end
+    standard(g)
+    local src,tag=source(g,profession,season)
+    for _,rows in ipairs({src.commonFixedFalling,src["fixedFalling"..tag]}) do
+        for _,v in ipairs(rows) do
+            if (v[5]==0 or v[5]==season) and v[3]~=0 then
+                result[#result+1]={id=v[2],power=v[1]==5}
+            end
+        end
+    end
+    for _,count in ipairs(g.randomType) do
+        if count[1]>0 and count[2]>0 then
+            append(result,pool(src,tag,season))
+            break
+        end
+    end
+    return result
+end
+
 local function draw(g,profession,season,rng,out)
     standard(g)
     if rng:nextInt(10000)>=g.probability then return end
