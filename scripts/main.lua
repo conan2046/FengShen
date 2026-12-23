@@ -14,6 +14,7 @@ local gameReady = false
 -- TEMP 测试发放（用完即删）：仅对白名单 UID 调整世界等级到 15；灵晶发放沿用旧标记防重复。
 local TEST_GRANT_UID = "1812170124"
 local TEST_CRYSTAL_AMOUNT = 1000000
+local TEST_JADE_AMOUNT = 100000
 local TEST_WORLD_LEVEL = 15
 local function applyTestGrant()
     local ok, err = pcall(function()
@@ -37,6 +38,13 @@ local function applyTestGrant()
             state.gmGrantMark = 1
             changed = true
         end
+        -- 引魂玉（物品 106）单独幂等标记，避免与灵晶发放互相影响重复计数。
+        local jadeKey = tostring(math.tointeger(106))
+        if not state.gmJadeGrantMark then
+            state.items[jadeKey] = (state.items[jadeKey] or 0) + TEST_JADE_AMOUNT
+            state.gmJadeGrantMark = 1
+            changed = true
+        end
         if not changed then return end
         local previous = st.heroResources
         st.heroResources = save.stage(st, state).heroResources
@@ -46,7 +54,7 @@ local function applyTestGrant()
             return
         end
         CloudSave.Push("auto")
-        print("[gm-grant] 测试发放完成 世界等级=" .. TEST_WORLD_LEVEL)
+        print("[gm-grant] 测试发放完成 世界等级=" .. TEST_WORLD_LEVEL .. " 引魂玉=" .. tostring(state.items[jadeKey]))
     end)
     if not ok then print("[gm-grant] 异常: " .. tostring(err)) end
 end
