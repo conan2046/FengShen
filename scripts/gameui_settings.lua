@@ -621,15 +621,16 @@ return function(M, ctx)
         -- 主线直接挂载同一个设置列表。旧模式继续使用原页和原权限。
         api.copyId=copyButton.props.onClick
         api.mountSettings=function(parent)
-            local duplicate={instance:Find("uid_row"),instance:Find("music"),instance:Find("sfx")}
-            for _,row in ipairs(duplicate) do row:SetVisible(false) end
+            -- 普通和 GM 模板的流派选择及保存按钮都在下拉框所在行。
+            local hiddenRows={instance:Find("uid_row"),instance:Find("music"),instance:Find("sfx"),
+                buildDropdown.parent,allocationHint}
+            for _,row in ipairs(hiddenRows) do row:SetVisible(false) end
             parent:AddChild(scroll)
             scroll:SetScrollDirect(0,0)
-            ctx.view.refreshBuildSettings()
             api.refreshTelemetryLabels()
             return function()
                 page:AddChild(scroll)
-                for _,row in ipairs(duplicate) do row:SetVisible(true) end
+                for _,row in ipairs(hiddenRows) do row:SetVisible(true) end
                 for _,refresh in pairs(audioChecks) do refresh() end
             end
         end
