@@ -52,7 +52,8 @@ end
 function M.create(sw,sh,geo,unlocked,onOpen,onLocked,bind)
     local top=math.max(geo.sysTopInset,geo.menuBottomInset)/1.5
     local height=geo.tabsTop/1.5-top
-    local scale=math.min(1,height/1170)
+    -- 按原中心收至八成，牌匾随莲台移动，字号与热区保持独立。
+    local scale=0.8*math.min(1,height/1170)
     local layout={}
     for _,row in ipairs(entries) do
         local id,title,x,y,w,h,sx,sy=table.unpack(row)
