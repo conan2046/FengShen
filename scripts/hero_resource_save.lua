@@ -72,6 +72,8 @@ function M.prepare(main,kind,sequence,...)
         nextState,receipt=R.couponShop(current,sequence,...)
     elseif kind=="companions" then
         nextState,receipt=R.companions(current,sequence,(...),main.pets)
+    elseif kind=="relic" then
+        nextState,receipt=R.relic(current,sequence,...)
     elseif kind=="spirit" then
         nextState,receipt=R.spirit(current,sequence,...)
     elseif kind=="skills" then

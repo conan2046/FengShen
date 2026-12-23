@@ -144,7 +144,7 @@ end
 -- unlocked 为入口名到布尔值的映射。选中与按压分别保存，取消按压时恢复之前的选择。
 function M.create(unlocked,onOpen,onLocked,bindPressFeedback,enableMousePanScroll,sh,tabsTop)
     return require("hero_building_map")({
-        prefix="camp",title="洞府",art=art,entries=entries,sign=sign,dots={warehouse=true,pet=true},
+        prefix="camp",title="洞府",art=art,entries=entries,sign=sign,dots={warehouse=true,pet=true,relic=true},
         backgrounds={"islands.png","cloud.png"},height=sh,
         scene=function(camp) return scene(camp,enableMousePanScroll,sh,tabsTop) end,
     },unlocked,onOpen,onLocked,bindPressFeedback)

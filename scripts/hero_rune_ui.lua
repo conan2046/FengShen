@@ -6,6 +6,7 @@ local U=require("hero_skill_ui")
 local textStyle=require("hero_skill_text")
 local runeFx=require("hero_rune_fx")
 local entry=require("hero_recruit_entry")
+local recruitFx=require("hero_recruit_fx")
 local R=require("hero_rune")
 local C,P=R.cfg,R.cfg.pool
 local day=require("hero_gear_battle").day
@@ -54,11 +55,6 @@ end
 local function paragraph(host,text,x,y,w,h,size,tint)
     return p.put(host,UI.Label{text=text,fontSize=size,fontColor=p.color(tint or ink),lineHeight=1.25,
         whiteSpace="normal",verticalAlign="middle",pointerEvents="none"},x,y,w,h)
-end
-local function label(host,x,y,w,name,fn,id)
-    local n=box(host,x,y,w,68,0xf6dfbd,22,0xab703f,fn,id)
-    word(n,name,w/2,34,w,67,20,0x803318)
-    return n
 end
 local function guide(ctx,back)
     local a=p.popup(ctx,"符文说明",1030,back)
@@ -315,30 +311,41 @@ local function header(ctx,a,n,d)
     span("符文")
 end
 
-local function rewards(ctx,parent,rows,done,drawButton,skip)
+local function rewards(ctx,parent,rows,drawButton,skip)
     local total=#rows
-    local current=1
     local list=box(parent,470,703,813,710,nil,0,nil,function()end,"rune_results")
     list:SetStyle{backgroundColor={34,26,43,171}}
     local colors={0xa9ebff,0xeec4ff,0xffdf7b,0xffab71}
     local function show(animate)
         if ctx.playing then return end
-        list:ClearChildren()
-        local first=(current-1)*10+1
+        local content,height,scroll=list,710
+        if total>10 then
+            scroll=p.put(list,UI.ScrollView{id="rune_draw_scroll",scrollY=true,showScrollbar=false},406.5,355,813,710)
+            if ctx.access and ctx.access.setupScroll then ctx.access.setupScroll(scroll) end
+            height=((total+4)//5)*300
+            content=UI.Panel{width=813,height=height,flexShrink=0,pointerEvents="none"}
+            scroll:AddChild(content)
+        end
         local bands={}
         -- 单抽居中，十连维持两行五列。两侧各两列、中间一列，三组共用原片段。
         for i=1,total==1 and 1 or 3 do
-            bands[i]=box(list,406.5,355,813,710,nil,0,nil,nil,"rune_band_"..i)
+            bands[i]=box(content,406.5,height/2,813,height,nil,0,nil,nil,"rune_band_"..i)
+            if scroll then recruitFx.clipRows(bands[i],scroll,300) end
         end
-        for n=first,math.min(first+9,total) do
-            local a=rows[n]
-            local j=n-first
-            local host=bands[total==1 and 1 or j%5<2 and 1 or j%5==2 and 2 or 3]
+        local rowHosts={}
+        for n,a in ipairs(rows) do
+            local j=n-1
+            local band=total==1 and 1 or j%5<2 and 1 or j%5==2 and 2 or 3
+            if scroll and j%5==0 then
+                for i,b in ipairs(bands) do rowHosts[i]=box(b,406.5,150+300*(j//5),813,300) end
+            end
+            local host=rowHosts[band] or bands[band]
             local x=total==1 and 406 or 86+160*(j%5)
-            local y=total==1 and 269 or 124+276*(j//5)
+            local y=total==1 and 269 or scroll and 90 or 124+276*(j//5)
             local name=C.runes[a.id].nameCN
             local skill=S.byId[C.runes[a.id].parent].name
             local size=total==1 and 172 or 105
+            recruitFx.backlight(host,x,y,size,a.q-2,n)
             M.seal(host,a.id,a.q,x,y,size,false)
             if total==1 then
                 word(host,grade(a.q).."　"..R.name(a.id),x,y+151,765,76,28,colors[a.q])
@@ -347,11 +354,6 @@ local function rewards(ctx,parent,rows,done,drawButton,skip)
                 word(host,skill,x,y+141,158,47,18,0xfff6da)
             end
             if a.fragments then word(host,"碎片 ×"..a.fragments,x,y+(total==1 and 223 or 186),total==1 and 420 or 160,52,total==1 and 24 or 18,0xffce80) end
-        end
-        if total>10 then
-            if current>1 then label(list,197,678,163,"上一页",function()current=current-1;show()end,"rune_prev") end
-            word(list,current.."/"..total//10,406,667,230,66,22,0xffedbb)
-            if current<total//10 then label(list,615,678,163,"下一页",function()current=current+1;show()end,"rune_next") end
         end
         if animate then
             ctx.playing=true
@@ -375,7 +377,6 @@ local function rewards(ctx,parent,rows,done,drawButton,skip)
     end
     show(not skip)
     word(parent,"多余的非传奇符文按已激活品质转为同名碎片",470,1097,856,60,19,muted)
-    label(parent,757,1370,189,"收起",done,"rune_return")
 end
 local function stage(a,empty)
     local area=box(a,470,703,813,710,0xa2dbee,0,0xba8755)
@@ -392,12 +393,9 @@ function M.summon(ctx,n,rows)
     local amount,why,d,item,missing=R.price(st,day(),n)
     if d.free<P.free and n~=1 then return M.summon(ctx,1,rows) end
     local a=p.popup(ctx,"符文召唤",1560)
-    local function change(count,update)
+    local function change(count)
         if ctx.playing then return end
-        local nextCtx=ctx
-        if update then
-            nextCtx=save(ctx,{action="runeSettings",count=count or tonumber(prefs.drawCount or n),skip=skip})
-        end
+        local nextCtx=save(ctx,{action="runeSettings",count=count or tonumber(prefs.drawCount or n),skip=skip})
         if nextCtx then M.summon(nextCtx,count or n) end
     end
     local balance=R.count(st,item)
@@ -406,13 +404,13 @@ function M.summon(ctx,n,rows)
     if amount>0 then
         for i,k in ipairs({100,10}) do
             toggle(a,192+(i-1)*272,1178,247,k==10 and "十连召唤" or "百连召唤",k==n,
-                function()change(n==k and 1 or k,true)end,"rune_times_"..k)
+                function()change(n==k and 1 or k)end,"rune_times_"..k)
         end
     end
     toggle(a,744,1178,254,"跳过动画",skip,function()
         if ctx.playing then ctx.finish();return end
         skip=not skip
-        change(nil,true)
+        change()
     end,"rune_skip")
     word(a,amount==0 and "免费次数　"..(P.free-d.free).." / "..P.free or "唤法符卷　"..balance.." / "..amount,470,1263,810,68,23,why and red or ink)
     local function draw(coins)
@@ -435,6 +433,6 @@ function M.summon(ctx,n,rows)
     local b=button(a,470,1370,306,amount==0 and "免费召唤" or n==1 and "召唤" or n==10 and "十连召唤" or "百连召唤",call,"rune_draw")
     if not why then dot(b,187,7) end
     word(a,"今日还可召唤 "..(P.limit-d.used).." 次　仅得本门符文",470,1482,842,58,20,muted)
-    if rows then rewards(ctx,a,rows,function()change()end,b,skip) end
+    if rows then rewards(ctx,a,rows,b,skip) end
 end
 return M

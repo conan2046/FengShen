@@ -131,6 +131,7 @@ function M.apply(st,req)
     st.gear.pasture=p
     local nextState,receipt=R.reward(st,st.sequence.reward+1,{mode="fixed",day=req.day,ids=ids,costs=costs,
         accepts=function(id)return id==103 or id==100 end})
+    if nextState.relic then require("hero_relic").credit(nextState,4) end
     if nextState.progress then
         require("hero_progress").event(nextState,{type=10,adventureId=rule.id,levelId=level.id,count=1})
     end

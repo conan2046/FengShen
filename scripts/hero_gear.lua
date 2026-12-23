@@ -118,7 +118,10 @@ function M.panel(state,preview,trace,scoring,petState,arena)
         for _,row in ipairs(attrs) do bonuses[#bonuses+1]=row end
     end
     local collection,halo,formation=require("hero_pet_roster").effects(petState,state)
+    local relic,relicLevel
+    if state.relic then relic,relicLevel=require("hero_relic").attributes(state.relic) end
     local panel=origin.panel(state.actor,{equip=rows,attendant=collection,attendantSkill=halo,
+        relic=relic,relicLevel=relicLevel,
         wing=require("hero_wing").attributes(state,arena),
         appearance=require("hero_profile").attributes(state.gear),
         AttendantBook=require("hero_pet_roster").bookAttributes(state.companions),

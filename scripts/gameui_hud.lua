@@ -385,11 +385,13 @@ return function(M, ctx)
             if cost and state.essence>=cost then ready=true end
         end
         local warehouse=M.UsesHeroGear() and require("hero_warehouse").red(GD.main.heroResources)
+        local relic=M.UsesHeroGear() and require("hero_relic").hasDot(GD.main.heroResources)
         if ctx.view.camp then
+            ctx.view.camp.dots.relic:SetVisible(relic==true)
             ctx.view.camp.dots.pet:SetVisible(ready and ctx.view.camp.open.pet)
             ctx.view.camp.dots.warehouse:SetVisible(warehouse==true)
         end
-        ctx.view.petRedDot:SetVisible(ready or warehouse==true)
+        ctx.view.petRedDot:SetVisible(ready or warehouse==true or relic==true)
     end
 
     function M.RefreshEvolutionRedDot()
