@@ -73,7 +73,18 @@ function M.gate(p,extra)
 end
 function M.plate(p,id,x,y,w,h)
     if id=="gold" or id=="red" then M.part(p,"halo",x,y,w,h) end
-    M.part(p,id,x,y,w,h)
+    if id=="red" then
+        -- 沿用金边、光晕与两侧铆钉，八角内底使用主操作色。
+        M.part(p,"gold",x,y,w,h)
+        local skin=require("hero_realm_skin")
+        skin.ornament(p,x,y,w,h,function(path)
+            local mid=h/2
+            path({5,15,15,5,w-15,5,w-5,15,w-5,mid,5,mid},skin.primary.top)
+            path({5,mid,w-5,mid,w-5,h-15,w-15,h-5,15,h-5,5,h-15},skin.primary.bottom)
+        end)
+    else
+        M.part(p,id,x,y,w,h)
+    end
     for _,dir in ipairs({-1,1}) do
         M.part(p,id=="red" and "pin_gold" or "pin_"..id,x+dir*(w/2-7),y)
     end

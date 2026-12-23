@@ -38,6 +38,12 @@ local function ornament(root,x,y,w,h,draw,id)
 end
 local M={}
 M.ornament=ornament
+-- 主操作按钮共用色值，供 UI 渐变与 NanoVG 边框使用。
+M.primary={top=0x5bb142,bottom=0x277733,shadow=0x205327}
+function M.primaryGradient()
+    local function rgba(c) return {c>>16,(c>>8)&255,c&255,255} end
+    return {type="linear",direction="to-bottom",from=rgba(M.primary.top),to=rgba(M.primary.bottom)}
+end
 local function corners(ctx,path,w,h,d,shade,accent)
     for i=0,3 do
         local sx=i%2==0 and 1 or -1
@@ -142,9 +148,9 @@ function M.tick(p)
 end
 function M.confirm(p)
     ornament(p,88.5,33,177,66,function(line,box,c)
-        box(1,1,175,64,5,0x823332,0x3c211b,2.4,0x692323)
-        box(5,5,167,55,2,nil,0x9c5140,1)
-        corners(c,line,177,66,4,0x5c2920,0xb2744d)
+        box(1,1,175,64,5,M.primary.top,0x3c211b,2.4,M.primary.bottom)
+        box(5,5,167,55,2,nil,0x9acb71,1)
+        corners(c,line,177,66,4,M.primary.shadow,0xe4c47e)
     end)
 end
 return M

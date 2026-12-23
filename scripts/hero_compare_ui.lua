@@ -12,9 +12,8 @@ local function text(id,value,w,h,size,color,align,stroke)
 end
 local function action(id,title,w,primary,cb)
     local b=UI.Panel{id="equipment_recommend_"..id,width=w,height=96,borderRadius=10,borderWidth=4,
-        borderColor={73,39,21,255},backgroundGradient={type="linear",direction="to-bottom",
-            from=primary and {204,65,48,255} or {221,187,138,255},
-            to=primary and {147,34,25,255} or {176,137,95,255}},
+        borderColor={73,39,21,255},backgroundGradient=primary and require("hero_realm_skin").primaryGradient()
+            or {type="linear",direction="to-bottom",from={221,187,138,255},to={176,137,95,255}},
         justifyContent="center",alignItems="center",onClick=cb}
     b:AddChild(text(nil,title,w-8,66,31,{255,244,212,255},"center","#54291B"))
     return b

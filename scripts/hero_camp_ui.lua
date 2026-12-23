@@ -1,20 +1,22 @@
 -- 洞府场景及入口显示。宿主传入开放状态和业务回调，组件不读写玩家数据。
 local UI=require("urhox-libs/UI")
-local skin=require("hero_realm_skin")
 local M={}
 local art="image/hero_camp/"
 
 -- 720×1280 坐标。三态同尺寸同锚点，透明留白和选框已包含在尺寸内。
--- 入口、名称、左上、宽高、牌匾中心
+-- 牌匾居中贴在建筑下沿。热区与建筑分开，跟随同一张地图滚动。
+local function building(id,name,x,y,w,h)
+    return {id,name,x,y,w,h,x+w/2,y+h+6}
+end
 local entries={
-    {"power","器灵",156,68,256,222,284,48},
-    {"mount","坐骑",454,198,232,178,568,181},
-    {"warehouse","仓库",51,434,256,173,180,411},
-    {"gem","宝石",424,516,256,173,550,491},
-    {"pet","灵宠",97,853,185,151,165,782},
-    {"herb","灵脉采集",508,842,208,253,579,815},
-    {"mark","铭印",91,1179,147,166,164,1160},
-    {"relic","封神灵宝",462,1313,190,191,557,1290},
+    building("power","器灵",156,68,256,222),
+    building("mount","坐骑",454,162,232,178),
+    building("warehouse","仓库",51,434,256,173),
+    building("gem","宝石",424,516,256,173),
+    building("pet","灵宠",97,853,185,151),
+    building("herb","灵脉采集",508,842,208,253),
+    building("mark","铭印",91,1179,147,166),
+    building("relic","封神灵宝",462,1280,190,191),
 }
 
 local mapH,gap=1516*1.5,50
@@ -123,29 +125,11 @@ local function scene(camp,enableMousePanScroll,sh,tabsTop)
     return map,begin,finish,0
 end
 
-local function sign(root,name,x,y)
-    local w=47+utf8.len(name)*23
-    skin.ornament(root,x,y,w,36,function(path,box)
-        local function frame(i,fill,edge,width)
-            path({9,1+i,w-9,1+i,w-8,6+i,w-3-i,9+i,w-3-i,27-i,w-8,30-i,w-9,35-i,
-                9,35-i,8,30-i,3+i,27-i,3+i,9+i,8,6+i,9,1+i},fill,edge,width)
-        end
-        frame(0,0x532F24,0x321D1B,2)
-        frame(2,0x542E22,0xF3BF77,1)
-        for _,a in ipairs({11,w-11}) do
-            path({a,14,a+2.7,18,a,22,a-2.7,18},0xFAD68F)
-        end
-    end)
-    root:AddChild(UI.Label{position="absolute",left=(x-w/2)*1.5,top=(y-18.5)*1.5,
-        text=name,fontSize=24,width=w*1.5,height=54,fontWeight="bold",
-        fontColor={255,243,212,255},textStroke={width=1.3,color="#361912"},lineHeight=1.08,
-        whiteSpace="nowrap",textAlign="center",verticalAlign="middle",pointerEvents="none"})
-end
 -- unlocked 为入口名到布尔值的映射。选中与按压分别保存，取消按压时恢复之前的选择。
 function M.create(unlocked,onOpen,onLocked,bindPressFeedback,enableMousePanScroll,sh,tabsTop)
     return require("hero_building_map")({
-        prefix="camp",title="洞府",art=art,entries=entries,sign=sign,dots={warehouse=true,pet=true,relic=true},
-        backgrounds={"islands.png","cloud.png"},height=sh,
+        prefix="camp",title="洞府",art=art,entries=entries,dots={warehouse=true,pet=true,relic=true},
+        backgrounds={"islands.png","cloud.png"},height=sh,signScale=0.6,
         scene=function(camp) return scene(camp,enableMousePanScroll,sh,tabsTop) end,
     },unlocked,onOpen,onLocked,bindPressFeedback)
 end

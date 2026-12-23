@@ -54,9 +54,8 @@ end
 local function action(parent,id,title,x,y,callback,video)
     local button=UI.Row{id="hero_world_"..id,justifyContent="center",alignItems="center",
         gap=7,borderWidth=3,borderRadius=9,borderColor={88,43,22,255},
-        backgroundGradient={type="linear",direction="to-bottom",
-            from=video and {225,174,88,255} or {210,68,46,255},
-            to=video and {171,105,43,255} or {151,34,24,255}},onClick=callback}
+        backgroundGradient=video and {type="linear",direction="to-bottom",
+            from={225,174,88,255},to={171,105,43,255}} or require("hero_realm_skin").primaryGradient(),onClick=callback}
     if video then
         button:AddChild(UI.Panel{width=31*unit,height=31*unit,backgroundImage=GD.cfg.assets.ui_ad,
             backgroundFit="contain",pointerEvents="none"})
