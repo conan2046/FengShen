@@ -34,6 +34,7 @@ local function icon(p,v,x,y,size,locked)
     clip:AddChild(UI.Panel{position="absolute",pointerEvents="none",backgroundFit="fill",
         backgroundImage=locked and "image/hero_relic/locked_1.png" or "image/hero_relic/icons_1.png",
         left=-(2+i%21*96)*k,top=-(2+i//21*96)*k,width=2048*k,height=2048*k})
+    return clip
 end
 local function tap(p,id,x,y,w,h,fn)
     return put(p,UI.Panel{id="relic_"..id,onClick=fn},x,y,w,h)
@@ -166,58 +167,196 @@ end
 local function help()
     info("封神灵宝",{"通关第 "..Q.threshold.." 关开启，推进主线可寻得更多灵宝",
         "每日免费增加 "..P.daily.." 次，每首通一关增加 "..P.perStage.." 次","免费次数可累积，寻宝同时获得灵砂与对应品质精华",
-        "次数包含开宝锤，免费次数不足时每次消耗一把",
+        "免费次数用完后，每次寻宝消耗一把开宝锤",
         "集齐 "..P.pieces.." 枚残片后合成，灵砂用于提升等级","升星消耗同名残片，五星后改用同品质精华",
         "五星时剩余及新得残片自动等量转化为精华","合成后属性常驻，计次效果从合成后开始累计",
         "集齐同组灵宝可点亮典故，全员升星可提升典故"})
 end
+local starPalette={[0]=0xB7B4AD,0xFFCA53,0xFC7352}
+local function stars(p,x,y,n,size)
+    require("hero_pet_detail").stars(p,x,y,n,size,nil,starPalette)
+end
+-- 残片使用统一拼片标记；灵砂和精华直接读取道具图集。
+local function fragment(p,x,y,size)
+    skin.ornament(p,x,y,size,size,function(path,_,vg)
+        nvgScale(vg,size/32,size/32)
+        nvgLineJoin(vg,NVG_ROUND)
+        path({3,8,11,8,10,5,11,2,14,1,17,2,18,5,17,8,25,8,25,15,28,14,31,16,31,20,
+            28,22,25,21,25,29,17,29,18,26,17,23,14,22,11,23,10,26,11,29,3,29,3,21,6,22,
+            9,20,9,16,6,14,3,15},0xFFCC56,0x6D391B,1.8)
+        path({5,10,21,10,21,12,7,12,7,13,5,13},0xFFF1AE)
+    end)
+end
+local essenceArt={159,160,170,202}
+local function material(p,x,y,id,kind,have,need,v)
+    local amountText=have.."/"..need
+    local w=math.max(206,74+#amountText*14)
+    skin.ornament(p,x,y,w,36,function(path)
+        path({10,1,w-10,1,w-1,18,w-10,35,10,35,1,18},0xFBE5BB,0xB37843,1.6)
+    end)
+    text(p,amountText,x,y,w-56,36,23,have>=need and green or "#B33321")
+    local anchor
+    anchor=tap(p,id,x-w/2+9,y,52,52,function()
+        if c.entry then entry.stop(c);return end
+        local item=kind and require("hero_reward_view").describe(kind) or {
+            name=v.nameCN.."残片",description="寻宝获得，用于合成"..v.nameCN.."或将其升至五星。",
+            base=fills[v.grade],border=lines[v.grade],drawIcon=fragment}
+        item.amount,item.hideCount=have,false
+        require("hero_item_access_ui").itemTip(c.mask or p,anchor,item)
+    end)
+    if kind then D.icon(anchor,kind,26,26,48) else fragment(anchor,26,26,41) end
+end
+local function divider(p,y,label)
+    for _,d in ipairs({-1,1}) do
+        rect(p,321+161*d,y,157,1,"#DDB684")
+        rect(p,321+75*d,y,7,7,"#AC713F",nil,0):SetStyle{rotate=45}
+    end
+    text(p,label,321,y,140,40,23,"#84502A")
+end
+local function qualityTitle(p,v,a,locked)
+    local q=v.grade
+    local light=({{108,190,255},{192,141,255},{255,177,62},{255,92,67}})[q]
+    local iconY=-142
+    skin.ornament(p,321,iconY,292,292,function(_,_,vg)
+        nvgBeginPath(vg)
+        nvgCircle(vg,146,146,145)
+        nvgFillPaint(vg,nvgRadialGradient(vg,146,146,35,145,
+            nvgRGBA(light[1],light[2],light[3],187),nvgRGBA(light[1],light[2],light[3],0)))
+        nvgFill(vg)
+    end)
+    icon(p,v,321,iconY,iconSize*2,locked):SetStyle{opacity=1}
+    -- 四个品质共用底牌，仅名称按品质着色。
+    skin.ornament(p,321,25,358,94,function(path)
+        path({1,10,357,10,348,74,179,92,10,74},0xFBE5BB,0x61371F,2.4)
+        path({7,15,351,15,343,69,179,86,15,69,7,15},nil,0xB37843,1.4)
+        path({270,40,270,68},nil,0xB37843,1.5)
+    end)
+    stars(p,321,-15,a.star,32)
+    local tint=({"#79CCFF","#D493FF","#FFB439","#FF7260"})[q]
+    text(p,v.nameCN,321,32,180,46,30,tint):SetStyle{textStroke={width=3.3,color="#000000"}}
+    word(p,math.max(1,a.level).."级",449,32,66,36,22,ink)
+end
+local function previewLink(p,maximum,fn)
+    local b=tap(p,"max",562,49,122,50,fn)
+    if maximum then
+        put(b,UI.Panel{backgroundImage="image/fengshen_ui/back_jade.png",backgroundFit="contain",pointerEvents="none"},20,25,26,26)
+    else
+        skin.ornament(b,20,25,27,27,function(path,_,vg)
+            nvgLineJoin(vg,NVG_ROUND)
+            path({15,18,18,15,26,23,23,26},0xD99346,0x63371F,1.8)
+            nvgBeginPath(vg)
+            nvgCircle(vg,10.5,10.5,8.7)
+            nvgFillColor(vg,nvgRGBA(182,224,215,255))
+            nvgFill(vg)
+            nvgStrokeColor(vg,nvgRGBA(99,55,31,255))
+            nvgStrokeWidth(vg,2.4)
+            nvgStroke(vg)
+            path({5.7,10,7,7,10,5.7},nil,0xFFFFFF,2.4)
+        end)
+    end
+    text(b,maximum and "返回详情" or "满级预览",74,25,80,32,17,ink)
+end
+local function passiveText(v,a)
+    local r,extra=Q.passive(v,a)
+    return r and describe(r) or "寻宝灵砂 "..amount(extra,true)
+end
+local function compare(p,y,current,nextValue)
+    if not nextValue or current==nextValue then word(p,current,321,y,523,40,24,ink);return end
+    word(p,current,181,y,235,40,22,ink)
+    skin.ornament(p,321,y,26,20,function(path)
+        path({0,7,15,7,15,1,25,10,15,19,15,13,0,13},0xD39949,0x935526,1)
+    end)
+    word(p,nextValue,461,y,235,40,22,green)
+end
 local function action(v,op)
     local out=commit({op=op,id=v.id})
     if out then
-        detail(v)
+        detail(v,op=="star" and "star" or "level")
         c.opt.notify(({compose="已合成",level="升级成功  ",star="升星成功  "})[op]..v.nameCN,"success")
     end
 end
-detail=function(v)
+detail=function(v,tab,maximum)
     local a=Q.info(c.x,v.id)
     local can,star,level,cost,price,balance=Q.cost(c.x,v)
     local owned=a.level>0
-    local p=modal("灵宝详情",792)
-    icon(p,v,303,152,iconSize,not owned)
-    name(p,v,303,238,220)
-    word(p,Q.quality[v.grade].."    "..(owned and (a.level.." 级   "..a.star.." 星") or "尚未合成"),303,285,500,40,23,colors[v.grade])
-    local preview=owned and a or {star=0,level=1,hits=0}
-    local r,extra=Q.passive(v,preview)
+    tab=tab or (price and "level" or "star")
+    if v.maxLevel==1 then tab="star" end
+    local mode=not owned and "compose" or tab
+    dismiss()
+    c.mask=put(c.root,UI.Panel{id="relic_mask",backgroundColor={18,10,8,202},onClick=dismiss},360,640,720,1280)
+    local p=D.card(c.mask,360,706,642,568,c.opt,"relic_detail")
     local t=v.passive
-    rect(p,303,409,532,190,"#F9E8CE","#D9B183",10)
-    word(p,(owned and "当前" or "合成后").."    "..attrs(v.attrs,a.star),303,345,503,45,22,ink)
-    if a.star<v.maxStar then word(p,"下一星    "..attrs(v.attrs,a.star+1),303,385,503,42,21,green) end
-    word(p,r and ("灵效    "..describe(r)) or ("寻宝灵砂    "..amount(extra,true)),303,431,503,44,22,ink)
-    if t[1]==0 then
-        local modes={[2]="主线首领首通",[4]="灵兽牧场",[6]="器灵秘境",[8]="封神擂台"}
-        word(p,(modes[t[2]] or "历练").."结算    "..a.hits.."/"..t[3],303,475,504,38,19,ink)
-    elseif owned and price then
-        local b,e=Q.passive(v,{level=a.level+1,star=a.star,hits=a.hits})
-        word(p,"下一级    "..(b and describe(b) or ("寻宝灵砂 "..amount(e,true))),303,475,504,38,19,green)
+    local preview={level=maximum and v.maxLevel or math.max(1,a.level),star=maximum and v.maxStar or a.star,
+        hits=maximum and t[1]==0 and t[3] or a.hits}
+    local nextValue
+    if not maximum and owned and ((mode=="level" and price) or (mode=="star" and cost)) then
+        nextValue={level=a.level+(mode=="level" and 1 or 0),star=a.star+(mode=="star" and 1 or 0),hits=a.hits}
     end
-    if owned then
-        word(p,price and ("灵砂  "..c.x.sand.."/"..price) or "等级已满",172,551,243,42,21,ink)
-        word(p,cost and ((a.star>=5 and Q.quality[v.grade].."精华" or "残片").."  "..balance.."/"..cost) or "星级已满",434,551,245,42,21,ink)
+    qualityTitle(p,v,preview,not owned)
+    -- 关闭热区下沿在纸面内 17 像素，预览热区从 24 像素起。
+    local top=put(c.mask,UI.Panel{pointerEvents="box-none"},649,410,102,78)
+    skin.closeButton(top,"relic_close",dismiss,c.opt.bindPressFeedback)
+    if C.stories[v.story] then
+        button(p,"related",79,32,116,45,"典故预览",false,function()show(3,(v.story-1)*342*1.5)end)
+    end
+    previewLink(p,maximum,function()detail(v,tab,not maximum)end)
+    if maximum then
+        word(p,"满级预览   "..v.maxLevel.."级   "..v.maxStar.."星",321,106,506,46,24,colors[v.grade])
+    elseif owned then
         for i,k in ipairs({"level","star"}) do
-            local yes=(k=="level" and level) or (k=="star" and star)
-            button(p,k,172+262*(i-1),612,204,61,i==1 and "升级" or "升星",yes,function()
-                if yes then action(v,k) else c.opt.notify("已满或材料不足") end
-            end)
+            if k=="star" or v.maxLevel>1 then
+                local x=v.maxLevel==1 and 321 or 228+(i-1)*186
+                button(p,"mode_"..k,x,108,174,45,i==1 and "升级" or "升星",tab==k,function()detail(v,k)end)
+                if (i==1 and level) or (i==2 and star) then dot(p,x+78,88) end
+            end
         end
     else
-        word(p,v.gate>c.st.gear.cleared and ("通关第 "..v.gate.." 关后可寻得") or ("残片    "..a.pieces.."/"..P.pieces),303,550,511,45,23,ink)
-        button(p,"compose",303,613,220,60,can and "合成" or "去寻宝",true,function()
-            if can then action(v,"compose") else show(2) end
-        end)
+        word(p,"未合成 · 合成后生效",321,103,500,37,21,"#835A35")
     end
-    local s=C.stories[v.story]
-    if s then button(p,"related",303,714,352,53,"典故 · "..s.nameCN,false,function()show(3,(s.id-1)*342*1.5)end)
-    else word(p,"此宝独立成篇",303,711,480,45,21,ink) end
+    divider(p,163,"基础属性")
+    rect(p,321,228,558,88,"#F6E9D3",nil,10)
+    for i,row in ipairs(v.attrs) do
+        compare(p,208+(i-1)*39,describe(Q.attr(row,preview.star)),nextValue and describe(Q.attr(row,nextValue.star)))
+    end
+    divider(p,304,"被动效果")
+    rect(p,321,369,558,88,"#F6E9D3",nil,10)
+    if t[1]==0 then
+        local modes={[2]="主线首领首通",[4]="灵兽牧场",[6]="器灵秘境",[8]="封神擂台"}
+        local function perHit(state)
+            return passiveText(v,{level=state.level,star=state.star,hits=1})
+        end
+        compare(p,349,"每次"..perHit(preview),nextValue and "每次"..perHit(nextValue))
+        local total=preview.hits==0 and "尚未累计" or ("累计"..passiveText(v,preview))
+        word(p,modes[t[2]].."  "..preview.hits.."/"..t[3].."    "..total,321,389,532,36,20,green)
+    else
+        compare(p,369,passiveText(v,preview),nextValue and passiveText(v,nextValue))
+    end
+    if maximum then
+        button(p,"return",321,490,209,61,"返回详情",true,function()detail(v,tab)end)
+        return
+    end
+    local ready,need,have,kind,label
+    if mode=="compose" then
+        ready,need,have,label=can,P.pieces,a.pieces,"合成"
+    elseif mode=="level" then
+        ready,need,have,kind,label=level,price,c.x.sand,158,"升级"
+    else
+        ready,need,have,label=star,cost,balance,"升星"
+        kind=a.star>=5 and essenceArt[v.grade] or nil
+    end
+    if not need then
+        word(p,mode=="level" and "已满级" or "已满星",321,486,426,46,26,green)
+        return
+    end
+    material(p,321,450,"material",kind,have,need,v)
+    if not owned and v.gate>c.st.gear.cleared then
+        word(p,"通关第 "..v.gate.." 关后可寻得",321,510,524,44,22,ink)
+        return
+    end
+    local b=button(p,mode,321,512,202,58,ready and label or "去寻宝",ready,function()
+        if ready then action(v,mode) else show(2) end
+    end)
+    if ready then dot(b,196,5) end
 end
 local function collectible(p,v,x,y,w,id)
     local a=Q.info(c.x,v.id)
@@ -226,10 +365,7 @@ local function collectible(p,v,x,y,w,id)
     icon(p,v,x,y,iconSize,a.level==0)
     if a.level>0 then
         word(p,a.level.."级",x+39,y+46,55,25,17,cream,"#482515")
-        for i=1,5 do
-            local col=a.star>=i+5 and "#EF7850" or a.star>=i and "#FFCC5F" or "#F0E3C9"
-            rect(p,x+(i-3)*20,y+76,12,12,col,a.star>=i and "#874423" or "#B39D80",1):SetStyle{rotate=45}
-        end
+        stars(p,x,y+76,a.star,18)
     else
         if can then
             rect(p,x,y+32,83,35,green,"#FFE1A3",23)
@@ -240,7 +376,8 @@ local function collectible(p,v,x,y,w,id)
             local fill=a.pieces*116/P.pieces
             rect(p,x-58+fill/2,y+76,fill,25,"#ECBD71",nil,9)
         end
-        text(p,a.pieces.."/"..P.pieces,x,y+76,115,25,18,can and cream or ink)
+        fragment(p,x-48,y+76,23)
+        text(p,a.pieces.."/"..P.pieces,x+6,y+76,92,25,18,can and cream or ink)
     end
     name(p,v,x,y+113,w)
     if can or star or level then dot(p,x+w/2-13,y-49) end
@@ -398,6 +535,14 @@ local function rewards(p,result)
     word(p,(hundred and "上下滑动查看全部 100 件     " or "")..summary,360,hundred and 754 or 577,625,40,20,"#FFE3A3","#362017")
     return heading,bands
 end
+local function seekCost(p,need)
+    if c.left>0 then
+        word(p,"剩余免费次数  "..c.left,360,978,600,56,26,green)
+        return true
+    end
+    material(p,360,978,"hammer",157,c.hammers,need)
+    return c.hammers>=need
+end
 local function seek()
     local p,x=c.root,c.x
     rect(p,360,908,676,533,cream,edge,16)
@@ -420,36 +565,37 @@ local function seek()
     end
     for _,d in ipairs({-1,1}) do rect(p,360+d*156,804,283,1.2,"#D3A46B") end
     rect(p,360,804,9,9,"#9F6231",nil,0):SetStyle{rotate=45}
+    local free=c.left>0
+    local batch=free and c.left<x.count and 1 or x.count
     for i,s in ipairs({"百连寻宝","十连寻宝","跳过动画"}) do
         local count=i==1 and 100 or 10
-        local active=i==3 and x.skip==1 or i~=3 and x.count==count
+        local disabled=free and i~=3 and c.left<count
+        local active=i==3 and x.skip==1 or i~=3 and batch==count
         local center=91+(i-1)*209
         rect(p,center,877,31,31,active and green or "#FFF5DD",edge,7)
         if active then
             rect(p,center-6,881,5,12,cream,nil,1):SetStyle{rotate=-45}
             rect(p,center+4,876,5,22,cream,nil,1):SetStyle{rotate=37}
         end
-        text(p,s,center+73,877,110,44,22,ink)
+        text(p,s,center+73,877,110,44,22,disabled and "#927F70" or ink)
         tap(p,"check_"..i,center+47,877,162,65,function()
             if c.entry then entry.stop(c);return end
+            if disabled then c.opt.notify("免费次数不足 "..count.." 次");return end
             c.result=nil
             local skip=x.skip==1
             if i==3 then skip=not skip end
             commit({op="prefs",count=i==3 and x.count or active and 1 or count,skip=skip})
         end)
     end
-    local enough=c.left>=x.count
-    local tone=enough and ink or colors[4]
-    word(p,"剩余 "..c.left.." 次",235,975,217,56,24,tone)
-    word(p,"本次消耗 "..x.count.." 次",475,975,235,56,24,tone)
-    if c.hammers>0 then
-        local use=math.min(c.hammers,math.max(0,x.count-c.left+c.hammers))
-        word(p,"含开宝锤 "..c.hammers.." 把，本次使用 "..use.." 把",360,1019,560,34,19,ink)
-    end
-    local btn=button(p,"draw",360,1085,266,75,x.count==100 and "百连寻宝" or x.count==10 and "十连寻宝" or "寻宝",enough,function()
+    local enough=seekCost(p,batch)
+    local title=batch==100 and "百连寻宝" or batch==10 and "十连寻宝" or "寻宝"
+    if free then title=batch==1 and "免费" or "免费"..title end
+    local btn=button(p,"draw",360,1085,266,75,title,enough,function()
         if c.entry then entry.stop(c);return end
-        if select(2,Q.view(c.st,day()))<x.count then c.opt.notify("次数不足，首通主线或次日可获得次数");return end
-        commit({op="draw",count=x.count})
+        local _,available=Q.view(c.st,day())
+        if available~=c.left then show(2);return end
+        if not enough then c.opt.notify("还缺 "..(batch-c.hammers).." 把开宝锤");return end
+        commit({op="draw",count=batch,free=free})
     end)
     if heading and x.skip==0 then
         -- 动画期间用透明热区接住跳过操作，避免连点重复扣次数。
@@ -484,7 +630,7 @@ render=function()
     tap(p,"help",659,51,83,93,help)
     if c.tab==1 then album() elseif c.tab==2 then seek() else stories() end
     F.back(p,c.opt,"relic_back",leave)
-    local dots={c.flags.album,c.left>0,c.flags.story}
+    local dots={c.flags.album,c.left>0 or c.hammers>0,c.flags.story}
     for i,s in ipairs(tabs) do
         local x=207+(i-1)*162
         F.tab(p,x,1234,s,c.tab==i)

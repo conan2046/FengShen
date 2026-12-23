@@ -13,8 +13,10 @@ local skillColors={"#F7E7C5","#E1EBEF","#E1EBDA","#FBE1D2"}
 -- 五个星位依次换色，保留上一档尚未晋升的星位。单行一次绘制，不占用点击区域。
 local colors={0x44CAFF,0x54DA94,0xBE91F3,0xFFBB41,0xF36B50,0xF687C3,0x4BE9DB,0xFFE980,
     0x668CFF,0xB2E763,0x8A61D9,0xFF933B,0xDE4152,0xE453AD,0x15BFBC,0xFFD32B}
-function M.stars(p,x,y,star,size,id)
-    local count=math.min(star,5)
+function M.stars(p,x,y,star,size,id,palette)
+    -- 灵宝需要保留未点亮的星位；灵宠和坐骑仍只画已获得的星。
+    local count=palette and palette[0] and 5 or math.min(star,5)
+    local tones=palette or colors
     if count==0 then return end
     local step=size+2
     return skin.ornament(p,x,y,step*count,size+2,function(path,_,vg)
@@ -25,7 +27,7 @@ function M.stars(p,x,y,star,size,id)
             nvgTranslate(vg,(i-.5)*step,1+size*.5)
             nvgScale(vg,size/20,size/20)
             path({0,-10,3.6,-3.6,10,0,3.6,3.6,0,10,-3.6,3.6,-10,0,-3.6,-3.6},
-                colors[tier] or colors[#colors],0x463545,1.65)
+                tones[tier] or tones[#tones],0x463545,1.65)
             path({0,-7.7,0,0,-7,0,-2.7,-2.7},0xFFF8D7)
             nvgRestore(vg)
         end
