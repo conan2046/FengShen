@@ -15,10 +15,10 @@ local function label(str,n,col,stroke)
         textStroke=stroke and {width=3,color=stroke}}
 end
 local function button(parent,id,x,y,w,h,txt,cb)
-    local b=put(parent,UI.Panel{id=id,borderRadius=12,borderWidth=3,borderColor={139,53,25,255},
-        backgroundGradient={type="linear",direction="to-bottom",from={221,74,35,255},to={151,31,19,255}},
+    local b=put(parent,UI.Panel{id=id,borderRadius=12,borderWidth=3,borderColor={73,39,21,255},
+        backgroundGradient=require("hero_realm_skin").primaryGradient(),
         onClick=cb},x,y,w,h)
-    put(b,label(txt,h>=60 and 35 or 22,white,"#792010"),w/2,h/2,w,h)
+    put(b,label(txt,h>=60 and 35 or 22,white,"#392A18"),w/2,h/2,w,h)
     return b
 end
 local function card(parent,x,y,w,h,opt)

@@ -90,9 +90,9 @@ local function buttonFace(p,x,y,w,h,style)
     local b=Parts.face(p,x,y,w,h)
     local hot=style=="red"
     Skin.ornament(b,w/2,h/2,w,h,function(_,box)
-        box(1.5,1.5,w-3,h-3,13,hot and 0x922f20 or 0x99501c,0x492414,2.5)
-        box(4,4,w-8,h-11,10,hot and 0xde5031 or 0xf7aa39,0xffca78,1.5,
-            hot and 0xbf3924 or 0xe38325)
+        box(1.5,1.5,w-3,h-3,13,hot and Skin.primary.shadow or 0x99501c,0x492414,2.5)
+        box(4,4,w-8,h-11,10,hot and Skin.primary.top or 0xf7aa39,0xffca78,1.5,
+            hot and Skin.primary.bottom or 0xe38325)
     end)
     return b
 end

@@ -13,12 +13,6 @@ local function label(id,text,size,color)
         textAlign="center",verticalAlign="middle",lineHeight=1.05,whiteSpace="nowrap",pointerEvents="none",padding=0}
 end
 
-local function gradient(active)
-    return {type="linear",direction="to-bottom",
-        from=active and {222,67,45,255} or {255,241,204,255},
-        to=active and {154,29,21,255} or {229,190,134,255}}
-end
-
 function M.build(page,options)
     local paths={}
     for _,v in ipairs(options.attributes) do paths[v.id]=v.icon end
@@ -35,7 +29,8 @@ function M.build(page,options)
     head:AddChild(badge)
     head:AddChild(UI.Panel{flexGrow=1})
     local banner=UI.Panel{height=68,width="43%",justifyContent="center",alignItems="center",
-        backgroundGradient=gradient(true),borderRadius=26,borderWidth=3,borderColor={255,198,104,255}}
+        backgroundGradient={type="linear",direction="to-bottom",from={222,67,45,255},to={154,29,21,255}},
+        borderRadius=26,borderWidth=3,borderColor={255,198,104,255}}
     local power=label("hero_panel_power","",40,gold)
     banner:AddChild(power)
     head:AddChild(banner)
@@ -72,7 +67,9 @@ function M.build(page,options)
         for _,tab in ipairs(View.tabs) do
             local on=tab.kind==kind
             local b=buttons[tab.kind]
-            b.box:SetStyle{backgroundGradient=gradient(on),borderColor=on and {236,155,43,255} or {194,145,86,255}}
+            b.box:SetStyle{backgroundGradient=on and require("hero_realm_skin").primaryGradient()
+                or {type="linear",direction="to-bottom",from={255,241,204,255},to={229,190,134,255}},
+                borderColor=on and {236,155,43,255} or {194,145,86,255}}
             b.text:SetStyle{fontColor=on and gold or ink}
             lists[tab.kind]:SetVisible(on)
         end

@@ -1,5 +1,38 @@
 -- 洞府与主城的建筑交互。图标和牌匾共享选择、按压、移出和取消状态。
 local UI=require("urhox-libs/UI")
+local skin=require("hero_realm_skin")
+local function sign(root,name,x,y,id,map,scale)
+    local extra=math.max(0,utf8.len(name)-3)*24
+    local signScale=1.36*scale
+    local w,h=(186+extra)*signScale,56*signScale
+    skin.ornament(root,x,y,w,h,function(path,_,ctx)
+        nvgScale(ctx,signScale,signScale)
+        local shape={8,28,23,21,30,12,38,10,42,7,78,7,93,2,108,7,144,7,148,10,
+            156,12,163,21,178,28,163,35,156,44,148,46,144,49,108,49,93,54,
+            78,49,42,49,38,46,30,44,23,35}
+        -- 四字名称只延长中段，左右云纹与描边保持原尺寸。
+        for i=1,#shape,2 do
+            if shape[i]>93 then shape[i]=shape[i]+extra
+            elseif shape[i]==93 then shape[i]=93+extra/2 end
+        end
+        local locked=not map.open[id]
+        local edge=locked and 0x24282c or 0x102132
+        local fill=locked and 0x3d444b or 0x10374a
+        path(shape,fill,edge,6)
+        path(shape,fill,locked and 0xd2d6d8 or 0xffdc83,2)
+        for _,side in ipairs({1,-1}) do
+            local cloud={2,33,8,26,15,25,19,20,25,20,30,25,35,19,42,18,46,22,
+                45,27,40,28,39,25,42,24,39,22,35,26,38,30,44,31,34,35,22,34,14,31}
+            for i=1,#cloud,2 do cloud[i]=side==1 and cloud[i] or 186+extra-cloud[i] end
+            path(cloud,locked and 0xe8e9eb or 0xffedb0,edge,1.6)
+        end
+    end)
+    root:AddChild(UI.Label{position="absolute",left=(x-w/2)*1.5,top=(y-33*scale)*1.5,width=w*1.5,height=96*scale,
+        text=name,fontSize=39*scale,fontWeight="bold",fontColor="#fff8d9",textAlign="center",
+        verticalAlign="middle",lineHeight=1.05,textStroke={width=3*scale,color="#241609"},pointerEvents="none"})
+    return w,h
+end
+
 return function(opt,unlocked,onOpen,onLocked,bindPressFeedback)
     local art,prefix,entries,scene,sh=opt.art,opt.prefix,opt.entries,opt.scene,opt.height
     local map={icons={},open={},dots={}}
@@ -59,8 +92,7 @@ return function(opt,unlocked,onOpen,onLocked,bindPressFeedback)
         end
         map.icons[id]=target(prefix.."_icon_"..id,x,y,w,h)
         map.open[id]=unlocked and unlocked[id]==true or false
-        local labelW=opt.labelWidth or 47+utf8.len(title)*23
-        local labelH=opt.labelHeight or 44
+        local labelW,labelH=sign(root,title,sx,sy,id,map,opt.signScale or 1)
         local label=target(prefix.."_label_"..id,sx-labelW/2,sy-labelH/2,labelW,labelH)
         -- 牌匾与建筑共用同一个视觉目标，牌匾和红点保持原位。
         local icon=map.icons[id]
@@ -75,7 +107,6 @@ return function(opt,unlocked,onOpen,onLocked,bindPressFeedback)
                 end
             end
         end
-        opt.sign(root,title,sx,sy,id,map)
         if opt.dots[id] then
             local dot=require("hero_auto_fx").diamond(root,sx+labelW/2-4,sy-labelH*15/44,prefix.."_dot_"..id)
             dot:SetVisible(false)

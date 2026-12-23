@@ -1,6 +1,5 @@
 -- 云海主城。建筑以原图中心纵向分布，短屏等比缩小，牌匾与触控区跟随莲台。
 local UI=require("urhox-libs/UI")
-local skin=require("hero_realm_skin")
 local M={}
 local art="image/hero_town/"
 local entries={
@@ -22,31 +21,6 @@ function M.prefetch()
     cache:DownloadResources(files,function(ok,failed)
         if not ok then print("[town] preload failed",failed) end
     end)
-end
-
-local signScale=1.36
-local signW,signH=186*signScale,56*signScale
-local function sign(root,name,x,y,id,map)
-    skin.ornament(root,x,y,signW,signH,function(path,_,ctx)
-        nvgScale(ctx,signScale,signScale)
-        local shape={8,28,23,21,30,12,38,10,42,7,78,7,93,2,108,7,144,7,148,10,
-            156,12,163,21,178,28,163,35,156,44,148,46,144,49,108,49,93,54,
-            78,49,42,49,38,46,30,44,23,35}
-        local locked=not map.open[id]
-        local edge=locked and 0x24282c or 0x102132
-        local fill=locked and 0x3d444b or 0x10374a
-        path(shape,fill,edge,6)
-        path(shape,fill,locked and 0xd2d6d8 or 0xffdc83,2)
-        for _,side in ipairs({1,-1}) do
-            local cloud={2,33,8,26,15,25,19,20,25,20,30,25,35,19,42,18,46,22,
-                45,27,40,28,39,25,42,24,39,22,35,26,38,30,44,31,34,35,22,34,14,31}
-            for i=1,#cloud,2 do cloud[i]=93+(cloud[i]-93)*side end
-            path(cloud,locked and 0xe8e9eb or 0xffedb0,edge,1.6)
-        end
-    end)
-    root:AddChild(UI.Label{position="absolute",left=(x-75)*1.5,top=(y-33)*1.5,width=225,height=96,
-        text=name,fontSize=39,fontWeight="bold",fontColor="#fff8d9",textAlign="center",
-        verticalAlign="middle",lineHeight=1.05,textStroke={width=3,color="#241609"},pointerEvents="none"})
 end
 
 function M.create(sw,sh,geo,unlocked,onOpen,onLocked,bind)
@@ -75,7 +49,7 @@ function M.create(sw,sh,geo,unlocked,onOpen,onLocked,bind)
         return root,noop,noop
     end
     return require("hero_building_map")({prefix="town",title="主城",art=art,entries=layout,
-        labelWidth=signW,labelHeight=signH,sign=sign,scene=scene,width=sw,height=sh,backgrounds={"sky.png"},dots={treasure=true}},
+        scene=scene,width=sw,height=sh,backgrounds={"sky.png"},dots={treasure=true}},
         unlocked,onOpen,onLocked,bind)
 end
 return M
