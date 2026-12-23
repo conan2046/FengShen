@@ -244,7 +244,12 @@ local function trade(c,req,tab)
     local ok,why=c.trade(req)
     c.busy=false
     if ok and tab then c.tab=tab end
-    if ok and req.action=="claim" then c.focusClaim=true end
+    if ok and req.action=="claim" then
+        c.claimOrder=c.claimOrder or {}
+        c.claimCount=(c.claimCount or 0)+1
+        c.claimOrder[req.id]=c.claimCount
+        c.bookOffset,c.upgrade=0,nil
+    end
     c.flash=ok and (req.action=="refresh" or req.action=="video")
     c.reveal=ok and (req.action=="open" or c.flash)
     c.mask=nil
@@ -478,6 +483,19 @@ local function bookEditor(c,b,p,list,y)
         end
     end,b.stars>=row[1] and #ids==row[3])
 end
+-- 只排序展示副本。历史已领按配置排，本次领取的组合依次追加到末尾。
+local function bookRows(c)
+    local rows,order={},{}
+    local size=#c.view.books
+    for i,b in ipairs(c.view.books) do
+        local claimedAt=c.claimOrder and c.claimOrder[b.g.id]
+        order[b]=b.ready and i or not b.claimed and size+i
+            or claimedAt and 3*size+claimedAt or 2*size+i
+        rows[i]=b
+    end
+    table.sort(rows,function(a,b) return order[a]<order[b] end)
+    return rows
+end
 local function book(c)
     D.prepare()
     local view=c.view
@@ -487,13 +505,8 @@ local function book(c)
     local extra=c.upgrade and 338 or 0
     local height,length=last-first-28,#view.books*bookStep+extra
     local p,list=scroll(c.root,c.opt,"pet_book_list",360,center,646,height,length)
-    if c.focusClaim and view.firstClaim then
-        c.bookOffset=bookOffset(view.firstClaim)
-        if c.upgrade and c.upgrade.index<view.firstClaim then c.bookOffset=c.bookOffset+extra*1.5 end
-    end
-    c.focusClaim=nil
     local complete=0
-    for i,b in ipairs(view.books) do
+    for i,b in ipairs(bookRows(c)) do
         local g=b.g
         local n,y=#g.members,25+bookStep*(i-1)+(c.upgrade and c.upgrade.index<i and extra or 0)
         plate(p,323,y+109,608,239,i%2==1 and "#F1E6D9" or "#E3E9DE","#BEAF93")
@@ -585,7 +598,7 @@ function M.show(c)
                 entry.stop(c)
                 M.leave(c)
                 c.tab,c.reveal=i,i==2
-                c.focusClaim=i==3
+                if i==3 then c.bookOffset=0 end
                 c.refresh()
             end
         end)
