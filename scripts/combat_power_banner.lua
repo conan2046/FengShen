@@ -1,6 +1,7 @@
 -- 按原版战力横幅的位图字体、箭头及两层 Spine 素材绘制。
 local M = {}
 local TextBatch=require('ui_atlas_batch')
+local inset=require("gameui_layout").TEXT_SAFE
 local path='image/combat_power/glyphs/'
 -- BMFont 的 width、height、xoffset、yoffset、xadvance。
 local glyphs={
@@ -15,7 +16,7 @@ local size=1.3
 
 local function installBatch(holder)
     if holder.textBatch_ then return end
-    local batch=TextBatch.New(holder)
+    local batch=TextBatch.New(holder,{pad=0,blendGlyphs=true})
     if not batch then return end
     holder.textBatch_=batch
     local render,update,destroy=holder.Render,holder.Update,holder.Destroy
@@ -41,6 +42,7 @@ end
 local function drawNumber(ui, holder, text, color)
     holder:ClearChildren()
     local width=0
+    local left,right,top,bottom=0,0,0,44*size
     local frames={}
     for _,code in utf8.codes(text) do
         local g=glyphs[code]
@@ -49,13 +51,21 @@ local function drawNumber(ui, holder, text, color)
             local pad=color=='gold' and 0 or 3
             frames[#frames+1]={key=color..'_'..code,x=width+(g[3]-pad)*size,
                 y=(g[4]-pad)*size,w=(g[1]+2*pad)*size,h=(g[2]+2*pad)*size}
-            holder:AddChild(ui.Panel {position='absolute',left=width+(g[3]-pad)*size,
-                top=(g[4]-pad)*size,width=(g[1]+2*pad)*size,height=(g[2]+2*pad)*size,
-                backgroundImage=path..color..'_'..code..'.png',backgroundFit='fill',pointerEvents='none'})
+            local f=frames[#frames]
+            left,right=math.min(left,f.x),math.max(right,f.x+f.w)
+            top,bottom=math.min(top,f.y),math.max(bottom,f.y+f.h)
             width=width+(g[5]+(color=='gold' and 0 or 4.5))*size
         end
     end
-    holder:SetStyle({width=width,height=44*size})
+    -- 步进仅用于排字，实际包围盒还包含负偏移、单位字和描边。
+    -- 合批与回退使用完全相同的位置，避免万、亿等字底部被固定行高截断。
+    width=math.ceil(right-left+2*inset)
+    for _,f in ipairs(frames) do
+        f.x,f.y=f.x-left+inset,f.y-top+1
+        holder:AddChild(ui.Panel {position='absolute',left=f.x,top=f.y,width=f.w,height=f.h,
+            backgroundImage=path..f.key..'.png',backgroundFit='fill',pointerEvents='none'})
+    end
+    holder:SetStyle({width=width,height=math.ceil(bottom-top)+2,flexShrink=0})
     installBatch(holder)
     if holder.textBatch_ then holder.textBatch_:SetFrames(frames,width) end
 end
@@ -90,11 +100,11 @@ function M.SetPower(self, value)
     self.upper:SetVisible(wasPlaying); row:AddChild(self.upper)
     self.total=UI.Panel {height=44*size,pointerEvents='none'}
     drawNumber(UI,self.total,self.format(old),'gold'); row:AddChild(self.total)
-    self.delta=UI.Panel {flexDirection='row',alignItems='center',marginLeft=12,pointerEvents='none'}
+    self.delta=UI.Panel {flexDirection='row',alignItems='center',pointerEvents='none'}
     local number=UI.Panel {height=44*size,pointerEvents='none'}
     drawNumber(UI,number,(rising and '+' or '-')..self.format(math.abs(value-old)),rising and 'green' or 'red')
     self.delta:AddChild(number)
-    self.delta:AddChild(UI.Panel {width=48,height=64,marginLeft=8,backgroundImage=path..(rising and 'arrow_green.png' or 'arrow_red.png'),
+    self.delta:AddChild(UI.Panel {width=48,height=64,marginLeft=2,backgroundImage=path..(rising and 'arrow_green.png' or 'arrow_red.png'),
         backgroundFit='contain',pointerEvents='none'})
     row:AddChild(self.delta); panel:AddChild(row); self.root:AddChild(panel)
     self.start=old; self.elapsed=0; self.lastText=self.format(old)

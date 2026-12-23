@@ -84,10 +84,13 @@ function M.refund(v,reset)
     for _,r in ipairs(rows) do r[2]=(r[2]*r[3]+9999)//10000 end
     return rows,s.resetCost[1],poly(s.resetCost,v.awake,2)
 end
+function M.starMaterial(u)
+    return not u.slot and not u.pending
+end
 function M.materials(view,v)
     local list={}
     for _,u in ipairs(view.all) do
-        if u.s==v.s and u~=v and not u.slot and not u.pending then list[#list+1]=u end
+        if u.s==v.s and u~=v and M.starMaterial(u) then list[#list+1]=u end
     end
     table.sort(list,function(a,b)
         if a.awake~=b.awake then return a.awake<b.awake end

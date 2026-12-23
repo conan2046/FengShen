@@ -21,6 +21,21 @@ local function rejects(op)
     assert(not pcall(commit,op))
     assert(before==state)
 end
+do
+    local growth=require("hero_pet_growth")
+    local party={formation={"6005_1","",""}}
+    local check={actor=state.actor,items={["6005"]=1},companions={talents={},claimed={},growth={}}}
+    assert(not roster.read(party,check).index["6005_1"].canStar)
+    check.items["6005"]=2
+    local pair=roster.read(party,check).index
+    assert(pair["6005_1"].canStar and not pair["6005_2"].canStar)
+    local g=check.companions.growth
+    g["6005_2"]={pending={10001}}
+    local x=roster.read(party,check)
+    assert(not x.index["6005_1"].canStar and #growth.materials(x,x.index["6005_1"])==0)
+    g["6005_2"],g["6005_1"]=nil,{star=growth.cfg.rules.starLimit}
+    assert(not roster.read(party,check).index["6005_1"].canStar)
+end
 state.items["6005"]=8
 state.items["107"]=99
 local level={action="level",uid="6005_1",count=10}
@@ -42,7 +57,7 @@ local wash={action="wash",uid=level.uid,locks={[1]=true}}
 local original=table.concat(view().ids,",")
 rejects{action="wash",uid=level.uid,locks={true,true,true,true}}
 commit(wash)
-assert(view().pending[1]==view().ids[1] and state.items["111"]==40)
+assert(view().pending[1]==view().ids[1] and state.items["111"]==40 and not view().canStar)
 rejects(wash)
 rejects{action="reset",uid=level.uid}
 commit{action="discard",uid=level.uid}

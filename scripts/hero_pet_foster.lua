@@ -53,9 +53,11 @@ local function success(c,old,change,start)
     plate(p,285,306,366,49,"#F7E0AF","#B28249")
     txt(p,"战力  "..after,222,306,226,42,22,ink)
     txt(p,("%+d"):format(after-start),395,306,136,40,23,jade)
-    txt(p,old.star.." 星",194,370,128,50,28,brown)
+    local stars=require("hero_pet_detail").stars
+    if old.star==0 then txt(p,"未升星",194,370,128,50,23,brown)
+    else stars(p,194,370,old.star,22) end
     txt(p,"→",285,370,51,42,27,brown)
-    txt(p,v.star.." 星",376,370,128,50,29,jade)
+    stars(p,376,370,v.star,22)
     plate(p,285,471,454,139,"#F8ECD5","#C6A577")
     for j,k in ipairs({1,3,2}) do
         local y=429+(j-1)*42

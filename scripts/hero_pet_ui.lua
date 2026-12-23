@@ -14,6 +14,7 @@ local white,ink,brown,jade="#FFF9E7","#3D3026","#725039","#2A695F"
 local M={}
 function M.leave(c)
     effects.stop(c)
+    c.updatePurchase=nil
     c.adRequest,c.flash,c.upgrade=nil,nil,nil
 end
 local function tap(p,id,x,y,w,h,fn)
@@ -32,9 +33,10 @@ local function badge(p,x,y,name,main)
     plate(p,x,y,main and 122 or 113,37,main and "#28584F" or "#F6E5C9",main and "#34372A" or "#886842")
     text(p,name,x,y,107,34,20,main and white or ink)
 end
-local function section(p,y,title)
+local function section(p,y,title,halfWidth)
+    local len=(halfWidth or 310)-114
     for _,d in ipairs({-1,1}) do
-        D.rect(p,360+212*d,y,196,1.2,{176,144,95,170})
+        D.rect(p,360+(114+len/2)*d,y,len,1.2,{176,144,95,170})
         put(p,UI.Panel{rotate=45,backgroundColor="#AA7941",pointerEvents="none"},360+101*d,y,6,6)
     end
     text(p,title,360,y,192,36,23)
@@ -69,28 +71,56 @@ local function cardBack(p,v,x,y)
 end
 local function card(p,v,x,y,accent,batch,click)
     local s=v.s
-    local icon=actor(p,s,x,y-19,math.min(119,109*s.w/s.h))
+    local icon=actor(p,s,x,y-19,math.min(119,(v.star>0 and 94 or 109)*s.w/s.h))
     if batch then batch:AddIcon(icon) end
-    mark(p,v,x+48,y-84)
+    mark(p,v,x+43,y-82)
+    if v.canStar then dot(p,x+67,y-96,"pet_star_dot_"..v.uid) end
     glyph(p,s.icon,x-50,y-77,27)
-    D.rect(p,x,y+45,112,1,accent)
-    text(p,s.name,x,y+60,136,32,21)
+    if v.star>0 then
+        require("hero_pet_detail").stars(p,x,y+39,v.star,19,"pet_stars_"..v.uid)
+    else D.rect(p,x,y+45,112,1,accent) end
+    text(p,s.name,x,y+62,136,29,21)
     text(p,v.level.."级",x,y+84,112,24,16,brown)
     tap(p,"card_"..v.uid,x,y,148,205,click)
 end
 local function mini(p,v,x,y,chosen)
     if chosen then plate(p,x,y,98,98,"#FFE5AC","#BC6C22"):SetStyle{borderWidth=4.5} end
     plate(p,x,y,88,88,v.s.q==2 and "#EFE1EA" or "#DBEDEC","#836451")
-    actor(p,v.s,x,y-4,math.min(78,72*v.s.w/v.s.h))
-    text(p,v.level.."级",x+19,y+30,49,26,16,white):SetStyle{textStroke={width=2,color=ink}}
+    local starred=v.star>0
+    actor(p,v.s,x,y-(starred and 11 or 4),math.min(78,(starred and 59 or 72)*v.s.w/v.s.h))
+    if starred then require("hero_pet_detail").stars(p,x-14,y+30,v.star,9) end
+    text(p,v.level.."级",x+(starred and 25 or 19),y+30,49,26,starred and 14 or 16,white):SetStyle{textStroke={width=2,color=ink}}
     mark(p,v,x-30,y-29)
     if chosen then glyph(p,45,x+30,y-31,31) end
 end
 
-local function attribute(id,bp)
-    local name=require("hero_attributes").definition(id).note
-    return name..string.format("%+g",bp/100).."%"
+local slotX={360,119,601}
+local function showSlot(figures,i,v,locked,hasPets)
+    local x,y=slotX[i],i==1 and 452 or 402
+    if v then
+        local radius=i==1 and 96 or 66
+        require("hero_realm_skin").ornament(figures,x,y,radius*2,22,function(_,_,vg)
+            for _,scale in ipairs({1,.72}) do
+                nvgBeginPath(vg)
+                nvgEllipse(vg,radius,11,radius*scale,10*scale)
+                nvgFillColor(vg,nvgRGBA(73,49,31,25))
+                nvgFill(vg)
+            end
+        end)
+        local w=math.min(v.s.w,i==1 and 236 or 182)
+        actor(figures,v.s,x,y-w*v.s.h/v.s.w/2+(v.s.id=="falcon" and -12 or 3),w)
+    else
+        circle(figures,x,y-83,83,"#FFF7E9","#655C43")
+        circle(figures,x,y-83,74,nil,"#AD9263")
+        glyph(figures,locked and 35 or 36,x,y-83,60)
+        if not locked and hasPets then dot(figures,x+30,y-112) end
+    end
+    badge(figures,x,y+32,roster.names[i],i==1)
+    local name=v and v.s.name or locked and roster.unlock[i].."级开启" or "点击上阵"
+    text(figures,name,x,y+71,181,40,i==1 and 25 or 21):SetStyle{textStroke={width=3,color="#FFF6DE"}}
+    return y
 end
+
 local function choose(c,slot,pick,offset)
     if c.mask then c.mask:Destroy() end
     local view=c.view
@@ -99,41 +129,23 @@ local function choose(c,slot,pick,offset)
     local function dismiss()
         c.mask:Destroy()
         c.mask=nil
-        if c.figures then c.figures:SetVisible(true) end
+        c.figures[slot]:SetVisible(true)
     end
-    c.figures:SetVisible(false)
-    local mask=put(c.root,UI.Panel{id="pet_dismiss",backgroundColor={31,41,45,186},onClick=dismiss},360,c.height/2,720,c.height)
+    c.figures[slot]:SetVisible(false)
+    local overlay=put(c.root,UI.Panel{id="pet_dismiss",backgroundColor={31,41,45,186},onClick=dismiss},360,c.height/2,720,c.height)
     local extra=math.max(-60,c.bottom-1280)
-    c.mask=mask
-    actor(mask,v.s,360,318,218)
-    badge(mask,360,438,roster.names[slot],true)
-    text(mask,v.s.name,360,482,235,42,26,white)
+    c.mask=overlay
+    showSlot(overlay,slot,v)
+    -- 主战名称下沿约 543，面板从 554 开始。遮罩仍覆盖整个屏幕。
+    local mask=put(overlay,UI.Panel{pointerEvents="box-none"},360,c.height/2+35,720,c.height)
     tap(mask,"chooser",360,814+extra/2,628,590+extra,function()end)
     plate(mask,360,814+extra/2,628,590+extra,"#FFF6E6","#9C805F")
-    mini(mask,v,142,621)
-    text(mask,"灵宠定位",310,582,193,36,21)
-    text(mask,roster.focus(v.s),310,638,210,44,18,jade)
-    text(mask,"收集加成",518,582,171,36,21)
-    text(mask,("三维 +%g%%"):format(v.bonus[1]/100),518,638,177,42,20,jade)
-    local traits,halos={},{}
-    for _,a in ipairs(roster.traits(v,view.record)) do
-        traits[#traits+1]=attribute(a.type,a.scale~=0 and a.scale or a.up)
-    end
-    local buffs,loss=roster.halo(v)
-    for _,a in ipairs(buffs) do halos[#halos+1]=attribute(a.type,a.up) end
-    if loss then halos[#halos+1]=("每2秒削减敌方%g点能量"):format(loss) end
-    local enemy=v.s.item==6018 or v.s.item==6023
-    for row=0,1 do
-        if row==0 or #traits>4 then
-            text(mask,(row==0 and "主宠天赋  " or "")..table.concat(traits,"  ",1+4*row,math.min(#traits,4+4*row)),
-                360,#traits>4 and 668+row*23 or 681,598,27,17,brown)
-        end
-    end
-    if #halos>0 then
-        text(mask,(enemy and "敌方光环  " or "角色光环  ")..table.concat(halos,"  "),360,715,598,33,17,jade)
-    end
-    section(mask,758,"可选灵宠")
-    local body,list=scroll(mask,c.opt,"choices",360,878+extra/2,560,173+extra,math.ceil(#view.all/5)*110)
+    mini(mask,v,119,628)
+    require("hero_pet_detail").formationSkills(mask,v,c.opt.notify)
+    text(mask,roster.focus(v.s).."    收集加成  三维 +"..("%g%%"):format(v.bonus[1]/100),360,716,568,30,17,jade)
+    plate(mask,360,877+extra/2,574,274+extra,"#F3E5CF","#BF9B70")
+    section(mask,765,"可选灵宠",265)
+    local body,list=scroll(mask,c.opt,"choices",360,894+extra/2,560,220+extra,math.ceil(#view.all/5)*110)
     for i,item in ipairs(view.all) do
         local x,y=66+107*((i-1)%5),55+110*((i-1)//5)
         mini(body,item,x,y,item==v)
@@ -142,9 +154,9 @@ local function choose(c,slot,pick,offset)
         end)
     end
     if offset then list:SetScrollDirect(0,offset) end
-    plate(mask,360,1030+extra,195,58,old==v and "#E1D9C5" or "#EBC078","#6E502E")
-    text(mask,old==v and "已上阵" or old and "替换" or "上阵",360,1030+extra,180,48,24)
-    tap(mask,"confirm",360,1030+extra,195,66,function()
+    plate(mask,360,1059+extra,195,58,old==v and "#E1D9C5" or "#EBC078","#6E502E")
+    text(mask,old==v and "已上阵" or old and "替换" or "上阵",360,1059+extra,180,48,24)
+    tap(mask,"confirm",360,1059+extra,195,66,function()
         if old==v or c.busy then return end
         c.busy=true
         local ok,why=c.assign(slot,v.uid)
@@ -153,38 +165,18 @@ local function choose(c,slot,pick,offset)
         dismiss()
         c.refresh()
     end)
-    text(mask,"点击空白处返回",360,c.bottom-130,270,40,21,white)
+    text(mask,"点击空白处返回",360,c.bottom-115,270,40,21,white)
 end
 
 local function home(c)
     local p,view=c.root,c.view
-    local figures=put(p,UI.Panel{pointerEvents="none"},360,280,720,560)
-    c.figures=figures
-    for i,x in ipairs({360,119,601}) do
+    c.figures={}
+    for i,x in ipairs(slotX) do
         local v=view.slots[i]
-        local y=i==1 and 452 or 402
         local locked=not v and view.level<roster.unlock[i]
-        if v then
-            local radius=i==1 and 96 or 66
-            require("hero_realm_skin").ornament(figures,x,y,radius*2,22,function(_,_,vg)
-                for _,scale in ipairs({1,.72}) do
-                    nvgBeginPath(vg)
-                    nvgEllipse(vg,radius,11,radius*scale,10*scale)
-                    nvgFillColor(vg,nvgRGBA(73,49,31,25))
-                    nvgFill(vg)
-                end
-            end)
-            local w=math.min(v.s.w,i==1 and 236 or 182)
-            actor(figures,v.s,x,y-w*v.s.h/v.s.w/2+(v.s.id=="falcon" and -12 or 3),w)
-        else
-            circle(figures,x,y-83,83,"#FFF7E9","#655C43")
-            circle(figures,x,y-83,74,nil,"#AD9263")
-            glyph(figures,locked and 35 or 36,x,y-83,60)
-            if not locked and #view.active>0 then dot(figures,x+30,y-112) end
-        end
-        badge(p,x,y+32,roster.names[i],i==1)
-        local name=v and v.s.name or locked and roster.unlock[i].."级开启" or "点击上阵"
-        text(p,name,x,y+71,181,40,i==1 and 25 or 21):SetStyle{textStroke={width=3,color="#FFF6DE"}}
+        local figures=put(p,UI.Panel{id="pet_figure_"..i,pointerEvents="none"},360,280,720,560)
+        c.figures[i]=figures
+        local y=showSlot(figures,i,v,locked,#view.active>0)
         tap(p,"slot_"..i,x,y-43,193,263,function()
             if locked then c.opt.notify("角色达到"..roster.unlock[i].."级开启")
             elseif #view.all==0 then c.opt.notify("尚未获得灵宠")
@@ -230,7 +222,7 @@ end
 
 local function jadeAmount(p,x,y,amount)
     put(p,tile("rewards",7,57),x-29,y,38,38)
-    text(p,tostring(amount),x+16,y,82,38,22)
+    text(p,tostring(amount),x+25,y,70,38,22)
 end
 local function trade(c,req,tab)
     if c.busy or c.entry or c.adRequest then return end
@@ -239,9 +231,13 @@ local function trade(c,req,tab)
     c.busy=false
     if ok and tab then c.tab=tab end
     c.flash=ok and (req.action=="refresh" or req.action=="video")
-    c.reveal=ok and (req.action=="open" or c.flash or req.action=="buy")
+    c.reveal=ok and (req.action=="open" or c.flash)
     c.mask=nil
-    c.refresh()
+    if req.action=="buy" and c.updatePurchase then
+        local main=require("gamedata").main
+        c.view=roster.read(main.pets,main.heroResources)
+        if not c.updatePurchase(c.view) then c.refresh() end
+    else c.refresh() end
     if not ok then c.opt.notify(why) end
     return ok
 end
@@ -269,9 +265,21 @@ local function recruit(c)
     local info=P.refreshInfo(require("gamedata").main.heroResources)
     local heading=put(p,UI.Panel{id="pet_heading",pointerEvents="box-none"},90,48+c.top,180,96)
     page.title(heading,"pet")
-    local cards={}
+    local cards,offers={},{}
     plate(p,137,147+c.top,203,43,"#FFF3DC","#826749")
-    jadeAmount(p,107,147+c.top,view.jade)
+    put(p,tile("rewards",7,57),57,147+c.top,38,38)
+    local balance=text(p,"",134,147+c.top,120,38,22)
+    local function updateBalance(value)
+        local s=tostring(value)
+        local theme=require("urhox-libs/UI/Core/Theme")
+        local size=22
+        while size>12 and UI.MeasureTextWidth(s,theme.FontSize(size),theme.FontFace(nil,"bold"))>112*1.5 do
+            size=size-1
+        end
+        balance:SetStyle{fontSize=size}
+        balance:SetText(s)
+    end
+    updateBalance(view.jade)
     circle(p,215,147+c.top,34,jade,"#5D4729")
     text(p,"+",215,145+c.top,30,31,22,white)
     tap(p,"jade",215,147+c.top,52,56,function()c.opt.notify("集齐灵宠图鉴组合可获得引魂玉")end)
@@ -283,25 +291,55 @@ local function recruit(c)
         local sold=tonumber(r.bought)==1
         local w=math.min(s.w,182,173*s.w/s.h)
         effects.mount(c,p,i,s.q,c.flash)
-        actor(p,s,x,208-w*s.h/s.w/2,w,sold)
+        local portrait=actor(p,s,x,208-w*s.h/s.w/2,w,sold)
         if s.q>=4 then
             local red=s.q==5
             plate(p,x,266,146,41,red and "#FFE0CB" or "#FFE5A5",red and "#B8442C" or "#BB7226")
             text(p,s.name,x,266,140,36,21,red and "#992D1A" or "#843D0C")
         else badge(p,x,266,s.name,false) end
         local owned=view.best[s.id]~=nil
-        text(p,owned and "已获得" or "未获得",x,318,135,40,19,owned and brown or "#A33826")
+        local status=text(p,owned and "已获得" or "未获得",x,318,135,40,19,owned and brown or "#A33826")
         tap(p,"candidate_"..i,x,174,200,335,function()
             c.opt.notify(s.name.." · "..roster.focus(s).." · 三维+"..(s.bonus//100).."%")
         end)
-        plate(p,x,381,160,56,sold and "#E1D9C5" or "#FBEAC9","#947758")
-        if sold then text(p,"已招募",x,381,144,42,21,brown)
-        else
-            jadeAmount(p,x,381,s.price[2])
-            tap(p,"buy_"..i,x,381,170,62,function()
-                trade(c,{action="buy",slot=i,id=s.item,round=round})
-            end)
+        local buy=put(p,UI.Panel{pointerEvents="box-none"},x,381,170,62)
+        local function showPrice(bought)
+            buy:ClearChildren()
+            plate(buy,85,31,160,56,bought and "#E1D9C5" or "#FBEAC9","#947758")
+            if bought then text(buy,"已招募",85,31,144,42,21,brown)
+            else
+                jadeAmount(buy,85,31,s.price[2])
+                tap(buy,"buy_"..i,85,31,170,62,function()
+                    if not sold then trade(c,{action="buy",slot=i,id=s.item,round=round}) end
+                end)
+            end
         end
+        showPrice(sold)
+        offers[i]=function(nextView,offer)
+            if not offer or tonumber(offer.item)~=s.item then return false end
+            if not owned and nextView.best[s.id] then
+                owned=true
+                status:SetText("已获得")
+                status:SetFontColor(brown)
+            end
+            if not sold and tonumber(offer.bought)==1 then
+                sold=true
+                portrait:SetStyle{imageTint={110,110,110,255}}
+                showPrice(true)
+            end
+            return true
+        end
+    end
+    -- 同轮购买保留三个展示节点及循环光柱，同种候选同步更新拥有状态。
+    c.updatePurchase=function(nextView)
+        local nextRecord=nextView.record
+        if not nextRecord or tonumber(nextRecord.round)~=round then return false end
+        for i,update in ipairs(offers) do
+            if not update(nextView,nextRecord.offers[i]) then return false end
+        end
+        updateBalance(nextView.jade)
+        if nextView.canClaim and not c.bookDot then c.bookDot=dot(p,586,c.bottom-68) end
+        return true
     end
     c.flash=nil
     local wishY=823+(c.bottom-1280)*.5
@@ -501,6 +539,7 @@ end
 local pages={home,recruit,book}
 function M.show(c)
     local p=c.root
+    c.updatePurchase,c.bookDot=nil,nil
     effects.stop(c)
     if c.list then c.offset=select(2,c.list:GetScroll());c.list=nil end
     p:ClearChildren()
@@ -516,7 +555,7 @@ function M.show(c)
     for i,name in ipairs({"灵宠","招募","图鉴"}) do
         local x=369+(i-2)*162
         page.tab(p,x,tabY,name,i==tab)
-        if i==3 and c.view.canClaim then dot(p,x+55,tabY-22) end
+        if i==3 and c.view.canClaim then c.bookDot=dot(p,x+55,tabY-22) end
         tap(p,"tab_"..i,x,tabY,154,78,function()
             if c.adRequest then return end
             if i==2 and not c.view.record then trade(c,{action="open"},2);return end
