@@ -52,7 +52,7 @@ function M.item(id)
         if s then
             item=copy(item)
             item.nameCN,item.pet=s.name,s
-            item.displayDesc="可在洞府的灵宠阵位中选择主战或协战。"
+            item.displayDesc="可在洞府的灵宠阵位中选择主战或助战。"
             displayItems[id]=item
             return item
         end

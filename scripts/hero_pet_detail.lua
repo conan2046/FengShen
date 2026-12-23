@@ -37,6 +37,14 @@ end
 local function im(p,src,x,y,w,h)
  return put(p,UI.Panel{backgroundImage=src,backgroundFit="contain",pointerEvents="none"},x,y,w,h)
 end
+function M.seatMark(p,v,left,top,compact)
+    if not v.slot then return end
+    local w,h=compact and 39 or 52,compact and 36 or 48
+    local src=v.slot==1 and "image/fengshen_ui/pet_deployed.png" or "image/fengshen_ui/pet_assist.png"
+    -- 原图左上各有 4 像素透明留白，按显示比例靠齐卡框。
+    local inset=compact and 2 or 3
+    return im(p,src,left+w/2-inset,top+h/2-inset,w,h)
+end
 local function jewel(p,x,y)
  put(p,UI.Panel{backgroundColor="#C48B45",rotate=45,pointerEvents="none"},x,y,7,7)
 end
