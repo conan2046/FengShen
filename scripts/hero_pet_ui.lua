@@ -5,12 +5,17 @@ local page=require("hero_fullscreen")
 local roster=require("hero_pet_roster")
 local P=require("hero_companions")
 local entry=require("hero_recruit_entry")
+local effects=require("hero_pet_recruit_fx")
 local dot=require("hero_auto_fx").diamond
 local tile=require("hero_icon")
 local iconBatch=require("ui_nav_atlas_batch")
 local put,plate,text,glyph=D.put,page.plate,page.text,page.glyph
 local white,ink,brown,jade="#FFF9E7","#3D3026","#725039","#2A695F"
 local M={}
+function M.leave(c)
+    effects.stop(c)
+    c.adRequest,c.flash,c.upgrade=nil,nil,nil
+end
 local function tap(p,id,x,y,w,h,fn)
     return put(p,UI.Panel{id="pet_"..id,onClick=fn},x,y,w,h)
 end
@@ -228,15 +233,32 @@ local function jadeAmount(p,x,y,amount)
     text(p,tostring(amount),x+16,y,82,38,22)
 end
 local function trade(c,req,tab)
-    if c.busy or c.entry then return end
+    if c.busy or c.entry or c.adRequest then return end
     c.busy=true
     local ok,why=c.trade(req)
     c.busy=false
     if ok and tab then c.tab=tab end
-    c.reveal=ok and (req.action=="open" or req.action=="refresh" or req.action=="buy")
+    c.flash=ok and (req.action=="refresh" or req.action=="video")
+    c.reveal=ok and (req.action=="open" or c.flash or req.action=="buy")
     c.mask=nil
     c.refresh()
     if not ok then c.opt.notify(why) end
+    return ok
+end
+
+local function watch(c,round)
+    if c.adRequest or c.entry or c.busy then return end
+    local info=P.refreshInfo(require("gamedata").main.heroResources)
+    if info.left<=0 then c.opt.notify("今日视频刷新次数已用完");return end
+    local req={action="video",day=info.day,round=round}
+    c.adRequest=req
+    require("gameui").gameShowAd(function(success)
+        if c.adRequest~=req then return end
+        c.adRequest=nil
+        if not success then c.opt.notify("视频未完成，未扣刷新次数");return end
+        req.videoCompleted=true
+        if trade(c,req) then c.opt.notify("视频奖励已到账，已免费刷新灵宠","success") end
+    end,"pet_refresh")
 end
 
 local function recruit(c)
@@ -244,6 +266,7 @@ local function recruit(c)
     local record=view.record
     if not record then return end
     local round=tonumber(record.round)
+    local info=P.refreshInfo(require("gamedata").main.heroResources)
     local heading=put(p,UI.Panel{id="pet_heading",pointerEvents="box-none"},90,48+c.top,180,96)
     page.title(heading,"pet")
     local cards={}
@@ -259,8 +282,13 @@ local function recruit(c)
         local x=100
         local sold=tonumber(r.bought)==1
         local w=math.min(s.w,182,173*s.w/s.h)
+        effects.mount(c,p,i,s.q,c.flash)
         actor(p,s,x,208-w*s.h/s.w/2,w,sold)
-        badge(p,x,266,s.name,false)
+        if s.q>=4 then
+            local red=s.q==5
+            plate(p,x,266,146,41,red and "#FFE0CB" or "#FFE5A5",red and "#B8442C" or "#BB7226")
+            text(p,s.name,x,266,140,36,21,red and "#992D1A" or "#843D0C")
+        else badge(p,x,266,s.name,false) end
         local owned=view.best[s.id]~=nil
         text(p,owned and "已获得" or "未获得",x,318,135,40,19,owned and brown or "#A33826")
         tap(p,"candidate_"..i,x,174,200,335,function()
@@ -275,16 +303,17 @@ local function recruit(c)
             end)
         end
     end
-    local wishY=833+(c.bottom-1280)*.5
+    c.flash=nil
+    local wishY=823+(c.bottom-1280)*.5
     section(p,wishY-100,"心愿灵宠")
     plate(p,360,wishY,628,127,"#F9F1E1","#9C805F")
     plate(p,133,wishY,83,83,"#F6E6CC","#93734A")
     local wish=P.items[tonumber(record.wish)]
     if wish then actor(p,wish,133,wishY,math.min(74,72*wish.w/wish.h)) else text(p,"+",133,wishY-4,70,62,38,brown) end
-    text(p,wish and wish.name or "点击选择心仪灵宠",365,wishY-15,312,47,24)
-    text(p,"心愿进度  "..record.misses.."/"..P.cfg.pool.limit,365,wishY+26,288,32,18,brown)
+    text(p,wish and ("接下来 "..info.wishLeft.." 只神话灵宠中") or "点击选择心仪灵宠",366,wishY-22,368,43,23)
+    text(p,wish and ("必出「"..wish.name.."」") or ("每 "..P.cfg.pool.limit.." 只神话灵宠必出心愿"),366,wishY+22,378,40,22,wish and "#AC3923" or brown)
     tap(p,"wish",294,wishY,464,105,function()
-        if c.entry then return end
+        if c.entry or c.adRequest then return end
         local overlay=tap(p,"wish_close",360,c.height/2,720,c.height,function()c.mask=nil;c.refresh()end)
         c.mask=overlay
         overlay:SetStyle{backgroundColor={24,28,27,161}}
@@ -303,30 +332,110 @@ local function recruit(c)
     end)
     circle(p,596,wishY,44,jade,"#84643C")
     text(p,"?",596,wishY-1,36,40,26,white)
-    tap(p,"wish_info",596,wishY,64,70,function()c.opt.notify("设置心愿后，每出现"..P.cfg.pool.limit.."只五品灵宠必有心愿灵宠")end)
+    tap(p,"wish_info",596,wishY,64,70,function()c.opt.notify("设置心愿后，最多出现 "..P.cfg.pool.limit.." 只神话灵宠必出心愿，命中后重新计数")end)
     local cost=P.cfg.pool.refresh
-    local button=put(p,UI.Panel{id="pet_refresh_group",pointerEvents="box-none"},360,c.bottom-247,254,150)
-    plate(button,127,44,240,66,jade,"#56472F")
-    text(button,"刷新",127,43,190,55,26,white)
-    tap(button,"refresh",127,44,245,72,function()trade(c,{action="refresh",round=round})end)
-    jadeAmount(button,127,113,cost[2])
-    text(p,"刷新将更换当前所有候选灵宠",360,c.bottom-156,526,40,19,brown)
+    local button=put(p,UI.Panel{id="pet_refresh_group",pointerEvents="box-none"},360,c.bottom-231,630,176)
+    local left,right=161,469
+    local empty=info.left<=0
+    text(button,("今日免费 %d/%d"):format(info.left,P.cfg.pool.ads),left,22,265,40,21,empty and brown or jade)
+    jadeAmount(button,right,22,cost[2])
+    plate(button,left,83,246,66,empty and "#E4DCCD" or "#F6D499","#946B3A")
+    if not empty then require("hero_rift_skin").video(button,left-74,83,42) end
+    text(button,empty and "今日已用完" or "免费刷新",left+(empty and 0 or 24),83,181,53,24,empty and brown or ink)
+    tap(button,"video",left,83,246,72,function()watch(c,round)end)
+    plate(button,right,83,246,66,jade,"#56472F")
+    text(button,"刷新",right,83,190,55,26,white)
+    tap(button,"refresh",right,83,246,72,function()trade(c,{action="refresh",round=round})end)
+    local pity=info.privileged and ("再刷新 "..info.remaining.." 次内必出神话灵宠")
+        or ("激活终身特权后，刷新 "..P.cfg.pool.pity.." 次内必出神话灵宠")
+    text(button,pity,315,153,624,42,21,info.privileged and "#AB351D" or brown)
     if c.reveal then
         c.reveal=nil
         entry.play(c,heading,cards,button)
     end
 end
 
+local function percent(bp)
+    return ("%g%%"):format(bp/100)
+end
+local function bookEditor(c,b,p,list,y)
+    local edit,row=c.upgrade,b.next
+    local pool=roster.bookMaterials(c.view,b)
+    local ids={}
+    for _,v in ipairs(pool) do if edit.selected[v.uid] then ids[#ids+1]=v.uid end end
+    local function redraw()
+        c.bookOffset=select(2,list:GetScroll())
+        c.refresh()
+    end
+    local function button(id,x,dy,w,label,fn,enabled)
+        plate(p,x,y+dy,w,49,enabled and jade or "#FBEAC9","#987958")
+        text(p,label,x,y+dy,w-5,38,20,enabled and white or ink)
+        tap(p,"book_"..id,x,y+dy,w,55,fn)
+    end
+    plate(p,323,y+166,608,327,"#F5E8D5","#BB9B6F")
+    text(p,("组合总星级 %d/%d　消耗%d品灵宠 %d/%d"):format(b.stars,row[1],row[2],#ids,row[3]),
+        323,y+30,590,40,21,b.stars>=row[1] and jade or "#A33826")
+    text(p,("下一级　攻防生各 +%s　最终增伤 +%s　最终减伤 +%s"):format(
+        percent(row[4]),percent(row[7]),percent(row[8])),323,y+70,595,34,18,brown)
+    local pages=math.max(1,math.ceil(#pool/5))
+    edit.page=math.min(pages,edit.page)
+    for i=1,5 do
+        local v=pool[(edit.page-1)*5+i]
+        if v then
+            local x=323+(i-3)*108
+            mini(p,v,x,y+142,edit.selected[v.uid])
+            text(p,v.s.name,x,y+207,106,30,18)
+            tap(p,"material_"..v.uid,x,y+154,103,129,function()
+                if edit.selected[v.uid] then edit.selected[v.uid]=nil
+                elseif #ids>=row[3] then return c.opt.notify("已选够本次升级材料")
+                else edit.selected[v.uid]=true end
+                edit.confirm=nil
+                redraw()
+            end)
+        end
+    end
+    if #pool==0 then text(p,"没有符合条件的灵宠",323,y+154,536,43,22,brown) end
+    text(p,edit.confirm and "选中的灵宠将永久消耗，请再次确认" or
+        ("第 %d/%d 页　仅可选择未上阵的 1 级零星灵宠"):format(edit.page,pages),
+        323,y+240,577,33,19,edit.confirm and "#A33826" or brown)
+    button("prev",89,291,91,"上页",function()edit.page=math.max(1,edit.page-1);redraw()end)
+    button("next",192,291,91,"下页",function()edit.page=math.min(pages,edit.page+1);redraw()end)
+    button("auto",325,291,152,"自动放入",function()
+        edit.selected,edit.confirm={},nil
+        local n=0
+        for _,v in ipairs(pool) do
+            if v.s.place==0 and c.view.best[v.s.id]~=v and n<row[3] then
+                edit.selected[v.uid]=true
+                n=n+1
+            end
+        end
+        redraw()
+        if n<row[3] then c.opt.notify("自动放入仅选择多余的非限定灵宠") end
+    end)
+    button("submit",512,291,184,edit.confirm and "确认消耗" or "升 级",function()
+        if b.stars<row[1] then return c.opt.notify("组合总星级不足") end
+        if #ids~=row[3] then return c.opt.notify("请选择足够的灵宠材料") end
+        if not edit.confirm then edit.confirm=true;return redraw() end
+        if c.upgrade~=edit then return end
+        c.upgrade=nil
+        c.bookOffset=(edit.index-1)*356
+        if trade(c,{action="book",id=b.g.id,level=b.level,materials=ids}) then
+            c.opt.notify(b.g.name.."已升至 "..(b.level+1).." 级","success")
+        end
+    end,b.stars>=row[1] and #ids==row[3])
+end
 local function book(c)
+    D.prepare()
     local view=c.view
-    local first,last=105+c.top,c.bottom-277
+    local first,last=105+c.top,c.bottom-295
     local center=(first+last)/2
     plate(c.root,360,center,662,last-first,"#FFF7EA","#9C805F")
-    local p,list=scroll(c.root,c.opt,"pet_book_list",360,center,646,last-first-28,#view.books*356)
+    local extra=c.upgrade and 338 or 0
+    local p,list=scroll(c.root,c.opt,"pet_book_list",360,center,646,last-first-28,#view.books*356+extra)
     local complete=0
     for i,b in ipairs(view.books) do
         local g=b.g
-        local n,y=#g.members,25+356*(i-1)
+        local n,y=#g.members,25+356*(i-1)+(c.upgrade and c.upgrade.index<i and extra or 0)
         plate(p,323,y+109,608,239,i%2==1 and "#F1E6D9" or "#E3E9DE","#BEAF93")
         local batch=petRow(p,list,646,y+113,n)
         for k,id in ipairs(g.members) do
@@ -341,13 +450,32 @@ local function book(c)
             end)
         end
         if b.n==n then complete=complete+1 end
-        text(p,g.name.."（"..b.n.."/"..n.."）",323,y+194,430,42,23,brown)
-        for j,award in ipairs(g.rewards) do
-            D.reward(c.opt.root,p,{itemId=award[1],count=award[2]},72+(j-1)*90,y+283,80,nil,
-                "pet_book_reward_"..g.id.."_"..j)
+        text(p,g.name..(b.claimed and ("　"..b.level.."级") or ("（"..b.n.."/"..n.."）")),323,y+194,430,42,23,brown)
+        local expanded=c.upgrade and c.upgrade.index==i
+        if b.claimed then
+            local row=g.levels[b.level] or {}
+            text(p,"攻击、防御、生命各 +"..percent(row[4] or 0),231,y+260,402,40,20,jade)
+            text(p,"最终增伤 +"..percent(row[7] or 0).."　最终减伤 +"..percent(row[8] or 0),231,y+303,415,40,19,brown)
+        else
+            for j,award in ipairs(g.rewards) do
+                D.reward(c.opt.root,p,{itemId=award[1],count=award[2]},72+(j-1)*90,y+283,80,nil,
+                    "pet_book_reward_"..g.id.."_"..j)
+            end
         end
-        plate(p,538,y+283,145,46,b.ready and jade or "#FBEAC9","#926335")
-        text(p,b.claimed and "已领取" or b.ready and "领取" or "未集齐",538,y+283,130,36,21,b.ready and white or ink)
+        local active=b.ready or b.canUpgrade
+        plate(p,538,y+283,145,46,active and jade or "#FBEAC9","#926335")
+        local label=expanded and "取消" or b.claimed and (b.next and "升级" or "已满级") or b.ready and "领取" or "未集齐"
+        text(p,label,538,y+283,130,36,21,active and white or ink)
+        if b.claimed and b.next then
+            if b.canUpgrade then dot(p,604,y+263) end
+            tap(p,"upgrade_"..g.id,538,y+283,156,64,function()
+                c.bookOffset=(i-1)*356
+                c.upgrade=nil
+                if not expanded then c.upgrade={index=i,selected={},page=1} end
+                c.refresh()
+            end)
+            if expanded then bookEditor(c,b,p,list,y+325) end
+        end
         if b.ready then
             dot(p,604,y+263)
             tap(p,"claim_"..g.id,538,y+283,156,64,function()
@@ -357,14 +485,23 @@ local function book(c)
         end
     end
     list:SetScrollDirect(0,c.bookOffset or 0)
-    section(c.root,c.bottom-239,"图鉴进度")
-    plate(c.root,360,c.bottom-163,650,57,"#F9EFD9","#987958")
-    text(c.root,"已收集 "..#view.active.."/"..#roster.species,206,c.bottom-163,250,39,21)
-    text(c.root,"集齐组合 "..complete.."/"..#view.books,511,c.bottom-163,250,39,21,jade)
+    section(c.root,c.bottom-264,"图鉴总属性")
+    plate(c.root,360,c.bottom-175,650,133,"#F9EFD9","#987958")
+    local attrs=roster.bookAttributes(view.record)
+    for i,label in ipairs({"攻击","防御","生命","最终增伤","最终减伤"}) do
+        local x=i<=3 and 360+(i-2)*208 or 360+(i-4.5)*300
+        local y=c.bottom-(i<=3 and 215 or 175)
+        text(c.root,label,x-(i<=3 and 54 or 65),y,i<=3 and 63 or 105,36,20,brown)
+        text(c.root,percent(attrs[i].scale+attrs[i].up),x+(i<=3 and 36 or 50),y,125,36,21,jade)
+    end
+    D.rect(c.root,360,c.bottom-154,592,1,"#D4B998")
+    text(c.root,"已收集 "..#view.active.."/"..#roster.species,206,c.bottom-132,250,34,19)
+    text(c.root,"集齐组合 "..complete.."/"..#view.books,511,c.bottom-132,250,34,19)
 end
 local pages={home,recruit,book}
 function M.show(c)
     local p=c.root
+    effects.stop(c)
     if c.list then c.offset=select(2,c.list:GetScroll());c.list=nil end
     p:ClearChildren()
     c.mask=nil
@@ -372,7 +509,7 @@ function M.show(c)
     if tab~=2 then page.title(p,"pet",c.top) end
     page.action(p,c.helpX,c.top+42,"说明",39)
     tap(p,"help",c.helpX,c.top+51,84,88,function()
-        c.opt.notify(({"主战宠物出击，协战天赋加在主战宠物身上","点击价格招募，刷新会替换全部候选","集齐组合即可领奖，每组限领一次"})[tab])
+        c.opt.notify(({"主战宠物出击，协战天赋加在主战宠物身上","点击价格招募，刷新会替换全部候选","集齐组合领奖，再升级图鉴获得属性加成"})[tab])
     end)
     local tabY=c.bottom-46
     page.back(p,c.opt,"pet_back",c.opt.back,tabY)
@@ -381,9 +518,11 @@ function M.show(c)
         page.tab(p,x,tabY,name,i==tab)
         if i==3 and c.view.canClaim then dot(p,x+55,tabY-22) end
         tap(p,"tab_"..i,x,tabY,154,78,function()
+            if c.adRequest then return end
             if i==2 and not c.view.record then trade(c,{action="open"},2);return end
             if i~=tab then
                 entry.stop(c)
+                M.leave(c)
                 c.tab,c.reveal=i,i==2
                 c.refresh()
             end

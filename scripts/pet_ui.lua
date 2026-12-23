@@ -14,6 +14,7 @@ local M = {selected='mouse'}
 local displayOrder={'fox','turtle','deer','falcon','rhino','beast','mouse'}
 function M.StopEntry()
     entry.stop(M.roster)
+    if M.roster then screen.leave(M.roster) end
 end
 function M.OnShown()
     M.StopEntry()
@@ -139,6 +140,7 @@ function M.Build(options)
     local destroy=M.home.Destroy
     function M.home:Destroy()
         entry.stop(ctx)
+        screen.leave(ctx)
         destroy(self)
     end
     ctx.trade=function(req)

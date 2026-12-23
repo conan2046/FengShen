@@ -97,7 +97,7 @@ function M.materials(view,v)
     end)
     return list
 end
-local function remove(st,p,v,change)
+function M.remove(st,p,v,change)
     assert(not v.slot and not v.pending,"上阵或待确认洗练的灵宠无法消耗")
     if v.copy==0 then
         p.retired=p.retired or {}
@@ -183,7 +183,7 @@ function M.apply(st,req,old,change,rng,out)
             if i then out.changed[i]=1 end
         end
         v.star=target
-        remove(st,p,u,change)
+        M.remove(st,p,u,change)
         give(M.refund(u,false))
     elseif op=="wash" then
         assert(v.star>=C.rules.washStar,"灵宠星级不足")
@@ -217,7 +217,7 @@ function M.apply(st,req,old,change,rng,out)
         give(rows)
         v.floorLevel,v.level,v.awake=1,1,0
     elseif op=="release" then
-        remove(st,p,v,change)
+        M.remove(st,p,v,change)
         give(M.refund(v,false))
         return
     elseif op=="awaken" then

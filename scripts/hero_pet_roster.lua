@@ -31,6 +31,43 @@ local function before(a,b)
     return a.copy<b.copy
 end
 
+-- 一组仅应用当前等级。前三项走比例字段，最终增减伤走加值字段。
+function M.bookAttributes(record)
+    local rows={}
+    for i,id in ipairs({4,5,6,47,48}) do rows[i]={type=id,up=0,scale=0} end
+    for k,lv in pairs(record and record.bookLevels or {}) do
+        local level=P.groups[tonumber(k)].levels[tonumber(lv)]
+        for i,a in ipairs(rows) do
+            local key=i<=3 and "scale" or "up"
+            a[key]=a[key]+level[i+3]
+        end
+    end
+    return rows
+end
+
+local function eligible(v)
+    return not v.slot and not v.pending and v.star==0 and v.level==1 and v.awake==0 and not v.ids[5]
+end
+
+function M.upgradeBook(old,st,req,change)
+    local record=st.companions
+    local view=M.read(old,st)
+    local b=assert(view.byGroup[req.id],"图鉴组合无效")
+    assert(b.claimed and b.level==req.level and b.next,"请重新确认图鉴等级")
+    assert(b.stars>=b.next[1],"组合总星级不足")
+    local ids=req.materials
+    assert(type(ids)=="table" and #ids==b.next[3],"灵宠材料数量不符")
+    local seen={}
+    for _,uid in ipairs(ids) do
+        local v=view.index[uid]
+        assert(v and not seen[uid] and eligible(v) and v.s.q==b.next[2],"灵宠材料已变化")
+        seen[uid]=true
+    end
+    for _,uid in ipairs(ids) do growth.remove(st,record,view.index[uid],change) end
+    record.bookLevels=record.bookLevels or {}
+    record.bookLevels[tostring(b.g.id)]=b.level+1
+end
+
 function M.read(state,hero)
     state=state or {}
     local items=hero and hero.items or {}
@@ -71,16 +108,41 @@ function M.read(state,hero)
             view.bonus=view.bonus+v.bonus[1]/100
         end
     end
-    view.books={}
+    view.books,view.byGroup={},{}
+    local highest,counts={},{}
+    for _,v in ipairs(view.all) do
+        highest[v.s.item]=math.max(highest[v.s.item] or 0,v.star)
+        if eligible(v) then counts[v.s.q]=(counts[v.s.q] or 0)+1 end
+    end
     for _,g in ipairs(P.cfg.books) do
         local n=0
         for _,id in ipairs(g.members) do if view.best[P.items[id].id] then n=n+1 end end
         local claimed=record and record.claimed[tostring(g.id)]~=nil
         local ready=n==#g.members and not claimed
         if ready then view.canClaim=true end
-        view.books[#view.books+1]={g=g,n=n,ready=ready,claimed=claimed}
+        local level=tonumber(record and record.bookLevels and record.bookLevels[tostring(g.id)]) or 0
+        local nextLevel=g.levels[level+1]
+        local stars=0
+        for _,id in ipairs(g.members) do stars=stars+(highest[id] or 0) end
+        local canUpgrade=claimed and nextLevel and stars>=nextLevel[1] and (counts[nextLevel[2]] or 0)>=nextLevel[3]
+        if canUpgrade then view.canClaim=true end
+        local b={g=g,n=n,ready=ready,claimed=claimed,level=level,next=nextLevel,stars=stars,canUpgrade=canUpgrade}
+        view.books[#view.books+1]=b
+        view.byGroup[g.id]=b
     end
     return view
+end
+
+function M.bookMaterials(view,b)
+    local list={}
+    for _,v in ipairs(view.all) do
+        if eligible(v) and v.s.q==b.next[2] then list[#list+1]=v end
+    end
+    table.sort(list,function(a,b)
+        if a.s.item~=b.s.item then return a.s.item<b.s.item end
+        return a.copy>b.copy
+    end)
+    return list
 end
 
 function M.halo(v)

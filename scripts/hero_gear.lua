@@ -119,6 +119,7 @@ function M.panel(state,preview,trace,scoring,petState)
     end
     local collection,halo,formation=require("hero_pet_roster").effects(petState,state)
     local panel=origin.panel(state.actor,{equip=rows,attendant=collection,attendantSkill=halo,
+        AttendantBook=require("hero_pet_roster").bookAttributes(state.companions),
         peakLevel=state.skills and require("hero_skill").attributes(state),
         sqPassSkill=state.skills and state.skills.artifact and require("hero_skill").artifactAttributes(state),
         equipPower=bonuses,
