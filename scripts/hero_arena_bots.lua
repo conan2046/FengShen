@@ -44,8 +44,9 @@ function M.build(id)
     local b=assert(cfg.bots[id])
     local seed=(id*2654435761)&0xffffffff
     local rng=Random(seed==0 and 1 or seed)
+    -- 机器人没有主线首通记录，按零进度计算外观收藏加成。
     local st={actor={profession=b.job,title=b.title,level=b.level,experience=0},
-        gear={worn={}},skills={active={},passive={},points={}}}
+        gear={worn={},cleared=0},skills={active={},passive={},points={}}}
     for i,cid in ipairs(b.equipment) do
         local slot=Gear.item(cid).slot
         assert(not st.gear.worn[slot],"机器人装备部位重复")
