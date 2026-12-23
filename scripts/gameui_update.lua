@@ -237,10 +237,18 @@ return function(M, ctx)
                 and #ctx.battle.heroGear.queue==0 and not require("hero_campaign_ui").mounted() then
                 require("hero_campaign_ui").ready(M.HeroEquipmentOptions(),realtime,ctx.battle.layer)
             end
-            local paused=st and ctx.battle.heroGear and auto.enabled(st.gear) and not auto.canPay(st)
-                and realtime.state=="advance" and not ctx.battle.heroGear.plan.bossRoom and #ctx.battle.heroGear.queue==0
+            local shortage=st and ctx.battle.heroGear and auto.enabled(st.gear) and not auto.canPay(st)
+            local paused=shortage and realtime.state=="advance" and not ctx.battle.heroGear.plan.bossRoom
+                and #ctx.battle.heroGear.queue==0
+            -- 首领待战仍要处理手动挑战入口，不能跳过 onBossReady。
+            if paused or (shortage and realtime.state=="bossReady") then
+                require("hero_skill_battle").tickPausedCooldowns(ctx.battle,dt * ctx.gameSpeed)
+            end
             if paused then
-                if not ctx.view.autoEnergyPaused then ctx.common.gameToast("混沌石不足，自动战斗已暂停") end
+                if not ctx.view.autoEnergyPaused then
+                    print("[RT] auto paused: insufficient energy",ctx.battle.layer,ctx.battle.wave)
+                    ctx.common.gameToast("混沌石不足，补充或取消自动后继续战斗")
+                end
             else
                 -- 一次即时制更新同时覆盖延时技能、持续伤害、飞剑和波末。只合并普通
                 -- 战斗保存请求；资源事务依旧同步写入，失败回滚与重试沿用原有逻辑。

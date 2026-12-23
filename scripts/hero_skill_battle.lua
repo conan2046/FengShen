@@ -167,6 +167,17 @@ function M.cd(core,i)
     return math.max(0,(x.untilTime[s.id] or 0)-core.time),x.duration[s.id] or 0
 end
 
+-- 缺混沌石时战斗时钟停走。只提前神通的就绪时刻，显示和恢复施法共用同一份冷却。
+function M.tickPausedCooldowns(core,dt)
+    if dt<=0 then return end
+    local x=M.sync(core)
+    if not x then return end
+    local now=core.time
+    for id,deadline in pairs(x.untilTime) do
+        if deadline>now then x.untilTime[id]=math.max(now,deadline-dt) end
+    end
+end
+
 -- 急速和移速分别计时，减速抗性只抵消负向比例，不影响已有增益。
 function M.slowFactor(core,unit,moving)
     if moving and core.time<(unit.markRoot or 0) then return 0 end
