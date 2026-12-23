@@ -80,12 +80,14 @@ return function(M, ctx)
             ctx.inventory.cancelActiveDrag()
         end
         if M.ActivityUI then
-            M.ActivityUI.tick(ctx.pageShown=="battle" and M.UsesHeroGear() and not ctx.dialogs.newPlayerGuideOverlay and not ctx.dialogs.offlineRewardOverlay)
+            M.ActivityUI.tick(ctx.pageShown=="battle" and M.UsesHeroGear() and not ctx.dialogs.newPlayerGuideOverlay
+                and not ctx.dialogs.offlineRewardOverlay and not (M.ProfileUI and M.ProfileUI.active()))
         end
         if (M.RiftUI and M.RiftUI.active()) or (M.WarehouseUI and M.WarehouseUI.active()) or (M.SpiritUI and M.SpiritUI.active()) or ctx.dialogs.newPlayerGuideOverlay or ctx.dialogs.offlineRewardOverlay
             or (M.ActivityUI and M.ActivityUI.active()) or (M.EquipmentUI and M.EquipmentUI.ComparingDrop())
             or (M.AutoUI and M.AutoUI.active()) or require("hero_campaign_ui").opened()
             or (M.WingUI and M.WingUI.active())
+            or (M.ProfileUI and M.ProfileUI.active())
             or (M.EquipmentUI and M.EquipmentUI.World.active()) or (M.RealmUI and M.RealmUI.active()) then
             M.updateRealtimeGround(dt)
             return
@@ -270,6 +272,7 @@ return function(M, ctx)
             and not (M.ActivityUI and M.ActivityUI.active())
             and not (M.RealmUI and M.RealmUI.active())
             and not (M.WingUI and M.WingUI.active())
+            and not (M.ProfileUI and M.ProfileUI.active())
             and not (M.AutoUI and M.AutoUI.active()) and not require("hero_campaign_ui").opened()
             and not ctx.dialogs.newPlayerGuideOverlay and not ctx.dialogs.offlineRewardOverlay and not HeroHome.menuActive()
             and not (M.RiftUI and M.RiftUI.active())

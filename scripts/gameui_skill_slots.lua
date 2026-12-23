@@ -228,7 +228,8 @@ return function(M, ctx)
         ctx.view.roomProgress:sync(M.rt)
         local bounds=ctx.view.hudButtonBounds
         for i,b in ipairs(ctx.view.combatButtons) do
-            b:SetStyle{left=(home and 811 or bounds.left)+(i-1)*92,
+            if i==3 then b:SetVisible(not M.UsesHeroGear() or id=="auto_push_settings") end
+            b:SetStyle{left=(home and 903 or bounds.left)+(i-1)*92,
                 top=home and GEO.pageTop-48 or bounds.top}
         end
         ctx.view.speedCdBox:SetStyle{left=home and 620 or 0,top=home and GEO.pageTop-30 or bounds.top+bounds.height}

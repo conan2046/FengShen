@@ -58,7 +58,7 @@ return function(M, ctx)
     -- 战斗数字保留真实秒阅读时间，其余反馈继续跟随 Battle / Spine 倍速。
     function api.updateCombatFeedback(dt)
         local scaledDt = math.max(0, dt) * ctx.gameSpeed
-        M.CombatFloaters.Update(ctx.view.combatFloaters, dt)
+        M.CombatFloaters.Update(ctx.view.combatFloaters, dt, GD.main and GD.main.showDamage)
         if ctx.view.skillShout then
             local shout = ctx.view.skillShout
             shout.elapsed = shout.elapsed + math.max(0, dt)
@@ -112,6 +112,7 @@ return function(M, ctx)
     end
 
     function M.SpawnCombatFloat(target, amount, kind)
+        if GD.main and GD.main.showDamage==false and kind~="heal" and kind~="shield" then return end
         if not ctx.view.scene then return end
         local player = target and target.__isPlayer
         local lay = target and target._lay
