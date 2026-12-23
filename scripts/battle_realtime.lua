@@ -258,14 +258,15 @@ function M:challengeBoss(automatic)
 end
 
 --- 计算某波刷出后每只怪的世界坐标（在 core:startNextWave 之后调用）。
-function M:spawnCurrentWave()
+function M:spawnCurrentWave(first)
     local core = self.core
     local mons = core.monsters or {}
     local base = self.distance + RULES.spawnAhead
     local tier = core.waveType
     -- 波内逻辑秒起点：waveRound 由此折算，供技能波内延迟判断。
-    core.waveStartRound = core.round or 0
-    for i, mon in ipairs(mons) do
+    if not first then core.waveStartRound = core.round or 0 end
+    for slot=first or 1,#mons do
+        local mon,i=mons[slot],slot-(first or 1)+1
         local monTier = mon.tier or tier
         local crowd = core.run.mode=='main' and monTier=='normal' and #mons>3
         local row = crowd and ((i-1)%RULES.crowd.rows) or 0
@@ -303,6 +304,7 @@ function M:spawnCurrentWave()
             laneTargetY = -40+groundOffset,
         }
     end
+    if first then return end -- 只初始化增援，保留同一战场原有单位的血量、位置和冷却。
     self:emit("onWaveBegin", core.wave, tier, mons)
     print(string.format("[RT] spawn layer=%d wave=%d/%d tier=%s count=%d atD=%.0f",
         core.layer, core.wave, self._waveCount, tostring(tier), #mons, self.distance))

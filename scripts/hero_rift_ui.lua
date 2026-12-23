@@ -18,8 +18,8 @@ local white,gold,dark,ink=D.white,{255,211,131,255},{13,28,48,255},D.ink
 local rust,green,grey={144,59,26,255},{38,122,75,255},{150,165,183,255}
 local M={}
 local current,draw,main,vault,hunt,exchange,ranking
-local function text(p,s,x,y,w,n,color,plain)
-    return D.word(p,tostring(s),x,y,w,n*1.55,n*1.26,color or white,not plain and "#211725" or nil)
+local function text(p,s,x,y,w,n,color,plain,align)
+    return D.word(p,tostring(s),x,y,w,n*1.55,n*1.26,color or white,not plain and "#211725" or nil,align)
 end
 local function action(...)
     return Skin.press(current.opt,D.button(...))
@@ -75,15 +75,15 @@ end
 local function dismiss()
     if current and current.mask then current.mask:Destroy();current.mask=nil end
 end
-local function modal(title,height,onClose)
+local function modal(title,height,onClose,width,offsetY)
     dismiss()
     local close=onClose or dismiss
     local w,h=current.width,current.height
     local mask=put(current.root,UI.Panel{backgroundColor={9,8,16,180},onClick=close},w/2,h/2,w,h)
     current.mask=mask
-    local panel=D.card(mask,w/2,h/2,646,height,current.opt)
+    local panel=D.card(mask,w/2,h/2+(offsetY or 0),width or 646,height,current.opt)
     require("hero_realm_skin").heading(panel,title,"rift_close",close,current.opt.bindPressFeedback)
-    return panel
+    return panel,mask
 end
 local function list(title,rows,onClose)
     local h=math.min(970,130+#rows*67)
@@ -93,7 +93,7 @@ local function list(title,rows,onClose)
         local y=33+(i-1)*67
         if i>1 then rect(grid,286,y-33,530,1,{165,104,48,100}) end
         local label=text(grid,r[1],286,y,540,20,r[3] or ink,true)
-        if r[2] then tap(grid,"option"..i,286,y,564,66,function()dismiss();r[2]()end,label) end
+        if r[2] then tap(grid,r[4] or "option"..i,286,y,564,66,function()dismiss();r[2]()end,label) end
     end
 end
 function M.active() return current~=nil end
@@ -102,6 +102,7 @@ function M.close()
     local c=current
     current=nil
     c.root:Destroy()
+    if c.opt.onClose then c.opt.onClose() end
     c.game.RefreshTasks()
     c.game.RefreshHeroHome()
 end
@@ -135,6 +136,9 @@ local function commit(req)
     end
     if not ok then notify(tostring(receipt):gsub("^.-:%d+: ",""));return end
     if receipt.duplicate then return end
+    if c.opt.onMarksChanged and (req.op=="wearMark" or req.op=="upgradeMark") then
+        c.opt.onMarksChanged()
+    end
     c.game.RefreshTasks()
     c.game.RefreshHeroHome()
     if receipt.season==1 then GD.UploadRank("rift") end
@@ -335,7 +339,63 @@ local function markBag(c)
             function()inspect(m)end,on and green or ink}
     end
     if #rows==0 then rows[1]={"尚未获得铭印"} end
-    list("铭印背包  "..#(r.marks or {}).."/"..Marks.capacity,rows)
+    table.insert(rows,1,{"前往归墟深渊",function()
+        local open,hint=Q.seasonOpen(c.st,B.day())
+        if not open then markBag(c);notify(hint);return end
+        c.abyssFrom=c.page
+        draw("abyss")
+    end,rust,"mark_abyss"})
+    list("铭印背包  "..#(r.marks or {}).."/"..Marks.capacity,rows,c.page=="marks" and M.close or nil)
+end
+local function abyss(c,content)
+    local mode=require("hero_abyss")
+    local root=c.root
+    local function valid() return current==c and c.root==root end
+    local function leave()
+        if not valid() or c.fighting or c.busy or c.mask then return end
+        local from=c.abyssFrom
+        if not from then M.close();return end
+        c.abyssFrom=nil
+        draw(from)
+        if from=="main" then markBag(c) end
+    end
+    local function backToScene()
+        if not valid() then return end
+        c.fighting,c.busy=false,false
+        draw("abyss")
+    end
+    local function fail(message)
+        backToScene()
+        c.opt.notify(tostring(message):gsub("^.-:%d+: ",""),"warning")
+    end
+    local function start(id,mask)
+        if not valid() or c.mask~=mask or c.fighting or c.busy then return end
+        local st=Save.read(GD.main)
+        local ok,req=pcall(mode.request,st,id,B.day())
+        if not ok then c.opt.notify((tostring(req):gsub("^.-:%d+: ","")));return end
+        c.st=st
+        local row=mode.cfg.floors[id]
+        dismiss()
+        require("hero_rift_combat_ui").runWaves(c,req,{
+            prefix="abyss",label="归墟",title=mode.cfg.chapters[row.chapter].name.." · 第 "..row.level.." 层",
+            objective="限时击败归墟首领",
+            modal=modal,dismiss=dismiss,valid=valid,abandon=backToScene,fail=fail,
+            fight=function(play)return mode.fight(st,req,play)end,
+            commit=function(result)
+                c.busy=true
+                local saved,receipt=B.change(result)
+                if not saved then fail(receipt);return end
+                backToScene()
+                if receipt.duplicate then return end
+                c.game.RefreshTasks()
+                c.game.RefreshHeroHome()
+                Reward.enqueueRiftVictory(c.opt.root,receipt,c.opt.setupScroll)
+            end,
+        })
+    end
+    require("hero_abyss_ui").create(content,c.opt,c.st,leave,text,{
+        rank=ranking,modal=modal,dismiss=dismiss,scroll=scroll,start=start,
+        age=c.v.age})
 end
 local function watchTicket(c)
     local v=c.v
@@ -639,10 +699,11 @@ end
 
 ranking=function()
     local c=current
-    local panel=modal("秘境排行榜",985)
+    local abyssRank=c.page=="abyss"
+    local panel=modal(abyssRank and "归墟深渊排行榜" or "秘境排行榜",985)
     local mask=c.mask
     rect(panel,323,110,564,56,{176,131,77,53})
-    for i,s in ipairs({"名次","玩家","通关层数"}) do
+    for i,s in ipairs({"名次","玩家",abyssRank and "成绩" or "通关层数"}) do
         text(panel,s,({84,250,514})[i],110,155,21,ink,true)
     end
     local sc=put(panel,UI.ScrollView{scrollY=true,showScrollbar=false},323,494,550,693)
@@ -650,6 +711,13 @@ ranking=function()
     local body=UI.Column{width=825,gap=9,flexShrink=0}
     sc:AddChild(body)
     local status=text(panel,"榜单加载中",323,908,510,21,ink,true)
+    -- 深渊尚无独立榜源，不能把普通秘境的层数上传或显示在这里。
+    if abyssRank then
+        c.game.RenderRiftRank(body,{},false)
+        text(panel,"暂无排名记录",323,434,400,21,ink,true)
+        status:SetText("我的名次  未上榜")
+        return
+    end
     local mine=GD.myRankScore("rift")
     GD.UploadRank("rift")
     local finished=false
@@ -928,16 +996,24 @@ draw=function(page,reason)
     c.v=Q.view(c.st,B.day(),page=="main" and c.normal)
     local w,h=c.width,c.height
     c.root=put(c.opt.root,UI.Panel{id="rift_"..page.."_page",zIndex=580,onClick=function()end,
-        backgroundColor=page=="main" and {14,32,59,255} or {55,34,29,255}},w/2,h/2,w,h)
+        backgroundColor=page=="marks" and {0,0,0,0} or (page=="main" or page=="abyss") and {14,32,59,255} or {55,34,29,255}},w/2,h/2,w,h)
     local contentH=1280+(page=="main" and c.extra or 0)
     local content=put(c.root,UI.Panel{pointerEvents="box-none"},w/2,c.centerY,720,contentH)
-    local fn=({main=main,vault=vault,hunt=hunt,exchange=exchange})[page]
+    local fn=({main=main,vault=vault,hunt=hunt,exchange=exchange,marks=markBag,abyss=abyss})[page]
     fn(c,content,reason)
-    if active then resume(c,active) end
+    if active and page=="main" then resume(c,active) end
 end
-function M.open(opt,game)
+function M.open(opt,game,page)
     if current then return end
     local st=GD.main.heroResources
+    if page=="marks" or page=="abyss" then
+        local open,hint=Q.seasonOpen(st,B.day())
+        if not open then
+            if opt.onClose then opt.onClose() end
+            opt.notify(hint)
+            return
+        end
+    end
     if not Q.unlocked(st) then opt.notify((Q.lockHint(st)));return end
     D.prepare()
     Skin.prefetch()
@@ -945,15 +1021,17 @@ function M.open(opt,game)
     local spare=math.max(0,h-1280)
     local bottom=math.min(spare,(opt.bottomInset or 0)/1.5)
     local top=math.min(spare-bottom,(opt.topInset or 0)/1.5)
-    current={opt=opt,game=game,width=w,height=h,extra=spare-top-bottom,centerY=(top+h-bottom)/2}
-    draw("main")
+    current={opt=opt,game=game,width=w,height=h,bottom=bottom,extra=spare-top-bottom,centerY=(top+h-bottom)/2}
+    draw(page or "main")
 end
 function M.menu(game,feedback)
     local rows={}
-    for _,k in ipairs({"arena","leader","cross","invasion","abyss"}) do
+    for _,k in ipairs({"arena","leader","cross","invasion"}) do
         rows[k]={locked=true,label="暂未开放"}
     end
     local st=Save.read(GD.main)
+    local open=Q.seasonOpen(st,B.day())
+    rows.abyss=open and require("hero_abyss_ui").menu(st) or {locked=true,label="赛季未开放"}
     local pasture=require("hero_pasture")
     if pasture.unlocked(st) then
         Skin.prefetch()
@@ -966,7 +1044,7 @@ function M.menu(game,feedback)
         rows.rift={label=View.describe(v.ticket).name.." "..v.amount,empty=v.amount==0}
     else rows.rift={locked=true,label=select(2,Q.lockHint(st))} end
     return {rows=rows,renderSlices=game.RenderPageSlices,feedback=feedback,onSelect=function(id,name)
-        if id=="rift" or id=="pasture" then game.OpenHeroDestination(id) else game.ShowWarning(name.."暂未开放",nil,nil,true) end
+        if id=="rift" or id=="pasture" or id=="abyss" then game.OpenHeroDestination(id) else game.ShowWarning(name.."暂未开放",nil,nil,true) end
     end}
 end
 return M

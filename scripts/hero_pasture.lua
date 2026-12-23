@@ -68,14 +68,12 @@ local function groups(id,rng)
     error("牧场怪群缺失")
 end
 
-local victory={}
-function M.fight(st,v,play)
-    challenge(st,v)
-    local row=v.level
-    local seed=st.random.gear
+-- 逐波挑战共用牧场的怪群、限时和战斗模拟。调用方独立校验入口和结算。
+function M.runWaves(st,row,seed,play,name)
     local rng=require("hero_random")(seed)
     local waves=row.waves
-    local activity={roles=cfg.roles,seconds=row.seconds,scale=row.scale,bossSrc=M.bossSrc}
+    local activity={roles=cfg.roles,seconds=row.seconds,scale=row.scale,bossSrc=M.bossSrc,
+        guardName=name and "归墟守卫" or "牧场守卫"}
     function activity.run(fight,report)
         report.total=waves[6]
         for i=1,report.total do
@@ -83,13 +81,20 @@ function M.fight(st,v,play)
             if i==waves[5] then
                 for _,id in ipairs(groups(waves[7],rng)) do table.insert(ids,1,id) end
             end
-            if not fight(i,{name="牧场"},ids,function()return 0 end) then return false end
+            if not fight(i,{name=name or "牧场"},ids,function()return 0 end) then return false end
         end
         return true
     end
     local won,_,_,report=require("hero_rift_rooms").run(st,row,seed,nil,play,nil,nil,activity)
+    return won,report
+end
+
+local victory={}
+function M.fight(st,v,play)
+    challenge(st,v)
+    local won,report=M.runWaves(st,v.level,st.random.gear,play)
     if not won then return nil,report end
-    return {token=victory,level=row.id},report
+    return {token=victory,level=v.level.id},report
 end
 
 function M.apply(st,req)

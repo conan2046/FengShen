@@ -28,14 +28,14 @@ end
 function M.new(c,req,opt)
     -- 牧场与征战共用屏幕顶端原点。只扩大战场，操作区按底部安全区定位。
     -- 秘境的选门和背包仍沿用原有居中坐标。
-    local pasture=opt.pasture
+    local waves=opt.title~=nil
     local w,h=c.width,c.height
-    local height=pasture and h or 1280
-    local bottom=pasture and c.bottom or 0
+    local height=waves and h or 1280
+    local bottom=waves and c.bottom or 0
     local fieldH=height-bottom-614
     local cover=put(c.root,UI.Panel{backgroundColor=sky,onClick=function()end},w/2,h/2,w,h)
     rect(cover,w/2,(h+c.centerY)/2,w,h-c.centerY,parchment,nil,0)
-    local root=put(cover,UI.Panel{id="rift_battle",backgroundColor=sky},w/2,pasture and height/2 or c.centerY,720,height)
+    local root=put(cover,UI.Panel{id="rift_battle",backgroundColor=sky},w/2,waves and height/2 or c.centerY,720,height)
     local function txt(parent,s,x,y,w,n,col)
         return D.word(parent,s,x,y,w,n*1.55,n*1.26,col or D.white,"#211725")
     end
@@ -57,9 +57,9 @@ function M.new(c,req,opt)
         local fill=rect(p,x,y,w-8,h-7,color,nil,12)
         return function(k) fill:SetStyle{width=math.max(0,math.min(1,k))*(w-8)*1.5} end
     end
-    local top=pasture and c.combatTop or 0
+    local top=waves and c.combatTop or 0
     local function smallBanner(s)
-        local line=pasture and top>0 and 28 or 92
+        local line=waves and top>0 and 28 or 92
         for _,i in ipairs({-1,1}) do
             rect(root,360+i*(141+line/2),top+33,line,1,copper)
             mount(root,360+i*141,top+33,14,14,function(path) path({0,7,7,1,14,7,7,13},0xffd479)end)
@@ -74,21 +74,21 @@ function M.new(c,req,opt)
     local hero=put(root,c.game.CreateCombatPreview("player"),360,532,208,220)
     hero:SetVisible(false)
     rect(root,360,77+top/2,720,154+top,{255,253,230,34})
-    smallBanner(pasture and ("灵兽牧场 · "..pasture.id.."层") or ("器灵秘境 · "..floor.name))
-    local objective=caption(root,pasture and "限时击败全部守卫" or "正在恢复秘境",360,top+76,410,22)
+    smallBanner(waves and opt.title or ("器灵秘境 · "..floor.name))
+    local objective=caption(root,opt.objective or (waves and "限时击败全部守卫" or "正在恢复秘境"),360,top+76,410,22)
     local soul=bar(root,340,top+118,396,30,{50,177,174,255})
     local progress=txt(root,"",340,top+117,310,18)
-    if not pasture then glyph(root,14,542,114,60) end
+    if not waves then glyph(root,14,542,114,60) end
     local timer=caption(root,"",83,top+116,100,25)
     local bag=Skin.face(root,655,87,66,66)
     part(bag,"cinnabar",33,33)
     put(bag,require("hero_icon")("rewards",121,87),33,33,58,58)
     local number=txt(root,"",655,122,80,19)
-    if not pasture then
+    if not waves then
         rect(root,670.5,211,73,63,{255,246,217,200},{205,156,85,225},11)
         glyph(root,21,670.5,199,34)
     else bag:SetVisible(false);number:SetVisible(false) end
-    local clue=not pasture and caption(root,"暂无线索",670.5,228,68,12)
+    local clue=not waves and caption(root,"暂无线索",670.5,228,68,12)
     local status=caption(root,"",311,192,538,19)
     local footer=put(root,UI.Panel{id="rift_battle_footer",backgroundColor=parchment,pointerEvents="box-none"},
         360,fieldH+(614+bottom)/2,720,614+bottom)
@@ -105,7 +105,7 @@ function M.new(c,req,opt)
     D.word(footer,"出战神通",360,225,300,42,34,D.ink)
     for _,i in ipairs({-1,1}) do rect(footer,360+i*165,225,153,2,copper) end
     local slots={}
-    local actor=c.v.r and c.v.r.active and c.v.r.active.actor or c.st
+    local actor=not waves and c.v.r and c.v.r.active and c.v.r.active.actor or c.st
     for i=1,5 do
         local id=actor.skills and actor.skills.active[tostring(i)]
         local skill=id and require("hero_skill").byId[id]
@@ -136,11 +136,11 @@ function M.new(c,req,opt)
         if doors then doors:Destroy();doors=nil end
     end
     local function pause()
-        if pasture then
+        if waves then
             local p=opt.modal("战斗暂停",292)
             D.word(p,"退出本次挑战将不获得奖励",323,109,540,50,28,D.ink)
-            action(p,"pasture_quit","退出挑战",213,210,true,opt.abandon)
-            action(p,"pasture_continue","继续战斗",433,210,false,opt.dismiss)
+            action(p,opt.prefix.."_quit","退出挑战",213,210,true,opt.abandon)
+            action(p,opt.prefix.."_continue","继续战斗",433,210,false,opt.dismiss)
             return
         end
         local p=opt.modal("战斗暂停",408)
@@ -157,7 +157,7 @@ function M.new(c,req,opt)
         h.speed=3-h.speed
         speed:SetText(h.speed==2 and "×1" or "×2")
     end,speedBtn)
-    if not pasture then hit(root,"bag",655,88,106,110,function()
+    if not waves then hit(root,"bag",655,88,106,110,function()
         local p=opt.modal("局内背包",596)
         local grid=opt.scroll(p,323,306,570,368,math.max(368,math.ceil(#rows/5)*113))
         for i,row in ipairs(rows) do
@@ -200,9 +200,9 @@ function M.new(c,req,opt)
         end
         local objectiveText=v.hunt and ("狩猎 · "..v.hunt.name) or not v.map and "击败秘境守卫" or v.map.name.." · 消灭守卫的手下"
         if kind=="door" then objectiveText="选择下一间秘境" end
-        objective:SetText(pasture and (core.waveType=="boss" and "金光仙现身" or "限时击败全部守卫") or objectiveText)
+        objective:SetText(opt.objective or (waves and (core.waveType=="boss" and "金光仙现身" or "限时击败全部守卫") or objectiveText))
         timer:SetText(clock(v.stop-core.time))
-        if pasture then
+        if waves then
             soul(v.index/r.total)
             progress:SetText("第 "..v.index.." / "..r.total.." 波")
         else
@@ -217,7 +217,7 @@ function M.new(c,req,opt)
             local left=v.map.seconds-core.time+v.room.start
             status:SetText(left>0 and "诅咒宝箱  "..clock(left) or "宝箱已超时")
         end
-        stats:SetText((pasture and "牧场" or "第 "..v.index.." 房").."   ·   已击败 "..r.kills)
+        stats:SetText((waves and opt.label or "第 "..v.index.." 房").."   ·   已击败 "..r.kills)
         life(p.hp/p.maxHp)
         hp:SetText(math.floor(p.hp).." / "..math.floor(p.maxHp))
         local art=core.heroGear.art
@@ -232,7 +232,7 @@ function M.new(c,req,opt)
                 s.cd:SetText(cd>0 and tostring(cd) or "")
             end
         end
-        if not pasture and #r.drops~=dropCount then
+        if not waves and #r.drops~=dropCount then
             dropCount=#r.drops
             rows=dropCount==0 and {} or View.riftRows(v.bag(r.drops))
             number:SetText(tostring(#rows))
@@ -249,5 +249,50 @@ function M.new(c,req,opt)
     end
     h.setSpeed=setSpeed
     return h
+end
+function M.safeTop(c)
+    local ok,ins=pcall(UI.GetSafeAreaInsets)
+    local system=ok and ins and ins.top or c.opt.topInset or 0
+    local menu=c.game.NativeMenuBottom()
+    local top=math.ceil(math.max(system,menu)/1.5)
+    -- 部分模拟器的宿主胶囊不在游戏视口 API 内，按实测长屏预留。
+    if menu==0 then top=math.max(top,math.min(120,math.max(0,c.height-1280))) end
+    local cutout=c.game.IsCutoutScreenLayout()
+    if cutout then top=math.max(top,120) end
+    -- 战斗页右上没有关闭键，标题组收窄至胶囊左侧，只需给中间的挖孔留空。
+    return top,math.max(math.ceil(system/1.5),cutout and 72 or math.min(top,48))
+end
+-- 牧场和归墟共用限时逐波战斗。结算、退出和失败分别回交各自的入口。
+function M.runWaves(c,req,opt)
+    c.fighting=true
+    c.safeTop,c.combatTop=M.safeTop(c)
+    opt.glyph=Skin.glyph
+    local hud=M.new(c,req,opt)
+    local thread=coroutine.create(function()return opt.fight(coroutine.yield)end)
+    local budget=0
+    function hud.root:Update(dt)
+        if not c.fighting or not opt.valid() then self.Update=nil;return end
+        if c.mask then hud.setSpeed();return end
+        budget=math.min(.2,budget+dt*hud.speed)
+        if budget<1/30 then hud.setSpeed();return end
+        local ok,kind,view
+        repeat
+            budget=budget-1/30
+            ok,kind,view=coroutine.resume(thread)
+            if not ok or coroutine.status(thread)=="dead" then
+                self.Update=nil
+                c.fighting=false
+                if not ok then opt.fail(kind);return end
+                if not kind then
+                    opt.abandon()
+                    local p=opt.modal(view.reason=="超时" and "挑战超时" or "挑战失败",288)
+                    D.word(p,"第 "..(view.wave or #view.rooms).." 波 · 共击败 "..view.kills.." 名守卫",323,102,550,52,30,D.ink)
+                    Skin.press(c.opt,D.button(p,opt.prefix.."_return","返回"..opt.label,323,207,false,opt.dismiss))
+                else req.result=kind;opt.commit(req) end
+                return
+            end
+        until budget<1/30
+        hud:refresh(kind,view)
+    end
 end
 return M

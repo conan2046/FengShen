@@ -110,51 +110,17 @@ local function watch()
     end,"pasture_sweep")
 end
 
-local function safeTop()
-    local ok,ins=pcall(UI.GetSafeAreaInsets)
-    local system=ok and ins and ins.top or c.opt.topInset or 0
-    local menu=c.game.NativeMenuBottom()
-    local top=math.ceil(math.max(system,menu)/1.5)
-    -- 部分模拟器的宿主胶囊不在游戏视口 API 内，按实测长屏预留。
-    if menu==0 then top=math.max(top,math.min(120,math.max(0,c.height-1280))) end
-    local cutout=c.game.IsCutoutScreenLayout()
-    if cutout then top=math.max(top,120) end
-    -- 战斗页右上没有关闭键，标题组收窄至胶囊左侧，只需给中间的挖孔留空。
-    return top,math.max(math.ceil(system/1.5),cutout and 72 or math.min(top,48))
-end
+local Combat=require("hero_rift_combat_ui")
+local function safeTop() return Combat.safeTop(c) end
 local function challenge()
     local owner,v=c,c.v
     if c.st.actor.level<v.level.level then c.opt.notify(v.level.level.."级可挑战");return end
-    local req=Q.request(v,"challenge")
-    c.fighting=true
-    c.safeTop,c.combatTop=safeTop()
-    local hud=require("hero_rift_combat_ui").new(c,req,{pasture=v.level,glyph=Skin.glyph,modal=modal,
-        dismiss=dismiss,abandon=function()draw()end})
-    local thread=coroutine.create(function()return Q.fight(owner.st,v,coroutine.yield)end)
-    local budget=0
-    function hud.root:Update(dt)
-        if c~=owner or not c.fighting or c.v~=v then self.Update=nil;return end
-        if c.mask then hud.setSpeed();return end
-        budget=math.min(.2,budget+dt*hud.speed)
-        if budget<1/30 then hud.setSpeed();return end
-        local ok,kind,view
-        repeat
-            budget=budget-1/30
-            ok,kind,view=coroutine.resume(thread)
-            if not ok or coroutine.status(thread)=="dead" then
-                self.Update=nil
-                if not ok then fail(kind);return end
-                if not kind then
-                    draw()
-                    local p=modal(view.reason=="超时" and "挑战超时" or "挑战失败",288)
-                    D.word(p,"第 "..#view.rooms.." 波 · 共击败 "..view.kills.." 名守卫",323,102,550,52,30,D.ink)
-                    Skin.press(c.opt,D.button(p,"pasture_return","返回牧场",323,207,false,dismiss))
-                else req.result=kind;commit(req) end
-                return
-            end
-        until budget<1/30
-        hud:refresh(kind,view)
-    end
+    Combat.runWaves(c,Q.request(v,"challenge"),{
+        prefix="pasture",label="牧场",title="灵兽牧场 · "..v.level.id.."层",
+        modal=modal,dismiss=dismiss,abandon=draw,fail=fail,commit=commit,
+        valid=function()return c==owner and c.v==v end,
+        fight=function(play)return Q.fight(owner.st,v,play)end,
+    })
 end
 local function action(p,id,title,x,y,on,fn)
     local face=Skin.face(p,x,y,177,66)

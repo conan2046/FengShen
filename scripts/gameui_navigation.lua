@@ -132,6 +132,7 @@ return function(M, ctx)
 
     function api.campOpenState()
         return {warehouse=true,pet=M.CampPetUnlocked(),
+            mark=require("hero_rift").seasonOpen(GD.main.heroResources,require("hero_gear_battle").day()),
             power=require("hero_main_task").claimed(GD.main.heroResources,1206)
                 and require("hero_spirit").open(GD.main.heroResources)}
     end
@@ -154,8 +155,14 @@ return function(M, ctx)
                         if ctx.battle and ctx.battle.heroGear then require("hero_skill_battle").sync(ctx.battle) end
                         M.RefreshHeroHome()
                     end)
+                elseif id=="mark" then M.OpenHeroDestination("marks")
                 elseif id=="pet" then M.OpenHeroDestination(id) end
             end,function(id)
+                if id=="mark" then
+                    local _,hint=require("hero_rift").seasonOpen(GD.main.heroResources,require("hero_gear_battle").day())
+                    M.ShowWarning(hint or "请重新进入洞府",nil,nil,true)
+                    return
+                end
                 M.ShowWarning(id=="pet" and "灵宠尚未解锁" or id=="power" and require("hero_spirit").lockHint(GD.main.heroResources) or "暂未开放",nil,nil,true)
             end,ctx.common.bindPressFeedback,ctx.common.enableMousePanScroll,ctx.height,GEO.tabsTop)
             ctx.view.page_camp:AddChild(ctx.view.camp.root)
@@ -163,6 +170,7 @@ return function(M, ctx)
         ctx.view.camp.select(nil)
         ctx.view.camp.setUnlocked("pet",open.pet)
         ctx.view.camp.setUnlocked("power",open.power)
+        ctx.view.camp.setUnlocked("mark",open.mark)
         M.RefreshPetRedDot()
     end
 
@@ -172,11 +180,17 @@ return function(M, ctx)
             and require("hero_rift_ui").menu(M,ctx.common.bindPressFeedback)
         if HeroHome.menu(ctx.view.stage,id,M.OpenHeroDestination,GEO.tabsTop,adventure,ctx.view.focusTab) then return end
         local active=GD.session.mode=="main" and M.realtimeMode() and M.EquipmentEnabled()
-        if (id=="rift" or id=="pasture") and M.UsesHeroGear() then
+        if (id=="rift" or id=="pasture" or id=="marks" or id=="abyss") and M.UsesHeroGear() then
             M.RiftUI=id=="pasture" and require("hero_pasture_ui") or require("hero_rift_ui")
             local opt=M.HeroEquipmentOptions()
             opt.topInset,opt.bottomInset=GEO.sysTopInset,GEO.bottomInset
-            M.RiftUI.open(opt,M)
+            opt.onMarksChanged=function()
+                if ctx.battle and ctx.battle.heroGear then require("hero_skill_battle").sync(ctx.battle) end
+            end
+            if id=="marks" then
+                opt.onClose=function() if ctx.view.camp then ctx.view.camp.select(nil) end end
+            end
+            M.RiftUI.open(opt,M,(id=="marks" or id=="abyss") and id or nil)
         elseif id=="currency_tip" and active and M.UsesHeroGear() then
             require("hero_item_access_ui").detail(ctx.view.root,key,anchor)
         elseif id=="currency" and active and M.UsesHeroGear() then
