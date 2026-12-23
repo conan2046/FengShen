@@ -6,7 +6,7 @@ return {
         [6001] = {
             guide = 1,
             name = "引石施法",
-            desc = "施法消耗%d个混沌石",
+            desc = "施法消耗%d个封神石",
             route = "battle",
         },
         [6002] = {

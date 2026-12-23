@@ -79,15 +79,16 @@ return function(M, ctx)
             and not UIInput.GetPointer(ctx.inventory.dragPointerId) then
             ctx.inventory.cancelActiveDrag()
         end
+        local shopOpen=require("hero_coupon_ui").active()
         if M.ActivityUI then
             M.ActivityUI.tick(ctx.pageShown=="battle" and M.UsesHeroGear() and not ctx.dialogs.newPlayerGuideOverlay
-                and not ctx.dialogs.offlineRewardOverlay and not (M.ProfileUI and M.ProfileUI.active()))
+                and not ctx.dialogs.offlineRewardOverlay and not (M.ProfileUI and M.ProfileUI.active()) and not shopOpen)
         end
         if (M.RiftUI and M.RiftUI.active()) or (M.WarehouseUI and M.WarehouseUI.active()) or (M.SpiritUI and M.SpiritUI.active()) or ctx.dialogs.newPlayerGuideOverlay or ctx.dialogs.offlineRewardOverlay
             or (M.ActivityUI and M.ActivityUI.active()) or (M.EquipmentUI and M.EquipmentUI.ComparingDrop())
             or (M.AutoUI and M.AutoUI.active()) or require("hero_campaign_ui").opened()
             or (M.WingUI and M.WingUI.active())
-            or (M.ProfileUI and M.ProfileUI.active())
+            or (M.ProfileUI and M.ProfileUI.active()) or shopOpen
             or (M.EquipmentUI and M.EquipmentUI.World.active()) or (M.RealmUI and M.RealmUI.active()) then
             M.updateRealtimeGround(dt)
             return
@@ -247,7 +248,7 @@ return function(M, ctx)
             if paused then
                 if not ctx.view.autoEnergyPaused then
                     print("[RT] auto paused: insufficient energy",ctx.battle.layer,ctx.battle.wave)
-                    ctx.common.gameToast("混沌石不足，补充或取消自动后继续战斗")
+                    ctx.common.gameToast("封神石不足，补充或取消自动后继续战斗")
                 end
             else
                 -- 一次即时制更新同时覆盖延时技能、持续伤害、飞剑和波末。只合并普通
@@ -281,6 +282,7 @@ return function(M, ctx)
             and not (M.RealmUI and M.RealmUI.active())
             and not (M.WingUI and M.WingUI.active())
             and not (M.ProfileUI and M.ProfileUI.active())
+            and not require("hero_coupon_ui").active()
             and not (M.AutoUI and M.AutoUI.active()) and not require("hero_campaign_ui").opened()
             and not ctx.dialogs.newPlayerGuideOverlay and not ctx.dialogs.offlineRewardOverlay and not HeroHome.menuActive()
             and not (M.RiftUI and M.RiftUI.active())

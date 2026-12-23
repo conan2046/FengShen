@@ -58,7 +58,7 @@ def snapshot(path):
             row[2]=445
         for i in (1,3):
             if row[i]:
-                row[i]=row[i].replace("铜钱","金锭").replace("昆仑灵晶","灵晶")
+                row[i]=row[i].replace("铜钱","金锭").replace("昆仑灵晶","灵晶").replace("混沌石","封神石")
     return data
 
 

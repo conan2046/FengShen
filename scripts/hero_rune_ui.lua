@@ -272,12 +272,17 @@ end
 
 local function access(ctx,n,id)
     if ctx.playing then return end
-    if id==P.coin[1] then require("hero_coupon_ui").open(ctx,n,1);return end
+    local function treasure()
+        require("hero_coupon_ui").open(ctx.access,function(changed)
+            if changed then M.summon(U.show(ctx.root,ctx),n) end
+        end)
+    end
+    if id==P.coin[1] then treasure();return end
     require("hero_item_access_ui").open(ctx.access,id,function(route)
         if route.buy then purchase(ctx,n)
-        elseif route.daily then require("hero_coupon_ui").open(ctx,n,2)
+        elseif route.treasure then treasure()
         else ctx.access.go(route) end
-    end,{{name="坊市",action="快捷购买",buy=true},{name="仙家坊市",action="每日礼包",daily=true}})
+    end,{{name="快捷购买",action="购买符卷",buy=true},{name="藏宝阁",action="前往",treasure=true}})
 end
 local function header(ctx,a,n,d)
     local function wallet(id,x,key)

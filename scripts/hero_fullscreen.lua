@@ -7,6 +7,7 @@ local titles={
     pet={"image/fengshen_ui/title_pet.png",83},
     spirit={"image/fengshen_ui/title_spirit.png",89},
     shentong={"image/fengshen_ui/title_shentong.png",84},
+    treasure={nil,108,"藏宝阁"},
 }
 local function image(p,path,x,y,w,h)
     return put(p,UI.Panel{backgroundImage=path,backgroundFit="contain",pointerEvents="none"},x,y,w,h)
@@ -27,6 +28,18 @@ function M.mount(root)
     return root
 end
 
+-- 无角色展示的页面只取云山和页脚。沿用原图中段纸色，云雾在石台上沿前淡出。
+function M.mountMist(root)
+    M.mount(root)
+    local paper={252,243,233,255}
+    root:AddChild(UI.Panel{position="absolute",left=0,top=330*1.5,width="100%",height=96*1.5,
+        pointerEvents="none",backgroundGradient={type="linear",direction="to-bottom",
+            from={252,243,233,0},to=paper}})
+    root:AddChild(UI.Panel{position="absolute",left=0,top=425*1.5,width="100%",height=175*1.5,
+        pointerEvents="none",backgroundColor=paper})
+    return root
+end
+
 function M.text(p,text,x,y,w,h,size,color)
     return put(p,UI.Label{text=text,fontSize=size,fontWeight="bold",fontColor=color or "#3D3026",
         textAlign="center",verticalAlign="middle",lineHeight=1.1,whiteSpace="nowrap",pointerEvents="none"},x,y,w,h)
@@ -40,7 +53,11 @@ end
 function M.title(p,key,top)
     local f=titles[key]
     local y=(top or 0)+48
-    image(p,f[1],31+f[2]/2,y,f[2],32)
+    if f[1] then
+        image(p,f[1],31+f[2]/2,y,f[2],32)
+    else
+        M.text(p,f[3],31+f[2]/2,y,f[2],48,34,"#40270f")
+    end
     local x=46+f[2]
     M.plate(p,x,y,17,30,"#A93829","#A93829")
     M.text(p,"封",x,y-7,17,15,11,"#FFF6DC")

@@ -63,25 +63,33 @@ local function identity(host,powerBar)
 end
 local function wallet(root,go)
     local fields={}
-    local ids={require("hero_rune_config").pool.coin[1],require("hero_resources_config").rules.crystalItemId,
-        require("hero_coupon_config").id}
+    local rules=require("hero_resources_config").rules
+    local ids={require("hero_rune_config").pool.coin[1],rules.crystalItemId,rules.energyItemId}
+    local stonePlus,empty
     for i,id in ipairs(ids) do
-        local x=105+(i-1)*148
-        local plus=i<3
+        local x=105+(i-1)*145
+        local stone=id==rules.energyItemId
         local b
-        b=box(root,x,54,148,42,nil,nil,nil,"home_money_"..id,function()
-            go(plus and "currency" or "currency_tip",id,b)
+        b=box(root,x,54,145,42,nil,nil,nil,"home_money_"..id,function()
+            go(stone and (empty and "treasure" or "currency_tip") or "currency",id,b)
         end)
         box(b,10,7,135,27,{46,57,59,238},14)
         at(b,require("hero_icon")("rewards",Resources.item(id).icon,52),0,3,35,35)
-        fields[id]=label(b,"home_amount_"..id,"",36,3,plus and 83 or 104,34,16,"#FFF9DE")
-        if plus then
-            box(b,121,7,27,27,"#FFC56A",14,ink)
-            label(b,"home_plus_"..id,"+",120,4,29,31,23)
-        end
+        fields[id]=label(b,"home_amount_"..id,"",36,3,83,34,16,"#FFF9DE")
+        local plus=box(b,118,7,27,27,"#FFC56A",14,ink,"home_plus_"..id)
+        label(plus,nil,"+",-3,-5,29,31,23)
+        if stone then stonePlus=plus end
     end
     return function(state)
-        for id,w in pairs(fields) do set(w,GD.fmtNum(Resources.balance(state,id)),16) end
+        for id,w in pairs(fields) do
+            local amount=Resources.balance(state,id)
+            if id==rules.energyItemId and empty~=(amount==0) then
+                empty=amount==0
+                stonePlus:SetStyle{visible=empty}
+                w:SetStyle{width=(empty and 81 or 104)*1.5}
+            end
+            set(w,GD.fmtNum(amount),16)
+        end
     end
 end
 

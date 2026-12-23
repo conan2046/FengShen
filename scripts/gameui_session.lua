@@ -118,7 +118,7 @@ return function(M, ctx)
                         return
                     end
                     if auto.enabled(section.gear) and not auto.canPay(section) and not ctx.view.autoEnergyPaused then
-                        ctx.common.gameToast("混沌石不足，自动战斗已暂停")
+                        ctx.common.gameToast("封神石不足，自动战斗已暂停")
                         ctx.view.autoEnergyPaused=true
                     end
                     if not campaignUI.mounted() then campaignUI.ready(M.HeroEquipmentOptions(),M.rt,layer) end

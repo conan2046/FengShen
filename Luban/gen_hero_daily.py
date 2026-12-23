@@ -8,7 +8,7 @@ BOOK = ROOT / "Luban/Datas/func/R-每日功课_HeroDaily.xlsx"
 OUT = ROOT / "scripts/hero_daily_config.lua"
 SCHEMA = {"入口": "id completed", "功课": "id guide nameCN definitionCN route"}
 LABELS = {
-    6001: ("引石施法", "施法消耗%d个混沌石", "battle"),
+    6001: ("引石施法", "施法消耗%d个封神石", "battle"),
     6002: ("初试锋芒", "征战中斩妖%d只", "battle"),
     6003: ("荡尽群妖", "征战中斩妖%d只", "battle"),
     6004: ("熔炼兵甲", "分解兵甲%d件", "bag"),

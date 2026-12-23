@@ -3,7 +3,7 @@ local pages=require("hero_main_task_config")
 local lookup=require("hero_config_pages")(pages)
 local auto=require("hero_auto")
 local M={last=pages[#pages].last}
-local titles={[2]="角色达到%d级",[5]="通关第%d关",[7]="消耗%d个混沌石",[8]="击杀%d只怪物",[9]="分解%d件装备"}
+local titles={[2]="角色达到%d级",[5]="通关第%d关",[7]="消耗%d个封神石",[8]="击杀%d只怪物",[9]="分解%d件装备"}
 local function row(g)
     return lookup(tonumber(g.taskIndex) or 1)
 end

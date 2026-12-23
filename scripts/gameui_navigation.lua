@@ -174,7 +174,62 @@ return function(M, ctx)
         M.RefreshPetRedDot()
     end
 
+    local function townRemaining()
+        return require("hero_coupon_shop").remaining(GD.main.heroResources)
+    end
+
+    local function refreshTown()
+        local town=ctx.view.town
+        if not town then return end
+        local shop=require("hero_coupon_shop")
+        local available=townRemaining()==0
+        if town.open.treasure~=available then town.setUnlocked("treasure",available) end
+        town.dots.treasure:SetVisible(shop.canClaim(GD.main.heroResources,require("hero_gear_battle").day()))
+    end
+
+    local function placeTownTabs(left,geo)
+        ctx.view.tabBar:SetStyle{left=left,top=geo.tabsTop,height=GEO.TABS_H+geo.bottomInset,
+            paddingBottom=geo.bottomInset}
+    end
+
+    local function layoutTown(w,h,geo)
+        local panel=ctx.view.page_town
+        panel:SetStyle{width=w,height=h}
+        placeTownTabs(math.floor((w-W)/2)-GEO.OX,geo)
+        if ctx.view.town and panel.townW==w and panel.townH==h then return end
+        panel.townW,panel.townH=w,h
+        panel:ClearChildren()
+        local function locked(key)
+            local hint=key=="treasure" and ("再完成 "..townRemaining().." 条主线任务后开放") or "暂未开放"
+            M.ShowWarning(hint,nil,nil,true)
+        end
+        ctx.view.town=require("hero_town_ui").create(w,h,geo,{treasure=townRemaining()==0},
+            function(key)if ctx.pageShown=="town" then M.OpenHeroDestination(key) end end,
+            locked,ctx.common.bindPressFeedback)
+        panel:AddChild(ctx.view.town.root)
+        refreshTown()
+    end
+
+    local function showTown()
+        local panel=ctx.view.page_town
+        if not panel.watchTown then
+            panel.watchTown=GEO.watchViewport(layoutTown)
+            local elapsed=0
+            function panel:Update(dt)
+                if ctx.pageShown~="town" then return end
+                self.watchTown()
+                elapsed=elapsed+dt
+                if elapsed>=1 then elapsed=0;refreshTown() end
+            end
+        end
+        panel.watchTown(true)
+        ctx.view.town.select(nil)
+        refreshTown()
+    end
+
     function M.OpenHeroDestination(id,key,anchor)
+        -- 首次进入地图，再点同一页签仍能找到原来的封神榜和进化。
+        if id=="town" and ctx.pageShown~="town" and M.UsesHeroGear() then M.ShowPage("town");return end
         if id=="camp" and not M.UsesHeroGear() then id="legacyCamp" end
         local adventure=id=="adventure" and M.UsesHeroGear()
             and require("hero_rift_ui").menu(M,ctx.common.bindPressFeedback)
@@ -209,6 +264,10 @@ return function(M, ctx)
                 opt.onClose=function() if ctx.view.camp then ctx.view.camp.select(nil) end end
             end
             M.RiftUI.open(opt,M,(id=="marks" or id=="abyss") and id or nil)
+        elseif id=="treasure" and M.UsesHeroGear() then
+            require("hero_coupon_ui").open(M.HeroEquipmentOptions(),function()
+                if ctx.view.town then ctx.view.town.select(nil);refreshTown() end
+            end)
         elseif id=="currency_tip" and active and M.UsesHeroGear() then
             require("hero_item_access_ui").detail(ctx.view.root,key,anchor)
         elseif id=="currency" and active and M.UsesHeroGear() then
@@ -420,6 +479,7 @@ return function(M, ctx)
         if M.RealmUI then M.RealmUI.close() end
         if M.WingUI then M.WingUI.close() end
         if M.ProfileUI then M.ProfileUI.close() end
+        require("hero_coupon_ui").close()
         require("hero_campaign_ui").clear()
         if ctx.view.root then require("hero_item_access_ui").close(ctx.view.root) end
         if M.EquipmentUI then M.EquipmentUI.World.close() end
@@ -485,12 +545,15 @@ return function(M, ctx)
             ctx.view.shentongReturnPage=ctx.pageShown
         end
         if ctx.pageShown=="pet" and id~="pet" then M.PetUI.StopEntry() end
+        if ctx.pageShown=="town" and id~="town" then placeTownTabs(0,GEO) end
         ctx.pageShown = id
         if ctx.view.tabBar then ctx.view.tabBar:SetVisible(id~="shentong" and id~="pet") end
         if ctx.view.page_camp then
             ctx.view.page_camp:SetVisible(id=="camp")
             if id=="camp" then M.ShowCamp() end
         end
+        ctx.view.page_town:SetVisible(id=="town")
+        if id=="town" then showTown() end
         if ctx.view.page_shentong then
             ctx.view.page_shentong:SetVisible(id=="shentong")
             if id=="shentong" then
@@ -540,7 +603,7 @@ return function(M, ctx)
         end
         local pt1 = time:GetElapsedTime()
         local group={camp="camp",bag="camp",equipment="camp",pet="camp",skill_tree="skill",gem="skill",shentong="skill",
-            rank="town",evolution="town",monster_atlas="adventure"}
+            town="town",rank="town",evolution="town",monster_atlas="adventure"}
         ctx.view.selectTab(group[id] or "battle")
         M.RefreshHeroHome()
         M.RefreshTasks()
