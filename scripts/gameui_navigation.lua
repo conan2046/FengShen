@@ -265,8 +265,9 @@ return function(M, ctx)
             M.RiftUI=require("hero_arena_ui")
             opt.arenaClosed=function() M.RefreshHeroHome();M.RefreshTop() end
             M.RiftUI.open(opt,api)
-        elseif (id=="rift" or id=="pasture" or id=="marks" or id=="abyss") and M.UsesHeroGear() then
-            M.RiftUI=id=="pasture" and require("hero_pasture_ui") or require("hero_rift_ui")
+        elseif (id=="rift" or id=="pasture" or id=="marks" or id=="abyss" or id=="invasion") and M.UsesHeroGear() then
+            M.RiftUI=id=="invasion" and require("hero_invasion_ui") or
+                id=="pasture" and require("hero_pasture_ui") or require("hero_rift_ui")
             local opt=M.HeroEquipmentOptions()
             opt.topInset,opt.bottomInset=GEO.sysTopInset,GEO.bottomInset
             opt.onMarksChanged=function()

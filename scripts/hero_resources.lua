@@ -44,6 +44,20 @@ local coupon=require("hero_coupon_config")
 displayItems[coupon.id]={nameCN="广告券",quality=4,type=2,icon=201,displayDesc="可在藏宝阁中兑换道具。"}
 function M.item(id)
     if displayItems[id] then return displayItems[id] end
+    if type(id)=="number" and id>=301001 and id<=312020 then
+        local spec,level,source=require("equipment_icons").GemInfo(id)
+        if spec then
+            local base=assert(itemById(source),"缺少宝石源物品")
+            assert(base.type==8 and (id==source or not itemById(id)),"宝石编号冲突")
+            local gem=copy(base)
+            gem.icon,gem.gemSlot,gem.gemLevel,gem.gemSource=id,spec.slot,level,source
+            gem.name="gem_"..spec.slot.."_"..level
+            gem.nameCN=level.."级"..spec.part.."宝石"
+            gem.displayDesc=require("hero_gems").effect(id).."\n仅可镶嵌在"..spec.part.."上。"
+            displayItems[id]=gem
+            return gem
+        end
+    end
     local item=itemById(id)
     assert(item,"未知源物品")
     local art=artById[id]
@@ -144,6 +158,7 @@ function M.restore(state)
         if state.gear.wing then require("hero_wing").validate(state) end
         if state.gear.profile then require("hero_profile").validate(state.gear) end
         if state.gear.pasture then require("hero_pasture").validate(state.gear.pasture) end
+        if state.gear.invasion then require("hero_invasion").validate(state.gear.invasion) end
         if state.gear.abyssFloor then require("hero_abyss").validate(state.gear.abyssFloor) end
         local drops=state.gear.daily
         if drops then
@@ -478,6 +493,8 @@ function M.gear(state,seq,req,petState)
         return require("hero_rift").apply(draft,req,change)
     elseif op=="pasture" then
         return require("hero_pasture").apply(draft,req)
+    elseif op=="invasion" then
+        return require("hero_invasion").apply(draft,req,change)
     elseif op=="profile" then
         return draft,require("hero_profile").apply(g,req)
     elseif op=="wing" then

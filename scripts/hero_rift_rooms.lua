@@ -77,7 +77,8 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity)
     local main=require("hero_resource_save").stage({},st)
     local report={rooms={},kills=0,souls=0,drops={},revived=0,frames=0}
     local view={core=core,rt=rt,report=report,floor=floor,effects={},bag=bag}
-    core.events.onMonsterHurt=function(_,damage)
+    core.events.onMonsterHurt=function(m,damage)
+        if activity and activity.hurt then activity.hurt(m,damage,report) end
         if damage>0 and not view.room.firstHit then view.room.firstHit=damage end
     end
     function rt:beginStage()
@@ -107,7 +108,10 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity)
         core.wave=core.wave+1
         core.waveType=(boss or activity and (activity.bossGoal or activity.roles[ids[1]].kind==4)) and "boss" or "normal"
         core.monsters={}
-        for i,id in ipairs(ids) do core.monsters[i]=monster(id,i,row,boss,activity) end
+        for i,id in ipairs(ids) do
+            core.monsters[i]=monster(id,i,row,boss,activity)
+            if activity and activity.initMonster then activity.initMonster(core.monsters[i]) end
+        end
         local dead=0
         function core:afterKill(m)
             assert(not m.alive and not m.riftCounted)
