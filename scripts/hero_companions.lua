@@ -33,13 +33,42 @@ end
 function M.pickTalent(rng,used)
     return pick(rng,C.talents,used)
 end
-local function roll(p,rng)
+function M.refreshInfo(st,now)
+    local p,c=st.companions or {},C.pool
+    now=now or os.time()
+    local day=tonumber(os.date("!%Y%m%d",now+28800))
+    local active=false
+    for _,card in ipairs(st.privilegeCards or {}) do
+        local def=require("hero_rift_config").cards[tonumber(card.id)]
+        local expires=tonumber(card.expireTime)
+        if def and expires and (expires==0 or expires>now) then
+            for _,k in ipairs(def.perks) do if k==c.perk then active=true end end
+        end
+    end
+    local used=day==tonumber(p.adDay) and tonumber(p.adUsed) or 0
+    return {day=day,left=c.ads-used,privileged=active,remaining=c.pity-(tonumber(p.pity) or 0),
+        wishLeft=c.limit-(tonumber(p.misses) or 0)}
+end
+local function roll(st,p,rng)
     local high=false
+    local info=M.refreshInfo(st)
+    local groups={C.pool.normal,C.pool.normal,C.pool.normal}
+    if info.privileged then
+        p.pity=(p.pity or 0)+1
+        if p.pity>=C.pool.pity then
+            groups={C.pool.high,C.pool.low,C.pool.low}
+            for i=3,2,-1 do
+                local j=1+rng:nextInt(i)
+                groups[i],groups[j]=groups[j],groups[i]
+            end
+        end
+    end
     p.round=p.round+1
     p.offers={}
     for i=1,3 do
-        local id=pick(rng,high and C.pool.low or C.pool.normal)
+        local id=pick(rng,high and C.pool.low or groups[i])
         if M.items[id].q==5 then
+            p.pity=0
             high=true
             if p.wish>0 then
                 p.misses=p.misses+1
@@ -65,6 +94,13 @@ end
 
 function M.validate(st)
     local p=st.companions
+    if p then
+        assert((p.pity or 0)>=0 and (p.pity or 0)<C.pool.pity,"灵宠保底记录无效")
+        assert(not p.adUsed or (p.adDay and p.adUsed>=0 and p.adUsed<=C.pool.ads),"灵宠视频次数无效")
+        for k,lv in pairs(p.bookLevels or {}) do
+            assert(p.claimed[k] and M.groups[tonumber(k)].levels[lv],"图鉴升级记录无效")
+        end
+    end
     assert(st.sequence.companions and st.sequence.companions>0 and st.random.companions and p and
         p.round>=1 and p.round<=st.sequence.companions and wish(p.wish) and
         p.misses>=0 and p.misses<C.pool.limit and #p.offers==3,"灵宠招募记录无效")
@@ -124,7 +160,7 @@ function M.apply(st,req,change,old)
     if not p then
         p={round=0,wish=0,misses=0,claimed={},talents={}}
         st.companions=p
-        roll(p,rng)
+        roll(st,p,rng)
     elseif req.action=="open" then error("招募已开启") end
     if req.action=="claim" then
         local g=assert(M.groups[req.id],"图鉴组合无效")
@@ -137,14 +173,20 @@ function M.apply(st,req,change,old)
             grant(r[1],r[2])
             out.grants[#out.grants+1]={itemId=r[1],count=r[2]}
         end
+    elseif req.action=="book" then
+        require("hero_pet_roster").upgradeBook(old,st,req,change)
     elseif req.action=="wish" then
         assert(wish(req.id),"不可选择此灵宠")
         p.wish=req.id
-    elseif req.action=="refresh" or req.action=="buy" then
+    elseif req.action=="refresh" or req.action=="video" or req.action=="buy" then
         assert(req.round==p.round,"候选已更新")
-        if req.action=="refresh" then
-            spend(C.pool.refresh)
-            roll(p,rng)
+        if req.action~="buy" then
+            if req.action=="video" then
+                local v=M.refreshInfo(st)
+                assert(req.videoCompleted==true and req.day==v.day and v.left>0,"视频未完成或今日次数已用完")
+                p.adDay,p.adUsed=v.day,C.pool.ads-v.left+1
+            else spend(C.pool.refresh) end
+            roll(st,p,rng)
         else
             local r=assert(p.offers[req.slot],"候选无效")
             assert(r.item==req.id and r.bought==0,"该灵宠已被招募")

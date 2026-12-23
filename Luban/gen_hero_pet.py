@@ -9,9 +9,10 @@ BOOK = ROOT / "Luban/Datas/func/R-灵宠_HeroPet.xlsx"
 OUT = ROOT / "scripts/hero_pet_config.lua"
 ATLAS = ROOT / "assets/image/ui_atlases/hero_pets.json"
 SCHEMA = {"灵宠": "item key name q duty art growth inherit skills chances price pool season place halo",
-          "图鉴": "id name members rewards sort", "招募": "id refresh limit normal low",
+          "图鉴": "id name members rewards sort", "招募": "id refresh limit normal low free ads pity high perk",
+          "图鉴升级": "id group level stars quality count attack defense hp damage guard",
           "天赋": "id weight attrs"}
-ARRAYS = set("growth inherit skills chances price halo members rewards refresh normal low attrs".split())
+ARRAYS = set("growth inherit skills chances price halo members rewards refresh normal low high attrs".split())
 TEXT = {"name", "art", "key"}
 OLD = {6002: ("rhino", "巨角犀"), 6004: ("falcon", "疾风隼"), 6005: ("turtle", "玄甲龟"),
        6006: ("deer", "回春鹿"), 6008: ("fox", "赤瞳狐"), 6011: ("beast", "裂甲兽"), 6012: ("mouse", "招财鼠")}
@@ -69,8 +70,18 @@ def snapshot(resources):
     pool = realm("attendantCardPool")[1]
     def weights(k):
         return [[r[2], r[1]] for r in drops[k][9]]
+    key = "illustrationUpgrade"
+    levels = {}
+    for group, lv, attrs, need, cost, other, _ in (read("realm-base")["lib"][key]["data"]
+                                                   + read("realm-patch")["data"].get(key, [])):
+        values = {i: (up, scale) for i, up, scale, _, _ in attrs}
+        require(not other and len(cost)==1 and len(need)==1, str((group, lv)))
+        amounts = [values[i][1 if i<=6 else 0] for i in (4,5,6,47,48)]
+        levels[group,lv]=[group*1000+lv,group,lv,need[0],*cost[0],*amounts]
     return {"灵宠": pets, "图鉴": sorted(books, key=lambda r: r[-1]),
-            "招募": [[1, pool[5], pool[4], weights(pool[1]), weights(pool[8])]], "天赋": traits}
+            "招募": [[1, pool[5], pool[4], weights(pool[1]), weights(pool[8]),
+                     pool[2], pool[3], pool[7][0], weights(pool[9]), 6]],
+            "图鉴升级": [levels[k] for k in sorted(levels)], "天赋": traits}
 
 
 def render(data):
@@ -100,6 +111,14 @@ def render(data):
     for k in ("normal", "low"):
         require(all(i in pets and v > 0 and (k == "normal" or pets[i]["q"] < 5) for i, v in pool[k]), k)
     require(all(r["weight"] > 0 for r in talents), "天赋权重")
+    require(pool["pity"]>0 and pool["ads"]>=0 and pool["free"]>=0 and pool["high"]
+            and all(pets[i]["q"]==5 and v>0 for i,v in pool["high"]), "保底池")
+    groups = {r["id"]: r for r in books}
+    for key,group,lv,stars,q,n,*values in sorted(data["图鉴升级"]):
+        levels=groups[group].setdefault("levels", [])
+        require(lv==len(levels)+1 and key==group*1000+lv and 1<=q<=5 and n>0 and stars>=0, str(key))
+        levels.append([stars,q,n,*values])
+    require(all(len(g["levels"])==100 for g in books), "图鉴等级数")
     return "-- 由 R-灵宠_HeroPet.xlsx 生成。\nreturn " + to_lua(dict(species=species, books=books, pool=pool, talents=talents)) + "\n"
 
 
