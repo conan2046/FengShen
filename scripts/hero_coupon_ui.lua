@@ -154,14 +154,11 @@ local function layout(view,onBack,sw,sh,area)
         M.close()
         if onBack then onBack(view.changed) end
     end,bottom-46)
-    local banner=math.min(330,math.max(170,bottom-top-1022))
-    put(host,UI.Panel{backgroundImage="image/hero_town/treasure_unlocked.png",backgroundFit="contain",pointerEvents="none"},
-        width/2,top+banner/2,banner,banner)
     rect(host,width-129,top+48,216,40,{40,56,55,230},"#bea478",20)
     D.icon(host,C.id,width-217,top+48,50)
     local wallet=put(host,D.label("",21,D.white,nil,"treasure_balance"),width-114,top+47,178,39)
     view.remaining=shop.remaining(GD.main.heroResources)
-    local y=top+banner
+    local y=top+88
     if view.remaining>0 then
         word(host,"再完成 "..view.remaining.." 条主线任务后可领取和兑换",width/2,y+24,704,47,23,"#623B23")
         y=y+48
