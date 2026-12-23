@@ -483,14 +483,14 @@ local function bookEditor(c,b,p,list,y)
         end
     end,b.stars>=row[1] and #ids==row[3])
 end
--- 只排序展示副本。历史已领按配置排，本次领取的组合依次追加到末尾。
+-- 可领取、可升级、未集齐依次展示。其余已领组合中，本次领取的按领取顺序排在最后。
 local function bookRows(c)
     local rows,order={},{}
     local size=#c.view.books
     for i,b in ipairs(c.view.books) do
         local claimedAt=c.claimOrder and c.claimOrder[b.g.id]
-        order[b]=b.ready and i or not b.claimed and size+i
-            or claimedAt and 3*size+claimedAt or 2*size+i
+        order[b]=b.ready and i or b.canUpgrade and size+i or not b.claimed and 2*size+i
+            or claimedAt and 4*size+claimedAt or 3*size+i
         rows[i]=b
     end
     table.sort(rows,function(a,b) return order[a]<order[b] end)

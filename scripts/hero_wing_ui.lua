@@ -32,7 +32,7 @@ function M.close()
     c.mask:Destroy()
 end
 
-local function popup(c,title,lines,yes)
+local function overlay(c)
     if current~=c or c.popup then return end
     local function dismiss()
         if not c.popup then return end
@@ -41,25 +41,14 @@ local function popup(c,title,lines,yes)
     end
     local m=put(c.mask,UI.Panel{backgroundColor={23,11,7,125},onClick=dismiss,zIndex=15},360,640,720,1280)
     c.popup=m
-    local h=151+#lines*39
-    local p=D.card(m,360,640,548,h,c.opt,"wing_popup")
-    text(p,title,274,45,490,43,28,ink)
-    for i,line in ipairs(lines) do text(p,line[1],274,70+(i-.5)*39,516,39,line[3] or 21,line[2] or ink) end
-    if yes then
-        F.plate(p,166,h-55,186,60,"#FBE9C9","#956A3C")
-        text(p,"取消",166,h-55,176,54,25,brown)
-        hot(p,"cancel",166,h-55,186,64,dismiss)
-    end
-    button(p,"wing_confirm",yes and "确认进阶" or "确定",yes and 382 or 274,h-55,186,function()
-        if c.popup~=m then return end
-        dismiss()
-        if yes then yes() end
-    end)
+    return m,dismiss
 end
 local function totals(c)
+    local m,dismiss=overlay(c)
+    if not m then return end
     local v=c.v
     local r=v.row
-    popup(c,"羽翼总加成",{
+    local lines={
         {"已激活 "..v.count.." / "..#W.sets.." 套"},
         {"常驻属性",brown,23},
         {"攻击 +"..fmt(r.atk).."　防御 +"..fmt(r.def),green},
@@ -69,11 +58,17 @@ local function totals(c)
         {"外观增伤 "..rate(v.skinUp).."　减伤 "..rate(v.skinDown)},
         {"合计增伤 "..rate(v.up).."　减伤 "..rate(v.down),orange},
         {"换装或卸下均保留已激活加成",brown,18},
-    })
+    }
+    local title="羽翼总加成"
+    local h=151+#lines*39
+    local p=D.card(m,360,640,548,h,c.opt,"wing_popup")
+    text(p,title,274,45,490,43,28,ink)
+    for i,line in ipairs(lines) do text(p,line[1],274,70+(i-.5)*39,516,39,line[3] or 21,line[2] or ink) end
+    button(p,"wing_confirm","确定",274,h-55,186,dismiss)
 end
 local render
-local function change(c,op)
-    if current~=c or c.popup or c.busy then return end
+local function change(c,op,modal)
+    if current~=c or c.popup~=modal or c.busy then return end
     c.busy=true
     local ok,result=require("hero_gear_battle").change{action="wing",op=op,level=c.v.id,setId=c.chosen}
     c.busy=false
@@ -83,6 +78,7 @@ local function change(c,op)
         return
     end
     if result.duplicate then return end
+    if modal then modal:Destroy();c.popup=nil end
     c.v=W.view(GD.main.heroResources)
     if result.upgraded then c.opt.changed("wing") else c.opt.refreshAuto() end
     render(c)
@@ -103,23 +99,81 @@ local function effect(p,title,up,down,y)
     text(p,"增伤 "..rate(up),324,y,160,36,19,orange)
     text(p,"减伤 "..rate(down),474,y,160,36,19,orange)
 end
+local function materialLine(c,p,v,cx,y,id)
+    local r=v.row
+    local material=v.advance and "凤息" or "天羽"
+    local balance=fmt(v.have)
+    local bw=math.max(50,#balance*13)
+    local x=cx-(174+bw)/2
+    D.icon(p,r.material,x+21,y,42)
+    text(p,material,x+71,y,54,36,20,ink)
+    text(p,balance,x+101+bw/2,y,bw,36,20,v.ready and green or "#B2331B")
+    text(p,"/ "..fmt(v.need),x+143+bw,y,82,36,20,ink)
+    hot(p,id,cx,y,340,51,function()
+        c.opt.notify(v.advance and "凤息可从封神擂台每周排名奖励获得" or "天羽可从主线任务、封神擂台和每周赏赐获得")
+    end)
+end
+local baseStats={{"攻击","atk"},{"防御","def"},{"生命","hp"}}
+local arenaStats={{"擂台增伤","arenaUp"},{"擂台减伤","arenaDown"}}
+local function compare(p,cx,top,r,nextRow,title,target,stats,format)
+    local h=60+48*#stats
+    F.plate(p,cx,top+h/2,553,h,"#F0E5D6","#CBA98A")
+    rect(p,cx,top+26,543,42,"#E0CDB8",nil,9)
+    for i,label in ipairs({title,"当前",target}) do
+        text(p,label,cx+({-191,-43,168})[i],top+26,156,39,21,ink)
+    end
+    for i,stat in ipairs(stats) do
+        local y=top+23+i*48
+        local key=stat[2]
+        if i>1 then rect(p,cx,y-24,543,1,"#DBC7B3") end
+        text(p,stat[1],cx-191,y,142,41,22,brown)
+        text(p,format(r[key]),cx-43,y,170,41,22,ink)
+        Skin.ornament(p,cx+51,y,20,20,function(path)path({1,1,18,10,1,19,6,10},0x936d4d)end)
+        text(p,nextRow and format(nextRow[key]) or "已满",cx+168,y,182,41,22,green)
+    end
+end
+local function wingIcon(p,s,x,y)
+    local q=palette[s.quality]
+    F.plate(p,x,y,85,85,q[1],q[2]):SetStyle{borderWidth=4.5}
+    put(p,require("hero_icon")("wings",s.id,118.5),x,y,79,79)
+end
+local function advanceDetails(c,v,nextRow)
+    local m,dismiss=overlay(c)
+    if not m then return end
+    local r=v.row
+    local p=D.card(m,360,695,620,876,c.opt,"wing_advance")
+    Skin.heading(p,"进阶详情","wing_cancel",dismiss,c.opt.bindPressFeedback)
+    text(p,r.stage.." 阶 "..r.level.." 级",310,64,400,42,26,"#91491D")
+    Parts.divider(p,"擂台属性加成",112)
+    compare(p,310,144,r,nextRow,"仅擂台生效","下一阶",arenaStats,rate)
+    Parts.divider(p,"基础属性加成",337)
+    compare(p,310,369,r,nextRow,"常驻属性","下一阶",baseStats,fmt)
+    Parts.divider(p,"进阶激活",610)
+    local unlocks={}
+    for _,s in ipairs(W.sets) do
+        if s.stage==nextRow.stage then unlocks[#unlocks+1]=s end
+    end
+    for i,s in ipairs(unlocks) do
+        local x=310+(i-(#unlocks+1)/2)*246
+        wingIcon(p,s,x-60,681)
+        text(p,s.nameCN,x+52,681,122,42,22,ink)
+    end
+    materialLine(c,p,v,310,755,"advance_material")
+    button(p,"wing_confirm","进阶",310,815,186,function()
+        if current~=c or c.popup~=m or c.v~=v or c.busy then return end
+        if not v.ready then
+            c.opt.notify("凤息不足，可从封神擂台每周排名奖励获得")
+            return
+        end
+        change(c,"advance",m)
+    end)
+end
 local function train(c,p)
     local v=c.v
     local r,nextRow=v.row,W.level(v.id+1)
     effect(p,"仅擂台生效",r.arenaUp,r.arenaDown,30)
-    F.plate(p,317.5,162,553,204,"#F0E5D6","#CBA98A")
-    rect(p,317.5,86,543,42,"#E0CDB8",nil,9)
-    for i,title in ipairs({"常驻属性","当前",not nextRow and "已满级" or v.advance and "进阶后" or "下一级"}) do
-        text(p,title,({126,275,486})[i],86,148,39,21,ink)
-    end
-    for i,key in ipairs({"atk","def","hp"}) do
-        local y=83+i*48
-        if i>1 then rect(p,317.5,y-24,543,1,"#DBC7B3") end
-        text(p,({"攻击","防御","生命"})[i],126,y,128,41,22,brown)
-        text(p,fmt(r[key]),275,y,168,41,22,ink)
-        Skin.ornament(p,369,y,20,20,function(path)path({1,1,18,10,1,19,6,10},0x936d4d)end)
-        text(p,nextRow and fmt(nextRow[key]) or "已满",486,y,181,41,22,green)
-    end
+    local target=not nextRow and "已满级" or v.advance and "进阶后" or "下一级"
+    compare(p,317.5,60,r,nextRow,"常驻属性",target,baseStats,fmt)
     text(p,r.stage.." 阶　"..r.level.." 级",317.5,292,262,43,25,"#91491D")
     for _,x in ipairs({190,445}) do put(p,UI.Panel{backgroundColor="#C2853A",rotate=45,pointerEvents="none"},x,292,9,9) end
     text(p,"祝福值",96,335,100,37,21,ink)
@@ -128,33 +182,12 @@ local function train(c,p)
     if width>0 then rect(p,164.5+width/2,335,width,21,"#F2AC2E",nil,5) end
     put(p,D.label(nextRow and (fmt(v.bless).." / "..fmt(r.cost)) or "已圆满",17,"#FFF7E6","#653416"),368,335,340,30)
     if not nextRow then text(p,"羽翼已达最高阶",317.5,414,430,61,24,brown);return end
-    local material=v.advance and "凤息" or "天羽"
-    local balance=fmt(v.have)
-    local bw=math.max(50,#balance*13)
-    local x=317.5-(174+bw)/2
-    D.icon(p,r.material,x+21,379,42)
-    text(p,material,x+71,379,54,36,20,ink)
-    text(p,balance,x+101+bw/2,379,bw,36,20,v.ready and green or "#B2331B")
-    text(p,"/ "..fmt(v.need),x+143+bw,379,82,36,20,ink)
-    hot(p,"material",317.5,379,340,51,function()
-        c.opt.notify(v.advance and "凤息可从封神擂台每周排名奖励获得" or "天羽可从主线任务、封神擂台和每周赏赐获得")
-    end)
+    materialLine(c,p,v,317.5,379,"material")
     button(p,"wing_train",v.advance and "羽翼进阶" or "培养",317.5,441,186,function()
         if c.v~=v then return end
-        if not v.advance then
-            if v.have==0 then c.opt.notify("天羽不足，可从每周赏赐获得");return end
-            change(c,"train")
-        elseif not v.ready then c.opt.notify("凤息不足，可从封神擂台每周排名奖励获得")
-        else
-            local names={}
-            for _,s in ipairs(W.sets) do if s.stage==nextRow.stage then names[#names+1]=s.nameCN end end
-            popup(c,"羽翼进阶",{
-                {"消耗凤息 × "..fmt(v.need)},
-                {r.stage.." 阶进阶至 "..nextRow.stage.." 阶"},
-                {"激活 "..table.concat(names,"、"),green},
-                {"本体擂台增伤 "..rate(nextRow.arenaUp-r.arenaUp).."　减伤 "..rate(nextRow.arenaDown-r.arenaDown),orange,19},
-            },function()if c.v==v then change(c,"advance") end end)
-        end
+        if v.advance then advanceDetails(c,v,nextRow)
+        elseif v.have==0 then c.opt.notify("天羽不足，可从每周赏赐获得")
+        else change(c,"train") end
     end)
     if v.ready then dot(p,406,415,"wing_train_dot") end
 end
@@ -175,10 +208,8 @@ local function wardrobe(c,p)
     c.list=list
     for i,o in ipairs(W.sets) do
         local x,y=58.5+108*((i-1)%5),50+118*((i-1)//5)
-        local q=palette[o.quality]
         if c.chosen==i then F.plate(body,x,y,94,94,"#FFF8C4","#F8B132"):SetStyle{borderWidth=5} end
-        F.plate(body,x,y,85,85,q[1],q[2]):SetStyle{borderWidth=4.5}
-        put(body,require("hero_icon")("wings",i,118.5),x,y,79,79)
+        wingIcon(body,o,x,y)
         if i>v.count then
             rect(body,x,y,79,79,{0,0,0,148},nil,8)
             F.glyph(body,35,x+26,y+25,24)
