@@ -9,6 +9,11 @@ local tile,area,im,button=P.tile,P.area,P.im,P.button
 local txt,plate,glyph=F.text,F.plate,F.glyph
 local ink,jade,brown,red="#402E23","#235A50","#815739","#A43B25"
 local M={}
+local function petIcon(p,s,x,y)
+    local palette=require("hero_reward_view").petPalette(s)
+    plate(p,x,y,88,88,palette.fill,palette.edge)
+    im(p,s.art,x,y,80,80)
+end
 local function cancel(p,x,y,w,fn)
     plate(p,x,y,w,60,"#FBE9C9","#956A3C")
     txt(p,"取 消",x,y,w,48,25,brown)
@@ -86,7 +91,7 @@ local function material(c,list)
     for j,u in ipairs(list) do
         local y=53+(j-1)*106
         plate(body,255,y,490,97,"#F9EFD9","#AC8E62")
-        im(body,u.s.art,76,y,98,84)
+        petIcon(body,u.s,76,y)
         txt(body,("%s  %d级  %d星  觉醒%d阶"):format(u.s.name,u.level,u.star,u.awake),309,y-17,356,36,20,ink)
         txt(body,"天赋 "..#u.ids.." 项",309,y+18,320,36,19,jade)
         area(body,"material_"..u.uid,255,y,490,97,function() c.material=u;c.auto=false;c:draw() end)
@@ -94,7 +99,7 @@ local function material(c,list)
 end
 local function strip(p,u,y)
     plate(p,223,y,404,182,"#F5E9D6","#C5A278")
-    im(p,u.s.art,76,y-9,94,82)
+    petIcon(p,u.s,76,y-9)
     txt(p,u.level.."级",76,y+53,100,32,18,brown)
     for i=1,8 do tile(p,u,i,161+(i-1)%4*73,y-39+((i-1)//4)*78,69,67) end
 end

@@ -2,6 +2,25 @@
 package.path="scripts/?.lua;"..package.path
 local R,S,P=require("hero_resources"),require("hero_resource_save"),require("hero_companions")
 local roster,gear,A=require("hero_pet_roster"),require("hero_gear"),require("hero_attributes")
+do
+    local V=require("hero_reward_view")
+    local seen={}
+    for _,s in ipairs(P.cfg.species) do
+        local palette=V.petPalette(s)
+        local row=V.describe(s.item)
+        assert(row.quality==R.item(s.item).quality and row.border==palette.edge and row.base==palette.fill)
+        local color=table.concat(palette.edge,",")
+        assert(not seen[color] or seen[color]==s.q)
+        seen[color]=s.q
+    end
+    local n=0
+    for _ in pairs(seen) do n=n+1 end
+    assert(n==5)
+    local lion=P.items[6018]
+    local edge=V.petPalette(lion).edge
+    assert(lion.q==4 and edge[1]>edge[2] and edge[2]>edge[3])
+    print("PASS pet frames",#P.cfg.species,n)
+end
 local st=R.gear(R.fromProfession(2,"2026-12-23"),1,{action="init",seed=85})
 st.actor.title,st.actor.level,st.actor.experience=10,103,0
 st.items["106"]=100
@@ -54,6 +73,19 @@ commit{action="wish",id=6025}
 assert(before==st.companions.pity)
 print("PASS video limits, day, currency, stale requests, lifetime and wish guarantees")
 local group=P.cfg.books[1]
+do
+    local bag={items={},companions={claimed={},talents={}}}
+    local blank=roster.read({},bag)
+    assert(not blank.canStar and not blank.canClaim)
+    local g=P.cfg.books[#P.cfg.books]
+    for _,id in ipairs(g.members) do bag.items[tostring(id)]=1 end
+    local v=roster.read({},bag)
+    assert(v.canClaim and v.firstClaim==#P.cfg.books and not v.canStar)
+    bag.companions.claimed[tostring(g.id)]=1
+    bag.items[tostring(g.members[1])]=2
+    local v2=roster.read({},bag)
+    assert(v2.canStar and not v2.canClaim and not v2.firstClaim)
+end
 for _,id in ipairs(group.members) do st.items[tostring(id)]=1 end
 st.items["6020"]=2
 local req={action="book",id=group.id,level=0,materials={"6020_2"}}
@@ -61,6 +93,8 @@ reject(req)
 commit{action="claim",id=group.id}
 reject(req)
 st.companions.growth={["6030_1"]={level=1,star=3,floorLevel=1,awake=0,ids={},ranks={}}}
+local upgraded=roster.read(pets,st)
+assert(upgraded.byGroup[group.id].canUpgrade and not upgraded.canClaim)
 local function stats()
     local a=gear.panel(st,nil,nil,nil,pets)
     return {A.get(a,4),A.get(a,5),A.get(a,6),A.get(a,47),A.get(a,48)}

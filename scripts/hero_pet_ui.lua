@@ -4,6 +4,7 @@ local D=require("hero_dialog")
 local page=require("hero_fullscreen")
 local roster=require("hero_pet_roster")
 local P=require("hero_companions")
+local petPalette=require("hero_reward_view").petPalette
 local entry=require("hero_recruit_entry")
 local effects=require("hero_pet_recruit_fx")
 local dot=require("hero_auto_fx").diamond
@@ -61,13 +62,11 @@ local function petRow(p,list,width,y,count)
         pattern="^image/fengshen_ui/(pet_%w+)%.png$",id="pet_row_"..y})
 end
 local function cardBack(p,v,x,y)
-    local s=v.s
-    local purple=s.q==2
-    local accent=purple and "#A5829B" or "#7BA1AA"
-    plate(p,x,y,148,205,purple and "#EFE2E8" or "#DFEDEB",purple and "#765476" or "#456677")
-    plate(p,x,y,139,196,nil,accent):SetStyle{borderWidth=1.5}
+    local palette=petPalette(v.s)
+    plate(p,x,y,148,205,palette.fill,palette.edge)
+    plate(p,x,y,139,196,nil,palette.line):SetStyle{borderWidth=1.5}
     circle(p,x,y-20,122,{255,248,236,138},"#FFFAF4")
-    return accent
+    return palette.line
 end
 local function card(p,v,x,y,accent,batch,click)
     local s=v.s
@@ -85,7 +84,8 @@ local function card(p,v,x,y,accent,batch,click)
 end
 local function mini(p,v,x,y,chosen)
     if chosen then plate(p,x,y,98,98,"#FFE5AC","#BC6C22"):SetStyle{borderWidth=4.5} end
-    plate(p,x,y,88,88,v.s.q==2 and "#EFE1EA" or "#DBEDEC","#836451")
+    local palette=petPalette(v.s)
+    plate(p,x,y,88,88,palette.fill,palette.edge)
     local starred=v.star>0
     actor(p,v.s,x,y-(starred and 11 or 4),math.min(78,(starred and 59 or 72)*v.s.w/v.s.h))
     if starred then require("hero_pet_detail").stars(p,x-14,y+30,v.star,9) end
@@ -220,6 +220,20 @@ local function home(c)
     c.list=list
 end
 
+local function tabX(i) return 369+(i-2)*162 end
+local function syncTabDots(c)
+    local function markTab(i,active)
+        local node=c.tabDots[i]
+        if active and not node then
+            c.tabDots[i]=dot(c.root,tabX(i)+55,c.bottom-68,"pet_tab_dot_"..i)
+        elseif not active and node then
+            node:Destroy()
+            c.tabDots[i]=nil
+        end
+    end
+    markTab(1,c.view.canStar)
+    markTab(3,c.view.canClaim)
+end
 local function jadeAmount(p,x,y,amount)
     put(p,tile("rewards",7,57),x-29,y,38,38)
     text(p,tostring(amount),x+25,y,70,38,22)
@@ -230,6 +244,7 @@ local function trade(c,req,tab)
     local ok,why=c.trade(req)
     c.busy=false
     if ok and tab then c.tab=tab end
+    if ok and req.action=="claim" then c.focusClaim=true end
     c.flash=ok and (req.action=="refresh" or req.action=="video")
     c.reveal=ok and (req.action=="open" or c.flash)
     c.mask=nil
@@ -292,11 +307,9 @@ local function recruit(c)
         local w=math.min(s.w,182,173*s.w/s.h)
         effects.mount(c,p,i,s.q,c.flash)
         local portrait=actor(p,s,x,208-w*s.h/s.w/2,w,sold)
-        if s.q>=4 then
-            local red=s.q==5
-            plate(p,x,266,146,41,red and "#FFE0CB" or "#FFE5A5",red and "#B8442C" or "#BB7226")
-            text(p,s.name,x,266,140,36,21,red and "#992D1A" or "#843D0C")
-        else badge(p,x,266,s.name,false) end
+        local palette=petPalette(s)
+        plate(p,x,266,146,41,palette.fill,palette.edge)
+        text(p,s.name,x,266,140,36,21,palette.ink)
         local owned=view.best[s.id]~=nil
         local status=text(p,owned and "已获得" or "未获得",x,318,135,40,19,owned and brown or "#A33826")
         tap(p,"candidate_"..i,x,174,200,335,function()
@@ -338,15 +351,16 @@ local function recruit(c)
             if not update(nextView,nextRecord.offers[i]) then return false end
         end
         updateBalance(nextView.jade)
-        if nextView.canClaim and not c.bookDot then c.bookDot=dot(p,586,c.bottom-68) end
+        syncTabDots(c)
         return true
     end
     c.flash=nil
     local wishY=823+(c.bottom-1280)*.5
     section(p,wishY-100,"心愿灵宠")
     plate(p,360,wishY,628,127,"#F9F1E1","#9C805F")
-    plate(p,133,wishY,83,83,"#F6E6CC","#93734A")
     local wish=P.items[tonumber(record.wish)]
+    local wishColor=wish and petPalette(wish)
+    plate(p,133,wishY,83,83,wishColor and wishColor.fill or "#F6E6CC",wishColor and wishColor.edge or "#93734A")
     if wish then actor(p,wish,133,wishY,math.min(74,72*wish.w/wish.h)) else text(p,"+",133,wishY-4,70,62,38,brown) end
     text(p,wish and ("接下来 "..info.wishLeft.." 只神话灵宠中") or "点击选择心仪灵宠",366,wishY-22,368,43,23)
     text(p,wish and ("必出「"..wish.name.."」") or ("每 "..P.cfg.pool.limit.." 只神话灵宠必出心愿"),366,wishY+22,378,40,22,wish and "#AC3923" or brown)
@@ -396,6 +410,8 @@ end
 local function percent(bp)
     return ("%g%%"):format(bp/100)
 end
+local bookStep=356
+local function bookOffset(index) return (index-1)*bookStep*1.5 end
 local function bookEditor(c,b,p,list,y)
     local edit,row=c.upgrade,b.next
     local pool=roster.bookMaterials(c.view,b)
@@ -456,7 +472,7 @@ local function bookEditor(c,b,p,list,y)
         if not edit.confirm then edit.confirm=true;return redraw() end
         if c.upgrade~=edit then return end
         c.upgrade=nil
-        c.bookOffset=(edit.index-1)*356
+        c.bookOffset=bookOffset(edit.index)
         if trade(c,{action="book",id=b.g.id,level=b.level,materials=ids}) then
             c.opt.notify(b.g.name.."已升至 "..(b.level+1).." 级","success")
         end
@@ -469,11 +485,17 @@ local function book(c)
     local center=(first+last)/2
     plate(c.root,360,center,662,last-first,"#FFF7EA","#9C805F")
     local extra=c.upgrade and 338 or 0
-    local p,list=scroll(c.root,c.opt,"pet_book_list",360,center,646,last-first-28,#view.books*356+extra)
+    local height,length=last-first-28,#view.books*bookStep+extra
+    local p,list=scroll(c.root,c.opt,"pet_book_list",360,center,646,height,length)
+    if c.focusClaim and view.firstClaim then
+        c.bookOffset=bookOffset(view.firstClaim)
+        if c.upgrade and c.upgrade.index<view.firstClaim then c.bookOffset=c.bookOffset+extra*1.5 end
+    end
+    c.focusClaim=nil
     local complete=0
     for i,b in ipairs(view.books) do
         local g=b.g
-        local n,y=#g.members,25+356*(i-1)+(c.upgrade and c.upgrade.index<i and extra or 0)
+        local n,y=#g.members,25+bookStep*(i-1)+(c.upgrade and c.upgrade.index<i and extra or 0)
         plate(p,323,y+109,608,239,i%2==1 and "#F1E6D9" or "#E3E9DE","#BEAF93")
         local batch=petRow(p,list,646,y+113,n)
         for k,id in ipairs(g.members) do
@@ -507,7 +529,7 @@ local function book(c)
         if b.claimed and b.next then
             if b.canUpgrade then dot(p,604,y+263) end
             tap(p,"upgrade_"..g.id,538,y+283,156,64,function()
-                c.bookOffset=(i-1)*356
+                c.bookOffset=bookOffset(i)
                 c.upgrade=nil
                 if not expanded then c.upgrade={index=i,selected={},page=1} end
                 c.refresh()
@@ -522,7 +544,8 @@ local function book(c)
             end)
         end
     end
-    list:SetScrollDirect(0,c.bookOffset or 0)
+    c.bookOffset=math.max(0,math.min(c.bookOffset or 0,(length-height)*1.5))
+    list:SetScrollDirect(0,c.bookOffset)
     section(c.root,c.bottom-264,"图鉴总属性")
     plate(c.root,360,c.bottom-175,650,133,"#F9EFD9","#987958")
     local attrs=roster.bookAttributes(view.record)
@@ -539,7 +562,7 @@ end
 local pages={home,recruit,book}
 function M.show(c)
     local p=c.root
-    c.updatePurchase,c.bookDot=nil,nil
+    c.updatePurchase,c.tabDots=nil,{}
     effects.stop(c)
     if c.list then c.offset=select(2,c.list:GetScroll());c.list=nil end
     p:ClearChildren()
@@ -553,9 +576,8 @@ function M.show(c)
     local tabY=c.bottom-46
     page.back(p,c.opt,"pet_back",c.opt.back,tabY)
     for i,name in ipairs({"灵宠","招募","图鉴"}) do
-        local x=369+(i-2)*162
+        local x=tabX(i)
         page.tab(p,x,tabY,name,i==tab)
-        if i==3 and c.view.canClaim then c.bookDot=dot(p,x+55,tabY-22) end
         tap(p,"tab_"..i,x,tabY,154,78,function()
             if c.adRequest then return end
             if i==2 and not c.view.record then trade(c,{action="open"},2);return end
@@ -563,10 +585,12 @@ function M.show(c)
                 entry.stop(c)
                 M.leave(c)
                 c.tab,c.reveal=i,i==2
+                c.focusClaim=i==3
                 c.refresh()
             end
         end)
     end
+    syncTabDots(c)
     pages[tab](c)
 end
 return M
