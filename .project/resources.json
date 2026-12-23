@@ -2,10 +2,13 @@
   "$schema": "../schemas/resources.schema.json",
 
   "preload_groups": [
-
+    "boss_art"
   ],
 
   "groups": {
+    "boss_art": [
+      "sprites/024_24/hero_3103.png"
+    ],
     "default": [
       "**"
     ]
