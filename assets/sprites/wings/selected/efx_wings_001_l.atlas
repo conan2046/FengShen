@@ -1,0 +1,293 @@
+
+efx_wings_001_l.png
+size: 779,779
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+2y1
+  rotate: true
+  xy: 651, 9
+  size: 98, 81
+  orig: 98, 81
+  offset: 0, 0
+  index: -1
+2y2
+  rotate: false
+  xy: 571, 5
+  size: 78, 63
+  orig: 78, 63
+  offset: 0, 0
+  index: -1
+2y3
+  rotate: false
+  xy: 568, 449
+  size: 35, 44
+  orig: 35, 46
+  offset: 0, 2
+  index: -1
+2y4
+  rotate: false
+  xy: 302, 4
+  size: 44, 57
+  orig: 44, 57
+  offset: 0, 0
+  index: -1
+2z1
+  rotate: false
+  xy: 659, 219
+  size: 113, 84
+  orig: 113, 84
+  offset: 0, 0
+  index: -1
+2z2
+  rotate: false
+  xy: 470, 2
+  size: 99, 66
+  orig: 99, 71
+  offset: 0, 2
+  index: -1
+2z3
+  rotate: false
+  xy: 565, 380
+  size: 41, 42
+  orig: 45, 43
+  offset: 4, 1
+  index: -1
+2z4
+  rotate: true
+  xy: 235, 2
+  size: 59, 65
+  orig: 59, 65
+  offset: 0, 0
+  index: -1
+New_lizi_xunhuan_00000
+  rotate: false
+  xy: 416, 193
+  size: 121, 110
+  orig: 211, 170
+  offset: 48, 37
+  index: -1
+New_lizi_xunhuan_00001
+  rotate: false
+  xy: 272, 193
+  size: 126, 109
+  orig: 211, 170
+  offset: 46, 38
+  index: -1
+New_lizi_xunhuan_00002
+  rotate: false
+  xy: 659, 109
+  size: 112, 108
+  orig: 211, 170
+  offset: 60, 38
+  index: -1
+New_lizi_xunhuan_00003
+  rotate: false
+  xy: 539, 194
+  size: 118, 109
+  orig: 211, 170
+  offset: 58, 35
+  index: -1
+New_lizi_xunhuan_00004
+  rotate: true
+  xy: 470, 70
+  size: 121, 108
+  orig: 211, 170
+  offset: 56, 31
+  index: -1
+New_lizi_xunhuan_00005
+  rotate: true
+  xy: 352, 64
+  size: 127, 116
+  orig: 211, 170
+  offset: 54, 24
+  index: -1
+New_lizi_xunhuan_00006
+  rotate: true
+  xy: 2, 38
+  size: 130, 117
+  orig: 211, 170
+  offset: 52, 24
+  index: -1
+New_lizi_xunhuan_00007
+  rotate: false
+  xy: 2, 170
+  size: 131, 114
+  orig: 211, 170
+  offset: 50, 23
+  index: -1
+New_lizi_xunhuan_00008
+  rotate: false
+  xy: 608, 305
+  size: 129, 114
+  orig: 211, 170
+  offset: 48, 22
+  index: -1
+New_lizi_xunhuan_00009
+  rotate: true
+  xy: 235, 63
+  size: 128, 115
+  orig: 211, 170
+  offset: 47, 24
+  index: -1
+New_lizi_xunhuan_00010
+  rotate: false
+  xy: 282, 304
+  size: 132, 113
+  orig: 211, 170
+  offset: 45, 24
+  index: -1
+New_lizi_xunhuan_00011
+  rotate: false
+  xy: 608, 665
+  size: 144, 112
+  orig: 211, 170
+  offset: 43, 27
+  index: -1
+New_lizi_xunhuan_00012
+  rotate: false
+  xy: 462, 661
+  size: 144, 116
+  orig: 211, 170
+  offset: 42, 30
+  index: -1
+New_lizi_xunhuan_00013
+  rotate: false
+  xy: 315, 659
+  size: 145, 118
+  orig: 211, 170
+  offset: 41, 30
+  index: -1
+New_lizi_xunhuan_00014
+  rotate: false
+  xy: 166, 544
+  size: 145, 118
+  orig: 211, 170
+  offset: 39, 32
+  index: -1
+New_lizi_xunhuan_00015
+  rotate: false
+  xy: 462, 543
+  size: 142, 116
+  orig: 211, 170
+  offset: 38, 33
+  index: -1
+New_lizi_xunhuan_00016
+  rotate: false
+  xy: 2, 534
+  size: 144, 120
+  orig: 211, 170
+  offset: 37, 32
+  index: -1
+New_lizi_xunhuan_00017
+  rotate: false
+  xy: 608, 542
+  size: 142, 121
+  orig: 211, 170
+  offset: 35, 32
+  index: -1
+New_lizi_xunhuan_00018
+  rotate: false
+  xy: 608, 421
+  size: 134, 119
+  orig: 211, 170
+  offset: 41, 35
+  index: -1
+New_lizi_xunhuan_00019
+  rotate: false
+  xy: 431, 424
+  size: 135, 117
+  orig: 211, 170
+  offset: 40, 39
+  index: -1
+New_lizi_xunhuan_00020
+  rotate: false
+  xy: 148, 426
+  size: 140, 116
+  orig: 211, 170
+  offset: 38, 39
+  index: -1
+New_lizi_xunhuan_00021
+  rotate: false
+  xy: 166, 664
+  size: 147, 113
+  orig: 211, 170
+  offset: 36, 42
+  index: -1
+New_lizi_xunhuan_00022
+  rotate: false
+  xy: 143, 310
+  size: 137, 114
+  orig: 211, 170
+  offset: 42, 38
+  index: -1
+New_lizi_xunhuan_00023
+  rotate: false
+  xy: 313, 543
+  size: 141, 114
+  orig: 211, 170
+  offset: 39, 39
+  index: -1
+New_lizi_xunhuan_00024
+  rotate: false
+  xy: 290, 419
+  size: 139, 122
+  orig: 211, 170
+  offset: 42, 32
+  index: -1
+New_lizi_xunhuan_00025
+  rotate: false
+  xy: 2, 409
+  size: 139, 123
+  orig: 211, 170
+  offset: 44, 31
+  index: -1
+New_lizi_xunhuan_00026
+  rotate: false
+  xy: 2, 286
+  size: 135, 121
+  orig: 211, 170
+  offset: 44, 31
+  index: -1
+New_lizi_xunhuan_00027
+  rotate: false
+  xy: 431, 305
+  size: 132, 117
+  orig: 211, 170
+  offset: 44, 32
+  index: -1
+New_lizi_xunhuan_00028
+  rotate: false
+  xy: 139, 193
+  size: 131, 115
+  orig: 211, 170
+  offset: 43, 33
+  index: -1
+New_lizi_xunhuan_00029
+  rotate: true
+  xy: 121, 38
+  size: 130, 112
+  orig: 211, 170
+  offset: 42, 35
+  index: -1
+guangyun
+  rotate: false
+  xy: 2, 656
+  size: 162, 121
+  orig: 173, 135
+  offset: 3, 7
+  index: -1
+youxx
+  rotate: false
+  xy: 568, 495
+  size: 38, 46
+  orig: 43, 47
+  offset: 0, 0
+  index: -1
+zuoxx
+  rotate: false
+  xy: 348, 9
+  size: 45, 52
+  orig: 46, 52
+  offset: 1, 0
+  index: -1

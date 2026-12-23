@@ -39,5 +39,11 @@ return {
             desc = "收集灵晶%d枚",
             route = "bag",
         },
+        [6011] = {
+            guide = 6,
+            name = "振羽凌霄",
+            desc = "羽翼升级%d次",
+            route = "wing",
+        },
     },
 }

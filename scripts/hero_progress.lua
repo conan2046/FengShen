@@ -14,6 +14,7 @@ end
 
 function M.available(st,id)
     local row=dailyCfg.tasks[id]
+    if row and row.route=="wing" then return M.unlocked(st) and require("hero_wing").open(st) end
     return row and M.unlocked(st) and (row.route~="skill" or require("hero_rune").open(st))
 end
 

@@ -1026,10 +1026,11 @@ function M.open(opt,game,page)
 end
 function M.menu(game,feedback)
     local rows={}
-    for _,k in ipairs({"arena","leader","cross","invasion"}) do
+    for _,k in ipairs({"leader","cross","invasion"}) do
         rows[k]={locked=true,label="暂未开放"}
     end
     local st=Save.read(GD.main)
+    rows.arena=require("hero_arena").menu(st)
     local open=Q.seasonOpen(st,B.day())
     rows.abyss=open and require("hero_abyss_ui").menu(st) or {locked=true,label="赛季未开放"}
     local pasture=require("hero_pasture")
@@ -1044,7 +1045,7 @@ function M.menu(game,feedback)
         rows.rift={label=View.describe(v.ticket).name.." "..v.amount,empty=v.amount==0}
     else rows.rift={locked=true,label=select(2,Q.lockHint(st))} end
     return {rows=rows,renderSlices=game.RenderPageSlices,feedback=feedback,onSelect=function(id,name)
-        if id=="rift" or id=="pasture" or id=="abyss" then game.OpenHeroDestination(id) else game.ShowWarning(name.."暂未开放",nil,nil,true) end
+        if id=="rift" or id=="pasture" or id=="abyss" or id=="arena" then game.OpenHeroDestination(id) else game.ShowWarning(name.."暂未开放",nil,nil,true) end
     end}
 end
 return M

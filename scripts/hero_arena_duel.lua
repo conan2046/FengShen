@@ -9,7 +9,7 @@ local Power=require("hero_power")
 local rule=require("hero_arena_config").rule
 local M={}
 function M.capture(st)
-    local panel=Gear.panel(st)
+    local panel=Gear.panel(st,nil,nil,nil,nil,true)
     local bar={}
     for i,id in pairs(st.skills and st.skills.active or {}) do
         local s=Skill.byId[tonumber(id)]

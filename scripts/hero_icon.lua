@@ -17,7 +17,7 @@ return function(sheet,cell,side)
         outer:AddChild(clip)
         return outer
     end
-    local cols=sheet=="home" and 3 or 4
+    local cols=sheet=="wings" and 6 or sheet=="home" and 3 or 4
     local idx=cell-1
     local frame=UI.Panel{width=side,height=side,overflow="hidden",pointerEvents="none"}
     frame:AddChild(UI.Panel{position="absolute",left=-(idx%cols)*side,top=-(idx//cols)*side,

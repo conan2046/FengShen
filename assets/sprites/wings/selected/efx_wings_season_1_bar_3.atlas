@@ -1,0 +1,146 @@
+
+efx_wings_season_1_bar_3.png
+size: 990,990
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+effect/New_chibang3_00000
+  rotate: true
+  xy: 2, 603
+  size: 193, 221
+  orig: 221, 274
+  offset: 19, 29
+  index: -1
+effect/New_chibang3_00002
+  rotate: true
+  xy: 237, 797
+  size: 191, 228
+  orig: 221, 274
+  offset: 21, 27
+  index: -1
+effect/New_chibang3_00004
+  rotate: true
+  xy: 2, 798
+  size: 190, 233
+  orig: 221, 274
+  offset: 22, 26
+  index: -1
+effect/New_chibang3_00006
+  rotate: true
+  xy: 465, 602
+  size: 193, 236
+  orig: 221, 274
+  offset: 19, 25
+  index: -1
+effect/New_chibang3_00008
+  rotate: true
+  xy: 225, 603
+  size: 192, 238
+  orig: 221, 274
+  offset: 20, 24
+  index: -1
+effect/New_chibang3_00010
+  rotate: true
+  xy: 703, 602
+  size: 193, 239
+  orig: 221, 274
+  offset: 20, 22
+  index: -1
+effect/New_chibang3_00012
+  rotate: true
+  xy: 2, 408
+  size: 193, 237
+  orig: 221, 274
+  offset: 20, 20
+  index: -1
+effect/New_chibang3_00014
+  rotate: true
+  xy: 467, 797
+  size: 191, 233
+  orig: 221, 274
+  offset: 22, 18
+  index: -1
+effect/New_chibang3_00016
+  rotate: true
+  xy: 702, 797
+  size: 191, 228
+  orig: 221, 274
+  offset: 22, 16
+  index: -1
+effect/New_chibang3_00018
+  rotate: true
+  xy: 241, 408
+  size: 193, 222
+  orig: 221, 274
+  offset: 20, 14
+  index: -1
+effect/New_chibang3_00020
+  rotate: true
+  xy: 2, 210
+  size: 196, 218
+  orig: 221, 274
+  offset: 17, 11
+  index: -1
+effect/New_chibang3_00022
+  rotate: true
+  xy: 2, 9
+  size: 199, 213
+  orig: 221, 274
+  offset: 14, 10
+  index: -1
+effect/New_chibang3_00024
+  rotate: true
+  xy: 428, 5
+  size: 200, 211
+  orig: 221, 274
+  offset: 13, 10
+  index: -1
+effect/New_chibang3_00026
+  rotate: true
+  xy: 641, 2
+  size: 201, 211
+  orig: 221, 274
+  offset: 12, 10
+  index: -1
+effect/New_chibang3_00028
+  rotate: true
+  xy: 217, 9
+  size: 199, 209
+  orig: 221, 274
+  offset: 13, 11
+  index: -1
+effect/New_chibang3_00030
+  rotate: true
+  xy: 648, 205
+  size: 198, 209
+  orig: 221, 274
+  offset: 14, 13
+  index: -1
+effect/New_chibang3_00032
+  rotate: true
+  xy: 435, 207
+  size: 197, 211
+  orig: 221, 274
+  offset: 15, 15
+  index: -1
+effect/New_chibang3_00034
+  rotate: true
+  xy: 222, 210
+  size: 196, 211
+  orig: 221, 274
+  offset: 16, 18
+  index: -1
+effect/New_chibang3_00036
+  rotate: true
+  xy: 685, 405
+  size: 195, 215
+  orig: 221, 274
+  offset: 17, 22
+  index: -1
+effect/New_chibang3_00038
+  rotate: true
+  xy: 465, 406
+  size: 194, 218
+  orig: 221, 274
+  offset: 18, 26
+  index: -1

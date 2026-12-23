@@ -1,0 +1,160 @@
+
+efx_wings_804_2.png
+size: 630,366
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+11
+  rotate: false
+  xy: 2, 73
+  size: 117, 124
+  orig: 117, 124
+  offset: 0, 0
+  index: -1
+111
+  rotate: false
+  xy: 191, 240
+  size: 117, 124
+  orig: 157, 164
+  offset: 20, 20
+  index: -1
+12
+  rotate: true
+  xy: 433, 190
+  size: 84, 118
+  orig: 84, 118
+  offset: 0, 0
+  index: -1
+14
+  rotate: false
+  xy: 2, 199
+  size: 187, 165
+  orig: 220, 193
+  offset: 14, 13
+  index: -1
+18
+  rotate: false
+  xy: 310, 276
+  size: 129, 88
+  orig: 129, 96
+  offset: 0, 0
+  index: -1
+18g_00000
+  rotate: true
+  xy: 121, 76
+  size: 121, 82
+  orig: 121, 89
+  offset: 0, 0
+  index: -1
+9
+  rotate: true
+  xy: 121, 2
+  size: 72, 111
+  orig: 72, 111
+  offset: 0, 0
+  index: -1
+tx/lizi/lz_00003
+  rotate: true
+  xy: 563, 142
+  size: 51, 33
+  orig: 316, 272
+  offset: 159, 99
+  index: -1
+tx/lizi/lz_00006
+  rotate: false
+  xy: 560, 252
+  size: 55, 112
+  orig: 316, 272
+  offset: 152, 78
+  index: -1
+tx/lizi/lz_00009
+  rotate: true
+  xy: 301, 137
+  size: 56, 115
+  orig: 316, 272
+  offset: 144, 77
+  index: -1
+tx/lizi/lz_00012
+  rotate: true
+  xy: 2, 6
+  size: 65, 116
+  orig: 316, 272
+  offset: 137, 79
+  index: -1
+tx/lizi/lz_00015
+  rotate: false
+  xy: 205, 124
+  size: 94, 114
+  orig: 316, 272
+  offset: 129, 82
+  index: -1
+tx/lizi/lz_00018
+  rotate: false
+  xy: 317, 24
+  size: 95, 111
+  orig: 316, 272
+  offset: 124, 86
+  index: -1
+tx/lizi/lz_00021
+  rotate: true
+  xy: 414, 6
+  size: 95, 108
+  orig: 316, 272
+  offset: 120, 91
+  index: -1
+tx/lizi/lz_00024
+  rotate: true
+  xy: 524, 9
+  size: 92, 104
+  orig: 316, 272
+  offset: 116, 97
+  index: -1
+tx/lizi/lz_00027
+  rotate: true
+  xy: 441, 276
+  size: 88, 117
+  orig: 316, 272
+  offset: 113, 87
+  index: -1
+tx/lizi/lz_00030
+  rotate: true
+  xy: 418, 103
+  size: 85, 118
+  orig: 316, 272
+  offset: 109, 88
+  index: -1
+tx/lizi/lz_00033
+  rotate: false
+  xy: 234, 2
+  size: 81, 120
+  orig: 316, 272
+  offset: 105, 90
+  index: -1
+tx/lizi/lz_00036
+  rotate: true
+  xy: 310, 195
+  size: 79, 121
+  orig: 316, 272
+  offset: 101, 94
+  index: -1
+tx/lizi/lz_00039
+  rotate: false
+  xy: 538, 132
+  size: 23, 56
+  orig: 316, 272
+  offset: 138, 140
+  index: -1
+tx/yan
+  rotate: false
+  xy: 553, 195
+  size: 51, 55
+  orig: 60, 60
+  offset: 4, 0
+  index: -1
+tx/lizi/lz_00000
+  rotate: false
+  xy: 2, 2
+  size: 1, 1
+  orig: 1, 1
+  offset: 0, 0
+  index: -1

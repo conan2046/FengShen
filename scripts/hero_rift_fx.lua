@@ -163,6 +163,30 @@ function M.flash(p,x,y,index,cool)
         end
     end,index*.06+.6)
 end
+-- 一次性进度条反馈，宽度为已达成部分，保留两端柔光空间。
+function M.progressFlash(p,left,y,width)
+    if width<=0 then return end
+    effect(p,"progress",left+width/2,y,width+40,64,function(c,t)
+        local a=math.min(1,t/.07,math.max(0,(.62-t)/.30))
+        local w=width*(1-(1-math.min(1,t/.16))^3)
+        local function band(pad,h,r,g,b,alpha)
+            nvgBeginPath(c)
+            nvgRoundedRect(c,20-pad,32-h/2,w+pad*2,h,math.min(6,w/2+pad))
+            nvgFillColor(c,nvgRGBA(r,g,b,math.floor(alpha*a)))
+            nvgFill(c)
+        end
+        for i=5,1,-1 do band(i*1.8,21+i*4,255,154,15,18) end
+        band(1,22,255,181,15,245)
+        band(0,18,255,237,64,255)
+        band(0,9+3*sin(t*21),255,255,229,255)
+        glow(c,20+w,32,21,220*a)
+        for i=1,math.floor(w/20) do
+            local x=20+(i-.5)*20
+            local pulse=.5+.5*sin(i*17+t*26)
+            star(c,x,32+(i%2==0 and 1 or -1)*(9+7*t),1.6+4*pulse,250*a)
+        end
+    end,.62)
+end
 local function blink(c)
     -- 原画双眼在画布中的轮廓不同，分别沿眼睑收笔。
     nvgBeginPath(c)

@@ -24,8 +24,9 @@ end
 function M.quick(st,days)
     return days~=nil and days>=rule.quickDays and Tasks.claimed(st,rule.quickTask)
 end
+function M.lockHint(st) return Tasks.stageHint(st,rule.unlockTask) end
 function M.menu(st)
-    if not M.unlocked(st) then return {locked=true,label="领取第11关任务奖励"} end
+    if not M.unlocked(st) then return {locked=true,label=select(2,M.lockHint(st))} end
     local n=R.balance(st,rule.ticket)
     return {label="挑战虎符 "..n,empty=n==0}
 end
@@ -34,6 +35,8 @@ end
 function M.defense(st,version)
     local battle=Duel.capture(st)
     local loadout={level=st.actor.level,gear={},active={},passive={}}
+    local wing=require("hero_wing").view(st)
+    if wing then loadout.wing={wear=wing.wear,stage=wing.row.stage,level=wing.row.level} end
     for slot,item in pairs(st.gear.worn) do
         loadout.gear[slot]={configId=item.configId,level=item.level,quality=Gear.item(item.configId).quality}
     end
@@ -67,7 +70,7 @@ end
 function M.localSession(opt)
     assert(type(opt.persist)=="function" and type(opt.uid)=="string" and type(opt.calendar)=="function")
     local st,record=opt.resources,opt.record
-    if not M.unlocked(st) then return nil,"请先领取第11关主线任务奖励" end
+    if not M.unlocked(st) then return nil,(M.lockHint(st)) end
     if not record then
         record={owner=opt.uid,revision=0,seed=assert(opt.seed),score=rule.baseScore,losses=0,
             list=Bots.nearest(rule.baseScore),logs={},triple=false,defense=M.defense(st,1)}
@@ -271,5 +274,39 @@ function M.localSession(opt)
         return execute({revision=record.revision},receipt)
     end
     return api
+end
+
+-- 使用主线同一时钟和东八区日界。按本周周四的年内序号计算守擂池周次。
+local function calendar()
+    local at=require("hero_gear_battle").now()//1000+28800
+    local thursday=at+(3-(at//86400+3)%7)*86400
+    return {day=os.date("!%Y-%m-%d",at),seconds=at%86400,
+        week=(tonumber(os.date("!%j",thursday))-1)//7+1}
+end
+
+-- 单人主档宿主。账本随角色存取，永不把本地分数上报为跨玩家榜单。
+function M.mainSession(gd,name)
+    local save=require("hero_resource_save")
+    local main=gd.main
+    local st=save.read(main)
+    if not M.unlocked(st) then return nil,(M.lockHint(st)) end
+    local section,record=main.heroResources,main.heroArena
+    local function persist(nextState,expected)
+        if gd.main~=main or main.heroResources~=section or main.heroArena~=record
+            or (record and record.revision or 0)~=expected then return false end
+        local nextSection=nextState.resources==st and section or save.stage(main,nextState.resources).heroResources
+        local savedAt,last=main.saveUpdatedAt,main.lastActivityAt
+        main.heroResources,main.heroArena=nextSection,nextState.record
+        local ok,written=pcall(gd.SaveNow)
+        if not ok or not written then
+            main.heroResources,main.heroArena=section,record
+            main.saveUpdatedAt,main.lastActivityAt=savedAt,last
+            return false
+        end
+        section,record,st=nextSection,nextState.record,nextState.resources
+        return true
+    end
+    return M.localSession{uid="main",face="012",name=name or "新手封神助手",seed=st.random.gear,
+        resources=st,record=record,calendar=calendar,persist=persist}
 end
 return M
