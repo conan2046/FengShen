@@ -30,6 +30,7 @@ function M.restore(m,t)
         flat=flat+A.get(p,39,m.basicUsage)
     end
     if t<(m.energyDownTo or 0) then rate=rate-m.energyDown end
+    if t<(m.petEnergyTo or 0) then rate=rate-m.petEnergyDown*10000 end
     if t<(m.shoutTo or 0) then rate=rate+require("hero_spirit_proc_config")[18612].mods[1][2] end
     local before=m.energy or 0
     m.energy=math.min(cap,before+math.max(0,round(skill.restore*(1+rate/10000)+flat)))
@@ -74,11 +75,16 @@ function M.apply(m,t,eid)
 end
 function M.update(m,t)
     if m.energyDownTo and t>=m.energyDownTo then m.energyDown,m.energyDownTo=nil,nil end
-    if not m.seal then return end
-    local factor=M.scale(m,t)
+    if not m.seal and not m.petWeakTo then return end
+    local base=M.scale(m,t)
+    local factor=base
+    if m.petWeakTo then
+        if t>=m.petWeakTo then m.petWeak,m.petWeakTo=nil,nil
+        elseif not m.disableBodyScale then factor=factor*.6 end
+    end
     m.rt.bodyScale=factor
     m.rt.laneTargetY=(m.rt.laneGroundOffset or 0)-40*factor
-    if t>=m.sealTo and factor==1 then
+    if m.seal and t>=m.sealTo and base==1 then
         m.seal,m.sealAt,m.sealTo,m.sealFrom=nil,nil,nil,nil
     end
 end

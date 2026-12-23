@@ -78,10 +78,22 @@ state.items["107"]=130
 commit(level)
 assert(view().level==2 and state.items["107"]==30)
 state.items["6024"],state.items["110"],state.items["105"]=6,1000,3000
-for i=2,6 do commit{action="star",uid="6024_1",material="6024_"..i} end
 local awaken={action="awaken",uid="6024_1"}
-commit(awaken)
 local growth=require("hero_pet_growth")
+for i=2,6 do
+    local row,limit,current=growth.awakeStatus(view(awaken.uid),roster.read(old,state))
+    assert(row.stage==1 and limit[2]==5 and current==i-2)
+    rejects(awaken)
+    assert(state.items["110"]==1000)
+    commit{action="star",uid="6024_1",material="6024_"..i}
+end
+state.items["110"]=2
+rejects(awaken)
+state.items["110"]=3
+commit(awaken)
+assert(state.items["110"]==0)
+state.items["110"]=997
+rejects{action="awaken",uid=awaken.uid,stage=1}
 local dog=view("6024_1")
 local choices=growth.choices(dog,growth.cfg.awake[602402])
 assert(#choices==3 and choices[1]~=choices[2] and choices[2]~=choices[3])
@@ -90,6 +102,8 @@ rejects{action="awaken",uid="6024_1",choice=-1}
 commit{action="awaken",uid="6024_1",choice=choices[2]}
 assert(view("6024_1").ids[5]==choices[2])
 assert(view("6024_1").awake==2 and view("6024_1").cap==50 and view("6024_1").aura==2)
+local _,limit,current=growth.awakeStatus(view(awaken.uid),roster.read(old,state))
+assert(limit[2]==3 and limit[3]==2 and current==1)
 rejects(awaken)
 commit{action="reset",uid="6024_1"}
 assert(view("6024_1").star==5 and view("6024_1").awake==0 and state.items["110"]==1000)
@@ -143,3 +157,93 @@ for _,s in ipairs(P.cfg.species) do
  end
 end
 print("PASS combat scenarios",count)
+-- 十阶预览与培养用同一份条件，所有物种的每一阶都能生成完整描述。
+local seen=0
+for _,s in ipairs(P.cfg.species) do
+    if G.cfg.awake[s.item*100+1] then
+        for n=0,10 do
+            local v=G.fill({uid=s.id,s=s,level=40,copy=1},{talents={},growth={[s.id]={star=5,awake=n}}})
+            local row,gate=G.awakeStatus(v,{all={v}})
+            if n==10 then assert(not row and v.cap==80) else
+                seen=seen+1
+                assert(row.stage==n+1 and v.cap==40+math.min(4,n//2)*10)
+                if gate then
+                    local all={}
+                    for j=1,gate[2] do all[j]={awake=gate[3]} end
+                    assert(not select(2,G.awakeStatus(v,{all=all})))
+                end
+            end
+            for _,k in ipairs{3,4} do
+                local skill,lv,args=G.skill(v,k)
+                assert(not G.skillText(skill,args):find("{") and lv>=1)
+            end
+        end
+    end
+end
+assert(seen==190)
+local effects=require("hero_pet_actions")
+local function fixture(id,stage)
+    local s=P.items[id]
+    local v=G.fill({uid=s.id,s=s,level=40,copy=1},{talents={},growth={[s.id]={awake=stage}}})
+    local owner=A.calculate({{4,100000},{5,50000},{6,2000000},{7,10000},{94,100}}, {})
+    owner.formation={main=v,traits={}}
+    local p=B.create(owner)
+    local m={alive=true,atk=100,def=100,maxHp=1e10,hp=1e10,rt={wx=160}}
+    local core={time=1,heroGear={petOwner=owner,art={energy=0}},activePetRng={float=function()return .4 end},
+        monsters={m},player={hp=50,maxHp=100},emit=function()end,applyDamage=function(_,u,n)u.hp=u.hp-n end}
+    p.attackLeft,p.skillLeft,p.energy=0,0,100
+    return core,p,m
+end
+for i,stage in ipairs{0,3,7,10} do
+    local c,p,m=fixture(6024,stage)
+    p.attackLeft=10
+    effects.update(c,p,1,m)
+    local expected=1+A.get(p.panel,42)/10000+(i-1)*.05
+    assert(math.abs(10-p.attackLeft-expected)<.00001)
+    c,p,m=fixture(6015,stage)
+    effects.receive(c,p,m,{dmg=p.maxHp*2})
+    assert(p.alive and p.energy==10*(i-1))
+    c,p,m=fixture(6034,stage)
+    effects.update(c,p,.05,m)
+    assert(c.player.petProtection.count==i+1)
+    c,p,m=fixture(6027,stage)
+    effects.update(c,p,.05,m)
+    for j=1,3 do p.attackLeft=0;effects.update(c,p,.01,m) end
+    if i==1 then assert(not m.petWeakTo) else
+        assert(m.petWeak==1000*(i-1))
+        local enemy=require("hero_enemy_effects")
+        enemy.update(m,c.time);assert(m.rt.bodyScale==.6)
+        enemy.update(m,c.time+3);assert(m.rt.bodyScale==1 and not m.petWeak)
+    end
+    c,p,m=fixture(6024,stage)
+    local halo=roster.halo(p.spec)
+    assert(halo[1].up==({2000,2500,3000,3500})[i] and halo[1].up==halo[2].up)
+    c,p,m=fixture(6019,stage)
+    effects.update(c,p,.05,m)
+    effects.update(c,p,1,m)
+    assert(c.heroGear.art.energy==({0,10,15,20})[i])
+    c,p,m=fixture(6021,stage)
+    effects.update(c,p,.05,m)
+    assert(math.abs(c.player.petHaste-p.args[1]*({0,.6,.8,1})[i])<.0001)
+    c,p,m=fixture(6023,stage)
+    effects.update(c,p,.05,m)
+    assert(math.abs((m.petEnergyDown or 0)-.2*(i-1))<.0001)
+    c,p,m=fixture(6025,stage)
+    p.hp=math.floor(p.maxHp*.5)
+    local missing=p.maxHp-p.hp
+    effects.update(c,p,.05,m)
+    assert(math.abs((p.maxHp-p.hp)/missing-(1-.05*(i-1)))<.0001)
+    c,p,m=fixture(6026,stage)
+    effects.update(c,p,.05,m)
+    assert(math.abs((m.petBreak or 0)-1500*(i-1))<.01)
+    c,p,m=fixture(6028,stage)
+    effects.update(c,p,.05,m)
+    p.attackLeft=10
+    effects.update(c,p,1,m)
+    assert(math.abs(9-p.attackLeft-A.get(p.panel,42)/10000-({0,.3,.7,1})[i])<.00001)
+    c,p,m=fixture(6033,stage)
+    p.energy=p.active.fee-10*(i-1)
+    effects.update(c,p,.05,m)
+    assert(p.energy==0)
+end
+print("PASS awakening gates and descriptions",seen,"tier checks",48)

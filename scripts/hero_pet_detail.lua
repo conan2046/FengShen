@@ -139,7 +139,7 @@ local function tile(p,v,i,x,y,w,h,ids,onChoose,compact)
         require("gameui").ShowTips(("%s  %d级  %s%+g%%"):format(row.name,v.ranks[i],attr,value))
     end)
 end
-M.parts={tile=tile,button=button,price=price,area=area,im=im,divider=divider}
+M.parts={tile=tile,button=button,price=price,balance=balance,area=area,im=im,divider=divider}
 local Session={}
 Session.__index=Session
 function Session:notice(str) self.ctx.opt.notify(str) end
@@ -185,9 +185,7 @@ local function skillHint(v,k)
             ..(skill.element=="Ele" and "元素" or "物理").."伤害"
         if skill.gain>0 then hint=hint.."，回能"..skill.gain end
     else
-        local values={}
-        for i,n in ipairs(args) do values[i]=skill.args[i][5]==1 and ("%g%%"):format(n*100) or ("%g"):format(n) end
-        hint=hint.."  "..skill.brief:gsub("{(%d+)}",function(i) return values[tonumber(i)] end)
+        hint=hint.."  "..G.skillText(skill,args)
     end
     return hint
 end
@@ -219,26 +217,7 @@ function Session:action(i)
     if i==1 then return self:notice("同种灵宠仅一只提供角色加成，主战灵宠按继承比例参战") end
     return self.extra.refund(self,i==3)
 end
-function Session:awake(row,choices,selected)
-    local dy=choices and 155 or 0
-    local p=self:popup("灵宠觉醒",370+dy)
-    txt(p,self.v.s.name.."  ·  觉醒至 "..row.stage.." 阶",285,118,480,44,24,ink)
-    txt(p,("攻击、生命、防御加成各 +%g%%"):format(row.attrs[1][3]/100),285,165,495,40,21,jade)
-    if choices then
-        txt(p,"选择一项新天赋",285,212,450,38,21,brown)
-        for i,id in ipairs(choices) do
-            local x=285+(i-(#choices+1)/2)*158
-            if selected==id then plate(p,x,292,145,110,jade,jade) end
-            tile(p,{ids=choices,ranks={1,1,1}},i,x,292,135,100,nil,function()
-                self:awake(row,choices,id)
-            end)
-        end
-    end
-    price(p,row.cost[1],row.cost[2],285,229+dy)
-    button(p,"detail_awake_ok","觉 醒",285,302+dy,190,function()
-        self:submit{action="awaken",choice=selected}
-    end)
-end
+
 function Session:upgrade(body)
     local v=self.v
     divider(body,"灵宠天赋",32)
@@ -258,10 +237,7 @@ function Session:upgrade(body)
         glyph(body,33,523,292,52)
         txt(body,"觉醒",523,330,96,30,20,brown)
         area(body,"detail_awake",523,304,96,90,function()
-            local a=cfg.awake[v.s.item*100+v.awake+1]
-            if not a then return self:notice("灵宠已达最高觉醒阶数") end
-            local choices=G.choices(v,a)
-            self:awake(a,choices,choices and choices[1])
+            require("hero_pet_awaken")(self)
         end)
     end
 end
