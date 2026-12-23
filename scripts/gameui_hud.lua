@@ -266,6 +266,10 @@ return function(M, ctx)
                         M.RefreshAttr(); M.RefreshTasks()
                         if item.task.kind=="hero" then
                             M.RefreshTop()
+                            if item.task.sourceId==require("hero_gem_config").task then
+                                if ctx.view.camp then ctx.view.camp.setUnlocked("gem",true) end
+                                M.RefreshPetRedDot()
+                            end
                             require("hero_reward_ui").enqueue(ctx.view.root,true,receipt)
                             return
                         end
@@ -277,6 +281,7 @@ return function(M, ctx)
                 elseif item.task.sourceId==1062 then M.OpenHeroDestination("pasture")
                 elseif item.task.sourceId==1206 then M.OpenHeroDestination("rift")
                 elseif item.task.sourceId==1207 then M.ShowPage("camp")
+                elseif item.task.sourceId==1238 then M.OpenHeroDestination("equipmentGems","gloves")
                 elseif item.task.kind == "skill" then M.ShowPage("skill")
                 elseif item.task.kind == "gem" then M.ShowPage("gem") end
             end
@@ -385,13 +390,15 @@ return function(M, ctx)
             if cost and state.essence>=cost then ready=true end
         end
         local warehouse=M.UsesHeroGear() and require("hero_warehouse").red(GD.main.heroResources)
+        local gems=M.UsesHeroGear() and require("hero_gems").red(GD.main.heroResources)
         local relic=M.UsesHeroGear() and require("hero_relic").hasDot(GD.main.heroResources)
         if ctx.view.camp then
+            ctx.view.camp.dots.gem:SetVisible(gems==true)
             ctx.view.camp.dots.relic:SetVisible(relic==true)
             ctx.view.camp.dots.pet:SetVisible(ready and ctx.view.camp.open.pet)
             ctx.view.camp.dots.warehouse:SetVisible(warehouse==true)
         end
-        ctx.view.petRedDot:SetVisible(ready or warehouse==true or relic==true)
+        ctx.view.petRedDot:SetVisible(ready or warehouse==true or relic==true or gems==true)
     end
 
     function M.RefreshEvolutionRedDot()

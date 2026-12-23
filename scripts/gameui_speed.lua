@@ -21,7 +21,7 @@ return function(M, ctx)
     api.adInFlight = false  -- 激励视频请求进行中（防连点）
     local adWatchT = 0        -- 前台剩余秒数；请求另存墙钟截止时间，覆盖熄屏暂停。
     api.pendingSpeedIndex = nil
-    api.pendingAdAction = nil   -- 宝箱类型：skill / gem
+    api.pendingAdAction = nil   -- 技能宝箱或增益
     local adRequestSerial = 0
     local activeAdRequest = nil  -- 每次请求独立保留奖励快照；超时结束本次请求，不发奖。
 
@@ -195,27 +195,6 @@ return function(M, ctx)
         return #granted > 0
     end
 
-    local function grantAdGem()
-        local total = 0
-        for _, gem in ipairs(GD.cfg.gems.list) do total = total + gem.dropWeight end
-        if total <= 0 then return false end
-        local roll = ctx.synthRng:range(1, total)
-        for _, gem in ipairs(GD.cfg.gems.list) do
-            roll = roll - gem.dropWeight
-            if roll <= 0 then
-                local ok, result = GD.addGemToBag(GD.main, gem.id)
-                if not ok then M.ShowTips(result, nil, nil, true); return false end
-                GD.main.gemBagUnread = true
-                if GD.session.mode == "main" and GD.session.run then GD.session.run.gemBagUnread = true end
-                GD.SaveNow()
-                M.RefreshSkillRedDot()
-                if ctx.pageShown == "gem" then M.RefreshGemBag() end
-                ctx.common.gameToast("获得" .. gem.name, { duration = 2.5 })
-                return true
-            end
-        end
-        return false
-    end
 
     -- 广告成功发奖：按 pending 来源分支（X3 时长 / 随机技能书），并计入每日次数
     gameAdFinish = function(result, request)
@@ -286,7 +265,7 @@ return function(M, ctx)
                     granted = GD.AdBuffGrant(buffKind)
                     M.ShowTips(granted and "增益时间增加60分钟" or "增益保存失败，请重试", nil, nil, true)
                 else
-                    granted = kind == "skill" and grantAdSkillBook() or kind == "gem" and grantAdGem()
+                    granted = kind == "skill" and grantAdSkillBook()
                 end
                 if granted and not buffKind then
                     GD.AdChestConsumeDaily(kind)
@@ -343,6 +322,11 @@ return function(M, ctx)
             return
         end
         local buffKind = api.pendingAdAction and api.pendingAdAction:match("^buff_(.+)$")
+        if api.pendingAdAction and not buffKind and api.pendingAdAction ~= "skill" then
+            api.pendingAdAction = nil
+            if worldResult then worldResult(false, "奖励入口已关闭") end
+            return
+        end
         if worldResult then
             if api.pendingAdAction or api.pendingSpeedIndex or not M.AdPolicy.enabled or not (sdk and sdk.ShowRewardVideoAd) then
                 worldResult(false, "广告暂不可用，未扣充能")
@@ -373,7 +357,7 @@ return function(M, ctx)
         adWatchT = GD.cfg.global.adWatchdogSec
         adRequestSerial = adRequestSerial + 1
         local requestSerial = adRequestSerial
-        local adEntry = worldResult and (rewardEntry or "world") or api.pendingSpeedIndex and "speed" or (api.pendingAdAction == "skill" and "chest_skill" or api.pendingAdAction == "gem" and "chest_gem" or api.pendingAdAction)
+        local adEntry = worldResult and (rewardEntry or "world") or api.pendingSpeedIndex and "speed" or (api.pendingAdAction == "skill" and "chest_skill" or api.pendingAdAction)
         local request = {serial = requestSerial, speedIndex = api.pendingSpeedIndex, action = api.pendingAdAction, entry = adEntry,
             expiresAt = os.time() + adWatchT, worldResult = worldResult}
         activeAdRequest = request
@@ -405,14 +389,14 @@ return function(M, ctx)
     M.gameShowAd = api.gameShowAd
     function api.adWatchStatsText()
         local parts = {}
-        for _, e in ipairs({ { key = "speed", name = "加速" }, { key = "chest_skill", name = "技能宝箱" }, { key = "chest_gem", name = "宝石宝箱" },
+        for _, e in ipairs({ { key = "speed", name = "加速" }, { key = "chest_skill", name = "技能宝箱" },
             { key = "buff_damage", name = "伤害增益" }, { key = "buff_defense", name = "防御增益" }, { key = "buff_health", name = "气血增益" } }) do
             local s = GD.AdWatchGet(e.key)
             parts[#parts + 1] = string.format("%s %d/%d", e.name, s and s.completed or 0, s and s.requests or 0)
         end
         return table.concat(parts, "  |  ")
     end
-    function M.AdChestQualityText(kind)
+    local function skillChestQualityText()
         local first, last
         local function add(quality)
             local order = GD.qOrder[quality]
@@ -421,23 +405,17 @@ return function(M, ctx)
                 if not last or order > last.order then last = GD.qById[quality] end
             end
         end
-        if kind == "skill" then
-            local run = { bestLayer = GD.main.bestLayer or 1 }
-            for _, entry in ipairs(GD.cfg.monsters.boxes[1001] or {}) do
-                local item = entry.reward and GD.cfg.items[entry.reward[1]]
-                if item and item.type == GD.cfg.types.item.skill_book and (entry.prob or 0) > 0
-                    and GD.isDropEntryUnlocked(run, entry) and GD.itemQualityAllowed(run, entry.reward[1]) then
-                    add(item.quality)
-                end
-            end
-        else
-            for _, gem in ipairs(GD.cfg.gems.list) do
-                if (gem.dropWeight or 0) > 0 then add(gem.quality) end
+        local run = { bestLayer = GD.main.bestLayer or 1 }
+        for _, entry in ipairs(GD.cfg.monsters.boxes[1001] or {}) do
+            local item = entry.reward and GD.cfg.items[entry.reward[1]]
+            if item and item.type == GD.cfg.types.item.skill_book and (entry.prob or 0) > 0
+                and GD.isDropEntryUnlocked(run, entry) and GD.itemQualityAllowed(run, entry.reward[1]) then
+                add(item.quality)
             end
         end
-        if not first then return "暂无可获得的" .. (kind == "skill" and "技能书" or "宝石") end
+        if not first then return "暂无可获得的技能书" end
         local range = first == last and first.name or (first.name .. "至" .. last.name)
-        return "随机获得" .. range .. "品质" .. (kind == "skill" and "技能书" or "宝石")
+        return "随机获得" .. range .. "品质技能书"
     end
 
     function M.OnAdBtn()
@@ -452,8 +430,7 @@ return function(M, ctx)
         close.props.onClick = function() overlay:Destroy() end
         card:AddChild(close)
         for index, entry in ipairs({
-            { kind = "skill", title = "技能宝箱", description = M.AdChestQualityText("skill"), image = "image/book.png" },
-            { kind = "gem", title = "宝石宝箱", description = M.AdChestQualityText("gem"), image = "image/gen.png" },
+            { kind = "skill", title = "技能宝箱", description = skillChestQualityText(), image = "image/book.png" },
             { kind = "damage", title = "伤害1.5倍", description = "60分钟内伤害提升至1.5倍", image = "image/buff_damage_native_20261107.png", buff = true },
             { kind = "defense", title = "防御1.5倍", description = "60分钟内防御提升至1.5倍", image = "image/buff_defense_native_20261107.png", buff = true },
             { kind = "health", title = "气血1.5倍", description = "60分钟内气血上限提升至1.5倍", image = "image/buff_health_native_20261107.png", buff = true },
@@ -480,9 +457,6 @@ return function(M, ctx)
                 if entry.buff and GD.session.mode ~= "main" then M.ShowWarning("请在主线使用增益", nil, nil, true); return end
                 local left = entry.buff and GD.AdBuffRemainingToday(entry.kind) or GD.AdChestRemainingToday(entry.kind)
                 if left <= 0 then M.ShowTips(GD.TXT("ad_limit_reached"), nil, nil, true); return end
-                if entry.kind == "gem" and #(GD.main.gemBag or {}) >= GD.cfg.gems.settings.bagCapacity then
-                    M.ShowWarning("宝石背包已满", nil, nil, true); return
-                end
                 api.pendingSpeedIndex, api.pendingAdAction = nil, entry.buff and "buff_" .. entry.kind or entry.kind
                 overlay:Destroy()
                 M.gameShowAd()

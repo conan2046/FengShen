@@ -14,6 +14,10 @@ local compressedSlices={
 }
 local function resolve(path)
     if type(path)~='string' then return end
+    local gem=path:match('^image/hero_gems/([%w_]+)%.png$')
+    if gem then return 'hero_gems',gem end
+    local stall=path:match('^image/hero_camp/(gem_%a+)%.png$')
+    if stall then return 'hero_gems','camp_'..stall end
     local gear=path:match('^image/hero_equipment/([%w_]+)%.png$')
     if gear then return 'hero_equipment',gear end
     local item=path:match('^image/hero_rewards/(item_%d+)%.png$')
@@ -35,7 +39,8 @@ local function resolve(path)
     name=path:match('^image/skill_icons/([^/]+)%.png$')
     if name then return 'icons','skill_'..name end
     name=path:match('^image/equipment_runes_v1/([^/]+)%.png$')
-    if name and name~='shortcut' then return 'icons','rune_'..name end
+    if name=='shortcut' then return 'hero_gems','synthesis' end
+    if name then return require('equipment_icons').GemFrame(name) end
     name=path:match('^image/(Skill_Gen_[1-6])%.png$')
     if name then return 'skill_gems','gem_'..name end
     name=path:match('^image/(ui_dikuang_icon_0[1-8])%.png$')
@@ -46,7 +51,6 @@ local function resolve(path)
         or path:match('^image/equipment_defaults/[^/]+%.png$')
         or path:match('^image/equipment_detail/[^/]+%.png$')
         or path:match('^image/equipment_page/[^/]+%.png$')
-        or path=='image/equipment_runes_v1/shortcut.png'
         or path=='image/skill_tree/skill_point.png' then
         return 'common',(path:gsub('%.png$',''):gsub('/','__'))
     end

@@ -24,7 +24,10 @@ function M.Attach(UI,row,width,height,options)
         local name=path:match('^image/skill_icons/([^/]+)%.png$')
         if name then return (options.tree and 'tree_' or 'skill_')..name,'icons' end
         name=path:match('^image/equipment_runes_v1/([^/]+)%.png$')
-        if name then return 'rune_'..name,'icons' end
+        if name and name~='shortcut' then
+            local group,key=require('equipment_icons').GemFrame(name)
+            return key,group
+        end
         name=path:match('^image/(Skill_Gen_[1-6])%.png$')
         if name then return 'gem_'..name,'skill_gems' end
     end

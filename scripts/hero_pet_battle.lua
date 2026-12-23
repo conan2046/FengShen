@@ -28,6 +28,9 @@ function M.create(owner,previous)
     end
     local traits={}
     for _,t in ipairs(team.traits) do traits[#traits+1]=t end
+    -- 侍从专属增减伤不随 useOwner 继承，只在主战灵宠的面板结算一次。
+    if A.get(owner,89)~=0 then traits[#traits+1]={type=47,up=A.get(owner,89)} end
+    if A.get(owner,90)~=0 then traits[#traits+1]={type=48,up=A.get(owner,90)} end
     local _,_,passive=Growth.skill(v,1)
     if s.item<=6019 then
         local guard=s.item==6001 or s.item==6005 or s.item==6006 or s.item>=6009 and s.item<=6011

@@ -16,18 +16,23 @@ end
 
 -- 旧存档使用压缩后的任务序号。独立补做首件链，不移动原任务游标和累计量。
 local stageTasks={}
+local gems=require("hero_gem_config")
 for i=1,M.last do
     local r=lookup(i)
     if r[2]==5 then stageTasks[r[1]]=i end
-    if r[1]==1205 then break end
+    if r[1]==gems.task then break end
 end
 local pastureIndex,trigger=stageTasks[1061],stageTasks[1205]
 titles[10]="完成%d次灵兽牧场"
 titles[28],titles[29]="参与%d次器灵秘境","装配%d件器灵"
+titles[30]="镶嵌%d颗装备宝石"
 local function bridge(g)
     local i=tonumber(g.taskIndex) or 1
     -- 只给本版领取 1061 的角色插入任务，停在 1063 的老档保留原进度。
     if i==pastureIndex+1 and tonumber(g.pastureTask)==0 then return {1062,10,1,7,1} end
+    if i==stageTasks[gems.task]+1 and tonumber(g.gemTask)==0 then
+        return {gems.tutorial,30,1,gems.reward,1}
+    end
     if i<=trigger then return end
     local after=tonumber(g.riftTask) or 0
     if after>=2 then return end
@@ -38,6 +43,7 @@ end
 -- 迁移时会跳过尚未接入的任务。只认已领取的源任务 ID，不用数量推断。
 function M.claimed(st,id)
     if not st or not st.gear then return false end
+    if id==gems.tutorial then return tonumber(st.gear.gemTask)==1 end
     if id==1062 then return tonumber(st.gear.pastureTask)==1 end
     if id==1206 or id==1207 then return (tonumber(st.gear.riftTask) or 0)>=id-1205 end
     local last=math.min(M.last,tonumber(st.gear.taskIndex or 1)-1)
@@ -49,6 +55,7 @@ function M.claimed(st,id)
 end
 
 function M.validate(g)
+    assert(not g.gemTask or g.gemTask==0 or g.gemTask==1,"宝石任务进度无效")
     assert(not g.pastureTask or g.pastureTask==0 or g.pastureTask==1,"牧场任务进度无效")
     assert(not g.riftTask or g.riftTask==1 or g.riftTask==2,"秘境任务进度无效")
     local i,n=g.taskIndex or 1,g.taskAmount or 0
@@ -65,6 +72,7 @@ function M.record(g,kind,value)
 end
 
 local function progress(st,r)
+    if r[2]==30 then return math.min(r[3],require("hero_gems").equipped(st)) end
     if r[2]==10 then return st.gear.pasture and tonumber(st.gear.pasture.passed)>0 and 1 or 0 end
     if r[2]==28 then return math.min(r[3],tonumber(st.gear.riftAttempts) or 0) end
     if r[2]==29 then
@@ -89,9 +97,11 @@ function M.stageHint(st,id)
     local stage="第"..target[3].."关"
     local left=M.remaining(st,index)
     -- 1062 独立于旧档游标。尚未领过 1061 的角色也会接到它。
-    if index>pastureIndex and ((tonumber(g.taskIndex) or 1)<=pastureIndex or bridge(g)) then
+    local cursor=tonumber(g.taskIndex) or 1
+    if index>pastureIndex and (cursor<=pastureIndex or tonumber(g.pastureTask)==0) then
         left=left+1
     end
+    if index>trigger then left=left+math.max(0,2-(tonumber(g.riftTask) or 0)) end
     if not complete(st,target) then
         return "还差 "..left.." 条主线任务，需通关"..stage,"通关"..stage
     end
@@ -134,13 +144,16 @@ function M.claim(draft,req)
         plan.power={level=require("hero_rift_config").floors[1].powerLevel,createdAt=req.now}
     end
     local nextState,receipt=require("hero_resources").reward(draft,draft.sequence.reward+1,plan)
-    if r[1]==1062 then
+    if r[1]==gems.tutorial then
+        nextState.gear.gemTask=1
+    elseif r[1]==1062 then
         nextState.gear.pastureTask=1
     elseif extra then
         nextState.gear.riftTask=(g.riftTask or 0)+1
     else
         nextState.gear.taskIndex=(g.taskIndex or 1)+1
         if r[1]==1061 then nextState.gear.pastureTask=0 end
+        if r[1]==gems.task then nextState.gear.gemTask=0 end
         nextState.gear.taskAmount=nil
     end
     receipt.autoClose=req.automatic==true

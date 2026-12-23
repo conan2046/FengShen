@@ -10,15 +10,12 @@ function icons.Item(item)
     return art.itemIcon(item)
 end
 
-local gems = {
-    attack='image/equipment_runes_v1/attack.png',
-    life='image/equipment_runes_v1/life.png',
-    guard='image/equipment_runes_v1/guard.png',
-    speed='image/equipment_runes_v1/speed.png',
-    crit='image/equipment_runes_v1/crit.png',
-    accuracy='image/equipment_runes_v1/accuracy.png',
-    evasion='image/equipment_runes_v1/evasion.png',
-    lifesteal='image/equipment_runes_v1/lifesteal.png',
+-- 历史装备孔仍使用字符串键。没有对应新版宝石的旧属性只显示其属性符号。
+local legacy = {
+    attack=301001, guard=302001, life=303001,
+    speed='image__Icons_Attr_Speed_Boot', crit='image__Icons_Attr_Crit_Sun',
+    accuracy='image__Icons_Attr_Hit_Target', evasion='image__Icons_Attr_Dodge_Wing',
+    lifesteal='image__buff_health_native_20261107',
 }
 
 -- 物品系列按部位独立。source 仅用于读取 S1 同级数值和品质，不能用作库存键。
@@ -41,14 +38,22 @@ end
 
 -- 13～20 级沿用各自部位的 12 级图形。
 function icons.GemFrame(id)
+    if type(id)=='string' then
+        id=legacy[id]
+        if type(id)=='string' then return 'common',id end
+    end
     local spec,level=icons.GemInfo(id)
     if not spec then return end
     return 'hero_gems',string.format('item_%d',id-level+math.min(level,12))
 end
 
 function icons.Gem(id)
+    if type(id)=='number' and icons.GemFrame(id) then
+        return string.format('image/hero_rewards/item_%d.png',id)
+    end
     if type(id) ~= 'string' then return nil end
-    return gems[id:match('^(.-)_[ql]%d+$') or id]
+    local key=id:match('^(.-)_[ql]%d+$') or id
+    if legacy[key] then return 'image/equipment_runes_v1/'..key..'.png' end
 end
 
 return icons

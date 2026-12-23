@@ -917,7 +917,13 @@ end
 
 function M.receive(core,m,dmg,ctx)
     local x=M.sync(core)
-    if not x or not m or dmg<=0 then return dmg end
+    if not m or dmg<=0 then return dmg end
+    if not x then
+        -- 无神通记录时，resolveHit 已判命中、基础防御与暴击，仅补最终倍率。
+        if not core.heroGear or not core.heroGear.main then return dmg end
+        local panel=require("hero_gear_battle").panel(core)
+        return math.floor(dmg*D.finalMultiplier(enemy(m,core),panel))
+    end
     local t,p=core.time,core.player
     if t<x.leap then return 0 end
     if t<(p.petGuardTo or 0) then dmg=dmg*(1-p.petGuard) end

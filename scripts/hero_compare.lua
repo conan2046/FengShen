@@ -67,7 +67,7 @@ function M.tick(opt,affixInfo,selected,inspect)
     if inspect then
         local item=E.Find(state,selected)
         if item and adapter then
-            overlay=render(opt,{worn=adapter.card(item),inspect=true},close)
+            overlay=render(opt,{worn=adapter.card(item,state.source),inspect=true},close)
         end
         return
     end
@@ -97,7 +97,7 @@ function M.tick(opt,affixInfo,selected,inspect)
             end
         end
         if entry and entry.origin and opt.manualDrop then opt.manualDrop(candidate,entry.origin) end
-        left,right=adapter.card(worn),adapter.card(candidate)
+        left,right=adapter.card(worn,state.source),adapter.card(candidate)
     else
         local draft=E.Copy(state)
         if not E.Equip(draft,id) then return end

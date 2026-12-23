@@ -31,6 +31,7 @@ local RULES = require("battle_realtime_rules")
 local PetSystem = require("realtime_pet_system")
 local Swords = require("realtime_swords")
 local HeroSkills = require("hero_skill_battle")
+local HeroDamage = require("hero_damage")
 local EnemyEffects = require("hero_enemy_effects")
 
 ---@class RealtimeMonsterAI 挂在各怪 mon.rt 上的即时制 AI 状态
@@ -413,7 +414,9 @@ function M:strike(attacker, target, attackerIsPlayer, isComboAttack)
     local heroDefense=not attackerIsPlayer and HeroSkills.sync(core)
     local res = core:resolveHit(atkStats, defStats, core.layer, nil,
         { canCrit = true,trueHit=not not heroDefense }, core.rng, attackerIsPlayer)
-    if heroDefense then res.dmg=HeroSkills.receive(core,attacker,res.dmg,res) end
+    if not res.dodged and (heroDefense or (not attackerIsPlayer and core.heroGear and defStats.heroPanel)) then
+        res.dmg=HeroSkills.receive(core,attacker,res.dmg,res)
+    end
     if res.dodged then
         core:emit("onUnitDodge", target)
         if not attackerIsPlayer and target.__isPlayer and target.hp>0 then
@@ -497,8 +500,13 @@ function M:swordHit(projectile, target)
     local result=core:resolveHit(stats,target,core.layer,nil,
         {canCrit=true,extra=(stats.spd or 0)*(volley.basicSpeedRate or 0)},core.rng,true)
     if result.dodged then core:emit('onUnitDodge',target); return end
+    -- 只处理普通齐射。神通与技能弹道已经在上方各自结算并返回。
+    local final=1
+    if core.heroGear and stats.heroPanel then
+        final=HeroDamage.finalMultiplier(stats.heroPanel,HeroSkills.enemy(target,core))
+    end
     local full=math.max(core.g.minDamage,math.floor((result.dmg or 0)
-        * (1+core:gemPassiveHunterBonus(target))))
+        * (1+core:gemPassiveHunterBonus(target))*final))
     local count=volley.cfg and volley.cfg.count or self.rules.swordAttack.count
     local damage=math.floor(full*projectile.index/count)-math.floor(full*(projectile.index-1)/count)
     if damage<=0 then return end

@@ -132,6 +132,7 @@ return function(M, ctx)
 
     function api.campOpenState()
         return {warehouse=true,pet=M.CampPetUnlocked(),
+            gem=M.UsesHeroGear() and require("hero_gems").open(GD.main.heroResources) or false,
             relic=require("hero_relic").open(GD.main.heroResources),
             mark=require("hero_rift").seasonOpen(GD.main.heroResources,require("hero_gear_battle").day()),
             power=require("hero_main_task").claimed(GD.main.heroResources,1206)
@@ -162,9 +163,15 @@ return function(M, ctx)
                         M.RefreshPetRedDot()
                         M.RefreshHeroHome()
                     end)
+                elseif id=="gem" then M.OpenHeroDestination("equipmentGems")
                 elseif id=="mark" then M.OpenHeroDestination("marks")
                 elseif id=="pet" then M.OpenHeroDestination(id) end
             end,function(id)
+                if id=="gem" and M.UsesHeroGear() then
+                    local hint=require("hero_gems").hint(GD.main.heroResources)
+                    M.ShowWarning(hint,nil,nil,true)
+                    return
+                end
                 if id=="relic" then
                     M.ShowWarning("通关第"..require("hero_relic").threshold.."关开启封神灵宝",nil,nil,true)
                     return
@@ -180,6 +187,7 @@ return function(M, ctx)
         end
         ctx.view.camp.select(nil)
         ctx.view.camp.setUnlocked("pet",open.pet)
+        ctx.view.camp.setUnlocked("gem",open.gem)
         ctx.view.camp.setUnlocked("power",open.power)
         ctx.view.camp.setUnlocked("relic",open.relic)
         ctx.view.camp.setUnlocked("mark",open.mark)
@@ -254,6 +262,19 @@ return function(M, ctx)
             opt.mountSettings=ctx.settings.mountSettings
             opt.copyId=ctx.settings.copyId
             M.ProfileUI.open(opt)
+        elseif id=="equipmentGems" and M.UsesHeroGear() then
+            local opt=M.HeroEquipmentOptions()
+            opt.gemSlot=key
+            opt.topInset,opt.bottomInset=GEO.sysTopInset,GEO.bottomInset
+            opt.gemChanged=function()
+                M.RefreshPetRedDot()
+                if ctx.battle and ctx.battle.heroGear then require("hero_skill_battle").sync(ctx.battle) end
+            end
+            require("hero_gem_ui").open(opt,function()
+                if ctx.view.camp then ctx.view.camp.select(nil) end
+                M.RefreshPetRedDot()
+                M.RefreshHeroHome()
+            end)
         elseif id=="arena" and M.UsesHeroGear() then
             if not active then M.ShowWarning("请在主线实时战斗中使用");return end
             if M.RiftUI and M.RiftUI.active() then return end
