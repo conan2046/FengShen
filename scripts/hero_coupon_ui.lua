@@ -94,12 +94,20 @@ local function card(view,line,x,row)
     p:SetStyle{pointerEvents="box-none"}
     local free=row.id==shop.freeId
     local title=require("hero_reward_view").describe(item.itemId).name
-    put(p,D.label(title,27),center,28,216,45)
+    local discounted=row.before>price and not free
+    put(p,D.label(title,27),center+(discounted and 10 or 0),28,196,45)
     D.reward(view.layer,p,item,center,114,116,nil,"shop_item_"..row.id)
-    if row.before>price then
+    if discounted then
         local discount=string.format("%g折",10*price/row.before)
-        rect(p,46,73,78,31,"#AD3925",nil,5)
-        word(p,discount,46,73,76,32,19,D.white)
+        -- 原图自带左上斜边，文字沿飘带中线排版。
+        local ribbon=put(p,UI.Panel{backgroundImage="image/hero_town/sd_ys_02.png",
+            backgroundFit="contain",pointerEvents="none"},43.5,42,93,90)
+        -- 文字按自然宽度排版。固定宽度的斜向裁切会覆盖滚动区的裁切边界。
+        local axis=put(ribbon,UI.Panel{alignItems="center",justifyContent="center",
+            pointerEvents="none"},29,28,76,32)
+        local text=D.label(discount,23,D.white,"#8C321F")
+        text:SetStyle{rotate=-45}
+        axis:AddChild(text)
     end
     local detail=word(p,"",center,197,218,41,21,"#38623b")
     local button=put(p,UI.Panel{id="coupon_offer_"..row.id,borderRadius=19,
