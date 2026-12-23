@@ -132,6 +132,7 @@ return function(M, ctx)
 
     function api.campOpenState()
         return {warehouse=true,pet=M.CampPetUnlocked(),
+            relic=require("hero_relic").open(GD.main.heroResources),
             mark=require("hero_rift").seasonOpen(GD.main.heroResources,require("hero_gear_battle").day()),
             power=require("hero_main_task").claimed(GD.main.heroResources,1206)
                 and require("hero_spirit").open(GD.main.heroResources)}
@@ -155,9 +156,19 @@ return function(M, ctx)
                         if ctx.battle and ctx.battle.heroGear then require("hero_skill_battle").sync(ctx.battle) end
                         M.RefreshHeroHome()
                     end)
+                elseif id=="relic" then
+                    require("hero_relic_ui").open(M.HeroEquipmentOptions(),function()
+                        ctx.view.camp.select(nil)
+                        M.RefreshPetRedDot()
+                        M.RefreshHeroHome()
+                    end)
                 elseif id=="mark" then M.OpenHeroDestination("marks")
                 elseif id=="pet" then M.OpenHeroDestination(id) end
             end,function(id)
+                if id=="relic" then
+                    M.ShowWarning("通关第"..require("hero_relic").threshold.."关开启封神灵宝",nil,nil,true)
+                    return
+                end
                 if id=="mark" then
                     local _,hint=require("hero_rift").seasonOpen(GD.main.heroResources,require("hero_gear_battle").day())
                     M.ShowWarning(hint or "请重新进入洞府",nil,nil,true)
@@ -170,6 +181,7 @@ return function(M, ctx)
         ctx.view.camp.select(nil)
         ctx.view.camp.setUnlocked("pet",open.pet)
         ctx.view.camp.setUnlocked("power",open.power)
+        ctx.view.camp.setUnlocked("relic",open.relic)
         ctx.view.camp.setUnlocked("mark",open.mark)
         M.RefreshPetRedDot()
     end

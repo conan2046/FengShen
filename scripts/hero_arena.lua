@@ -242,6 +242,7 @@ function M.localSession(opt)
             resources,result=R.reward(st,st.sequence.reward+1,{day=cal.day,mode="fixed",
                 ids={battle.won and band.win or band.lose},costs={{itemId=rule.ticket,count=count}},
                 accepts=function(id) return id==rule.refreshItem or id==108 end})
+            if resources.relic then require("hero_relic").credit(resources,8) end
             result.battle=battle
             result.delta=draft.score-record.score
             draft.participated=true

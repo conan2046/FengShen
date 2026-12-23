@@ -102,6 +102,7 @@ local function duplicate(state)
     if state.progress then draft.progress=copyTree(state.progress) end
     if state.gear then draft.gear=copyTree(state.gear) end
     if state.skills then draft.skills=copyTree(state.skills) end
+    if state.relic then draft.relic=copyTree(state.relic) end
     if state.couponShop then draft.couponShop=copyTree(state.couponShop) end
     if state.companions then draft.companions=copyTree(state.companions) end
     return draft
@@ -187,6 +188,7 @@ function M.restore(state)
     assert(m.xpRest<10000 and m.crystalRest<10000)
     assert(m.level==0 or config.manual[m.level],"未知秘典等级")
     if state.skills or state.sequence.skills then require("hero_skill").validate(state) end
+    if state.relic or state.sequence.relic then require("hero_relic").validate(state) end
     local restored=duplicate(state)
     if restored.gear and restored.gear.rift then require("hero_rift_marks").restore(restored) end
     if restored.gear then require("hero_auto").restore(restored.gear) end
@@ -217,6 +219,16 @@ function M.companions(state,seq,request,old)
     local draft=begin(state,"companions",seq)
     if not draft then return state,{duplicate=true} end
     return draft,require("hero_companions").apply(draft,request,change,old)
+end
+
+function M.relic(state,seq,request)
+    local draft=begin(state,"relic",seq)
+    if not draft then return state,{duplicate=true} end
+    validDay(request.day)
+    local relic=require("hero_relic")
+    local result=relic.apply(draft,request,change)
+    relic.validate(draft)
+    return draft,result
 end
 
 function M.spirit(state,seq,request)
@@ -597,6 +609,7 @@ function M.gear(state,seq,req,petState)
             result.powerIds=result.powerIds or {}
             for _,id in ipairs(receipt.powerIds or {}) do table.insert(result.powerIds,id) end
         end
+        if draft.relic then require("hero_relic").credit(draft,2) end
         if target>req.stage+1 then
             draft.gear.jumpTo=target
             result.jumpTo=target

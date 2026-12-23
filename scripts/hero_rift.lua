@@ -257,6 +257,7 @@ local function challenge(st,req,v)
     end
     plan.path=report.drops
     local ns,receipt=R.reward(st,st.sequence.reward+1,plan)
+    if ns.relic then require("hero_relic").credit(ns,6) end
     receipt.kills,receipt.souls,receipt.doors=#events.kills,events.souls,#events.doors
     receipt.riftLevel=floor.powerLevel
     receipt.report=report
