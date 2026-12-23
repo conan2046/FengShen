@@ -296,7 +296,7 @@ function M.Build(rootPanel)
     summary:AddChild(UI.Panel{position="absolute",left=0,top=GEO.tabsTop-GEO.pageTop-50,width=W,
         height=GEO.TABS_H+GEO.bottomInset,backgroundColor={247,225,182,255},
         borderTopWidth=5,borderColor={110,69,33,255},pointerEvents="none"})
-    ctx.view.homeProfile,ctx.view.syncHome=require("hero_home_hud").build(stage,summary,M.OpenHeroDestination)
+    ctx.view.homeProfile,ctx.view.syncHome=require("hero_home_hud").build(stage,summary,M.OpenHeroDestination,ctx.common.bindPressFeedback)
     ctx.view.refreshHome,ctx.view.homeSlots,ctx.view.updateHomeTask=HeroHome.home(ctx.view.page_battle,M.OpenHeroDestination,ctx.common.bindPressFeedback,legacy,summary)
     stage:AddChild(ctx.view.page_battle)
     M.ActivityUI=require("hero_activity_ui")
