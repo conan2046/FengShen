@@ -46,11 +46,8 @@ local function portrait(p,x,y,r)
     put(p,UI.Panel{backgroundImage="image/fengshen_ui/jinzha_portrait.png",
         backgroundFit="contain",pointerEvents="none"},x,y,size,size)
 end
-local function rankName(row)
-    return row and (row.name or "未知对手") or "虚位以待"
-end
 local function nameOf(row)
-    return rankName(row)..(row.bot and "（电脑）" or "")
+    return row and (row.name or "未知对手") or "虚位以待"
 end
 local function title(p,rank,x,y)
     local host=put(p,UI.Panel{pointerEvents="none"},x,y,110,30)
@@ -160,7 +157,7 @@ local function pedestal(p,row,i)
         line({44,5,61,12,58,29,44,38,30,29,27,12},hi,dark,1.5)
     end)
     text(p,i,x,y+2,34,25)
-    text(p,rankName(row),x,y+44,w-24,22,cream,true)
+    text(p,nameOf(row),x,y+44,w-24,22,cream,true)
     if row then
         title(p,row.title,x,y+80)
         text(p,row.score,x,y+117,142,27,cream,true)
@@ -208,7 +205,7 @@ local function main(p,v)
         rect(p,360,y,572,62,{255,244,220,255},{196,152,101,255},10)
         Skin.ornament(p,118,y,40,40,function(line)line({20,0,40,20,20,40,0,20},0xf6deb3,0xb88649,2)end)
         text(p,i,118,y,40,21)
-        text(p,rankName(row),262,y,180,21)
+        text(p,nameOf(row),262,y,180,21)
         if row then
             title(p,row.title,442,y)
             text(p,row.score,594,y,94,22,red)
@@ -263,7 +260,7 @@ local function rivals(p,v)
 end
 
 local pages=require("hero_arena_pages")({text=text,tap=tap,face=face,nameOf=nameOf,title=title,
-    portrait=portrait,rankName=rankName,buttonFace=buttonFace,
+    portrait=portrait,buttonFace=buttonFace,
     amount=amount,button=button,action=action,tickets=tickets,glyph=glyph,submit=submit,
     navigate=function(page) draw(page) end})
 showProfile=function(c,row)
