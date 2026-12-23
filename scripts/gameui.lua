@@ -179,21 +179,10 @@ function M.Build(rootPanel)
     -- 自适应几何：先按实际屏高算出上/下UI预留与战斗区中心，再据此搭建
     M.ComputeGeometry()
 
-    -- 全屏底图（最底层）：同时承担 battle_bg 战斗背景功能（铺满实际屏幕）
-    local bg = UI.Panel {
-        id = "battle_background",
-        position = "absolute", left = 0, top = 0, width = ctx.width, height = ctx.height,
-        zIndex = 0,
-        backgroundImage = 'image/fengshen_ui/approved_background.png', backgroundFit = "cover",
-        pointerEvents = "none",
-    }
-    ctx.view.bg = bg
-    rootPanel:AddChild(bg)
-
     ctx.inventory.dragCtx:SetZIndex(20)
     rootPanel:AddChild(ctx.inventory.dragCtx)
 
-    -- 内容舞台：宽度固定设计宽1080，水平居中（SW>1080 时两侧露出底图）
+    -- 舞台居中，各页面自行绘制背景，舞台外沿用根节点底色。
     local stage = UI.Panel { position = "absolute", left = GEO.OX, top = 0, width = W, height = ctx.height, zIndex = 10, pointerEvents = "box-none" }
     ctx.view.stage = stage
     stage:AddChild(ctx.hud.buildTopBattle())

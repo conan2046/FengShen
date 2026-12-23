@@ -6,18 +6,6 @@
   "children": [
     {
       "type": "Panel",
-      "id": "background",
-      "position": "absolute",
-      "left": 0,
-      "top": 0,
-      "width": "100%",
-      "height": "100%",
-      "backgroundImage": "image/fengshen_ui/approved_background.png",
-      "backgroundFit": "cover",
-      "pointerEvents": "none"
-    },
-    {
-      "type": "Panel",
       "id": "battle",
       "position": "absolute",
       "left": 0,
