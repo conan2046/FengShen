@@ -75,6 +75,18 @@ local function attributes(panel,key,item,other,opt,height,content)
         end
         body:AddChild(r)
     end
+    if item.gems then
+        local slots=UI.Row{width=375,height=84,alignItems="center",gap=12,flexShrink=0}
+        slots:AddChild(text(nil,"宝石",86,42,25,muted))
+        for i,id in ipairs(item.gems) do
+            local gem=UI.Panel{id=key.."_gem_"..i,width=76,height=80,alignItems="center",
+                onClick=function(cell) require("hero_item_access_ui").detail(opt.root,id,cell) end}
+            gem:AddChild(require("hero_icon")("rewards",id,56))
+            gem:AddChild(text(nil,(id%1000).."级",76,24,21,ink,"center"))
+            slots:AddChild(gem)
+        end
+        body:AddChild(slots)
+    end
     if content>height then
         local scroll=UI.ScrollView{width=375,height=height,scrollY=true,showScrollbar=false}
         if opt.setupScroll then opt.setupScroll(scroll) end
@@ -92,7 +104,7 @@ return function(opt,view,choose)
         top=top,width=width,height=0,gap=18,alignItems="flex-start",onClick=function()end}
     -- 左右卡共用同一条上沿、属性起点和下沿。只让属性区滚动。
     local function contentHeight(item)
-        return #item.rows*42+(item.hasExtra and 23 or 0)
+        return #item.rows*42+(item.hasExtra and 23 or 0)+(item.gems and 84 or 0)
     end
     local actionHeight=view.worn and 194 or 139
     local h=view.inspect and math.min(limit,326+contentHeight(view.worn))

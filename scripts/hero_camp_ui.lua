@@ -2,6 +2,7 @@
 local UI=require("urhox-libs/UI")
 local M={}
 local art="image/hero_camp/"
+local gemAtlas="image/ui_atlases/hero_gems"
 
 -- 720×1280 坐标。三态同尺寸同锚点，透明留白和选框已包含在尺寸内。
 -- 牌匾居中贴在建筑下沿。热区与建筑分开，跟随同一张地图滚动。
@@ -31,10 +32,15 @@ function M.prefetch(open,tabsTop)
     if needsScroll(tabsTop) then files[#files+1]=art.."arrow.png" end
     for _,row in ipairs(entries) do
         local id=row[1]
-        files[#files+1]=art..id..(open[id] and "_unlocked.png" or "_locked.png")
+        if id=="gem" then
+            files[#files+1]=gemAtlas..".json"
+            files[#files+1]=gemAtlas..".png"
+        else
+            files[#files+1]=art..id..(open[id] and "_unlocked.png" or "_locked.png")
+        end
     end
     for _,row in ipairs(entries) do
-        if open[row[1]] then files[#files+1]=art..row[1].."_selected.png" end
+        if row[1]~="gem" and open[row[1]] then files[#files+1]=art..row[1].."_selected.png" end
     end
     cache:DownloadResources(files,function(ok,failed)
         if not ok then print("[camp] preload failed",failed) end
@@ -128,8 +134,9 @@ end
 -- unlocked 为入口名到布尔值的映射。选中与按压分别保存，取消按压时恢复之前的选择。
 function M.create(unlocked,onOpen,onLocked,bindPressFeedback,enableMousePanScroll,sh,tabsTop)
     return require("hero_building_map")({
-        prefix="camp",title="洞府",art=art,entries=entries,dots={warehouse=true,pet=true,relic=true},
+        prefix="camp",title="洞府",art=art,entries=entries,dots={warehouse=true,pet=true,relic=true,gem=true},
         backgrounds={"islands.png","cloud.png"},height=sh,signScale=0.6,
+        textures={gem=gemAtlas..".png"},
         scene=function(camp) return scene(camp,enableMousePanScroll,sh,tabsTop) end,
     },unlocked,onOpen,onLocked,bindPressFeedback)
 end

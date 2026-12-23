@@ -1608,7 +1608,9 @@ function Battle:tryCounter(counterUnit, attacker)
     local heroCounter=attacker.__isPlayer and self.heroGear and self.heroGear.art
     local result = self:resolveHit(counterStats, attackerStats, self.layer, nil,
         { canCrit = true,trueHit=not not heroCounter }, self.rng, counterUnit.__isPlayer == true)
-    if heroCounter then result.dmg=require("hero_skill_battle").receive(self,counterUnit,result.dmg,result) end
+    if not result.dodged and (heroCounter or (attacker.__isPlayer and self.heroGear and attackerStats.heroPanel)) then
+        result.dmg=require("hero_skill_battle").receive(self,counterUnit,result.dmg,result)
+    end
     if result.dodged then
         self:emit("onUnitDodge", attacker)
     else

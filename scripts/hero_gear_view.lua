@@ -30,13 +30,27 @@ function M.state()
     return model
 end
 
-function M.card(item)
+function M.card(item,state)
     if not item then return end
     local slot,palette=cfg.slots[item.slot],cfg.palette[item.quality]
     local name=palette.prefix..slot.suffix
     if item.quality==0 and item.slot=="weapon" then name="练武兵刃" end
     local view={name=name,slotName=slot.label,quality=item.quality,palette=palette,qualityName=palette.name,
         icon=art.itemIcon(item),level=item.level,rows={},values={}}
+    local worn=state and state.gear.worn[item.slot]
+    if worn and worn.id==item.id and state.gear.gems then
+        local gems=require("hero_gems")
+        local spec=gems.bySlot[item.slot]
+        if spec then
+            for pos=1,3 do
+                local id=gems.current(state,spec,pos)
+                if id>0 then
+                    view.gems=view.gems or {}
+                    view.gems[#view.gems+1]=id
+                end
+            end
+        end
+    end
     local sorted={table.unpack(item.attrs)}
     table.sort(sorted,function(a,b)return order[a[1]]<order[b[1]] end)
     for _,v in ipairs(sorted) do

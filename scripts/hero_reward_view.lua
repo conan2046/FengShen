@@ -118,7 +118,9 @@ function M.pages(ok,receipt)
         local page=pages[#pages]
         page[#page+1]=row
     end
-    for _,page in ipairs(pages) do table.sort(page,before) end
+    if not receipt.gemMerge then
+        for _,page in ipairs(pages) do table.sort(page,before) end
+    end
     return pages
 end
 return M

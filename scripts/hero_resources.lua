@@ -155,6 +155,7 @@ function M.restore(state)
     if state.gear then
         require("hero_gear").validate(state)
         require("hero_main_task").validate(state.gear)
+        if state.gear.gems or state.gear.gemCycle then require("hero_gems").validate(state) end
         if state.gear.wing then require("hero_wing").validate(state) end
         if state.gear.profile then require("hero_profile").validate(state.gear) end
         if state.gear.pasture then require("hero_pasture").validate(state.gear.pasture) end
@@ -489,7 +490,9 @@ function M.gear(state,seq,req,petState)
     if g.endsAt and checked(req.now)>=g.endsAt then
         g.world,g.endsAt=g.world+1,nil
     end
-    if op=="rift" then
+    if op=="gem" then
+        return draft,require("hero_gems").apply(draft,req,change)
+    elseif op=="rift" then
         return require("hero_rift").apply(draft,req,change)
     elseif op=="pasture" then
         return require("hero_pasture").apply(draft,req)

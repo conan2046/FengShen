@@ -130,7 +130,8 @@ return function(opt,unlocked,onOpen,onLocked,bindPressFeedback)
         if elapsed<8 then
             for _,file in ipairs(opt.backgrounds) do if not ready(art..file,720) then return end end
             for _,row in ipairs(entries) do
-                if not ready(map.icons[row[1]].props.backgroundImage,row[9] or row[5]) then return end
+                local texture=opt.textures and opt.textures[row[1]] or map.icons[row[1]].props.backgroundImage
+                if not ready(texture,row[9] or row[5]) then return end
             end
         end
         self:SetVisible(false)

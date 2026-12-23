@@ -120,26 +120,6 @@
         "h": 192
       }
     },
-    "image__equipment_runes_v1__shortcut": {
-      "frame": {
-        "x": 1530,
-        "y": 2,
-        "w": 192,
-        "h": 192
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 192,
-        "h": 192
-      },
-      "sourceSize": {
-        "w": 192,
-        "h": 192
-      }
-    },
     "image__4_touxiang": {
       "frame": {
         "x": 1726,
@@ -343,26 +323,6 @@
     "image__book": {
       "frame": {
         "x": 1313,
-        "y": 486,
-        "w": 124,
-        "h": 124
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 124,
-        "h": 124
-      },
-      "sourceSize": {
-        "w": 124,
-        "h": 124
-      }
-    },
-    "image__gen": {
-      "frame": {
-        "x": 1441,
         "y": 486,
         "w": 124,
         "h": 124

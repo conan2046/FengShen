@@ -120,6 +120,9 @@ function M.roll(st,plan,grant,preview)
         local list
         list,st.random[stream]=D.randomized(groups,st.actor.profession,st.random[stream],f.season,nil,split)
         for _,g in ipairs(list) do
+            if kind~="gift" and g.kind=="item" and g.itemId>=301001 and g.itemId<=303020 then
+                require("hero_gems").distribute(st,g)
+            end
             if kind=="gift" then g.gift=true end
             if g.kind=="power" then
                 assert(kind~="event","限时奖励类型异常")

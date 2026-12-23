@@ -45,8 +45,14 @@ function M.hit(a,b,c,rng)
 end
 
 -- 原怪物基础攻防由 resolveHit 结算。只补新面板乘区，避免重复减防。
+-- 最终增减伤是双方的面板属性，普通飞剑和未装神通的角色也参与结算。
+function M.finalMultiplier(a,b,seasonFinal)
+    local resist=penetrate(A.get(b,48),A.get(a,167))
+    return math.max(minimum,round(1+(A.get(a,47)-resist)/W,4)+(seasonFinal or 0))
+end
+
 function M.incoming(a,b,damage,ctx)
-    local final=math.max(minimum,round(1+(A.get(a,47)-penetrate(A.get(b,48),A.get(a,167)))/W,4))
+    local final=M.finalMultiplier(a,b)
     local factor=1
     if ctx and ctx.crit then
         local rate=ctx.critMultiplier or (A.get(a,70)/W)
@@ -231,8 +237,7 @@ function M.direct(a,b,c,rng)
     local season=c.season or 1
     local skill=skillFactor(a,b,c)
     local ele=element(a,b,c.element)
-    local final=math.max(minimum,round(1+(A.get(a,47)-penetrate(A.get(b,48),A.get(a,167)))/W,4)
-        +(c.seasonFinal or 0))
+    local final=M.finalMultiplier(a,b,c.seasonFinal)
     local critDef=c.critical and math.max(minimum,round((W-A.get(b,120))/W,4)) or 1
     local blocked=c.forceBlock or W*rng()<=A.get(b,72)
     local block=blocked and round(def*(A.get(b,73)/W)*2) or 0
@@ -310,8 +315,7 @@ function M.thorns(a,b,c,rng)
     local atk=A.get(a,4)
     local base=math.max(0.0,atk-A.get(b,5),atk*war.damageFormulaParameterA/W)
     local v=c.vulnerable and 1+(A.get(a,52)+A.get(b,53))/W or 1
-    local f=math.max(minimum,round(1+(A.get(a,47)-penetrate(A.get(b,48),A.get(a,167)))/W,4)
-        +(c.seasonFinal or 0))
+    local f=M.finalMultiplier(a,b,c.seasonFinal)
     local companion,suppress,guard=sceneFactors(a,b,c)
     local value=-base*((A.get(a,75)-A.get(b,101))/W)*v*element(a,b,"none")*f*scene(a,b,c)
         *((c.hurtReduce or 1)*(c.linkReduce or 1))*((c.hurtAdd or 1)*(c.linkAdd or 1))
