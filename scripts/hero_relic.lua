@@ -27,7 +27,7 @@ function M.view(st,day)
     local left=x.left+math.max(0,stage-x.last)*P.perStage
     if d>x.day and stage>=threshold then left=left+P.daily end
     local hammers=st.items and tonumber(st.items["157"]) or 0
-    return x,left+hammers,hammers
+    return x,left,hammers
 end
 function M.info(x,id) return x.items[tostring(id)] or zero end
 function M.story(x,s)
@@ -63,8 +63,8 @@ function M.dots(x)
 end
 function M.hint(st,day)
     if not M.open(st) then return false end
-    local x,left=M.view(st,day)
-    if left>0 then return true end
+    local x,left,hammers=M.view(st,day)
+    if left>0 or hammers>0 then return true end
     local f=M.dots(x)
     return f.album or f.story or false
 end
@@ -180,8 +180,6 @@ local function bonus(x)
     return rate
 end
 local function draw(st,x,n)
-    assert(n==1 or n==10 or n==100,"寻宝次数错误")
-    assert(x.left>=n,"免费寻宝次数不足")
     local rng=require("hero_random")(st.random.relic or st.random.gear or 1)
     local lists,total,num=M.pool(st)
     local missing={}
@@ -212,7 +210,6 @@ local function draw(st,x,n)
         x.essence[q]=(x.essence[q] or 0)+essence
         out.rows[i]={id=v.id,pieces=converted and 0 or pieces,essence=essence}
     end
-    x.left=x.left-n
     x.sand=x.sand+out.sand
     st.random.relic=rng.state
     return out
@@ -221,16 +218,22 @@ function M.apply(st,req,change)
     assert(M.open(st),"通关第"..threshold.."关后开启封神灵宝")
     local x,left,hammers=M.view(st,req.day)
     st.relic=x
-    x.left,x.day,x.last=left-hammers,math.max(date(req.day),x.day),math.max(progress(st),x.last)
+    x.left,x.day,x.last=left,math.max(date(req.day),x.day),math.max(progress(st),x.last)
     local op=req.op
     if op=="draw" then
-        -- 免费次数用完后才逐个消耗周奖励的开宝锤，失败由资源事务整笔回滚。
+        -- 整批只用同一种资源。跨日或重复点击时不得从免费切到扣锤。
         assert(req.count==1 or req.count==10 or req.count==100,"寻宝次数错误")
-        local use=math.max(0,req.count-x.left)
-        assert(use<=hammers,"寻宝次数不足")
-        if use>0 then change(st,157,-use);x.left=x.left+use end
+        local free=left>0
+        assert(req.free==nil or req.free==free,"寻宝次数已变化，请重新选择")
+        if free then
+            assert(left>=req.count,"免费寻宝次数不足")
+            x.left=left-req.count
+        else
+            assert(hammers>=req.count,"开宝锤不足")
+            change(st,157,-req.count)
+        end
         local result=draw(st,x,req.count)
-        result.hammers=use
+        result.hammers=free and 0 or req.count
         return result
     end
     if op=="prefs" then

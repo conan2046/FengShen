@@ -94,7 +94,11 @@ local function itemHeader(D,opt,box,item,lines,extra)
     local frame=D.put(box,UI.Panel{borderColor=item.border,borderWidth=item.spirit and 0 or 4,borderRadius=11,
         backgroundColor=not item.spirit and item.base or nil,pointerEvents="none"},88,85,98,98)
     local center,size=item.spirit and 49 or 47,item.spirit and 98 or 84
-    D.put(frame,require("hero_reward_ui").itemIcon(item,size*1.5),center,center,size,size)
+    if item.drawIcon then
+        item.drawIcon(frame,center,center,size)
+    else
+        D.put(frame,require("hero_reward_ui").itemIcon(item,size*1.5),center,center,size,size)
+    end
     local quantity=item.hideCount and "" or tostring(item.amount)
     local size=26
     local face=Theme.FontFace(nil,"bold")
@@ -117,6 +121,36 @@ local function sourceTitle(D,box,extra)
     end)
     D.word(box,"获得途径",274,169+extra,127,41,28,rust)
 end
+local function detailOverlay(root,kind,afterClose)
+    local overlay=UI.Panel{id="hero_item_tip",position="absolute",left=0,top=0,width="100%",height="100%",
+        backgroundColor={9,5,2,80},zIndex=650}
+    overlay.props.onClick=function()if root.heroItemDetail==overlay then M.closeDetail(root) end end
+    overlay.afterClose=afterClose
+    overlay.detailKind=kind
+    root.heroItemDetail=overlay
+    root:AddChild(overlay)
+    return overlay
+end
+
+local function renderItemTip(root,overlay,anchor,item)
+    local D=require("hero_dialog")
+    D.prepare()
+    local opt=require("gameui").HeroEquipmentOptions()
+    local lines=descriptionLines(item.description)
+    local extra=math.min(6,#lines-1)*32
+    local w,h=548,170+extra
+    local x,y=tipPosition(root,anchor,w*1.5,h*1.5,12)
+    local box=D.card(overlay,x/1.5+w/2,y/1.5+h/2,w,h,opt,"hero_item_tip_panel")
+    itemHeader(D,opt,box,item,lines,extra)
+end
+
+-- 独立库存的材料由调用处提供展示数据和实际持有量。
+function M.itemTip(root,anchor,item)
+    if root.heroItemDetail then return end
+    local overlay=detailOverlay(root,"item")
+    renderItemTip(root,overlay,anchor,item)
+end
+
 -- 只读道具提示。
 function M.detail(root,id,anchor,afterClose,powerUid,markUid)
     if root.heroItemDetail then return end
@@ -154,13 +188,7 @@ function M.detail(root,id,anchor,afterClose,powerUid,markUid)
         end
     end
     local kind=View.detailKind(id)
-    local overlay=UI.Panel{id="hero_item_tip",position="absolute",left=0,top=0,width="100%",height="100%",
-        backgroundColor={9,5,2,80},zIndex=650}
-    overlay.props.onClick=function()if root.heroItemDetail==overlay then M.closeDetail(root) end end
-    overlay.afterClose=afterClose
-    overlay.detailKind=kind
-    root.heroItemDetail=overlay
-    root:AddChild(overlay)
+    local overlay=detailOverlay(root,kind,afterClose)
     -- 未定稿的详情仅在本地测试档展示，未接入的类型保留基础信息。
     local preview=not markUid and not powerUid and kind~="item" and M.detailPreview()
     if preview and preview.show(overlay,kind,item) then return end
@@ -177,16 +205,8 @@ function M.detail(root,id,anchor,afterClose,powerUid,markUid)
             if tonumber(v.id)==id then amount=amount+1 end
         end
     end
-    local D=require("hero_dialog")
-    D.prepare()
-    local opt=require("gameui").HeroEquipmentOptions()
-    local lines=descriptionLines(item.description)
-    local extra=math.min(6,#lines-1)*32
-    local w,h=548,170+extra
-    local x,y=tipPosition(root,anchor,w*1.5,h*1.5,12)
-    local box=D.card(overlay,x/1.5+w/2,y/1.5+h/2,w,h,opt,"hero_item_tip_panel")
     item.amount=amount
-    itemHeader(D,opt,box,item,lines,extra)
+    renderItemTip(root,overlay,anchor,item)
 end
 
 function M.open(opt,id,selectRoute,extraRoutes)

@@ -84,14 +84,16 @@ end
 
 function M.tab(p,x,y,name,selected,locked)
     local h=selected and 58 or 56
+    local wide=utf8.len(name)>=4
     local bg=selected and "#EFC779" or locked and "#E5DDCF" or "#FAF0D9"
     M.plate(p,x,y,150,h,bg,selected and "#6D502D" or "#8B785C")
     M.plate(p,x,y,142,h-8,nil,selected and "#FFF1B8" or "#D9C6A0"):SetStyle{borderWidth=1.5}
     if selected then
-        for _,d in ipairs({-55,55}) do
+        local offset=wide and 60 or 55
+        for _,d in ipairs({-offset,offset}) do
             put(p,UI.Panel{backgroundColor="#94602A",rotate=45,pointerEvents="none"},x+d,y,7,7)
         end
     end
-    M.text(p,name,x+(locked and 12 or 0),y-1,108,45,26,selected and "#492715" or "#5C5544")
+    M.text(p,name,x+(locked and not wide and 12 or 0),y-1,108,45,wide and 24 or 26,selected and "#492715" or "#5C5544")
 end
 return M
