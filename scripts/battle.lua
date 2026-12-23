@@ -284,6 +284,9 @@ end
 
 -- 持盾治疗增益只作用于战斗中的治疗，不影响生命上限同步和关卡恢复。
 function Battle:healingAmount(amount)
+    if self.player.petBlessTo and self.time<self.player.petBlessTo then
+        amount=amount*(1+self.player.petHealing)
+    end
     local equipment = self.data.EquipmentEffects and self.data.EquipmentEffects(self.run)
     if self:hasPlayerShield() and equipment then
         return amount * (1 + (equipment.healWhileShielded or 0) / 10000)

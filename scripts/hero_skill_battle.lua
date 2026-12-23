@@ -63,6 +63,8 @@ local function enemyBase(m,core)
 end
 local function enemy(m,core)
     local base=Rift.enemy(m,core.time,enemyBase(m,core))
+    if core.time<(m.petBreakTo or 0) then base=overlay(base,{[65]=-m.petBreak,[67]=-m.petBreak}) end
+    if core.time<(m.petWeakTo or 0) then base=overlay(base,{[47]=-m.petWeak}) end
     local effects=core.heroGear and core.heroGear.petEnemy
     return effects and next(effects) and overlay(base,effects) or base
 end
@@ -219,6 +221,7 @@ function M.begin(core)
             if i==5 then cd=cd*(1-(x.pass[1006] or 0)) end
             x.duration[s.id],x.untilTime[s.id]=cd,t+cd
             local bonus=A.get(a,95)/10000+(t<x.restore and .2 or 0)
+            if t<(core.player.petBlessTo or 0) then bonus=bonus+core.player.petCharge end
             if x.lowEnergy then bonus=bonus+x.pass[1008] end
             local restore=spec.restore
             if v==1043 and q>=2 and F.check(104319,s,a,x.random) then restore=restore+30 end
@@ -307,6 +310,9 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
     if t<(m.petBrand or 0) then add=add*1.2 end
     if t<(m.petVulnerableTo or 0) then add=add*(1+m.petVulnerable*.01) end
     if rally and (ally or x).hitHeal then a=overlay(a,{[57]=(ally or x).hitHeal}) end
+    if not ally and t<(core.player.petHasteTo or 0) and (core.player.petRecover or 0)>0 then
+        a=overlay(a,{[57]=core.player.petRecover*10000})
+    end
     if t<x.storm then
         a=F.storm(a,x.stormStacks)
     end

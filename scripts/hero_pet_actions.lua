@@ -5,10 +5,11 @@ local Pet=require("realtime_pet")
 local M={}
 local function roll(core,rate) return core.activePetRng:float()<rate end
 local function heal(p,amount)
+    if p.effects then amount=amount*(1+(p.effects.healing or 0)) end
     if p.alive then p.hp=math.min(p.maxHp,p.hp+math.floor(amount+.5)) end
 end
 local function energy(p,n)
-    p.energy=math.min(p.energyCap,p.energy+n*(1+A.get(p.panel,95)/10000))
+    p.energy=math.min(p.energyCap,p.energy+n*(1+A.get(p.panel,95)/10000+(p.effects and p.effects.charge or 0)))
 end
 local function ownerEnergy(core,n)
     local art=core.heroGear.art
@@ -155,17 +156,25 @@ local function cast(core,p,m)
             local h=strike(core,p,u,n,true,a.element,a.name)
             if h then
                 if id==60141 then slow(u,second,t+5)
-                elseif id==60161 and h.crit and p.spec.step>=4 then vulnerable(u,15,t)
+                elseif id==60161 and h.crit and second then vulnerable(u,second,t)
                 elseif id==60181 then
                     u.heroStun=t+1
                     if second then heal(p,p.maxHp*second*(h.crit and 2 or 1)) end
-                elseif id==60231 and roll(core,.4) then u.heroStun=t+2
+                elseif id==60231 then
+                    if second then u.petEnergyDown,u.petEnergyTo=second,t+5 end
+                    if roll(core,.4) then u.heroStun=t+2 end
                 elseif id==60241 then
                     if u.alive then u.petBrand=t+5 else summon(core,p,false) end
-                elseif id==60251 then u.petCut=t+8
+                elseif id==60251 then
+                    u.petCut=t+8
+                    if args[3] then heal(p,(p.maxHp-p.hp)*args[3]) end
+                elseif id==60261 and second then
+                    u.petBreakStacks=math.min(5,1+(t<(u.petBreakTo or 0) and u.petBreakStacks or 0))
+                    u.petBreak,u.petBreakTo=second*10000*u.petBreakStacks,t+5
                 elseif id==60291 then
                     u.heroStun=t+2
                     strike(core,p,u,second,true,"Ele",a.name)
+                    if args[3] then e.critTo=t+5 end
                 end
             end
         end
@@ -175,21 +184,31 @@ local function cast(core,p,m)
         e.guard,e.guardTo=first,t+6
     elseif id==60191 or id==60211 then
         local duration=id==60191 and 6 or 8
-        local both=p.spec.step>=4 or id==60191
-        if both or p.hp>p.maxHp*.5 then e.haste,e.hasteTo=first,t+duration end
-        if both or player.hp>player.maxHp*.5 then player.petHaste,player.petHasteTo=first,t+duration end
-        if id==60211 and (both or p.hp<=p.maxHp*.5) then e.recover,e.recoverUntil=second,t+duration end
-        if id==60191 and p.spec.step>=4 then e.restore=t+6 end
+        local function boost(unit)
+            if id==60191 then return first,0 end
+            local high,other=unit.hp>unit.maxHp*.5,args[3] or 0
+            return first*(high and 1 or other),second*(high and other or 1)
+        end
+        e.haste,e.recover=boost(p)
+        player.petHaste,player.petRecover=boost(player)
+        e.hasteTo,e.recoverUntil,player.petHasteTo=t+duration,t+duration,t+duration
+        if id==60191 and second then e.restore=t+duration end
     elseif id==60201 then
         heal(p,p.maxHp*first)
         core:healPlayer(math.floor(player.maxHp*first),nil,"pet_heal")
         ownerEnergy(core,first*A.get(core.heroGear.petOwner,94))
+        if second then
+            e.healing,e.charge,e.blessTo=second,args[3],t+6
+            player.petHealing,player.petCharge,player.petBlessTo=second,args[3],t+6
+        end
     elseif id==60221 then
         strike(core,p,m,first,true,"Phy",a.name)
-        around(core,m,a.range,function(u) strike(core,p,u,second,true,"Phy",a.name) end)
+        around(core,m,a.range,function(u)
+            if strike(core,p,u,second,true,"Phy",a.name) and args[4] then heal(p,(p.maxHp-p.hp)*args[4]) end
+        end)
         e.guard,e.guardTo=args[3],t+8
     elseif id==60271 then
-        e.accel=0
+        e.accel,e.beamCount=0,0
         e.attach=t+8
         player.petGuard,player.petGuardTo=first,e.attach
     elseif id==60311 then
@@ -198,7 +217,7 @@ local function cast(core,p,m)
         player.petShield.guard=.4
         e.leap=t+a.castMs/1000
     elseif id==60341 then
-        local layers=p.spec.step>=4 and 5 or 2
+        local layers=args[3] or 2
         protect(p,layers,t)
         protect(player,layers,t)
         e.guard,e.guardTo,e.regen=first,t+4.5,second
@@ -220,7 +239,7 @@ end
 local function ready(p,id)
     local a=p.active
     if not a or id==6011 or id==6015 or p.skillLeft>0 then return end
-    local fee=a.fee-((id==6033 and p.spec.step==4) and 30 or 0)
+    local fee=a.fee-(id==6033 and p.args[2] or 0)
     if p.energy>=fee then return fee end
 end
 function M.reach(p,minimum)
@@ -229,6 +248,7 @@ function M.reach(p,minimum)
 end
 function M.update(core,p,dt,m)
     local e,id,t=effects(p),p.spec.s.item,core.time
+    if e.blessTo and t>=e.blessTo then e.healing,e.charge,e.blessTo=nil,nil,nil end
     if not e.ready then
         e.ready=true
         if id==6034 then protect(p,3,t) end
@@ -260,14 +280,21 @@ function M.update(core,p,dt,m)
         Pet.Update(p,dt,nil,{event=function(kind)core:emit("onActivePet",kind,p)end})
         return
     end
-    if t<(e.restore or 0) then energy(p,20*dt);ownerEnergy(core,20*dt) end
+    if t<(e.restore or 0) and p.args[2] then energy(p,p.args[2]*dt);ownerEnergy(core,p.args[2]*dt) end
     if e.regen and t<e.guardTo then heal(p,p.maxHp*e.regen*dt) end
     if id==6015 then energy(p,3*dt) end
     if id==6020 then e.frenzy=(1-p.hp/p.maxHp)*100*p.passive[1] end
     local haste=1+A.get(p.panel,42)/10000+(e.frenzy or 0)+(e.accel or 0)+commanders*.1
     if t<(e.hasteTo or 0) then haste=haste+e.haste end
-    if id==6024 and p.spec.step>=4 then haste=haste+math.min(1.5,#e.summons*.15) end
-    if id==6028 and p.spec.step>=4 and p.petShield and p.petShield.expiresAt>t then haste=haste+1 end
+    if id==6024 and p.args[2] then
+        local count=#e.summons+(core.player.hp>0 and 1 or 0)
+        local art=core.heroGear.art
+        for _,u in ipairs(art and art.allies or {}) do
+            if u.hp>0 and t<u.untilTime then count=count+1 end
+        end
+        haste=haste+math.min(p.args[3],count*p.args[2])
+    end
+    if id==6028 and p.args[3] and p.petShield and p.petShield.expiresAt>t then haste=haste+p.args[3] end
     p.attackLeft=p.attackLeft-dt*math.max(.1,haste)
     p.skillLeft=math.max(0,p.skillLeft-dt)
     if e.attach then
@@ -275,7 +302,14 @@ function M.update(core,p,dt,m)
         if t>=e.attach or p.energy<=0 then
             p.energy,e.attach,core.player.petGuardTo=0,nil,0
         elseif m and m.alive and p.attackLeft<=0 then
-            strike(core,p,m,2,true,"Phy",p.active.name)
+            e.beamCount=(e.beamCount or 0)+1
+            if p.args[3] and e.beamCount%3==0 then
+                for i=1,4 do
+                    if strike(core,p,m,p.args[2],true,"Ele",p.active.name) then
+                        m.petWeak,m.petWeakTo=p.args[3]*10000,t+3
+                    end
+                end
+            else strike(core,p,m,2,true,"Phy",p.active.name) end
             p.attackLeft=p.attack.castMs/1000
         end
         return
@@ -304,7 +338,7 @@ function M.receive(core,p,m,hit)
         p.petShield.amount,dmg=p.petShield.amount-absorbed,dmg-absorbed
         if p.petShield.amount<=0 then p.petShield=nil end
     end
-    if dmg>=p.hp and id==6031 and t>=(e.rescue or 0) and roll(core,p.spec.step>=4 and 1 or .25) then
+    if dmg>=p.hp and id==6031 and t>=(e.rescue or 0) and roll(core,p.args[3] or .25) then
         e.rescue=t+30
         p.energy=0
         cast(core,p,m)
@@ -315,7 +349,7 @@ function M.receive(core,p,m,hit)
     if not p.alive then
         if id==6011 then cast(core,p,m)
         elseif id==6015 and p.energy>=p.active.fee then
-            p.energy=p.spec.step>=4 and 30 or 0
+            p.energy=p.args[2] or 0
             p.hp,p.alive,p.reviveLeft=math.max(1,math.floor(p.maxHp*p.args[1])),true,0
             core:emit("onActivePet","revive",p)
         end
@@ -324,7 +358,8 @@ function M.receive(core,p,m,hit)
         heal(p,p.maxHp*p.passive[1])
         shield(p,p.maxHp*p.passive[1],t+5)
     end
-    local thorns=A.get(p.panel,74)/10000+(id==6028 and p.petShield and t<p.petShield.expiresAt and p.passive[1] or 0)
-    if m.alive and thorns>0 and roll(core,thorns) then strike(core,p,m,A.get(p.panel,75)/10000,true,"Phy","荆甲反震") end
+    local extra=id==6017 and t<(e.guardTo or 0) and p.args[2] or 0
+    local thorns=A.get(p.panel,74)/10000+extra+(id==6028 and p.petShield and t<p.petShield.expiresAt and p.passive[1] or 0)
+    if m.alive and thorns>0 and roll(core,thorns) then strike(core,p,m,A.get(p.panel,75)/10000+extra,true,"Phy","荆甲反震") end
 end
 return M

@@ -43,6 +43,21 @@ end
 function M.visible(v,i)
     return v.ids[i] and v.ids[i]~=0 and (i<=4 or v.awake>=C.rules.openLevels[i-4])
 end
+function M.awakeStatus(v,view)
+    local row=C.awake[v.s.item*100+v.awake+1]
+    if not row then return end
+    for _,limit in ipairs(row.limits) do
+        local current=v.star
+        if limit[1]~=0 then
+            current=0
+            for _,u in ipairs(view.all) do
+                if u.awake>=limit[3] then current=current+1 end
+            end
+        end
+        if current<limit[2] then return row,limit,current end
+    end
+    return row
+end
 function M.skill(v,slot)
     local key=v.s.skills[slot]
     if key==0 then return end
@@ -53,6 +68,12 @@ function M.skill(v,slot)
     local args={}
     for i,a in ipairs(row.args) do args[i]=poly(a,level)/10000 end
     return row,level,args
+end
+function M.skillText(skill,args)
+    return (skill.brief:gsub("{(%d+)}",function(k)
+        local i=tonumber(k)
+        return skill.args[i][5]==1 and ("%g%%"):format(args[i]*100) or ("%g"):format(args[i])
+    end))
 end
 function M.cost(v,n,available)
     local item,total=0,0
@@ -224,15 +245,10 @@ function M.apply(st,req,old,change,rng,out)
         give(M.refund(v,false))
         return
     elseif op=="awaken" then
-        local row=assert(C.awake[v.s.item*100+v.awake+1],"没有可觉醒的阶数")
-        for _,limit in ipairs(row.limits) do
-            if limit[1]==0 then assert(v.star>=limit[2],"灵宠星级不足")
-            else
-                local n=0
-                for _,u in ipairs(view.all) do if u.awake>=limit[3] then n=n+1 end end
-                assert(n>=limit[2],"达到指定觉醒阶数的灵宠不足")
-            end
-        end
+        local row,limit=M.awakeStatus(v,view)
+        assert(row,"没有可觉醒的阶数")
+        assert(not req.stage or req.stage==row.stage,"觉醒阶数已变化")
+        if limit then error(limit[1]==0 and "灵宠星级不足" or "达到指定觉醒阶数的灵宠不足") end
         local choices=M.choices(v,row)
         if choices then
             local valid=false

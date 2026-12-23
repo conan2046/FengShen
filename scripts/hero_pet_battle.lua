@@ -79,6 +79,7 @@ function M.sync(core,pet)
         if pet and core.player then
             local p=core.player
             p.petHasteTo,p.petGuardTo,p.petProtection,p.petShield,p.petCommand=0,0,nil,nil,nil
+            p.petBlessTo,p.petCharge,p.petHealing,p.petRecover=0,nil,nil,nil
         end
         if pet or nextPet or core.petId and core.petId~="" then core:emit("onActivePet","begin",nextPet) end
     end
@@ -102,6 +103,14 @@ end
 function M.hit(core,pet,target,incoming,multiplier,skill,element)
     local enemy=require("hero_skill_battle").enemy(target,core)
     local a,b=pet.panel,enemy
+    local effects,id=pet.effects,pet.spec.s.item
+    if effects and id==6017 and core.time<(effects.guardTo or 0) and incoming then
+        local v=setmetatable({[65]=A.get(a,65)*2,[67]=A.get(a,67)*2},{__index=a.values})
+        a={values=v,scopes=a.scopes}
+    elseif effects and id==6029 and core.time<(effects.critTo or 0) and not incoming and pet.args[3] then
+        local bonus=math.max(0,A.get(a,70)-10000)*pet.args[3]*100
+        a={values=setmetatable({[68]=A.get(a,68)+bonus},{__index=a.values}),scopes=a.scopes}
+    end
     if incoming then a,b=b,a end
     local function roll(lo,hi)
         local n=core.activePetRng:float()

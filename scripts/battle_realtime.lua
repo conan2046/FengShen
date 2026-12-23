@@ -840,7 +840,7 @@ function M:updateCombat(dt)
     for _, m in ipairs(core.monsters) do
         if m.alive and m.rt then
             m.rt.spawnDt = m.rt.spawnDt + dt
-            if m.seal or m.energyDownTo then EnemyEffects.update(m,core.time) end
+            if m.seal or m.energyDownTo or m.petWeakTo then EnemyEffects.update(m,core.time) end
             local stop = m.rt.ranged and m ~= frontRanged and RULES.rangedStopGap or RULES.engageGap
             stop=stop*(m.rt.bodyScale or 1)
             if (m.heroStun or 0)<=core.time and m.rt.wx - self.distance > stop then
