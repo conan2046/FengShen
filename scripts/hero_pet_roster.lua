@@ -116,25 +116,26 @@ function M.read(state,hero)
     for _,v in ipairs(view.all) do
         local others=(available[v.s] or 0)-(growth.starMaterial(v) and 1 or 0)
         v.canStar=not v.pending and v.star<v.cap and others>0
+        if v.canStar then view.canStar=true end
         highest[v.s.item]=math.max(highest[v.s.item] or 0,v.star)
         if eligible(v) then counts[v.s.q]=(counts[v.s.q] or 0)+1 end
     end
-    for _,g in ipairs(P.cfg.books) do
+    for index,g in ipairs(P.cfg.books) do
         local n=0
         for _,id in ipairs(g.members) do if view.best[P.items[id].id] then n=n+1 end end
         local claimed=record and record.claimed[tostring(g.id)]~=nil
         local ready=n==#g.members and not claimed
-        if ready then view.canClaim=true end
+        if ready and not view.firstClaim then view.firstClaim=index end
         local level=tonumber(record and record.bookLevels and record.bookLevels[tostring(g.id)]) or 0
         local nextLevel=g.levels[level+1]
         local stars=0
         for _,id in ipairs(g.members) do stars=stars+(highest[id] or 0) end
         local canUpgrade=claimed and nextLevel and stars>=nextLevel[1] and (counts[nextLevel[2]] or 0)>=nextLevel[3]
-        if canUpgrade then view.canClaim=true end
         local b={g=g,n=n,ready=ready,claimed=claimed,level=level,next=nextLevel,stars=stars,canUpgrade=canUpgrade}
         view.books[#view.books+1]=b
         view.byGroup[g.id]=b
     end
+    view.canClaim=view.firstClaim~=nil
     return view
 end
 

@@ -49,7 +49,8 @@ M.itemIcon=itemIcon
 local function cell(row,index,inspect)
     local frame=UI.Panel{id="hero_reward_item_"..index,width=150,height=150,
         borderRadius=10,borderWidth=5,borderColor=row.border,alignItems="center",justifyContent="center",
-        backgroundGradient={type="linear",direction="to-bottom",from={46,20,15,255},to=row.base},
+        backgroundColor=row.pet and row.base or nil,
+        backgroundGradient=not row.pet and {type="linear",direction="to-bottom",from={46,20,15,255},to=row.base} or nil,
         onClick=function(anchor)inspect(row,anchor)end}
     if row.spirit then
         frame=UI.Panel{id="hero_reward_item_"..index,width=150,height=150,onClick=function(anchor)inspect(row,anchor)end}

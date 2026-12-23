@@ -4,6 +4,17 @@ local lookup=require("hero_config_pages")(require("hero_presentation_config"))
 local M={pageSize=15}
 local colors={{175,169,155,255},{112,217,103,255},{91,169,255,255},{200,114,255,255},
     {255,189,43,255},{249,84,66,255},{255,122,196,255}}
+-- 灵宠物种 q 独立于物品 quality。大卡、小卡、招募名牌和奖励格按同一档取色。
+local petColors={
+    [1]={fill={220,237,251,255},edge={63,111,161,255},line="#84AED2",ink="#275080"},
+    [2]={fill={240,226,246,255},edge={130,76,155,255},line="#B68FC4",ink="#6A3580"},
+    [3]={fill={255,242,178,255},edge={173,132,28,255},line="#D6B441",ink="#735016"},
+    [4]={fill={255,219,172,255},edge={197,94,27,255},line="#E79246",ink="#843D0C"},
+    [5]={fill={255,214,207,255},edge={180,53,43,255},line="#E68170",ink="#92291D"},
+}
+function M.petPalette(species)
+    return assert(petColors[species.q],"灵宠品质未配置 "..tostring(species.item))
+end
 local function before(a,b)
     for _,key in ipairs({"quality","ordination","spineBox","count","id"}) do
         if a[key]~=b[key] then return a[key]>b[key] end
@@ -39,12 +50,13 @@ function M.describe(id)
         desc="秘境狩猎图鉴 · "..require("hero_rift_config").hunts[card.huntId].title..
             "\n"..card.star.."星绘章，通过提交对应战利品和钥匙获得。"
     end
-    local color=colors[math.min(#colors,math.max(1,q))]
+    local pet=item.pet and M.petPalette(item.pet)
+    local color=pet and pet.edge or colors[math.min(#colors,math.max(1,q))]
     return {id=id,pet=item.pet,spirit=item.spirit,name=name:gsub("侍从","灵宠"):gsub("仙侍","灵宠"):gsub("暗能","器灵"):gsub("威能","器灵"),rune=item.rune,runeGrade=item.runeGrade,
         huntCard=card,description=desc:gsub("<.->",""):gsub("侍从","灵宠"):gsub("仙侍","灵宠"):gsub("祝福等级","世界等级")
             :gsub("暗能","器灵"):gsub("威能","器灵"),
         icon=item.icon or 15,quality=q,ordination=data.ordination,spineBox=data.spineBox,hideCount=data.hideCount,
-        border=color,base={color[1]//2,color[2]//3,color[3]//2,255}}
+        border=color,base=pet and pet.fill or {color[1]//2,color[2]//3,color[3]//2,255}}
 end
 
 -- 秘境按实例展示器灵和铭印，同类普通材料合并。展示顺序不回写结算回执。
