@@ -3,6 +3,7 @@ local UI = require("urhox-libs/UI")
 local Widget = UI.Widget
 local GD = require("gamedata")
 local GEO = require("gameui_layout")
+local Ride = require("ride_visual")
 local W = GEO.W
 local HERO_X, HERO_W, HERO_H = GEO.HERO_X, GEO.HERO_W, GEO.HERO_H
 
@@ -148,16 +149,23 @@ return function(M, ctx)
         M.RepeatAtlas.Draw(nvg,self.repeatFrame,l,self.scrollTileWidth,self.scrollX,1)
     end
 
-    -- 即时制云海：背景推进和云层自身的缓慢流动分别计算。
-    -- 图 1080x260 与控件等宽 → backgroundFit=fill 为 1:1，无缝循环（生成时左右镜像对齐）。
+    local WaterShadow=Widget:Extend("WaterShadow")
+    function WaterShadow:Render(nvg)
+        local l=self:GetAbsoluteLayout()
+        Ride.drawShadow(nvg,self.ride,l.x,l.y+self.waterY)
+    end
+
     function M.buildRealtimeGround(scene)
         local TILE = 1080
-        -- 背景起点独立于单位站位，移动角色时不把整片草地一起推下去。
-        local originalTop = GEO.sceneTop + GEO.centerY + HERO_H / 2 - 74
-        local originalHeight = math.max(260, GEO.slotsTop + GEO.SLOTS_H / 2 - originalTop)
-        local height = originalHeight * 4 / 3
-        -- 保留加高后的尺寸，向下移动，露出角色上方的海面。
-        local top = originalTop - (height - originalHeight) + 100
+        -- 海面基线固定在角色最低点以下，避开技能图标；前景云只覆盖投影的薄雾边缘。
+        local bottom=GEO.slotsTop+GEO.SLOTS_H+50
+        local waterY=math.min(GEO.sceneTop+GEO.groundFront+130,GEO.slotsTop+16)
+        local shadow=WaterShadow{position="absolute",left=0,top=0,width=W,height=bottom,
+            pointerEvents="none",zIndex=0}
+        shadow.waterY=waterY
+        scene:AddChild(shadow)
+        local top=waterY-22
+        local height=bottom-top
         local band = UI.Panel { position = "absolute", left = 0, top = top, width = W, height = height,
             backgroundColor = { 0, 0, 0, 0 }, pointerEvents = "none", overflow = "hidden", zIndex = 0 }
         local a = CloudGround { position = "absolute", left = 0, top = 0, width = W, height = height, pointerEvents = "none" }
@@ -165,7 +173,7 @@ return function(M, ctx)
         band:AddChild(a)
         band:SetVisible(M.rt ~= nil)   -- 仅即时制可见，避免回合制首帧一闪
         scene:AddChild(band)
-        ctx.view.rtGround = { band = band, a = a, tile = TILE }
+        ctx.view.rtGround = { band = band, a = a, tile = TILE, shadow = shadow }
     end
 
     -- 远山与前景以不同速度循环，关卡之间保持同一场景。
@@ -196,6 +204,7 @@ return function(M, ctx)
         local g = ctx.view.rtGround
         if not g then return end
         if not M.rt then
+            g.shadow.ride=nil
             g.band:SetVisible(false)
             if ctx.view.rtFar then ctx.view.rtFar.band:SetVisible(false) end
             return
@@ -450,6 +459,7 @@ return function(M, ctx)
         end
         function field:showUnits(visible)
             resources.scene:SetVisible(visible)
+            resources.rtGround.shadow:SetVisible(visible)
         end
         function field:setSpeed(speed)
             if speed==self.speed then return end

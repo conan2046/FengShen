@@ -1,0 +1,23 @@
+-- 站点与投影均为 1080 宽设计像素。由 spine-classifier/ride/pack-shadows.cjs 导出。
+return {
+    [1]={x=170,y=37,w=225,h=63,fps=10,dx=0,dy=0,opacity=0.4,maskW=128,maskH=30},
+    [2]={x=65,y=48,w=124.5,h=85.5,fps=7.5,dx=0,dy=0,opacity=0.4,maskW=92,maskH=35},
+    [3]={x=115,y=65,w=201,h=132,fps=10,dx=0,dy=0,opacity=0.4,maskW=140,maskH=45},
+    [4]={x=140.1,y=51.7,w=196.5,h=103.5,fps=10,dx=0,dy=0,opacity=0.4,maskW=137,maskH=40},
+    [5]={x=131,y=60,w=204,h=118.5,fps=10,dx=0,dy=0,opacity=0.4,maskW=142,maskH=44},
+    [6]={x=110.3,y=48.2,w=157.5,h=96,fps=10,dx=0,dy=0,opacity=0.4,maskW=113,maskH=38},
+    [7]={x=88,y=51,w=166.5,h=106.5,fps=10,dx=0,dy=0,opacity=0.4,maskW=119,maskH=41},
+    [8]={x=104.3,y=89.7,w=187.5,h=144,fps=10,dx=0,dy=0,opacity=0.4,maskW=131,maskH=45},
+    [9]={x=75,y=67,w=148.5,h=106.5,fps=10,dx=0,dy=0,opacity=0.4,maskW=107,maskH=41},
+    [10]={x=60.1,y=39.9,w=139.5,h=78,fps=10,dx=0,dy=0,opacity=0.4,maskW=101,maskH=34},
+    [11]={x=117.5,y=33.4,w=200,h=68.26347305389221,fps=10,dx=0,dy=0,opacity=0.4,maskW=139,maskH=31},
+    [12]={x=158,y=40,w=204,h=70.5,fps=10,dx=0,dy=0,opacity=0.4,maskW=142,maskH=32},
+    [13]={x=179.1,y=61.5,w=235.5,h=159,fps=10,dx=0,dy=0,opacity=0.4,maskW=161,maskH=45},
+    [14]={x=199,y=73,w=259.5,h=130.5,fps=10,dx=0,dy=0,opacity=0.4,maskW=177,maskH=45},
+    [15]={x=100.3,y=150.5,w=151.5,h=220.5,fps=10,dx=0,dy=0,opacity=0.4,maskW=109,maskH=45},
+    [16]={x=74,y=36,w=144,h=60,fps=10,dx=0,dy=0,opacity=0.4,maskW=104,maskH=30},
+    [17]={x=68,y=71,w=133.5,h=133.5,fps=10,dx=0,dy=0,opacity=0.4,maskW=97,maskH=45},
+    [18]={x=80,y=66,w=160.5,h=133.5,fps=10,dx=0,dy=0,opacity=0.4,maskW=115,maskH=45},
+    [19]={x=110,y=71,w=220.5,h=136.5,fps=10,dx=0,dy=0,opacity=0.4,maskW=152,maskH=45},
+    [20]={x=55,y=62,w=106.5,h=114,fps=10,dx=0,dy=0,opacity=0.4,maskW=81,maskH=43},
+}
