@@ -1,69 +1,99 @@
--- 券价覆盖源商品，只有已接入且开放的商品可结算，掉落和限购由本地配置决定。
+-- 藏宝阁只上架常规黑市商品。旧坊市充值表与黑市商品 ID 可能相同，不能混用券价。
 local C=require("hero_coupon_config")
-local M={cfg=C,freeId=152,goods={}}
-local offers={}
--- 已下架的礼包仍用于校验旧档，不进入商品列表，也不允许新交易。
-local listed={}
-for _,v in ipairs(C.offers) do
-    offers[v.id]=v
-    if v.tab==1 or v.id==M.freeId then
-        listed[v.id]=v
-        if v.id==M.freeId then table.insert(M.goods,1,v) else M.goods[#M.goods+1]=v end
-    end
-end
+local M={cfg=C,freeId=1,goods=C.market}
+local listed,legacy={},{}
+for _,v in ipairs(C.market) do listed[v.id]=v end
+for _,v in ipairs(C.offers) do legacy[v.id]=v end
 
 function M.remaining(st)
     return require("hero_main_task").remaining(st,C.task)
 end
+
+-- 旧档 152 与新表 1 都发放 6001，沿用原领取凭证，避免换版后重复领取。
+local function key(id)
+    return id==M.freeId and "152" or tostring(id)
+end
+local function week(day)
+    return require("hero_weekly").dayIndex(day)//7
+end
+function M.left(st,row,day)
+    if row.period==0 then return nil end
+    local x=st.couponShop
+    if not x then return row.limit end
+    local counts
+    if row.period==1 and x.daily.day==day then counts=x.daily.counts end
+    if row.period==2 and week(x.daily.day)==week(day) then counts=x.weeklyCounts end
+    return row.limit-(tonumber(counts and counts[key(row.id)]) or 0)
+end
 function M.canClaim(st,day)
-    local daily=st.couponShop and st.couponShop.daily
-    return M.remaining(st)==0 and (not daily or daily.day~=day or not daily.counts[tostring(M.freeId)])
+    return M.remaining(st)==0 and M.left(st,listed[M.freeId],day)>0
 end
 
 function M.price(id)
-    if id==M.freeId then return 0 end
-    return assert(C.prices[id],"商品未配置券价")
+    return assert(listed[id],"商品暂未开放").price
 end
+
 function M.validate(st,validDay)
     local x=st.couponShop
     if not x then assert(not st.sequence.couponShop,"藏宝阁记录缺失");return end
     assert(st.sequence.couponShop and math.tointeger(st.sequence.couponShop) and st.sequence.couponShop>0)
     validDay(x.daily.day)
     for k,v in pairs(x.first) do
-        assert(offers[tonumber(k)].bonus>0 and v==1 and tostring(tonumber(k))==k,"首兑记录无效")
+        local old=legacy[tonumber(k)]
+        assert(old and old.bonus>0 and v==1 and tostring(old.id)==k,"首兑记录无效")
     end
-    for k,v in pairs(x.daily.counts) do
-        local row=assert(offers[tonumber(k)])
-        assert(tostring(row.id)==k and math.tointeger(v) and v>=1 and v<=row.daily,"礼包限购记录无效")
+    local function check(counts,period)
+        for k,v in pairs(counts) do
+            local id=tonumber(k)
+            local row=listed[id]
+            local limit=row and row.period==period and key(id)==k and row.limit
+            if period==1 and legacy[id] then limit=legacy[id].daily end
+            assert(limit and tostring(id)==k and math.tointeger(v) and v>=1 and v<=limit,"藏宝阁限购记录无效")
+        end
     end
+    check(x.daily.counts,1)
+    if x.weeklyCounts then check(x.weeklyCounts,2) end
 end
+
 function M.quote(st,id,day)
     local row=assert(listed[id],"商品暂未开放")
-    local x,key=st.couponShop,tostring(id)
-    local first=row.bonus>0 and not (x and x.first[key])
-    local used=x and x.daily.day==day and tonumber(x.daily.counts[key]) or 0
-    local left=row.daily>0 and row.daily-used or nil
-    local drops=first and {row.drop,row.bonus} or {row.drop}
-    return M.price(id),left,first,require("hero_drops").fixed(drops,tonumber(st.actor.profession))
+    -- 玄门钥同时配置了赛季奖励，常规货架只读非赛季的固定掉落。
+    local grants=require("hero_drops").fixed({row.drop},tonumber(st.actor.profession),{season=0})
+    assert(#grants==1,"藏宝阁奖励配置异常")
+    return row.price,M.left(st,row,day),grants[1]
 end
+
 function M.exchange(st,req,change)
     assert(st.gear and M.remaining(st)==0,"藏宝阁尚未开放")
-    local price,left,first,grants=M.quote(st,req.id,req.day)
-    assert(req.price==price and req.first==first,"商品已变化，请重新确认")
+    local price,remaining,item=M.quote(st,req.id,req.day)
+    local row=listed[req.id]
+    local n=req.quantity or 1
+    assert(type(n)=="number" and math.tointeger(n) and n>=1,"购买数量无效")
+    assert(not remaining or n<=remaining,"已达限购次数")
+    local balance=st.items[tostring(C.id)] or 0
+    assert(price==0 or n<=balance//price,"广告券不足")
+    local total=price*n
+    assert(req.price==total and n<=9007199254740991//item.count,"商品已变化，请重新确认")
     local x=st.couponShop or {first={},daily={day=req.day,counts={}}}
     assert(req.day>=x.daily.day,"藏宝阁日期无效")
-    assert(not left or left>0,"今日已领完")
-    assert((st.items[tostring(C.id)] or 0)>=price,"广告券不足")
-    if req.day>x.daily.day then x.daily={day=req.day,counts={}} end
-    local k=tostring(req.id)
-    if first then x.first[k]=1 end
-    if left then x.daily.counts[k]=(x.daily.counts[k] or 0)+1 end
-    if price>0 then change(st,C.id,-price) end
-    for _,grant in ipairs(grants) do
-        change(st,grant.itemId,grant.count)
-        if st.progress then require("hero_progress").event(st,{type=6,itemId=grant.itemId,count=grant.count}) end
+    if req.day>x.daily.day then
+        if week(req.day)~=week(x.daily.day) then x.weeklyCounts=nil end
+        x.daily={day=req.day,counts={}}
     end
+    if remaining then
+        local counts=x.daily.counts
+        if row.period==2 then
+            x.weeklyCounts=x.weeklyCounts or {}
+            counts=x.weeklyCounts
+        end
+        local k=key(req.id)
+        counts[k]=(counts[k] or 0)+n
+    end
+    if total>0 then change(st,C.id,-total) end
+    local count=item.count*n
+    change(st,item.itemId,count)
+    if st.progress then require("hero_progress").event(st,{type=6,itemId=item.itemId,count=count}) end
     st.couponShop=x
-    return {grants=grants,price=price,id=req.id}
+    return {grants={{itemId=item.itemId,count=count}},price=total,id=req.id,quantity=n}
 end
 return M

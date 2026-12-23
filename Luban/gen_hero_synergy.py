@@ -7,7 +7,8 @@ BOOK=ROOT/"Luban/Datas/func/R-符文共鸣与坊市_HeroSynergy.xlsx"
 OUT=ROOT/"scripts/hero_synergy_config.lua"
 SHOP=ROOT/"scripts/hero_coupon_config.lua"
 SCHEMA={"共鸣组":"id exp variants","共鸣等级":"id group level need attrs extra",
-        "券规则":"id nameCN cents task","券价":"id cents price","坊市":"id tab drop bonus daily"}
+        "券规则":"id nameCN cents task","券价":"id cents price","坊市":"id tab drop bonus daily",
+        "藏宝阁":"id order drop sourceToken price beforePrice period limit"}
 
 
 def snapshot(resources):
@@ -31,7 +32,16 @@ def snapshot(resources):
             continue
         require((r[12]==0 if kind==0 else r[12]==1) and not r[15] and not r[18],"专属商品")
         offers.append([key,1 if kind==0 else 2,r[3],r[11],r[13]])
-    return {"共鸣组":groups,"共鸣等级":rows("newSkillGroupLevelUp"),
+    cols={col["k"]:col["s"] for col in base["tGShop"]["key"]}
+    market=[]
+    for key,r in {r[cols["ID"]]:r for r in rows("tGShop")}.items():
+        if r[cols["type"]]!=0 or r[cols["SeasonID"]]:
+            continue
+        require(not r[cols["unlock"]] and not r[cols["holdingLimit"]],"新增解锁或持有条件")
+        market.append([key]+[r[cols[k]] for k in
+                       ("order","FallingId","tokenId","price","beforePrice","limit","limitTimes")])
+    market.sort(key=lambda r:(r[1],r[0]))
+    return {"共鸣组":groups,"共鸣等级":rows("newSkillGroupLevelUp"),"藏宝阁":market,
             "券规则":[[item,"广告代金券",100,gates[32][0][1]]],"券价":prices,"坊市":offers}
 
 
@@ -65,6 +75,15 @@ def render(t):
     for key,tab,drop,bonus,daily in sorted(t["坊市"]):
         require(key==152 or key in {a[0] for a in t["券价"]},"缺少券价")
         shop+=f"{{id={key},tab={tab},drop={drop},bonus={bonus},daily={daily}}},\n"
+    # 原充值券价与黑市 ID 重复，两个编号空间不能混用。
+    shop+="},market={\n"
+    market=sorted(t["藏宝阁"],key=lambda r:(r[1],r[0]))
+    require(len(market)==24 and market[0]==[1,10,6001,0,0,0,1,1],"常规商品与每日封神石")
+    for key,order,drop,token,price,before,period,limit in market:
+        require(drop>0 and order>0 and key>0 and before>=price,"商品参数")
+        require(key==1 or (price>0 and token in (105,316)),"原货币与广告券价格")
+        require((period==0 and limit==0) or (period in (1,2) and limit>0),"日周限购")
+        shop+=f"{{id={key},drop={drop},price={price},before={before},period={period},limit={limit}}},\n"
     return {OUT:data+"}\n",SHOP:shop+"}}\n"}
 
 

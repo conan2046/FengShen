@@ -61,39 +61,43 @@ local function identity(host,powerBar)
         if value~="" then show(value) end
     end})
 end
-local function wallet(root,go)
+local function wallet(root,go,bindPressFeedback)
     local fields={}
     local rules=require("hero_resources_config").rules
     local ids={require("hero_rune_config").pool.coin[1],rules.crystalItemId,rules.energyItemId}
-    local stonePlus,empty
+    local ornament=require("hero_realm_skin").ornament
+    local empty
     for i,id in ipairs(ids) do
         local x=105+(i-1)*145
         local stone=id==rules.energyItemId
+        -- 数量和加号分开命中，避免点击加号时再冒泡触发道具详情。
+        box(root,x+10,61,131,27,{46,57,59,238},14)
         local b
-        b=box(root,x,54,145,42,nil,nil,nil,"home_money_"..id,function()
+        b=box(root,x,54,105,42,nil,nil,nil,"home_money_"..id,function()
             go(stone and (empty and "treasure" or "currency_tip") or "currency",id,b)
         end)
-        box(b,10,7,135,27,{46,57,59,238},14)
         at(b,require("hero_icon")("rewards",Resources.item(id).icon,52),0,3,35,35)
-        fields[id]=label(b,"home_amount_"..id,"",36,3,83,34,16,"#FFF9DE")
-        local plus=box(b,118,7,27,27,"#FFC56A",14,ink,"home_plus_"..id)
-        label(plus,nil,"+",-3,-5,29,31,23)
-        if stone then stonePlus=plus end
+        fields[id]=label(b,"home_amount_"..id,"",33,3,78,34,16,"#FFF9DE")
+        local plus=box(root,x+105,54,40,42,nil,nil,nil,"home_plus_"..id,function()
+            go(id==rules.crystalItemId and "currency" or "treasure",id,b)
+        end)
+        local face=ornament(plus,22,20.5,28,28,function(path,rect)
+            rect(1,1,26,26,13,0xffc56a,0x482918,2)
+            rect(6,12,16,4,1,0x482918)
+            rect(12,6,4,16,1,0x482918)
+        end)
+        bindPressFeedback(plus,face,1.12)
     end
     return function(state)
         for id,w in pairs(fields) do
             local amount=Resources.balance(state,id)
-            if id==rules.energyItemId and empty~=(amount==0) then
-                empty=amount==0
-                stonePlus:SetStyle{visible=empty}
-                w:SetStyle{width=(empty and 81 or 104)*1.5}
-            end
+            if id==rules.energyItemId then empty=amount==0 end
             set(w,GD.fmtNum(amount),16)
         end
     end
 end
 
-function M.build(stage,page,go)
+function M.build(stage,page,go,bindPressFeedback)
     local profile=at(stage,UI.Panel{id="home_identity",pointerEvents="box-none",visible=false},0,0,560,96)
     local portrait=box(profile,0,0,101,96,nil,0,nil,"home_avatar",function() go("profile") end)
     local art=require("hero_profile_art")
@@ -113,7 +117,7 @@ function M.build(stage,page,go)
     local level=label(profile,"home_level","",1,6,32,32,16,cream)
     local powerBar=require("hero_dialog").powerBadge(profile,314,18,210,"战力:","home_power")
     identity(profile,powerBar)
-    local balance=wallet(profile,go)
+    local balance=wallet(profile,go,bindPressFeedback)
     local growth=box(page,0,0,720,55,"#F9DFAC")
     box(growth,0,0,720,2,ink)
     box(growth,0,54,720,1,"#996635")

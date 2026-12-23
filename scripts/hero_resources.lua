@@ -41,7 +41,7 @@ local itemById=require("hero_config_pages")(config.pages)
 local artById=require("hero_item_art_config")
 local displayItems={}
 local coupon=require("hero_coupon_config")
-displayItems[coupon.id]={nameCN="广告券",quality=4,type=2,icon=201,displayDesc="可在藏宝阁中兑换金锭。"}
+displayItems[coupon.id]={nameCN="广告券",quality=4,type=2,icon=201,displayDesc="可在藏宝阁中兑换道具。"}
 function M.item(id)
     if displayItems[id] then return displayItems[id] end
     local item=itemById(id)
