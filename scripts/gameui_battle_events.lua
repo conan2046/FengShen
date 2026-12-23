@@ -345,8 +345,9 @@ return function(M, ctx)
                 local labels={turtle='玄甲护盾',deer='回春',falcon='疾风双击',fox='灵狐追击',
                     beast='裂甲',rhino='巨角恢复',mouse='削弱'}
                 local bounds=ctx.view.petMascot:GetAbsoluteLayout()
-                if bounds and labels[pet.id] then
-                    M.SpawnFloat(bounds.x+bounds.w/2,bounds.y,labels[pet.id],{255,224,135,255},false,false,nil,true)
+                local label=pet.active and pet.active.name or labels[pet.id]
+                if bounds and label then
+                    M.SpawnFloat(bounds.x+bounds.w/2,bounds.y,label,{255,224,135,255},false,false,nil,true)
                 end
             end
         end

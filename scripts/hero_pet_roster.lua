@@ -1,6 +1,6 @@
 -- 以持有记录生成阵容视图。账本物品和旧宠分别保留，不在打开界面时迁移或消耗。
 local P=require("hero_companions")
-local random=require("hero_random")
+local growth=require("hero_pet_growth")
 local M={unlock={5,30,40},names={"主战","协战一","协战二"},species=P.cfg.species,byId={}}
 for _,s in ipairs(M.species) do M.byId[s.id]=s end
 
@@ -10,11 +10,13 @@ end
 
 -- 旧档和任务直发的实例没有随机记录。固定种子补算，不因重登或查看而重抽。
 function M.traits(v,record)
-    local ids=record and record.talents[v.uid] or P.talents(v.s,random(v.s.item*65537+v.copy))
+    if not v.ids then growth.fill(v,record) end
     local list={}
-    for _,id in ipairs(ids) do
-        for _,a in ipairs(P.traits[tonumber(id)].attrs) do
-            list[#list+1]={type=a[1],up=a[2],scale=a[3],res=a[4],uid=v.uid}
+    for i,id in ipairs(v.ids) do
+        if growth.visible(v,i) then
+            for _,a in ipairs(P.traits[id].attrs) do
+                list[#list+1]={type=a[1],up=a[2]*v.ranks[i],scale=a[3]*v.ranks[i],res=a[4],uid=v.uid}
+            end
         end
     end
     return list
@@ -23,6 +25,7 @@ end
 local function before(a,b)
     if a.slot~=b.slot then return (a.slot or 4)<(b.slot or 4) end
     if a.s.q~=b.s.q then return a.s.q>b.s.q end
+    if a.star~=b.star then return a.star>b.star end
     if a.level~=b.level then return a.level>b.level end
     if a.s.item~=b.s.item then return a.s.item<b.s.item end
     return a.copy<b.copy
@@ -36,15 +39,18 @@ function M.read(state,hero)
         all={},index={},slots={},active={},extra={},best={},bonus=0,jade=tonumber(items["106"]) or 0,
         record=record,seq=tonumber(hero and hero.sequence and hero.sequence.companions) or 0}
     local function add(s,uid,copy,level)
-        local v={uid=uid,s=s,copy=copy,level=level}
+        local v=growth.fill({uid=uid,s=s,copy=copy,level=level},record)
         view.index[uid]=v
         view.all[#view.all+1]=v
     end
     for _,s in ipairs(M.species) do
         local old=state.pets and state.pets[s.id]
-        if old and old.owned then add(s,s.id,0,old.level) end
+        if old and old.owned and not (record and record.retired and record.retired[s.id]) then add(s,s.id,0,old.level) end
         local count=tonumber(items[tostring(s.item)]) or 0
-        for n=1,math.min(count,200) do add(s,s.item.."_"..n,n,1) end
+        for n=1,math.min(count,200) do
+            local i=growth.serial(record,s.item,n)
+            add(s,s.item.."_"..i,i,1)
+        end
     end
     local assigned={}
     for i=1,3 do
@@ -62,7 +68,7 @@ function M.read(state,hero)
         else
             view.best[v.s.id]=v
             view.active[#view.active+1]=v
-            view.bonus=view.bonus+v.s.bonus/100
+            view.bonus=view.bonus+v.bonus[1]/100
         end
     end
     view.books={}
@@ -77,24 +83,35 @@ function M.read(state,hero)
     return view
 end
 
+function M.halo(v)
+    local _,_,args=growth.skill(v,4)
+    local result={}
+    for j,a in ipairs(v.s.halo) do
+        local k=v.s.item==6033 and 2 or j
+        local amount=math.floor((args[k] or args[1])*10000+.5)
+        result[j]={type=a[2],up=a[3]<0 and -amount or amount,uid=v.uid}
+    end
+    return result,v.s.item==6033 and args[1] or nil
+end
 function M.effects(state,hero)
     local view=M.read(state,hero)
     local owned,halo,enemy,traits={},{},{},{}
     for _,v in ipairs(view.active) do
-        for i,growth in ipairs(v.s.growth) do
-            owned[#owned+1]={type=i+3,scale=growth[3]+growth[4],uid=v.uid}
+        for i,amount in ipairs(v.bonus) do
+            owned[#owned+1]={type=i+3,scale=amount,uid=v.uid}
         end
     end
-    local drain=false
+    local drain
     for i=1,3 do
         local v=view.slots[i]
         if v then
             for _,a in ipairs(M.traits(v,view.record)) do traits[#traits+1]=a end
-            for _,a in ipairs(v.s.halo) do
-                if a[1]==601820 or a[1]==602320 then enemy[a[2]]=a[3]
-                else halo[#halo+1]={type=a[2],up=a[3],uid=v.uid} end
+            local buffs,loss=M.halo(v)
+            for _,a in ipairs(buffs) do
+                if v.s.item==6018 or v.s.item==6023 then enemy[a.type]=a.up
+                else halo[#halo+1]=a end
             end
-            if v.s.item==6033 then drain=true end
+            drain=loss or drain
         end
     end
     return owned,halo,{main=view.slots[1],traits=traits,enemy=enemy,drain=drain}

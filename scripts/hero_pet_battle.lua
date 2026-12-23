@@ -2,11 +2,11 @@
 local A=require("hero_attributes")
 local D=require("hero_damage")
 local Pet=require("realtime_pet")
-local budget=require("equipment_attribute_balance").primary
+local Growth=require("hero_pet_growth")
 local cfg=require("realtime_progression_config")
-local rules,defs={},{}
+local rules={}
 for _,r in ipairs(cfg.petRules) do rules[r.key]=r.value end
-for _,r in ipairs(cfg.pets) do defs[r.id]=r end
+rules.reviveDelaySecBp=Growth.cfg.rules.reviveMs*10
 local M={}
 
 function M.create(owner,previous)
@@ -14,30 +14,51 @@ function M.create(owner,previous)
     local v=team and team.main
     if not v then return end
     local s=v.s
-    -- 继承率用于分配封神的宠物本体预算，不能直接把主角面板复制三遍。
     local initial={}
-    for i,key in ipairs({"atk","def","hp"}) do
-        local b=budget[key]
-        initial[i]={i+3,math.max(1,math.floor(A.get(owner,i+3)*b.pet/b.cap*s.inherit[i]/10000+.5))}
+    for _,r in ipairs(Growth.cfg.species[s.item].attrs) do initial[#initial+1]=r end
+    for _,r in ipairs(A.ownerDefaults(owner)) do
+        -- 主角面板已经结算过三维最终倍率，灵宠继承后不可再乘一次。
+        local key=A.definition(r[1]).key
+        if key~="finalScale_atk" and key~="finalScale_hp" and key~="finalScale_def" and key~="totalHpAdd" then
+            initial[#initial+1]=r
+        end
     end
-    initial[4]={7,A.get(owner,7)*s.inherit[4]/10000}
-    initial[5]={8,A.get(owner,8)*s.inherit[5]/10000}
-    initial[6]={70,A.get(owner,70)}
-    local panel=A.calculate(initial,{attendantSkill=team.traits})
-    for i,key in ipairs({"atk","def","hp"}) do
-        panel.values[i+3]=math.min(budget[key].pet,A.get(panel,i+3))
+    for i,rate in ipairs(s.inherit) do
+        initial[#initial+1]={i+3,math.floor(A.get(owner,i+3)*rate/10000+.5)}
     end
-    -- 未配置独立主动技的物种使用现有守御、攻伐模板。
-    local spec=defs[s.id] or defs[s.duty==1 and "turtle" or "fox"]
-    local def={id=s.id,name=s.name,attackIntervalSecBp=spec.attackIntervalSecBp,
-        skillIntervalSecBp=spec.skillIntervalSecBp,effect=spec.effect,skillValueBp=spec.skillValueBp}
-    local ref={hp=A.get(panel,6),atk=A.get(panel,4),def=A.get(panel,5),petBodyBudget=true}
+    local traits={}
+    for _,t in ipairs(team.traits) do traits[#traits+1]=t end
+    local _,_,passive=Growth.skill(v,1)
+    if s.item<=6019 then
+        local guard=s.item==6001 or s.item==6005 or s.item==6006 or s.item>=6009 and s.item<=6011
+            or s.item==6015 or s.item==6017 or s.item==6018
+        traits[#traits+1]={type=guard and 48 or 47,up=math.floor(passive[1]*10000+.5)}
+    end
+    if s.item==6021 then traits[#traits+1]={type=49,up=math.floor(passive[1]*10000+.5)} end
+    if s.item==6031 then traits[#traits+1]={type=6,scale=math.floor(passive[1]*10000+.5)} end
+    local panel=A.calculate(initial,{attendantSkill=traits})
+    local attack=Growth.skill(v,2)
+    local active,_,args=Growth.skill(v,3)
+    local def={id=s.id,name=s.name,attackIntervalSecBp=math.max(attack.cd,attack.castMs)*10,
+        skillIntervalSecBp=active and active.cd*10 or 0}
+    local ref={hp=A.get(panel,6),atk=A.get(panel,4),def=A.get(panel,5),direct=true}
     local pet=Pet.New(def,rules,v.level,ref)
+    pet.spec,pet.attack,pet.active,pet.args,pet.passive=v,attack,active,args,passive
+    pet.energy,pet.energyCap=0,math.max(100,A.get(panel,94))
     pet.panel,pet.uid,pet.atk=panel,v.uid,ref.atk
-    if previous then
+    if previous and previous.uid==v.uid then
+        local e=previous.effects
+        pet.petShield,pet.petProtection=previous.petShield,previous.petProtection
+        if e then
+            if s.item==6024 then pet.maxHp=pet.maxHp+math.floor(ref.hp*.15)*e.stacks end
+            if s.item==6029 then panel.values[70]=A.get(panel,70)+passive[2]*10000*e.stacks end
+            if s.item==6025 then panel.values[49]=A.get(panel,49)+(e.echo or 0)*passive[1]*10000 end
+            if s.item==6021 then panel.values[4]=A.get(panel,4)+math.floor(pet.atk*passive[2])*e.stacks end
+        end
         pet.hp=previous.alive and math.max(1,math.floor(previous.hp*pet.maxHp/previous.maxHp+.5)) or 0
         pet.alive,pet.deaths,pet.reviveLeft=previous.alive,previous.deaths,previous.reviveLeft
         pet.attackLeft,pet.skillLeft=previous.attackLeft,previous.skillLeft
+        pet.energy,pet.energyCap,pet.effects=previous.energy,previous.energyCap,previous.effects
     end
     return pet
 end
@@ -49,10 +70,16 @@ function M.sync(core,pet)
     h.petOwner=owner
     local team=owner.formation
     h.petEnemy=team and team.enemy
+    h.drainAmount=team and team.drain
     if not team or not team.drain then h.petDrain=nil
     elseif not h.petDrain then h.petDrain=2 end
     local nextPet=M.create(owner,pet)
+    h.petUnit=nextPet
     if not pet or not nextPet or pet.uid~=nextPet.uid then
+        if pet and core.player then
+            local p=core.player
+            p.petHasteTo,p.petGuardTo,p.petProtection,p.petShield,p.petCommand=0,0,nil,nil,nil
+        end
         if pet or nextPet or core.petId and core.petId~="" then core:emit("onActivePet","begin",nextPet) end
     end
     return nextPet
@@ -65,14 +92,14 @@ function M.tick(core,dt)
         while h.petDrain<=0 do
             h.petDrain=h.petDrain+2
             for _,m in ipairs(core.monsters or {}) do
-                if m.alive and m.energy then m.energy=math.max(0,m.energy-3) end
+                if m.alive and m.energy then m.energy=math.max(0,m.energy-h.drainAmount) end
             end
         end
     end
 end
 
 -- 普攻与技能共用新主线攻防、命中、暴击和减伤公式，单独消耗灵宠随机流。
-function M.hit(core,pet,target,incoming,multiplier)
+function M.hit(core,pet,target,incoming,multiplier,skill,element)
     local enemy=require("hero_skill_battle").enemy(target,core)
     local a,b=pet.panel,enemy
     if incoming then a,b=b,a end
@@ -81,12 +108,13 @@ function M.hit(core,pet,target,incoming,multiplier)
         if lo then return lo+math.floor(n*(hi-lo+1)) end
         return n
     end
-    local c={kind=multiplier and multiplier~=1 and "HurtSkill" or "HurtAttack",
-        element="Phy",hitType="dodge",critType="critDef",level=1,attackerPartner=not incoming,
+    local c={kind=skill and "HurtSkill" or "HurtAttack",
+        skill=not incoming and (skill and pet.active or pet.attack).id or nil,
+        element=element or "Phy",hitType="dodge",critType="critDef",level=1,attackerPartner=not incoming,
         targetPartner=incoming,scale={math.floor((multiplier or 1)*10000+.5)}}
     if not D.hit(a,b,c,roll) then return {dodged=true,dmg=0} end
     c.critical=D.crit(a,b,c,roll)
     local result=D.direct(a,b,c,roll)
-    return {dodged=false,crit=c.critical,dmg=math.max(1,math.floor(result.totalHurt+.5))}
+    return {dodged=false,crit=c.critical,extra=result.additional~=0,dmg=math.max(1,math.floor(result.totalHurt+.5))}
 end
 return M

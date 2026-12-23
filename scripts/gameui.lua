@@ -242,6 +242,7 @@ function M.Build(rootPanel)
     ctx.view.skillGemTab:AddChild(ctx.view.skillGemBagRedDot)
     stage:AddChild(ctx.view.page_skill_tree)
     ctx.view.page_pet=M.PetUI.Build{page=UI.Panel{position="absolute",left=0,top=GEO.pageTop,width=W,height=GEO.PAGE_H},
+        renderSlices=M.RenderPageSlices,
         pageTop=GEO.pageTop,root=rootPanel,sw=ctx.width,sh=ctx.height,
         back=function() M.ShowPage(M.UsesHeroGear() and "camp" or "battle") end,
         isRealtime=function() return M.realtimeMode() and GD.session.mode=='main' end,

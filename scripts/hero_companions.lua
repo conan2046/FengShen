@@ -30,6 +30,9 @@ local function pick(rng,rows,used)
         end
     end
 end
+function M.pickTalent(rng,used)
+    return pick(rng,C.talents,used)
+end
 local function roll(p,rng)
     local high=false
     p.round=p.round+1
@@ -75,18 +78,21 @@ function M.validate(st)
     for uid,ids in pairs(p.talents) do
         local item,n=uid:match("^(%d+)_(%d+)$")
         local s=M.items[tonumber(item)]
-        assert(s and tonumber(n)>0 and tonumber(n)<=(st.items[item] or 0) and #ids<=#s.chances,"灵宠记录无效")
+        local growth=require("hero_pet_growth")
+        assert(s and tonumber(n)>0 and tonumber(n)<=growth.serial(p,item,st.items[item] or 0) and #ids<=#s.chances,"灵宠记录无效")
         local seen={}
         for _,id in ipairs(ids) do
             assert(M.traits[id] and not seen[id],"灵宠天赋无效")
             seen[id]=true
         end
     end
+    require("hero_pet_growth").validate(st)
 end
 
 function M.owns(st,old,s)
     local pet=old and old.pets and old.pets[s.id]
-    return (tonumber(st.items[tostring(s.item)]) or 0)>0 or pet and pet.owned
+    local gone=st.companions and st.companions.retired
+    return (tonumber(st.items[tostring(s.item)]) or 0)>0 or pet and pet.owned and not (gone and gone[s.id])
 end
 
 function M.canClaim(st,old)
@@ -149,11 +155,13 @@ function M.apply(st,req,change,old)
             spend(s.price)
             grant(s.item,1)
             r.bought=1
-            out.uid=s.item.."_"..st.items[tostring(s.item)]
+            out.uid=s.item.."_"..require("hero_pet_growth").serial(p,s.item,st.items[tostring(s.item)])
             p.talents[out.uid]=M.talents(s,rng)
             out.item=s.item
         end
-    else assert(req.action=="open","未知灵宠操作") end
+    elseif req.action~="open" then
+        require("hero_pet_growth").apply(st,req,old,change,rng,out)
+    end
     st.random.companions=rng.state
     return out
 end

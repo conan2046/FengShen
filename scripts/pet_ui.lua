@@ -149,7 +149,7 @@ function M.Build(options)
         if result.grants then require("hero_reward_ui").enqueue(options.root,true,result) end
         if result.item then options.notify("获得灵宠 · "..require("hero_companions").items[result.item].name,"success") end
         options.changed(false,true,"companions")
-        return true
+        return true,result
     end
     ctx.train=function(id)
         M.selected=id
