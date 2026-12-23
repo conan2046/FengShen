@@ -183,7 +183,7 @@ detail=function(v)
     local can,star,level,cost,price,balance=Q.cost(c.x,v)
     local owned=a.level>0
     local p=modal("灵宝详情",792)
-    icon(p,v,303,152,iconSize,false)
+    icon(p,v,303,152,iconSize,not owned)
     name(p,v,303,238,220)
     word(p,Q.quality[v.grade].."    "..(owned and (a.level.." 级   "..a.star.." 星") or "尚未合成"),303,285,500,40,23,colors[v.grade])
     local preview=owned and a or {star=0,level=1,hits=0}
@@ -223,7 +223,7 @@ local function collectible(p,v,x,y,w,id)
     local a=Q.info(c.x,v.id)
     local can,star,level=Q.cost(c.x,v)
     rect(p,x,y+50,93,8,"#F1E3CF",nil,18)
-    icon(p,v,x,y,iconSize,a.level==0 and not can)
+    icon(p,v,x,y,iconSize,a.level==0)
     if a.level>0 then
         word(p,a.level.."级",x+39,y+46,55,25,17,cream,"#482515")
         for i=1,5 do
