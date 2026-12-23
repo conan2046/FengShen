@@ -20,7 +20,7 @@ function M.avatar(p,x,y,size,mask,frame)
     local base=frame==0 and size*.98 or size*.79
     put(p,UI.Panel{backgroundColor=frame==0 and "#FFCA66" or "#FBE7BD",borderRadius=base,
         borderWidth=2.5,borderColor="#58361C",pointerEvents="none"},x,y,base,base)
-    local side=base*.89
+    local side=base-4 -- 720 宽下，头像距圆形底框四边各 2 像素。
     put(p,UI.Panel{backgroundImage="image/fengshen_ui/jinzha_portrait.png",backgroundFit="contain",
         pointerEvents="none"},x,y,side,side)
     if mask>0 then

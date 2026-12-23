@@ -210,11 +210,11 @@ return function(M, ctx)
         ctx.speed.gameRefreshSpeedBtn()   -- 按存档/当前档位初始化加速按钮贴图
         M.BuildGmHitStopControls(top)
 
-        -- 帧率优先占用未显示的模式按钮位置，按钮显示后回到波次面板下方。
+        -- 帧率固定在左侧，征战页与关卡进度行对齐，避开右侧活动入口。
         -- 默认隐藏，由 M.SetFpsVisible 按存档开关切换。
         local fpsW, fpsH = 158, 60
         ctx.view.fpsLabel = UI.Label { id = "fps_display", position = "absolute",
-            left = waveBlock.props.left + (waveBlock.props.width - fpsW) / 2,
+            left = 10,
             top = waveBlock.props.top + waveBlock.props.height + 32,
             width = fpsW, height = fpsH, text = "", fontSize = 26, fontColor = ctx.common.colors.white, fontWeight = "bold",
             textAlign = "center", backgroundColor = { 0, 0, 0, 150 }, borderRadius = 12,
@@ -602,9 +602,13 @@ return function(M, ctx)
 
     function M.RefreshFpsLayout()
         if not ctx.view.fpsLabel or not ctx.view.waveBlock or not ctx.view.modeBtn then return end
-        local fps = ctx.view.fpsLabel.props
+        if M.UsesHeroGear() then
+            local center = require("hero_campaign_hud").homeRowY * 1.5
+            ctx.view.fpsLabel:SetStyle({top = center - ctx.view.fpsLabel.props.height / 2})
+            return
+        end
         local task = ctx.view.taskRows and ctx.view.taskRows[1] and ctx.view.taskRows[1].panel.props
-        ctx.view.fpsLabel:SetStyle({ left = W - 10 - fps.width,
+        ctx.view.fpsLabel:SetStyle({
             top = task and task.top + task.height + 8 or ctx.view.hudButtonBounds.top + ctx.view.hudButtonBounds.height + 8,
             textAlign = "center" })
     end
