@@ -12,6 +12,8 @@ local GEO={
     groundBottom=640, slotsTop=700, pageTop=1000, tabsTop=1760, OX=0,
 }
 GEO.sceneTop=GEO.HUD_H
+-- 720 实跑宽度下，文字两端分别预留 4 像素。
+GEO.TEXT_SAFE=4*GEO.W/720
 GEO.SLOTS_H=170+GEO.SLOT_GEM_SPACE
 GEO.PAGE_CONTENT_W=1032-GEO.PAGE_PAD_H*2
 -- 六列背包格居中，向两侧扩展视口，避免裁掉比格子更大的底框。

@@ -9,6 +9,45 @@ local TipStyle = require('tips_style')
 local GEO = require("gameui_layout")
 local W = GEO.W
 
+-- 让 Label 自己的测宽、SetText 和字体重载都使用同一份边距。
+-- 不改 MeasureTextWidth，避免逐字换行、富文本拼接时每个字都多算 8 像素。
+local Label=UI.Label
+if type(Label)=="table" and not Label.safeWidthInstalled then
+    Label.safeWidthInstalled=true
+    local init,setStyle,setWidth,setAuto=Label.Init,Label.SetStyle,Label.SetWidth,Label.SetWidthAuto
+    local function explicit(p)
+        return p.padding~=nil or p.paddingHorizontal~=nil or p.paddingLeft~=nil or p.paddingRight~=nil
+    end
+    function Label:Init(p)
+        p=p or {}
+        self.defaultTextInset=not explicit(p) and p.whiteSpace~="normal"
+        if self.defaultTextInset and p.width==nil then
+            p.paddingLeft,p.paddingRight=GEO.TEXT_SAFE,GEO.TEXT_SAFE
+        end
+        return init(self,p)
+    end
+    -- 绝对定位控件通常先创建 Label 再用 SetStyle 指定宽度。
+    function Label:SetStyle(style)
+        if self.defaultTextInset and (style.width~=nil or explicit(style)) then
+            if explicit(style) then self.defaultTextInset=false end
+            if self.autoWidth_ then
+                setStyle(self,{paddingLeft=0,paddingRight=0})
+            end
+        end
+        return setStyle(self,style)
+    end
+    function Label:SetWidth(width)
+        if self.defaultTextInset and self.autoWidth_ then setStyle(self,{paddingLeft=0,paddingRight=0}) end
+        return setWidth(self,width)
+    end
+    function Label:SetWidthAuto()
+        if self.defaultTextInset and not self.autoWidth_ then
+            setStyle(self,{paddingLeft=GEO.TEXT_SAFE,paddingRight=GEO.TEXT_SAFE})
+        end
+        return setAuto(self)
+    end
+end
+
 return function(M, ctx)
     local api = {}
     ctx.common = api

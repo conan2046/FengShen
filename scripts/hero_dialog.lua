@@ -4,7 +4,12 @@ local skin=require("hero_realm_skin")
 local ornament=skin.ornament
 local ink={74,39,19,255}
 local white={255,247,210,255}
+local textInset=require("gameui_layout").TEXT_SAFE/1.5
 local function put(root,o,x,y,w,h)
+    -- 单行居中文字向两端扩展裁切框，不移动文字中心或改变按钮热区。
+    if o.props.textAlign=="center" and o.props.whiteSpace=="nowrap" and o.props.pointerEvents=="none" then
+        w=w+2*textInset
+    end
     o:SetStyle{position="absolute",left=(x-w/2)*1.5,top=(y-h/2)*1.5,width=w*1.5,height=h*1.5}
     root:AddChild(o)
     return o
@@ -96,6 +101,7 @@ local Access=require("hero_item_access_ui")
 local tile=require("hero_icon")
 local function icon(host,id,x,y,size)
     local item=View.describe(id)
+    if item.mark then return put(host,require("hero_marks_art")(id,size*1.5),x,y,size,size) end
     return put(host,tile("rewards",item.icon,size*1.5),x,y,size,size)
 end
 local function reward(root,host,row,x,y,size,click,id)

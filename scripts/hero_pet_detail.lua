@@ -9,6 +9,28 @@ local F=require("hero_fullscreen")
 local R=require("hero_pet_roster")
 local put,plate,txt,glyph=D.put,F.plate,F.text,F.glyph
 local jade,ink,brown,white="#235A50","#402E23","#815739","#FFF8DD"
+local skillColors={"#F7E7C5","#E1EBEF","#E1EBDA","#FBE1D2"}
+-- 五个星位依次换色，保留上一档尚未晋升的星位。单行一次绘制，不占用点击区域。
+local colors={0x44CAFF,0x54DA94,0xBE91F3,0xFFBB41,0xF36B50,0xF687C3,0x4BE9DB,0xFFE980,
+    0x668CFF,0xB2E763,0x8A61D9,0xFF933B,0xDE4152,0xE453AD,0x15BFBC,0xFFD32B}
+function M.stars(p,x,y,star,size,id)
+    local count=math.min(star,5)
+    if count==0 then return end
+    local step=size+2
+    return skin.ornament(p,x,y,step*count,size+2,function(path,_,vg)
+        nvgLineJoin(vg,NVG_ROUND)
+        for i=1,count do
+            local tier=(star-i)//5+1
+            nvgSave(vg)
+            nvgTranslate(vg,(i-.5)*step,1+size*.5)
+            nvgScale(vg,size/20,size/20)
+            path({0,-10,3.6,-3.6,10,0,3.6,3.6,0,10,-3.6,3.6,-10,0,-3.6,-3.6},
+                colors[tier] or colors[#colors],0x463545,1.65)
+            path({0,-7.7,0,0,-7,0,-2.7,-2.7},0xFFF8D7)
+            nvgRestore(vg)
+        end
+    end,id)
+end
 local function area(p,id,x,y,w,h,fn)
  return put(p,UI.Panel{id=id,onClick=fn},x,y,w,h)
 end
@@ -30,14 +52,16 @@ local function stage(p,v,c)
  plate(p,310,342,186,43,"#24584F","#A77848")
  glyph(p,s.icon,248,342,31)
  txt(p,s.name,324,341,136,42,25,white)
- txt(p,v.level.." 级"..(v.star>0 and "  ·  "..v.star.." 星" or ""),310,386,190,36,23,ink)
- for _,d in ipairs({-1,1})do jewel(p,310+d*(v.star>0 and 106 or 56),386) end
+ local span=math.min(5,v.star)*25
+ txt(p,v.level.." 级",310-span/2,386,98,36,23,ink)
+ M.stars(p,361,386,v.star,23,"detail_stars")
+ for _,d in ipairs({-1,1})do jewel(p,310+d*(span/2+60),386) end
  if c.tab==1 then
  local idx={}
  for k=4,1,-1 do if s.skills[k]~=0 then idx[#idx+1]=k end end
  for i,k in ipairs(idx) do
   local y=232+(i-(#idx+1)/2)*83
-  plate(p,529,y,110,77,({"#F7E7C5","#E1EBEF","#E1EBDA","#FBE1D2"})[k],"#946D42")
+  plate(p,529,y,110,77,skillColors[k],"#946D42")
   local skill,level=G.skill(v,k)
   glyph(p,skill.icon,505,y-12,43)
   plate(p,549,y-24,47,23,jade,"#9C7442")
@@ -85,11 +109,11 @@ local function button(p,id,label,x,y,w,fn,disabled)
     area(p,id,x,y,w,64,fn)
 end
 local colors={{"#D9EEE4","#598A72"},{"#E1E8F4","#6585A0"},{"#F0E2F1","#9C749C"},{"#F8E6C0","#B37A30"}}
-local function tile(p,v,i,x,y,w,h,ids,onChoose)
+local function tile(p,v,i,x,y,w,h,ids,onChoose,compact)
     local id=(ids or v.ids)[i]
     if not G.visible(v,i) or not id then
         plate(p,x,y,w,h,"#F2E2CB","#BA9872")
-        txt(p,"?",x,y,w,h,math.min(36,h*.6),"#B9976C")
+        if not compact then txt(p,"?",x,y,w,h,math.min(36,h*.6),"#B9976C") end
         return
     end
     local row=cfg.traits[id]
@@ -97,11 +121,18 @@ local function tile(p,v,i,x,y,w,h,ids,onChoose)
     local attr=require("hero_attributes").definition(a[1]).note
     local value=((a[3]~=0 and a[3] or a[2])*v.ranks[i])/100
     plate(p,x,y,w,h,table.unpack(colors[row.quality]))
-    txt(p,row.name,x,y-h*.25,w-3,26,math.min(19,(w-6)/4),ink)
-    if h>=74 then
+    if compact then
+        local cut=utf8.offset(row.name,3) or #row.name+1
+        txt(p,row.name:sub(1,cut-1),x-4,y-10,w-10,24,17,ink)
+        txt(p,row.name:sub(cut),x,y+11,w-4,24,17,ink)
+        txt(p,tostring(v.ranks[i]),x+21,y-18,18,19,14,jade)
+    else
+        txt(p,row.name,x,y-h*.25,w-3,26,math.min(19,(w-6)/4),ink)
+    end
+    if not compact and h>=74 then
         txt(p,attr,x,y+1,w-4,23,16,brown)
         txt(p,("%+g%%"):format(value),x,y+22,w-4,26,18,jade)
-    else
+    elseif not compact then
         txt(p,v.ranks[i].."级",x,y+h*.21,w-4,25,17,jade)
     end
     area(p,(onChoose and "detail_choice_" or "detail_talent_")..i,x,y,w,h,onChoose or function()
@@ -146,8 +177,8 @@ function Session:submit(req)
     if not self.v then self:close() else self:draw() end
     return result
 end
-function Session:info(k)
-    local skill,lv,args=G.skill(self.v,k)
+local function skillHint(v,k)
+    local skill,lv,args=G.skill(v,k)
     local hint=skill.name.."  "..lv.."级"
     if k==2 then
         hint=hint..("  %d次%g%%"):format(skill.hits,skill.multiplier/100)
@@ -158,7 +189,31 @@ function Session:info(k)
         for i,n in ipairs(args) do values[i]=skill.args[i][5]==1 and ("%g%%"):format(n*100) or ("%g"):format(n) end
         hint=hint.."  "..skill.brief:gsub("{(%d+)}",function(i) return values[tonumber(i)] end)
     end
-    self:notice(hint)
+    return hint
+end
+function Session:info(k)
+    self:notice(skillHint(self.v,k))
+end
+function M.formationSkills(p,v,notify)
+    txt(p,"技能",255,549,125,28,20,brown)
+    txt(p,"天赋",483,549,260,28,20,brown)
+    local n=0
+    for k=4,1,-1 do
+        local skill,level=G.skill(v,k)
+        if skill then
+            local x,y=220+n%2*70,598+n//2*68
+            plate(p,x,y,62,60,skillColors[k],"#946D42")
+            glyph(p,skill.icon,x,y,51)
+            if k~=2 then
+                txt(p,tostring(level),x+18,y-18,26,21,16,white):SetStyle{textStroke={width=2,color=ink}}
+            end
+            area(p,"pet_slot_skill_"..k,x,y,64,62,function()notify(skillHint(v,k))end)
+            n=n+1
+        end
+    end
+    for i=1,8 do
+        tile(p,v,i,378+(i-1)%4*70,598+(i-1)//4*68,62,60,nil,nil,true)
+    end
 end
 function Session:action(i)
     if i==1 then return self:notice("同种灵宠仅一只提供角色加成，主战灵宠按继承比例参战") end
@@ -226,6 +281,9 @@ function Session:draw()
         local x=310+(i-2)*167
         local locked=i==3 and self.v.star<cfg.rules.washStar
         F.tab(body,x,397,name,i==self.tab,locked)
+        if i==2 and self.v.canStar then
+            require("hero_auto_fx").diamond(body,x+67,374,"detail_star_dot")
+        end
         if locked then glyph(body,35,x-43,397,27) end
         area(body,"detail_tab_"..i,x,397,152,68,function()
             if locked then return self:notice("灵宠达到 "..cfg.rules.washStar.." 星解锁洗练") end

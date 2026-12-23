@@ -100,7 +100,10 @@ function M.read(state,hero)
         end
     end
     table.sort(view.all,before)
+    -- 按物种统计可用材料，避免为每张卡分别扫描、排序整个背包。
+    local available={}
     for _,v in ipairs(view.all) do
+        if growth.starMaterial(v) then available[v.s]=(available[v.s] or 0)+1 end
         if view.best[v.s.id] then view.extra[#view.extra+1]=v
         else
             view.best[v.s.id]=v
@@ -111,6 +114,8 @@ function M.read(state,hero)
     view.books,view.byGroup={},{}
     local highest,counts={},{}
     for _,v in ipairs(view.all) do
+        local others=(available[v.s] or 0)-(growth.starMaterial(v) and 1 or 0)
+        v.canStar=not v.pending and v.star<v.cap and others>0
         highest[v.s.item]=math.max(highest[v.s.item] or 0,v.star)
         if eligible(v) then counts[v.s.q]=(counts[v.s.q] or 0)+1 end
     end

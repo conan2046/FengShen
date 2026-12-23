@@ -24,7 +24,11 @@ function M.New(holder,options)
         local geometry=object:CreateComponent('CustomGeometry');geometry:SetDynamic(true)
         local original=assert(cache:GetResource('Technique','Techniques/DiffVColUnlitAlpha.xml'))
         local technique=assert(original:Clone())
-        for _,pass in ipairs(technique:GetPasses()) do pass:SetBlendMode(BLEND_REPLACE);pass:SetDepthWrite(false) end
+        -- 字形之间会叠印，透明边不能清掉上一字的描边。普通图块仍按原模式覆盖。
+        for _,pass in ipairs(technique:GetPasses()) do
+            pass:SetBlendMode(options.blendGlyphs and BLEND_ALPHA or BLEND_REPLACE)
+            pass:SetDepthWrite(false)
+        end
         local material=Material();material:SetTechnique(0,technique);material:SetTexture(TU_DIFFUSE,atlas)
         material:SetShaderParameter('MatDiffColor',Variant(Color(1,1,1,1)));material:SetCullMode(CULL_NONE)
         local texture=Texture2D();texture:SetNumLevels(1)
