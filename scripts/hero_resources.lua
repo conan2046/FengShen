@@ -41,7 +41,7 @@ local itemById=require("hero_config_pages")(config.pages)
 local artById=require("hero_item_art_config")
 local displayItems={}
 local coupon=require("hero_coupon_config")
-displayItems[coupon.id]={nameCN=coupon.nameCN,quality=4,type=2,icon=201,displayDesc="观看广告可获得广告代金券，可在仙家坊市兑换金锭和每日礼包。"}
+displayItems[coupon.id]={nameCN="广告券",quality=4,type=2,icon=201,displayDesc="可在藏宝阁中兑换金锭。"}
 function M.item(id)
     if displayItems[id] then return displayItems[id] end
     local item=itemById(id)
@@ -243,7 +243,7 @@ function M.couponShop(state,seq,request)
     local draft=begin(state,"couponShop",seq)
     if not draft then return state,{duplicate=true} end
     validDay(request.day)
-    assert(request.day==require("hero_gear_battle").day(),"日期已变更，请重新打开坊市")
+    assert(request.day==require("hero_gear_battle").day(),"日期已变更，请重新打开藏宝阁")
     return draft,require("hero_coupon_shop").exchange(draft,request,change)
 end
 

@@ -330,13 +330,20 @@ function M.Build(rootPanel)
     ctx.view.page_camp=UI.Panel{id="camp_page",position="absolute",left=-GEO.OX,top=0,width=ctx.width,height=ctx.height,
         alignItems="center",backgroundColor="#B9EAF5",visible=false}
     stage:AddChild(ctx.view.page_camp)
+    ctx.view.town=nil
+    ctx.view.page_town=UI.Panel{id="town_page",position="absolute",left=-GEO.OX,top=0,width=ctx.width,height=ctx.height,
+        alignItems="center",backgroundColor="#b9e5ff",visible=false}
+    stage:AddChild(ctx.view.page_town)
     stage:AddChild(ctx.navigation.buildBottomTabs())
     rootPanel:AddChild(stage)
     M.NewBattle()
     M.InitScene(); ctx.actors.rebuildMonsters()
     M.ShowPage("battle")
     M.RefreshAll()
-    if M.UsesHeroGear() then require("hero_camp_ui").prefetch(ctx.navigation.campOpenState(),GEO.tabsTop) end
+    if M.UsesHeroGear() then
+        require("hero_camp_ui").prefetch(ctx.navigation.campOpenState(),GEO.tabsTop)
+        require("hero_town_ui").prefetch()
+    end
     if not M.ShowNewPlayerGuide() then M.ShowOfflineReward() end
     -- 恢复帧率悬浮开关（写回 GD.main 无变化，这里只同步 UI 可见性）
     ctx.settings.fpsEnabled = GD.main and GD.main.showFps == true or false

@@ -167,7 +167,7 @@ function M.cd(core,i)
     return math.max(0,(x.untilTime[s.id] or 0)-core.time),x.duration[s.id] or 0
 end
 
--- 缺混沌石时战斗时钟停走。只提前神通的就绪时刻，显示和恢复施法共用同一份冷却。
+-- 缺封神石时战斗时钟停走。只提前神通的就绪时刻，显示和恢复施法共用同一份冷却。
 function M.tickPausedCooldowns(core,dt)
     if dt<=0 then return end
     local x=M.sync(core)
