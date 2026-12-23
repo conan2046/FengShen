@@ -17,6 +17,10 @@ local function resolve(path)
     local gear=path:match('^image/hero_equipment/([%w_]+)%.png$')
     if gear then return 'hero_equipment',gear end
     local item=path:match('^image/hero_rewards/(item_%d+)%.png$')
+    if item and item:match('^item_3[01]%d0%d%d$') then
+        local sheet,key=require('equipment_icons').GemFrame(tonumber(item:sub(6)))
+        if sheet then return sheet,key end
+    end
     if item then return 'hero_rewards',item end
     local pet=path:match('^image/fengshen_ui/(pet_%w+)%.png$')
     if pet then return 'hero_pets',pet end

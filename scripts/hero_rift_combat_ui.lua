@@ -12,6 +12,41 @@ local parchment={249,232,199,255}
 local copper={182,130,67,255}
 local mount=Realm.ornament
 local M={}
+-- 本条剩余生命从右向左扣减，露出下一条的颜色。
+local invasionColors={0xA01EC0,0x2862B8,0x17A94E,0xBF6C1F,0xC0291E}
+local function invasionBar(p,x,y,w,h)
+    rect(p,x,y,w,h,{78,58,43,255},{211,160,81,255},15)
+    w,h=w-8,h-7
+    local layer,remaining,trail,rate=0,1,1,0
+    local hasNext=false
+    local function paint(ctx,box,ratio,color)
+        if ratio<=0 then return end
+        nvgSave(ctx)
+        nvgIntersectScissor(ctx,0,0,w*ratio,h)
+        box(0,0,w,h,8,color)
+        nvgRestore(ctx)
+    end
+    mount(p,x,y,w,h,function(_,box,ctx)
+        if hasNext then box(0,0,w,h,8,invasionColors[(layer+1)%5+1]) end
+        if trail>remaining then paint(ctx,box,trail,0xD2B061) end
+        paint(ctx,box,remaining,invasionColors[layer%5+1])
+    end,"invasion_damage_bar")
+    return function(broken,total,ratio,dt)
+        hasNext=broken+1<total
+        if broken>=total then
+            remaining,trail,rate=0,0,0
+            return
+        end
+        local hp=math.min(1,math.max(0,ratio))
+        if layer~=broken or hp>remaining then
+            layer,trail,rate=broken,hp,0
+        elseif hp<remaining then
+            rate=(trail-hp)/.2
+        end
+        remaining=hp
+        trail=math.max(hp,trail-rate*dt)
+    end
+end
 local function clock(t)
     local n=math.max(0,math.ceil(t-1e-8))
     return string.format("%d:%02d",n//60,n%60)
@@ -76,7 +111,8 @@ function M.new(c,req,opt)
     rect(root,360,77+top/2,720,154+top,{255,253,230,34})
     smallBanner(waves and opt.title or ("器灵秘境 · "..floor.name))
     local objective=caption(root,opt.objective or (waves and "限时击败全部守卫" or "正在恢复秘境"),360,top+76,410,22)
-    local soul=bar(root,340,top+118,396,30,{50,177,174,255})
+    local soul=opt.damageText and invasionBar(root,340,top+118,396,30)
+        or bar(root,340,top+118,396,30,{50,177,174,255})
     local progress=txt(root,"",340,top+117,310,18)
     if not waves then glyph(root,14,542,114,60) end
     local timer=caption(root,"",83,top+116,100,25)
@@ -186,7 +222,7 @@ function M.new(c,req,opt)
         action(p,"rift_skip",no or "跳过",213,240,true,function() respond(0) end)
         action(p,"rift_accept",yes,433,240,false,function() respond(1) end)
     end
-    function h:refresh(kind,v)
+    function h:refresh(kind,v,elapsed)
         if kind=="loading" then return end
         self.view=v
         local core,r=v.core,v.report
@@ -202,7 +238,11 @@ function M.new(c,req,opt)
         if kind=="door" then objectiveText="选择下一间秘境" end
         objective:SetText(opt.objective or (waves and (core.waveType=="boss" and "金光仙现身" or "限时击败全部守卫") or objectiveText))
         timer:SetText(clock(v.stop-core.time))
-        if waves then
+        if opt.damageText then
+            local m=core.monsters[1]
+            soul(r.boxes,r.total,m.hp/m.maxHp,elapsed)
+            progress:SetText("第 "..math.min(r.total,r.boxes+1).." 条   ·   宝箱 "..r.boxes)
+        elseif waves then
             soul(v.index/r.total)
             progress:SetText("第 "..v.index.." / "..r.total.." 波")
         else
@@ -217,7 +257,8 @@ function M.new(c,req,opt)
             local left=v.map.seconds-core.time+v.room.start
             status:SetText(left>0 and "诅咒宝箱  "..clock(left) or "宝箱已超时")
         end
-        stats:SetText((waves and opt.label or "第 "..v.index.." 房").."   ·   已击败 "..r.kills)
+        stats:SetText(opt.damageText and ("累计伤害  "..opt.damageText(r.damage)) or
+            (waves and opt.label or "第 "..v.index.." 房").."   ·   已击败 "..r.kills)
         life(p.hp/p.maxHp)
         hp:SetText(math.floor(p.hp).." / "..math.floor(p.maxHp))
         local art=core.heroGear.art
@@ -276,8 +317,10 @@ function M.runWaves(c,req,opt)
         budget=math.min(.2,budget+dt*hud.speed)
         if budget<1/30 then hud.setSpeed();return end
         local ok,kind,view
+        local elapsed=0
         repeat
             budget=budget-1/30
+            elapsed=elapsed+1/30
             ok,kind,view=coroutine.resume(thread)
             if not ok or coroutine.status(thread)=="dead" then
                 self.Update=nil
@@ -292,7 +335,7 @@ function M.runWaves(c,req,opt)
                 return
             end
         until budget<1/30
-        hud:refresh(kind,view)
+        hud:refresh(kind,view,elapsed)
     end
 end
 return M

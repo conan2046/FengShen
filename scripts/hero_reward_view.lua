@@ -40,7 +40,7 @@ function M.huntArt(hunt)
 end
 function M.describe(id)
     local item=Resources.item(id)
-    local data=id==require("hero_coupon_config").id and {ordination=0,spineBox=0} or assert(lookup(id))
+    local data=id==require("hero_coupon_config").id and {ordination=0,spineBox=0} or assert(lookup(item.gemSource or id))
     local name=item.nameCN
     if not name or name=="" then name="物品 "..id end
     local q=item.quality

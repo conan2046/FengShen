@@ -12,6 +12,7 @@ local function dayNumber(day)
     if m<3 then y,m=y-1,m+12 end
     return 365*y+y//4-y//100+y//400+(153*(m-3)+2)//5+d-719469
 end
+M.dayNumber=dayNumber
 function M.start(st,day)
     local g=st.gear
     if not g.rift then
