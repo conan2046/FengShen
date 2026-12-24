@@ -3,6 +3,17 @@ local SpriteSheet=require('urhox-libs/Sprite/SpriteSheet')
 local ImageCache=require('urhox-libs/UI/Core/ImageCache')
 local slices=require("evolution_image_slices")
 local M={}
+
+-- dialog_art 预加载文件。UI.Init 后再建 NanoVG 句柄，切页沿用同一份，UI.Shutdown 统一释放。
+function M.WarmCommon()
+    local sheet=SpriteSheet.Load("image/ui_atlases/common.json")
+    if not sheet or not ImageCache.GetContext() then return end
+    local page=sheet:GetPageForFrame(1)
+    if page and ImageCache.Get(page)<=0 then
+        -- ImageCache 也缓存失败的 0，清掉失败记录，允许首绘重试。
+        ImageCache.Release(page)
+    end
+end
 -- common.png 的 image__item_selected，四角固定，透明中心不遮挡品质与图标。
 function M.selectionFrame()
     local UI=require("urhox-libs/UI")
@@ -15,7 +26,6 @@ local centerRegions={
 }
 local compressedSlices={
     ['image/Panel_Attr_RowBg_904.png']={slice={0,32,0,32}},
-    ['image/Panel_Attr_RowBg.png']={slice={0,32,0,32}},
     ['image/equipment_page/02_Button_PrimaryAction_Default_001.png']={slice={0,30,0,30},aspect=640/192},
 }
 -- 单页图集共用同一份下载清单和就绪判断，不能将帧名送入图片缓存。
@@ -100,11 +110,7 @@ local function resolve(path)
     local portraitGroup,portraitName=path:match('^image/monster_atlas_spine/(%a+)/(%d+)%.png$')
     if portraitGroup=='display' then return 'monster_icon','portrait_'..portraitName,true end
     if portraitGroup=='icon' then return 'monster_icon',portraitName end
-    local name,state=path:match('^image/fengshen_ui/(nav_.+_(%a+))%.png$')
-    if name and (state=='normal' or state=='selected') then return 'nav',name end
-    name=path:match('^image/combat_power/glyphs/([^/]+)%.png$')
-    if name then return 'glyphs',name end
-    name=path:match('^image/skill_icons/([^/]+)%.png$')
+    local name=path:match('^image/skill_icons/([^/]+)%.png$')
     if name and skillCells[name] then return 'hero_skills',skillCells[name] end
     name=path:match('^image/equipment_runes_v1/([^/]+)%.png$')
     if name=='shortcut' then return 'hero_gems','synthesis' end
@@ -117,6 +123,8 @@ local function resolve(path)
         or path:match('^image/equipment_defaults/[^/]+%.png$')
         or path:match('^image/equipment_detail/[^/]+%.png$')
         or path:match('^image/equipment_page/[^/]+%.png$')
+        or path:match('^image/effects/combat_power/glyphs/[^/]+%.png$')
+        or path=='image/guide/hand.png' or path=='image/guide/ring.png'
         or path=='image/skill_tree/skill_point.png' then
         return 'common',(path:gsub('%.png$',''):gsub('/','__'))
     end
@@ -191,6 +199,11 @@ function M.Install(UI)
             local st,sr,sb,sl=top,right,bottom,left
             if path=='image/equipment_detail/frame_rainbow.png' then st,sr,sb,sl=top*0.75,right*0.75,bottom*0.75,left*0.75 end
             local x,y,w,h=l.x,l.y,l.w,l.h
+            if self.atlasSliceScale or key=="image__item_selected" then
+                -- 图集按 720 宽出图，转到 1080 设计坐标后四角仍按原像素显示。
+                local scale=self.atlasSliceScale or 1080/720
+                top,right,bottom,left=st*scale,sr*scale,sb*scale,sl*scale
+            end
             if compressed and compressed.aspect and (originalFit=='contain' or originalFit=='cover') then
                 local aspect=compressed.aspect
                 local scale=originalFit=='contain' and math.min(w/aspect,h) or math.max(w/aspect,h)

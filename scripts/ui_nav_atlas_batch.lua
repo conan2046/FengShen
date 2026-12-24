@@ -4,7 +4,7 @@ local M={}
 
 function M.Attach(UI,bar,width,height,options)
     options=options or {}
-    local sheet=options.sheet or 'nav'
+    local sheet=options.sheet or 'common'
     local pattern=options.pattern or '^image/fengshen_ui/(nav_.+)%.png$'
     local view=UI.Panel{id=options.id or 'nav_atlas_batch',position='absolute',left=0,top=(options.top or 0)-20,
         width=width,height=height+40,pointerEvents='none'}
@@ -48,6 +48,7 @@ function M.Attach(UI,bar,width,height,options)
             local props=icon.props;local rp=icon.renderProps_ or {}
             local path=props.backgroundImage or ''
             local key=path:match(pattern)
+            if key and sheet=='common' then key='image__fengshen_ui__'..key end
             local entry=key and batch.sheet:GetFrameByKey(key)
             if not entry then batch.ready=false;return end
             local r=UI.GetVisualRect(icon)

@@ -22,14 +22,14 @@ return function(host,bottom,options)
     local height=#entries*107+13
     local panel=D.put(host,UI.Panel{id="adventure_panel",onClick=function()end},
         566,bottom/1.5-31-height/2,282,height)
-    skin.panel(panel,504-425,options.renderSlices)
+    skin.panel(panel,504-425)
     for i,entry in ipairs(entries) do
         local id,name,tint,path=table.unpack(entry)
         local state=options.rows[id]
         local row=D.put(panel,UI.Panel{id="adventure_"..id,onClick=function()
             options.onSelect(id,name)
         end},141,60+(i-1)*107,262,100)
-        skin.activity(row,tint,options.renderSlices)
+        skin.activity(row,tint)
         if path then
             D.put(row,UI.Panel{backgroundImage=path,backgroundFit="contain",pointerEvents="none"},
                 54,50,(id=="pasture" or id=="rift") and 88 or 80,80)

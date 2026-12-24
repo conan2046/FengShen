@@ -31,8 +31,9 @@ function M.create(p,opt,st,leave,text,actions)
     local function info()
         opt.notify("逐层挑战，限时内击败首领即可通关。胜利后扣除密钥，战败、超时或退出不扣。")
     end
-    local function picture(host,src,x,y,w,h)
-        return put(host,UI.Panel{backgroundImage="image/"..src..".png",backgroundFit="contain",pointerEvents="none"},x,y,w,h)
+    local function sky(host,width,top)
+        return put(host,UI.Panel{backgroundImage=require("data").assets.bg,backgroundFit="contain",pointerEvents="none"},
+            width/2,top+width/2,width,width)
     end
     S.gate(p,0)
     S.part(p,"gate",360,391)
@@ -45,11 +46,10 @@ function M.create(p,opt,st,leave,text,actions)
     local help=S.part(p,"cinnabar",46,43,43,44)
     tap(p,"help",46,43,72,72,info,help)
     text(p,"?",46,42,37,25)
-    local sky="fengshen_ui/approved_background"
     local passed,current=Abyss.passed(st),Abyss.current(st)
     local home=current or cfg.floors[#cfg.floors]
     local banner=put(p,UI.Panel{overflow="hidden"},360,174,720,166)
-    picture(banner,sky,360,530,720,1279)
+    sky(banner,720,-109)
     rect(banner,360,83,720,166,{13,29,47,105})
     S.part(p,"sill",360,273,720,29)
     S.part(p,"ticket",77,325,134,44)
@@ -110,7 +110,7 @@ function M.create(p,opt,st,leave,text,actions)
     local function showChallenge(row)
         local card,mask=actions.modal(chapter.name.." · 第 "..row.level.." 层",652)
         local frame=put(card,UI.Panel{overflow="hidden",pointerEvents="none",borderRadius=9},323,233,578,334)
-        picture(frame,sky,289,410,578,1027)
+        sky(frame,578,-103)
         rect(frame,289,26,578,52,{21,22,33,206})
         text(frame,"限时 "..row.seconds.." 秒   ·   推荐能量 "..row.rank.." 级",289,26,540,22,gold)
         local tags={}

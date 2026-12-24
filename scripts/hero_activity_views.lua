@@ -61,9 +61,8 @@ local function featureIcon(b,id)
     if id==5 then Parts.icon(b,37,92,88,123)
     elseif id==11 then put(b,tile("actions",4,106),60,59,76,76)
     elseif id==2 then
-        local crop=put(b,UI.Panel{overflow="hidden",pointerEvents="none"},60,59,90,80)
-        crop:AddChild(UI.Panel{position="absolute",top=-4,left=-10,width=155,height=170,
-            backgroundImage="image/fengshen_ui/nav_skill_normal.png",backgroundFit="fill",pointerEvents="none"})
+        put(b,UI.Panel{backgroundImage="image/fengshen_ui/nav_skill_normal.png",
+            backgroundFit="contain",pointerEvents="none"},60,59,58,68)
     elseif id==88 then put(b,tile("rewards",123,120),60,59,80,80) end
 end
 local condition={147,65,21,255}

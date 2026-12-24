@@ -35,7 +35,7 @@ local function powerBadge(parent,x,y,w,prefix,id)
     for i=0,1 do
         local clip=put(host,UI.Panel{pointerEvents="none",overflow="hidden"},w/2,h/2,w,h)
         local frame=put(clip,UI.Panel{pointerEvents="none",backgroundFit="fill",
-            backgroundImage="image/combat_power/efx_main_zhanlitisheng_down.png"},
+            backgroundImage="image/effects/combat_power/efx_main_zhanlitisheng_down.png"},
             (420-i*372)*w/370,-324*w/370,844*w/370,844*w/370)
         if i==1 then
             local render=frame.Render

@@ -82,7 +82,7 @@ function M.ready(opt,rt,stage)
         local mid=311.5
         put(top,label("首领挑战  ·  第"..stage.."关",35),mid,41,500,64)
         put(top,UI.Panel{id="boss_close",backgroundImage="image/xmfs_btn_08.png",backgroundFit="contain",onClick=close},583,42,30,30)
-        local scene=put(top,UI.Panel{borderRadius=12,overflow="hidden",backgroundImage="image/fengshen_ui/approved_background.png",
+        local scene=put(top,UI.Panel{borderRadius=12,overflow="hidden",backgroundImage=GD.cfg.assets.bg,
             backgroundFit="cover",borderWidth=2,borderColor={182,119,64,255}},mid,301,581,439)
         local banner=put(scene,UI.Panel{backgroundColor={89,44,19,186},borderRadius=5},290.5,44,409,46)
         put(banner,label(name or "魔族首领",29,white),204.5,23,360,44)

@@ -168,8 +168,8 @@ local function pedestal(p,row,i)
 end
 local function main(p,v)
     local scene=put(p,UI.Panel{overflow="hidden",borderRadius=20,backgroundColor={99,184,212,255}},360,485,594,563)
-    put(scene,UI.Panel{backgroundImage="image/fengshen_ui/approved_background.png",backgroundFit="fill",
-        pointerEvents="none"},297,528,594,1056)
+    put(scene,UI.Panel{backgroundImage=require("data").assets.bg,backgroundFit="cover",
+        pointerEvents="none"},297,281.5,594,563)
     rect(scene,146,31,264,36,{20,60,78,204},nil,26)
     rect(scene,33,31,26,26,cream,nil,20)
     text(scene,"i",33,30,24,18)
