@@ -6,7 +6,7 @@ local function render(self,nvg)
     if l.w<=0 or l.h<=0 then return end
     -- 背包和预览长列表按首次绘制加载，复用格子时随旧图标销毁。
     if not self.spineInstance_ then
-        if not self:LoadSpine("image/item_frame_fx/1.skel") then
+        if not self:LoadSpine("image/effects/item_frame_fx/1.skel") then
             self:SetVisible(false)
             return
         end

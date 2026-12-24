@@ -20,8 +20,8 @@ local function left(p,s,x,y,w,n,color,stroke)
 end
 local function landscape(p,x,y,w,h)
     local clip=put(p,UI.Panel{overflow="hidden",borderRadius=19,pointerEvents="none"},x,y,w,h)
-    put(clip,UI.Panel{backgroundImage="image/fengshen_ui/approved_background.png",backgroundFit="fill",
-        pointerEvents="none"},w/2,w*836/941-24,w,w*1672/941)
+    put(clip,UI.Panel{backgroundImage=require("data").assets.bg,backgroundFit="cover",
+        pointerEvents="none"},w/2,h/2,w,h)
     rect(p,x,y,w,h,{0,0,0,0},ink,20)
 end
 local function tab(p,id,x,y,w,label,selected,fn,lock)

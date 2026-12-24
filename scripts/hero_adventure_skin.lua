@@ -4,23 +4,16 @@ local root="image/fengshen_ui/adventure_"
 local scale=1.5
 local M={}
 
--- 引擎默认将源切片宽度直接用作布局单位。只放大目标四角，源切线仍在原像素上。
-local function sliced(node,name,edge,renderSlices)
+-- 图集源切线按原像素取样，仅放大目标四角，物品获取途径的同款底板沿用自身切片。
+local function sliced(node,name,edge)
     node:SetStyle{backgroundImage=root..name..".png",backgroundFit="sliced",
         backgroundSlice={edge,edge,edge,edge}}
-    local draw=renderSlices or require("evolution_image_slices").Render
-    function node:RenderSlicedImage(ctx,handle,iw,ih,l,slice,radius,tint,opacity)
-        nvgSave(ctx)
-        nvgTranslate(ctx,l.x,l.y)
-        nvgScale(ctx,scale,scale)
-        draw(self,ctx,handle,iw,ih,{x=0,y=0,w=l.w/scale,h=l.h/scale},slice,0,tint,opacity)
-        nvgRestore(ctx)
-    end
+    node.atlasSliceScale=scale
 end
 
 -- pointerX 相对黑底左边，第三版为 504 - 425 = 79。指针覆盖底边 7 像素。
-function M.panel(node,pointerX,renderSlices)
-    sliced(node,"panel",30,renderSlices)
+function M.panel(node,pointerX)
+    sliced(node,"panel",30)
     node:SetStyle{overflow="visible"}
     node:AddChild(UI.Panel{position="absolute",left=(pointerX-28)*scale,bottom=-25*scale,
         width=56*scale,height=32*scale,backgroundImage=root.."pointer.png",
@@ -28,8 +21,8 @@ function M.panel(node,pointerX,renderSlices)
 end
 
 -- 先装底板再加图标和标题。颜色层在内描边之内，七个活动共享一张底图。
-function M.activity(node,color,renderSlices)
-    sliced(node,"activity",22,renderSlices)
+function M.activity(node,color)
+    sliced(node,"activity",22)
     if color then
         node:AddChild(UI.Panel{position="absolute",left=6*scale,top=6*scale,bottom=6*scale,
             width=110*scale,borderRadius=12*scale,pointerEvents="none",

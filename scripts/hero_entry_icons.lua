@@ -5,12 +5,8 @@ local M={}
 local put=require("hero_dialog").put
 
 function M.rank(parent,x,y,size)
-    -- nav_rank_normal 的原画布为 320×350，仅显示奖杯，不带底部导航文字。
-    local k=size/215
-    local clip=put(parent,UI.Panel{overflow="hidden",pointerEvents="none"},x,y,size,200*k)
-    put(clip,UI.Panel{backgroundImage=GD.cfg.assets.ui_tab_rank,backgroundFit="fill",pointerEvents="none"},
-        (160-52)*k,(175-42)*k,320*k,350*k)
-    return clip
+    return put(parent,UI.Panel{backgroundImage=GD.cfg.assets.ui_tab_rank,backgroundFit="contain",pointerEvents="none"},
+        x,y,size,size*58/62)
 end
 
 function M.videoIcon(size)

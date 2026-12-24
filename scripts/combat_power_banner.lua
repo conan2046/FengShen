@@ -2,7 +2,7 @@
 local M = {}
 local TextBatch=require('ui_atlas_batch')
 local inset=require("gameui_layout").TEXT_SAFE
-local path='image/combat_power/glyphs/'
+local path='image/effects/combat_power/glyphs/'
 -- BMFont 的 width、height、xoffset、yoffset、xadvance。
 local glyphs={
     [43]={28,27,-2,12,25},[45]={26,10,-1,21,25},[46]={13,13,-1,30,11},
@@ -16,7 +16,7 @@ local size=1.3
 
 local function installBatch(holder)
     if holder.textBatch_ then return end
-    local batch=TextBatch.New(holder,{pad=0,blendGlyphs=true})
+    local batch=TextBatch.New(holder,{sheet='common',pad=0,blendGlyphs=true})
     if not batch then return end
     holder.textBatch_=batch
     local render,update,destroy=holder.Render,holder.Update,holder.Destroy
@@ -64,6 +64,7 @@ local function drawNumber(ui, holder, text, color)
         f.x,f.y=f.x-left+inset,f.y-top+1
         holder:AddChild(ui.Panel {position='absolute',left=f.x,top=f.y,width=f.w,height=f.h,
             backgroundImage=path..f.key..'.png',backgroundFit='fill',pointerEvents='none'})
+        f.key='image__effects__combat_power__glyphs__'..f.key
     end
     holder:SetStyle({width=width,height=math.ceil(bottom-top)+2,flexShrink=0})
     installBatch(holder)
@@ -71,10 +72,6 @@ local function drawNumber(ui, holder, text, color)
 end
 
 function M.New(ui, root, width, height, format)
-    pcall(function()
-        require('urhox-libs/Sprite/SpriteSheet').Load('image/ui_atlases/glyphs.json')
-        cache:GetResource('Texture2D','image/ui_atlases/glyphs.png')
-    end)
     return {ui=ui,root=root,width=width,height=height,format=format}
 end
 
@@ -90,11 +87,11 @@ function M.SetPower(self, value)
     local panel=UI.Panel {position='absolute',left=(self.width-760)/2,top=self.height*(266.502/1280)-65,
         width=760,height=130,zIndex=550,pointerEvents='none',justifyContent='center',alignItems='center'}
     self.widget=panel
-    panel:AddChild(UI.Spine {src='image/combat_power/efx_main_zhanlitisheng_down.skel',
+    panel:AddChild(UI.Spine {src='image/effects/combat_power/efx_main_zhanlitisheng_down.skel',
         animation='efx_main_zhanlitisheng_down',loop=true,pma=false,objectFit='fill',
         position='absolute',left=130,top=0,width=500,height=160,pointerEvents='none'})
     local row=UI.Panel {flexDirection='row',alignItems='center',justifyContent='center',gap=0,pointerEvents='none'}
-    self.upper=UI.Spine {src='image/combat_power/efx_main_zhanlitisheng_up.skel',
+    self.upper=UI.Spine {src='image/effects/combat_power/efx_main_zhanlitisheng_up.skel',
         animation='efx_main_zhanlitisheng_up',loop=false,pma=false,objectFit='contain',
         width=68,height=68,pointerEvents='none'}
     self.upper:SetVisible(wasPlaying); row:AddChild(self.upper)

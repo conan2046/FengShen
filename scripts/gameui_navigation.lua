@@ -449,10 +449,8 @@ return function(M, ctx)
     function api.buildBottomTabs()
         local bar=UI.Row{id="home_tabs",position="absolute",left=0,top=GEO.tabsTop,width=W,zIndex=2,
             height=GEO.TABS_H+GEO.bottomInset,paddingBottom=GEO.bottomInset,
-            backgroundColor={247,225,182,255},
+            backgroundColor={255,239,205,255},
             justifyContent="space-around",alignItems="center"}
-        bar:AddChild(UI.Panel{position="absolute",left=0,top=0,width=W,height=5,
-            backgroundColor={110,69,33,255},pointerEvents="none"})
         ctx.view.tabBtns,ctx.view.selectTab,ctx.view.focusTab=HeroHome.navigation(bar,switchTab,ctx.common.bindPressFeedback,A.ui_red_dot)
         ctx.view.skillRedDot=ctx.view.tabBtns.skill.dot --[[@as Panel]]
         ctx.view.petRedDot=ctx.view.tabBtns.camp.dot --[[@as Panel]]

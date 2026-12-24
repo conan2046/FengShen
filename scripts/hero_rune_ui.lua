@@ -386,7 +386,7 @@ end
 local function stage(a,empty)
     local area=box(a,470,703,813,710,0xa2dbee,0,0xba8755)
     area:SetStyle{overflow="hidden"}
-    p.put(area,UI.Panel{backgroundImage="image/fengshen_ui/approved_background.png",backgroundFit="cover",pointerEvents="none"},406.5,355,813,710)
+    p.put(area,UI.Panel{backgroundImage=GD.cfg.assets.bg,backgroundFit="cover",pointerEvents="none"},406.5,355,813,710)
     require("hero_rune_fx").altar(area)
     if not empty then icon(area,37,407,280,228) end
 end

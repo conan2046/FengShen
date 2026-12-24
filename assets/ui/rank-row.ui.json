@@ -5,7 +5,7 @@
   "children": [
     {"type": "Label", "id": "rank", "text": "$rank", "width": "12%", "textAlign": "center", "fontSize": 24, "fontColor": [235, 235, 235, 255], "fontWeight": "bold"},
     {"type": "Panel", "flexDirection": "row", "width": "40%", "gap": 8, "alignItems": "center", "justifyContent": "center", "children": [
-      {"type": "Panel", "id": "avatar", "width": 40, "height": 40, "backgroundImage": "image/4_touxiang.png", "backgroundFit": "cover"},
+      {"type": "Panel", "id": "avatar", "width": 40, "height": 40, "backgroundImage": "image/fengshen_ui/jinzha_portrait.png", "backgroundFit": "contain"},
       {"type": "Label", "id": "name", "text": "$name", "fontSize": 21, "fontColor": [235, 235, 235, 255], "fontWeight": "bold"}
     ]},
     {"type": "Label", "id": "layer", "text": "$layer", "width": "24%", "textAlign": "center", "fontSize": 19, "fontColor": [235, 235, 235, 255]},

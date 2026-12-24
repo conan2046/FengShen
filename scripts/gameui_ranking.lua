@@ -156,7 +156,9 @@ return function(M, ctx)
             end
             local nameRatio = counterRule and 0.6 or 0.4
             local nameBox = UI.Row { width = counterRule and "60%" or "40%", gap = 8, alignItems = "center", justifyContent = "center" }
-            nameBox:AddChild(ctx.common.icon(r.avatar or A.rank_self_avatar, 40, 40, "cover"))
+            local avatar = r.avatar
+            if not avatar or avatar == "" then avatar = A.rank_self_avatar end
+            nameBox:AddChild(ctx.common.icon(avatar, 40, 40, avatar == A.rank_self_avatar and "contain" or "cover"))
             local name = r.name or GD.TXT("player_fallback", tostring(r.userId or ""))
             -- 按真实字宽缩小，显式限制 Label 宽度，避免自动宽度触发换行。
             local maxNameWidth = math.floor(((destination and 825 or GEO.PAGE_CONTENT_W) - 48) * nameRatio - 40 - 8 - 4)

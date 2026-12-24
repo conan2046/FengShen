@@ -301,7 +301,7 @@ function M.OpenPicker()
         local row=UI.Row{height=168,gap=12,flexShrink=0};grid:AddChild(row)
         for j=first,math.min(first+4,#groups)do
             local group=groups[j]
-            local cell=image(group.chosen>0 and'Button_PickerItem_Selected'or'Button_PickerItem_Normal',145,168,
+            local cell=image('Button_PickerItem_Normal',145,168,
                 {id='evolution_material_'..group.items[1].uid})
             place(cell,icon(group.skill,101),22,10)
             local quantity=label('×'..#group.items,18,{255,255,255,255});quantity:SetStyle{textAlign='right',pointerEvents='none'}
@@ -310,7 +310,10 @@ function M.OpenPicker()
             local caption=label(q.name..' · '..group.exp..'经验',14,{115,90,53,255});caption:SetStyle{textAlign='center'};place(cell,caption,2,116,141,21)
             local state=label(group.chosen>0 and('已放入 '..group.chosen..' 本')or'点击放入1本',14,{115,90,53,255})
             state:SetStyle{textAlign='center'};place(cell,state,2,138,141,21)
-            if group.chosen>0 then place(cell,image('Icon_SelectedTick_Default',27,27,{pointerEvents='none'}),115,2)end
+            if group.chosen>0 then
+                place(cell,require('ui_atlas_images').selectionFrame(),0,0,145,168)
+                place(cell,image('Icon_SelectedTick_Default',27,27,{pointerEvents='none'}),115,2)
+            end
             cell.props.onClick=function()
                 local nextUid
                 for _,item in ipairs(group.items)do if not M.selected[item.uid]then nextUid=item.uid;break end end

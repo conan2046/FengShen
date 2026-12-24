@@ -15,13 +15,11 @@ local function label(host,text,x,y,w,n,fg,edge,id)
         textStroke={width=2,color=edge},pointerEvents="none"},x,y,w,n+15)
 end
 -- 图集按 720 宽实跑像素打包。帧的宽高直接决定显示尺寸，独立于点击区域。
-local art={enemy={102,2,32,30},elite={102,36,32,30},swords={138,2,33,33}}
+local art={enemy={32,30},elite={32,30},swords={33,33}}
 local function sprite(p,i,x,y,id)
     local a=art[i]
-    local node=put(p,UI.Panel{id=id,overflow="hidden",pointerEvents="none"},x,y,a[3],a[4])
-    node:AddChild(UI.Panel{position="absolute",left=-a[1]*1.5,top=-a[2]*1.5,width=173*1.5,height=69*1.5,
-        backgroundImage="image/ui_atlases/hero_campaign.png",backgroundFit="fill",pointerEvents="none"})
-    return node
+    return put(p,UI.Panel{id=id,backgroundImage="image/fengshen_ui/campaign_"..i..".png",
+        backgroundFit="contain",pointerEvents="none"},x,y,a[1],a[2])
 end
 local rowY=62
 M.homeTop=88

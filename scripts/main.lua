@@ -147,6 +147,7 @@ function Start()
             } },
         },
     })
+    require("ui_atlas_images").WarmCommon()
     SubscribeToEvent("AppWillEnterBackground", "HandleAppWillEnterBackground")
     SubscribeToEvent("AppWillEnterForeground", "HandleAppWillEnterForeground")
 

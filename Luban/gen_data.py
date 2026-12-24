@@ -539,8 +539,6 @@ def atlas_frame_exists(asset_root, path):
         except (OSError, IndexError):
             return False
     patterns = (
-        (r'^image/fengshen_ui/(nav_.+_(?:normal|selected))\.png$', 'nav', ''),
-        (r'^image/combat_power/glyphs/([^/]+)\.png$', 'glyphs', ''),
         (r'^image/Skill_Gen_([1-6])\.png$', 'hero_gems', 'item_30'),
         (r'^image/ui_dikuang_icon_0([1-8])\.png$', 'hero_equipment', 'equip_quality_'),
     )
