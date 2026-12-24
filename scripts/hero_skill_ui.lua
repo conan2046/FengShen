@@ -295,9 +295,13 @@ local function tree(ctx)
     local p,v=ctx.root,ctx.view
     local st=GD.main.heroResources
     local dots=ctx.dots
-    local height=975+ctx.extra
-    local rowH=math.max(195,math.floor(height/#C.groups))
-    local scroll=scrollArea(p,"shentong_tree",540,ctx.top+176+height/2,982,height,ctx.access)
+    -- 从常驻底栏向上排，540×960 下五行各占 195 设计单位。
+    local runeY=ctx.bottom-260
+    local passiveTitleY=runeY-314
+    local top=ctx.top+164
+    local height=passiveTitleY-47-top
+    local rowH=math.max(192,math.floor(height/#C.groups))
+    local scroll=scrollArea(p,"shentong_tree",540,top+height/2,982,height,ctx.access)
     for idx,g in ipairs(C.groups) do
         local row=line(scroll,982,rowH)
         local cy=math.ceil(rowH/2)
@@ -322,21 +326,19 @@ local function tree(ctx)
             if dots.nodes[s.id] then dot(node,selected and 28 or 103,15) end
         end
     end
-    local passiveTitleY=ctx.bottom-705
     for _,x in ipairs({260,820}) do box(p,x,passiveTitleY,352,3,0xd9aa74) end
     word(p,"被动神通",540,passiveTitleY,205,50,24)
     for i=1,4 do
         local s=S.byId[v.passive[tostring(i)]]
         local unlocked,_,need,gate=S.slot(GD.main.heroResources,i)
-        local b=box(p,194+(i-1)*230,passiveTitleY+136,221,178,nil,nil,nil,function()picker(ctx,i)end,"passive_"..i)
+        local b=box(p,194+(i-1)*230,passiveTitleY+112,221,178,nil,nil,nil,function()picker(ctx,i)end,"passive_"..i)
         passiveIcon(b,110,67,121,s,not unlocked,nil,dots.slots[i] or i==4 and dots.artifact)
         local caption=unlocked and (s and s.name or "待装配")
             or slotHint(GD.main.heroResources,need,gate)
         word(b,caption,110,151,215,49,19,unlocked and ink or muted)
     end
-    local runeY=ctx.bottom-303
-    page.plate(p,360,runeY/1.5,668,160,"#FFF7EA","#9C805F")
-    box(p,635,runeY,2,170,0xd9bb91)
+    page.plate(p,360,runeY/1.5,668,132,"#FFF7EA","#9C805F")
+    box(p,635,runeY,2,154,0xd9bb91)
     word(p,"符文总加成",237,runeY-41,287,60,23,0x733512,"left")
     local bonuses=Rune.baseBonuses(GD.main.heroResources)
     if v.runeOpen and #bonuses>0 then
@@ -494,6 +496,7 @@ function M.show(root,opt,isPeak)
     local function leave(fn)
         if ctx.dirty then ctx.confirm("离开悟道","放弃尚未确认的加点？","放弃",fn) else fn() end
     end
+    root.leaveSkill=leave
     local y=ctx.bottom/1.5-46
     if ctx.back then page.back(root,ctx,"shentong_back",function()leave(ctx.back)end,y) end
     for i,label in ipairs({"神通","悟道"}) do

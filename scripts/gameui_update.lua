@@ -9,12 +9,41 @@ local CloudSave = require("cloudsave")
 return function(M, ctx)
     local taskRefreshTimer = 0
 
+    function M.CanShowDrops()
+        if ctx.pageShown~="battle" or HeroHome.menuActive() then return false end
+        local world=M.EquipmentUI and M.EquipmentUI.World
+        return not (world and world.active())
+            and not (M.ActivityUI and M.ActivityUI.active())
+            and not (M.RealmUI and M.RealmUI.active())
+            and not (M.WingUI and M.WingUI.active())
+            and not (M.ProfileUI and M.ProfileUI.active())
+            and not require("hero_coupon_ui").active()
+            and not require("hero_duobao_ui").active()
+            and not require("hero_yuxu_ui").active()
+            and not require("hero_library_ui").active()
+            and not (M.AutoUI and M.AutoUI.active()) and not require("hero_campaign_ui").opened()
+            and not ctx.dialogs.newPlayerGuideOverlay and not ctx.dialogs.offlineRewardOverlay
+            and not (M.RiftUI and M.RiftUI.active())
+            and not require("hero_reward_ui").isOpen(ctx.view.root)
+    end
+
+    -- 只清理飞行节点和待播坐标，待比较的实例仍由 hero_compare 管理。
+    function M.ClearDropFlights()
+        M.SkillPointFly.Clear(ctx.view.equipmentFlights)
+        ctx.view.pendingEquipmentFlights={}
+    end
+
     -- ============================================================================
     -- 每帧
     -- ============================================================================
     function M.UpdateImmediate(dt)
         M.SkillPointFly.Update(ctx.view.skillPointFlights,dt)
-        M.SkillPointFly.Update(ctx.view.equipmentFlights,dt)
+        local flights=ctx.view.equipmentFlights
+        if (flights and #flights.items>0 or #(ctx.view.pendingEquipmentFlights or {})>0) and not M.CanShowDrops() then
+            M.ClearDropFlights()
+        else
+            M.SkillPointFly.Update(flights,dt)
+        end
         for i=#(ctx.view.pendingSkillPointFlights or {}),1,-1 do
             local f=ctx.view.pendingSkillPointFlights[i]
             f.elapsed=f.elapsed+math.max(0,dt)
@@ -38,15 +67,14 @@ return function(M, ctx)
                 table.remove(ctx.view.pendingSkillPointFlights,i)
             end
         end
-        -- 技能树正在查看时，装备飞向页签，不抢走当前页面。
+        -- 仅在征战页等待装备格布局就绪。
         if #(ctx.view.pendingEquipmentFlights or {})>0 and #(ctx.view.pendingSkillPointFlights or {})==0
             and #(ctx.view.skillPointFlights and ctx.view.skillPointFlights.items or {})==0 then
             local tab=ctx.view.tabBtns and ctx.view.tabBtns.battle and ctx.view.tabBtns.battle.btn
             for i=#ctx.view.pendingEquipmentFlights,1,-1 do
                 local f=ctx.view.pendingEquipmentFlights[i]
                 f.frames=f.frames+1
-                local slot=(ctx.pageShown=='battle' and ctx.view.homeSlots[f.slot] and ctx.view.homeSlots[f.slot].btn)
-                    or (ctx.pageShown=='equipment' and M.EquipmentPage.SlotWidget(f.slot)) or tab
+                local slot=(ctx.view.homeSlots[f.slot] and ctx.view.homeSlots[f.slot].btn) or tab
                 local to=f.frames>1 and slot and slot:GetAbsoluteLayoutForHitTest()
                 if to and to.w>0 and to.h>0 then
                     local started=M.SkillPointFly.Play(ctx.view.equipmentFlights,UI,ctx.view.root,f.x,f.y,to.x+to.w/2,to.y+to.h/2,f.onArrive,f.visual)
@@ -277,20 +305,8 @@ return function(M, ctx)
         if M.RealmUI and M.RealmUI.active() then M.RealmUI.tick() end
         -- 波间显示手动掉落，其他页面不抢焦点。逐件处理后才继续推进。
         if M.EquipmentUI and M.rt and GD.session.mode=='main' and not ctx.battleTestActive
-            and ctx.pageShown=='battle' and (M.rt.state=='advance' or M.rt.state=='stageClear' or M.rt.state=='bossReady')
-            and not (world and world.active())
-            and not (M.ActivityUI and M.ActivityUI.active())
-            and not (M.RealmUI and M.RealmUI.active())
-            and not (M.WingUI and M.WingUI.active())
-            and not (M.ProfileUI and M.ProfileUI.active())
-            and not require("hero_coupon_ui").active()
-            and not require("hero_duobao_ui").active()
-            and not require("hero_yuxu_ui").active()
-            and not require("hero_library_ui").active()
-            and not (M.AutoUI and M.AutoUI.active()) and not require("hero_campaign_ui").opened()
-            and not ctx.dialogs.newPlayerGuideOverlay and not ctx.dialogs.offlineRewardOverlay and not HeroHome.menuActive()
-            and not (M.RiftUI and M.RiftUI.active())
-            and not require("hero_reward_ui").isOpen(ctx.view.root) then
+            and (M.rt.state=='advance' or M.rt.state=='stageClear' or M.rt.state=='bossReady')
+            and M.CanShowDrops() then
             M.EquipmentUI.TickRecommendations({root=ctx.view.root,sw=ctx.width,sh=ctx.height,confirm=M.ShowChoice,onOpen=M.RefreshTasks,hero=M.UsesHeroGear(),
                 getState=function() return GD.main and GD.main.equipmentState end,
                 change=function(...) return GD.ChangeEquipment(...) end,

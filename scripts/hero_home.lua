@@ -224,7 +224,7 @@ function M.menu(stage,id,go,bottom,adventure,focusTab)
     end
     overlay.props.onClick=close
     if id=="adventure" and adventure then
-        overlay:SetStyle{backgroundColor={0,0,0,0}}
+        overlay:SetStyle{backgroundColor={0,0,0,0},height=bottom}
         local selectEntry=adventure.onSelect
         adventure.onSelect=function(key,name)
             close()
@@ -253,11 +253,18 @@ local nav={{"camp","洞府","camp"},{"skill","神通","skill"},{"battle","征战
     {"adventure","历练","atlas"},{"town","主城","rank"}}
 function M.navigation(bar,go,feedback,dotImage)
     local tabs={}
+    local function activate(key)
+        if openMenu then
+            openMenu.props.onClick()
+            if key=="adventure" then return end
+        end
+        go(key)
+    end
     for _,v in ipairs(nav) do
         local key,name,art=table.unpack(v)
         local cell=({adventure=8,town=6})[key]
         local b=UI.Panel{id="tab_"..key,width=208,height=152,
-            justifyContent="center",alignItems="center",onClick=function()go(key)end}
+            justifyContent="center",alignItems="center",onClick=function()activate(key)end}
         -- 洞府帧没有烘焙文字，允许金色轮廓越过图案区，保持下方名称基线不变。
         local crop=UI.Panel{width=170,height=99,overflow=key=="camp" and "visible" or "hidden",
             pointerEvents="none",alignItems="center",justifyContent="center"}

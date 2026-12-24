@@ -34,9 +34,10 @@ return function(M, ctx)
     end
 
     function M.FlyDropToBag(origin,visual)
+        if not origin or not M.CanShowDrops() then return false end
         local tab=ctx.view.tabBtns and ctx.view.tabBtns.camp and ctx.view.tabBtns.camp.btn
         local to=tab and tab:GetAbsoluteLayoutForHitTest()
-        if origin and to and to.w>0 and to.h>0 then
+        if to and to.w>0 and to.h>0 then
             return M.SkillPointFly.Play(ctx.view.equipmentFlights,UI,ctx.view.root,origin.x,origin.y,
                 to.x+to.w/2,to.y+to.h/2,nil,visual)
         end
@@ -433,15 +434,30 @@ return function(M, ctx)
         end
     end
 
+    local function switchTab(key)
+        local skill=ctx.view.page_shentong
+        if ctx.pageShown=="shentong" then
+            if key=="skill" or skill:FindById("shentong_modal") then return end
+            if key~="adventure" then
+                skill.leaveSkill(function() M.OpenHeroDestination(key) end)
+                return
+            end
+        end
+        M.OpenHeroDestination(key)
+    end
+
     function api.buildBottomTabs()
-        local bar=UI.Row{position="absolute",left=0,top=GEO.tabsTop,width=W,zIndex=2,
+        local bar=UI.Row{id="home_tabs",position="absolute",left=0,top=GEO.tabsTop,width=W,zIndex=2,
             height=GEO.TABS_H+GEO.bottomInset,paddingBottom=GEO.bottomInset,
+            backgroundColor={247,225,182,255},
             justifyContent="space-around",alignItems="center"}
-        ctx.view.tabBtns,ctx.view.selectTab,ctx.view.focusTab=HeroHome.navigation(bar,M.OpenHeroDestination,ctx.common.bindPressFeedback,A.ui_red_dot)
+        bar:AddChild(UI.Panel{position="absolute",left=0,top=0,width=W,height=5,
+            backgroundColor={110,69,33,255},pointerEvents="none"})
+        ctx.view.tabBtns,ctx.view.selectTab,ctx.view.focusTab=HeroHome.navigation(bar,switchTab,ctx.common.bindPressFeedback,A.ui_red_dot)
         ctx.view.skillRedDot=ctx.view.tabBtns.skill.dot --[[@as Panel]]
         ctx.view.petRedDot=ctx.view.tabBtns.camp.dot --[[@as Panel]]
         ctx.view.tabBar=bar
-        bar:SetVisible(ctx.pageShown~="shentong" and ctx.pageShown~="pet")
+        bar:SetVisible(ctx.pageShown~="pet")
         return bar
     end
 
@@ -621,7 +637,11 @@ return function(M, ctx)
         if id~='pet' and M.PetUI.guide then M.PetUI.CloseGuide() end
         local pt0 = time:GetElapsedTime()
         if ctx.battleTestActive and id ~= "battle_test" then M.StopBattleTest() end
-        if id ~= ctx.pageShown then ctx.inventory.cancelActiveDrag(); M.CloseSkillTip() end
+        if id ~= ctx.pageShown then
+            ctx.inventory.cancelActiveDrag()
+            M.CloseSkillTip()
+            if ctx.pageShown=="battle" then M.ClearDropFlights() end
+        end
         if id ~= "attr" then
             for _, row in pairs(ctx.view.attrRows or {}) do row.flash:Stop() end
         end
@@ -638,7 +658,7 @@ return function(M, ctx)
         if ctx.pageShown=="pet" and id~="pet" then M.PetUI.StopEntry() end
         if ctx.pageShown=="town" and id~="town" then placeTownTabs(0,GEO) end
         ctx.pageShown = id
-        if ctx.view.tabBar then ctx.view.tabBar:SetVisible(id~="shentong" and id~="pet") end
+        if ctx.view.tabBar then ctx.view.tabBar:SetVisible(id~="pet") end
         if ctx.view.page_camp then
             ctx.view.page_camp:SetVisible(id=="camp")
             if id=="camp" then M.ShowCamp() end
@@ -658,7 +678,10 @@ return function(M, ctx)
                         M.RefreshAll()
                     end})
                 if openSummon=="runeSummon" and skillView.view.runeOpen then require("hero_rune_ui").summon(skillView) end
-            else ctx.view.page_shentong:ClearChildren() end
+            else
+                ctx.view.page_shentong.leaveSkill=nil
+                ctx.view.page_shentong:ClearChildren()
+            end
         end
         if ctx.view.atlasSceneDismiss then ctx.view.atlasSceneDismiss:SetVisible(id == "monster_atlas") end
         -- The evolution prototype is taller than the original pages. Keep the
