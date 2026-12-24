@@ -192,9 +192,17 @@ function M.apply(st,request,change)
     elseif request.action=="artifact" then
         local lv,row,open=M.artifact(st)
         assert(open and row and lv==request.level,"神器未开放、已满级或等级已变化")
-        assert((st.items[tostring(row.item)] or 0)>=row.count,"真悟晶块不足")
+        assert((st.items[tostring(row.item)] or 0)>=row.count,"悟道晶不足")
         change(st,row.item,-row.count)
         x.artifact=lv+1
+    elseif request.action=="artifactExchange" then
+        local lv,row,open=M.artifact(st)
+        local deal,n=C.artifactExchange,request.count
+        assert(open and row and lv==request.level and deal.item==row.item,"神器状态已变化")
+        assert(type(n)=="number" and math.tointeger(n) and n>0,"兑换数量无效")
+        assert(n<=(st.items[tostring(deal.cost)] or 0)//deal.price,"天工神心不足")
+        change(st,deal.cost,-n*deal.price)
+        change(st,deal.item,n)
     elseif request.action=="passivePower" then
         local match
         for _,p in ipairs(M.powers(st)) do if p.id==request.uid then match=p;break end end

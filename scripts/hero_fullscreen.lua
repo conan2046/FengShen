@@ -8,6 +8,8 @@ local titles={
     spirit={"image/fengshen_ui/title_spirit.png",89},
     shentong={"image/fengshen_ui/title_shentong.png",84},
     treasure={nil,108,"藏宝阁"},
+    duobao={nil,108,"多宝殿"},
+    kaitian={nil,144,"神器修炼"},
 }
 local function image(p,path,x,y,w,h)
     return put(p,UI.Panel{backgroundImage=path,backgroundFit="contain",pointerEvents="none"},x,y,w,h)

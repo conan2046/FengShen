@@ -114,7 +114,7 @@ local function commit(ctx,request)
     ctx.refresh()
     M.show(ctx.root,ctx,ctx.peak)
     ctx.tip(request.action=="points" and (next(request.points) and "悟道加点已保存" or "悟道点已重置")
-        or request.action=="artifact" and "开天神器已提升" or "神通装配已更新")
+        or "神通装配已更新")
 end
 local function runeHint(v)
     return "再完成 "..v.runeTasksRemaining.." 条主线任务即可解锁符文"
@@ -149,30 +149,6 @@ local function slotHint(st,need,gate)
     end
     return gate.."级解锁"
 end
-local function artifact(ctx,need)
-    local st=GD.main.heroResources
-    local lv,row,open,left=S.artifact(st)
-    if not open then ctx.tip("再完成 "..left.." 条主线任务即可解锁开天神器");return end
-    if not row then ctx.tip("开天神器已满级");return end
-    local remain=Rune.count(GD.main.heroResources,row.item)
-    local desc
-    if row.unlock>0 then
-        desc=tonumber(st.actor.level)<C.fourthLevel and "提升后，角色达到"..C.fourthLevel.."级解锁第四被动位" or "提升后解锁第四被动位"
-    elseif row.enhance>0 then
-        desc="强化第"..row.enhance.."个被动位"
-    else
-        local a=row.attrs[1]
-        local attr=require("hero_attributes").definition(a[1])
-        desc=(attr.note or attr.name)..string.format(" +%g%%",(a[2]+a[3])/100)
-    end
-    if need and row.unlock==0 then
-        local extra=tonumber(st.actor.level)<C.fourthLevel and "、角色"..C.fourthLevel.."级" or ""
-        local hint="第四被动位需神器"..need.."级"..extra
-        desc=hint.."\n"..desc
-    end
-    ctx.confirm("开天神器 "..lv.." → "..(lv+1).."级",desc.."\n真悟晶块 "..remain.."/"..row.count,
-        "提升",function()commit(ctx,{action="artifact",level=lv})end)
-end
 local function passiveIcon(host,x,y,size,s,locked,selected,remind)
     if selected then
         box(host,x,y,size+15,size+15,0xffb431,(size+15)/2,0xa33914)
@@ -189,19 +165,38 @@ local function passiveIcon(host,x,y,size,s,locked,selected,remind)
         dot(host,(x+offset)/1.5,(y-offset)/1.5)
     end
 end
-local function picker(ctx,slot)
+local function picker(ctx,slot,resume)
     local v,st=ctx.view,GD.main.heroResources
+    local draft,visited,powers={},{},{}
+    local editing=false
+    local function artifact()
+        require("hero_duobao_ui").open(ctx.access,function(changed)
+            if not changed then return end
+            ctx.refresh()
+            local fresh=M.show(ctx.root,ctx,ctx.peak)
+            if editing then
+                picker(fresh,slot,{draft=draft,visited=visited,powers=powers})
+            elseif S.slot(GD.main.heroResources,slot) then picker(fresh,slot) end
+        end,true)
+    end
     local function available(i)
         local open,_,need,gate=S.slot(st,i)
         if open then return true end
-        if need then artifact(ctx,need) else ctx.tip(i==4 and "角色达到"..gate.."级解锁第四被动位" or gate.."级解锁") end
+        if need then artifact() else ctx.tip(i==4 and "角色达到"..gate.."级解锁第四被动位" or gate.."级解锁") end
         return false
     end
     if not available(slot) then return end
-    local draft,visited,powers={},{},{}
+    editing=true
     for key,id in pairs(v.passive) do draft[key]=id end
     for key,id in pairs(st.skills and st.skills.powerSlots or {}) do powers[key]=tonumber(id) end
     local panel=require("hero_gear_battle").panel()
+    if resume then
+        draft,visited,powers=resume.draft,resume.visited,resume.powers
+        local preview=require("hero_resource_save").read(GD.main)
+        preview.skills=preview.skills or {}
+        preview.skills.powerSlots=powers
+        panel=require("hero_gear").panel(preview)
+    end
     local powerRows=S.powers(st)
     local seq=tonumber(st.sequence.skills or 0)
     local offset=0
@@ -283,7 +278,7 @@ local function picker(ctx,slot)
         button(a,259,1299,251,"取消",function()closeModal(ctx)end,"passive_cancel")
         local lv,nextRow,open=S.artifact(st)
         if open and nextRow and not select(3,S.slot(st,4)) then
-            local upgrade=button(a,470,1299,145,"神器"..lv.."级",function()artifact(ctx)end,"passive_artifact")
+            local upgrade=button(a,470,1299,145,"神器"..lv.."级",artifact,"passive_artifact")
             if ctx.dots.artifact then dot(upgrade,77,5) end
         end
         button(a,681,1299,251,"确认",function()

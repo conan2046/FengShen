@@ -14,6 +14,7 @@ SCHEMA = {"开放": "job level runeTask peakLevel initial perLevel passiveLevels
           "被动结算": "id original params threshold durationMs",
           "神器": "level item count unlock enhance attrs",
           "神器开放": "feature task days slotLevel",
+          "神器兑换": "shop cost price item",
           "动作": "id durationMs distance travelMs radius reach"}
 ARRAYS={"passiveLevels","ratios","variants","params","attrs"}
 HELP = [
@@ -21,7 +22,7 @@ HELP = [
     [2,1,"","点选神通可查看招式、冷却和能量消耗。灰色图标标明解锁等级，金框与勾选表示已装配。装配同一行的新招式会替换原来的招式。"],
     [3,1,"二、战斗与能量","先选一门基础神通积攒能量，再配一门核心神通消耗能量。掌控和终极神通按冷却时间施放。换下再装回不会刷新冷却。"],
     [4,1,"","例如，金光斩每次恢复10点能量，回天剑舞消耗30点能量，旋身出剑六次。"],
-    [5,1,"三、被动神通","20、30、45级依次开启前三个被动位。45级且开天神器20级开启第四位。点神器可用真悟晶块升阶，10、30、40、50级依次强化四个槽位。"],
+    [5,1,"三、被动神通","20、30、45级依次开启前三个被动位。45级且开天印20级开启第四位。消耗悟道晶修炼开天印，10、30、40、50级依次强化四个槽位。"],
     [6,1,"四、神通符文","完成{task}个固定任务后达到符文开放条件。每门神通有不同的符文分支，可强化招式或增加额外效果。"],
     [7,1,"","符文从蓝色品质起步，消耗同分支的高品质符文可突破，最高为橙色。部分分支突破至橙色时还会改变招式外观。"],
     [8,1,"五、符文召唤","每日先用免费次数，之后消耗唤法符卷。召唤所得若不高于同名已激活符文的品质，则自动转成升级碎片。传奇符文保留用于飞升。"],
@@ -93,6 +94,8 @@ def snapshot(resources):
     actions={r[0]:r for r in war["gSkillAction"]["data"]}
     feat=dict(gates[104][4])
     result["神器开放"]=[[104,feat[23],feat[24],pas[3][3]]]
+    # tGShop 140002 的固定掉落 80600355 为悟道晶一枚。
+    result["神器兑换"]=[[140002,368,1,296]]
     result["神器"]=[[lv,*cost,unlock,enhance,attrs] for lv,cost,attrs,unlock,enhance,*_ in rows("sQPassiveSkill")]
     result["被动结算"]=[]
     for sid,_,_,vs,*_ in pas[0][4]:
@@ -147,6 +150,9 @@ def render(t):
     (_,task,days,slot),=t["神器开放"]
     require(len(t["神器"])==50 and len(t["被动结算"])==18 and len(t["动作"])==15,"战斗参数缺行")
     lines.append(f"artifactTask={task},artifactDays={days},fourthLevel={slot},")
+    (shop,cost,price,item),=t["神器兑换"]
+    require(shop==140002 and cost==368 and price>0 and item==296 and all(r[1]==item for r in t["神器"]), "神器兑换")
+    lines.append(f"artifactExchange={{shop={shop},cost={cost},price={price},item={item}}},")
     for sheet,key,fields in [("被动结算","effects","original params threshold duration"),
                              ("神器","artifact","item count unlock enhance attrs"),
                              ("动作","actions","duration distance travel radius reach")]:

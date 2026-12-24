@@ -27,8 +27,8 @@ return {
     [88] = {
         order = 25,
         gate = "artifactTask",
-        name = "开天神器",
-        desc = "淬炼神器，提升被动神通。",
+        name = "多宝殿",
+        desc = "入殿修炼开天印，强化被动神通。",
         itemId = 105,
         count = 20,
     },
