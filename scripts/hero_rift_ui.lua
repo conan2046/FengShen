@@ -238,7 +238,9 @@ local function guarded(fn)
 end
 local function side(p,id,title,x,y,fn,blue,video)
     local face=Skin.face(p,x,y+14,120,108)
-    if video then Skin.video(face,60,40,60) else medal(face,60,40,blue,62) end
+    if id=="rank" then require("hero_entry_icons").rank(face,60,40,62)
+    elseif video then Skin.video(face,60,40,60)
+    else medal(face,60,40,blue,62) end
     text(face,title,60,83,115,19)
     tap(p,id,x,y+12,102,93,fn,face)
     return face
@@ -419,7 +421,7 @@ local function ticketSources(c)
     Access.open(c.opt,v.ticket,function(route,id)
         if route.page=="riftTicket" then watchTicket(c)
         elseif c.opt.go then M.close();c.opt.go(route,id) end
-    end,{{name="器灵秘境",action=v.extra>0 and "观看广告领"..v.adAmount.."把" or "今日已领完",page="riftTicket"}})
+    end,{{name="器灵秘境",action=v.extra>0 and "观看广告领"..v.adAmount.."把" or "今日已领完",video=v.extra>0,page="riftTicket"}})
 end
 local function giftPanel(c,rows,floor,count)
     local height=425+#rows*116
@@ -609,8 +611,7 @@ main=function(c,p)
     text(p,selected.powerLevel.."级  "..floorTip(selected),492,452,395,20,gold)
     tap(p,"overview",360,452,716,60,function()overview(v)end,info)
     floorList(c,p,chosen,nextLevel,limit)
-    local rank=side(p,"rank","排行榜",635,536,guarded(ranking),true)
-    put(rank,UI.Panel{backgroundImage="image/ui_common_diyi.png",backgroundFit="contain",pointerEvents="none"},60,40,46,46)
+    side(p,"rank","排行榜",635,536,guarded(ranking))
     local chest=side(p,"vault","宏伟宝库",635,650,guarded(function()draw("vault")end),true)
     badge(chest,121,60,40,51)
     local huntBtn=side(p,"hunt","狩猎",635,763,guarded(function()draw("hunt","enter")end),true)

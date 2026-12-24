@@ -57,8 +57,7 @@ local function action(parent,id,title,x,y,callback,video)
         backgroundGradient=video and {type="linear",direction="to-bottom",
             from={225,174,88,255},to={171,105,43,255}} or require("hero_realm_skin").primaryGradient(),onClick=callback}
     if video then
-        button:AddChild(UI.Panel{width=31*unit,height=31*unit,backgroundImage=GD.cfg.assets.ui_ad,
-            backgroundFit="contain",pointerEvents="none"})
+        button:AddChild(require("hero_entry_icons").videoIcon(31))
     end
     button:AddChild(text(title,video and 144 or 220,68,video and 28 or 32,white,"#5A2A15"))
     return place(parent,button,x,y,btnW,btnH)

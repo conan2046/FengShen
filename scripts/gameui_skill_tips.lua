@@ -457,11 +457,12 @@ return function(M, ctx)
         card:AddChild(UI.Label { id = "ad_buff_detail_effect", text = effect, fontSize = 23, fontColor = ctx.common.colors.white })
         local timer = UI.Label { id = "ad_buff_detail_remaining", text = "", fontSize = 23, fontColor = ctx.common.colors.white }
         card:AddChild(timer)
-        local button = UI.Panel { id = "ad_buff_detail_watch", width = 260, height = 66, alignSelf = "center",
+        local button = UI.Row { id = "ad_buff_detail_watch", width = 260, height = 66, gap = 8, alignSelf = "center",
             backgroundImage = "image/ui_btn_xuanzhong.png", backgroundFit = "fill",
             justifyContent = "center", alignItems = "center" }
         local countLabel = UI.Label { id = "ad_buff_detail_watch_count", text = "", fontSize = 22,
             fontColor = ctx.common.colors.ink, fontWeight = "bold", pointerEvents = "none" }
+        button:AddChild(require("hero_entry_icons").videoIcon(28))
         button:AddChild(countLabel)
         button.props.onClick = function()
             if ctx.speed.adInFlight or not ctx.view.adBuffDetail or ctx.view.adBuffDetail.button ~= button then return end

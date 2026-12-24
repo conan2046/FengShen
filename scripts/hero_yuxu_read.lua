@@ -191,7 +191,8 @@ return function(v)
     btn(p,"read",choice,360,1126,176,62,function()action(v)end)
     for i,title in ipairs({"补充精力","免费领取"}) do
         local x=i==1 and 526 or 630
-        D.icon(p,184,x,1110,46)
+        if i==1 then D.icon(p,184,x,1110,46)
+        else require("hero_entry_icons").video(p,x,1110,46) end
         rect(p,x+22,1127,46,23,W.jade,W.ink,10)
         text(p,i==1 and "+" or d.free.."/"..rule.freeLimit,x+22,1127,42,15,W.paper)
         text(p,title,x,1157,100,17)

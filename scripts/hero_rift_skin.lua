@@ -80,17 +80,11 @@ function M.plate(p,id,x,y,w,h)
         M.part(p,id=="red" and "pin_gold" or "pin_"..id,x+dir*(w/2-7),y)
     end
 end
--- 历练激励入口共用单圆底播放符号，次数由宿主在热区内独立排版。
 function M.glyph(p,i,x,y,s,tint)
     local clip=put(p,UI.Panel{overflow="hidden",pointerEvents="none"},x,y,s,s)
     put(clip,UI.Panel{backgroundImage="image/ui_atlases/hero_skills.png",imageTint=tint,backgroundFit="fill",pointerEvents="none"},
         (4-(i-1)%8)*s,(4-(i-1)//8)*s,s*8,s*8)
     return clip
 end
-function M.video(parent,x,y,size)
-    M.part(parent,"cinnabar",x,y,size,size*66/64)
-    require("hero_realm_skin").ornament(parent,x,y,28,28,function(path)
-        path({7,2,27,14,7,26},0xfff4d2,0xfff4d2,2)
-    end)
-end
+M.video=require("hero_entry_icons").video
 return M
