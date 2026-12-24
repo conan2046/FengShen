@@ -81,8 +81,8 @@ function M.new(run, data)
     b.layer = run.layer
     b.wave = (run.startWave or 1) - 1
     b.waveType = ""
-    b.state = "idle"      -- idle | fighting | break | layerClear | crazyTime | dead
-    b.events = {}         -- UI 回调：onWave/onWaveClear/onLayerClear/onCrazyTimeChance/onDrop/onPlayerDead/onSkillCast/onPlayerHurt/onMonsterHurt/onKill
+    b.state = "idle"      -- idle | fighting | break | layerClear | dead
+    b.events = {}         -- UI 回调：onWave/onWaveClear/onLayerClear/onDrop/onPlayerDead/onSkillCast/onPlayerHurt/onMonsterHurt/onKill
     b.playerBuff = {}     -- 永久属性 buff（被动技能）
     b.evolutionSnapshot = Evolution.NewState(run.skillEvolution)
     b.skillTreeSnapshot = SkillTree.Snapshot(run.skillTree)
@@ -1769,23 +1769,6 @@ function Battle:clearLayer()
     self.breakTimer = self.g.layerBreakSec
 end
 
--- 兼容旧运行态的待领奖记录，迁移为可积累的机会后正常开战。
-function Battle:restoreCrazyTime()
-    if not self.run.crazyTimePendingLayer then return false end
-    self.data.AddCrazyTimeChance(self.run, self.run.crazyTimePendingLayer)
-    self.run.crazyTimePendingLayer = nil
-    self.data.SaveNow()
-    return false
-end
-
-function Battle:finishCrazyTime()
-    if self.state ~= "crazyTime" or self.run.crazyTimePendingLayer then return false end
-    self.state = self.crazyTimeNextState or "layerClear"
-    self.crazyTimeNextState = nil
-    self:emit("onLayerClear", self.run.layer)
-    return true
-end
-
 function Battle:afterPlayerHit(srcMon)
     self.hitTaken = (self.hitTaken or 0) + 1
     if srcMon and self.player.hp > 0 then
@@ -2847,7 +2830,6 @@ end
 -- 每帧更新（逻辑时间，不依赖帧率；18.11）
 -- ---------------------------------------------------------------------------
 function Battle:Update(dt, transitionDt)
-    if self.state == "crazyTime" then return end
     local hadActiveAnimation = self.action ~= nil or self.pendingCast ~= nil
     local roundAtStart = self.round or 0
     if self.state == "idle" then

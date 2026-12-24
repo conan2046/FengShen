@@ -29,21 +29,31 @@ local function grayImageHandle(nvg, path)
     local current = { path = path, nvg = nvg, handle = 0, texture = nil }
     grayPortrait = current
     local key=path and path:match('/display/(%d+)%.png$')
-    local sheet=key and SpriteSheet.Load('image/ui_atlases/monster_display.json')
-    local frame=sheet and sheet:GetFrameByKey(key)
-    if not frame then return 0 end
+    local sheet=key and SpriteSheet.Load('image/ui_atlases/monster_icon.json')
+    local frame=sheet and sheet:GetFrameByKey('portrait_'..key)
+    local backdrop=sheet and sheet:GetFrameByKey('backdrop')
+    if not frame or not backdrop then return 0 end
     local page,atlasWidth,atlasHeight=sheet:GetPageForFrame(1)
     local source = cache:GetResource('Image', page)
     if not source or source.width~=atlasWidth or source.height~=atlasHeight then return 0 end
-    local f=frame.frame
+    local f,b=frame.frame,backdrop.frame
     local image = Image()
-    if not image:SetSize(f.w, f.h, 4) then return 0 end
+    if not image:SetSize(b.w, b.h, 4) then return 0 end
     local gray = Color(0, 0, 0, 1)
-    for y = 0, f.h - 1 do
-        for x = 0, f.w - 1 do
-            local pixel = source:GetPixel(f.x+x, f.y+y)
+    -- 与彩色详情复用同一裁切和偏移。仅对当前选中项合成一次，所有未收集碎片共享。
+    local sx,sy=frame.sourceSize.w/b.w,frame.sourceSize.h/b.h
+    for y = 0, b.h - 1 do
+        local v=(y+.5)*sy-frame.offset.y
+        for x = 0, b.w - 1 do
+            local u=(x+.5)*sx-frame.offset.x
+            local pixel = source:GetPixel(b.x+x, b.y+y)
             local luminance = pixel.r * 0.2126 + pixel.g * 0.7152 + pixel.b * 0.0722
-            gray.r, gray.g, gray.b, gray.a = luminance, luminance, luminance, pixel.a
+            if u>=0 and u<f.w and v>=0 and v<f.h then
+                local fg=source:GetPixelBilinear((f.x+u)/atlasWidth,(f.y+v)/atlasHeight)
+                local light=fg.r*.2126+fg.g*.7152+fg.b*.0722
+                luminance=luminance+(light-luminance)*fg.a
+            end
+            gray.r, gray.g, gray.b = luminance, luminance, luminance
             image:SetPixel(x, y, gray)
         end
     end

@@ -53,6 +53,30 @@ function M.ready(groups)
     return true
 end
 
+-- 兼容旧背包、技能树和试炼的逻辑键。新主线仍按神通配置直接裁取 8 × 8 图集。
+local skillCells={
+    shield_ice=10,sk_berserk=18,sk_blood=3,sk_breaker=6,sk_crit=11,
+    sk_execution=7,sk_flame=22,sk_gale=12,sk_god=14,sk_heal=27,
+    sk_meteor=28,sk_phoenix=24,sk_samsara=17,sk_shadow=21,sk_slash=1,
+    sk_soul=23,sk_storm=34,sk_thorns=13,sk_titan=9,sk_wind=4,
+}
+local skillFrames={}
+local function skillFrame(cell)
+    if not skillFrames[cell] then
+        local side=144
+        skillFrames[cell]={sourceSize={w=side,h=side},offset={x=0,y=0},
+            frame={x=(cell-1)%8*side,y=(cell-1)//8*side,w=side,h=side}}
+    end
+    return skillFrames[cell]
+end
+
+function M.legacyFrame(path)
+    local gem=path:match('^image/Skill_Gen_([1-6])%.png$')
+    if gem then return 'hero_gems','item_30'..gem..'001' end
+    local q=path:match('^image/ui_dikuang_icon_0([1-8])%.png$')
+    if q then return 'hero_equipment','equip_quality_'..q..'_helmet' end
+end
+
 local function resolve(path)
     if type(path)~='string' then return end
     local atlas,frame=path:match('^atlas:([%w_]+):([%w_]+)$')
@@ -74,20 +98,19 @@ local function resolve(path)
     local legacy=path:match('^image/pets%-20261103/%w+%-(%w+)%.png$')
     if legacy then return 'hero_pets','pet_'..legacy end
     local portraitGroup,portraitName=path:match('^image/monster_atlas_spine/(%a+)/(%d+)%.png$')
-    if portraitGroup=='display' or portraitGroup=='icon' then return 'monster_'..portraitGroup,portraitName end
+    if portraitGroup=='display' then return 'monster_icon','portrait_'..portraitName,true end
+    if portraitGroup=='icon' then return 'monster_icon',portraitName end
     local name,state=path:match('^image/fengshen_ui/(nav_.+_(%a+))%.png$')
     if name and (state=='normal' or state=='selected') then return 'nav',name end
     name=path:match('^image/combat_power/glyphs/([^/]+)%.png$')
     if name then return 'glyphs',name end
     name=path:match('^image/skill_icons/([^/]+)%.png$')
-    if name then return 'icons','skill_'..name end
+    if name and skillCells[name] then return 'hero_skills',skillCells[name] end
     name=path:match('^image/equipment_runes_v1/([^/]+)%.png$')
     if name=='shortcut' then return 'hero_gems','synthesis' end
     if name then return require('equipment_icons').GemFrame(name) end
-    name=path:match('^image/(Skill_Gen_[1-6])%.png$')
-    if name then return 'skill_gems','gem_'..name end
-    name=path:match('^image/(ui_dikuang_icon_0[1-8])%.png$')
-    if name then return 'icons','frame_'..name end
+    local group,key=M.legacyFrame(path)
+    if group then return group,key end
     if path:match('^image/[^/]+%.png$') or path:match('^image/pet%-ui%-icons/[^/]+%.png$')
         or path:match('^image/fengshen_ui/[^/]+%.png$')
         or path:match('^image/evolution/[^/]+%.png$')
@@ -136,15 +159,21 @@ function M.Install(UI)
     Widget.RenderSlicedImage=slices.Render
     local original=Widget.RenderBackgroundImage
     function Widget:RenderBackgroundImage(nvg,path,l,fit,slice,radius,tint,opacity)
-        local group,key=resolve(path)
+        local group,key,portrait=resolve(path)
         if not group then return original(self,nvg,path,l,fit,slice,radius,tint,opacity) end
-        local sheet=SpriteSheet.Load(atlasDir..group..'.json')
-        local frame=sheet and sheet:GetFrameByKey(key)
-        if not frame then
-            if path:sub(1,6)=='atlas:' then return end
-            return original(self,nvg,path,l,fit,slice,radius,tint,opacity)
+        local page,aw,ah,frame,backdrop
+        if group=='hero_skills' then
+            page,aw,ah,frame='image/ui_atlases/hero_skills.png',1152,1152,skillFrame(key)
+        else
+            local sheet=SpriteSheet.Load(atlasDir..group..'.json')
+            frame=sheet and sheet:GetFrameByKey(key)
+            if not frame then
+                if path:sub(1,6)=='atlas:' then return end
+                return original(self,nvg,path,l,fit,slice,radius,tint,opacity)
+            end
+            page,aw,ah=sheet:GetPageForFrame(1)
+            if portrait then backdrop=sheet:GetFrameByKey('backdrop') end
         end
-        local page,aw,ah=sheet:GetPageForFrame(1)
         local image=ImageCache.Get(page)
         local iw,ih=ImageCache.GetSize(page)
         if image<=0 or iw~=aw or ih~=ah then
@@ -180,6 +209,17 @@ function M.Install(UI)
         if fit=='contain' or fit=='cover' then
             local scale=fit=='contain' and math.min(w/sw,h/sh) or math.max(w/sw,h/sh)
             w,h=sw*scale,sh*scale;x=l.x+(l.w-w)/2;y=l.y+(l.h-h)/2
+        end
+        -- 详情图先铺同页山水，人物按原详情构图偏移；列表头像保持透明。
+        if backdrop then
+            local b=backdrop.frame
+            nvgSave(nvg)
+            nvgIntersectScissor(nvg,l.x,l.y,l.w,l.h)
+            nvgBeginPath(nvg)
+            nvgRect(nvg,x,y,w,h)
+            nvgFillPaint(nvg,nvgImagePattern(nvg,x-b.x*w/b.w,y-b.y*h/b.h,aw*w/b.w,ah*h/b.h,0,image,opacity or 1))
+            nvgFill(nvg)
+            nvgRestore(nvg)
         end
         local sx,sy=w/sw,h/sh
         local f,o=frame.frame,frame.offset

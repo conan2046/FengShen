@@ -178,7 +178,6 @@ return function(M, ctx)
                 end
                 if not tone then
                     if prefix == "退出游戏" or prefix == "失败与重开" then tone = "warning"
-                    elseif prefix == "转盘奖励" then tone = "reward"
                     elseif prefix == "触发方式" or prefix == "适用条件" then tone = "feature"
                     else tone = heading and "rule" or "body" end
                 end
@@ -443,7 +442,6 @@ return function(M, ctx)
             GD.SaveNow()
             M.RefreshAttr(); M.RefreshTop()
             CloudSave.Push("auto")
-            if ctx.battle and ctx.battle.state ~= "crazyTime" then ctx.battle:restoreCrazyTime() end
         end
         ctx.common.bindPressFeedback(button)
         card:AddChild(button); card:AddChild(errorLabel); overlay:AddChild(card); ctx.view.root:AddChild(overlay)

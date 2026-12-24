@@ -528,13 +528,21 @@ def atlas_frame_exists(asset_root, path):
             return True
     except (OSError, ValueError, KeyError, TypeError):
         pass
+    # 旧技能逻辑路径由运行时的神通宫格映射接管。缺少映射时仍须拒绝导出。
+    skill = re.fullmatch(r'image/skill_icons/(\w+)\.png', path)
+    if skill:
+        try:
+            with open(os.path.join(asset_root, '..', 'scripts', 'ui_atlas_images.lua'), encoding='utf-8') as source:
+                cells = source.read().split('local skillCells={', 1)[1].split('}', 1)[0]
+            cell = re.search(r'\b' + re.escape(skill[1]) + r'\s*=\s*(\d+)\b', cells)
+            return bool(cell and 1 <= int(cell[1]) <= 64 and os.path.isfile(os.path.join(folder, 'hero_skills.png')))
+        except (OSError, IndexError):
+            return False
     patterns = (
         (r'^image/fengshen_ui/(nav_.+_(?:normal|selected))\.png$', 'nav', ''),
         (r'^image/combat_power/glyphs/([^/]+)\.png$', 'glyphs', ''),
-        (r'^image/skill_icons/([^/]+)\.png$', 'icons', 'skill_'),
-        (r'^image/equipment_runes_v1/(?!shortcut\.png$)([^/]+)\.png$', 'icons', 'rune_'),
-        (r'^image/(Skill_Gen_[1-6])\.png$', 'skill_gems', 'gem_'),
-        (r'^image/(ui_dikuang_icon_0[1-8])\.png$', 'icons', 'frame_'),
+        (r'^image/Skill_Gen_([1-6])\.png$', 'hero_gems', 'item_30'),
+        (r'^image/ui_dikuang_icon_0([1-8])\.png$', 'hero_equipment', 'equip_quality_'),
     )
     for pattern, group, prefix in patterns:
         match = re.fullmatch(pattern, path)
@@ -545,7 +553,8 @@ def atlas_frame_exists(asset_root, path):
             with open(os.path.join(folder, group + '.json'), encoding='utf-8') as source:
                 atlas = json.load(source)
             image = atlas['meta']['image']
-            return (prefix + match.group(1) in atlas['frames'] and isinstance(image, str)
+            suffix = {'hero_gems': '001', 'hero_equipment': '_helmet'}.get(group, '')
+            return (prefix + match.group(1) + suffix in atlas['frames'] and isinstance(image, str)
                     and os.path.basename(image) == image and os.path.isfile(os.path.join(folder, image)))
         except (OSError, ValueError, KeyError, TypeError):
             return False

@@ -60,8 +60,7 @@ function M.Update(dt)
     assert(rule, "后台极限缺少倍速规则")
     if battle.state ~= "dead" then battle:Update(math.max(0, dt) * rule.multiplier) end
     if battle.state == "dead" then
-        local result = {layer = battle.run.layer, wave = battle.wave, kills = battle.run.kills or 0,
-            reward = battle.run.trialWheelReward}
+        local result = {layer = battle.run.layer, wave = battle.wave, kills = battle.run.kills or 0}
         M.Clear() -- 死亡已由Battle结算纪录；不在后台自动重开。
         return result
     end

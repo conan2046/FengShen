@@ -250,7 +250,7 @@ function M.OpenPreview(options, qualityIndex)
     local q=GD.qById['q'..index]
     local balance=require('equipment_attribute_balance')
     local gem=assert(balance.Gem('attack'))
-    M.Open({name=(q and q.name or '凡品')..'武器',realm='筑基一阶',quality='q'..index,icon='image/equit/petequip_2101.png',
+    M.Open({name=(q and q.name or '凡品')..'武器',realm='筑基一阶',quality='q'..index,icon=Icons.weapon,
         enhancement=15,mainText='攻击 19,200',baseLines={{name='攻击',base='9,600',bonus='9,600'}},
         affixLines={'烈阳斩等级 +1','暴击值 +12'},
         sockets={{name=gem.name,icon=Icons.Gem(gem.id),quality='q'..gem.quality,level=gem.level,

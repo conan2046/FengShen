@@ -3,7 +3,6 @@ local UI = require("urhox-libs/UI")
 local Widget = UI.Widget
 local Theme = require("urhox-libs/UI/Core/Theme")
 local GD = require("gamedata")
-local CrazyTime = require("crazy_time")
 local TipStyle = require('tips_style')
 local A = GD.cfg.assets
 local GEO = require("gameui_layout")
@@ -132,7 +131,7 @@ return function(M, ctx)
         ctx.common.bindPressFeedback(ctx.view.modeBtn)
         top:AddChild(ctx.view.modeBtn)
 
-        -- 功能按钮与关卡牌顶部对齐；转盘入口暂不显示。
+        -- 功能按钮与关卡牌顶部对齐。
         local btnY = GEO.hudTop + GEO.HUD_PAD_TOP
         local btnSpec = {
             { img = 'image/fengshen_ui/hud_speed.png', fn = function() M.OnSpeedBtn() end, key = "speedBtn" },
@@ -158,7 +157,6 @@ return function(M, ctx)
                     M.ShowPage("auto_push_settings")
                 end
             end },
-            { img = "image/crazy_time/entry_icon_84.png", key = "crazyTimeBtn", fn = function() M.OpenCrazyTime() end },
         }
         local buttonLeft, buttonSize, buttonStride = 12, 84, 92
         ctx.view.hudButtonBounds = { left = buttonLeft, top = btnY,
@@ -177,13 +175,6 @@ return function(M, ctx)
                     text='', fontSize=20, fontColor={255,255,255,255}, fontWeight='bold', textAlign='center',
                     textStroke={width=2,color='#4b220e'}, pointerEvents='none' }
                 btn:AddChild(ctx.view.speedValue)
-            end
-            if b.key == "crazyTimeBtn" then
-                ctx.view.crazyTimeCount = UI.Label { position = "absolute", right = -6, top = -5, minWidth = 42, height = 30,
-                    paddingHorizontal = 8, text = "0", fontSize = 20, fontColor = ctx.common.colors.white, fontWeight = "bold",
-                    backgroundColor = {190,55,35,255}, borderRadius = 14, textAlign = "center", pointerEvents = "none" }
-                btn:AddChild(ctx.view.crazyTimeCount)
-                btn:SetVisible(false)
             end
             top:AddChild(btn)
         end
@@ -425,33 +416,6 @@ return function(M, ctx)
         end
     end
 
-    function M.RefreshCrazyTimeEntry()
-        local count = GD.CrazyTimeChanceCount()
-        if ctx.view.crazyTimeBtn then
-            local visible = false -- 转盘入口暂时隐藏，保留原功能以便后续恢复。
-            if ctx.view.crazyTimeEntryVisible ~= visible then
-                ctx.view.crazyTimeEntryVisible = visible
-                ctx.view.crazyTimeBtn:SetVisible(visible)
-            end
-            if ctx.view.crazyTimeEntryCount ~= count then
-                ctx.view.crazyTimeEntryCount = count
-                ctx.view.crazyTimeCount:SetText(tostring(count))
-            end
-        end
-    end
-
-    function M.OpenCrazyTime()
-        if ctx.battleTestActive or GD.session.mode ~= "main" then return false end
-        ctx.inventory.cancelActiveDrag()
-        return CrazyTime.Open(ctx.view.root, ctx.width, ctx.height, GD.session.run,
-            function()
-                ctx.settings.applyConfiguredAutoBuild(GD.session.run)
-                M.RefreshAttr()
-                M.RefreshTop()
-            end,
-            function() M.RefreshTop() end)
-    end
-
     function M.RefreshTop()
         if M.frameRefreshPending then M.frameRefreshPending.top = true; return end
         return M.RefreshTopImmediate()
@@ -459,7 +423,6 @@ return function(M, ctx)
 
     function M.RefreshTopImmediate()
         if ctx.view.roomProgress then ctx.view.roomProgress:sync(M.rt) end
-        M.RefreshCrazyTimeEntry()
     --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
         local run = ((battleTestActive or arenaTestActive) and battle and battle.run) or GD.session.run
     ]====]
@@ -473,13 +436,12 @@ return function(M, ctx)
             and (GD.main.bestLayer or 0) < assert(GD.cfg.modes.trial.unlockLayer, "trial 模式缺少 unlockLayer"))
         if ctx.view.modeBtn then ctx.view.modeBtn:SetVisible(not hideTrialButton) end
         M.RefreshFpsLayout()
-        local clearedLayer = ctx.battle.state == "crazyTime" and run.crazyTimePendingLayer or nil
-        local displayLayer = clearedLayer or run.layer
+        local displayLayer = run.layer
         local stats = GD.computeFinals(run.alloc, ctx.battle.playerBuff)
         -- 本层总波数 = Layer.waveIds 数组长度（同一层内固定，不读全局常量）
         local waveCount = assert((ctx.battle.heroGear and ctx.battle:theme() or ctx.battle.data.resolveLayer(run.mode, displayLayer)).waveCount, "Layer 缺少 waveIds")
-        local displayWave = clearedLayer and waveCount or ctx.battle.wave
-        local displayWaveType = clearedLayer and "boss" or ctx.battle.waveType
+        local displayWave = ctx.battle.wave
+        local displayWaveType = ctx.battle.waveType
     --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
         R.waveLabel:SetText(arenaTestActive and string.format("竞技场　·　第%d回合", battle.waveRound or 0)
             or string.format("%s　·　第%d回合",

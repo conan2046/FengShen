@@ -13,6 +13,9 @@ end
 GD.skillRules = require("skill_rules")
 GD.mainlineBalance = require("mainline_balance")
 GD.trialBalance = require("trial_balance")
+-- 转盘停用。历史配置可能仍为开启，主线与极限都不再启动或发奖。
+if GD.global.crazyTime then GD.global.crazyTime.enabled=false end
+if GD.trialBalance.wheelReward then GD.trialBalance.wheelReward.enabled=false end
 GD.monsterAtlas = require("monster_atlas_data")
 local Builds = require("builds")
 local GemSlots = require("gem_slots")
@@ -781,8 +784,6 @@ local function checkResourceSection(data)
 end
 
 function M.LoadSaves(isGM)
-    local rewards = package.loaded["trial_rewards"]
-    if rewards then rewards.Reset() end
     M.offlineSessionActive = false
     if isGM ~= nil then defaultAutoRecordOn = isGM == true end
     local loaded = readJSON(SAVE_MAIN)
@@ -846,11 +847,10 @@ function M.LoadSaves(isGM)
         bestWave = d.bestWave or 1,
         totalFree = d.totalFree or 0,
         tasks = Tasks.newState(d.tasks),
-        -- 兼容旧版被迫等待的Boss转盘：转换成1次可稍后领取的机会。
-        crazyTimeTickets = math.max(0, math.floor(tonumber(d.crazyTimeTickets) or 0))
-            + (tonumber(d.crazyTimePendingLayer) and 1 or 0),
-        crazyTimeQueue = {},
-        crazyTimePendingLayer = nil,
+        -- 保留旧档字段供回退。待领奖层不再折算为新次数，也不进入战斗运行态。
+        crazyTimeTickets = d.crazyTimeTickets,
+        crazyTimeQueue = d.crazyTimeQueue,
+        crazyTimePendingLayer = d.crazyTimePendingLayer,
         alloc = d.alloc or defaultAlloc(),
         bag = d.bag or {},
         gemBag = d.gemBag or {},
@@ -934,17 +934,6 @@ function M.LoadSaves(isGM)
         -- 新项目默认即时制，保留用户明确选择的回合制。
         battleMode = savedSettings.battleMode == "turn" and "turn" or "realtime",
     }
-    for index = 1, st.crazyTimeTickets do
-        local old = type(d.crazyTimeQueue) == "table" and d.crazyTimeQueue[index]
-        local layer = type(old) == "table" and tonumber(old.layer)
-        st.crazyTimeQueue[index] = {
-            layer = layer and layer >= 1 and layer % 1 == 0 and layer or nil,
-            mode = type(old) == "table" and old.mode == "trial" and "trial" or "main",
-        }
-    end
-    if tonumber(d.crazyTimePendingLayer) then
-        st.crazyTimeQueue[st.crazyTimeTickets] = {layer = tonumber(d.crazyTimePendingLayer), mode = "main"}
-    end
     M.main = st
     Pets.ActivateByLayer(st.pets, st.bestLayer)
     -- 将旧版按技能类型锁定的状态迁移到每个背包实例和装备槽。
@@ -1053,8 +1042,6 @@ function M.BuildMainRun()
         bestWave = st.bestWave,
         startWave = rule.deathRestartWave,
         free = rule.attrPermanent and (st.totalFree - M.allocUsed({ alloc = alloc })) or 0,
-        crazyTimePendingLayer = M.cfg.global.crazyTime and M.cfg.global.crazyTime.enabled == true
-            and st.crazyTimePendingLayer or nil,
         alloc = alloc,
         bag = bag,
         gemBag = rule.inheritSkills and st.gemBag or {},
@@ -1194,8 +1181,9 @@ local function mainSaveData()
         savedAt = M.main.saveUpdatedAt or 0,
         bestWave = M.main.bestWave, totalFree = M.main.totalFree, alloc = M.main.alloc,
         tasks = M.main.tasks,
-        crazyTimeTickets = M.CrazyTimeChanceCount(),
-        crazyTimeQueue = M.CrazyTimeChanceQueue(),
+        crazyTimeTickets = M.main.crazyTimeTickets,
+        crazyTimeQueue = M.main.crazyTimeQueue,
+        crazyTimePendingLayer = M.main.crazyTimePendingLayer,
         bag = M.main.bag, equip = M.main.equip, locked = M.main.locked, dex = M.main.dex,
         skillEvolution = M.main.skillEvolution,
         skillTree = M.main.skillTree,
@@ -1750,7 +1738,6 @@ end
 
 --- 重置玩家进度；保留声音、推图和记录偏好，以及广告每日计次。
 function M.ResetPlayerProgress()
-    local rewards = package.loaded["trial_rewards"]
     local st = M.main
     if not st or mainSaveBlocked then return nil,mainSaveBlocked or '存档不可用' end
     local old={}
@@ -1776,7 +1763,6 @@ function M.ResetPlayerProgress()
         M.nextUid,M.nextGemUid,Evolution.testUnlocked=oldUid,oldGemUid,oldTestUnlocked
         return nil,'主存档保存失败，进度重置已撤销'
     end
-    if rewards then rewards.Reset() end
     M.SaveTrial()
     if M.SyncPendingCounterResets then M.SyncPendingCounterResets() end
     return M.session.run
@@ -2079,36 +2065,11 @@ function M.gemSocketCount(run, slot)
     return GemSlots.socketCount(run.bestLayer or 1, M.cfg.gems.settings)
 end
 
-function M.CrazyTimeChanceCount()
-    return M.main and math.max(0, math.floor(tonumber(M.main.crazyTimeTickets) or 0)) or 0
-end
-
-function M.CrazyTimeChanceQueue()
-    if not M.main then return {} end
-    local queue = M.main.crazyTimeQueue or {}
-    M.main.crazyTimeQueue = queue
-    local count = M.CrazyTimeChanceCount()
-    while #queue < count do queue[#queue + 1] = {} end -- 旧的仅计数存档无法还原来源层数。
-    while #queue > count do table.remove(queue) end
-    return queue
-end
-
-function M.PeekCrazyTimeChance()
-    local reward = M.CrazyTimeChanceQueue()[1]
-    return reward and {layer = reward.layer, mode = reward.mode} or nil
-end
-
-function M.AddCrazyTimeChance(run, clearedLayer)
-    -- 极限机会由trial_rewards独立累积，死亡后才结算为主线属性点。
-    if not M.main or run.mode ~= "main" then return false end
-    run.crazyTimeAwardedLayers = run.crazyTimeAwardedLayers or {}
-    if run.crazyTimeAwardedLayers[clearedLayer] then return false end
-    run.crazyTimeAwardedLayers[clearedLayer] = true
-    local queue = M.CrazyTimeChanceQueue()
-    queue[#queue + 1] = {layer = clearedLayer, mode = run.mode}
-    M.main.crazyTimeTickets = M.CrazyTimeChanceCount() + 1
-    return true
-end
+-- 兼容旧调用方，禁止读取或发放可用机会。
+function M.CrazyTimeChanceCount() return 0 end
+function M.CrazyTimeChanceQueue() return {} end
+function M.PeekCrazyTimeChance() return nil end
+function M.AddCrazyTimeChance() return false end
 
 function M.canInsertSkillGem(run, entry, slot, socket, expectedSkillId)
     if not run or not slot or slot < 1 or slot > M.skillSlotCount() then return false, "技能槽不存在" end

@@ -126,24 +126,11 @@ return function(M, ctx)
         if not ctx.battleTestActive and not M.rt then
             local ended = M.TrialBackground.Update(dt)
             if ended then
-                local reward = ended.reward
-                if reward and reward.spins > 0 then
-                    ctx.common.gameToast(string.format("后台极限挑战结束：转盘%d次，%s属性点%s。", reward.spins,
-                        GD.fmtNum(reward.points or 0), reward.settled and "已存入主线" or "待保存"))
-                    if reward.settled then ctx.settings.applyConfiguredAutoBuild(GD.session.run); M.RefreshAttr(); M.RefreshTop() end
-                else
-                    ctx.common.gameToast(string.format("后台极限挑战已结束：第%d层第%d波，纪录已保存。", ended.layer, ended.wave))
-                end
+                ctx.common.gameToast(string.format("后台极限挑战已结束，第%d层第%d波，纪录已保存。", ended.layer, ended.wave))
             end
-        end
-        local paidTrialPoints = M.TrialRewards.Retry(dt)
-        if paidTrialPoints > 0 then
-            if GD.session.mode == "main" then ctx.settings.applyConfiguredAutoBuild(GD.session.run); M.RefreshAttr(); M.RefreshTop() end
-            ctx.common.gameToast("极限转盘奖励已保存：主线属性点+" .. GD.fmtNum(paidTrialPoints))
         end
         M.EvolutionUI.Tick(dt)
         M.FlushAutoSynthesis()
-        M.RefreshCrazyTimeEntry()
         taskRefreshTimer = taskRefreshTimer - dt
         if ctx.view.taskRows and taskRefreshTimer <= 0 then
             M.RefreshTasks(); taskRefreshTimer = 0.25

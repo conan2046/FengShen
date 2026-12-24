@@ -1,5 +1,6 @@
 -- 虚拟列表行：将同一行的技能／装备符文图标合批；底框先画，角标仍由原控件绘制。
 local Mesh=require('ui_atlas_batch')
+local Images=require('ui_atlas_images')
 local M={}
 
 function M.Attach(UI,row,width,height,options)
@@ -21,19 +22,18 @@ function M.Attach(UI,row,width,height,options)
         return true
     end
     local function keyFor(path)
-        local name=path:match('^image/skill_icons/([^/]+)%.png$')
-        if name then return (options.tree and 'tree_' or 'skill_')..name,'icons' end
-        name=path:match('^image/equipment_runes_v1/([^/]+)%.png$')
+        -- 旧技能图标走控件的神通宫格裁图；只有带帧表的宝石参与批绘。
+        local name=path:match('^image/equipment_runes_v1/([^/]+)%.png$')
         if name and name~='shortcut' then
             local group,key=require('equipment_icons').GemFrame(name)
             return key,group
         end
-        name=path:match('^image/(Skill_Gen_[1-6])%.png$')
-        if name then return 'gem_'..name,'skill_gems' end
+        local group,key=Images.legacyFrame(path)
+        if group=='hero_gems' then return key,group end
     end
     local function frameKeyFor(path)
-        local name=path:match('^image/(ui_dikuang_icon_0[1-8])%.png$')
-        return name and 'frame_'..name
+        local group,key=Images.legacyFrame(path)
+        if group=='hero_equipment' then return key end
     end
     function underlay:Render(nvg)
         oldUnderlayRender(self,nvg)
@@ -74,7 +74,7 @@ function M.Attach(UI,row,width,height,options)
             batch=Mesh.New(self,{sheet=sheet,width=width+16,height=height,pad=8,rejectOverlap=true})
             if not batch then return end
             batchSheet=sheet
-            frameBatch=Mesh.New(underlay,{sheet='icons',width=width+16,height=height,pad=8,rejectOverlap=true})
+            frameBatch=Mesh.New(underlay,{sheet='hero_equipment',width=width+16,height=height,pad=8,rejectOverlap=true})
             self.frameBatch_=frameBatch
             self.atlasBatch_=batch;dirty=true
         end
