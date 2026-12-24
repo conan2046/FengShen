@@ -4,7 +4,7 @@ import hashlib
 import json
 import struct
 
-from hero_workbook import ROOT, generate, require
+from hero_workbook import ROOT, MAIN_JOB, generate, require
 from lua_table import compact_lua as to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-初始角色_HeroOrigin.xlsx"
@@ -112,8 +112,10 @@ def render(tables):
                                     for x in entries) and len(dict(entries)) == len(entries), f"职业 {job} 数据无效")
     versions = dict(tables["版本"])
     require(set(versions) == set(FILES), "版本指纹缺失")
-    data = dict(origins=origins, titles=titles, versions=versions,
-                limits={k: [r[n] for n in sorted(r)] for k, r in limits.items()})
+    seed = origins[MAIN_JOB]
+    role = seed["role"]
+    data = dict(origins={MAIN_JOB: seed}, titles=titles, versions=versions,
+                limits={role: [limits[role][n] for n in sorted(limits[role])]})
     return "-- 由 Luban/gen_hero_origin.py 生成，禁止手改。\nreturn " + to_lua(data) + "\n"
 
 

@@ -42,7 +42,7 @@ function M.list(st,compose)
     else
         for key,n in pairs(st.items) do
             local id=tonumber(key)
-            if tonumber(n)>0 and not cfg.hidden[id] and cfg.types[R.item(id).type] then
+            if tonumber(n)>0 and not cfg.hidden[id] and not R.retiredItem(id) and cfg.types[R.item(id).type] then
                 local item=View.describe(id)
                 item.count=tonumber(n)
                 result[#result+1]=item

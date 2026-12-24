@@ -336,8 +336,8 @@ local a={
 {{0,7903,50,0,0},{0,1717,10,0,0},{0,7903,50,0,1},{0,1717,10,0,1}}
 }
 local rows={}
-local function add(id,v3,v4,v5,v6)
-rows[id]={probability=10000,fortuneProbability=0,commonFixedFalling=v3 or a[2],fixedFalling=v4 or a[2],fixedFallingWizard=v5 or a[2],fixedFallingDemonHunter=v6 or a[2],randomType=a[2],commonRandomFalling=a[2],randomFalling=a[2],randomFallingWizard=a[2],randomFallingDemonHunter=a[2],fallingContent=0,repeatFalling=a[2],fallCD=0,showReward=a[2],repeatFallingWizard=a[2],fallCDWizard=0,showRewardWizard=a[2]}
+local function add(id,v3,v4,v12)
+rows[id]={probability=10000,fortuneProbability=0,commonFixedFalling=v3 or a[2],fixedFalling=v4 or a[2],randomType=a[2],commonRandomFalling=a[2],randomFalling=a[2],fallingContent=0,repeatFalling=a[2],fallCD=0,showReward=a[2],hasJobFixed=v12 or 0,hasRandom=0}
 end
 add(2200004,a[1])
 add(2200005,a[3])
@@ -371,15 +371,15 @@ add(2200210,a[30])
 add(2200211,a[31])
 add(2200212,a[32])
 add(2200213,a[33])
-add(2201001,nil,a[34],a[34],a[34])
-add(2201002,nil,a[34],a[34],a[34])
-add(2201003,nil,a[35],a[35],a[35])
-add(2201004,nil,a[36],a[36],a[36])
-add(2201005,nil,a[37],a[37],a[37])
-add(2201006,nil,a[38],a[38],a[38])
-add(2201007,nil,a[39],a[39],a[39])
-add(2201008,nil,a[40],a[40],a[40])
-add(2201009,nil,a[41],a[41],a[41])
+add(2201001,nil,a[34],1)
+add(2201002,nil,a[34],1)
+add(2201003,nil,a[35],1)
+add(2201004,nil,a[36],1)
+add(2201005,nil,a[37],1)
+add(2201006,nil,a[38],1)
+add(2201007,nil,a[39],1)
+add(2201008,nil,a[40],1)
+add(2201009,nil,a[41],1)
 add(3000001,a[42])
 add(3000002,a[43])
 add(3000101,a[44])

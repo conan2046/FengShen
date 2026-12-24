@@ -3,7 +3,7 @@ import gzip
 import hashlib
 import json
 
-from hero_workbook import ROOT, generate, require
+from hero_workbook import ROOT, MAIN_JOB, generate, require
 from lua_table import compact_lua as to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-统一属性_HeroStats.xlsx"
@@ -140,7 +140,8 @@ def render(tables):
         require(role in roles, f"professionInfo {key} 缺 role {role}")
     versions = dict(tables["版本"])
     require(set(versions) == set(FILES), "版本表缺失")
-    payload = dict(attributes=attr, groups=groups, war=war, professions=professions,
+    # 职业入口只保留当前武将。角色表还供怪物、战斗模板查询。
+    payload = dict(attributes=attr, groups=groups, war=war, professions={MAIN_JOB: professions[MAIN_JOB]},
                    roles=roles, templates=templates, versions=versions, bullets=bullets, bleeds=bleeds)
     return "-- 由 Luban/gen_hero_stats.py 从 " + BOOK.name + " 生成，禁止手改。\nreturn " + to_lua(payload) + "\n"
 

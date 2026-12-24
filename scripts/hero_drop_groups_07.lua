@@ -7,8 +7,8 @@ local a={
 {{1,105,{10,15},0,0}}
 }
 local rows={}
-local function add(id,v1,v3,v12)
-rows[id]={probability=v1 or 1500,fortuneProbability=0,commonFixedFalling=v3 or a[3],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],randomType=a[2],commonRandomFalling=a[1],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1],fallingContent=v12 or 0,repeatFalling=a[1],fallCD=0,showReward=a[1],repeatFallingWizard=a[1],fallCDWizard=0,showRewardWizard=a[1]}
+local function add(id,v1,v3,v8)
+rows[id]={probability=v1 or 1500,fortuneProbability=0,commonFixedFalling=v3 or a[3],fixedFalling=a[1],randomType=a[2],commonRandomFalling=a[1],randomFalling=a[1],fallingContent=v8 or 0,repeatFalling=a[1],fallCD=0,showReward=a[1],hasJobFixed=0,hasRandom=0}
 end
 add(101187,200,a[1],101187)
 add(101188,200,a[1],101188)

@@ -8,7 +8,7 @@ import openpyxl
 from collections import defaultdict
 from functools import lru_cache
 
-from hero_workbook import ROOT, generate, read_book, require
+from hero_workbook import ROOT, MAIN_JOB, generate, read_book, require
 from lua_table import compact_lua as to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-装备美术_HeroArt.xlsx"
@@ -21,6 +21,11 @@ SCHEMA = {
     "品质": "id prefix",
 }
 SLOTS = "none weapon helmet shoulder chest gloves legs boots bracer belt amulet charm ring".split()
+
+
+def main_art_id(key):
+    # HeroArt 中没有职业列。按 equipConfig.professions 核对的两批旧装和正式武将编号。
+    return 90000 <= key <= 90007 or 91001 <= key <= 91007 or 100000 <= key <= 199120
 
 
 def equipment_colors():
@@ -78,6 +83,7 @@ def snapshot(resources):
     equip = {str(v[0]): dict(zip(keys, v, strict=True)) for v in base["data"] + read("realm-patch")["data"]["equipConfig"]}
     groups = defaultdict(list)
     for k, path in catalog["items"].items():
+        require(main_art_id(int(k)) == (MAIN_JOB in equip[k]["professions"]), f"请复核职业外观 {k}")
         groups[path].append(equip[k])
     refs, icons, plates = [], [], []
     seen = defaultdict(int)
@@ -113,6 +119,10 @@ def render(tables):
     require(len({(r[-2], r[-1]) for r in icons}) == len(icons), "重用原稿")
     art_slots = {r[0]: r[1] for r in icons}
     require(all(art_slots[key] == slot for _, slot, key in refs), "部位不符")
+    refs = [row for row in refs if main_art_id(row[0])]
+    require(len(refs) == 1372, "单机装备外观覆盖数变化")
+    # 原画 TSV 和整页母版保持完整，运行图集单独保留旧装、共用帧和空槽。
+    keep = {key for _, _, key in refs} | home_atlases.STARTER | {row[0] for row in plates}
     plan = [(k, w, h, b, c) for k, _, _, w, h, b, c in icons]
     plan.extend((k, w, h, 11, c) for k, _, _, w, h, c in plates)
     plan.append(("wing", 120, 120, 11, 31))
@@ -132,7 +142,7 @@ def render(tables):
     work = ROOT / ".local/hero-phase1/equipment"
     work.mkdir(parents=True, exist_ok=True)
     header = "-- 由 Luban/gen_hero_art.py 从 " + BOOK.name + " 生成，禁止手改。\nreturn "
-    outputs = home_atlases.outputs(ATLAS, atlas, meta)
+    outputs = home_atlases.outputs(ATLAS, {k: v for k, v in atlas.items() if k in keep}, meta)
     pages = []
     for start in range(0, len(refs), 640):
         rows = refs[start:start+640]

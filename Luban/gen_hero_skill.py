@@ -1,7 +1,7 @@
 """神通与悟道。首次导入在此绑定封神名称，运行时只读正式 Excel 导出。"""
 import gzip
 import json
-from hero_workbook import ROOT, generate, require
+from hero_workbook import ROOT, MAIN_JOB, generate, require
 
 BOOK = ROOT / "Luban/Datas/func/R-神通与悟道_HeroSkill.xlsx"
 OUT = ROOT / "scripts/hero_skill_config.lua"
@@ -129,7 +129,7 @@ def render(t):
             return "{" + ",".join(map(lua, v)) + "}"
         return json.dumps(v, ensure_ascii=False)
     (job, level, task, peak, initial, step, gates), = t["开放"]
-    require(job == 2 and 0 < level < peak and min(initial,step,task) > 0 and len(gates)==3, "开放规则")
+    require(job == MAIN_JOB and 0 < level < peak and min(initial,step,task) > 0 and len(gates)==3, "开放规则")
     lines = ["-- 由 R-神通与悟道_HeroSkill.xlsx 生成。", "return {",
              f"job={job},level={level},runeTask={task},peak={peak},initial={initial},step={step},gates={lua(gates)},"]
     for key, name, fields, size in [

@@ -1,10 +1,9 @@
 -- OfflineDropCatalog 的两条独立解析路径。结果是待结算明细，展示列不能参与发放。
 local pages=require("hero_config_pages")
 local config=require("hero_drop_config")
-local R=require("hero_resources")
+local job=require("hero_skill_config").job
 local random=require("hero_random")
 local M={group=pages(config.groups),content=pages(config.contents)}
-local suffix={[2]="",[4]="Wizard",[7]="DemonHunter"}
 ---@return integer
 local function natural(n,minimum)
     assert(type(n)=="number" and math.tointeger(n) and n>=(minimum or 1) and n<=9007199254740991,
@@ -13,9 +12,9 @@ local function natural(n,minimum)
 end
 
 local function standard(group)
-    assert(group.fortuneProbability==0 and group.fallCD==0 and group.fallCDWizard==0,
+    assert(group.fortuneProbability==0 and group.fallCD==0,
         "幸运与冷却掉落需专用处理")
-    assert(#group.repeatFalling==0 and #group.repeatFallingWizard==0,"重复掉落需专用处理")
+    assert(#group.repeatFalling==0,"重复掉落需专用处理")
 end
 
 local function append(dst,source)
@@ -36,19 +35,18 @@ end
 -- opt.serverEntries 仅对源 serverFixedRewards、arenaRankRewards 路径开启。
 function M.fixed(ids,profession,opt)
     opt=opt or {}
-    if profession~=nil then assert(suffix[profession],"未支持的职业") end
+    if profession~=nil then assert(profession==job,"未支持的职业") end
     if opt.season~=nil then natural(opt.season,0) end
     local out,byId={},{}
     for _,id in ipairs(ids) do
         local g=assert(M.group(natural(id)),"固定掉落组缺失")
         standard(g)
         assert(g.probability==10000 and g.fallingContent==0 and #g.randomType==0 and
-            #g.commonRandomFalling==0 and #g.randomFalling==0 and #g.randomFallingWizard==0
-            and #g.randomFallingDemonHunter==0,"不能将随机掉落当固定奖励")
+            g.hasRandom==0,"不能将随机掉落当固定奖励")
         if not profession then
-            assert(#g.fixedFalling+#g.fixedFallingWizard+#g.fixedFallingDemonHunter==0,"缺少职业")
+            assert(g.hasJobFixed==0,"缺少职业")
         end
-        local chosen=profession and g["fixedFalling"..suffix[profession]] or {}
+        local chosen=profession and g.fixedFalling or {}
         local common=g.commonFixedFalling
         local rows={}
         if opt.season~=nil then
@@ -63,9 +61,6 @@ function M.fixed(ids,profession,opt)
                 (row[5]==0 or opt.season~=nil or opt.serverEntries),"未支持的固定奖励")
             natural(row[5],0)
             local key=natural(row[2])
-            if profession==7 and R.item(key).type==6 then
-                key=require("hero_special").hunterRuneItem(key)
-            end
             local item=byId[key]
             if not item then
                 item={itemId=key,count=0}
@@ -100,16 +95,12 @@ local function validType(k)
 end
 
 -- 预览与实抽共用内容引用、职业路由和季节校验。只读路径不建立随机流。
-local function source(g,profession,season)
-    local ref=g.fallingContent~=0
-    local src=ref and assert(M.content(g.fallingContent),"掉落内容缺失") or g
-    -- random 路径仅赛季内容引用走职业 7，其余非 4 职业使用默认分支。
-    local tag=profession==4 and "Wizard" or season~=0 and profession==7 and ref and "DemonHunter" or ""
-    return src,tag
+local function source(g)
+    return g.fallingContent~=0 and assert(M.content(g.fallingContent),"掉落内容缺失") or g
 end
-local function pool(src,tag,season)
+local function pool(src,season)
     local candidates={}
-    for _,rows in ipairs({src.commonRandomFalling,src["randomFalling"..tag]}) do
+    for _,rows in ipairs({src.commonRandomFalling,src.randomFalling}) do
         for _,v in ipairs(rows) do
             local level
             if season~=0 and #v==7 and v[1]==3 and v[6]==0 and (v[7]==0 or v[7]==season) then
@@ -126,21 +117,21 @@ local function pool(src,tag,season)
 end
 
 function M.randomCandidates(id,profession,season)
-    assert(suffix[profession],"未支持的职业")
+    assert(profession==job,"未支持的职业")
     local g=assert(M.group(id),"掉落组缺失")
     standard(g)
-    local src,tag=source(g,profession,season)
-    return pool(src,tag,season)
+    return pool(source(g),season)
 end
 
 -- 同时列出固定项和可抽取的随机项，不改变 randomCandidates 的纯随机语义。
 function M.previewGroup(id,profession,season)
+    assert(profession==nil or profession==job,"未支持的职业")
     local g=M.group(id)
     local result={}
     if not g or g.probability==0 then return result end
     standard(g)
-    local src,tag=source(g,profession,season)
-    for _,rows in ipairs({src.commonFixedFalling,src["fixedFalling"..tag]}) do
+    local src=source(g)
+    for _,rows in ipairs({src.commonFixedFalling,src.fixedFalling}) do
         for _,v in ipairs(rows) do
             if (v[5]==0 or v[5]==season) and v[3]~=0 then
                 result[#result+1]={id=v[2],power=v[1]==5}
@@ -149,29 +140,29 @@ function M.previewGroup(id,profession,season)
     end
     for _,count in ipairs(g.randomType) do
         if count[1]>0 and count[2]>0 then
-            append(result,pool(src,tag,season))
+            append(result,pool(src,season))
             break
         end
     end
     return result
 end
 
-local function draw(g,profession,season,rng,out)
+local function draw(g,season,rng,out)
     standard(g)
     if rng:nextInt(10000)>=g.probability then return end
-    local src,tag=source(g,profession,season)
+    local src=source(g)
     local function add(power,id,n,level)
         local count=amount(rng,n,season)
         if season~=0 and count==0 then return end
         out[#out+1]={kind=power and "power" or "item",itemId=natural(id),count=natural(count),level=level}
     end
-    for _,rows in ipairs({src.commonFixedFalling,src["fixedFalling"..tag]}) do
+    for _,rows in ipairs({src.commonFixedFalling,src.fixedFalling}) do
         for _,v in ipairs(rows) do
             assert(#v==5 and validType(v[1]) and v[4]==0 and (v[5]==0 or v[5]==season),"未支持的固定项")
             add(v[1]==5,v[2],v[3])
         end
     end
-    local candidates=pool(src,tag,season)
+    local candidates=pool(src,season)
     ---@type {count:integer,weight:integer}[]
     local counts={}
     for _,v in ipairs(g.randomType) do
@@ -187,13 +178,14 @@ local function draw(g,profession,season,rng,out)
 end
 
 function M.randomized(ids,profession,state,season,giftIndex,privilegeAfter)
-    assert(suffix[profession],"未支持的职业")
+    assert(profession==job,"未支持的职业")
     local rng,out=random(state),{}
     season=natural(season or 0,0)
     for index,id in ipairs(ids) do
+        assert(not config.retired[id],"该掉落组已下架")
         local group=M.group(natural(id))
         local first=#out+1
-        if group then draw(group,profession,season,rng,out) end
+        if group then draw(group,season,rng,out) end
         if index==giftIndex then
             for i=first,#out do out[i].gift=true end
         end

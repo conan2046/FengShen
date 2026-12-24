@@ -11,6 +11,8 @@ import openpyxl
 from openpyxl.styles import Font, PatternFill
 
 ROOT = Path(__file__).resolve().parents[1]
+# 单机发布只导出当前主线职业。Excel、导入和全量源表校验仍保留所有职业。
+MAIN_JOB = 2
 
 
 def compact_rows(fields, rows, *, include_id=True):

@@ -1,4 +1,4 @@
-"""warFalling、tWarFallingContent 完整列，保持职业、顺序、空数组与重复候选。"""
+"""全量校验 warFalling、tWarFallingContent，仅导出单机职业与公共候选。"""
 import gzip
 import hashlib
 import json
@@ -46,12 +46,24 @@ def numeric_array(values):
 
 
 def render(tables):
+    from hero_single_job import GIFT_GROUPS, excluded_items
+    excluded = excluded_items()
+    # 仅这四列包含物品，位置分别为固定项第二列和随机项第三列。
+    positions = {"commonFixedFalling": 1, "fixedFalling": 1,
+                 "commonRandomFalling": 2, "randomFalling": 2}
+    retired = {}
     header = "-- 由 Luban/gen_hero_drops.py 从 " + BOOK.name + " 生成，禁止手改。\n"
     versions = dict(tables["版本"])
     require(set(versions) == set(FILES), "版本表缺失")
     outputs, index = {}, {"versions": versions}
     for sheet, prefix, size in (("掉落组", "groups", 19058), ("掉落内容", "contents", 1972)):
         fields = SCHEMA[sheet].split()
+        # 职业 2 使用公共列与无后缀列。单独保留原表的固定奖励校验条件，避免把
+        # 只含其他职业候选的随机组误当成可直接发放的公共奖励。
+        columns = [(i, key) for i, key in enumerate(fields) if not key.endswith(("Wizard", "DemonHunter"))]
+        export = [key for _, key in columns]
+        if prefix == "groups":
+            export += ["hasJobFixed", "hasRandom"]
         rows = sorted(tables[sheet], key=lambda x: x[0])
         require(len(rows) == size, f"{sheet} 行数变化")
         pages = index[prefix] = []
@@ -65,18 +77,33 @@ def render(tables):
                 if prefix == "groups":
                     require(0 <= row[1] <= 10000 and min(row[2], row[12], row[14], row[17]) >= 0,
                             f"掉落概率或冷却无效 {row[0]}")
+                filtered = {}
+                for i, key in columns:
+                    if key in positions:
+                        pos = positions[key]
+                        filtered[i] = [entry for entry in row[i] if entry[pos] not in excluded]
+                if not any(filtered.values()) and any(row[i] for i in filtered):
+                    require(prefix == "groups" and not row[12] and not row[13], f"请复核空掉落池 {row[0]}")
+                    retired[row[0]] = True
+                    continue
                 parts = [str(row[0])]
-                for key, value in zip(fields[1:], row[1:], strict=True):
+                for i, key in columns[1:]:
+                    value = filtered.get(i, row[i])
                     if key in ARRAYS:
                         text = numeric_array(value)
                         token = f"a[{arrays.setdefault(text, len(arrays) + 1)}]"
                     else:
                         token = to_lua(value)
                     parts.append(token)
+                if prefix == "groups":
+                    require(not row[16] and not row[17], f"存在额外职业冷却或重复奖励 {row[0]}")
+                    parts.extend(("1" if any(row[4:7]) else "0", "1" if any(row[8:12]) else "0"))
                 lines.append(parts)
             outputs[OUTPUT.with_name(name + ".lua")] = (
                 header + "---@type table[][]\nlocal a={\n" + ",\n".join(arrays) + "\n}\n"
-                + "\n".join(compact_rows(fields, lines, include_id=False)) + "\nreturn rows\n")
+                + "\n".join(compact_rows(export, lines, include_id=False)) + "\nreturn rows\n")
+    require(set(GIFT_GROUPS.values()) <= retired.keys(), "已下架礼包新增可用奖励，请复核")
+    index["retired"] = retired
     outputs[OUTPUT] = header + "return " + to_lua(index) + "\n"
     return outputs
 
