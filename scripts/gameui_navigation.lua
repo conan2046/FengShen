@@ -209,6 +209,10 @@ return function(M, ctx)
         local _,row,open=require("hero_skill").artifact(st)
         if town.open.relic~=open then town.setUnlocked("relic",open) end
         town.dots.relic:SetVisible(open and row~=nil and require("hero_rune").count(st,row.item)>=row.count)
+        local tower=require("hero_tower")
+        local ready=tower.unlocked(st)
+        if town.open.tower~=ready then town.setUnlocked("tower",ready) end
+        town.dots.tower:SetVisible(ready and tower.pending(st))
     end
 
     local function placeTownTabs(left,geo)
@@ -224,12 +228,14 @@ return function(M, ctx)
         panel.townW,panel.townH=w,h
         panel:ClearChildren()
         local function locked(key)
+            if key=="tower" then M.ShowWarning(require("hero_tower").hint(),nil,nil,true);return end
             local left=key=="treasure" and townRemaining() or key=="relic" and select(4,require("hero_skill").artifact(GD.main.heroResources))
             local hint=left and ("再完成 "..left.." 条主线任务后开放") or "暂未开放"
             M.ShowWarning(hint,nil,nil,true)
         end
         local _,_,open=require("hero_skill").artifact(GD.main.heroResources)
-        ctx.view.town=require("hero_town_ui").create(w,h,geo,{treasure=townRemaining()==0,relic=open},
+        ctx.view.town=require("hero_town_ui").create(w,h,geo,{treasure=townRemaining()==0,relic=open,
+            tower=require("hero_tower").unlocked(GD.main.heroResources)},
             function(key)if ctx.pageShown=="town" then M.OpenHeroDestination(key=="relic" and "duobao" or key) end end,
             locked,ctx.common.bindPressFeedback)
         panel:AddChild(ctx.view.town.root)
@@ -281,6 +287,15 @@ return function(M, ctx)
                 M.RefreshPetRedDot()
                 M.RefreshHeroHome()
             end)
+        elseif id=="tower" and M.UsesHeroGear() then
+            if M.RiftUI and M.RiftUI.active() then return end
+            local opt=M.HeroEquipmentOptions()
+            opt.topInset,opt.bottomInset=GEO.sysTopInset,GEO.bottomInset
+            opt.onClose=function()
+                if ctx.view.town then ctx.view.town.select(nil);refreshTown() end
+            end
+            M.RiftUI=require("hero_tower_ui")
+            M.RiftUI.open(opt,M)
         elseif id=="arena" and M.UsesHeroGear() then
             if not active then M.ShowWarning("请在主线实时战斗中使用");return end
             if M.RiftUI and M.RiftUI.active() then return end

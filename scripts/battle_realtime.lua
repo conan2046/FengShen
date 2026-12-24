@@ -312,14 +312,14 @@ function M:spawnCurrentWave(first)
 end
 
 -- 候选首领技能走普通伤害/护盾/死亡链；伤害为配置中的攻击倍率，不触发普攻词条。
-function M:monsterSpecialStrike(monster)
+function M:monsterSpecialStrike(monster,attackRate)
     local core=self.core
-    if not monster.alive or not core.player or core.player.hp<=0 or not monster.rt.skill then return false end
+    if not monster.alive or not core.player or core.player.hp<=0 or not (attackRate or monster.rt.skill) then return false end
     if monster.staggerMark and core.heroGear and core.heroGear.art and require("hero_rift_battle").marks.enemyCast(core,core.heroGear.art,monster) then return false end
     if core.heroGear and not EnemyEffects.pay(monster) then return false end
     local stats={atk=monster.atk*(1-(monster.attackDown or 0)),acc=monster.acc or 0,crit=0}
     local hit=core:resolveHit(stats,core:playerStats(),core.layer,nil,
-        {trueHit=true,independent=monster.rt.skill.attackRate},core.rng,false)
+        {trueHit=true,independent=attackRate or monster.rt.skill.attackRate},core.rng,false)
     core:emit('onBossSkill',monster,hit)
     core:emit('onUnitAttackStart',monster)
     core:applyDamage(core.player,HeroSkills.receive(core,monster,hit.dmg,{trueHit=true,kind="HurtSkill"}),monster.name..'·猛击',false,monster,false)

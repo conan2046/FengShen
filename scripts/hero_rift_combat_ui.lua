@@ -141,7 +141,7 @@ function M.new(c,req,opt)
     D.word(footer,"出战神通",360,225,300,42,34,D.ink)
     for _,i in ipairs({-1,1}) do rect(footer,360+i*165,225,153,2,copper) end
     local slots={}
-    local actor=not waves and c.v.r and c.v.r.active and c.v.r.active.actor or c.st
+    local actor=opt.actor or not waves and c.v.r and c.v.r.active and c.v.r.active.actor or c.st
     for i=1,5 do
         local id=actor.skills and actor.skills.active[tostring(i)]
         local skill=id and require("hero_skill").byId[id]
@@ -238,7 +238,12 @@ function M.new(c,req,opt)
         if kind=="door" then objectiveText="选择下一间秘境" end
         objective:SetText(opt.objective or (waves and (core.waveType=="boss" and "金光仙现身" or "限时击败全部守卫") or objectiveText))
         timer:SetText(clock(v.stop-core.time))
-        if opt.damageText then
+        if opt.guard then
+            local m=core.monsters[1]
+            soul(m.hp/m.maxHp)
+            progress:SetText(math.ceil(m.hp).." / "..m.maxHp)
+            objective:SetText(opt.guard.." · "..r.status)
+        elseif opt.damageText then
             local m=core.monsters[1]
             soul(r.boxes,r.total,m.hp/m.maxHp,elapsed)
             progress:SetText("第 "..math.min(r.total,r.boxes+1).." 条   ·   宝箱 "..r.boxes)
@@ -327,6 +332,7 @@ function M.runWaves(c,req,opt)
                 c.fighting=false
                 if not ok then opt.fail(kind);return end
                 if not kind then
+                    if opt.defeat then opt.defeat(view);return end
                     opt.abandon()
                     local p=opt.modal(view.reason=="超时" and "挑战超时" or "挑战失败",288)
                     D.word(p,"第 "..(view.wave or #view.rooms).." 波 · 共击败 "..view.kills.." 名守卫",323,102,550,52,30,D.ink)

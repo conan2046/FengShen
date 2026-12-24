@@ -67,7 +67,7 @@ end
 function M.run(st,floor,seed,progress,play,hunt,bag,activity)
     local row=activity and {mobTime=activity.seconds,mobScale=activity.scale,bossScale=activity.scale,
         mobAttrs=activity.attrs or {},bossAttrs=activity.attrs or {}} or assert(cfg.rooms[floor.id])
-    local run={riftPanel=require("hero_gear").panel(st),mode="main",layer=1,bestLayer=1,bestWave=1,
+    local run={riftPanel=activity and activity.panel or require("hero_gear").panel(st),mode="main",layer=1,bestLayer=1,bestWave=1,
         startWave=1,alloc={},bag={},equip={},locked={},dex={},free=0,kills=0,simSeed=seed}
     local data=setmetatable({WithCombatSaveBatch=function(_,fn)return fn()end,
         CandidateMonsterSkill=false,monstersById=false},{__index=Data})
@@ -93,6 +93,7 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity)
     end
     core:applyPassives()
     rt:Begin()
+    if activity and activity.setup then activity.setup(view) end
     local stop=row.mobTime
     local function fight(index,map,ids,confirm,target)
         local boss=not map
@@ -145,6 +146,8 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity)
                 end
             end
             if play then play("frame",view) end
+            if activity and activity.tick then activity.tick(view) end
+            if core.player.hp<=0 or report.bossKilled then break end
             rt:updateStep(math.min(1/30,stop-core.time))
             report.frames=report.frames+1
             if not activity and core.player.hp<=0 and play and report.revived<cfg.season[1].revives and core.time<stop-1e-8 then
