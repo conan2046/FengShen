@@ -166,7 +166,8 @@ openSlots=function(draft)
                 local open=s.level<=c.st.actor.level
                 Skin.glyph(p,40+group.quality,x,y-14,72)
                 Skin.glyph(p,s.icon,x,y-14,57,not open and {105,105,105,255} or nil)
-                if on then D.selection(p,x,y-14,81) end
+                -- 与神通页共用图集第 45 帧，角标不拦截技能点击。
+                if on then Skin.glyph(p,45,x+31,y-45,28) end
                 text(p,s.name..(open and "" or " "..s.level.."级"),x,y+38,148,19,on and green or D.ink)
                 bind(p,"skill"..s.id,x,y,140,110,function()
                     if not open then c.opt.notify("玩家达到 "..s.level.." 级解锁");return end
