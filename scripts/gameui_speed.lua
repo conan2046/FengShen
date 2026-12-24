@@ -441,11 +441,11 @@ return function(M, ctx)
             local row = UI.Row { id = "ad_reward_row_" .. entry.kind, width = 840, height = 140, gap = 20,
                 alignItems = "center", justifyContent = "center" }
             row:AddChild(UI.Panel { width = 124, height = 124, backgroundImage = entry.image, backgroundFit = "contain", pointerEvents = "none" })
-            local description = UI.Panel { width = 414, gap = 4, justifyContent = "center", pointerEvents = "none" }
+            local description = UI.Panel { width = 372, gap = 4, justifyContent = "center", pointerEvents = "none" }
             description:AddChild(UI.Label { text = entry.title, fontSize = 33, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
             description:AddChild(UI.Label { text = entry.description, fontSize = 21, fontColor = ctx.common.colors.ink })
             row:AddChild(description)
-            local button = UI.Row { id = "ad_reward_button_" .. entry.kind, width = 260, height = 80, gap = 8,
+            local button = UI.Row { id = "ad_reward_button_" .. entry.kind, width = 304, height = 80, gap = 8,
                 backgroundImage = "image/ui_btn_xuanzhong.png", backgroundFit = "fill",
                 justifyContent = "center", alignItems = "center" }
             local limit = entry.buff and 10 or GD.AdChestDailyLimit(entry.kind)
@@ -454,7 +454,8 @@ return function(M, ctx)
             if video then button:AddChild(require("hero_entry_icons").videoIcon(30)) end
             local buttonText = video and "观看广告" or "领取奖励"
             button:AddChild(UI.Label { text = string.format("%s %d/%d", buttonText, limit - remaining, limit),
-                fontSize = 24, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
+                fontSize = 21, whiteSpace = "nowrap", pointerEvents = "none",
+                fontColor = ctx.common.colors.ink, fontWeight = "bold" })
             button.props.onClick = function()
                 if entry.buff and GD.session.mode ~= "main" then M.ShowWarning("请在主线使用增益", nil, nil, true); return end
                 local left = entry.buff and GD.AdBuffRemainingToday(entry.kind) or GD.AdChestRemainingToday(entry.kind)
