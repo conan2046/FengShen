@@ -145,6 +145,13 @@ if __name__ == "__main__":
     if args.all == bool(args.files):
         parser.error("提供 --all 或指定图集文件")
     tool = executable()
+    from home_atlases import split_if_full
+    targets = {}
     for file in pages() if args.all else args.files:
+        file = file.resolve()
+        file.relative_to(ASSETS)
+        for page in split_if_full(file) if file.parent == ASSETS / "image/ui_atlases" else [file]:
+            targets[page] = None
+    for file in targets:
         state, before, after = optimize(file, tool)
-        print(f"{file.resolve().relative_to(ROOT).as_posix()}\t{state}\t{before}\t{after}", flush=True)
+        print(f"{file.relative_to(ROOT).as_posix()}\t{state}\t{before}\t{after}", flush=True)

@@ -50,7 +50,7 @@ function M.Write(path, text, fs, openFile, readMode, writeMode)
     local original = exists and read(path,openFile,readMode,web) or nil
     if exists and original == nil then return false,'原存档不可读',true end
     -- 资源结算后同帧云同步可能再次请求完全相同的快照，保留上一次有效备份。
-    if web and original == text then return true end
+    if original == text then return true end
     if not writeVerified(staged,text,openFile,readMode,writeMode,web) then
         return false,'暂存文件写入或校验失败',false
     end

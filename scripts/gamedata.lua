@@ -212,10 +212,8 @@ end
 
 --- 仅当流量计数有变化时写盘，避免每帧触发存档 IO。
 function M.FlushTraffic()
-    if not trafficDirty then return false end
-    trafficDirty = false
-    if M.main then M.SaveNow() end
-    return true
+    if not trafficDirty or not M.main then return false end
+    return M.SaveNow()
 end
 
 local function hexToRGBA(hex)
@@ -1324,6 +1322,8 @@ function M.SaveNow()
     local success = writeJSON(SAVE_MAIN, mainSaveData())
     -- 即时保存仍返回真实结果；云推送/需回滚的操作也可在结算中强制落盘。
     if success then
+        -- 主档已含本次流量。写失败则留给下一个统计周期重试。
+        trafficDirty = false
         if combatSaveBatch and combatSaveBatch.main == M.main then combatSaveBatch.pending = false end
         if combatSaveRetry == M.main then combatSaveRetry = nil end
     end
@@ -1331,11 +1331,11 @@ function M.SaveNow()
 end
 
 -- 仅处理已初始化的源资源段。严禁在此将旧资产视为源物品或自动创建空账。
-function M.ChangeHeroResources(kind, sequence, ...)
+local function commitHeroResources(prepare, ...)
     if mainSaveBlocked then return false, mainSaveBlocked end
     local st = M.main
     if not st or st.heroResources == nil then return false, "战斗资源尚未迁入" end
-    local ok, section, receipt = pcall(require("hero_resource_save").prepare, st, kind, sequence, ...)
+    local ok, section, receipt = pcall(prepare, st, ...)
     if not ok then return false, tostring(section) end
     if type(section) ~= "table" or type(receipt) ~= "table" then return false, "战斗资源回执无效" end
     if receipt.duplicate then return true, receipt end
@@ -1345,6 +1345,14 @@ function M.ChangeHeroResources(kind, sequence, ...)
     if called and success then return true, receipt end
     st.heroResources, st.saveUpdatedAt, st.lastActivityAt = previous, savedAt, last
     return false, mainSaveBlocked or "战斗资源保存失败"
+end
+
+function M.ChangeHeroResources(kind, sequence, ...)
+    return commitHeroResources(require("hero_resource_save").prepare,kind,sequence,...)
+end
+
+function M.CommitCombatResources(queue,runId)
+    return commitHeroResources(require("hero_resource_save").prepareCombat,queue,runId)
 end
 
 -- BOSS 的技能点属于玩家主档；只接受当前正式主线或试炼会话，排除战斗模拟副本。

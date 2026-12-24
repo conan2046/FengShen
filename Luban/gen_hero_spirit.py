@@ -4,7 +4,7 @@ import json
 import re
 from hero_workbook import ROOT, generate, require
 from gen_hero_skill import ACTIVE
-from lua_table import to_lua
+from lua_table import compact_lua as to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-器灵_HeroSpirit.xlsx"
 OUT = ROOT / "scripts/hero_spirit_config.lua"

@@ -1,5 +1,6 @@
 """封神道具美术表，负责物品展示、图集坐标和打包清单。保留源物品编号及经济表。"""
 import json
+import home_atlases
 from hero_workbook import ROOT, require, generate
 
 BOOK = ROOT / 'Luban/Datas/func/R-道具美术_HeroItemArt.xlsx'
@@ -37,7 +38,8 @@ def render(tables):
     height=y+line
     require(height <= 4096, '超出单页图集')
     meta = dict(image='hero_rewards.png',size=dict(w=width,h=height),scale='1')
-    outputs={ATLAS:json.dumps(dict(frames=frames,meta=meta),ensure_ascii=False,indent=2)+'\n'}
+    ART_DIR.mkdir(parents=True, exist_ok=True)
+    outputs=home_atlases.outputs(ATLAS,frames,meta)
     body = ['-- 由 gen_hero_item_art.py 从 R-道具美术_HeroItemArt.xlsx 生成，禁止手改。','return {']
     for i,name,art,desc,_,_ in sorted(rows):
         require(name and 0 < art <= 463 and art!=16, f'道具绑定错误 {i}')

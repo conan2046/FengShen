@@ -2,7 +2,7 @@
 import gzip
 import json
 from hero_workbook import ROOT, generate, require
-from lua_table import to_lua
+from lua_table import compact_lua as to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-每日功课_HeroDaily.xlsx"
 OUT = ROOT / "scripts/hero_daily_config.lua"

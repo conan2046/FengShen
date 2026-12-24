@@ -4,7 +4,7 @@ import hashlib
 import json
 
 from hero_workbook import ROOT, compact_rows, generate, require
-from lua_table import to_lua
+from lua_table import compact_lua as to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-掉落组_HeroDrops.xlsx"
 OUTPUT = ROOT / "scripts/hero_drop_config.lua"

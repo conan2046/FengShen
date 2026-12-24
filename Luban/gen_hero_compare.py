@@ -5,7 +5,7 @@ import re
 
 from hero_workbook import ROOT, generate, require
 from gen_hero_art import equipment_colors
-from lua_table import to_lua
+from lua_table import compact_lua as to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-装备对比_HeroCompare.xlsx"
 OUTPUT = ROOT / "scripts/hero_compare_config.lua"

@@ -4,7 +4,7 @@ import json
 from gen_realtime_progression import read
 from gen_hero_campaign import BOOK as CAMPAIGN, SCHEMA as STAGES
 from hero_workbook import ROOT, generate, read_book, require
-from lua_table import to_lua
+from lua_table import compact_lua as to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-境界晋升_HeroRealm.xlsx"
 OUTPUT = ROOT / "scripts/hero_realm_config.lua"

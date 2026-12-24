@@ -178,6 +178,9 @@ local function missingDialogArt(ctx,key,l,opacity)
     nvgRestore(ctx)
 end
 
+local extraPages={hero_equipment='hero_equipment_extra',hero_rewards='hero_rewards_extra'}
+local requested={}
+
 function M.Install(UI)
     local Widget=UI.Widget
     if Widget.fengshenAtlasImagesInstalled_ then return end
@@ -194,6 +197,17 @@ function M.Install(UI)
         else
             local sheet=SpriteSheet.Load(atlasDir..group..'.json')
             frame=sheet and sheet:GetFrameByKey(key)
+            if sheet and not frame and extraPages[group] then
+                group=extraPages[group]
+                sheet=SpriteSheet.Load(atlasDir..group..'.json')
+                if not sheet then return end
+                frame=sheet:GetFrameByKey(key)
+                -- 首次用到扩展页再拉取。下载回调清理可能已缓存的无效句柄。
+                if frame and not requested[group] then
+                    requested[group]=true
+                    if not M.textureReady(group) then M.prefetch({group}) end
+                end
+            end
             if not frame then
                 if path:sub(1,6)=='atlas:' then return end
                 return original(self,nvg,path,l,fit,slice,radius,tint,opacity)

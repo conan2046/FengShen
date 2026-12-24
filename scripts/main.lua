@@ -141,8 +141,12 @@ local function startGameAfterSaveCheck(source,syncAfterStart)
         print("[main] 游戏启动完成")
     end
     local player=GD.cfg.monsters.spine.player:gsub("%.json$",".png")
+    local groups={"common","landscape","hero_rewards","hero_equipment"}
+    local gear=GD.main.heroResources and GD.main.heroResources.gear
+    -- 第一世界掉落和空槽已在首页。老号进入更高世界时，穿戴和待选装备可能在扩展页。
+    if gear and (tonumber(gear.world) or 1)>1 then groups[#groups+1]="hero_equipment_extra" end
     local waiting=require("page_loading").wait(root,"征战",
-        {"common","landscape","hero_rewards","hero_equipment"},enter,
+        groups,enter,
         {"Fonts/yuyang-W04.ttf",player})
     pendingLayer=GameUI.PrepareLayer()
     if not waiting then enter() end

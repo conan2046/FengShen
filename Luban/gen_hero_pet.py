@@ -3,7 +3,7 @@ import gzip
 import json
 import struct
 from hero_workbook import ROOT, generate, require
-from lua_table import to_lua
+from lua_table import compact_lua as to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-灵宠_HeroPet.xlsx"
 OUT = ROOT / "scripts/hero_pet_config.lua"

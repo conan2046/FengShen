@@ -248,6 +248,18 @@ def to_lua(value, indent: int = 0) -> str:
     raise TypeError(f"cannot serialize {type(value)}")
 
 
+def compact_lua(value, indent: int = 0) -> str:
+    """运行时配置保留顶层分行。标量与键沿用原转义和精度，不处理字符串内部空白。"""
+    if isinstance(value, dict):
+        parts = (f"{_key(k)}={compact_lua(v, indent + 1)}" for k, v in value.items() if v is not None)
+    elif isinstance(value, (list, tuple)):
+        parts = (compact_lua(v, indent + 1) for v in value if v is not None)
+    else:
+        return to_lua(value)
+    sep = "," if indent else ",\n"
+    return "{" + sep.join(parts) + "}"
+
+
 def build_data_file(data_dict: dict) -> str:
     header = (
         "-- ============================================================================\n"
