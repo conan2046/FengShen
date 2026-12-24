@@ -32,7 +32,7 @@ local function icon(p,v,x,y,size,locked)
     local k=size*1.5/iconSize
     local clip=put(p,UI.Panel{pointerEvents="none",overflow="hidden",opacity=locked and .66 or 1},x,y,size,size)
     clip:AddChild(UI.Panel{position="absolute",pointerEvents="none",backgroundFit="fill",
-        backgroundImage=locked and "image/hero_relic/locked_1.png" or "image/hero_relic/icons_1.png",
+        backgroundImage=locked and "image/ui_atlases/locked_1.png" or "image/ui_atlases/icons_1.png",
         left=-(2+i%21*96)*k,top=-(2+i//21*96)*k,width=2048*k,height=2048*k})
     return clip
 end
