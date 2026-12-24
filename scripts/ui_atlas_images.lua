@@ -3,6 +3,12 @@ local SpriteSheet=require('urhox-libs/Sprite/SpriteSheet')
 local ImageCache=require('urhox-libs/UI/Core/ImageCache')
 local slices=require("evolution_image_slices")
 local M={}
+-- common.png 的 image__item_selected，四角固定，透明中心不遮挡品质与图标。
+function M.selectionFrame()
+    local UI=require("urhox-libs/UI")
+    return UI.Panel{backgroundImage="image/item_selected.png",backgroundFit="sliced",
+        backgroundSlice={12,12,12,12},pointerEvents="none"}
+end
 -- 进化材料底板的纯色中心有一行五个透明像素。中心只取完好的色块，边框仍取完整原图。
 local centerRegions={
     ["image/evolution/Panel_Materials_Default.png"]={32,32,16,16},
@@ -14,6 +20,8 @@ local compressedSlices={
 }
 local function resolve(path)
     if type(path)~='string' then return end
+    local scripture=path:match('^image/hero_yuxu/([%w_]+)%.png$')
+    if scripture then return 'hero_yuxu',scripture end
     local gem=path:match('^image/hero_gems/([%w_]+)%.png$')
     if gem then return 'hero_gems',gem end
     local stall=path:match('^image/hero_camp/(gem_%a+)%.png$')

@@ -14,6 +14,9 @@ local function put(root,o,x,y,w,h)
     root:AddChild(o)
     return o
 end
+local function selection(p,x,y,w,h)
+    return put(p,require("ui_atlas_images").selectionFrame(),x,y,w,h or w)
+end
 local function label(str,n,col,stroke,id)
     return UI.Label{id=id,text=str,fontSize=n,fontWeight="bold",lineHeight=1.1,fontColor=col or ink,
         whiteSpace="nowrap",textAlign="center",verticalAlign="middle",pointerEvents="none",
@@ -112,5 +115,5 @@ local function reward(root,host,row,x,y,size,click,id)
     word(cell,tostring(row.count),size/2-4,size-14,size-9,23,21,white,"#27150B","right")
     return cell
 end
-return {prepare=prepare,ink=ink,white=white,put=put,label=label,card=card,word=word,rect=rect,
+return {prepare=prepare,ink=ink,white=white,put=put,selection=selection,label=label,card=card,word=word,rect=rect,
     button=btn,icon=icon,reward=reward,powerBadge=powerBadge}

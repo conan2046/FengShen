@@ -214,6 +214,10 @@ return function(M, ctx)
         local ready=tower.unlocked(st)
         if town.open.tower~=ready then town.setUnlocked("tower",ready) end
         town.dots.tower:SetVisible(ready and tower.pending(st))
+        local palace=require("hero_yuxu")
+        local enabled=palace.unlocked(st)
+        if town.open.palace~=enabled then town.setUnlocked("palace",enabled) end
+        town.dots.palace:SetVisible(enabled and palace.dot(st))
     end
 
     local function placeTownTabs(left,geo)
@@ -230,13 +234,14 @@ return function(M, ctx)
         panel:ClearChildren()
         local function locked(key)
             if key=="tower" then M.ShowWarning(require("hero_tower").hint(),nil,nil,true);return end
+            if key=="palace" then M.ShowWarning("完成 "..require("hero_yuxu").rule.tasks.." 条主线任务后开放",nil,nil,true);return end
             local left=key=="treasure" and townRemaining() or key=="relic" and select(4,require("hero_skill").artifact(GD.main.heroResources))
             local hint=left and ("再完成 "..left.." 条主线任务后开放") or "暂未开放"
             M.ShowWarning(hint,nil,nil,true)
         end
         local _,_,open=require("hero_skill").artifact(GD.main.heroResources)
         ctx.view.town=require("hero_town_ui").create(w,h,geo,{treasure=townRemaining()==0,relic=open,
-            tower=require("hero_tower").unlocked(GD.main.heroResources)},
+            tower=require("hero_tower").unlocked(GD.main.heroResources),palace=require("hero_yuxu").unlocked(GD.main.heroResources)},
             function(key)if ctx.pageShown=="town" then M.OpenHeroDestination(key=="relic" and "duobao" or key) end end,
             locked,ctx.common.bindPressFeedback)
         panel:AddChild(ctx.view.town.root)
@@ -324,6 +329,14 @@ return function(M, ctx)
                 opt.onClose=function() if ctx.view.camp then ctx.view.camp.select(nil) end end
             end
             M.RiftUI.open(opt,M,(id=="marks" or id=="abyss") and id or nil)
+        elseif id=="palace" and M.UsesHeroGear() then
+            require("hero_yuxu_ui").open(M.HeroEquipmentOptions(),M,function(changed)
+                if changed then
+                    if ctx.battle and ctx.battle.heroGear then require("hero_skill_battle").sync(ctx.battle) end
+                    M.RefreshAll()
+                end
+                if ctx.view.town then ctx.view.town.select(nil);refreshTown() end
+            end)
         elseif id=="duobao" and M.UsesHeroGear() then
             require("hero_duobao_ui").open(M.HeroEquipmentOptions(),function(changed)
                 if changed then
@@ -549,6 +562,7 @@ return function(M, ctx)
         if M.ProfileUI then M.ProfileUI.close() end
         require("hero_coupon_ui").close()
         require("hero_duobao_ui").close()
+        require("hero_yuxu_ui").close()
         require("hero_campaign_ui").clear()
         if ctx.view.root then require("hero_item_access_ui").close(ctx.view.root) end
         if M.EquipmentUI then M.EquipmentUI.World.close() end

@@ -79,7 +79,7 @@ return function(M, ctx)
             and not UIInput.GetPointer(ctx.inventory.dragPointerId) then
             ctx.inventory.cancelActiveDrag()
         end
-        local shopOpen=require("hero_coupon_ui").active() or require("hero_duobao_ui").active()
+        local shopOpen=require("hero_coupon_ui").active() or require("hero_duobao_ui").active() or require("hero_yuxu_ui").active()
         if M.ActivityUI then
             M.ActivityUI.tick(ctx.pageShown=="battle" and M.UsesHeroGear() and not ctx.dialogs.newPlayerGuideOverlay
                 and not ctx.dialogs.offlineRewardOverlay and not (M.ProfileUI and M.ProfileUI.active()) and not shopOpen)
@@ -284,6 +284,7 @@ return function(M, ctx)
             and not (M.ProfileUI and M.ProfileUI.active())
             and not require("hero_coupon_ui").active()
             and not require("hero_duobao_ui").active()
+            and not require("hero_yuxu_ui").active()
             and not (M.AutoUI and M.AutoUI.active()) and not require("hero_campaign_ui").opened()
             and not ctx.dialogs.newPlayerGuideOverlay and not ctx.dialogs.offlineRewardOverlay and not HeroHome.menuActive()
             and not (M.RiftUI and M.RiftUI.active())
