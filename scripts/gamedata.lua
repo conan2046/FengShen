@@ -824,6 +824,7 @@ function M.LoadSaves(isGM)
     local st = {
         version = d.version or 1,
         heroResources = d.heroResources,
+        heroGuide = d.heroGuide,
         heroArena = d.heroArena,
         saveUpdatedAt = saveUpdatedAt,
         localSaveExists = hasLocalSave,
@@ -1186,6 +1187,7 @@ local function mainSaveData()
     return {
         version = M.main.version, bestLayer = M.main.bestLayer, curLayer = M.main.curLayer,
         heroResources = M.main.heroResources,
+        heroGuide = M.main.heroGuide,
         heroArena = M.main.heroArena,
         newPlayerGuideDone = M.main.newPlayerGuideDone == true,
         petGuideState = M.main.petGuideState,
@@ -1583,6 +1585,7 @@ function M.MarkSessionStarted()
 end
 
 local function clearProgress(st)
+    st.heroGuide = {}
     st.heroArena = nil
     st.bestLayer, st.curLayer, st.bestWave, st.totalFree = 1, 1, 1, 0
     st.tasks = Tasks.newState()
@@ -1648,6 +1651,8 @@ function M.StartMainline(role,remoteVerified)
         end
         st.saveUpdatedAt=math.max(os.time(),savedAt+1)
     end
+    local oldGuide=st.heroGuide
+    if init and not M.previewProfile then st.heroGuide={} end
     if st.heroResources.gear and not st.heroResources.gear.rift then
         local save=require("hero_resource_save")
         local state=save.read(st)
@@ -1658,6 +1663,7 @@ function M.StartMainline(role,remoteVerified)
     M.session.run=M.BuildMainRun()
     if (reset and not M.SaveTrial()) or not M.MarkSessionStarted() then
         st.heroResources,st.curLayer,st.bestLayer,st.battleMode,st.saveUpdatedAt=section,layer,best,mode,savedAt
+        st.heroGuide=oldGuide
         M.main,M.session.run,M.trial=previousMain,previousRun,previousTrial
         return false,mainSaveBlocked or "主线存档保存失败"
     end

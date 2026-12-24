@@ -208,6 +208,12 @@ function M.open(opt)
             put(node,UI.Panel{id="realm_claim_"..i,onClick=function()
                 submit("realmClaim",t.id)
             end},88,128,176,256)
+        elseif not got then
+            node.props.onClick=function()
+                if window~=dialog then return end
+                close()
+                require("hero_guide").realm(t.kind)
+            end
         end
     end
     if data.next then

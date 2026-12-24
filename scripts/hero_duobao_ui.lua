@@ -437,6 +437,7 @@ local function training(v,p)
     tap(p,"exchange",652,1213,106,114,function()if not v.up then exchange(v) end end)
 end
 function M.active() return current~=nil end
+function M.selected() return current and current.selected end
 function M.close()
     if current then current.layer:Destroy();current=nil end
 end

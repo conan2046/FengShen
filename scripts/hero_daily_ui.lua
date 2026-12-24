@@ -98,6 +98,7 @@ local function daily(p,st,owner)
                 if active then collect(owner,2) else
                     M.close()
                     opt.goTask(r.route,r.title)
+                    require("hero_guide").daily(r.id)
                 end
             end,true)
             if active then F.diamond(b,118,4) end
