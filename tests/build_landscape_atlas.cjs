@@ -6,6 +6,8 @@ const inputs=[{key:'cloud',path:'assets/image/fengshen_ui/cloud_ground.png',widt
   {key:'ocean',path:'assets/image/fengshen_ui/ocean_surface.png',width:2048},
   {key:'mountain',path:'assets/image/fengshen_ui/mountains_panorama_long.png',width:2048,height:579}];
 async function main(){
+  const compression=require('../Luban/quantize_atlas.cjs');
+  const original=old ? compression.source(out) : null;
   const entries=[];
   for(const x of inputs){
     let buf,w,h;
@@ -15,7 +17,7 @@ async function main(){
       buf=raw.data;w=raw.info.width;h=raw.info.height;
     }else{
       const f=old&&old.frames[x.key].frame;if(!f)throw Error('Missing '+x.path);
-      const raw=await sharp(out).extract({left:f.x,top:f.y,width:f.w,height:f.h}).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+      const raw=await sharp(original).extract({left:f.x,top:f.y,width:f.w,height:f.h}).ensureAlpha().raw().toBuffer({resolveWithObject:true});
       buf=raw.data;w=f.w;h=f.h;
     }
     entries.push({...x,buf,w,h});
@@ -35,6 +37,7 @@ async function main(){
   await sharp(pixels,{raw:{width,height,channels:4}}).png().toFile(out+'.tmp');fs.renameSync(out+'.tmp',out);
   fs.writeFileSync(json,JSON.stringify({frames,meta:{image:'landscape.png',size:{w:width,h:height},scale:'1'}},null,2)+'\n');
   for(const e of entries){const f=frames[e.key].frame;const got=await sharp(out).extract({left:f.x,top:f.y,width:f.w,height:f.h}).ensureAlpha().raw().toBuffer();if(!got.equals(e.buf))throw Error('Pixel mismatch '+e.key)}
+  compression.quantize(out);
   console.log(JSON.stringify({width,height,frames:entries.map(e=>({name:e.key,w:e.w,h:e.h}))}));
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
