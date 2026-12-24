@@ -203,10 +203,6 @@ book=function(suits)
  D.button(win,"spirits","器灵",534,985,suits,function()book(false)end,true)
 end
 stats=function()
- local veil=screen()
- local opt=c.opt
- local panel=D.card(veil,360,629,648,902,opt)
- skin.heading(panel,"器灵总属性","statsClose",dismiss,opt.bindPressFeedback)
  local totals,rows={},{}
  local function add(t,arg,n,ratio)
   local key=t..":"..arg..":"..tostring(ratio)
@@ -231,18 +227,13 @@ stats=function()
   if a.arg~=b.arg then return a.arg<b.arg end
   return not a.ratio and b.ratio
  end)
- word(panel,"已装配器灵  "..c.count.." 件",324,79,422,42,24,brown)
- local h=740
- rect(panel,324,483,596,h+12,{105,62,22,22},nil,10)
- local holder=scroller(panel,opt,324,483,588,h,math.max(h,math.ceil(#rows/2)*47))
- for i,r in ipairs(rows) do
-  local x=147+294*((i-1)%2)
-  local y=23+((i-1)//2)*47
-  if i%2==1 and i<#rows-1 then rect(holder,294,y+23,560,1,{112,79,37,56}) end
-  word(holder,attrName(r),x-47,y,175,42,20,ink,nil,"left")
-  word(holder,value(r.n,r.ratio),x+87,y,94,42,20,{163,72,20,255},nil,"right")
- end
- word(veil,"点击空白处关闭",360,1184,316,56,24,white,"#29190E")
+ local pairsList={}
+ for i,r in ipairs(rows) do pairsList[i]={attrName(r),value(r.n,r.ratio)} end
+ require("hero_detail_ui").attributes(c.opt,{{title="已装配器灵  "..c.count.." 件",rows=pairsList}},function(h)
+  local panel=D.card(screen(),360,640,606,h,c.opt)
+  skin.heading(panel,"器灵总属性","statsClose",dismiss,c.opt.bindPressFeedback)
+  return panel
+ end)
 end
 
 details=function(selected)
@@ -382,10 +373,11 @@ details=function(selected)
  word(veil,"点击空白处关闭",360,1214,325,50,23,white,"#311807")
 end
 
-local function confirm(title,desc,action,back)
+local function confirm(title,desc,action,back,payment)
  local p=modal(title,345,back)
  local a=lines(desc,23)
  for i,s in ipairs(a)do word(p,s,303,66+i*36,528,34,22,i==1 and ink or brown)end
+ if payment then require("hero_detail_ui").cost(p,payment.id,payment.need,payment.have,303,205,460,39,22) end
  D.button(p,"spirit_confirm","确认",303,272,false,action)
 end
 salvage=function(ids,back)
@@ -403,9 +395,13 @@ end
 upgrade=function(slot)
  local levels,n,cost,reason,need=Q.plan(c.st,slot)
  local funds=c.st.items["120"] or 0
- local name=require("hero_reward_view").describe(120).name
- local text="持有"..name.." "..funds
- if n==0 then info("器灵强化",reason.."\n"..text..(need and "，需要 "..need or ""));return end
+ if n==0 then
+  if not need then info("器灵强化",reason);return end
+  local p=modal("器灵强化",258)
+  word(p,reason,303,102,510,45,23,ink)
+  require("hero_detail_ui").cost(p,120,need,funds,303,177,460,46)
+  return
+ end
  local preview={}
  for i,l in ipairs(levels) do
   local before=Q.level(c.st,i)
@@ -417,8 +413,7 @@ upgrade=function(slot)
  for i,line in ipairs(preview)do
   word(p,line,#preview==1 and 303 or 182+242*((i-1)%2),152+43*((i-1)//2),228,41,22,active)
  end
- D.icon(p,120,101,h-160,46)
- word(p,text.."，消耗 "..cost,330,h-160,420,44,22,brown)
+ require("hero_detail_ui").cost(p,120,cost,funds,303,h-160,410,46)
  D.button(p,"spirit_confirm","确认",303,h-77,false,function()
   commit({action="upgrade",slot=slot,cost=cost,steps=n},function()c.opt.notify("强化成功","success")end)
  end)
@@ -481,11 +476,9 @@ refine=function(v)
   entries[i]={desc(e)..(e.refreshable and "    已洗炼" or ""),function()
    if n>=row.limit and not e.refreshable then c.opt.notify("洗炼位置已达上限");return end
    local price=Q.price(v)
-   local currency=require("hero_reward_view").describe(121).name
-   confirm("确认洗炼",desc(e).."\n"..currency.."  持有 "..(c.st.items["121"] or 0).."，消耗 "..price
-    .."\n生成新词条后可二选一，材料不返还。",function()
+   confirm("确认洗炼",desc(e).."\n生成新词条后可二选一，材料不返还。",function()
      commit({action="roll",uid=v.uid,index=i,cost=price},function()refine()end)
-    end,function()refine(v)end)
+    end,function()refine(v)end,{id=121,need=price,have=c.st.items["121"] or 0})
   end,e.refreshable}
  end
  options("洗炼  "..n.."/"..row.limit,entries)

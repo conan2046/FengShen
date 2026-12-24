@@ -7,7 +7,6 @@ local P=require("hero_fullscreen")
 local fx=require("hero_duobao_fx")
 local dot=require("hero_auto_fx").diamond
 local count=require("hero_rune").count
-local desc=require("hero_reward_view").describe
 local put,box,txt,C=D.put,D.rect,P.text,T.cfg
 local ink,jade,red,gray="#432D1F","#246853","#99371F","#605F5D"
 local function art(p,key,x,y,d,locked)
@@ -105,20 +104,22 @@ local function allParts(v)
             for _,a in ipairs(T.partAttrs(r.id,#C.stars)) do full[#full+1]=a end
         end
     end
-    local p,close=dialog(v,"金身属性",526)
-    txt(p,"开放部件",154,119,183,44,22,ink)
-    txt(p,"当前",332,119,120,44,22,ink)
-    txt(p,"九件满星",470,119,162,44,22,jade)
-    attrs(p,299,171,501,full,false,index(got))
-    D.button(p,"duobao_ok","知道了",299,452,false,close)
+    local current,max={},{}
+    local prev=index(got)
+    for _,a in ipairs(T.sum(full)) do
+        local name=require("hero_attributes").definition(a.type).nameCN
+        current[#current+1]={name,prev[a.type] and "+"..pct(prev[a.type]) or "未解锁",muted=not prev[a.type]}
+        max[#max+1]={name,"+"..pct(a.up+a.scale)}
+    end
+    require("hero_detail_ui").attributes(v.opt,{{title="当前加成",rows=current},{title="九件满星预览",rows=max}},
+        function(h)return dialog(v,"金身属性",h)end)
 end
 local function forge(v,r,s,cost)
     local p,close=dialog(v,s<0 and "铸造金身" or "部件升星",715)
     fx.relic(p,v,299,171,112,function()return art(p,"part"..r.id,299,171,112)end)
     txt(p,r.name.."  ·  "..(s<0 and "铸成" or s.."星 → "..(s+1).."星"),299,265,489,49,25,ink)
     attrs(p,299,327,508,T.partAttrs(r.id,s+1),false,index(T.partAttrs(r.id,s)))
-    D.icon(p,r.item,139,536,55)
-    D.word(p,desc(r.item).name.."  "..count(v.st,r.item).." / "..cost,337,536,340,52,24,ink)
+    require("hero_detail_ui").cost(p,r.item,cost,count(v.st,r.item),299,536,380,52)
     confirm(p,close,715,s<0 and "铸造" or "升星",function()
         v.oldLevels=select(3,T.suit(v.st))
         submit(v,{op="forge",id=r.id,star=s},r.name..(s<0 and "已铸成" or "升至"..(s+1).."星"))
@@ -180,8 +181,7 @@ function M.guard(v,p)
     attrs(p,443,879,422,T.partAttrs(r.id,math.max(s,0)),s<0)
     p=api.band(v,space*.82)
     if cost then
-        D.icon(p,r.item,300,1064,46)
-        D.word(p,desc(r.item).name.."   "..count(v.st,r.item).." / "..cost,477,1064,289,43,22,count(v.st,r.item)>=cost and jade or red)
+        require("hero_detail_ui").cost(p,r.item,cost,count(v.st,r.item),453,1064,372,46)
         tap(p,"source",453,1064,386,51,function()source(v,r.item)end)
     end
     local label=not cost and why or why=="神石不足" and "获取途径" or s<0 and "铸造" or "升星"
@@ -251,8 +251,7 @@ function M.array(v,p)
         meter(p,360,1056,508,own/row.amount)
     elseif row then
         txt(p,row.attempts==0 and "本阶无归墟胜场要求" or "归墟胜场 "..tries.." / "..row.attempts,360,1000,474,45,22,tries<row.attempts and gray or jade)
-        D.icon(p,row.item,227,1054,48)
-        D.word(p,"太虚本源  "..count(v.st,row.item).." / "..row.count,393,1054,271,49,23,count(v.st,row.item)>=row.count and jade or red)
+        require("hero_detail_ui").cost(p,row.item,row.count,count(v.st,row.item),360,1054,365,48)
         tap(p,"source",360,1055,374,58,function()source(v,row.item)end)
     else txt(p,"四象归位，已臻圆满",360,1036,580,66,26,jade) end
     btn(v,p,"activate",not row and "已满阶" or on and "升阶" or "点亮阵眼",1126,238,73,why~=nil,function()
@@ -275,10 +274,14 @@ local function pot(v,flash)
     local q={0,0,0}
     local preview=txt(p,"",299,789,532,46,21,jade)
     local cost=txt(p,"",299,834,522,42,20,ink)
-    local quantities={}
+    local quantities,balances={},{}
     local function update()
         local to,remain,gain=T.preview(v.st,q)
-        for i,t in pairs(quantities) do t:SetText(tostring(q[i])) end
+        for i,t in pairs(quantities) do
+            t:SetText(tostring(q[i]))
+            local s=require("hero_detail_ui").amount(q[i],count(v.st,C.relics[i].material))
+            balances[i]:SetText(s)
+        end
         preview:SetText("经验 +"..gain.."    祭炼后 "..to.."级"..(to==#C.pot and " · 圆满" or "   余 "..remain))
         cost:SetText("本次消耗余料 "..(q[1]+q[2]+q[3]).." 枚")
     end
@@ -289,7 +292,7 @@ local function pot(v,flash)
         local active=ready and target~=nil
         box(p,299,y,518,94,active and "#F7EAD0" or "#E2E0DC",active and "#C4A678" or "#AFABA5",12)
         D.icon(p,r.material,87,y,53)
-        D.word(p,desc(r.material).name.." ×"..GD.fmtNum(have),205,y-18,174,39,20,active and ink or gray)
+        balances[i]=D.word(p,active and "" or "持有 "..GD.fmtNum(have),205,y-18,174,39,20,active and jade or gray)
         txt(p,"每枚 "..r.value.." 经验",202,y+19,172,37,18,active and jade or gray)
         if active then
             quantities[i]=txt(p,"0",380,y,67,43,21,ink)
@@ -313,11 +316,15 @@ local function pot(v,flash)
     end
     update()
     D.button(p,"duobao_pot_attr","属性",182,906,true,function()
-        close()
-        local view,finish=dialog(v,"宝鼎属性",524)
-        txt(view,lv==0 and "一级预览" or "当前 "..lv.."级",299,126,440,44,24,lv==0 and gray or jade)
-        attrs(view,299,184,485,T.accumulate(C.pot,math.max(1,lv)),lv==0)
-        D.button(view,"duobao_ok","返回",299,454,false,function()finish();pot(v)end)
+        local rows={}
+        for _,a in ipairs(T.accumulate(C.pot,math.max(1,lv))) do
+            rows[#rows+1]={require("hero_attributes").definition(a.type).nameCN,"+"..pct(a.up+a.scale)}
+        end
+        local previous=v.modal
+        require("hero_detail_ui").attributes(v.opt,{{title=lv==0 and "一级预览" or "当前 "..lv.."级",rows=rows}},
+            function(h)
+                return dialog(v,"宝鼎属性",h,previous)
+            end)
     end)
     D.button(p,"duobao_feed",target and "祭炼" or "已满级",415,906,not target,function()
         if not target or v.up then return end

@@ -99,10 +99,8 @@ local function repair(owner,index,cycle)
     local cfg=Activity.sign
     local balance=tonumber(state().items[tostring(cfg.itemId)] or 0)
     word(p,"补领第 "..index.." 天的签到赏赐",298,106,516,52,27)
-    D.icon(p,cfg.itemId,205,168,45)
-    word(p,"消耗金锭 "..cfg.cost,328,168,186,50,24)
     local enough=balance>=cfg.cost
-    word(p,"现有金锭 "..balance,298,219,428,42,21,enough and {123,73,39,255} or {180,39,22,255})
+    require("hero_detail_ui").cost(p,cfg.itemId,cfg.cost,balance,298,191,450,48)
     D.button(p,"repair_cancel","取消",188,299,true,dismiss)
     local btn=D.button(p,"repair_confirm",enough and "确认补签" or "金锭不足",408,299,false,function()
         if dialog~=alert or not enough then return end

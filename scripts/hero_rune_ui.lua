@@ -42,15 +42,13 @@ function M.slotSeal(host,st,id,x,y,selected,dimmed)
     return q,lv,asc
 end
 local function grade(q) return R.names[q] or "未激活" end
-local function material(host,st,item,x,y,need,cap,prefix)
-    local name,_,id,q=R.item(item)
-    if q>0 then name=grade(q).."·"..C.runes[id].nameCN end
+local function material(host,st,item,x,y,need,cap)
+    local _,_,id,q=R.item(item)
     local have=R.count(st,item)
     local row=box(host,x,y,556,88,nil,0,nil,nil,"rune_cost_"..item)
-    M.seal(row,id,q,46,44,79,false)
-    word(row,(prefix or "")..name,237,44,270,64,20,ink,"left")
-    local amount=need and have.." / "..need or cap
-    word(row,amount,464,44,184,64,20,need and have<need and 0xb93320 or ink)
+    M.seal(row,id,q,160,44,79,false)
+    local amount=need and require("hero_detail_ui").amount(need,have) or cap
+    word(row,amount,345,44,260,64,22,need and (have<need and 0xb53020 or 0x186955) or ink)
 end
 local function paragraph(host,text,x,y,w,h,size,tint)
     return p.put(host,UI.Label{text=text,fontSize=size,fontColor=p.color(tint or ink),lineHeight=1.25,
@@ -105,7 +103,8 @@ local function advanceWindow(ctx,id,q,target,act)
     word(a,"突破效果",470,448,446,52,22,ink)
     effectsList(a,id,q,626,274,ctx.access,target)
     M.seal(a,id,target,414,818,60,false)
-    word(a,R.count(state(),card.card).." / "..card.count,526,818,145,58,22,0x40682c)
+    local have=R.count(state(),card.card)
+    word(a,require("hero_detail_ui").amount(card.count,have),548,818,186,58,22,have<card.count and 0xb53020 or 0x186955)
     local confirm=button(a,470,916,265,"突破",function()act("activate")end,"rune_advance")
     dot(confirm,153,3)
 end
@@ -244,11 +243,13 @@ local function purchase(ctx,n)
     word(b,"购买唤法符卷",394,63,690,78,29,gold)
     word(b,"每卷 "..P.coin[2].." 金锭　已有 "..R.count(st,P.single[1]).." 卷",394,145,744,64,22,cream)
     local num=word(b,"",338,235,178,70,25,gold)
-    local total=word(b,"",394,332,760,72,22,cream)
+    require("hero_dialog").icon(b,P.coin[1],150,332/1.5,42)
+    local total=word(b,"",435,332,317,72,22,cream)
     local function set(v)
         count=math.min(limit,math.max(1,v))
         num:SetText(tostring(count))
-        total:SetText("共需 "..count*P.coin[2].." 金锭　拥有 "..R.count(st,P.coin[1]).." 金锭")
+        local s=require("hero_detail_ui").amount(count*P.coin[2],R.count(st,P.coin[1]))
+        total:SetText(s)
     end
     if limit>0 then
         button(b,190,235,88,"－",function()set(count-1)end,"rune_buy_minus")
@@ -257,7 +258,9 @@ local function purchase(ctx,n)
         set(count)
     else
         word(b,R.count(st,P.coin[1])<P.coin[2] and "金锭不足" or "符卷已达持有上限",394,235,698,78,25,gold)
-        total:SetText("拥有 "..R.count(st,P.coin[1]).." 金锭")
+        local s=require("hero_detail_ui").amount(P.coin[2],R.count(st,P.coin[1]))
+        total:SetText(s)
+        if R.count(st,P.coin[1])<P.coin[2] then total:SetStyle{fontColor=p.color(0xff9979)} end
     end
     button(b,243,437,237,"取消",close,"rune_buy_cancel")
     button(b,545,437,237,"确认购买",limit>0 and function()
@@ -412,7 +415,11 @@ function M.summon(ctx,n,rows)
         skip=not skip
         change()
     end,"rune_skip")
-    word(a,amount==0 and "免费次数　"..(P.free-d.free).." / "..P.free or "唤法符卷　"..balance.." / "..amount,470,1263,810,68,23,why and red or ink)
+    if amount==0 then
+        word(a,"免费次数　"..(P.free-d.free).." / "..P.free,470,1263,810,68,23,why and red or ink)
+    else
+        require("hero_detail_ui").cost(a,item,amount,balance,470/1.5,842,420,42)
+    end
     local function draw(coins)
         local nextCtx,res=save(ctx,{action="summon",day=day(),count=n,cost=amount,coins=coins})
         if nextCtx then M.summon(nextCtx,n,res.results) end

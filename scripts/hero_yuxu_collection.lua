@@ -129,9 +129,14 @@ function M.combine(v)
     art(p,"stats",559,949,32)
     text(p,"统计",617,950,89,21,W.jade)
     tap(p,"summary",603,947,155,63,function()
-        W.info(v,"古籍统计",{"完成研读 "..d.p.done.." 本","待拼合 "..d.pending.." 本　珍藏秘卷 "..d.combined.." 本",
-            "含天机玉简的累计基础属性",("攻击 +%d　防御 +%d　生命 +%d"):format(
-                d.p.base[1]*(10000+d.jade.base)//10000,d.p.base[2]*(10000+d.jade.base)//10000,d.p.base[3]*(10000+d.jade.base)//10000)})
+        local rows={}
+        for i,name in ipairs({"攻击","防御","生命"}) do
+            rows[i]={name,"+"..(d.p.base[i]*(10000+d.jade.base)//10000)}
+        end
+        require("hero_detail_ui").attributes(v.opt,{
+            {title="古籍进度",rows={{"完成研读",d.p.done.." 本"},{"待拼合",d.pending.." 本"},{"珍藏秘卷",d.combined.." 本"}}},
+            {title="累计基础属性  ·  含天机玉简",rows=rows}
+        },function(h)return W.dialog(v,"古籍统计",h)end)
     end)
     art(p,"request",78,1041,54)
     text(p,"模拟书友",78,1091,122,18)
@@ -227,12 +232,12 @@ function M.team(v)
     rect(p,360,1064+extra/2,666,201+extra,"#FFF7E9","#A7815A",17)
     text(p,"供奉总加成   ?",360,988,347,23,W.gold)
     local totals=Y.totals(d.p,d.jade)
-    local lines={"各席位先分别增幅，再按研读等级封顶"}
+    local rows={}
     local n,visible=0,math.min(6,2+math.floor(extra/65))
     for _,a in ipairs(d.exp.allLimit) do
         local id,max=a[1],a[2]*(10000+d.jade.cap)//10000
         local up=totals[id] or 0
-        lines[#lines+1]=Y.attr(id).."　+"..W.percent(up).." / "..W.percent(max)
+        rows[#rows+1]={Y.attr(id),"+"..W.percent(up).." / "..W.percent(max)}
         if up>0 then
             if n<visible*2 then
                 local x,y=198+n%2*322,1045+n//2*65
@@ -245,6 +250,9 @@ function M.team(v)
     end
     if n==0 then text(p,"点选空席，供奉典籍后激活词条",360,1081+extra/2,602,24,W.jade) end
     if n>visible*2 then text(p,"共 "..n.." 项",579,988,145,19,W.jade) end
-    tap(p,"total",360,1064+extra/2,665,202+extra,function()W.info(v,"供奉总加成",lines)end)
+    tap(p,"total",360,1064+extra/2,665,202+extra,function()
+        require("hero_detail_ui").attributes(v.opt,{{title="各席位先分别增幅，再按研读等级封顶",rows=rows}},
+            function(h)return W.dialog(v,"供奉总加成",h)end)
+    end)
 end
 return M

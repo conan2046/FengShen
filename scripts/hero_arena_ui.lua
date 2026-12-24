@@ -241,9 +241,7 @@ local function rivals(p,v)
         button(p,"fight"..i,"挑战",568,y-1,135,60,function()submit("fight",row.uid)end,"red")
     end
     if #v.rivals==0 then text(p,"暂无对手，请刷新",360,590,480,23) end
-    D.icon(p,rule.refreshItem,293,930,36)
-    text(p,amount(v.cash),350,929,78,20,v.cash>=rule.refreshCost and green or red)
-    text(p,"/ "..rule.refreshCost,422,929,72,20)
+    require("hero_detail_ui").cost(p,rule.refreshItem,rule.refreshCost,v.cash,360,929,297,36,21)
     button(p,"refresh","刷新",360,988,190,65,function()submit("refresh")end)
     if v.quick then
         rect(p,497,986,30,30,{255,237,198,255},brown,8)
@@ -252,8 +250,7 @@ local function rivals(p,v)
         tap(p,"toggle",552,985,160,64,function()submit("toggle")end)
         if v.triple then
             local n=rule.multiple
-            D.icon(p,rule.ticket,114,985,39)
-            text(p,v.tickets.." / "..n,178,984,99,23,v.tickets<n and red or green)
+            require("hero_detail_ui").cost(p,rule.ticket,n,v.tickets,156,985,199,39,22)
             text(p,v.tickets<n and "还差 "..(n-v.tickets).." 枚虎符" or "本次消耗",156,941,178,19,red)
         end
     end

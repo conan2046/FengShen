@@ -66,16 +66,22 @@ local function band(v,dy)
     if dy==0 then return v.body end
     return put(v.body,UI.Panel{pointerEvents="box-none"},360,640+dy,720,1280)
 end
-local function dialog(v,title,h)
-    local mask=UI.Panel{id="duobao_modal",position="absolute",top=0,left=0,width="100%",height="100%",
-        backgroundColor={20,13,5,155},zIndex=50}
-    local function close() if v.modal==mask then v.modal=nil;mask:Destroy() end end
+local function dialog(v,title,h,previous)
+    local mask=UI.Panel{id=previous and "duobao_child_modal" or "duobao_modal",position="absolute",top=0,left=0,width="100%",height="100%",
+        backgroundColor={20,13,5,155},zIndex=previous and 51 or 50}
+    if previous then previous:SetVisible(false) end
+    local function close()
+        if v.modal~=mask then return end
+        v.modal=previous
+        mask:Destroy()
+        if previous then previous:SetVisible(true) end
+    end
     mask.props.onClick=close
     v.layer:AddChild(mask)
     v.modal=mask
-    local card=D.card(mask,v.w/3,(v.top+v.h-v.bottom)/3,598,h,v.opt,"duobao_card")
+    local card=D.card(mask,v.w/3,(v.top+v.h-v.bottom)/3,598,h,v.opt,previous and "duobao_child_card" or "duobao_card")
     if h+70>v.height then card:SetStyle{scale=v.height/(h+70)} end
-    skin.heading(card,title,"duobao_close",close,v.opt.bindPressFeedback)
+    skin.heading(card,title,previous and "duobao_child_close" or "duobao_close",close,v.opt.bindPressFeedback)
     return card,close
 end
 local function info(v,title,lines)
@@ -91,12 +97,21 @@ local function info(v,title,lines)
     D.button(p,"duobao_ok","知道了",299,h-64,false,close)
 end
 local function details(v)
-    local lines={names[v.selected].." "..v.lv.."级  ·  累计常驻属性"}
+    local rows={}
     for _,a in ipairs(T.accumulate(v.book,v.lv)) do
-        lines[#lines+1]=attrText(a.type,a.up,a.scale)
+        local name=require("hero_attributes").definition(a.type).nameCN
+        rows[#rows+1]={name,string.format("+%g%%",(a.up+a.scale)/100)}
     end
-    if v.lv==0 then lines[2]="尚未修炼，暂无属性加成" end
-    info(v,"详细属性",lines)
+    local groups={{title=names[v.selected].." "..v.lv.."级  ·  "..(v.selected==2 and "灵宠属性加成" or "角色属性加成"),
+        rows=rows,empty="尚未修炼，暂无属性加成"}}
+    local b=v.selected==2 and T.banner(v.st)
+    if b and (b.talent>0 or b.inherit>0) then
+        local extra={}
+        if b.talent>0 then extra[#extra+1]={"天赋等级","+"..b.talent} end
+        if b.inherit>0 then extra[#extra+1]={"三维继承",string.format("+%g%%",b.inherit/100)} end
+        groups[2]={title="灵宠额外加成",rows=extra}
+    end
+    require("hero_detail_ui").attributes(v.opt,groups,function(h)return dialog(v,"详细属性",h)end)
 end
 local function change(v,q)
     q.action,q.revision="duobao",v.revision
@@ -135,16 +150,17 @@ local function exchange(v)
     local cap=math.min(have//deal.price,9007199254740991-crystals)
     local n=math.min(math.max(1,gap),cap)
     local p,close=dialog(v,"兑换"..v.material,492)
-    D.icon(p,deal.cost,117,102,58)
-    txt(p,"天工神心",212,102,134,45,23,ink)
-    D.word(p,"持有 "..have,404,102,219,43,23,jade)
+    local payment
     txt(p,deal.price.." 枚天工神心可兑换 1 枚"..v.material,299,162,510,40,22,muted)
     local total=txt(p,"",299,322,535,45,23,ink)
     local qty=txt(p,"",217,244,146,44,25,ink)
     local function set(k)
         n=math.max(0,math.min(cap,math.max(1,k)))
         qty:SetText(GD.fmtNum(n))
-        total:SetText(n==0 and "可兑换数量不足" or "消耗 "..GD.fmtNum(n*deal.price).." 枚，获得"..v.material.." ×"..GD.fmtNum(n))
+        if payment then payment:Destroy() end
+        payment=put(p,UI.Panel{pointerEvents="none"},299,103,500,58)
+        require("hero_detail_ui").cost(payment,deal.cost,math.max(1,n)*deal.price,have,250,29,492,54)
+        total:SetText(n==0 and "可兑换数量不足" or "获得"..v.material.." ×"..GD.fmtNum(n))
     end
     for _,a in ipairs({{"minus",105,"−",function()set(n-1)end},{"plus",330,"＋",function()set(n+1)end},
         {"fill",456,"补足本级",function()
@@ -399,9 +415,7 @@ local function training(v,p)
     end
     local have=count(GD.main.heroResources,row.item)
     local enough=have>=row.count
-    D.icon(p,row.item,249,1150,48)
-    txt(p,v.material,315,1150,92,46,20,ink)
-    D.word(p,GD.fmtNum(have).." / "..row.count,434,1150,157,45,24,enough and jade or red)
+    require("hero_detail_ui").cost(p,row.item,row.count,have,360,1150,290,46)
     local function source()
         require("hero_item_access_ui").open(v.opt,row.item,function(route)
             if route.page=="duobao" then exchange(v);return end

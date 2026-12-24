@@ -85,9 +85,8 @@ local function sweep()
     local owned=R.balance(c.st,v.currency)
     if owned<v.cost then c.opt.notify("金锭不足，还差 "..(v.cost-owned).." 金锭");return end
     local p=modal("确认扫荡",328)
-    D.word(p,"扫荡第 "..v.passed.id.." 层，消耗 "..v.cost.." 金锭",323,106,546,52,33,D.ink)
-    D.icon(p,v.currency,204,169,44)
-    D.word(p,"持有 "..owned,363,169,264,44,28,D.ink)
+    D.word(p,"扫荡第 "..v.passed.id.." 层",323,106,546,52,33,D.ink)
+    require("hero_detail_ui").cost(p,v.currency,v.cost,owned,323,169,433,44)
     Skin.press(c.opt,D.button(p,"pasture_no","取消",214,251,true,dismiss))
     local mask=c.mask
     Skin.press(c.opt,D.button(p,"pasture_yes","确定",432,251,false,function()
@@ -207,8 +206,10 @@ draw=function()
         if v.remaining>0 then
             if v.cost==0 then label(p,"免费",x,y-59,164,21,green,"#35281a")
             else
-                D.icon(p,v.currency,x-32,y-59,32)
-                label(p,tostring(v.cost),x+14,y-59,72,21,gold,"#35281a")
+                local owned=R.balance(c.st,v.currency)
+                local amount=require("hero_detail_ui").amount(v.cost,owned)
+                D.icon(p,v.currency,x-68,y-59,32)
+                D.word(p,amount,x+20,y-59,136,34,21,owned>=v.cost and gold or red,"#35281a")
             end
         end
         if v.adLeft>0 then

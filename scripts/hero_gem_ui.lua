@@ -54,21 +54,18 @@ local function modal(c,title,h)
     return p
 end
 local function overview(c,help)
-    local p=modal(c,help and "宝石说明" or "宝石总属性",660)
     if help then
+        local p=modal(c,"宝石说明",660)
         local lines={"每个装备部位有 3 个孔，随角色等级开放。","每种宝石仅适用于对应部位，可重复镶嵌。",
             "更换装备保留宝石，替换和卸下无损返还。","只有已镶嵌的宝石提供常驻属性。",
             "3 颗同部位、同等级的宝石可合成高一级。","快速合成连续升级背包中的宝石，最高 20 级。",
             "已镶嵌的宝石不参加合成。","参与器灵秘境可获得宝石。"}
         for i,v in ipairs(lines) do word(p,v,320,66+i*64,540,50,22,ink,nil,"left") end
     else
-        local totals=G.totals(state())
-        for i,s in ipairs(G.attrs) do
-            local y=66+64*i
-            word(p,s.label,172,y,186,48,23,ink,nil,"left")
-            word(p,"+"..G.format(s,totals[s.attr] or 0),415,y,276,48,24,jade,nil,"right")
-            if i<#G.attrs then rect(p,320,y+32,486,1,"#DFBF94") end
-        end
+        local totals,rows=G.totals(state()),{}
+        for i,s in ipairs(G.attrs) do rows[i]={s.label,"+"..G.format(s,totals[s.attr] or 0)} end
+        require("hero_detail_ui").attributes(c.opt,{{title="已镶嵌宝石加成",rows=rows}},
+            function(h)return modal(c,"宝石总属性",h)end)
     end
 end
 local function commit(c,req)

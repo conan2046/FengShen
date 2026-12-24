@@ -63,8 +63,8 @@ local function material(c,p,row,index,minimum)
     local function paint()
         if amount then amount:Destroy();quantity:Destroy() end
         local cost=row.n*row.cost
-        amount=D.word(p,"拥有 "..row.have.."/"..cost,270,y-31,238,35,25,
-            row.have<cost and {179,47,34,255} or D.ink,nil,"left")
+        local s,color=require("hero_detail_ui").amount(cost,row.have)
+        amount=D.word(p,s,270,y-31,238,35,25,color,nil,"left")
         quantity=D.word(p,"数量 "..row.n,474,y-31,156,35,24,D.ink,nil,"right")
         minus:SetStyle{opacity=row.max>0 and row.n>minimum and 1 or .52}
         plus:SetStyle{opacity=row.n<row.max and 1 or .52}

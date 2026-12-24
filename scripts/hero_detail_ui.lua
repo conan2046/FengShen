@@ -1,0 +1,81 @@
+-- 属性汇总和材料消耗均按 720 逻辑宽度绘制，宿主负责遮罩、返回和点击行为。
+local UI=require("urhox-libs/UI")
+local Theme=require("urhox-libs/UI/Core/Theme")
+local D=require("hero_dialog")
+local M={}
+local jade,red,brown="#186955","#B53020","#85451D"
+local function width(s,n)
+    return math.ceil(UI.MeasureTextWidth(s,Theme.FontSize(n),Theme.FontFace("realm-body","normal"))/1.5)+4
+end
+
+function M.amount(need,have,fmt)
+    fmt=fmt or require("gamedata").fmtNum
+    return fmt(need).." / "..fmt(have),have>=need and jade or red
+end
+
+function M.cost(p,id,need,have,x,y,w,size,font)
+    size,font=size or 42,font or 24
+    local s,color=M.amount(need,have)
+    local tw=math.min(w-size-10,width(s,font))
+    local icon=D.icon(p,id,x-(tw+10)/2,y,size)
+    D.word(p,s,x+(size+10)/2,y,tw,math.max(34,size),font,color)
+    return icon
+end
+
+-- 每组含标题、{名称, 数值} 列表和可选空态。按实际字宽配对，长项单独占一行。
+function M.attributes(opt,groups,makeCard)
+    local lines={}
+    local function add(line) lines[#lines+1]=line end
+    for _,g in ipairs(groups) do
+        if g.title then add({title=g.title}) end
+        local left
+        if #g.rows==0 then add({empty=g.empty or "暂无属性加成"}) end
+        for _,row in ipairs(g.rows) do
+            local cell={name=row[1],value=row[2],muted=row.muted,nw=width(row[1],23),vw=width(row[2],24)}
+            if cell.nw+cell.vw+12>234 then
+                add({cell,wide=true})
+                left=nil
+            elseif left then
+                left[2]=cell
+                left=nil
+            else
+                left={cell}
+                add(left)
+            end
+        end
+    end
+    local visible=math.min(#lines,14)*52
+    local card=makeCard(visible+112)
+    local cx=card.props.width/3
+    local body=card
+    local top=68
+    if #lines>14 then
+        local list=D.put(card,UI.ScrollView{scrollY=true,showScrollbar=false,scrollbarInteractive=false},
+            cx,top+visible/2,540,visible)
+        if opt.setupScroll then opt.setupScroll(list) end
+        body=UI.Panel{width=810,height=#lines*78,flexShrink=0}
+        list:AddChild(body)
+        cx,top=270,0
+    end
+    for i,line in ipairs(lines) do
+        local y=top+(i-.5)*52
+        if line.title then
+            D.rect(body,cx,y,536,41,"#F3E4C9",nil,9)
+            D.word(body,line.title,cx,y,512,40,23,brown)
+        elseif line.empty then
+            D.word(body,line.empty,cx,y,520,46,22,"#79604B")
+        else
+            if i>1 and lines[i-1][1] then D.rect(body,cx,y-26,516,1,"#EBD7B6") end
+            for j,cell in ipairs(line) do
+                local x=cx-260+(j-1)*286
+                local w=line.wide and 520 or 234
+                local nameW=math.min(cell.nw,w-12-math.min(cell.vw,w*.54))
+                local valueW=w-nameW-12
+                D.word(body,cell.name,x+nameW/2,y,nameW,46,23,D.ink,nil,"left")
+                D.word(body,cell.value,x+w-valueW/2,y,valueW,46,24,cell.muted and "#796C60" or jade,nil,"right")
+            end
+        end
+    end
+    return card
+end
+return M

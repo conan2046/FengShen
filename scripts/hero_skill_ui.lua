@@ -83,7 +83,7 @@ end
 local function closeModal(ctx)
     if ctx.modal then ctx.modal:Destroy();ctx.modal=nil end
 end
-local function popup(ctx,title,h,back)
+local function popup(ctx,title,h,back,attributes)
     closeModal(ctx)
     -- 最后挂载遮罩。指定 zIndex 会使 UI 库对同层底板与内容做不稳定排序。
     local function dismiss()
@@ -97,6 +97,11 @@ local function popup(ctx,title,h,back)
     ctx.modal=put(ctx.root,UI.Panel{id="shentong_modal",
         backgroundColor={30,15,6,152},onClick=dismiss},540,bottom/2,1080,bottom)
     ctx.modal.cardCenter=center
+    if attributes then
+        local card=require("hero_dialog").card(ctx.modal,360,center/1.5,606,h/1.5,ctx.access or {})
+        require("hero_realm_skin").heading(card,title,"shentong_close",dismiss,ctx.bindPressFeedback)
+        return card
+    end
     local card=paper(ctx.modal,540,center,940,h)
     card.heading=word(card,title,470,80,740,72,34)
     local b=box(card,846,80,76,76,0xf4dab4,38,0x9e5629,dismiss,"shentong_close")

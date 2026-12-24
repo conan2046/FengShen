@@ -46,29 +46,29 @@ local function detail(v,pos)
     if v.order[pos+1] then W.button(card,"next","下一位",519,205,122,53,function()turn(1)end,"pale") end
     local function attributes()
         local a=L.bonus(s,f and f.level or 0)
-        local lines={"当前属性　好感 "..(f and f.level or 0).." 级"}
+        local rows={}
         for i,b in ipairs(a) do
             local name=require("hero_attributes").definition(b.type).nameCN
-            local n=i<=#s.attrs and tostring(b.up) or W.percent(b.up)
-            lines[#lines+1]=name.." +"..n..(f and "" or "（邀约后生效）")
+            rows[i]={name,"+"..(i<=#s.attrs and tostring(b.up) or W.percent(b.up))}
         end
-        W.info(v,"仙师属性",lines)
-        local function back() detail(v,pos) end
-        v.mask.props.onClick=back
-        for _,id in ipairs({"yx_close","yx_ok"}) do
-            local btn=v.mask:FindById(id)
-            if btn then btn.props.onClick=back end
-        end
+        local title=f and "当前属性  ·  好感 "..f.level.." 级" or "属性预览  ·  邀约后生效"
+        require("hero_detail_ui").attributes(v.opt,{{title=title,rows=rows}},function(h)
+            local p=W.dialog(v,"仙师属性",h)
+            local function back() detail(v,pos) end
+            v.mask.props.onClick=back
+            v.mask:FindById("yx_close").props.onClick=back
+            return p
+        end)
     end
     W.button(card,"attrs","属性",511,110,96,46,attributes,"pale")
     if not f then
         local ok,hint=L.canInvite(v.st,s)
         W.text(card,"邀约条件",306,351,490,26,W.gold)
-        W.text(card,hint,306,415,485,24,ok and W.jade or W.red)
         if s.unlock[1]==21 then
             local id=s.unlock[2]
-            D.icon(card,id,306,506,85)
-            W.text(card,View.describe(id).name.."　"..(v.st.items[tostring(id)] or 0).." / "..s.unlock[3],306,582,512,22)
+            require("hero_detail_ui").cost(card,id,s.unlock[3],v.st.items[tostring(id)] or 0,306,496,440,65,26)
+        else
+            W.text(card,hint,306,415,485,24,ok and W.jade or W.red)
         end
         W.text(card,"结缘后可赠礼提升好感，领取回礼",306,654,528,21)
         W.button(card,"invite","邀约",306,743,215,65,function()
@@ -92,7 +92,8 @@ local function detail(v,pos)
     end
     local count=v.ten and 10 or 1
     local a=s.gifts[v.slot]
-    W.text(card,"消耗 "..View.describe(a[1]).name.." ×"..count.."　好感 +"..a[2]*count,306,609,532,22,W.jade)
+    require("hero_detail_ui").cost(card,a[1],count,v.st.items[tostring(a[1])] or 0,227,609,260,42,22)
+    W.text(card,"好感 +"..a[2]*count,436,609,146,22,W.jade)
     W.text(card,"可领回礼 "..(f.level-f.claimed).." 份",306,653,513,20,W.gold)
     W.check(card,"ten","赠送十份",70,732,v.ten,function()v.ten=not v.ten;detail(v,pos)end)
     W.button(card,"send","赠礼",306,734,138,62,function()
