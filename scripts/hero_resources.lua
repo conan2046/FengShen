@@ -160,6 +160,7 @@ function M.restore(state)
         if state.gear.profile then require("hero_profile").validate(state.gear) end
         if state.gear.pasture then require("hero_pasture").validate(state.gear.pasture) end
         if state.gear.invasion then require("hero_invasion").validate(state.gear.invasion) end
+        if state.gear.tower then require("hero_tower").validate(state) end
         if state.gear.abyssFloor then require("hero_abyss").validate(state.gear.abyssFloor) end
         local drops=state.gear.daily
         if drops then
@@ -498,6 +499,8 @@ function M.gear(state,seq,req,petState)
         return require("hero_pasture").apply(draft,req)
     elseif op=="invasion" then
         return require("hero_invasion").apply(draft,req,change)
+    elseif op=="tower" then
+        return draft,require("hero_tower").apply(draft,req,change)
     elseif op=="profile" then
         return draft,require("hero_profile").apply(g,req)
     elseif op=="wing" then

@@ -118,13 +118,18 @@ return function(M, ctx)
     end
 
     -- 战斗外的首领预览与战斗实体共用骨架包围盒、朝向与皮肤。
+    -- 敌方应朝左。金光仙的原骨骼已经朝左，预览、预热和正式战斗共用朝向。
+    local function enemyFlip(src)
+        return src~="sprites/045_45/hero_9207.json"
+    end
+
     function M.CreateCombatPreview(tier,slot,wave,layer,override)
         local sp=GD.cfg.monsters.spine
         local hero=tier=="player"
         local src=override or (hero and sp.player or pickSpineSrc(tier,slot,wave,layer))
         local idle=(hero and sp.animPlayer or sp.animMonster).idle
         local model=UI.Spine{src=src,animation=idle,loop=true,objectFit="contain",
-            flipX=not hero,pma=false,pointerEvents="none"}
+            flipX=not hero and enemyFlip(src),pma=false,pointerEvents="none"}
         guardSpineUntilSized(model)
         if not hero then applySpineSkin(model,idle) end
         return model,src
@@ -161,10 +166,7 @@ return function(M, ctx)
         return boxW
     end
 
-    -- 阵营朝向（硬编码约定，按实测效果）：我方单位 flipX=false（与主角一致，面向右侧敌人）；
-    -- 敌方单位 flipX=true（翻向左侧，与我方对峙）。新增单位自动适用。
     local HERO_FLIP = false
-    local MONSTER_FLIP = true
 
     -- 提前分帧创建下一波的骨骼，避免 24 个 Spine 在刷波同一帧集中加载。
     -- 只缓存未挂入场景的控件；波次或战斗切换时销毁未使用的实例。
@@ -212,7 +214,7 @@ return function(M, ctx)
         warm.index = warm.index + 1
         local spine = UI.Spine {
             src=M.whiteSpineSources[src] or src, animation=GD.cfg.monsters.spine.animMonster.idle, loop=true,
-            objectFit='contain', flipX=MONSTER_FLIP, pma=false, position='absolute',
+            objectFit='contain', flipX=enemyFlip(src), pma=false, position='absolute',
             left=0, top=0, width=1, height=1, pointerEvents='none', speed=ctx.gameSpeed,
         }
         spine._boundsSrc = src
@@ -254,7 +256,7 @@ return function(M, ctx)
             else
             spine = UI.Spine {
                 src = M.whiteSpineSources[src] or src, animation = GD.cfg.monsters.spine.animMonster.idle, loop = true,
-                objectFit = "contain", flipX = MONSTER_FLIP, pma = false,
+                objectFit = "contain", flipX = enemyFlip(src), pma = false,
                 position = "absolute", left = 0, top = 0, width = lay.w, height = lay.h,
                 pointerEvents = "none",
                 speed = ctx.gameSpeed,   -- 按当前战斗档位初始化动画播放速度
@@ -275,7 +277,7 @@ return function(M, ctx)
             visualH = lay.h * sizeScale * 0.5
             local boxW = fitSpineSize(spine, visualH, lay.w / 2, lay.h)
             local bounds = require("spine_bounds")[src]
-            local bf = bounds and (MONSTER_FLIP and (1 - bounds.rootFrac) or bounds.rootFrac)
+            local bf = bounds and (enemyFlip(src) and (1 - bounds.rootFrac) or bounds.rootFrac)
                 or (GD.cfg.monsters.spine.bodyFracs and GD.cfg.monsters.spine.bodyFracs[src])
             if bf then spine:SetStyle({ left = lay.w / 2 - boxW * bf }) end
             w:AddChild(spine)

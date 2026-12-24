@@ -442,6 +442,7 @@ return function(M, ctx)
         end
         invoke(M.BuildRealtimeField,host)
         invoke(M.InitScene)
+        if rt.activePet then invoke(M.RefreshPetMascot,rt.activePet,true) end
         -- 只转发表现。关卡推进、任务、主线掉落、死亡重试均留在原对局。
         local events=core.events
         core.events={}
@@ -450,7 +451,7 @@ return function(M, ctx)
         core.events=events
         for _,name in ipairs({"onAttackImpact","onMonsterHurt","onKill","onUnitAttackStart",
             "onComboAttackStart","onAttackAnimationEnd","onUnitDodge","onPlayerHurt","onPlayerHeal",
-            "onShield","onSkillImpact","onRuneImpact","onSkillHeal"}) do
+            "onShield","onSkillImpact","onRuneImpact","onSkillHeal","onActivePet"}) do
             local prior,visual=events[name],assert(visuals[name])
             events[name]=function(...)
                 if prior then prior(...) end

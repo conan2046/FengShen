@@ -1,0 +1,30 @@
+-- 由 R-玲珑塔_HeroTower.xlsx 导出。
+return {level=3,seconds=60,chargeMs=2500,periodMs=6000,heavyBP=22000,healBP=500,exposedMs=3000,bonusBP=5000,
+talents={
+{attr=4,name="御剑",gainBP=500,cap=5},
+{attr=6,name="护身",gainBP=500,cap=5},
+{attr=5,name="固元",gainBP=500,cap=5},
+},
+chapters={
+{id=1,name="镇妖",last=5,bonus={{100,1},{103,10}}},
+{id=2,name="破阵",last=10,bonus={{100,2},{103,20}}},
+{id=3,name="问心",last=15,bonus={{100,3},{103,30}}},
+},
+floors={
+{id=1,chapter=1,name="寒戟龙将",spine="sprites/034_34/hero_3305.json",rule="shield",shields=3,attack=48,defense=6,hp=850,drops={{101,10},{102,1}}},
+{id=2,chapter=1,name="火灵圣母",spine="sprites/038_38/hero_3405.json",rule="charge",shields=0,attack=64,defense=8,hp=1300,drops={{101,10},{102,1}}},
+{id=3,chapter=1,name="妲己",spine="sprites/033_33/hero_3303.json",rule="heal",shields=0,attack=85,defense=10,hp=1990,drops={{101,10},{102,1}}},
+{id=4,chapter=1,name="赤袍法师",spine="sprites/029_29/hero_3206.json",rule="expose",shields=0,attack=113,defense=13,hp=3044,drops={{101,10},{102,1}}},
+{id=5,chapter=1,name="金光仙",spine="sprites/045_45/hero_9207.json",rule="storm",shields=3,attack=150,defense=16,hp=4658,drops={{101,10},{102,1}}},
+{id=6,chapter=2,name="赤刃妖王",spine="sprites/044_44/hero_9107.json",rule="charge",shields=0,attack=200,defense=21,hp=7126,drops={{101,20},{102,2}}},
+{id=7,chapter=2,name="白发枪将",spine="sprites/039_39/hero_3408.json",rule="expose",shields=0,attack=266,defense=26,hp=10904,drops={{101,20},{102,2}}},
+{id=8,chapter=2,name="申公豹",spine="sprites/023_23/hero_3102.json",rule="storm",shields=4,attack=353,defense=34,hp=16682,drops={{101,20},{102,2}}},
+{id=9,chapter=2,name="高兰英",spine="sprites/040_40/hero_3410.json",rule="charge",shields=0,attack=470,defense=43,hp=25524,drops={{101,20},{102,2}}},
+{id=10,chapter=2,name="敖光",spine="sprites/031_31/hero_3301.json",rule="storm",shields=4,attack=625,defense=55,hp=39052,drops={{101,20},{102,2}}},
+{id=11,chapter=3,name="赤甲战将",spine="sprites/042_42/hero_3503.json",rule="heal",shields=0,attack=831,defense=71,hp=59749,drops={{101,30},{102,3}}},
+{id=12,chapter=3,name="寒戟龙将",spine="sprites/034_34/hero_3305.json",rule="storm",shields=5,attack=1106,defense=91,hp=91417,drops={{101,30},{102,3}}},
+{id=13,chapter=3,name="妲己",spine="sprites/033_33/hero_3303.json",rule="mirror",shields=5,attack=1470,defense=116,hp=139867,drops={{101,30},{102,3}}},
+{id=14,chapter=3,name="申公豹",spine="sprites/023_23/hero_3102.json",rule="storm",shields=5,attack=1956,defense=149,hp=213997,drops={{101,30},{102,3}}},
+{id=15,chapter=3,name="金光仙",spine="sprites/045_45/hero_9207.json",rule="mirror",shields=5,attack=2601,defense=190,hp=327415,drops={{101,30},{102,3}}},
+},
+}
