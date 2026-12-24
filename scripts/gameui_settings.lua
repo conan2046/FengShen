@@ -418,8 +418,9 @@ return function(M, ctx)
                 width='100%',height=48,gap=8,flexShrink=0}
             local swordDebugBox = UI.Panel {width=28,height=28,borderRadius=5,borderWidth=2,
                 borderColor={130,119,101,255},backgroundColor={0,0,0,0},justifyContent='center',alignItems='center'}
-            swordDebugBox:AddChild(UI.Panel {visible=false,width=21,height=21,
-                backgroundImage='image/evolution/Icon_SelectedTick_Default.png',backgroundFit='contain',pointerEvents='none'})
+            local swordTick=require("ui_atlas_images").checkmark(21)
+            swordTick:SetVisible(false)
+            swordDebugBox:AddChild(swordTick)
             swordDebugRow:AddChild(swordDebugBox)
             swordDebugRow:AddChild(UI.Label {text='显示飞剑调试按钮',fontSize=20,fontColor=ctx.common.rgba(ctx.common.colors.ink),pointerEvents='none'})
             content:InsertChild(swordDebugRow,1)

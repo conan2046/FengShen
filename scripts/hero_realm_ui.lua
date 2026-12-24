@@ -182,7 +182,7 @@ function M.open(opt)
         require("hero_item_fx").attach(node,reward,88,88,187)
         if got then
             rect(node,88,187,85,85,{17,7,3,108})
-            skin.tick(node)
+            put(node,require("ui_atlas_images").checkmark(),87,183,55,46)
         elseif ready then
             claimable(node)
         end

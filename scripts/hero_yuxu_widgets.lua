@@ -40,7 +40,7 @@ function W.check(p,id,label,x,y,on,fn,dark)
     W.tap(p,id,x+w/2-12,y,w,39,fn)
     D.rect(p,x,y,24,24,on and W.jade or W.paper,"#724B28",5)
     if on then
-        Skin.ornament(p,x,y,24,24,function(path)path({4,11,10,17,20,5},nil,0xfff6ce,3)end)
+        put(p,require("ui_atlas_images").checkmark(),x,y,24,24)
     end
     W.text(p,label,x+w/2+5,y,w-24,19,dark and W.paper or W.ink,dark and W.ink)
 end

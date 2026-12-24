@@ -312,7 +312,7 @@ function M.OpenPicker()
             state:SetStyle{textAlign='center'};place(cell,state,2,138,141,21)
             if group.chosen>0 then
                 place(cell,require('ui_atlas_images').selectionFrame(),0,0,145,168)
-                place(cell,image('Icon_SelectedTick_Default',27,27,{pointerEvents='none'}),115,2)
+                place(cell,require('ui_atlas_images').checkmark(27),115,2)
             end
             cell.props.onClick=function()
                 local nextUid
