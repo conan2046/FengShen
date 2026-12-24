@@ -1,5 +1,5 @@
-// Rebuild the common UI atlas. After loose files are removed, existing atlas frames
-// remain the lossless source for the next rebuild.
+// Rebuild from loose files or the matching cached source of the current atlas.
+const compression=require('../Luban/quantize_atlas.cjs');
 const fs=require('fs'),sharp=require('sharp');
 const dir='assets/image/ui_atlases', json=dir+'/common.json', png=dir+'/common.png';
 const previous=JSON.parse(fs.readFileSync(json,'utf8'));
@@ -18,6 +18,7 @@ const inputs=new Set(Object.keys(previous.frames).map(k=>k.replaceAll('__','/')+
 for(const p of process.argv.slice(2)) if(p.startsWith('image/')&&p.endsWith('.png')) inputs.add(p);
 const key=p=>p.slice(0,-4).replaceAll('/','__');
 async function main(){
+  const original=compression.source(png);
   const entries=[];
   for(const p of inputs){
     let data,w,h;
@@ -26,7 +27,7 @@ async function main(){
       data=res.data; w=res.info.width; h=res.info.height;
     } else {
       const old=previous&&previous.frames[key(p)]; if(!old) throw Error('Missing source '+p);
-      const f=old.frame,res=await sharp(png).extract({left:f.x,top:f.y,width:f.w,height:f.h}).ensureAlpha().raw().toBuffer({resolveWithObject:true});
+      const f=old.frame,res=await sharp(original).extract({left:f.x,top:f.y,width:f.w,height:f.h}).ensureAlpha().raw().toBuffer({resolveWithObject:true});
       data=res.data;w=f.w;h=f.h;
     }
     const target=resize[p],cut=crop[p];
@@ -82,6 +83,8 @@ async function main(){
   const hp=frames[key('image/HPBars_Frame_Dark_160.png')].frame;
   const sf=(x,w)=>({frame:{x:hp.x+x,y:hp.y,w,h:26},rotated:false,trimmed:false,spriteSourceSize:{x:0,y:0,w,h:26},sourceSize:{w,h:26}});
   fs.writeFileSync('assets/image/hp_frame_slices.json',JSON.stringify({frames:{left:sf(0,13),center:sf(13,134),right:sf(147,13)},meta:{image:'ui_atlases/common.png',size:{w:limit,h},scale:'1'}},null,2)+'\n');
+  compression.quantize(png);
   console.log(JSON.stringify({frames:entries.length,width:limit,height:h,bytes:fs.statSync(png).size}));
 }
-main().catch(e=>{console.error(e);process.exitCode=1});
+if(require.main===module) main().catch(e=>{console.error(e);process.exitCode=1});
+module.exports=main;

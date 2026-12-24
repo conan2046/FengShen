@@ -20,5 +20,6 @@ async function pack(){
   for(let i=1;i<=19;i++) await add('Title/Title_'+String(i).padStart(3,'0')+'.png',i-1,4,760,216,92)
   await sharp({create:{width:928,height:1220,channels:4,background:'#00000000'}})
     .composite(sprites).png({compressionLevel:9}).toFile(path.join(__dirname,'../assets/image/ui_atlases/hero_profile.png'))
+  require('./quantize_atlas.cjs').quantize(path.join(__dirname,'../assets/image/ui_atlases/hero_profile.png'))
 }
 pack().catch(e=>{console.error(e);process.exitCode=1})

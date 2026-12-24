@@ -34,7 +34,8 @@ def equipment_colors():
     art = read_book(BOOK, SCHEMA, set(), {"art", "slot", "file", "kind", "prefix"})
     frames = json.loads(ATLAS.read_text(encoding="utf-8"))["frames"]
     bases = {}
-    with Image.open(ATLAS.with_suffix(".png")) as atlas:
+    with Image.open(ATLAS.with_suffix(".png")) as page:
+        atlas = page.convert("RGBA")  # pngquant 输出的 P 模式直接取像素会得到调色板索引。
         for key, _, kind, *_ in art["底框"]:
             rect = frames[key]["frame"]
             rgb = atlas.getpixel((rect["x"] + rect["w"] // 2, rect["y"] + rect["h"] // 2))[:3]

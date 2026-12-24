@@ -60,7 +60,8 @@ async function build(){
   const frames={},pixels=Buffer.alloc(2048*2048*4),inputs=new Map();
   const names=[...keys.sort(),'backdrop'];
   if(names.length>49||!keys.length)throw Error('Unexpected atlas count');
-  const source=await sharp(out+'.png').ensureAlpha().raw().toBuffer();
+  const compression=require('../Luban/quantize_atlas.cjs');
+  const source=await sharp(compression.source(out+'.png')).ensureAlpha().raw().toBuffer();
   for(const [index,key] of names.entries()){
     const file=key==='backdrop'?(process.argv[2]||root+'/backdrop.png'):src+'/'+key+'.png';
     const input=Buffer.alloc(256*256*4);
@@ -107,6 +108,7 @@ async function build(){
   }
   fs.writeFileSync(out+'.png',png);
   fs.writeFileSync(out+'.json',JSON.stringify({frames,meta:old.meta},null,2)+'\n');
+  compression.quantize(out+'.png');
   console.log('monster_icon: '+keys.length+' icons, '+keys.length+' aliases, 1 backdrop. Pixel checks passed.');
 }
 build().catch(e=>{console.error(e);process.exitCode=1});
