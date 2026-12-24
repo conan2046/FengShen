@@ -1,0 +1,109 @@
+-- 入口编号保留来源索引。只注册已有落点的引导。* 只匹配可见列表中的第一项。
+local M={order={},routes={},manual={}}
+local function add(id,...)
+    local row={...}
+    assert(not M.routes[id] and #row%2==0)
+    M.routes[id]=row
+    M.order[#M.order+1]=id
+end
+local camp,town,adv,skill="tab_camp","tab_town","tab_adventure","tab_skill"
+local boss="hero_boss_entry"
+local task="hero_task"
+local world="hero_world"
+local realm="hero_advance"
+local function travel(id,key,name,...)
+    add(id,adv,"点开历练，前往"..name,"adventure_"..key,"进入"..name,...)
+end
+local function building(id,tab,key,name,...)
+    add(id,tab,(tab==camp and "到洞府查看" or "到主城查看")..name,
+        (tab==camp and "camp_icon_" or "town_icon_")..key,"点开"..name,...)
+end
+add(110,"equipment_recommend_confirm","比较属性，合适再穿戴或替换")
+add(109,task,"任务已完成，点这里领取奖励")
+local bosses={120,130,140,147,701,703,705,707,709,711}
+M.bosses=bosses
+for stage,id in ipairs(bosses) do
+    local line="第"..stage.."关首领已现身，点击查看"
+    if stage<=4 then add(id,boss,line,"boss_challenge","准备好后，点击挑战首领")
+    else add(id,boss,line) end
+end
+add(101,task,"征战自动进行，完成主线后点此领奖")
+add(104,"battle_skill_slot_1","神通会自动施放，点此查看招式")
+add(901,task,"跟随主线征战，任务完成后点此领奖")
+add(903,task,"进入第二关，继续完成主线任务")
+add(115,world,"提升世界等级，改善装备掉落",
+    "hero_world_upgrade","确认灵晶消耗后开始提升","hero_world_speed","可用加速卷轴缩短等待时间")
+add(123,"hero_auto","打开自动设置，选择征战方式","auto_start","核对消耗和选项，再开启自动")
+add(150,skill,"学会了新神通，前往装配","shentong_1050","点开回天剑舞，查看招式效果",
+    "skill_equip","装配回天剑舞","shentong_back","返回征战，试试新神通")
+travel(160,"pasture","灵兽牧场","pasture_challenge","点击挑战，守住牧场")
+building(180,camp,"pet","灵宠","pet_slot_1","点选主战位，安排灵宠出战",
+    "pet_pick_*","选择一只灵宠","pet_confirm","确认出战阵容","pet_tab_2","在招募页寻找更多灵宠")
+add(210,skill,"神通符文已开放","shentong_1010","点开金光斩，查看符文",
+    "rune_1011","选择符文查看激活条件","rune_activate","碎片足够时可激活符文",
+    "rune_1011","再次查看已激活的符文","rune_bind","装备已激活的符文",
+    "shentong_close","返回神通列表","shentong_rune_1","在这里召唤符文")
+travel(220,"arena","封神擂台","arena_challenge","查看可挑战的对手")
+add(230,"hero_slot_wing","羽翼已开放，查看培养方式","wing_train","核对材料后培养羽翼")
+travel(250,"rift","器灵秘境","rift_challenge","查看门票消耗，开始挑战")
+building(270,camp,"power","器灵","spirit_bag_*","点选背包中的器灵","spirit_equip","装配器灵，激活对应属性")
+building(280,camp,"gem","宝石","gem_socket_1","点击已开放的宝石孔","gem_candidate_*","选择适合的宝石",
+    "gem_install","确认镶嵌宝石","gem_synthesis","多余的同类宝石可以合成")
+building(300,camp,"relic","封神灵宝","relic_tab_2","前往寻宝，收集灵宝碎片")
+building(310,town,"library","藏经楼","yx_library_tab2","到仙师结缘页拜访仙师",
+    "yx_sage*","点选仙师查看结缘条件","yx_invite","满足条件后可邀约仙师","yx_gift1","选择礼物可提升好感")
+building(348,town,"palace","玉虚宫","yx_visit","查看祈愿消耗，获取古籍","yx_read","研读古籍，积累修为")
+building(358,town,"tower","玲珑塔","tower_points","点击塔印查看可分配的加成",
+    "tower_cancel","返回玲珑塔","tower_start","准备好后挑战当前层")
+building(369,town,"relic","多宝殿","duobao_card_1","选择开天印","duobao_enter","进入神器修炼")
+add(372,"duobao_card_1","开天印能强化被动神通")
+add(373,"duobao_card_1","选择开天印，查看神器效果")
+add(374,"duobao_upgrade","材料充足时，可提升神器等级")
+add(376,"duobao_card_2","点开万灵幡，查看灵宠加成")
+add(905,"duobao_card_3","点开天机玉简，查看典籍加成")
+for _,id in ipairs({381,385}) do
+    add(id,skill,id==381 and "开天印已解开第四被动位的封印" or "开天印已强化被动神通",
+        id==381 and "passive_4" or "passive_1","查看被动神通和装配条件")
+end
+add(389,"passive_1","查看开天印对被动神通的加成")
+for i,level in ipairs({8,15,25}) do add(600+i,skill,"达到"..level.."级，查看新神通") end
+for i=1,2 do
+    local base=80000001+i*100
+    add(base+10,world,"灵晶充足，可以提升世界等级")
+    add(base+20,world,"卷轴充足，可以加速世界等级提升")
+    add(base+30,realm,"进阶条件已满足，前往晋升")
+    add(base+40,realm,"等级已达上限，查看进阶任务")
+end
+for _,id in ipairs({909,914,919}) do
+    building(id,town,"palace","玉虚宫","yx_tab3","查看天机玉简对供奉位的加成")
+end
+for _,id in ipairs({924,926,928,930,932}) do
+    add(id,"duobao_features","查看天机玉简新解锁的特性")
+end
+building(939,camp,"mark","铭印","rift_mark_mastery","打开专精，查看部位与技能效果")
+building(952,camp,"mount","坐骑","mount_tab_bag","到马厩查看坐骑","mount_look_*","选择坐骑查看解锁或升星条件",
+    "mount_tab_equip","返回坐骑页","mount_food","喂养可提升坐骑共享等级")
+add(14,"rift_back","已选好猎物，返回秘境","rift_challenge","挑战秘境有机会遇到猎物")
+
+-- 主动点击只在本次界面有效，重复查看不受一次性引导影响。
+M.manual={
+    [1]={"hero_task","自动征战中，施法与斩妖可推进任务"},
+    [2]={realm,"查看进阶任务和境界奖励"},[3]={world,"查看世界等级与提升条件"},
+    [4]={boss,"点击首领入口","boss_challenge","挑战首领，通关后继续征战"},
+    [5]={adv,"选择已开放的历练"},[6]={"hero_slot_wing","前往培养羽翼"},
+    [7]={camp,"前往洞府，查看养成入口"},[8]={skill,"前往神通，查看招式"},
+    [9]={task,"查看当前主线任务"},[10]={adv,"打开历练","adventure_arena","进入封神擂台"},
+    [11]={town,"前往主城"}
+}
+-- 进行中的主线按原始编号取例外项。一般通关任务 116821 起部分改为战斗入口。
+function M.task(id,kind)
+    if id==1048 or id==101206 or id==1062 or id==1206 then return 5 end
+    if id==1088 then return 8 end
+    if id==101207 or id==1239 or id==1207 or id==1238 then return 7 end
+    if id==1052 then return 10 end
+    if id==1057 or id==1666 or id==1667 then return 6 end
+    if id==1016 then return 2 end
+    if id>=1668 and id<=1671 then return 7 end
+    return kind==5 and id<116821 and 4 or 1
+end
+return M

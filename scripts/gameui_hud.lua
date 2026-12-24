@@ -278,6 +278,7 @@ return function(M, ctx)
                     elseif receipt then
                         M.ShowTips(tostring(receipt),TipStyle.Color("warning"),nil,true)
                     end
+                elseif item.task.kind=="hero" and require("hero_guide").task(item.task) then return
                 elseif item.task.sourceId==1062 then M.OpenHeroDestination("pasture")
                 elseif item.task.sourceId==1206 then M.OpenHeroDestination("rift")
                 elseif item.task.sourceId==1207 then M.ShowPage("camp")

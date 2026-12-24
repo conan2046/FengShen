@@ -333,6 +333,7 @@ return function(M, ctx)
         if not ok then error(err, 0) end
         if ctx.view.roomProgress then ctx.view.roomProgress:sync(M.rt) end
         if ctx.view.compactHome and ctx.view.syncHome then ctx.view.syncHome() end
+        require("hero_guide").update(M,ctx,dt)
         M.TrackCombatPower()
         if M.powerBanner then M.CombatPowerBanner.Update(M.powerBanner,dt) end
     end
