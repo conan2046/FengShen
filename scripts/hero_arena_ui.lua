@@ -98,7 +98,9 @@ local function buttonFace(p,x,y,w,h,style)
 end
 local function button(p,id,t,x,y,w,h,fn,style)
     local b=buttonFace(p,x,y,w,h,style)
-    text(b,t,w/2,h/2-2,w-18,24,cream,true)
+    local offset=id=="ranking" and 20 or 0
+    if offset>0 then require("hero_entry_icons").rank(b,39,h/2-2,38) end
+    text(b,t,w/2+offset,h/2-2,w-18-offset*2,24,cream,true)
     tap(p,id,x,y,w,h,fn,b)
 end
 submit=function(op,uid,logId)

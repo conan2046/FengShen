@@ -305,12 +305,8 @@ local function header(p,y)
     Skin.part(info,"cinnabar",24,25,48,49.5)
     label(info,"?",24,25,42,27,D.white,"#512712")
     tap(p,"help",62,y,72,72,help,info)
-    -- nav_rank_normal 的 320×350 原画布中，奖杯在 (52,42) 开始的 215×200 内。
     local face=Skin.face(p,635,y+116,102,93)
-    local clip=put(face,UI.Panel{overflow="hidden",pointerEvents="none"},51,34,62,58)
-    local k=62/215
-    put(clip,UI.Panel{backgroundImage=GD.cfg.assets.ui_tab_rank,backgroundFit="fill",
-        pointerEvents="none"},(160-52)*k,(175-42)*k,320*k,350*k)
+    require("hero_entry_icons").rank(face,51,34,62)
     label(face,"排行榜",51,77,100,19,D.white,"#211725")
     if c.v.p.previous>0 then
         put(face,UI.Panel{backgroundImage=GD.cfg.assets.ui_red_dot,backgroundFit="contain",pointerEvents="none"},81,12,21,21)

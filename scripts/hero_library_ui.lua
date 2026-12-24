@@ -37,7 +37,7 @@ local function video(v)
             if ok~=true then return v.warn("视频未完整播放，未发放寻幽镜") end
             v.commit({op="video",completed=true,remaining=left,adDay=day})
         end,"library_energy")
-    end,"gold")
+    end,"gold",true)
 end
 local function timers(v)
     local now=B.now()//1000
@@ -145,7 +145,8 @@ local function explore(v,p)
     v.bar=D.rect(p,135.5,1082,0,13,"#449A7C",nil,9)
     W.tap(p,"energy",220,1063,380,77,function()video(v)end)
     W.image(p,"jade",558,1060,178,58)
-    v.adText=W.text(p,"补充  2/2",558,1060,164,23,W.paper)
+    require("hero_entry_icons").video(p,499,1060,37)
+    v.adText=W.text(p,"补充  2/2",579,1060,124,23,W.paper)
     W.tap(p,"refill",558,1060,178,58,function()video(v)end)
     W.check(p,"multi","三倍探索",73,1135,v.p.mult==3,function()v.commit({op="multi"})end)
     W.check(p,"skip","跳过动画",257,1135,v.p.skip==1,function()v.commit({op="skip"})end)

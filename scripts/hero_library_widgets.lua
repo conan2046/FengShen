@@ -32,11 +32,13 @@ function W.cloud(p,x,y,w,h,mirror)
     end
     return node
 end
-function W.button(p,id,label,x,y,w,h,fn,style)
+function W.button(p,id,label,x,y,w,h,fn,style,video)
     local b=W.tap(p,id,x,y,w,h,fn)
     local key=style=="off" and "pale" or style or "jade"
     W.image(b,key,w/2,h/2,w,h)
-    W.text(b,label,w/2,h/2-1,w-16,math.min(30,h*.41),key=="jade" and W.paper or style=="off" and "#877363" or "#552C12")
+    local shift=video and 23 or 0
+    if video then require("hero_entry_icons").video(b,w/2-61,h/2,42) end
+    W.text(b,label,w/2+shift,h/2-1,w-16-2*shift,math.min(30,h*.41),key=="jade" and W.paper or style=="off" and "#877363" or "#552C12")
     return b
 end
 return W

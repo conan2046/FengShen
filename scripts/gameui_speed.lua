@@ -445,12 +445,14 @@ return function(M, ctx)
             description:AddChild(UI.Label { text = entry.title, fontSize = 33, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
             description:AddChild(UI.Label { text = entry.description, fontSize = 21, fontColor = ctx.common.colors.ink })
             row:AddChild(description)
-            local button = UI.Panel { id = "ad_reward_button_" .. entry.kind, width = 260, height = 80,
+            local button = UI.Row { id = "ad_reward_button_" .. entry.kind, width = 260, height = 80, gap = 8,
                 backgroundImage = "image/ui_btn_xuanzhong.png", backgroundFit = "fill",
                 justifyContent = "center", alignItems = "center" }
             local limit = entry.buff and 10 or GD.AdChestDailyLimit(entry.kind)
             local remaining = entry.buff and GD.AdBuffRemainingToday(entry.kind) or GD.AdChestRemainingToday(entry.kind)
-            local buttonText = not entry.buff and not M.AdPolicy.enabled and "领取奖励" or "观看广告"
+            local video = entry.buff or M.AdPolicy.enabled
+            if video then button:AddChild(require("hero_entry_icons").videoIcon(30)) end
+            local buttonText = video and "观看广告" or "领取奖励"
             button:AddChild(UI.Label { text = string.format("%s %d/%d", buttonText, limit - remaining, limit),
                 fontSize = 24, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
             button.props.onClick = function()

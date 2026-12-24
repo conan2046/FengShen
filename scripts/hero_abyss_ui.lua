@@ -58,11 +58,14 @@ function M.create(p,opt,st,leave,text,actions)
     local plus=S.part(p,"cinnabar",124,325,38,39)
     tap(p,"key",77,325,146,62,function() require("hero_item_access_ui").open(opt,keyId) end,plus)
     text(p,"+",124,324,36,25)
-    local function medallion(id,y,key,label,fn)
+    local function medallion(id,y,label,fn)
         local holder=S.face(p,659,y,92,98)
-        S.part(holder,"cinnabar",46,37,64,66)
-        if key==121 then put(holder,require("hero_icon")("rewards",121,78),46,37,52,52)
-        else S.glyph(holder,key,46,37,49) end
+        if id=="rank" then
+            require("hero_entry_icons").rank(holder,46,37,62)
+        else
+            S.part(holder,"cinnabar",46,37,64,66)
+            put(holder,require("hero_icon")("rewards",121,78),46,37,52,52)
+        end
         text(p,label,659,y+32,105,20,gold)
         tap(p,id,659,y,96,100,fn,holder)
     end
@@ -102,8 +105,8 @@ function M.create(p,opt,st,leave,text,actions)
         put(card,grid,308,313,516,400)
         opt.setupScroll(grid.scrollView_)
     end
-    medallion("rewards",433,121,"章节奖励",function()rewards()end)
-    medallion("rank",548,39,"排行榜",actions.rank)
+    medallion("rewards",433,"章节奖励",function()rewards()end)
+    medallion("rank",548,"排行榜",actions.rank)
     local function showChallenge(row)
         local card,mask=actions.modal(chapter.name.." · 第 "..row.level.." 层",652)
         local frame=put(card,UI.Panel{overflow="hidden",pointerEvents="none",borderRadius=9},323,233,578,334)
