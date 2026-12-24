@@ -280,6 +280,7 @@ return function(M, ctx)
             end
         end
         local function dropOrigin(monster)
+            if not M.CanShowDrops() then return end
             local from=monster and monster._w and monster._w:GetAbsoluteLayoutForHitTest()
             if from and from.w>0 and from.h>0 then
                 return {x=from.x+from.w/2,y=from.y+from.h/2}

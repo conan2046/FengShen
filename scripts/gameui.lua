@@ -293,9 +293,6 @@ function M.Build(rootPanel)
     legacy:SetStyle{top=0}
     local summary=UI.Panel{id="home_summary",position="absolute",left=0,top=50,width=W,
         height=ctx.height-GEO.pageTop-50,backgroundColor={255,245,221,255},pointerEvents="box-none"}
-    summary:AddChild(UI.Panel{position="absolute",left=0,top=GEO.tabsTop-GEO.pageTop-50,width=W,
-        height=GEO.TABS_H+GEO.bottomInset,backgroundColor={247,225,182,255},
-        borderTopWidth=5,borderColor={110,69,33,255},pointerEvents="none"})
     ctx.view.homeProfile,ctx.view.syncHome=require("hero_home_hud").build(stage,summary,M.OpenHeroDestination,ctx.common.bindPressFeedback)
     ctx.view.refreshHome,ctx.view.homeSlots,ctx.view.updateHomeTask=HeroHome.home(ctx.view.page_battle,M.OpenHeroDestination,ctx.common.bindPressFeedback,legacy,summary)
     stage:AddChild(ctx.view.page_battle)
@@ -312,7 +309,7 @@ function M.Build(rootPanel)
     end,GEO.menuBottomInset)
     ctx.view.page_shentong=require("hero_fullscreen").mount(UI.Panel{id="hero_shentong",position="absolute",
         top=0,left=0,width=W,height=ctx.height,visible=false,onClick=function()end})
-    ctx.view.page_shentong.skillBottom=ctx.height-GEO.bottomInset
+    ctx.view.page_shentong.skillBottom=GEO.tabsTop
     ctx.view.page_shentong.skillTop=math.max(GEO.sysTopInset,GEO.menuBottomInset-125,0)
     stage:AddChild(ctx.view.page_shentong)
     ctx.view.camp=nil
