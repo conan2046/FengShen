@@ -68,11 +68,9 @@ local function decoration(root,extra)
         path({347,598,360,588,373,598,360,608},nil,0xe3a54f,1.7)
         path({353,598,360,593,367,598,360,603},0xffda87)
     end)
-    for i=1,2 do
-        put(root,UI.Label{text="战斗胜利",fontSize=65,fontWeight="bold",lineHeight=1.14,textAlign="center",verticalAlign="middle",
-        fontColor=i==1 and {163,81,19,255} or {255,233,161,255},textStroke={width=i==1 and 4.5 or 3.4,color=i==1 and "#251d24" or "#6F3515"}},
-        360,i==1 and 347 or 344,376,108)
-    end
+    put(root,UI.Label{text="战斗胜利",fontSize=65,fontWeight="bold",lineHeight=1.14,textAlign="center",verticalAlign="middle",
+        fontColor={255,233,161,255},textStroke={width=1.5,color="#6F3515"},pointerEvents="none"},
+        360,344,376,108)
     local function banner(s,x,y,w,n)
         for _,i in ipairs({-1,1}) do
             rect(root,x+i*(w/2+55),y,92,1,copper)

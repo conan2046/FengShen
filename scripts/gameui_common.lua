@@ -15,13 +15,13 @@ local Label=UI.Label
 if type(Label)=="table" and not Label.safeWidthInstalled then
     Label.safeWidthInstalled=true
     local init,setStyle,setWidth,setAuto=Label.Init,Label.SetStyle,Label.SetWidth,Label.SetWidthAuto
-    -- Label 通过八次平移画描边。渔阳体的细笔画在大偏移下会分离，
-    -- 720 宽时让每次平移最多一像素。复用的样式表保留原值。
-    local function limitStroke(stroke)
-        if stroke and stroke.width and stroke.width>1.5 then
-            return {width=1.5,color=stroke.color}
-        end
-        return stroke
+    -- 八向偏移在 720 宽时最多一像素。20 号以下的角标、缩排文字按字号收细。
+    -- 保留原始宽度，复用控件把字号调大时可以恢复；不修改共享的描边表。
+    local function fitStroke(stroke,requested,size)
+        if not stroke or not requested or requested<=0 then return stroke end
+        local width=math.min(requested,1.5*math.min(1,(size or 20)/20))
+        if width==stroke.width and type(stroke.color)~="string" then return stroke end
+        return {width=width,color=stroke.color}
     end
     local function explicit(p)
         return p.padding~=nil or p.paddingHorizontal~=nil or p.paddingLeft~=nil or p.paddingRight~=nil
@@ -29,7 +29,8 @@ if type(Label)=="table" and not Label.safeWidthInstalled then
     function Label:Init(p)
         p=p or {}
         -- Widget:new 已持有 p，初始化必须在原表里替换描边。
-        p.textStroke=limitStroke(p.textStroke)
+        self.requestedStrokeWidth=p.textStroke and p.textStroke.width
+        p.textStroke=fitStroke(p.textStroke,self.requestedStrokeWidth,p.fontSize)
         self.defaultTextInset=not explicit(p) and p.whiteSpace~="normal"
         if self.defaultTextInset and p.width==nil then
             p.paddingLeft,p.paddingRight=GEO.TEXT_SAFE,GEO.TEXT_SAFE
@@ -44,8 +45,14 @@ if type(Label)=="table" and not Label.safeWidthInstalled then
                 setStyle(self,{paddingLeft=0,paddingRight=0})
             end
         end
-        local stroke=limitStroke(style.textStroke)
-        if stroke~=style.textStroke then
+        local source=style.textStroke
+        if source~=nil then
+            self.requestedStrokeWidth=source and source.width
+        elseif style.fontSize~=nil then
+            source=self.props.textStroke
+        end
+        local stroke=fitStroke(source,self.requestedStrokeWidth,style.fontSize or self.props.fontSize)
+        if stroke~=source then
             local copy={}
             for k,v in pairs(style) do copy[k]=v end
             copy.textStroke=stroke

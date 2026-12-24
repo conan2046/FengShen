@@ -1,9 +1,12 @@
 -- 战斗数字使用真实秒计时；不影响战斗、Spine 或技能提示的倍速。
 local M = {}
 
+-- 飘字弹出时放大到 1.24 倍，峰值描边也限制在 720 宽的一像素内。
+local peakScale = 1.24
+local strokeWidth = 1.5 / peakScale
 local styles = {
-    damage = {size = 26, color = {250, 245, 225, 255}, stroke = 2},
-    critical = {size = 38, color = {255, 190, 55, 255}, stroke = 2},
+    damage = {size = 26, color = {250, 245, 225, 255}},
+    critical = {size = 38, color = {255, 190, 55, 255}},
     hurt = {size = 34, color = {255, 125, 125, 255}},
     hurtCritical = {size = 44, color = {255, 85, 85, 255}},
     heal = {size = 32, color = {120, 235, 140, 255}},
@@ -35,9 +38,9 @@ local function pose(f)
     local drift = 1 - (1 - t) ^ 3
     local scale
     if t < 0.12 then
-        scale = 0.65 + 0.59 * (1 - (1 - t / 0.12) ^ 3)
+        scale = 0.65 + (peakScale - 0.65) * (1 - (1 - t / 0.12) ^ 3)
     elseif t < 0.29 then
-        scale = 1.24 - 0.24 * (1 - (1 - (t - 0.12) / 0.17) ^ 2)
+        scale = peakScale - (peakScale - 1) * (1 - (1 - (t - 0.12) / 0.17) ^ 2)
     else
         local ending = clamp((t - 0.72) / 0.28, 0, 1)
         scale = 1 - 0.25 * ending
@@ -127,7 +130,7 @@ function M.Spawn(state, ui, scene, owner, x, y, text, kind, sceneW, sceneH)
         widget:SetStyle({
             left = bestX - width / 2, top = bestY, width = width, height = height,
             fontSize = style.size, fontColor = style.color,
-            textStroke = {width = style.stroke or 3, color = "#17131B"},
+            textStroke = {width = strokeWidth, color = "#17131B"},
             scale = 0.65, opacity = 1, translateX = 0, translateY = 0,
         })
         widget:SetVisible(true)
@@ -137,7 +140,7 @@ function M.Spawn(state, ui, scene, owner, x, y, text, kind, sceneW, sceneH)
             position = "absolute", left = bestX - width / 2, top = bestY,
             width = width, height = height, text = text, textAlign = "center", maxLines = 1,
             fontSize = style.size, fontColor = style.color, fontWeight = "bold",
-            textStroke = {width = style.stroke or 3, color = "#17131B"}, pointerEvents = "none",
+            textStroke = {width = strokeWidth, color = "#17131B"}, pointerEvents = "none",
             scale = 0.65, transformOrigin = "center", zIndex = 110,
         }
         scene:AddChild(widget)

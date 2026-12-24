@@ -7,13 +7,14 @@ local white={255,245,212,255}
 local function label(id,value,size,color)
     return UI.Label{id=id,text=value,fontSize=size,lineHeight=1.12,fontWeight="bold",
         textAlign="center",verticalAlign="middle",fontColor=color or white,whiteSpace="nowrap",
-        textStroke={width=2,color="#361807"},pointerEvents="none"}
+        textStroke={width=1.5,color="#361807"},pointerEvents="none"}
 end
 
 -- 全屏遮罩的操作提示统一锚在屏幕下方，避开五入口，独立于卡片高度。
 local function bottomHint(overlay,id,text)
     local hint=label(id,text,28)
-    hint:SetStyle{position="absolute",left=0,bottom=165,width="100%",height=54,verticalAlign="middle"}
+    hint:SetStyle{position="absolute",bottom=165,width=208,height=54,alignSelf="center",verticalAlign="middle",
+        backgroundColor={31,17,9,206},borderRadius=12}
     overlay:AddChild(hint)
     return hint
 end
@@ -64,7 +65,7 @@ local function cell(row,index,inspect)
     fx.attach(frame,row,100)
     if row.amount~="" then
         local number=label("hero_reward_amount_"..index,row.amount,math.min(26,math.floor(138/utf8.len(row.amount))),{255,255,255,255})
-        number:SetStyle{position="absolute",bottom=0,right=5,textStroke={width=4,color="#1d0a06"}}
+        number:SetStyle{position="absolute",bottom=0,right=5,textStroke={width=1.5,color="#1d0a06"}}
         frame:AddChild(number)
     end
     local outer=UI.Panel{width=180,height=row.rune and 222 or 209,alignItems="center",gap=6,pointerEvents="box-none"}
@@ -92,17 +93,18 @@ local function render(root,rows,preview,advance,inspect,more,heading)
     local lineHeight=222
     for _,row in ipairs(rows) do if row.rune then lineHeight=240;break end end
     local card=UI.Panel{id="hero_reward_card",width="100%",height=120+length*lineHeight,
-        borderTopWidth=3,borderBottomWidth=3,borderColor={243,176,70,255},
+        borderBottomWidth=3,borderColor={243,176,70,255},
         backgroundGradient={type="linear",direction="to-bottom",from={138,63,16,229},to={59,22,11,219}},
-        alignItems="center",justifyContent="center",paddingTop=42,pointerEvents="box-none"}
-    local head=UI.Row{position="absolute",top=-60,width="100%",height=112,alignItems="center",
+        alignItems="center",justifyContent="center",paddingTop=45,pointerEvents="box-none"}
+    -- 顶线在标题两侧分段，避免穿过细描边的笔画间隙。
+    local head=UI.Row{position="absolute",top=-56,width="100%",height=112,alignItems="center",
         justifyContent="center",gap=15,pointerEvents="none"}
     local lineWidth=heading and 105 or 206
     head:AddChild(UI.Panel{width=lineWidth,height=3,backgroundColor=gold})
     head:AddChild(tile("rewards",16,68))
     local title=label("hero_reward_title",heading or (preview and "奖励预览" or "恭喜获得"),heading and 35 or 55,{255,239,143,255})
     if heading then title:SetStyle{width=640,flexShrink=0} end
-    title:SetStyle{textStroke={width=5,color="#953600"}}
+    title:SetStyle{textStroke={width=1.5,color="#7A2D00"}}
     head:AddChild(title)
     head:AddChild(tile("rewards",16,68))
     head:AddChild(UI.Panel{width=lineWidth,height=3,backgroundColor=gold})
