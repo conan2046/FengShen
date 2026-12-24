@@ -11,11 +11,11 @@ local CloudSave = require("cloudsave")
 local backgroundSince = nil
 local gameReady = false
 
--- TEMP 测试发放（用完即删）：仅对白名单 UID 调整世界等级到 15；灵晶发放沿用旧标记防重复。
+-- TEMP 测试发放（用完即删）：仅对白名单 UID 调整世界等级到 20；灵晶发放沿用旧标记防重复。
 local TEST_GRANT_UID = "1812170124"
 local TEST_CRYSTAL_AMOUNT = 1000000
 local TEST_JADE_AMOUNT = 100000
-local TEST_WORLD_LEVEL = 15
+local TEST_WORLD_LEVEL = 20
 local function applyTestGrant()
     local ok, err = pcall(function()
         if tostring(CloudSave.GetUserId()) ~= TEST_GRANT_UID then return end
