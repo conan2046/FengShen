@@ -431,7 +431,6 @@ return function(M, ctx)
         M.ShieldEffect.RemoveWhere(ctx.view.shieldEffect, function() return true end)   -- 场景重建，全部特效随旧 scene 作废
         ctx.view.shieldEffect = M.ShieldEffect.New(UI, ctx.view.scene)
         ctx.view.skillEffects = M.SkillEffects.New(UI,ctx.view.scene,M.SkillEffectPose)
-        M.SkillEffects.Warm(ctx.view.skillEffects)   -- 排队预热：后续帧逐张解码特效图集，避免首次命中同步解码卡顿
         -- 远山和草地位于独立背景层，不随角色场景重建而清除。
         -- 主角：使用当前 Spine 骨骼动画。
         local psrc = GD.cfg.monsters.spine.player

@@ -39,6 +39,7 @@ function M.Clear(state)
     for _,e in ipairs(state.active) do e.widget:Destroy() end
     for _,list in pairs(state.pool) do for _,w in ipairs(list) do w:Destroy() end end
     state.active,state.pool,state.count = {},{},0
+    state.warmQueue,state.warmPending,state.queued = nil,nil,nil
 end
 
 -- 换波只回收活动效果；场景仍在时保留控件，避免下一波命中帧集中重建。
@@ -47,29 +48,49 @@ function M.Reset(state)
     for i=#state.active,1,-1 do release(state,i) end
 end
 
---- 预热排队：把全部特效的图集解码与控件创建分摊到后续帧（每帧一项），
+--- 预热排队：把已装配特效的图集解码与控件创建分摊到后续帧（每帧一项），
 --- 避免首次命中时在渲染帧同步解码 60-230KB 大图集造成明显卡顿，
 --- 也避免在进场那一帧集中解码引发同量级的一次性尖峰。
 --- 全体技能（target=all，如神罚）会在同一帧为每只怪各 spawn 一个控件，
 --- 池需按怪位上限预建；其余家族也预建 2 只，覆盖前后两波未回收的空档。
 M.warmCounts = { god = 6, slash = 2, wind_hit = 8, flame = 2, blood = 2, meteor = 2, storm = 2, titan = 2, execution = 2, heal = 2 }
 
-function M.Warm(state)
-    if not state then return end
-    local keys = {}
-    for key in pairs(M.clips) do keys[#keys + 1] = key end
-    table.sort(keys) -- 顺序固定，预热行为可复现
-    local queue = {}
-    for _, key in ipairs(keys) do
-        for i = 1, M.warmCounts[key] or 1 do
-            queue[#queue + 1] = { key = key, decode = i == 1 }
+local function enqueue(state,key)
+    if not state or not key then return end
+    state.queued=state.queued or {}
+    if state.queued[key] then return end
+    state.queued[key]=true
+    state.warmQueue=state.warmQueue or {}
+    table.insert(state.warmQueue,{key=key,left=M.warmCounts[key] or 1})
+end
+
+function M.WarmFamily(state,family,flight)
+    if flight and family==1 then enqueue(state,"slash_f") end
+    enqueue(state,M.families[family])
+end
+
+-- 与 hero_skill_battle 的 onRuneImpact 对应。枚举已装符文的候选动作，不抽取随机数。
+function M.WarmHero(state,st)
+    if not state or not st.skills then return end
+    local rune=require("hero_rune")
+    for _,sid in pairs(st.skills.active or {}) do
+        local id=tonumber(sid)
+        local v=rune.equipped(st,id)
+        if id==1150 or (id==1060 and v) then enqueue(state,"storm") end
+        local routes=v and rune.cfg.routes[v*10+rune.info(st,v)]
+        for _,route in ipairs(routes and routes.routes or {}) do
+            local action=rune.cfg.actions[route[2]]
+            for _,hit in ipairs(action and action.strikes or {}) do
+                local spec=rune.cfg.damage[hit[2]]
+                if spec and spec.element==4 then enqueue(state,"flame") end
+                if spec and spec.element==6 then enqueue(state,"god") end
+            end
         end
     end
-    state.warmQueue = queue
 end
 
 --- 每帧消化一项预热（解码纹理 + 预建控件），并回收已绘制够帧数的预热控件（隐藏入池）。
-function M.WarmTick(state)
+function M.WarmTick(state,dt,paused)
     if not state then return end
     local pending = state.warmPending
     if pending then
@@ -88,16 +109,36 @@ function M.WarmTick(state)
             end
         end
     end
-    if not state.warmQueue or #state.warmQueue == 0 then return end
-    local job = table.remove(state.warmQueue, 1)
+    if paused or not state.warmQueue or #state.warmQueue == 0 then return end
+    local job = state.warmQueue[1]
     local key, clip = job.key, M.clips[job.key]
-    if job.decode then
-        local ImageCache = require("urhox-libs/UI/Core/ImageCache")
-        local SpriteSheet = require("urhox-libs/Sprite/SpriteSheet")
-        local sheet = SpriteSheet.Load(clip.src)   -- 解析图集 JSON（全局缓存）
-        local page = sheet and sheet:GetPageForFrame(1)
-        if page then ImageCache.Get(page) end      -- 解码大图集纹理
+    -- 同时只预取一张。下载完成后才创建控件，避免把占位纹理当作已预热。
+    if not job.started then
+        job.started=true
+        job.elapsed=0
+        local sheet=require("urhox-libs/Sprite/SpriteSheet").Load(clip.src)
+        job.page=sheet and sheet:GetPageForFrame(1)
+        if job.page and cache and cache.DownloadResource then
+            cache:DownloadResource(job.page,function(ok) job.ready=ok end)
+        else
+            job.ready=job.page~=nil
+        end
     end
+    if not job.ready then
+        job.elapsed=job.elapsed+(dt or 0)
+        if job.ready==false or job.elapsed>=8 then
+            table.remove(state.warmQueue,1)
+            state.queued[key]=nil
+        end
+        return
+    end
+    if not job.decoded then
+        local ImageCache = require("urhox-libs/UI/Core/ImageCache")
+        if ImageCache.Get(job.page)<=0 then ImageCache.Release(job.page) end
+        job.decoded=true
+    end
+    job.left=job.left-1
+    if job.left==0 then table.remove(state.warmQueue,1) end
     if state.count >= state.limit then return end
     state.seq = state.seq + 1; state.count = state.count + 1
     local widget = state.ui.Sprite {

@@ -472,7 +472,7 @@ return function(M, ctx)
                 field.wave=core.wave
                 ctx.actors.rebuildMonsters()
             end
-            M.SkillEffects.WarmTick(ctx.view.skillEffects)
+            M.SkillEffects.WarmTick(ctx.view.skillEffects,dt)
             M.UpdateHitStops(dt)
             M.UpdateMonsterDeaths(dt)
             M.SkillEffects.Update(ctx.view.skillEffects,dt,ctx.gameSpeed)

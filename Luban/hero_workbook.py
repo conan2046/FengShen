@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import shutil
+from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
@@ -10,6 +11,30 @@ import openpyxl
 from openpyxl.styles import Font, PatternFill
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def compact_rows(fields, rows, *, include_id=True):
+    """输入为 Lua 字面量（数值、字符串、数组）。字段名及常见值每页只写一次。"""
+    require(fields[0] == "id" and rows, "需要非空 ID 表")
+    columns = list(zip(*rows, strict=True))
+    require(len(columns) == len(fields), "字段数量不符")
+    # 把最常变化的参数排在前面，省去每行尾部的默认参数。Lua 中 0 和空串都是真值。
+    defaults = {i: Counter(col).most_common(1)[0] for i, col in enumerate(columns) if i}
+    order = sorted((i for i, (_, count) in defaults.items() if count != len(rows)),
+                   key=lambda i: defaults[i][1])
+    params = ["id"] + [f"v{i}" for i in order]
+    body = ["id=id"] if include_id else []
+    for i, (value, _) in defaults.items():
+        body.append(fields[i] + "=" + (f"v{i} or " if i in order else "") + value)
+    lines = ["local rows={}", "local function add(" + ",".join(params) + ")",
+             "rows[id]={" + ",".join(body) + "}", "end"]
+    for row in rows:
+        require(not any(v in ("false", "nil") for v in row), "紧凑表不支持布尔或空值")
+        args = [row[0]] + [row[i] if row[i] != defaults[i][0] else "nil" for i in order]
+        while args[-1] == "nil":
+            args.pop()
+        lines.append("add(" + ",".join(args) + ")")
+    return lines
 
 
 def require(test, label):

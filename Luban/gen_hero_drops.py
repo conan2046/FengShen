@@ -3,7 +3,7 @@ import gzip
 import hashlib
 import json
 
-from hero_workbook import ROOT, generate, require
+from hero_workbook import ROOT, compact_rows, generate, require
 from lua_table import to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-掉落组_HeroDrops.xlsx"
@@ -65,17 +65,18 @@ def render(tables):
                 if prefix == "groups":
                     require(0 <= row[1] <= 10000 and min(row[2], row[12], row[14], row[17]) >= 0,
                             f"掉落概率或冷却无效 {row[0]}")
-                parts = []
+                parts = [str(row[0])]
                 for key, value in zip(fields[1:], row[1:], strict=True):
                     if key in ARRAYS:
                         text = numeric_array(value)
                         token = f"a[{arrays.setdefault(text, len(arrays) + 1)}]"
                     else:
                         token = to_lua(value)
-                    parts.append(f"{key}={token}")
-                lines.append(f"    [{row[0]}]={{" + ",".join(parts) + "},")
+                    parts.append(token)
+                lines.append(parts)
             outputs[OUTPUT.with_name(name + ".lua")] = (
-                header + "---@type table[][]\nlocal a={\n" + ",\n".join(arrays) + "\n}\nreturn {\n" + "\n".join(lines) + "\n}\n")
+                header + "---@type table[][]\nlocal a={\n" + ",\n".join(arrays) + "\n}\n"
+                + "\n".join(compact_rows(fields, lines, include_id=False)) + "\nreturn rows\n")
     outputs[OUTPUT] = header + "return " + to_lua(index) + "\n"
     return outputs
 

@@ -163,17 +163,6 @@ function M.Build(rootPanel)
     end
     M.ApplyModeSpeed()
     M.SetupDrag()
-    -- 持续观察后台资源下载并计入流量。不传 onComplete 就不会在空闲时自动注销，
-    -- 因而能覆盖本次会话后续的每一次 DWP 下载（旧的 SetDownloadObserver 是单槽位
-    -- 且会在下载结束时被清掉，启动期和之后的下载都统计不到）。
-    -- 这里的观察者只负责累计；真正的早启动实例在 main.lua，用来覆盖 Build 之前的启动期下载。
-    if cache and cache.ObserveDownloads then
-        pcall(function()
-            cache:ObserveDownloads(function(_, _, completedBytes)
-                GD.AddTrafficBytes(completedBytes)
-            end)
-        end)
-    end
 
     -- 自适应几何：先按实际屏高算出上/下UI预留与战斗区中心，再据此搭建
     M.ComputeGeometry()
@@ -325,10 +314,6 @@ function M.Build(rootPanel)
     M.InitScene(); ctx.actors.rebuildMonsters()
     M.ShowPage("battle")
     M.RefreshAll()
-    if M.UsesHeroGear() then
-        require("hero_camp_ui").prefetch()
-        require("hero_town_ui").prefetch()
-    end
     if not M.ShowNewPlayerGuide() then M.ShowOfflineReward() end
     -- 恢复帧率悬浮开关（写回 GD.main 无变化，这里只同步 UI 可见性）
     ctx.settings.fpsEnabled = GD.main and GD.main.showFps == true or false

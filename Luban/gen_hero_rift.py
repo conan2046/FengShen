@@ -3,7 +3,7 @@ import gzip
 import json
 import re
 from functools import lru_cache
-from hero_workbook import ROOT, generate, require
+from hero_workbook import ROOT, compact_rows, generate, require
 
 BOOK = ROOT / "Luban/Datas/func/R-器灵秘境_HeroRift.xlsx"
 OUT = ROOT / "scripts/hero_rift_config.lua"
@@ -340,17 +340,25 @@ def render(tables):
         if isinstance(v,list):
             return "{"+",".join(map(val,v))+"}"
         return json.dumps(v,ensure_ascii=False)
-    lines=["-- 由 gen_hero_rift.py 从 "+BOOK.name+" 导出，禁止手改。","return {"]
+    lines=["-- 由 gen_hero_rift.py 从 "+BOOK.name+" 导出，禁止手改。","local config={}"]
     for key,(tab,fields) in zip(KEYS,SCHEMA.items(),strict=True):
-        lines.append(key+"={")
+        rows=[]
         for row in tables[tab]:
             require(len(row)==len(fields.split()) and row[0]>0,tab+str(row[0]))
-            lines.append("["+str(row[0])+"]={"+",".join(k+"="+val(v) for k,v in zip(fields.split(),row))+"},")
-        lines.append("},")
-    lines.append("naturalPerfect={")
+            rows.append([val(v) for v in row])
+        if len(rows)>=8:
+            lines.append("do")
+            lines.extend(compact_rows(fields.split(),rows))
+            lines.extend(["config."+key+"=rows","end"])
+        else:
+            lines.append("config."+key+"={")
+            for row in rows:
+                lines.append("["+row[0]+"]={"+",".join(k+"="+v for k,v in zip(fields.split(),row))+"},")
+            lines.append("}")
+    lines.append("config.naturalPerfect={")
     for k,n in sorted(natural_perfect(tables).items()):
         lines.append(f"[{k}]={n:.14g},")
-    return "\n".join(lines+["},","}",""])
+    return "\n".join(lines+["}","return config",""])
 
 
 if __name__=="__main__":
