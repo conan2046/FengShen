@@ -2,7 +2,7 @@
 local UI=require("urhox-libs/UI")
 local M={}
 local art="atlas:hero_town:"
-local atlases={"hero_town"}
+M.atlases={"hero_town"}
 local entries={
     {"tower","玲珑塔",353,-2,371,457,534,360},
     {"palace","玉虚宫",-7,262,410,408,199,575},
@@ -11,7 +11,7 @@ local entries={
     {"relic","多宝殿",367,825,355,316,537,1054},
 }
 function M.prefetch()
-    require("ui_atlas_images").prefetch(atlases)
+    require("ui_atlas_images").prefetch(M.atlases)
 end
 
 function M.create(sw,sh,geo,unlocked,onOpen,onLocked,bind)
@@ -40,7 +40,7 @@ function M.create(sw,sh,geo,unlocked,onOpen,onLocked,bind)
         return root,noop,noop
     end
     return require("hero_building_map")({prefix="town",title="主城",art=art,entries=layout,
-        scene=scene,width=sw,height=sh,atlases=atlases,dots={treasure=true,relic=true,tower=true,palace=true,library=true}},
+        scene=scene,width=sw,height=sh,dots={treasure=true,relic=true,tower=true,palace=true,library=true}},
         unlocked,onOpen,onLocked,bind)
 end
 return M

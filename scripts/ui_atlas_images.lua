@@ -53,18 +53,33 @@ function M.prefetch(groups)
     end)
 end
 
-function M.ready(groups)
-    for _,group in ipairs(groups) do
+-- 神通图标按 8 × 8 直接裁取，没有 SpriteSheet 描述。
+local skillAtlasSide=1152
+function M.textureReady(group)
+    local page,w,h
+    if group=="hero_skills" then
+        page=atlasDir..group..'.png'
+        w,h=skillAtlasSide,skillAtlasSide
+    else
         local sheet=SpriteSheet.Load(atlasDir..group..'.json')
         if not sheet then return false end
-        local page,w,h=sheet:GetPageForFrame(1)
+        page,w,h=sheet:GetPageForFrame(1)
         if not page then return false end
-        if ImageCache.Get(page)<=0 then
-            ImageCache.Release(page)
-            return false
-        end
-        local iw,ih=ImageCache.GetSize(page)
-        if iw~=w or ih~=h then return false end
+    end
+    if group=='landscape' then
+        return require('ui_repeat_atlas').ready(ImageCache.GetContext(),page,w,h)
+    end
+    if ImageCache.Get(page)<=0 then
+        ImageCache.Release(page)
+        return false
+    end
+    local iw,ih=ImageCache.GetSize(page)
+    return iw==w and ih==h
+end
+
+function M.ready(groups)
+    for _,name in ipairs(groups) do
+        if not M.textureReady(name) then return false end
     end
     return true
 end
@@ -175,7 +190,7 @@ function M.Install(UI)
         if not group then return original(self,nvg,path,l,fit,slice,radius,tint,opacity) end
         local page,aw,ah,frame,backdrop
         if group=='hero_skills' then
-            page,aw,ah,frame='image/ui_atlases/hero_skills.png',1152,1152,skillFrame(key)
+            page,aw,ah,frame='image/ui_atlases/hero_skills.png',skillAtlasSide,skillAtlasSide,skillFrame(key)
         else
             local sheet=SpriteSheet.Load(atlasDir..group..'.json')
             frame=sheet and sheet:GetFrameByKey(key)

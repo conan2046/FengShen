@@ -1,6 +1,7 @@
 -- 首页入口、洞府、底栏和页面切换。由 gameui 统一装配。
 local UI = require("urhox-libs/UI")
 local HeroHome = require("hero_home")
+local Loading = require("page_loading")
 local GD = require("gamedata")
 local CloudSave = require("cloudsave")
 local RankCounters = require("rank_counters")
@@ -261,6 +262,8 @@ return function(M, ctx)
     end
 
     function M.OpenHeroDestination(id,key,anchor)
+        if id=="adventure" and M.UsesHeroGear() and Loading.wait(ctx.view.root,"历练",
+            {"hero_camp","monster_icon","hero_skills"},function() M.OpenHeroDestination(id,key,anchor) end) then return end
         if id=="town" then
             if ctx.pageShown=="town" then return end
             if not M.UsesHeroGear() then M.ShowWarning("请在主线实时战斗中使用");return end
@@ -539,6 +542,7 @@ return function(M, ctx)
     end
 
     function M.ShowPage(id,openSummon)
+        Loading.cancel()
         if M.WarehouseUI then M.WarehouseUI.close() end
         if M.RiftUI then M.RiftUI.close() end
         if M.SpiritUI then M.SpiritUI.close() end
@@ -597,6 +601,13 @@ return function(M, ctx)
             M.ShowWarning("主线达到第 " .. tostring(RankCounters.unlockLayer) .. " 层后解锁排行榜。", nil, nil, true)
             return
         end
+        -- 解锁检查通过后才下载，保留原页面，取消/重试时不提前改选中页或清空内容。
+        local title,groups
+        if id=="camp" then title,groups="洞府",require("hero_camp_ui").atlases
+        elseif id=="town" then title,groups="主城",require("hero_town_ui").atlases
+        elseif id=="shentong" or id=="skill_tree" then title,groups="神通",{"hero_skills"}
+        elseif id=="monster_atlas" then title,groups="妖兽图鉴",{"monster_icon"} end
+        if groups and Loading.wait(ctx.view.root,title,groups,function() M.ShowPage(id,openSummon) end) then return end
         if id~='pet' and M.PetUI.guide then M.PetUI.CloseGuide() end
         local pt0 = time:GetElapsedTime()
         if ctx.battleTestActive and id ~= "battle_test" then M.StopBattleTest() end

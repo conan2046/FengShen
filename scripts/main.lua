@@ -10,6 +10,7 @@ local Audio = require("audio")
 local CloudSave = require("cloudsave")
 local backgroundSince = nil
 local gameReady = false
+local pendingLayer
 
 -- TEMP 测试发放（用完即删）：仅对白名单 UID 一次性补发灵晶，标记写入资源账本防重复。
 local TEST_GRANT_UID = "1812170124"
@@ -125,17 +126,26 @@ local function startGameAfterSaveCheck(source,syncAfterStart)
     GD.main.battleSpeedIndex, GD.main.gmSpeedOverride = savedSpeed, savedGmSpeed
     if not ok then error(err) end
 ]====]
-    GameUI.Build(root)
-
-    if GD.previewProfile then
-        local h=st.heroResources
-        print("[preview-profile]",st.localSaveExists and "resume" or "created",h.actor.level,st.curLayer,h.sequence.skills,h.items["100"])
-        GameUI.ShowPage(require("preview_profile").page)
+    -- 下载与创建控件重叠。未就绪的页面不挂到 UI 树，也不推进战斗或引导。
+    local function enter()
+        root:AddChild(pendingLayer)
+        pendingLayer=nil
+        GameUI.StartBattlePage()
+        if GD.previewProfile then
+            local h=st.heroResources
+            print("[preview-profile]",st.localSaveExists and "resume" or "created",h.actor.level,st.curLayer,h.sequence.skills,h.items["100"])
+            GameUI.ShowPage(require("preview_profile").page)
+        end
+        gameReady = true
+        SubscribeToEvent("Update", "HandleUpdate")
+        print("[main] 游戏启动完成")
     end
-    gameReady = true
-    SubscribeToEvent("Update", "HandleUpdate")
-    print("[main] 游戏启动完成")
-
+    local player=GD.cfg.monsters.spine.player:gsub("%.json$",".png")
+    local waiting=require("page_loading").wait(root,"征战",
+        {"common","landscape","hero_rewards","hero_equipment"},enter,
+        {"Fonts/yuyang-W04.ttf",player})
+    pendingLayer=GameUI.PrepareLayer()
+    if not waiting then enter() end
 end
 
 function Start()
@@ -212,6 +222,8 @@ function HandleUpdate(eventType, eventData)
 end
 
 function Stop()
+    require("page_loading").cancel()
+    if pendingLayer then pendingLayer:Destroy();pendingLayer=nil end
     if gameReady and GD.main then
         GD.main.lastExitAt = backgroundSince or os.time()
         GD.SaveNow()

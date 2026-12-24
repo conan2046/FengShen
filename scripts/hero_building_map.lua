@@ -34,10 +34,7 @@ local function sign(root,name,x,y,id,map,scale)
 end
 
 return function(opt,unlocked,onOpen,onLocked,bindPressFeedback)
-    -- 洞府和主城首次建页时才请求本页图集，沿用下方就绪遮罩和弱网退出路径。
-    local images=require("ui_atlas_images")
-    images.prefetch(opt.atlases)
-    local art,prefix,entries,scene,sh=opt.art,opt.prefix,opt.entries,opt.scene,opt.height
+    local art,prefix,entries,scene=opt.art,opt.prefix,opt.entries,opt.scene
     local map={icons={},open={},dots={}}
     local selected,pressed
     local function paint()
@@ -117,17 +114,5 @@ return function(opt,unlocked,onOpen,onLocked,bindPressFeedback)
         end
     end
     paint()
-    -- 真实纹理到达前遮住零散牌匾；底栏仍可离开，弱网超时也不会锁住入口。
-    local cover=UI.Panel{id=prefix.."_loading",position="absolute",left=0,top=0,width=opt.width or 1080,height=sh,
-        backgroundColor="#B9EAF5",justifyContent="center",alignItems="center",onClick=function()end}
-    cover:AddChild(UI.Label{text="正在进入"..opt.title.."…",fontSize=30,fontColor="#375F70"})
-    map.root:AddChild(cover)
-    local elapsed=0
-    function cover:Update(dt)
-        elapsed=elapsed+dt
-        if elapsed<8 and not images.ready(opt.atlases) then return end
-        self:SetVisible(false)
-        self.Update=nil
-    end
     return map
 end
