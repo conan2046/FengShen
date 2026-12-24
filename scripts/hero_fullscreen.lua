@@ -10,6 +10,7 @@ local titles={
     treasure={nil,108,"藏宝阁"},
     duobao={nil,108,"多宝殿"},
     yuxu={nil,108,"玉虚宫"},
+    library={nil,108,"藏经楼"},
     kaitian={nil,144,"神器修炼"},
     guard={nil,144,"护法金身"},
     array={nil,108,"太虚阵"},

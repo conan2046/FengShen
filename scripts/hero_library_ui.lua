@@ -1,0 +1,248 @@
+local UI=require("urhox-libs/UI")
+local GD=require("gamedata")
+local D=require("hero_dialog")
+local W=require("hero_library_widgets")
+local B=require("hero_gear_battle")
+local Save=require("hero_resource_save")
+local F=require("hero_fullscreen")
+local L=require("hero_library")
+local S=require("hero_library_sages")
+local Shrine=require("hero_library_shrine")
+local R=L.rule
+local M={}
+local current
+function M.active() return current~=nil end
+function M.close()
+    if not current then return end
+    local layer=current.layer
+    current=nil
+    layer:Destroy()
+end
+
+local function video(v)
+    local left,day=L.ads(v.p,B.now()//1000)
+    if left==0 then return v.warn("今日补充次数已用完") end
+    local c=W.dialog(v,"补充寻幽镜",410)
+    D.icon(c,R.mirror,306,115,89)
+    W.text(c,"完整观看视频，可获得 "..R.adAmount.." 枚寻幽镜",306,198,538,23)
+    W.text(c,"今日剩余 "..left.." / "..R.adLimit.." 次",306,249,412,20,W.jade)
+    W.button(c,"ad","观看视频",306,331,233,67,function()
+        if v.busy then return end
+        local done=false
+        v.busy=true
+        v.game.gameShowAd(function(ok)
+            if done or current~=v then return end
+            v.busy=false
+            done=true
+            if ok~=true then return v.warn("视频未完整播放，未发放寻幽镜") end
+            v.commit({op="video",completed=true,remaining=left,adDay=day})
+        end,"library_energy")
+    end,"gold")
+end
+local function timers(v)
+    local now=B.now()//1000
+    local energy,wait=L.energy(v.st,now)
+    local left=L.ads(v.p,now)
+    v.timer:SetText(wait==0 and "已恢复满" or string.format("%02d分%02d秒后恢复",wait//60,wait%60))
+    if energy~=v.energy then
+        v.energy=energy
+        v.stock:SetText(energy.." / "..R.cap)
+        v.bar:SetStyle{width=285*1.5*math.min(1,energy/R.cap)}
+    end
+    if left~=v.left then
+        v.left=left
+        v.adText:SetText("补充  "..left.."/"..R.adLimit)
+    end
+end
+local function odds(v)
+    local rows={"神像种类"}
+    for _,s in ipairs(L.cfg.statues) do
+        local n=s.steps[1][1]
+        rows[#rows+1]=Shrine.names[n].."　"..s.width.."×"..s.height.." 格　"..W.percent(s.weight)
+    end
+    rows[#rows+1]="普通书格"
+    for _,c in ipairs(L.cfg.cards) do
+        if c.weight>0 then
+            local a=c.awards[1]
+            local name=a and require("hero_reward_view").describe(a[1]).name.." ×"..a[2]*v.p.mult or c.kind==0 and "空格" or "雷符"
+            rows[#rows+1]=name.."　"..W.percent(c.weight)
+        end
+    end
+    W.info(v,"探索概率",rows)
+end
+local function explore(v,p)
+    local b=v.p.board
+    local visible=L.visible(b)
+    D.put(p,UI.Panel{backgroundImage="image/hero_town/library_unlocked.png",backgroundFit="contain",pointerEvents="none"},100,164,146,144)
+    W.image(p,"title",360,157,282,62)
+    W.text(p,"第 "..v.p.floor.." 层书阁",360,155,260,27,W.paper)
+    W.button(p,"odds","概率",613,151,115,51,function()odds(v)end,"pale")
+    W.text(p,b.taken==1 and "通道已开，点击前往下一层" or visible and "点击神像参悟，开启下一层" or "揭开神像所在的全部书格",360,214,440,20,W.paper,W.ink)
+    W.image(p,"shelf",360,598,648,720)
+    for i=0,6 do W.image(p,"beam",360,262+i*112,619,14) end
+    local function statue()
+        if b.taken==1 then v.commit({op="next",attempt=4})
+        elseif visible then v.shrine=true;Shrine.show(v)
+        else v.warn("请先揭开神像的全部书格") end
+    end
+    for i,c in ipairs(b.cells) do
+        local x,y=124+118*((i-1)%5),318+112*((i-1)//5)
+        local row=L.cfg.cards[c.id]
+        local tile=W.tap(p,"cell"..i,x,y,118,112,function()
+            if c.left==0 and row.kind==4 then return statue() end
+            if c.used==1 or c.left==0 and row.kind==0 then return end
+            if c.left>0 and v.energy<v.p.mult then return video(v) end
+            v.commit({op="cell",index=i,left=c.left})
+        end)
+        if c.left>0 then
+            W.image(tile,c.left<row.cost and "half" or "cover",59,56,108,96)
+            D.rect(tile,59,56,45,45,c.left<row.cost and "#A75C33" or "#255F59","#D5BB79",6):SetStyle{rotate=45}
+            W.art(tile,"fx_cloud",59,56,46,29)
+        elseif not (row.kind==4 and visible) then
+            W.image(tile,"open",59,56,108,96)
+            if row.kind==4 then W.art(tile,"fx_ring",59,56,82)
+            elseif row.kind==0 or c.used==1 then W.art(tile,"fx_cloud",59,56,69,48):SetStyle{opacity=.5}
+            elseif row.kind==3 then
+                W.art(tile,"fx_fire",59,51,74)
+                W.text(tile,"雷符",59,87,77,16,W.paper,W.ink)
+            else
+                local a=row.awards[1]
+                D.icon(tile,a[1],59,51,69)
+                W.text(tile,"×"..a[2]*v.p.mult,59,87,101,19,W.paper,W.ink)
+            end
+        end
+        if v.flip==i and c.used==0 and v.p.skip==0 then
+            local t=0
+            function tile:Update(dt)
+                t=math.min(1,t+dt*4)
+                self:SetStyle{scale=.72+.28*t}
+                if t>=1 then self.Update=nil end
+            end
+        end
+    end
+    if visible then
+        local s=L.cfg.statues[b.kind]
+        local x,y=124+(b.x+(s.width-1)/2)*118,318+(b.y+(s.height-1)/2)*112
+        local w,h=s.width*118-9,s.height*112-12
+        local lv=L.stage(b)
+        D.rect(p,x,y,w,h,b.taken==1 and W.jade or Shrine.colors[lv],"#F8C364",15)
+        W.art(p,"fx_ring",x,y-9,w-14,h-14)
+        if b.taken==1 then
+            D.put(p,UI.Panel{backgroundImage="image/hero_town/library_unlocked.png",backgroundFit="contain",pointerEvents="none"},x,y-h*.084,w*.7,h*.68)
+        else
+            W.image(p,"immortal",x,y-h*.084,math.min(w*.69,h*.68))
+            W.dot(p,x+w/2-10,y-h/2+10)
+        end
+        W.text(p,b.taken==1 and "下一层" or "参悟神像",x,y+h*.35,w-9,s.height==1 and 17 or 23,W.paper,W.ink)
+        W.tap(p,"statue",x,y,w,h,statue)
+    end
+    W.text(p,v.tip or "点已揭宝物可一并收取，雷符可破除整行整列封印",360,987,661,20,W.jade)
+    W.image(p,"paper",360,1095,662,155)
+    D.icon(p,R.mirror,87,1066,61)
+    W.text(p,"寻幽镜",174,1050,128,21)
+    v.stock=W.text(p,"0 / "..R.cap,353,1050,151,22,W.jade)
+    D.rect(p,278,1082,289,17,"#DFCBA8","#916031",11)
+    v.bar=D.rect(p,135.5,1082,0,13,"#449A7C",nil,9)
+    W.tap(p,"energy",220,1063,380,77,function()video(v)end)
+    W.image(p,"jade",558,1060,178,58)
+    v.adText=W.text(p,"补充  2/2",558,1060,164,23,W.paper)
+    W.tap(p,"refill",558,1060,178,58,function()video(v)end)
+    W.check(p,"multi","三倍探索",73,1135,v.p.mult==3,function()v.commit({op="multi"})end)
+    W.check(p,"skip","跳过动画",257,1135,v.p.skip==1,function()v.commit({op="skip"})end)
+    v.timer=W.text(p,"00分00秒后恢复",549,1134,203,18,W.gold)
+    v.energy,v.left=nil,nil
+    timers(v)
+end
+
+local function draw(v,mode,pulse)
+    v.layer:ClearChildren()
+    v.mask=nil
+    v.st=Save.read(GD.main)
+    v.p=v.st.gear.library
+    v.height=(v.h-v.bottom-v.top)/1.5
+    v.extra=v.height-1280
+    v.page=D.put(v.layer,UI.Panel{pointerEvents="box-none"},v.w/3,v.top/1.5+v.height/2,720,v.height)
+    local page=v.page
+    F.title(page,"library")
+    W.text(page,v.tab==1 and "书阁探索" or "仙师结缘",360,47,261,25,W.gold)
+    W.art(page,"rules",657,34,39)
+    W.text(page,"说明",657,71,80,16)
+    W.tap(page,"help",657,44,96,86,function()
+        W.info(v,"藏经楼",{"揭开全部神像书格即可参悟，四次后领奖。","成功提升一阶，失败保留当前档。","双层封印需揭两次，雷符可破除整行整列。","换层时自动收取已揭开的普通宝物。","首翻前可切换三倍消耗与三倍探索奖励。","每 "..(R.seconds//60).." 分钟恢复 1 枚寻幽镜，上限 "..R.cap.." 枚。","邀约仙师后可赠礼、升级并领取回礼。"})
+    end)
+    local p=W.body(v,90)
+    if v.extra>0 then p=D.put(page,UI.Panel{pointerEvents="box-none"},360,640+v.extra/2,720,1280) end
+    W.art(p,"sky",360,540,720,900)
+    D.rect(page,360,90,720,2,"#915D38")
+    if v.tab==1 then explore(v,p) else S.show(v,p) end
+    local bottom=D.put(page,UI.Panel{backgroundColor="#FCF3E7"},360,v.height-46,720,92)
+    D.rect(bottom,360,1,720,2,"#986837")
+    F.back(bottom,v.opt,"library_back",v.back,46)
+    for i,title in ipairs({"探索","仙师"}) do
+        local x=253+(i-1)*210
+        F.tab(bottom,x,45,title,v.tab==i)
+        W.tap(bottom,"library_tab"..i,x,45,172,78,function()
+            if i==v.tab then return end
+            v.tab=i
+            if i==2 then v.order=S.order(v);v.pageNo=1 end
+            v.draw()
+        end)
+    end
+    if S.dot(v) then W.dot(bottom,543,16) end
+    if v.p.board.taken==0 and L.visible(v.p.board) then W.dot(bottom,331,16) end
+    v.shrine=mode=="shrine"
+    if v.shrine then Shrine.show(v,pulse)
+    elseif mode=="friend" then S.detail(v,v.pos) end
+    v.flip=nil
+end
+
+function M.open(opt,game,back)
+    if not L.unlocked(GD.main.heroResources) then return opt.notify("藏经楼尚未开放") end
+    M.close()
+    if not GD.main.heroResources.gear.library then
+        local ok,r=B.change{action="library",op="open"}
+        if not ok then return opt.notify("开启藏经楼失败 "..tostring(r)) end
+    end
+    D.prepare()
+    local layer=UI.Panel{id="library",position="absolute",left=0,top=0,zIndex=170,backgroundColor="#FCF3E7",onClick=function()end}
+    opt.root:AddChild(layer)
+    local v={opt=opt,game=game,layer=layer,tab=1,elapsed=0,lock=0,slot=1}
+    current=v
+    v.draw=function(mode,pulse)draw(v,mode,pulse)end
+    v.warn=function(msg) opt.notify(msg,"warning") end
+    v.back=function()
+        if current~=v or v.busy then return end
+        M.close()
+        back(v.changed)
+    end
+    v.commit=function(req,mode)
+        if current~=v or v.busy then return end
+        v.busy=true
+        req.action,req.floor="library",v.p.floor
+        local ok,r=B.change(req)
+        v.busy=false
+        if not ok or r.duplicate then
+            v.warn(ok and "操作已处理" or tostring(r):gsub("^.-:%d+: ",""))
+            return
+        end
+        if req.op=="invite" or req.op=="gift" then v.changed=true end
+        v.tip,v.flip=r.tip,req.index
+        if req.op=="multi" then v.tip=v.p.mult==1 and "每次消耗 3 枚，当前层奖励三倍" or "已切回单次探索" end
+        draw(v,mode,r.success)
+        if r.grants then require("hero_reward_ui").enqueue(opt.root,true,r,false,"领取成功") end
+    end
+    local watch=require("gameui_layout").watchViewport(function(w,h,area)
+        v.w,v.h,v.top,v.bottom=w,h,math.max(area.sysTopInset,area.menuBottomInset),area.bottomInset
+        layer:SetStyle{width=w,height=h}
+        draw(v,v.shrine and "shrine" or nil)
+    end)
+    watch(true)
+    function layer:Update(dt)
+        if current~=v then return end
+        watch()
+        v.lock=math.max(0,v.lock-dt)
+        v.elapsed=v.elapsed+dt
+        if v.elapsed>=1 and v.tab==1 and not v.mask then v.elapsed=0;timers(v) end
+    end
+end
+return M
