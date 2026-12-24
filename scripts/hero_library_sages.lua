@@ -1,0 +1,139 @@
+local W=require("hero_library_widgets")
+local D=require("hero_dialog")
+local L=require("hero_library")
+local View=require("hero_reward_view")
+local C=L.cfg
+local M={}
+local books={"c3","c1","c2","c4","a5","a3","a2","a1","a4"}
+local function book(s) return "book_"..books[(s.id-1)%#books+1] end
+local function friend(v,s) return v.p.friends[tostring(s.id)] end
+local function ready(v,s)
+    local f=friend(v,s)
+    if f then return f.level>f.claimed end
+    return L.canInvite(v.st,s)
+end
+function M.dot(v)
+    for _,s in ipairs(C.sages) do if ready(v,s) then return true end end
+    return false
+end
+function M.order(v)
+    local rows={}
+    for _,s in ipairs(C.sages) do
+        local score=friend(v,s) and 1 or L.canInvite(v.st,s) and 2 or 0
+        rows[#rows+1]={s=s,score=score*100+s.quality}
+    end
+    table.sort(rows,function(a,b)
+        if a.score~=b.score then return a.score>b.score end
+        return a.s.id<b.s.id
+    end)
+    return rows
+end
+local function detail(v,pos)
+    local row=v.order[pos]
+    if not row then return end
+    local s=row.s
+    v.pos=pos
+    local f=friend(v,s)
+    local card,close=W.dialog(v,"仙师结缘",822)
+    local function turn(step)
+        local i=pos+step
+        if v.order[i] then v.slot=1;detail(v,i) end
+    end
+    W.text(card,s.name,306,106,361,30,W.gold)
+    W.art(card,"fx_ring",306,213,161)
+    W.art(card,book(s),306,213,149)
+    if pos>1 then W.button(card,"prev","上一位",93,205,122,53,function()turn(-1)end,"pale") end
+    if v.order[pos+1] then W.button(card,"next","下一位",519,205,122,53,function()turn(1)end,"pale") end
+    local function attributes()
+        local a=L.bonus(s,f and f.level or 0)
+        local lines={"当前属性　好感 "..(f and f.level or 0).." 级"}
+        for i,b in ipairs(a) do
+            local name=require("hero_attributes").definition(b.type).nameCN
+            local n=i<=#s.attrs and tostring(b.up) or W.percent(b.up)
+            lines[#lines+1]=name.." +"..n..(f and "" or "（邀约后生效）")
+        end
+        W.info(v,"仙师属性",lines)
+        local function back() detail(v,pos) end
+        v.mask.props.onClick=back
+        for _,id in ipairs({"yx_close","yx_ok"}) do
+            local btn=v.mask:FindById(id)
+            if btn then btn.props.onClick=back end
+        end
+    end
+    W.button(card,"attrs","属性",511,110,96,46,attributes,"pale")
+    if not f then
+        local ok,hint=L.canInvite(v.st,s)
+        W.text(card,"邀约条件",306,351,490,26,W.gold)
+        W.text(card,hint,306,415,485,24,ok and W.jade or W.red)
+        if s.unlock[1]==21 then
+            local id=s.unlock[2]
+            D.icon(card,id,306,506,85)
+            W.text(card,View.describe(id).name.."　"..(v.st.items[tostring(id)] or 0).." / "..s.unlock[3],306,582,512,22)
+        end
+        W.text(card,"结缘后可赠礼提升好感，领取回礼",306,654,528,21)
+        W.button(card,"invite","邀约",306,743,215,65,function()
+            if not ok then return v.warn(hint) end
+            v.commit({op="invite",id=s.id},"friend")
+        end,ok and "gold" or "off")
+        return
+    end
+    local nextLevel=f.level<s.maxLevel and C.levels[f.level+1]
+    W.text(card,"好感 "..f.level.." 级",306,318,287,24,W.jade)
+    W.bar(card,306,359,438,30,nextLevel and f.exp/nextLevel.cost or 1)
+    W.text(card,nextLevel and f.exp.." / "..nextLevel.cost or "已达当前上限",306,359,342,18,W.paper,W.ink)
+    for i,a in ipairs(s.gifts) do
+        local x=142+(i-1)*164
+        local selected=i==v.slot
+        D.rect(card,x,479,146,164,selected and "#FFDB9A" or "#FFFAF1",selected and W.gold or "#DFBE8A",12)
+        D.icon(card,a[1],x,451,72)
+        W.text(card,View.describe(a[1]).name.." ×"..(v.st.items[tostring(a[1])] or 0),x,508,138,17)
+        W.text(card,"好感 +"..a[2],x,537,130,18,W.jade)
+        W.tap(card,"gift"..i,x,479,146,164,function()v.slot=i;detail(v,pos)end)
+    end
+    local count=v.ten and 10 or 1
+    local a=s.gifts[v.slot]
+    W.text(card,"消耗 "..View.describe(a[1]).name.." ×"..count.."　好感 +"..a[2]*count,306,609,532,22,W.jade)
+    W.text(card,"可领回礼 "..(f.level-f.claimed).." 份",306,653,513,20,W.gold)
+    W.check(card,"ten","赠送十份",70,732,v.ten,function()v.ten=not v.ten;detail(v,pos)end)
+    W.button(card,"send","赠礼",306,734,138,62,function()
+        if not nextLevel then return v.warn("已达当前好感上限") end
+        v.commit({op="gift",id=s.id,count=count,slot=v.slot},"friend")
+    end,nextLevel and "gold" or "off")
+    W.button(card,"return","领取回礼",481,734,158,62,function()
+        if f.claimed>=f.level then return v.warn("暂无可领回礼") end
+        v.commit({op="returnGift",id=s.id},"friend")
+    end,f.level>f.claimed and "gold" or "off")
+    if f.level>f.claimed then W.dot(card,551,707) end
+end
+function M.show(v,p)
+    local total=0
+    for _,f in pairs(v.p.friends) do total=total+f.level end
+    W.image(p,"title",360,153,401,58)
+    W.text(p,"总好感等级  "..total,360,151,383,25,W.paper)
+    W.text(p,"赠礼提升好感，领取仙师回礼",360,212,510,20,W.paper,W.ink)
+    local pages=(#v.order+8)//9
+    for i=1,9 do
+        local pos=(v.pageNo-1)*9+i
+        local row=v.order[pos]
+        if not row then break end
+        local s=row.s
+        local x,y=144+(i-1)%3*216,377+(i-1)//3*291
+        local f=friend(v,s)
+        local ok,hint=L.canInvite(v.st,s)
+        W.image(p,"card",x,y,196,269)
+        D.rect(p,x,y-29,173,194,(f or ok) and "#F3D397" or "#DFD3BB","#B5854E",10)
+        W.text(p,s.name,x,y-102,164,23)
+        W.art(p,"fx_ring",x,y-16,135):SetStyle{opacity=.47}
+        W.art(p,book(s),x,y-13,136,132):SetStyle{opacity=(f or ok) and 1 or .55}
+        if not f and not ok then W.art(p,"lock",x+48,y+36,40) end
+        D.rect(p,x,y+94,164,46,f and "#226956" or ok and "#B25A23" or "#816856",nil,9)
+        W.text(p,f and "好感 "..f.level.." 级" or ok and "可邀约" or hint,x,y+94,153,19,W.paper)
+        if ready(v,s) then W.dot(p,x+85,y-121) end
+        W.tap(p,"sage"..s.id,x,y,196,269,function()v.slot=1;detail(v,pos)end)
+    end
+    W.text(p,v.pageNo.." / "..pages,360,1142,160,22,W.gold)
+    if v.pageNo>1 then W.button(p,"page_prev","上一页",180,1142,144,55,function()v.pageNo=v.pageNo-1;v.draw()end,"pale") end
+    if v.pageNo<pages then W.button(p,"page_next","下一页",540,1142,144,55,function()v.pageNo=v.pageNo+1;v.draw()end,"pale") end
+end
+M.detail=detail
+return M

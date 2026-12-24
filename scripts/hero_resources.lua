@@ -163,6 +163,7 @@ function M.restore(state)
         if state.gear.invasion then require("hero_invasion").validate(state.gear.invasion) end
         if state.gear.tower then require("hero_tower").validate(state) end
         if state.gear.yuxu then require("hero_yuxu").validate(state) end
+        if state.gear.library then require("hero_library").validate(state) end
         if state.gear.abyssFloor then require("hero_abyss").validate(state.gear.abyssFloor) end
         local drops=state.gear.daily
         if drops then
@@ -508,6 +509,8 @@ function M.gear(state,seq,req,petState)
         return draft,require("hero_tower").apply(draft,req,change)
     elseif op=="yuxu" then
         return draft,require("hero_yuxu").apply(draft,req,change)
+    elseif op=="library" then
+        return draft,require("hero_library").apply(draft,req,change)
     elseif op=="profile" then
         return draft,require("hero_profile").apply(g,req)
     elseif op=="wing" then
