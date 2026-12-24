@@ -93,7 +93,7 @@ function M.create(p,opt,st,leave,text,actions)
                 end},58+(i-start)*100,50,80,80)
                 if not v.spirit then rect(slot,40,40,80,80,v.base,v.border,9) end
                 local size=v.spirit and 80 or 64
-                put(slot,Reward.itemIcon(v,size*1.5),40,40,size,size)
+                put(slot,Reward.itemIcon(v,size*1.5,80),40,40,size,size)
             end
         end
         local grid=UI.VirtualList{id="abyss_drops",data=rows,itemHeight=150,width=774,height=600,
@@ -199,7 +199,7 @@ function M.create(p,opt,st,leave,text,actions)
     end
     selectChapter(home.chapter,true)
     S.part(p,"sill",360,1184,720,29)
-    S.back(p,opt,"abyss_back",61,1237,leave)
+    require("hero_fullscreen").back(p,opt,"abyss_back",leave,actions.backY)
     for i,lab in ipairs({"无尽深渊","归墟深渊","贪婪深渊"}) do
         local x=404+(i-1)*119
         local icon=S.glyph(p,({12,13,38})[i],x,1229,49,i~=2 and {153,163,183,255} or nil)

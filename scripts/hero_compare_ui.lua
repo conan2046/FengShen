@@ -81,7 +81,7 @@ local function attributes(panel,key,item,other,opt,height,content)
         for i,id in ipairs(item.gems) do
             local gem=UI.Panel{id=key.."_gem_"..i,width=76,height=80,alignItems="center",
                 onClick=function(cell) require("hero_item_access_ui").detail(opt.root,id,cell) end}
-            gem:AddChild(require("hero_icon")("rewards",id,56))
+            gem:AddChild(require("hero_reward_ui").itemIcon(require("hero_reward_view").describe(id),56))
             gem:AddChild(text(nil,(id%1000).."级",76,24,21,ink,"center"))
             slots:AddChild(gem)
         end

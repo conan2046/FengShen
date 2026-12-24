@@ -59,13 +59,14 @@ local function material(c,p,row,index,minimum)
     D.rect(p,300,y,544,127,{97,53,12,23},nil,9)
     D.reward(c.opt.root,p,{itemId=row.id,count=""},92,y,87,
         function() inspect(c,row.id) end,key.."_material")
-    local amount,quantity,minus,plus,slider
+    local amount,minus,plus,slider
+    local setQuantity=require("hero_detail_ui").quantity(p,474,y-31,166,42,23)
     local function paint()
-        if amount then amount:Destroy();quantity:Destroy() end
+        if amount then amount:Destroy() end
         local cost=row.n*row.cost
         local s,color=require("hero_detail_ui").amount(cost,row.have)
         amount=D.word(p,s,270,y-31,238,35,25,color,nil,"left")
-        quantity=D.word(p,"数量 "..row.n,474,y-31,156,35,24,D.ink,nil,"right")
+        setQuantity("数量 "..row.n)
         minus:SetStyle{opacity=row.max>0 and row.n>minimum and 1 or .52}
         plus:SetStyle{opacity=row.n<row.max and 1 or .52}
     end

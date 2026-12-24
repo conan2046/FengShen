@@ -45,7 +45,12 @@ local function itemIcon(row,size)
     require("hero_rune_ui").seal(host,row.rune,row.runeGrade,size/2,size/2,size,false)
     return host
 end
-M.itemIcon=itemIcon
+local fx=require("hero_item_fx")
+function M.itemIcon(row,size,frameSize)
+    local widget=itemIcon(row,size)
+    fx.attach(widget,row,frameSize or size/1.5,size/3,size/3)
+    return widget
+end
 local function cell(row,index,inspect)
     local frame=UI.Panel{id="hero_reward_item_"..index,width=150,height=150,
         borderRadius=10,borderWidth=5,borderColor=row.border,alignItems="center",justifyContent="center",
@@ -56,6 +61,7 @@ local function cell(row,index,inspect)
         frame=UI.Panel{id="hero_reward_item_"..index,width=150,height=150,onClick=function(anchor)inspect(row,anchor)end}
     end
     frame:AddChild(itemIcon(row,row.spirit and 150 or 126))
+    fx.attach(frame,row,100)
     if row.amount~="" then
         local number=label("hero_reward_amount_"..index,row.amount,math.min(26,math.floor(138/utf8.len(row.amount))),{255,255,255,255})
         number:SetStyle{position="absolute",bottom=0,right=5,textStroke={width=4,color="#1d0a06"}}
@@ -133,7 +139,7 @@ local function display(root,queue)
         end,row.powerUid,row.markUid)
     end
     if page.victory then
-        overlay=require("hero_rift_settle_ui")(root,page.rows,advance,inspect,itemIcon,page.setupScroll)
+        overlay=require("hero_rift_settle_ui")(root,page.rows,advance,inspect,M.itemIcon,page.setupScroll)
     else
         overlay=render(root,page.rows,page.preview,advance,inspect,page.more,page.heading)
     end

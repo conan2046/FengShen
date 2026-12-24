@@ -45,15 +45,20 @@ return function(holder,go,feedback)
     return function(item)
         panel:SetVisible(item~=nil)
         ready(item~=nil and item.complete==true)
-        if not item then return end
-        local task=item.task
-        if iconId~=(task.rewardSpirit or task.rewardIcon) then
-            iconId=task.rewardSpirit or task.rewardIcon
+        local task=item and item.task
+        local id=task and (task.rewardItemId or task.rewardSpirit or task.rewardIcon)
+        if iconId~=id then
+            iconId=id
             icon:Destroy()
-            icon=task.rewardSpirit and require("hero_reward_ui").itemIcon(require("hero_reward_view").describe(iconId),96)
-                or iconId and tile("rewards",iconId,80) or tile("actions",4,80)
+            local row=task and task.rewardItemId and require("hero_reward_view").describe(task.rewardItemId)
+            if row then
+                icon=require("hero_reward_ui").itemIcon(row,row.spirit and 96 or 80,65)
+            else
+                icon=id and tile("rewards",id,80) or tile("actions",4,80)
+            end
             token:InsertChild(icon,1)
         end
+        if not task then return end
         local q=task.rewardSpirit and -1 or task.rewardQuality or 0
         if previous~=q then
             token:SetStyle(q==-1 and {backgroundImage="",backgroundColor={0,0,0,0}} or art.frame("helmet",q))

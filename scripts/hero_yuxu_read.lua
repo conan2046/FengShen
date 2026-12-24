@@ -40,11 +40,11 @@ local function refill(v)
     D.icon(p,rule.potionItem,150,113,56)
     text(p,"回元葫芦　持有 "..d.potions,350,113,312,22)
     local n=1
-    local label=text(p,"1",305,196,146,26,W.jade)
+    local setQuantity=require("hero_detail_ui").quantity(p,305,196,170,50,26)
     local desc=text(p,"",306,255,482,21)
     local function set(k)
         n=math.min(max,math.max(1,k))
-        label:SetText(tostring(n))
+        setQuantity(n)
         desc:SetText("消耗 "..n.." 个　精力 "..s.energy.." → "..(s.energy+n))
     end
     set(1)

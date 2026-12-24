@@ -231,7 +231,6 @@ draw=function()
     local y=math.max(57,safe+36)
     Realm.ribbon(Skin.face(p,360,y+27,350,54),350)
     light(p,"玲珑塔",360,y,255,34)
-    Skin.back(p,c.opt,"tower_back",62,y,M.close)
     local info=Skin.face(p,654,y,54,56)
     Skin.part(info,"jade",27,28,54,56)
     light(info,"?",27,28,40,29)
@@ -277,16 +276,18 @@ draw=function()
     plate(p,"points","塔印 "..v.free,117,base+147,152,60,"normal",talents)
     plate(p,"prizes","登塔礼",603,base+147,152,60,"normal",prizes)
     if T.pending(c.st) then dot(p,666,base+121) end
-    light(p,"出战神通",111,base+230,134,22)
+    local rowY=bottom-46
+    require("hero_fullscreen").back(p,c.opt,"tower_back",M.close,rowY)
+    light(p,"出战神通",162,rowY,108,21)
     for i=1,5 do
-        local x=215+67*(i-1)
+        local x=251+64*(i-1)
         local s=S.byId[v.slots[tostring(i)]]
-        Skin.glyph(p,40+S.cfg.groups[i].quality,x,base+230,56)
-        if s then Skin.glyph(p,s.icon,x,base+230,45)
-        else light(p,"空",x,base+230,50,19) end
+        Skin.glyph(p,40+S.cfg.groups[i].quality,x,rowY,56)
+        if s then Skin.glyph(p,s.icon,x,rowY,45)
+        else light(p,"空",x,rowY,50,19) end
     end
-    light(p,v.p.slots and "调整神通 ›" or "跟随主线 ›",600,base+230,169,21,gold)
-    bind(p,"slots",360,base+230,668,75,function()openSlots()end)
+    light(p,v.p.slots and "调整神通 ›" or "跟随主线 ›",621,rowY,150,21,gold)
+    bind(p,"slots",400,rowY,592,75,function()openSlots()end)
     local elapsed=0
     function root:Update(dt)
         elapsed=elapsed+dt

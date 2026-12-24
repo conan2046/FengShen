@@ -90,7 +90,7 @@ local function cell(grid,i,row,inspect,itemIcon)
     end},x,y,108,108)
     local size=row.spirit and 107 or 81
     if not row.spirit then rect(slot,54,54,98,98,row.base,row.border,12) end
-    put(slot,itemIcon(row,size*1.5),54,54,size,size)
+    put(slot,itemIcon(row,size*1.5,row.spirit and 107 or 98),54,54,size,size)
     if row.amount~="" then
         D.word(slot,row.amount,56,90,88,34,25,D.white,"#27150B","right")
     end

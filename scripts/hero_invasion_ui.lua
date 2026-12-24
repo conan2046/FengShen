@@ -214,12 +214,12 @@ local function ranking(rewards)
 end
 
 local function selector(p,y)
-    local step,width=138,584
+    local step,width=138,548
     local max=(#rule.bosses*step-width)*1.5
     D.rect(p,360,y+107,720,214,{29,20,28,255})
     D.rect(p,360,y+1,720,2,{121,80,57,255})
     local sc=put(p,UI.ScrollView{id="invasion_strip",scrollX=true,scrollY=false,
-        bounces=false,showScrollbar=false},360,y+106,width,204)
+        bounces=false,showScrollbar=false},378,y+106,width,204)
     c.opt.setupScroll(sc)
     local grid=UI.Panel{width=#rule.bosses*step*1.5,height=306,flexShrink=0,pointerEvents="box-none"}
     sc:AddChild(grid)
@@ -252,7 +252,7 @@ local function selector(p,y)
         Realm.ornament(face,24,32,44,60,function(path)
             path({22-d*12,6,22+d*13,30,22-d*12,54,22-d*5,30},0xeab96a,0x7e4527,2)
         end)
-        tap(p,d<0 and "prev" or "next",x,y+82,64,127,function()
+        tap(p,d<0 and "prev" or "next",x,y+82,64,82,function()
             sc:SetScroll(math.max(0,math.min(max,sc:GetScroll()+d*step*3*1.5)),0)
         end,face)
     end
@@ -276,7 +276,7 @@ local function preview(p,y)
         local row=View.describe(id)
         local cell=put(p,UI.Panel{borderColor=row.border,borderWidth=4,borderRadius=10,
             backgroundColor=row.base,pointerEvents="none"},x,y-3,86,86)
-        D.icon(cell,id,41,i==1 and 48 or 41,i==1 and 60 or 72)
+        D.icon(cell,id,41,i==1 and 48 or 41,i==1 and 60 or 72,86)
         if i==1 then label(cell,hi.."级",41,11,80,17,D.white,"#391f25") end
         label(p,i==1 and "随机宝石" or row.name,x,y+71,114,21,D.ink)
         tap(p,"reward_"..i,x,y-3,99,100,function()
@@ -305,11 +305,6 @@ local function header(p,y)
     Skin.part(info,"cinnabar",24,25,48,49.5)
     label(info,"?",24,25,42,27,D.white,"#512712")
     tap(p,"help",62,y,72,72,help,info)
-    local root=c.root
-    local closeHost=put(p,UI.Panel{},648,y,100,80)
-    Realm.closeButton(closeHost,"invasion_close",function()
-        if c and c.root==root and not c.busy and not c.fighting and not c.mask then back() end
-    end,c.opt.bindPressFeedback)
     -- nav_rank_normal 的 320×350 原画布中，奖杯在 (52,42) 开始的 215×200 内。
     local face=Skin.face(p,635,y+116,102,93)
     local clip=put(face,UI.Panel{overflow="hidden",pointerEvents="none"},51,34,62,58)
@@ -376,6 +371,9 @@ draw=function()
         end
     end
     selector(p,bottom-213)
+    require("hero_fullscreen").back(p,c.opt,"invasion_close",function()
+        if c and c.root==root and not c.busy and not c.fighting and not c.mask then back() end
+    end,bottom-46)
     local elapsed=0
     function root:Update(dt)
         elapsed=elapsed+dt

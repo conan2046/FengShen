@@ -153,10 +153,10 @@ local function exchange(v)
     local payment
     txt(p,deal.price.." 枚天工神心可兑换 1 枚"..v.material,299,162,510,40,22,muted)
     local total=txt(p,"",299,322,535,45,23,ink)
-    local qty=txt(p,"",217,244,146,44,25,ink)
+    local setQuantity=require("hero_detail_ui").quantity(p,217.5,244,144,57,25)
     local function set(k)
         n=math.max(0,math.min(cap,math.max(1,k)))
-        qty:SetText(GD.fmtNum(n))
+        setQuantity(GD.fmtNum(n))
         if payment then payment:Destroy() end
         payment=put(p,UI.Panel{pointerEvents="none"},299,103,500,58)
         require("hero_detail_ui").cost(payment,deal.cost,math.max(1,n)*deal.price,have,250,29,492,54)

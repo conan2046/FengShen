@@ -65,7 +65,7 @@ local function action(parent,id,title,x,y,callback,video)
 end
 
 local function scrollIcon(side)
-    return require("hero_icon")("rewards",require("hero_reward_view").describe(config.itemId).icon,side)
+    return require("hero_reward_ui").itemIcon(require("hero_reward_view").describe(config.itemId),side)
 end
 
 local function quick(info,confirm)
@@ -85,8 +85,7 @@ local function quick(info,confirm)
         backgroundFit="sliced",backgroundSlice={90,112,90,112},onClick=function() end}
     box.RenderSlicedImage=opt.renderSlices
     place(box,text("加速",500,70,40),481,69,500,70)
-    place(box,UI.Panel{id="hero_world_quick_close",backgroundImage="image/xmfs_btn_08.png",
-        backgroundFit="contain",onClick=close},890,68,56,56)
+    require("hero_realm_skin").closeButton(box,"hero_world_quick_close",close,info.opt.bindPressFeedback)
     local tile=UI.Panel{onClick=info.sources,alignItems="center",justifyContent="center",backgroundColor={104,62,135,255},
         borderColor={175,109,206,255},borderWidth=5,borderRadius=15}
     tile:AddChild(scrollIcon(112))
@@ -235,7 +234,7 @@ local function build(opt,info,close,upgrade)
         track:AddChild(text(amount,555,35,20,info.balance<info.need and "#FFAC92" or white,"#63351B"))
         place(box,track,435,stockY,383*unit,24*unit)
         local crystal=UI.Panel{id="hero_world_stock",alignItems="center",justifyContent="center",onClick=info.sources}
-        crystal:AddChild(require("hero_icon")("rewards",resources.item(info.material).icon,55))
+        crystal:AddChild(require("hero_reward_ui").itemIcon(require("hero_reward_view").describe(info.material),55))
         place(box,crystal,135,stockY,40*unit,40*unit)
         action(box,"upgrade","提升",center,buttonY,upgrade)
     end

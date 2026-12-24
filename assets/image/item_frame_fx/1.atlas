@@ -1,0 +1,132 @@
+
+1.png
+size: 846,681
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+tx/xz_00000
+  rotate: true
+  xy: 2, 512
+  size: 167, 168
+  orig: 1000, 1000
+  offset: 416, 416
+  index: -1
+tx/xz_00002
+  rotate: false
+  xy: 172, 511
+  size: 167, 168
+  orig: 1000, 1000
+  offset: 416, 416
+  index: -1
+tx/xz_00004
+  rotate: false
+  xy: 2, 342
+  size: 167, 168
+  orig: 1000, 1000
+  offset: 416, 416
+  index: -1
+tx/xz_00006
+  rotate: true
+  xy: 171, 342
+  size: 167, 168
+  orig: 1000, 1000
+  offset: 416, 416
+  index: -1
+tx/xz_00008
+  rotate: false
+  xy: 341, 511
+  size: 167, 168
+  orig: 1000, 1000
+  offset: 416, 416
+  index: -1
+tx/xz_00010
+  rotate: true
+  xy: 341, 341
+  size: 168, 167
+  orig: 1000, 1000
+  offset: 416, 416
+  index: -1
+tx/xz_00012
+  rotate: false
+  xy: 2, 4
+  size: 168, 166
+  orig: 1000, 1000
+  offset: 416, 417
+  index: -1
+tx/xz_00014
+  rotate: true
+  xy: 679, 511
+  size: 168, 165
+  orig: 1000, 1000
+  offset: 416, 417
+  index: -1
+tx/xz_00016
+  rotate: false
+  xy: 172, 4
+  size: 168, 166
+  orig: 1000, 1000
+  offset: 416, 417
+  index: -1
+tx/xz_00018
+  rotate: true
+  xy: 342, 2
+  size: 168, 166
+  orig: 1000, 1000
+  offset: 416, 417
+  index: -1
+tx/xz_00020
+  rotate: true
+  xy: 2, 172
+  size: 168, 167
+  orig: 1000, 1000
+  offset: 416, 416
+  index: -1
+tx/xz_00022
+  rotate: false
+  xy: 171, 172
+  size: 167, 168
+  orig: 1000, 1000
+  offset: 416, 416
+  index: -1
+tx/xz_00024
+  rotate: true
+  xy: 340, 172
+  size: 167, 168
+  orig: 1000, 1000
+  offset: 416, 416
+  index: -1
+tx/xz_00026
+  rotate: false
+  xy: 510, 511
+  size: 167, 168
+  orig: 1000, 1000
+  offset: 416, 416
+  index: -1
+tx/xz_00028
+  rotate: false
+  xy: 510, 341
+  size: 167, 168
+  orig: 1000, 1000
+  offset: 416, 416
+  index: -1
+tx/xz_00030
+  rotate: false
+  xy: 510, 171
+  size: 167, 168
+  orig: 1000, 1000
+  offset: 416, 416
+  index: -1
+tx/xz_00032
+  rotate: false
+  xy: 679, 341
+  size: 165, 168
+  orig: 1000, 1000
+  offset: 417, 416
+  index: -1
+tx/xz_00034
+  rotate: true
+  xy: 510, 3
+  size: 166, 168
+  orig: 1000, 1000
+  offset: 417, 416
+  index: -1

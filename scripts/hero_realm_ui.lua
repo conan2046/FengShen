@@ -45,24 +45,9 @@ local function sparkle(host,x,y,size,period,dx,dy)
     o:Animate{loop=true,duration=period,keyframes={[0]={opacity=.15,translateX=0,translateY=0},
         [.58]={opacity=1,translateX=dx*.62,translateY=dy*.62},[1]={opacity=.15,translateX=dx,translateY=dy}}}
 end
-local function light(host,id,ready)
-    -- 流光全部裁切在奖励品质框内，不给任务卡或进度条挂动效。
-    local fx=put(host,UI.Panel{id=id,pointerEvents="none",overflow="hidden"},88,187,88,88)
-    local duration=ready and 1.32 or 2.65
-    for i=0,1 do
-        local x=i==0 and 9 or 79
-        local y=i==0 and 3 or 85
-        local dx=(1-2*i)*105
-        local line=beam(fx,x,y,ready and 62 or 35,ready and 36 or 20,"guangxian_43")
-        line:Animate{loop=true,duration=duration,keyframes={[0]={opacity=0,translateX=0},
-            [.37]={opacity=ready and 1 or .65,translateX=dx*.5},[.78]={opacity=0,translateX=dx},[1]={opacity=0,translateX=dx}}}
-        sparkle(fx,x,y,ready and 42 or 26,duration,dx,0)
-        sparkle(fx,i==0 and 6 or 81,i==0 and 71 or 41,ready and 26 or 13,1.9+i*.4,0,-46)
-    end
-    if ready then
-        local edge=rect(fx,44,44,84,84,{255,209,52,18},{255,233,130,255},2)
-        edge:Animate{loop=true,duration=1.32,keyframes={[0]={opacity=.24},[.5]={opacity=1},[1]={opacity=.24}}}
-    end
+local function claimable(host)
+    local edge=rect(host,88,187,84,84,{255,209,52,18},{255,233,130,255},2)
+    edge:Animate{loop=true,duration=1.32,keyframes={[0]={opacity=.24},[.5]={opacity=1},[1]={opacity=.24}}}
 end
 local function badge(p,x,y,str,stage)
     local shade=skin.badge(p,x,y,stage)
@@ -191,17 +176,18 @@ function M.open(opt)
         word(node,t.value.."/"..t.target,88,112,145,30,26,white,"#624222")
         local drops=require("hero_drops").fixed(t.rewards,st.actor.profession)
         local g=drops[1]
-        local icon=view.describe(g.itemId).icon
+        local reward=view.describe(g.itemId)
         local red=g.itemId==105
         rect(node,88,187,88,88,red and {106,26,14,255} or {76,48,9,255},{65,34,15,255},1)
         rect(node,88,187,83,83,{0,0,0,0},red and {255,71,27,255} or {255,212,63,255},1)
         rect(node,88,187,77,77,{0,0,0,0},red and {69,19,7,255} or {71,38,5,255},1)
-        put(node,tile("rewards",icon,97.5),88,187,65,65)
+        put(node,tile("rewards",reward.icon,97.5),88,187,65,65)
+        require("hero_item_fx").attach(node,reward,88,88,187)
         if got then
             rect(node,88,187,85,85,{17,7,3,108})
             skin.tick(node)
-        else
-            light(node,(ready and "realm_reward_fx_" or "realm_quality_fx_")..i,ready)
+        elseif ready then
+            claimable(node)
         end
         word(node,tostring(g.count),94,210,60,31,20,{255,255,255,255},"#2E1505","right")
         if ready then

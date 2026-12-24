@@ -104,8 +104,7 @@ local function popup(ctx,title,h,back,attributes)
     end
     local card=paper(ctx.modal,540,center,940,h)
     card.heading=word(card,title,470,80,740,72,34)
-    local b=box(card,846,80,76,76,0xf4dab4,38,0x9e5629,dismiss,"shentong_close")
-    word(b,"×",38,35,72,72,33)
+    require("hero_realm_skin").closeButton(card,"shentong_close",dismiss,ctx.bindPressFeedback)
     return card
 end
 local function paragraph(p,text,x,y,w,h)
@@ -373,7 +372,7 @@ local function peak(ctx)
         local key=tostring(r.id)
         tile(row,24+i,59,cy,116)
         local attr=word(row,"",353,cy,411,86,25,ink,"left")
-        local count=word(row,"",769,cy,155,66,24)
+        local setQuantity=require("hero_detail_ui").quantity(row,769/1.5,cy/1.5,86,44,24)
         local function adjust(delta)
             local n=(draft[key] or 0)+delta
             if n<0 or left<delta or r.limit>0 and n>r.limit then return end
@@ -390,7 +389,7 @@ local function peak(ctx)
         local minus,plus=round(659,-1,"−"),round(879,1,"+")
         cells[i]=function()
             local n=draft[key] or 0
-            count:SetText(n..(r.limit>0 and "/"..r.limit or ""))
+            setQuantity(n..(r.limit>0 and "/"..r.limit or ""))
             attr:SetText(r.name.." +"..S.value(r,n))
             minus:SetStyle{backgroundColor=color(n>0 and 0xbd6731 or 0xa39e96)}
             plus:SetStyle{backgroundColor=color(left>0 and (r.limit==0 or n<r.limit) and 0xbd6731 or 0xa39e96)}

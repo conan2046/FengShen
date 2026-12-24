@@ -127,7 +127,7 @@ function M.visible(st)
     ---@type {count:integer},{icon:integer,quality:integer}
     local grant,view=rewards[key].grant,rewards[key].view
     local task={code="HERO_"..r[1],sourceId=r[1],kind="hero",target=r[3],rewardSpirit=view.spirit and grant.itemId,
-        description=string.format(titles[r[2]],r[3]),reward=grant.count,rewardIcon=view.icon,
+        description=string.format(titles[r[2]],r[3]),reward=grant.count,rewardIcon=view.icon,rewardItemId=grant.itemId,
         rewardQuality=view.quality,autoTask=r[5]==1,guideKind=r[2],
         guideId=require("hero_guide_routes").task(r[1],r[2])}
     return {{task=task,current=progress(st,r),total=r[2]==5 and 1 or r[3],complete=complete(st,r)}}

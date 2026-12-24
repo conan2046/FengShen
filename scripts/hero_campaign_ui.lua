@@ -33,6 +33,7 @@ local function item(parent,id,x,y,size,count,stage,limit,total)
         alignItems="center",justifyContent="center",borderRadius=9,borderWidth=5,
         borderColor=v.border,backgroundColor=v.base},x,y,size,size)
     panel:AddChild(tile("rewards",v.icon,(size-10)*1.5))
+    require("hero_item_fx").attach(panel,v,size)
     if count then
         put(panel,label(tostring(count),25,white,"#331608"),size-22,size-15,45,32)
     elseif limit then
