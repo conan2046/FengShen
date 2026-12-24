@@ -73,7 +73,7 @@ end
 local function explore(v,p)
     local b=v.p.board
     local visible=L.visible(b)
-    D.put(p,UI.Panel{backgroundImage="image/hero_town/library_unlocked.png",backgroundFit="contain",pointerEvents="none"},100,164,146,144)
+    D.put(p,UI.Panel{backgroundImage="atlas:hero_town:library_unlocked",backgroundFit="contain",pointerEvents="none"},100,164,146,144)
     W.image(p,"title",360,157,282,62)
     W.text(p,"第 "..v.p.floor.." 层书阁",360,155,260,27,W.paper)
     W.button(p,"odds","概率",613,151,115,51,function()odds(v)end,"pale")
@@ -128,7 +128,7 @@ local function explore(v,p)
         D.rect(p,x,y,w,h,b.taken==1 and W.jade or Shrine.colors[lv],"#F8C364",15)
         W.art(p,"fx_ring",x,y-9,w-14,h-14)
         if b.taken==1 then
-            D.put(p,UI.Panel{backgroundImage="image/hero_town/library_unlocked.png",backgroundFit="contain",pointerEvents="none"},x,y-h*.084,w*.7,h*.68)
+            D.put(p,UI.Panel{backgroundImage="atlas:hero_town:library_unlocked",backgroundFit="contain",pointerEvents="none"},x,y-h*.084,w*.7,h*.68)
         else
             W.image(p,"immortal",x,y-h*.084,math.min(w*.69,h*.68))
             W.dot(p,x+w/2-10,y-h/2+10)

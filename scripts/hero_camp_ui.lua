@@ -1,8 +1,8 @@
 -- 洞府场景及入口显示。宿主传入开放状态和业务回调，组件不读写玩家数据。
 local UI=require("urhox-libs/UI")
 local M={}
-local art="image/hero_camp/"
-local gemAtlas="image/ui_atlases/hero_gems"
+local art="atlas:hero_camp:"
+local atlases={"hero_camp","hero_gems"}
 
 -- 720×1280 坐标。三态同尺寸同锚点，透明留白和选框已包含在尺寸内。
 -- 牌匾居中贴在建筑下沿。热区与建筑分开，跟随同一张地图滚动。
@@ -25,26 +25,8 @@ local function needsScroll(tabsTop)
     return tabsTop+gap<mapH
 end
 
--- 首页后台下载，避免把整套三态贴图加入启动阻塞组。
-function M.prefetch(open,tabsTop)
-    if not cache or not cache.DownloadResources then return end
-    local files={art.."islands.png",art.."cloud.png"}
-    if needsScroll(tabsTop) then files[#files+1]=art.."arrow.png" end
-    for _,row in ipairs(entries) do
-        local id=row[1]
-        if id=="gem" then
-            files[#files+1]=gemAtlas..".json"
-            files[#files+1]=gemAtlas..".png"
-        else
-            files[#files+1]=art..id..(open[id] and "_unlocked.png" or "_locked.png")
-        end
-    end
-    for _,row in ipairs(entries) do
-        if row[1]~="gem" and open[row[1]] then files[#files+1]=art..row[1].."_selected.png" end
-    end
-    cache:DownloadResources(files,function(ok,failed)
-        if not ok then print("[camp] preload failed",failed) end
-    end)
+function M.prefetch()
+    require("ui_atlas_images").prefetch(atlases)
 end
 
 local function scene(camp,enableMousePanScroll,sh,tabsTop)
@@ -62,11 +44,11 @@ local function scene(camp,enableMousePanScroll,sh,tabsTop)
         scroll=UI.Panel{id="camp_view",width=1080,height=viewH,overflow="hidden",flexShrink=0}
     end
     local map=UI.Panel{id="camp_map",width=1080,height=mapH,flexShrink=0,
-        backgroundImage=art.."islands.png",backgroundFit="fill",overflow="hidden"}
+        backgroundImage=art.."islands",backgroundFit="fill",overflow="hidden"}
     page:AddChild(scroll)
     scroll:AddChild(map)
     page:AddChild(UI.Panel{id="camp_cloud",position="absolute",left=0,top=viewH-21,width=1080,height=sh-viewH+21,
-        backgroundImage=art.."cloud.png",backgroundFit="fill",pointerEvents="none"})
+        backgroundImage=art.."cloud",backgroundFit="fill",pointerEvents="none"})
     camp.root=page
     if not scrollable then
         map.props.onClick=function()camp.select(nil)end
@@ -92,7 +74,7 @@ local function scene(camp,enableMousePanScroll,sh,tabsTop)
         width=116*1.5,height=90*1.5,onClick=jump,onPointerDown=begin,
         onPointerUp=finish,onPointerCancel=finish,onPointerLeave=finish}
     local arrow=UI.Panel{id="camp_arrow",position="absolute",left=18*1.5,top=24*1.5,
-        width=120,height=41*1.5,backgroundImage=art.."arrow.png",backgroundFit="contain",
+        width=120,height=41*1.5,backgroundImage=art.."arrow",backgroundFit="contain",
         pointerEvents="none",transformOrigin="center",opacity=1}
     button:AddChild(arrow)
     page:AddChild(button)
@@ -135,8 +117,8 @@ end
 function M.create(unlocked,onOpen,onLocked,bindPressFeedback,enableMousePanScroll,sh,tabsTop)
     return require("hero_building_map")({
         prefix="camp",title="洞府",art=art,entries=entries,dots={warehouse=true,pet=true,relic=true,gem=true},
-        backgrounds={"islands.png","cloud.png"},height=sh,signScale=0.6,
-        textures={gem=gemAtlas..".png"},
+        atlases=atlases,height=sh,signScale=0.6,
+        overrides={gem="atlas:hero_gems:camp_"},
         scene=function(camp) return scene(camp,enableMousePanScroll,sh,tabsTop) end,
     },unlocked,onOpen,onLocked,bindPressFeedback)
 end

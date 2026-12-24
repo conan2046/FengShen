@@ -10,7 +10,7 @@ local count=require("hero_rune").count
 local put,box,txt,C=D.put,D.rect,P.text,T.cfg
 local ink,jade,red,gray="#432D1F","#246853","#99371F","#605F5D"
 local function art(p,key,x,y,d,locked)
-    return put(p,UI.Panel{backgroundImage="image/duobao/"..key..".png",backgroundFit="contain",
+    return put(p,UI.Panel{backgroundImage="atlas:duobao:"..key,backgroundFit="contain",
         pointerEvents="none",opacity=locked and .42 or 1},x,y,d,d)
 end
 local function frame(p,x,y,w,h)

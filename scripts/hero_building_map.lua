@@ -43,7 +43,7 @@ return function(opt,unlocked,onOpen,onLocked,bindPressFeedback)
             if map.open[id] then
                 state=(pressed or selected)==id and "selected" or "unlocked"
             end
-            local path=art..id.."_"..state..".png"
+            local path=(opt.overrides and opt.overrides[id] or art)..id.."_"..state
             if node.props.backgroundImage~=path then node:SetStyle{backgroundImage=path} end
         end
     end
@@ -115,25 +115,15 @@ return function(opt,unlocked,onOpen,onLocked,bindPressFeedback)
     end
     paint()
     -- 真实纹理到达前遮住零散牌匾；底栏仍可离开，弱网超时也不会锁住入口。
-    local images=require("urhox-libs/UI/Core/ImageCache")
+    local images=require("ui_atlas_images")
     local cover=UI.Panel{id=prefix.."_loading",position="absolute",left=0,top=0,width=opt.width or 1080,height=sh,
         backgroundColor="#B9EAF5",justifyContent="center",alignItems="center",onClick=function()end}
     cover:AddChild(UI.Label{text="正在进入"..opt.title.."…",fontSize=30,fontColor="#375F70"})
     map.root:AddChild(cover)
     local elapsed=0
-    local function ready(path,width)
-        images.Get(path)
-        return images.GetSize(path)>=width
-    end
     function cover:Update(dt)
         elapsed=elapsed+dt
-        if elapsed<8 then
-            for _,file in ipairs(opt.backgrounds) do if not ready(art..file,720) then return end end
-            for _,row in ipairs(entries) do
-                local texture=opt.textures and opt.textures[row[1]] or map.icons[row[1]].props.backgroundImage
-                if not ready(texture,row[9] or row[5]) then return end
-            end
-        end
+        if elapsed<8 and not images.ready(opt.atlases) then return end
         self:SetVisible(false)
         self.Update=nil
     end

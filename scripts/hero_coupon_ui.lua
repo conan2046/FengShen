@@ -98,7 +98,7 @@ local function card(view,line,x,row)
     if discounted then
         local discount=string.format("%g折",10*price/row.before)
         -- 原图自带左上斜边，文字沿飘带中线排版。
-        local ribbon=put(p,UI.Panel{backgroundImage="image/hero_town/sd_ys_02.png",
+        local ribbon=put(p,UI.Panel{backgroundImage="atlas:hero_town:sd_ys_02",
             backgroundFit="contain",pointerEvents="none"},43.5,42,93,90)
         -- 文字按自然宽度排版。固定宽度的斜向裁切会覆盖滚动区的裁切边界。
         local axis=put(ribbon,UI.Panel{alignItems="center",justifyContent="center",
