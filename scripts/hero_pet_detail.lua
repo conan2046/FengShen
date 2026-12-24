@@ -107,11 +107,7 @@ local function balance(id)
     return tonumber(GD.main.heroResources.items[tostring(id)]) or 0
 end
 local function price(p,id,n,x,y)
-    local have=balance(id)
-    local label=have.." / "..n
-    local w=math.max(90,#label*11)
-    D.icon(p,id,x-w/2-6,y,32)
-    txt(p,label,x+19,y,w+14,34,math.min(21,320/#label),have>=n and jade or "#A33826")
+    require("hero_detail_ui").cost(p,id,n,balance(id),x,y,295,32,21)
 end
 local function button(p,id,label,x,y,w,fn,disabled)
     plate(p,x,y,w,60,disabled and "#E9DDC9" or jade,"#795335")

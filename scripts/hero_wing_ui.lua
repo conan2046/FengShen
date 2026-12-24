@@ -48,23 +48,19 @@ local function totals(c)
     if not m then return end
     local v=c.v
     local r=v.row
-    local lines={
-        {"已激活 "..v.count.." / "..#W.sets.." 套"},
-        {"常驻属性",brown,23},
-        {"攻击 +"..fmt(r.atk).."　防御 +"..fmt(r.def),green},
-        {"生命 +"..fmt(r.hp),green},
-        {"仅擂台生效",brown,23},
-        {"本体增伤 "..rate(r.arenaUp).."　减伤 "..rate(r.arenaDown)},
-        {"外观增伤 "..rate(v.skinUp).."　减伤 "..rate(v.skinDown)},
-        {"合计增伤 "..rate(v.up).."　减伤 "..rate(v.down),orange},
-        {"换装或卸下均保留已激活加成",brown,18},
+    local groups={
+        {title="常驻属性  ·  已激活 "..v.count.." / "..#W.sets.." 套",rows={
+            {"攻击","+"..fmt(r.atk)},{"防御","+"..fmt(r.def)},{"生命","+"..fmt(r.hp)}}},
+        {title="仅擂台生效",rows={
+            {"本体增伤",rate(r.arenaUp)},{"本体减伤",rate(r.arenaDown)},
+            {"外观增伤",rate(v.skinUp)},{"外观减伤",rate(v.skinDown)},
+            {"合计增伤",rate(v.up)},{"合计减伤",rate(v.down)}}},
     }
-    local title="羽翼总加成"
-    local h=151+#lines*39
-    local p=D.card(m,360,640,548,h,c.opt,"wing_popup")
-    text(p,title,274,45,490,43,28,ink)
-    for i,line in ipairs(lines) do text(p,line[1],274,70+(i-.5)*39,516,39,line[3] or 21,line[2] or ink) end
-    button(p,"wing_confirm","确定",274,h-55,186,dismiss)
+    require("hero_detail_ui").attributes(c.opt,groups,function(h)
+        local p=D.card(m,360,640,606,h,c.opt,"wing_popup")
+        Skin.heading(p,"羽翼总加成","wing_confirm",dismiss,c.opt.bindPressFeedback)
+        return p
+    end)
 end
 local render
 local function change(c,op,modal)
@@ -101,14 +97,7 @@ local function effect(p,title,up,down,y)
 end
 local function materialLine(c,p,v,cx,y,id)
     local r=v.row
-    local material=v.advance and "凤息" or "天羽"
-    local balance=fmt(v.have)
-    local bw=math.max(50,#balance*13)
-    local x=cx-(174+bw)/2
-    D.icon(p,r.material,x+21,y,42)
-    text(p,material,x+71,y,54,36,20,ink)
-    text(p,balance,x+101+bw/2,y,bw,36,20,v.ready and green or "#B2331B")
-    text(p,"/ "..fmt(v.need),x+143+bw,y,82,36,20,ink)
+    require("hero_detail_ui").cost(p,r.material,v.need,v.have,cx,y,332,42,22)
     hot(p,id,cx,y,340,51,function()
         c.opt.notify(v.advance and "凤息可从封神擂台每周排名奖励获得" or "天羽可从主线任务、封神擂台和每周赏赐获得")
     end)

@@ -148,10 +148,15 @@ local function stats()
         end
     end
     local rows={}
-    for _,a in pairs(total) do if a.up~=0 or a.scale~=0 or a.res~=0 then rows[#rows+1]=describe(a) end end
-    table.sort(rows)
-    if #rows==0 then rows[1]="合成灵宝后获得常驻加成" end
-    info("属性详情",rows)
+    for _,a in pairs(total) do
+        if a.up~=0 or a.scale~=0 or a.res~=0 then
+            local name=require("hero_attributes").definition(a.type).note
+            rows[#rows+1]={name,describe(a):sub(#name+2),a.type}
+        end
+    end
+    table.sort(rows,function(a,b)return a[3]<b[3]end)
+    require("hero_detail_ui").attributes(c.opt,{{title="灵宝常驻加成",rows=rows,empty="合成灵宝后获得常驻加成"}},
+        function(h)return modal("属性详情",h)end)
 end
 local function rates()
     local groups,total=Q.pool(c.st)
@@ -189,12 +194,12 @@ local function fragment(p,x,y,size)
 end
 local essenceArt={159,160,170,202}
 local function material(p,x,y,id,kind,have,need,v)
-    local amountText=have.."/"..need
+    local amountText,color=require("hero_detail_ui").amount(need,have)
     local w=math.max(206,74+#amountText*14)
     skin.ornament(p,x,y,w,36,function(path)
         path({10,1,w-10,1,w-1,18,w-10,35,10,35,1,18},0xFBE5BB,0xB37843,1.6)
     end)
-    text(p,amountText,x,y,w-56,36,23,have>=need and green or "#B33321")
+    text(p,amountText,x,y,w-56,36,23,color)
     local anchor
     anchor=tap(p,id,x-w/2+9,y,52,52,function()
         if c.entry then entry.stop(c);return end

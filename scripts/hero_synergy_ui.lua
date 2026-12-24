@@ -13,8 +13,8 @@ local function value(k,n)
     return A.definition(k).nameCN.." +"..string.format("%g%%",n/100)
 end
 local function summary(ctx,g,help)
-    local card=p.popup(ctx,help and "共鸣说明" or "共鸣总加成",1070,function()M.open(ctx,g)end)
     if help then
+        local card=p.popup(ctx,"共鸣说明",1070,function()M.open(ctx,g)end)
         for i,s in ipairs({
             "激活传奇符文后，再获得同名传奇符文，可点阵图中的玉符投入共鸣。每枚增加 "..B.cfg[g].exp.." 点经验。",
             "投入会消耗这枚副本，不能再用于飞升。已镶嵌的符文仍会生效。",
@@ -23,11 +23,12 @@ local function summary(ctx,g,help)
         }) do p.paragraph(card,s,470,245+(i-1)*209,780,209) end
         return
     end
-    local rows=B.attributes(GD.main.heroResources)
-    if #rows==0 then word(card,"尚未激活共鸣加成",470,518,780,76,25,muted) end
-    for i,r in ipairs(rows) do
-        word(card,value(r.type,r.scale+r.up),470,175+(i-1)*76,768,74,24)
+    local rows={}
+    for i,r in ipairs(B.attributes(GD.main.heroResources)) do
+        rows[i]={A.definition(r.type).nameCN,string.format("+%g%%",(r.scale+r.up)/100)}
     end
+    require("hero_detail_ui").attributes(ctx.access or {},{{title="各门派共享",rows=rows,empty="尚未激活共鸣加成"}},
+        function(h)return p.popup(ctx,"共鸣总加成",h*1.5,function()M.open(ctx,g)end,true)end)
 end
 -- 复用境界面板的绘制工具、图鉴的切页资源、神通图集和现有玉符。
 local skin=require("hero_realm_skin")

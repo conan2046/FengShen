@@ -221,7 +221,8 @@ local function build(opt,info,close,upgrade)
             info.need=(info.left+config.seconds-1)//config.seconds
             timer:SetText("升级中 "..formatTime(info.left>=3600 and info.left//60*60 or info.left))
             balance:SetStyle{fontColor=info.balance<info.need and {194,38,27,255} or ink}
-            balance:SetText(info.balance.."/"..info.need)
+            local s=require("hero_detail_ui").amount(info.need,info.balance)
+            balance:SetText(s)
             if info.updateQuick then info.updateQuick() end
         end
         info.refresh()
@@ -230,7 +231,8 @@ local function build(opt,info,close,upgrade)
         local track=UI.Panel{borderRadius=6,backgroundColor={97,57,33,255},alignItems="center",justifyContent="center",onClick=info.sources}
         track:AddChild(UI.Panel{position="absolute",left=3,top=3,borderRadius=4,width=569*math.min(1,info.balance/info.need),
             height=30,backgroundColor={237,173,55,255},pointerEvents="none"})
-        track:AddChild(text(info.balance.."/"..info.need,555,35,20,white,"#63351B"))
+        local amount=require("hero_detail_ui").amount(info.need,info.balance)
+        track:AddChild(text(amount,555,35,20,info.balance<info.need and "#FFAC92" or white,"#63351B"))
         place(box,track,435,stockY,383*unit,24*unit)
         local crystal=UI.Panel{id="hero_world_stock",alignItems="center",justifyContent="center",onClick=info.sources}
         crystal:AddChild(require("hero_icon")("rewards",resources.item(info.material).icon,55))
