@@ -6,6 +6,9 @@ local Routes=require("hero_guide_routes")
 local View=require("hero_guide_view")
 local M={}
 local session
+function M.active()
+    return session~=nil and session.layer~=nil and session.layer.parent~=nil
+end
 local function clear(s)
     if not s or not s.layer then return end
     s.node:OffEvent("click",s.click)
@@ -99,6 +102,8 @@ local function resolveClick(s,ctx)
     -- 被拒绝的操作不能使后继引导或完成标志提前出现。
     if key=="skill_equip" and tonumber(st.skills and st.skills.active and st.skills.active["2"])~=1050 then return end
     if key=="auto_start" and not require("hero_auto").enabled(st.gear) then return end
+    if key=="yx_goto" and s.root:FindById("yx_goto") then return end
+    if key=="yx_read" and st==e.st then return end
     if key=="boss_challenge" and require("hero_campaign_ui").opened() then return end
     if key=="pet_confirm" and s.root:FindById("pet_confirm") then return end
     if key=="rift_back" and not s.root:FindById("rift_main_page") then return end
@@ -121,11 +126,11 @@ local function resolveClick(s,ctx)
         s.cooldown=s.age+.16
     end
 end
-local function refresh(s,api,day)
+local function refresh(s,api,day,navigation)
     local st=s.main.heroResources
     local pet=api.CampPetUnlocked()
     if s.st==st and s.pet==pet and s.day==day and s.age<s.nextCheck then return end
-    local flags=Events.snapshot(st,pet,day)
+    local flags=Events.snapshot(st,pet,day,navigation)
     local hunt=st.gear.rift and st.gear.rift.hunt
     if s.st and s.hunt and hunt~=s.hunt and s.root:FindById("rift_hunt_page") then s.hunted=true end
     flags[14]=s.hunted and flags[250]
@@ -199,7 +204,7 @@ local function eligible(s,id,ctx,api)
     end
     if id==104 then return api.rt and api.rt.state=="combat" end
     if id==14 then return s.hunted end
-    if id==372 or id==373 or id==374 or id==376 or id==905 or id>=924 and id<=932 then
+    if id==372 or id==373 or id==374 or id==376 or id==905 or id>=924 and id<=933 then
         local selected=require("hero_duobao_ui").selected()
         if id==374 then return selected==1 end
         if id>=924 then return selected==3 end
@@ -217,7 +222,7 @@ local function locate(s,id,row,i,ctx)
     local line=row[i+1]
     if not key then return end
     if key=="hero_boss_entry" and not require("hero_campaign_ui").mounted() then return end
-    if (key=="hero_task" or key=="battle_skill_slot_1" or key=="hero_boss_entry"
+    if (key=="hero_task" or key=="battle_skill_slot_*" or key=="hero_boss_entry"
         or key=="hero_world" or key=="hero_auto" or key=="hero_advance" or key=="hero_slot_wing")
         and ctx.pageShown~="battle" then return end
     if key=="tab_camp" and ctx.pageShown=="camp" or key=="tab_town" and ctx.pageShown=="town"
@@ -258,6 +263,11 @@ local function locate(s,id,row,i,ctx)
     return node,r,line
 end
 local function present(s,id,row,step,ctx)
+    if id==348 and step>=5 and s.root:FindById("yuxu") then
+        local key=require("hero_yuxu_ui").guideAction()
+        if not key then return end
+        step=key=="yx_read" and 9 or key=="yx_goto" and 7 or 5
+    end
     if id==180 and step>=5 and step<11 then
         local pets=require("hero_pet_roster").read(s.main.pets,s.st)
         if #pets.all==0 or pets.slots[1] then step=11 end
@@ -299,7 +309,7 @@ function M.update(api,ctx,dt)
     if ctx.dialogs.offlineRewardOverlay or ctx.dialogs.newPlayerGuideOverlay or
         require("hero_reward_ui").isOpen(root) or api.ActivityUI and api.ActivityUI.active()
         or s.age<(s.cooldown or 0) then clear(s);return end
-    refresh(s,api,require("hero_gear_battle").day())
+    refresh(s,api,require("hero_gear_battle").day(),ctx.navigation)
     s.store=s.main.heroGuide
     if s.manual then
         local m=s.manual

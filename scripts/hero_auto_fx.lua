@@ -11,6 +11,7 @@ end
 M.diamond=diamond
 
 function M.task(host,progress)
+    local guide=require("hero_guide")
     local t=0
     local effect=ornament(host,121.5,36,269,89,function(line,box,c)
         for i=5,0,-1 do
@@ -38,6 +39,8 @@ function M.task(host,progress)
         local cy=41-math.sin(t*math.pi*2)*5
         line({235,cy-17,245,cy-17,242,cy+4,238,cy+4},0xb6f4ff,0x629ca8,1.2)
         line({240,cy+9,244,cy+13,240,cy+17,236,cy+13},0xb6f4ff,0x629ca8,1)
+        -- 任务仍可领取，保留亮框和感叹号，手势交给当前引导。
+        if guide.active() then return end
         local phase=t%1
         local rad=math.min(46,math.max(0,(phase-.21)*170))
         if phase>.21 and phase<.66 then

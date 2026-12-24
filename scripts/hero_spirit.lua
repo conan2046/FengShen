@@ -152,7 +152,7 @@ function M.score(st,v)
         return x
     end
     local view=copy(st)
-    view.skills=copy(st.skills)
+    view.skills=st.skills and copy(st.skills) or {active={},passive={},points={}}
     local slots=copy(view.skills.powerSlots)
     view.skills.powerSlots=slots
     local function calc(uid)
