@@ -84,13 +84,18 @@ local function dialog(v,title,h,previous)
     skin.heading(card,title,previous and "duobao_child_close" or "duobao_close",close,v.opt.bindPressFeedback)
     return card,close
 end
-local function info(v,title,lines)
+local function info(v,title,lines,showStage)
     local h=206+46*math.min(15,#lines)
     local p,close=dialog(v,title,h)
     local list=put(p,UI.ScrollView{scrollY=true,showScrollbar=false,scrollbarInteractive=false},299,h/2-18,528,h-206)
     v.opt.setupScroll(list)
     for i,t in ipairs(lines) do
         local line=UI.Panel{width=792,height=69,flexShrink=0}
+        if showStage and i>1 then
+            line.id="duobao_feature_"..((i-1)*10)
+            line.props.id=line.id
+            line.props.onClick=function()close();showStage(i-1)end
+        end
         list:AddChild(line)
         D.word(line,t,264,23,524,44,23,i==1 and jade or ink)
     end
@@ -402,7 +407,7 @@ local function training(v,p)
         local lines={names[v.selected]..({" · 强化被动神通"," · 强化出战灵宠"," · 强化典籍供奉"})[v.selected]}
         for i=1,#v.book//10 do lines[#lines+1]=i.."阶   "..(i*10).."级   "..effect(v.book[i*10]) end
         if v.selected==1 then lines[#lines+1]="第四被动位还需角色达到"..C.fourthLevel.."级" end
-        info(v,"神器特性",lines)
+        info(v,"神器特性",lines,v.selected==3 and function(i)milestone(v,i)end)
     end)
     dial(v,v.body)
     awakening(v,v.body,v.extra)

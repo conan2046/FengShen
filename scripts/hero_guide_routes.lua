@@ -28,7 +28,7 @@ for stage,id in ipairs(bosses) do
     else add(id,boss,line) end
 end
 add(101,task,"征战自动进行，完成主线后点此领奖")
-add(104,"battle_skill_slot_1","神通会自动施放，点此查看招式")
+add(104,"battle_skill_slot_*","神通会自动施放，点此查看招式")
 add(901,task,"跟随主线征战，任务完成后点此领奖")
 add(903,task,"进入第二关，继续完成主线任务")
 add(115,world,"提升世界等级，改善装备掉落",
@@ -52,7 +52,8 @@ building(280,camp,"gem","宝石","gem_socket_1","点击已开放的宝石孔","g
 building(300,camp,"relic","封神灵宝","relic_tab_2","前往寻宝，收集灵宝碎片")
 building(310,town,"library","藏经楼","yx_library_tab2","到仙师结缘页拜访仙师",
     "yx_sage*","点选仙师查看结缘条件","yx_invite","满足条件后可邀约仙师","yx_gift1","选择礼物可提升好感")
-building(348,town,"palace","玉虚宫","yx_visit","查看祈愿消耗，获取古籍","yx_read","研读古籍，积累修为")
+building(348,town,"palace","玉虚宫","yx_visit","查看祈愿消耗，获取古籍",
+    "yx_goto","前往研读刚获得的古籍","yx_read","研读古籍，积累修为")
 building(358,town,"tower","玲珑塔","tower_points","点击塔印查看可分配的加成",
     "tower_cancel","返回玲珑塔","tower_start","准备好后挑战当前层")
 building(369,town,"relic","多宝殿","duobao_card_1","选择开天印","duobao_enter","进入神器修炼")
@@ -79,6 +80,11 @@ for _,id in ipairs({909,914,919}) do
 end
 for _,id in ipairs({924,926,928,930,932}) do
     add(id,"duobao_features","查看天机玉简新解锁的特性")
+end
+-- sQLibraryBook.guide2 由特性窗口点名。90 级有行提示，110 级只有入口提示。
+M.jadeDetails={[20]=925,[30]=927,[40]=933,[80]=931,[90]=929}
+for _,level in ipairs({20,30,40,80,90}) do
+    add(M.jadeDetails[level],"duobao_feature_"..level,"点此查看"..level.."级特性效果")
 end
 building(939,camp,"mark","铭印","rift_mark_mastery","打开专精，查看部位与技能效果")
 building(952,camp,"mount","坐骑","mount_tab_bag","到马厩查看坐骑","mount_look_*","选择坐骑查看解锁或升星条件",

@@ -16,7 +16,7 @@ local function world(st)
     local price=rows[level+1] and rows[level].cost
     return price and owned(st,price[1])>=price[2],false
 end
-function M.snapshot(st,pet,day)
+function M.snapshot(st,pet,day,navigation)
     local g,a=st.gear,st.actor
     local n=num(g.taskIndex or 1)-1
     local level,title=num(a.level),num(a.title)
@@ -26,7 +26,7 @@ function M.snapshot(st,pet,day)
     local tasks=require("hero_main_task")
     local flags={
         [101]=stage==1 and n==0 and num(g.room)==0,
-        [104]=stage==1 and n<3,
+        [104]=st.skills and next(st.skills.active or {})~=nil,
         [109]=n==0,
         [110]=g.pending and g.pending[1] and num(g.pending[1].id)==1,
         [115]=n>=3 and w==1,
@@ -57,8 +57,9 @@ function M.snapshot(st,pet,day)
             flags[939]=masteryOpen and masteryOpen(st)
         end
         -- 坐骑由主线角色模块接入。尚未包含坐骑的版本不加载它，也不登记引导进度。
-        local mount=package.loaded.hero_mount
-        flags[952]=type(mount)=="table" and mount.open(st,day)
+        if navigation and navigation.campOpenState().mount then
+            flags[952]=require("hero_mount").open(st,day)
+        end
     end
     if w==2 or w==3 then
         local base=80000001+(w-1)*100
@@ -81,8 +82,11 @@ function M.snapshot(st,pet,day)
         flags[381]=lv>=20 and level>=skill.fourthLevel
         flags[385]=lv>=10 and lv<20
         flags[389]=lv>=10
-        local key=jade[relic.level(st,3)]
+        local jadeLevel=relic.level(st,3)
+        local key=jade[jadeLevel]
         if key then flags[key]=true end
+        local detail=Routes.jadeDetails[jadeLevel]
+        if detail then flags[detail]=true end
     end
     return flags
 end

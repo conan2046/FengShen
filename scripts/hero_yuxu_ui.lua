@@ -17,6 +17,17 @@ local function cleanup(v)
     end
 end
 function M.active()return current~=nil end
+function M.guideAction()
+    local v=current
+    if not v or v.tab~=1 then return end
+    if v.overlay then
+        if v.overlay.list and v.overlay:ready() then return "yx_goto" end
+        return
+    end
+    local s=v.data.grid[v.slot]
+    if s and s.book and s.book.read<s.book.need and s.energy>=Y.rule.cost then return "yx_read" end
+    if v.data.empty>0 and v.data.candles>0 then return "yx_visit" end
+end
 function M.close()
     local v=current
     if not v then return end
