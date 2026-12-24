@@ -13,7 +13,7 @@ function M.prefetch()
     if not cache or not cache.DownloadResources then return end
     local files={art.."sky.png"}
     for _,row in ipairs(entries) do
-        local states=(row[1]=="treasure" or row[1]=="relic" or row[1]=="tower") and {"_locked.png","_unlocked.png","_selected.png"} or {"_locked.png"}
+        local states=(row[1]=="treasure" or row[1]=="relic" or row[1]=="tower" or row[1]=="palace") and {"_locked.png","_unlocked.png","_selected.png"} or {"_locked.png"}
         for _,suffix in ipairs(states) do
             files[#files+1]=art..row[1]..suffix
         end
@@ -49,7 +49,7 @@ function M.create(sw,sh,geo,unlocked,onOpen,onLocked,bind)
         return root,noop,noop
     end
     return require("hero_building_map")({prefix="town",title="主城",art=art,entries=layout,
-        scene=scene,width=sw,height=sh,backgrounds={"sky.png"},dots={treasure=true,relic=true,tower=true}},
+        scene=scene,width=sw,height=sh,backgrounds={"sky.png"},dots={treasure=true,relic=true,tower=true,palace=true}},
         unlocked,onOpen,onLocked,bind)
 end
 return M

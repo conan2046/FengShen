@@ -1,0 +1,82 @@
+[
+  {
+    "id": 101,
+    "initial": "book_a1",
+    "final": "book_c1",
+    "plus": "book_d1",
+    "name": "离火真经·上卷",
+    "finalName": "乾坤秘卷"
+  },
+  {
+    "id": 102,
+    "initial": "book_a2",
+    "final": "book_c2",
+    "plus": "book_d2",
+    "name": "青木道经·上卷",
+    "finalName": "长生秘卷"
+  },
+  {
+    "id": 103,
+    "initial": "book_a3",
+    "final": "book_c3",
+    "plus": "book_d3",
+    "name": "两仪道经·上卷",
+    "finalName": "望舒秘卷"
+  },
+  {
+    "id": 104,
+    "initial": "book_a4",
+    "final": "book_c4",
+    "plus": "book_d4",
+    "name": "雷霆真经·上卷",
+    "finalName": "山河秘卷"
+  },
+  {
+    "id": 105,
+    "initial": "book_a5",
+    "final": "book_c5",
+    "plus": "book_d5",
+    "name": "诛仙剑经·上卷",
+    "finalName": "九霄秘卷"
+  },
+  {
+    "id": 201,
+    "initial": "book_b1",
+    "final": "book_c1",
+    "plus": "book_d1",
+    "name": "沧海玄经·下卷",
+    "finalName": "乾坤秘卷"
+  },
+  {
+    "id": 202,
+    "initial": "book_b2",
+    "final": "book_c2",
+    "plus": "book_d2",
+    "name": "云鹤真经·下卷",
+    "finalName": "长生秘卷"
+  },
+  {
+    "id": 203,
+    "initial": "book_b3",
+    "final": "book_c3",
+    "plus": "book_d3",
+    "name": "太阴真经·下卷",
+    "finalName": "望舒秘卷"
+  },
+  {
+    "id": 204,
+    "initial": "book_b4",
+    "final": "book_c4",
+    "plus": "book_d4",
+    "name": "昆仑道经·下卷",
+    "finalName": "山河秘卷"
+  },
+  {
+    "id": 205,
+    "initial": "book_b5",
+    "final": "book_c5",
+    "plus": "book_d5",
+    "name": "寒梅道经·下卷",
+    "finalName": "九霄秘卷"
+  }
+]
