@@ -1026,6 +1026,8 @@ function M.open(opt,game,page)
     local bottom=math.min(spare,(opt.bottomInset or 0)/1.5)
     local top=math.min(spare-bottom,(opt.topInset or 0)/1.5)
     current={opt=opt,game=game,width=w,height=h,bottom=bottom,extra=spare-top-bottom,centerY=(top+h-bottom)/2}
+    -- 未完成的挑战由 draw 优先恢复原模式，不能用任务跳转覆盖。
+    current.normal=opt.normalRift
     draw(page or "main")
 end
 function M.menu(game,feedback)

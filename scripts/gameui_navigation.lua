@@ -326,6 +326,7 @@ return function(M, ctx)
             if id=="marks" then
                 opt.onClose=function() if ctx.view.camp then ctx.view.camp.select(nil) end end
             end
+            if id=="rift" and key=="normal" then opt.normalRift=true end
             M.RiftUI.open(opt,M,(id=="marks" or id=="abyss") and id or nil)
         elseif (id=="palace" or id=="library") and M.UsesHeroGear() then
             local page=id=="library" and require("hero_library_ui") or require("hero_yuxu_ui")

@@ -38,6 +38,7 @@ local function check(n,min,max)
 end
 
 function M.validate(p,validDay)
+    if p.milestones~=nil then require("hero_milestones").validate(p.milestones) end
     if p.daily then
         validDay(p.daily.day)
         for key,value in pairs(p.daily.counts) do
@@ -182,6 +183,9 @@ function M.apply(draft,req,change,balance)
         return draw(draft,req,change)
     end
     assert(open[cfg.daily.feature]==true,"进度未开放")
+    if req.kind=="claimMilestone" then
+        return require("hero_milestones").claim(draft,req,change,credit)
+    end
     if req.kind=="claimWeekly" then
         assert(M.unlocked(draft) and not req.advanced and not req.group,"进阶赏赐暂未开放")
         assert(p.daily.day==req.day and req.period==p.weekly.period,"周赏期次已变化")
