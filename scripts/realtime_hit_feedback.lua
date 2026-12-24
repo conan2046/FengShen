@@ -1,7 +1,7 @@
 -- 独立于战斗坐标的受击表现：真实时间推进，重叠命中从头播放。
 local M = { duration = 0.20, flashDuration = 0.14 }
 
--- spine_white_sources 中的双色派生骨架暗色初值全黑、无暗色轨道。
+-- spine_white_sources 中的骨架暗色初值全黑、无暗色轨道。
 -- 普通色只有以下两个槽存在非白 RGB，其余动画只改透明度或附件。
 -- 新增骨架时同步核对 slots 和 animations；普通资源始终走逐槽保存路径。
 local whiteSources = require("spine_white_sources")

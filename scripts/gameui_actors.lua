@@ -61,7 +61,7 @@ return function(M, ctx)
         end)
     end
 
-    -- 双色骨骼是原资源的派生版本，布局仍按原资源的包围盒读取。
+    -- 双色骨骼与普通展示共用原路径，预热、皮肤与包围盒沿用同一资源键。
     M.whiteSpineSources = require("spine_white_sources")
 
     -- 空容器与骨骼不需要重复计算背景形状；动态添加装饰时仍走完整路径。
