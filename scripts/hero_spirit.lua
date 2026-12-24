@@ -260,6 +260,7 @@ function M.apply(st,req,change)
     local action=req.action
     local result={action=action}
     if action=="salvage" then
+        if st.gear then require("hero_duobao").track(st) end
         local totals,selected=M.materials(st,req.ids)
         local keep={}
         for _,v in ipairs(bag.list)do if not selected[v.uid] then keep[#keep+1]=v end end

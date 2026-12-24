@@ -206,9 +206,10 @@ return function(M, ctx)
         if town.open.treasure~=available then town.setUnlocked("treasure",available) end
         town.dots.treasure:SetVisible(shop.canClaim(GD.main.heroResources,require("hero_gear_battle").day()))
         local st=GD.main.heroResources
-        local _,row,open=require("hero_skill").artifact(st)
+        local _,_,open=require("hero_skill").artifact(st)
         if town.open.relic~=open then town.setUnlocked("relic",open) end
-        town.dots.relic:SetVisible(open and row~=nil and require("hero_rune").count(st,row.item)>=row.count)
+        local treasures,parts,formation=require("hero_duobao").dots(st)
+        town.dots.relic:SetVisible(treasures or parts or formation)
         local tower=require("hero_tower")
         local ready=tower.unlocked(st)
         if town.open.tower~=ready then town.setUnlocked("tower",ready) end

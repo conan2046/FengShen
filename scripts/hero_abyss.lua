@@ -44,7 +44,7 @@ local function check(st,req)
     local passed=M.passed(st)
     local locked=M.locked(row,passed,age)
     assert(not locked,locked)
-    assert(row.unlock==passed,"此层已经通关")
+    assert(row.unlock==passed or row.id==passed and require("hero_duobao").open(st),"仅可重战最高通关层")
     assert(R.balance(st,cfg.keyId)>=row.cost,R.item(cfg.keyId).nameCN.."不足")
     return row
 end
@@ -119,6 +119,13 @@ function M.apply(st,req)
     assert(win and win.id==row.id and win.seq==st.sequence.gear and win.season==Rift.rule.id
         and win.seed==(st.random.abyss or st.random.gear),"归墟挑战无效或已结算")
     st.random.abyss=win.nextSeed
+    -- 仅有胜场回执可计次。重战消耗同等密钥，不重复发放首通掉落，不重置进度。
+    require("hero_duobao").victory(st)
+    if row.id==M.passed(st) then
+        local key=tostring(cfg.keyId)
+        st.items[key]=st.items[key]-row.cost
+        return st,{grants={},powerIds={},riftLevel=row.powerLevel,repeatAbyss=true}
+    end
     local nextState,receipt=R.reward(st,st.sequence.reward+1,{
         mode="abyss",day=req.day,stream="abyss",season=win.season,ids=row.groups,
         costs={{itemId=cfg.keyId,count=row.cost}},accepts=function()return true end,

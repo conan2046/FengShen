@@ -1,4 +1,4 @@
--- 迁移主线仅调度一只主战灵宠，助战只提供天赋与光环。
+-- 同时只调度一只灵宠，万灵幡允许助战在当前灵宠倒下时依次候补。
 local A=require("hero_attributes")
 local D=require("hero_damage")
 local Pet=require("realtime_pet")
@@ -9,10 +9,11 @@ for _,r in ipairs(cfg.petRules) do rules[r.key]=r.value end
 rules.reviveDelaySecBp=Growth.cfg.rules.reviveMs*10
 local M={}
 
-function M.create(owner,previous)
+function M.create(owner,previous,member)
     local team=owner.formation
-    local v=team and team.main
+    local v=member or team and team.main
     if not v then return end
+    local banner=team.banner
     local s=v.s
     local initial={}
     for _,r in ipairs(Growth.cfg.species[s.item].attrs) do initial[#initial+1]=r end
@@ -24,9 +25,11 @@ function M.create(owner,previous)
         end
     end
     for i,rate in ipairs(s.inherit) do
+        if banner and i<=3 then rate=rate+banner.inherit end
         initial[#initial+1]={i+3,math.floor(A.get(owner,i+3)*rate/10000+.5)}
     end
     local traits={}
+    if banner then for _,a in ipairs(banner.attrs) do traits[#traits+1]=a end end
     for _,t in ipairs(team.traits) do traits[#traits+1]=t end
     -- 侍从专属增减伤不随 useOwner 继承，只在主战灵宠的面板结算一次。
     if A.get(owner,89)~=0 then traits[#traits+1]={type=47,up=A.get(owner,89)} end
@@ -46,6 +49,9 @@ function M.create(owner,previous)
         skillIntervalSecBp=active and active.cd*10 or 0}
     local ref={hp=A.get(panel,6),atk=A.get(panel,4),def=A.get(panel,5),direct=true}
     local pet=Pet.New(def,rules,v.level,ref)
+    if banner and banner.relief>0 then
+        pet.rules=setmetatable({reviveDelaySecBp=math.max(0,rules.reviveDelaySecBp-banner.relief*10)},{__index=rules})
+    end
     pet.spec,pet.attack,pet.active,pet.args,pet.passive=v,attack,active,args,passive
     pet.energy,pet.energyCap=0,math.max(100,A.get(panel,94))
     pet.panel,pet.uid,pet.atk=panel,v.uid,ref.atk
@@ -62,23 +68,58 @@ function M.create(owner,previous)
         pet.alive,pet.deaths,pet.reviveLeft=previous.alive,previous.deaths,previous.reviveLeft
         pet.attackLeft,pet.skillLeft=previous.attackLeft,previous.skillLeft
         pet.energy,pet.energyCap,pet.effects=previous.energy,previous.energyCap,previous.effects
+        pet.bannerGuard=previous.bannerGuard
     end
     return pet
 end
 
+function M.enter(core,pet)
+    local team=core.heroGear.petOwner.formation
+    if team.banner and team.banner[69998] then
+        pet.energy=math.min(pet.energyCap,pet.energy+100)
+        pet.bannerGuard=(core.time or 0)+3
+    end
+end
+local function rotate(core,pet,owner)
+    local team=owner.formation
+    if not pet or pet.alive or not team.banner or team.banner.rotate==0 then return pet end
+    local h=core.heroGear
+    local resting=h.resting or {}
+    h.resting=resting
+    local now=core.time or 0
+    for step=1,team.banner.rotate do
+        local slot=((pet.spec.slot or 1)-1+step)%(team.banner.rotate+1)+1
+        local nextMember=team.slots[slot]
+        if nextMember and (resting[nextMember.uid] or 0)<=now then
+            resting[pet.uid]=now+pet.reviveLeft
+            local replacement=M.create(owner,nil,nextMember)
+            if resting[nextMember.uid] then
+                replacement.hp=math.max(1,math.floor(replacement.maxHp*replacement.rules.reviveHpBp/10000))
+            end
+            M.enter(core,replacement)
+            h.petUnit=replacement
+            core:emit("onActivePet","begin",replacement)
+            return replacement
+        end
+    end
+    return pet
+end
 function M.sync(core,pet)
     local h=core.heroGear
     local owner=require("hero_gear_battle").panel(core)
-    if h.petOwner==owner then return pet end
+    if h.petOwner==owner then return rotate(core,pet,owner) end
     h.petOwner=owner
     local team=owner.formation
     h.petEnemy=team and team.enemy
     h.drainAmount=team and team.drain
     if not team or not team.drain then h.petDrain=nil
     elseif not h.petDrain then h.petDrain=2 end
-    local nextPet=M.create(owner,pet)
+    local member=pet and team and team.banner and team.slots[pet.spec.slot or 1]
+    if member and (member.uid~=pet.uid or member.slot>team.banner.rotate+1) then member=nil end
+    local nextPet=M.create(owner,pet,member)
     h.petUnit=nextPet
     if not pet or not nextPet or pet.uid~=nextPet.uid then
+        if nextPet then M.enter(core,nextPet) end
         if pet and core.player then
             local p=core.player
             p.petHasteTo,p.petGuardTo,p.petProtection,p.petShield,p.petCommand=0,0,nil,nil,nil

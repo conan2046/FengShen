@@ -389,6 +389,7 @@ local function abyss(c,content)
                 if receipt.duplicate then return end
                 c.game.RefreshTasks()
                 c.game.RefreshHeroHome()
+                if receipt.repeatAbyss then c.opt.notify("归墟重战胜利，太虚阵挑战次数 +1","success");return end
                 Reward.enqueueRiftVictory(c.opt.root,receipt,c.opt.setupScroll)
             end,
         })

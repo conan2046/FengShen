@@ -12,10 +12,12 @@ local ink,jade,red,muted="#422C20","#226C60","#A73D24","#78634D"
 local gray,grayFill,grayEdge="#605F5D","#DCDAD5","#9B9995"
 local names={"开天印","万灵幡","天机玉简"}
 local num={[0]="零","一","二","三","四","五","六","七","八","九"}
-local sizes={seal={321,310},banner={242,268},jade={236,268},exchange={64,66},
+local sizes={book={55,56},seal={321,310},banner={242,268},jade={236,268},exchange={64,66},
     attrs={44,38},boost={43,56},slot={56,58},dial={454,454},hall={720,840}}
 local relics={"seal","banner","jade"}
 local fx=require("hero_duobao_fx")
+local T=require("hero_duobao")
+local dot=require("hero_auto_fx").diamond
 local M={}
 local current
 local draw
@@ -43,9 +45,10 @@ local function btn(v,p,id,label,y,w,h,off,fn)
     put(b,D.label(label,30,off and "#655c50" or "#fff4d9",off and "#e8ddca" or "#7f2a18"),w/2,h/2-3,w-48,52)
     if not off and v.opt.bindPressFeedback then v.opt.bindPressFeedback(b,nil,1.04) end
 end
-local function rank(lv)
+for i=10,21 do num[i]=(i<20 and "" or "二").."十"..(i%10==0 and "" or num[i%10]) end
+local function rank(lv,max)
     if lv==0 then return "未修炼" end
-    if lv==#C.artifact then return "五阶·圆满" end
+    if lv==max then return num[lv//10].."阶·圆满" end
     if lv%10==0 then return num[lv//10].."阶 · "..lv.."级" end
     return (lv<10 and "初始" or num[lv//10].."阶").." · "..num[lv%10].."重"
 end
@@ -53,9 +56,15 @@ local function attrText(id,up,scale)
     return require("hero_attributes").definition(id).nameCN..string.format(" +%g%%",(up+scale)/100)
 end
 local function effect(row)
-    if row.unlock>0 then return "开启第四被动位" end
-    if row.enhance>0 then return "强化第"..num[row.enhance].."被动位" end
+    if (row.unlock or 0)>0 then return "开启第四被动位" end
+    if row.name and row.name~="" then return row.name end
+    if (row.enhance or 0)>0 then return "强化第"..num[row.enhance].."被动位" end
     return attrText(table.unpack(row.attrs[1]))
+end
+-- 标题、正文和底栏独立定位。长屏只延展下方卡区和列表，短屏仅压缩中间展示区。
+local function band(v,dy)
+    if dy==0 then return v.body end
+    return put(v.body,UI.Panel{pointerEvents="box-none"},360,640+dy,720,1280)
 end
 local function dialog(v,title,h)
     local mask=UI.Panel{id="duobao_modal",position="absolute",top=0,left=0,width="100%",height="100%",
@@ -64,62 +73,82 @@ local function dialog(v,title,h)
     mask.props.onClick=close
     v.layer:AddChild(mask)
     v.modal=mask
-    local card=D.card(mask,v.w/3,v.h/3,598,h,v.opt,"duobao_card")
+    local card=D.card(mask,v.w/3,(v.top+v.h-v.bottom)/3,598,h,v.opt,"duobao_card")
+    if h+70>v.height then card:SetStyle{scale=v.height/(h+70)} end
     skin.heading(card,title,"duobao_close",close,v.opt.bindPressFeedback)
     return card,close
 end
 local function info(v,title,lines)
-    local h=206+46*#lines
+    local h=206+46*math.min(15,#lines)
     local p,close=dialog(v,title,h)
-    for i,t in ipairs(lines) do D.word(p,t,299,60+i*46,524,44,24,i==1 and jade or ink) end
+    local list=put(p,UI.ScrollView{scrollY=true,showScrollbar=false,scrollbarInteractive=false},299,h/2-18,528,h-206)
+    v.opt.setupScroll(list)
+    for i,t in ipairs(lines) do
+        local line=UI.Panel{width=792,height=69,flexShrink=0}
+        list:AddChild(line)
+        D.word(line,t,264,23,524,44,23,i==1 and jade or ink)
+    end
     D.button(p,"duobao_ok","知道了",299,h-64,false,close)
 end
 local function details(v)
-    local lines={"开天印 "..v.lv.."级  ·  累计常驻属性"}
-    for _,a in ipairs(S.artifactAttributes(GD.main.heroResources)) do
+    local lines={names[v.selected].." "..v.lv.."级  ·  累计常驻属性"}
+    for _,a in ipairs(T.accumulate(v.book,v.lv)) do
         lines[#lines+1]=attrText(a.type,a.up,a.scale)
     end
     if v.lv==0 then lines[2]="尚未修炼，暂无属性加成" end
     info(v,"详细属性",lines)
 end
+local function change(v,q)
+    q.action,q.revision="duobao",v.revision
+    return require("hero_gear_battle").change(q)
+end
+local extra=require("hero_duobao_pages")({band=band,tap=tap,btn=btn,dialog=dialog,info=info,change=change,
+    draw=function(v)draw(v)end,close=function(v)M.close();v.back(v.changed)end})
 local function commit(v,request)
     if v~=current or request.level~=v.lv then return end
-    local ok,msg=GD.ChangeHeroResources("skills",v.seq+1,request)
+    local ok,msg
+    if v.selected==1 then
+        ok,msg=GD.ChangeHeroResources("skills",v.seq+1,request)
+    else
+        ok,msg=change(v,{k=v.selected,level=v.lv,count=request.count,
+            op=request.action=="artifact" and "upgrade" or request.action=="invite" and "invite" or "exchange"})
+    end
     if not ok then draw(v);v.opt.notify(tostring(msg));return end
     if msg.duplicate then draw(v);v.opt.notify("进度已变化，请重新确认");return end
     if request.action=="artifact" then
         v.up=0;v.breaking=(request.level+1)%10==0
     end
+    if request.action=="invite" then v.clock=0;v.up=0 end
     v.changed=true
     draw(v)
-    local label=request.action=="artifactExchange" and "已兑换悟道晶 ×"..request.count
-        or "开天印已升至"..v.lv.."级"
-    if request.action=="artifact" and v.lv%10==0 then label=label.."，"..effect(C.artifact[v.lv]) end
+    local label=request.action=="artifactExchange" and "已兑换"..v.material.." ×"..request.count
+        or request.action=="invite" and "已请得"..names[v.selected] or names[v.selected].."已升至"..v.lv.."级"
+    if request.action=="artifact" and v.lv%10==0 then label=label.."，"..effect(v.book[v.lv]) end
     v.opt.notify(label,"success")
 end
 local function exchange(v)
-    local deal=C.artifactExchange
+    local deal={cost=C.artifactExchange.cost,price=C.artifactExchange.price,item=v.row.item}
     local st=GD.main.heroResources
     local have=count(st,deal.cost)
     local crystals=count(st,deal.item)
     local gap=math.max(0,v.row.count-crystals)
     local cap=math.min(have//deal.price,9007199254740991-crystals)
     local n=math.min(math.max(1,gap),cap)
-    local p,close=dialog(v,"兑换悟道晶",492)
+    local p,close=dialog(v,"兑换"..v.material,492)
     D.icon(p,deal.cost,117,102,58)
     txt(p,"天工神心",212,102,134,45,23,ink)
     D.word(p,"持有 "..have,404,102,219,43,23,jade)
-    txt(p,deal.price.." 枚天工神心可兑换 1 枚悟道晶",299,162,510,40,22,muted)
+    txt(p,deal.price.." 枚天工神心可兑换 1 枚"..v.material,299,162,510,40,22,muted)
     local total=txt(p,"",299,322,535,45,23,ink)
     local qty=txt(p,"",217,244,146,44,25,ink)
     local function set(k)
         n=math.max(0,math.min(cap,math.max(1,k)))
         qty:SetText(GD.fmtNum(n))
-        total:SetText(n==0 and "可兑换数量不足" or "消耗 "..GD.fmtNum(n*deal.price).." 枚，获得悟道晶 ×"..GD.fmtNum(n))
+        total:SetText(n==0 and "可兑换数量不足" or "消耗 "..GD.fmtNum(n*deal.price).." 枚，获得"..v.material.." ×"..GD.fmtNum(n))
     end
     for _,a in ipairs({{"minus",105,"−",function()set(n-1)end},{"plus",330,"＋",function()set(n+1)end},
         {"fill",456,"补足本级",function()
-            if gap==0 then v.opt.notify("本级悟道晶已足够");return end
+            if gap==0 then v.opt.notify("本级"..v.material.."已足够");return end
             set(gap)
             if cap<gap then v.opt.notify("天工神心不足，已选可兑数量") end
         end}}) do
@@ -140,18 +169,27 @@ local function home(v,p)
     page.title(p,"duobao",0)
     page.action(p,659,42,"说明",39)
     tap(p,"help",659,49,94,86,function()
-        info(v,"多宝殿",{"点选宝签可查看神器。","开天印与神通共用修炼等级。","每修炼十级，觉醒一项神器权能。","万灵幡、天机玉简暂未开放。"})
+        info(v,"多宝殿",{"点选宝签可查看神器。","开天印与神通共用修炼等级。","每修炼十级，觉醒一项神器权能。","任一神器满级后，可将对应余料投入宝鼎。"})
     end)
+    for k=1,3 do
+        if T.maxed(v.st,k) then
+            extra.potEntry(v,p)
+            break
+        end
+    end
+    local space=v.extra
+    p=v.body
+    -- 大殿以原始宽高比贴在标题下。长屏余量全部留给分界线以下的卡片区。
     icon(p,"hall",360,515,840)
     rect(p,360,95,720,2,"#7E4927")
     fx.relic(p,v,360,389,i==1 and 321 or 268,function()
-        return icon(p,relics[i],360,389,i==1 and 321 or 268,i~=1)
+        return icon(p,relics[i],360,389,i==1 and 321 or 268,v.lv<0)
     end)
-    if i~=1 then page.glyph(p,35,360,400,77) end
+    if v.lv<0 then page.glyph(p,35,360,400,77) end
     put(p,D.label(names[i],42,"#98351e","#fff5d7"),360,579,264,64)
     rect(p,360,633,218,45,"#225948","#654127",29)
     rect(p,360,633,210,37,nil,"#D7B473",26)
-    txt(p,i==1 and rank(v.lv) or "暂未开放",360,631,202,40,24,"#FFF1C7")
+    txt(p,v.lv>=0 and rank(v.lv,#v.book) or "尚未请宝",360,631,202,40,24,"#FFF1C7")
     local function select(j) if v.selected~=j then v.clock=0;v.selected=j;draw(v) end end
     for _,d in ipairs({-1,1}) do
         if names[i+d] then
@@ -163,42 +201,69 @@ local function home(v,p)
             tap(p,d==1 and "next" or "prev",x,625,84,111,function()select(i+d)end)
         end
     end
-    btn(v,p,"enter",i==1 and "前往修炼" or "暂未开放",803,246,77,i~=1,function()
-        if i~=1 then v.opt.notify(names[i].."暂未开放");return end
+    btn(v,p,"enter",v.lv>=0 and "前往修炼" or "请宝",803,246,77,false,function()
+        if v.lv<0 then
+            local q,close=dialog(v,"请宝入殿",465)
+            icon(q,relics[i],299,174,150)
+            txt(q,names[i],299,286,300,50,28,red)
+            txt(q,i==2 and "修炼后强化灵宠出战和候补" or "修炼后强化典籍与供奉效果",299,333,485,40,22,ink)
+            D.button(q,"duobao_cancel","取消",185,391,true,close)
+            D.button(q,"duobao_invite","请宝",412,391,false,function()commit(v,{action="invite",level=-1})end)
+            return
+        end
         v.clock=0;v.training=true;draw(v)
     end)
-    local strip=put(p,UI.Panel{overflow="hidden",pointerEvents="none"},360,1048,720,268)
-    put(strip,UI.Panel{backgroundImage="image/fengshen_ui/mist_terrace.png",backgroundFit="fill",pointerEvents="none"},360,360,720,720)
+    local strip=put(p,UI.Panel{overflow="hidden",pointerEvents="none"},360,1048+space/2,720,268+space)
+    put(strip,UI.Panel{backgroundImage="image/fengshen_ui/mist_terrace.png",backgroundFit="contain",pointerEvents="none"},360,360,720,720)
     rect(p,360,914,720,5,"#F2BD6E","#713E25")
+    p=band(v,space/2)
     for j,name in ipairs(names) do
         local x,sel=140+(j-1)*220,i==j
         rect(p,x,1046,194,218,sel and "#F9CE78" or "#E9DAC3",sel and "#903B1A" or "#866444",24)
         rect(p,x,1046,176,200,sel and "#FFF1C6" or "#F6ECDA",sel and "#AA6527" or "#C4A783",15)
-        icon(p,relics[j],x,1028,j==1 and 133 or 128,j~=1)
+        local lv=T.level(v.st,j)
+        icon(p,relics[j],x,1028,j==1 and 133 or 128,lv<0)
         rect(p,x,1124,175,44,sel and "#985022" or "#795E49",nil,9)
         txt(p,name,x,1122,164,40,23,"#FFF5D9")
-        if j==1 then
+        if lv>=0 then
             rect(p,x-53,959,66,28,"#915020",nil,7)
-            txt(p,v.lv.."级",x-53,958,64,27,18,"#FFF7D4")
+            txt(p,lv.."级",x-53,958,64,27,18,"#FFF7D4")
         else
             rect(p,x,1024,54,54,"#4A3528","#F8E5B6",45)
             page.glyph(p,35,x,1022,42)
         end
+        if T.ready(v.st,j) then dot(p,x+86,970) end
         if sel then page.glyph(p,45,x+80,954,36) end
         tap(p,"card_"..j,x,1046,194,218,function()select(j)end)
     end
+end
+local function tabs(v,p)
+    local dots={T.dots(v.st)}
     for j,name in ipairs({"神器","金身","太虚阵"}) do
         local x=207+(j-1)*162
-        page.tab(p,x,1234,name,j==1)
+        page.tab(p,x,1234,name,j==v.tab)
+        if dots[j] then dot(p,x+67,1210) end
         tap(p,"tab_"..j,x,1234,150,70,function()
-            if j>1 then v.opt.notify(name.."暂未开放") end
+            if j~=v.tab then v.tab=j;v.up=nil;v.clock=0;draw(v) end
         end)
     end
 end
 local function milestone(v,stage)
-    local row=C.artifact[stage*10]
-    local lines={stage.."阶 · 开天印"..(stage*10).."级解锁",effect(row)}
-    if row.unlock>0 then lines[#lines+1]="角色达到"..C.fourthLevel.."级后可装配" end
+    local row=v.book[stage*10]
+    local lines={stage.."阶 · "..names[v.selected]..(stage*10).."级解锁",effect(row)}
+    if row.passive and row.passive>0 then
+        local aura={[69998]="入场恢复100能量，获得3秒保护",
+            [69999]="在场时敌方防御及两类抗性降低10%",
+            [69997]="在场时敌方防御及两类伤害降低10%",
+            [69996]="敌方攻防及两类抗性降低15%，替代破甲",
+            [69995]="敌方攻防及两类伤害降低15%，替代镇魔"}
+        lines[#lines+1]=aura[row.passive]
+    elseif row.seat and #row.seat[1]>0 then
+        lines[#lines+1]="对应供奉位加成提高"..(row.seat[2]//100).."%"
+    elseif row.real and row.real>0 then
+        lines[#lines+1]=stage==8 and "真残卷概率20%，其中50%多一条词条" or "必得真残卷，拼合后有三条词条"
+    end
+    if (row.unlock or 0)>0 then lines[#lines+1]="角色达到"..C.fourthLevel.."级后可装配" end
     lines[#lines+1]=v.lv>=stage*10 and "已觉醒" or "尚未觉醒"
     info(v,"神器觉醒",lines)
 end
@@ -206,7 +271,7 @@ local labels={{130,548,111},{72,433,111},{72,300,111},{140,156,146},{360,111,146
     {580,156,146},{648,300,124},{648,433,124},{590,548,146}}
 local function dial(v,p)
     local lv=v.lv
-    local base=math.max(0,math.min(lv-(v.breaking and 1 or 0),#C.artifact-1)//10*10)
+    local base=math.max(0,math.min(lv-(v.breaking and 1 or 0),#v.book-1)//10*10)
     icon(p,"dial",360,367,454)
     fx.dial(p,lv-base,labels)
     for i,pos in ipairs(labels) do
@@ -214,7 +279,7 @@ local function dial(v,p)
         local a,b,w=table.unpack(pos)
         local level=base+i
         local on=level==lv
-        local title=effect(C.artifact[level])
+        local title=effect(v.book[level])
         local d=on and 46 or 38
         local locked=level>lv
         rect(p,x,y,d,d,locked and "#C1BFBB" or on and "#F8CD6B" or "#F7DC99",locked and "#84827F" or "#725132",40)
@@ -223,77 +288,91 @@ local function dial(v,p)
         rect(p,a,b,w,34,locked and grayFill or on and red or "#E4F3DC",locked and grayEdge or on and "#7A361D" or "#69997B",12)
         txt(p,title,a,b-1,w-3,31,18,locked and gray or on and "#FFF3C9" or "#205946")
         local function peek()
-            info(v,"修炼属性",{"开天印 "..level.."级",title,level<=lv and "已生效" or "修炼至该等级后生效"})
+            info(v,"修炼属性",{names[v.selected].." "..level.."级",title,level<=lv and "已生效" or "修炼至该等级后生效"})
         end
         tap(p,"node_"..i,x,y,50,51,peek)
         tap(p,"attr_"..i,a,b,w,46,peek)
         if v.up and (v.breaking or on) then fx.burst(p,v,x,y,22,(i-1)*(v.breaking and .06 or 0),.62,"duobao_flash_"..i) end
     end
-    local row=C.artifact[base+10]
+    local row=v.book[base+10]
     local reached=lv>=base+10
     rect(p,360,578,80,80,reached and "#FFF0C2" or grayFill,reached and "#855227" or gray,61)
     rect(p,360,578,70,70,nil,reached and "#C89957" or grayEdge,56)
-    icon(p,row.unlock>0 and "slot" or "boost",360,578,58,not reached)
+    icon(p,reached and v.selected==3 and "book" or (row.unlock or 0)>0 and "slot" or "boost",360,578,58,not reached)
     page.glyph(p,reached and 45 or 35,390,551,29)
-    txt(p,(base+10).."级"..effect(row),360,643,368,45,22,reached and jade or gray)
+    txt(p,(base+10).."级 · "..effect(row),360,643,432,45,22,reached and jade or gray)
     tap(p,"node_10",360,601,290,130,function()milestone(v,base//10+1)end)
     if v.breaking then fx.burst(p,v,360,578,40,.54,.66,"duobao_flash_10") end
-    fx.relic(p,v,360,322,188,function()return icon(p,"seal",360,322,188)end)
-    put(p,D.label("开天印",34,red,"#FFF3CF"),360,454,190,54)
-    txt(p,rank(lv),360,495,213,42,23,ink)
+    fx.relic(p,v,360,322,188,function()return icon(p,relics[v.selected],360,322,188)end)
+    put(p,D.label(names[v.selected],34,red,"#FFF3CF"),360,454,190,54)
+    txt(p,rank(lv,#v.book),360,495,213,42,23,ink)
     rect(p,59,606,56,56,"#FFF1CF","#93693F",44)
     icon(p,"attrs",59,606,44)
     txt(p,"详细属性",59,651,100,32,18,ink)
     tap(p,"details",59,618,108,102,function()details(v)end)
 end
-local function awakening(v,p)
+local function awakening(v,p,grow)
     local stage=v.lv//10
-    rect(p,360,894,678,437,"#FFF7E9","#9E7851",23)
-    rect(p,360,894,670,429,nil,"#D6BC95",19)
+    rect(p,360,894+grow/2,678,437+grow,"#FFF7E9","#9E7851",23)
+    rect(p,360,894+grow/2,670,429+grow,nil,"#D6BC95",19)
     for _,d in ipairs({-1,1}) do
         rect(p,360+185*d,707,220,1.5,"#C6A578")
         rect(p,360+75*d,707,7,7,"#AD7941",nil,0):SetStyle{rotate=45}
     end
     txt(p,"神器觉醒",360,706,191,39,23,ink)
-    rect(p,360,775,474,3,grayEdge)
-    if stage>1 then rect(p,124+(stage-1)*59,775,(stage-1)*118,3,jade) end
-    rect(p,360,980,592,224,"#F6EAD4","#BB9667",15)
+    local head=put(p,UI.ScrollView{scrollX=true,scrollY=false,flexDirection="row",showScrollbar=false,
+        scrollbarInteractive=false},360,793,590,140)
+    v.opt.setupScroll(head)
+    local majors,passed,total=0,0,0
+    for i=10,#v.book,10 do if v.selected==1 or v.book[i].large==1 then total=total+1 end end
+    local strip=UI.Panel{width=177*total,height=210,flexShrink=0,pointerEvents="box-none"}
+    head:AddChild(strip)
+    rect(p,360,980+grow/2,592,224+grow,"#F6EAD4","#BB9667",15)
     local list=put(p,UI.ScrollView{id="duobao_list",scrollY=true,showScrollbar=false,
-        scrollbarInteractive=false},360,980,586,222)
+        scrollbarInteractive=false},360,980+grow/2,586,222+grow)
     v.opt.setupScroll(list)
+    local visible=math.min(#v.book//10,3+math.floor(grow/74))
+    local height=(222+grow)/visible
     local offset=0
-    for i=1,#C.artifact//10 do
-        local row=C.artifact[10*i]
+    for i=1,#v.book//10 do
+        local row=v.book[10*i]
         local on,near=i<=stage,i==stage+1
-        local x=124+118*(i-1)
         local col=on and jade or gray
-        rect(p,x,775,78,78,on and "#D6E8CF" or grayFill,col,61)
-        rect(p,x,775,70,70,nil,on and "#95AD79" or grayEdge,55)
-        icon(p,row.unlock>0 and "slot" or "boost",x,775,56,not on)
-        page.glyph(p,on and 45 or 35,x+28,750,29)
-        txt(p,on and i.."阶已觉醒" or i.."阶解锁",x,837,115,37,19,col)
-        tap(p,"stage_"..i,x,794,111,126,function()milestone(v,i)end)
-        local slot=row.unlock>0
+        if v.selected==1 or row.large==1 then
+            majors=majors+1
+            if on then passed=majors end
+            local cell=UI.Panel{id="duobao_stage_"..i,width=177,height=209,flexShrink=0,onClick=function()milestone(v,i)end}
+            put(strip,cell,(majors-.5)*118,70,118,140)
+            if majors>1 then rect(cell,30,52,60,3,col) end
+            if majors<total then rect(cell,89,52,60,3,col) end
+            rect(cell,59,52,78,78,on and "#D6E8CF" or grayFill,col,61)
+            rect(cell,59,52,70,70,nil,on and "#95AD79" or grayEdge,55)
+            icon(cell,on and v.selected==3 and "book" or (row.unlock or 0)>0 and "slot" or "boost",59,52,56,not on)
+            page.glyph(cell,on and 45 or 35,87,27,29)
+            txt(cell,on and i.."阶已觉醒" or i.."阶解锁",59,114,115,37,19,col)
+            if v.breaking and stage==i then fx.burst(cell,v,59,52,40,0,.95,"duobao_awaken_fx") end
+        end
+        local slot=(row.unlock or 0)>0
         -- 初始窗口完整容纳三行。三阶后首屏定位最后三行，避免露出上一行的半截说明。
-        local h=slot and 90 or (stage>=3 and i>=3) and 74 or 66
+        local h=grow>0 and height or v.selected~=1 and 74 or slot and 90 or (stage>=3 and i>=3) and 74 or 66
         local line=UI.Panel{id="duobao_line_"..i,width=879,height=h*1.5,flexShrink=0,
             backgroundColor=not on and "#E4E2DD" or nil,onClick=function()milestone(v,i)end}
         list:AddChild(line)
         if i>1 then rect(line,293,1,560,1.3,on and "#D3B58C" or "#BDBBB6") end
         txt(line,num[i].."阶",55,h/2,95,44,21,col)
         rect(line,109,h/2,1.3,29,on and "#C5A277" or grayEdge)
-        txt(line,effect(row),235,h/2-(slot and 14 or 0),242,39,22,on and ink or gray)
+        txt(line,effect(row),280,h/2-(slot and 14 or 0),326,39,22,on and ink or gray)
         if slot then
             local ready=tonumber(GD.main.heroResources.actor.level)>=C.fourthLevel
             txt(line,ready and on and "可在神通页装配" or "角色达到"..C.fourthLevel.."级后可装配",244,h/2+18,266,33,17,on and "#87532B" or gray)
         end
         txt(line,on and "已觉醒" or near and "下一阶" or "未觉醒",515,h/2,109,43,20,col)
         if v.breaking and stage==i then
-            fx.burst(p,v,x,775,40,0,.95,"duobao_awaken_fx")
             fx.row(line,v,586,h)
         end
-        if i<math.min(stage,3) then offset=offset+h end
+        if i<math.min(stage,#v.book//10-visible+1) then offset=offset+h end
     end
+    if majors>5 then head:SetScrollDirect(math.min(majors-5,math.max(0,passed-2))*177,0) end
     if offset>0 then list:SetScrollDirect(0,offset*1.5) end
 end
 local function training(v,p)
@@ -301,39 +380,42 @@ local function training(v,p)
     page.action(p,659,42,"说明",39)
     page.action(p,562,42,"神器特性",38)
     tap(p,"help",659,48,91,84,function()
-        info(v,"神器修炼",{"消耗悟道晶，每次修炼一级。","点击圆盘刻度可查看对应属性。","每十级觉醒一阶，解锁对应权能。","向上滑动觉醒列表可查看后续效果。","天工神心可兑换悟道晶，兑换后手动修炼。"})
+        info(v,"神器修炼",{"消耗"..v.material.."，每次修炼一级。","点击圆盘刻度可查看对应属性。","每十级觉醒一阶，解锁对应权能。","向上滑动觉醒列表可查看后续效果。","天工神心可兑换"..v.material.."，兑换后手动修炼。"})
     end)
     tap(p,"features",562,48,94,84,function()
-        local lines={"开天印 · 强化被动神通"}
-        for i=1,#C.artifact//10 do lines[#lines+1]=i.."阶   "..(i*10).."级   "..effect(C.artifact[i*10]) end
-        lines[#lines+1]="第四被动位还需角色达到"..C.fourthLevel.."级"
+        local lines={names[v.selected]..({" · 强化被动神通"," · 强化出战灵宠"," · 强化典籍供奉"})[v.selected]}
+        for i=1,#v.book//10 do lines[#lines+1]=i.."阶   "..(i*10).."级   "..effect(v.book[i*10]) end
+        if v.selected==1 then lines[#lines+1]="第四被动位还需角色达到"..C.fourthLevel.."级" end
         info(v,"神器特性",lines)
     end)
-    dial(v,p)
-    awakening(v,p)
+    dial(v,v.body)
+    awakening(v,v.body,v.extra)
+    p=v.footer
     local row=v.row
     if not row then
         txt(p,"已臻圆满",360,1150,380,51,25,jade)
-        btn(v,p,"upgrade","已满级",1222,218,71,true,function()v.opt.notify("开天印已满级")end)
+        btn(v,p,"upgrade","已满级",1222,218,71,true,function()v.opt.notify(names[v.selected].."已满级")end)
         return
     end
     local have=count(GD.main.heroResources,row.item)
     local enough=have>=row.count
     D.icon(p,row.item,249,1150,48)
-    txt(p,"悟道晶",314,1150,84,46,21,ink)
+    txt(p,v.material,315,1150,92,46,20,ink)
     D.word(p,GD.fmtNum(have).." / "..row.count,434,1150,157,45,24,enough and jade or red)
     local function source()
         require("hero_item_access_ui").open(v.opt,row.item,function(route)
             if route.page=="duobao" then exchange(v);return end
             M.close()
             v.back(v.changed)
-            v.opt.go(route)
-        end,{{name="多宝殿",action="天工神心兑换",page="duobao"}})
+            if route.page=="compose" then
+                require("hero_warehouse_ui").open(v.opt,function()v.back(true)end,v.opt.refreshAuto)
+            else v.opt.go(route) end
+        end,{{name="多宝殿",action="天工神心兑换",page="duobao"},{name="仓库",action="碎片合成",page="compose"}})
     end
     tap(p,"material",365,1150,300,59,function()if not v.up then source() end end)
     btn(v,p,"upgrade","修炼",1222,218,71,not enough or v.breaking,function()
         if v.up then return end
-        if not enough then v.opt.notify("悟道晶不足，还需 "..(row.count-have).." 枚");return end
+        if not enough then v.opt.notify(v.material.."不足，还需 "..(row.count-have).." 枚");return end
         commit(v,{action="artifact",level=v.lv})
     end)
     icon(p,"exchange",652,1203,66)
@@ -346,15 +428,29 @@ function M.close()
 end
 draw=function(v)
     local st=GD.main.heroResources
-    v.lv,v.row=S.artifact(st)
+    v.st,v.book,v.lv=st,T.books[v.selected],T.level(st,v.selected)
+    v.row=v.book[v.lv+1]
+    v.material=require("hero_reward_view").describe(T.cfg.relics[v.selected].material).name
+    v.revision=tonumber(T.read(st).revision) or 0
     v.seq=tonumber(st.sequence.skills or 0)
     v.layer:ClearChildren()
     v.modal=nil
-    local h=(v.h-v.bottom-v.top)/1.5
-    local p=put(v.layer,UI.Panel{pointerEvents="box-none"},v.w/3,v.top/1.5+h/2,720,1280)
-    if h<1280 then p:SetStyle{scale=h/1280} end
-    if v.training then training(v,p) else home(v,p) end
-    page.back(p,v.opt,"duobao_back",function()
+    local h=v.height
+    local p=put(v.layer,UI.Panel{id="duobao_page",pointerEvents="box-none"},v.w/3,v.top/1.5+h/2,720,h)
+    v.extra=math.max(0,h-1280)
+    v.body=put(p,UI.Panel{id="duobao_body",pointerEvents="box-none"},360,math.min(h,1280)/2,720,1280)
+    if h<1280 then
+        local reserved=v.training and 168 or 94
+        local scale=math.max(.1,(h-94-reserved)/(1280-94-reserved))
+        v.body:SetStyle{scale=scale,top=(94+(640-94)*scale-640)*1.5}
+    end
+    v.footer=put(p,UI.Panel{id="duobao_footer",pointerEvents="box-none"},360,h-640,720,1280)
+    if v.training then training(v,p)
+    else
+        if v.tab==1 then home(v,p) elseif v.tab==2 then extra.guard(v,p) else extra.array(v,p) end
+        tabs(v,v.footer)
+    end
+    page.back(v.footer,v.opt,"duobao_back",function()
         if current~=v then return end
         if v.training and not v.direct then
             v.training=false;v.clock=0;v.up=nil;v.breaking=nil;draw(v)
@@ -373,24 +469,33 @@ function M.open(opt,back,direct)
         zIndex=170,onClick=function()end}
     opt.root:AddChild(layer)
     page.mount(layer)
-    local v={opt=opt,layer=layer,back=back or function()end,training=direct,direct=direct,selected=1,clock=0}
+    local v={opt=setmetatable({},{__index=opt}),layer=layer,back=back or function()end,training=direct,direct=direct,selected=1,clock=0}
+    local relic,parts,array=T.dots(GD.main.heroResources)
+    v.tab=parts and 2 or not relic and array and 3 or 1
     current=v
     local watch=require("gameui_layout").watchViewport(function(w,h,area)
-        v.w,v.h,v.top,v.bottom=w,h,math.max(area.sysTopInset,area.menuBottomInset),area.bottomInset
+        local top,bottom=math.max(area.sysTopInset,area.menuBottomInset),area.bottomInset
+        if v.w==w and v.h==h and v.top==top and v.bottom==bottom then return end
+        v.w,v.h,v.top,v.bottom=w,h,top,bottom
+        v.height=(h-top-bottom)/1.5
+        v.opt.sw,v.opt.sh,v.opt.topInset,v.opt.bottomInset=w,h,top,bottom
         layer:SetStyle{width=w,height=h}
         draw(v)
-    end)
+    end,true)
     watch(true)
+    local poll=0
     function layer:Update(dt)
         if current~=v then return end
-        watch()
+        poll=poll+dt
+        watch(poll>=.5)
+        if poll>=.5 then poll=0 end
         v.clock=v.clock+dt
         if v.up then
             v.up=v.up+dt
             if v.up>=(v.breaking and 1.2 or 1) then
                 local flip=v.breaking
                 v.up=nil;v.breaking=nil
-                if flip then draw(v) end
+                if flip and not v.modal then draw(v) end
             end
         end
     end

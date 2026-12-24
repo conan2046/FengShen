@@ -74,7 +74,7 @@ local function safeArea(layout, SH)
 end
 
 -- 独立全屏页面只在尺寸变化后重排，不覆盖其他页面进场时的坐标。
-function GEO.watchViewport(resize)
+function GEO.watchViewport(resize,liveInsets)
     local width,height,pendingW,pendingH
     return function(immediate)
         local w,h=dimensions()
@@ -89,7 +89,7 @@ function GEO.watchViewport(resize)
         end
         width,height,pendingW,pendingH=w,h,nil,nil
         local layout=GEO
-        if w~=GEO.initialWidth or h~=GEO.initialHeight then
+        if liveInsets or w~=GEO.initialWidth or h~=GEO.initialHeight then
             layout={}
             safeArea(layout,h)
         end

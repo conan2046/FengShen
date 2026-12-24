@@ -9,13 +9,14 @@ function M.focus(s)
 end
 
 -- 旧档和任务直发的实例没有随机记录。固定种子补算，不因重登或查看而重抽。
-function M.traits(v,record)
+function M.traits(v,record,bonus)
     if not v.ids then growth.fill(v,record) end
     local list={}
     for i,id in ipairs(v.ids) do
         if growth.visible(v,i) then
             for _,a in ipairs(P.traits[id].attrs) do
-                list[#list+1]={type=a[1],up=a[2]*v.ranks[i],scale=a[3]*v.ranks[i],res=a[4],uid=v.uid}
+                local rank=math.min(20,v.ranks[i]+(bonus or 0))
+                list[#list+1]={type=a[1],up=a[2]*rank,scale=a[3]*rank,res=a[4],uid=v.uid}
             end
         end
     end
@@ -163,6 +164,7 @@ function M.halo(v)
 end
 function M.effects(state,hero)
     local view=M.read(state,hero)
+    local banner=hero and require("hero_duobao").banner(hero)
     local owned,halo,enemy,traits={},{},{},{}
     for _,v in ipairs(view.active) do
         for i,amount in ipairs(v.bonus) do
@@ -173,7 +175,7 @@ function M.effects(state,hero)
     for i=1,3 do
         local v=view.slots[i]
         if v then
-            for _,a in ipairs(M.traits(v,view.record)) do traits[#traits+1]=a end
+            for _,a in ipairs(M.traits(v,view.record,banner and banner.talent)) do traits[#traits+1]=a end
             local buffs,loss=M.halo(v)
             for _,a in ipairs(buffs) do
                 if v.s.item==6018 or v.s.item==6023 then enemy[a.type]=a.up
@@ -182,7 +184,7 @@ function M.effects(state,hero)
             drain=loss or drain
         end
     end
-    return owned,halo,{main=view.slots[1],traits=traits,enemy=enemy,drain=drain}
+    return owned,halo,{main=view.slots[1],traits=traits,enemy=enemy,drain=drain,slots=view.slots,banner=banner}
 end
 
 function M.assign(state,hero,slot,uid)

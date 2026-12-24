@@ -93,4 +93,15 @@ function M.row(p,v,w,h)
         end
     end,"duobao_row_fx")
 end
+function M.fly(p,v,x,y,tx,ty)
+    ornament(p,x,(y+ty)/2,270,ty-y+70,function(path)
+        if not v.up then return end
+        for i=-1,1 do
+            local t=(v.up-.05*math.abs(i))/.54
+            if t>=0 and t<1 then
+                star(path,135+(tx-x)*t+i*72*math.sin(math.pi*t),35+(ty-y)*t*t,11)
+            end
+        end
+    end,"duobao_fly")
+end
 return M
