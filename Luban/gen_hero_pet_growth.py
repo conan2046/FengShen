@@ -2,7 +2,7 @@
 import gzip
 import json
 from hero_workbook import ROOT, generate, require, read_book
-from lua_table import to_lua
+from lua_table import compact_lua as to_lua
 import gen_hero_pet as pets
 
 BOOK = ROOT / "Luban/Datas/func/R-灵宠培养_HeroPetGrowth.xlsx"

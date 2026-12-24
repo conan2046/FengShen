@@ -4,7 +4,7 @@ import json
 import re
 from hero_workbook import ROOT, generate, require
 from gen_hero_art import SLOTS, equipment_colors
-from lua_table import to_lua
+from lua_table import compact_lua as to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-主线装备展示_HeroGearView.xlsx"
 OUTPUT = ROOT / "scripts/hero_gear_view_config.lua"

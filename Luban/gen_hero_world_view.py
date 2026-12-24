@@ -4,7 +4,7 @@ import json
 import re
 from gen_hero_art import equipment_colors
 from hero_workbook import ROOT, generate, require
-from lua_table import to_lua
+from lua_table import compact_lua as to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-世界等级展示_HeroWorldView.xlsx"
 OUTPUT = ROOT / "scripts/hero_world_view_config.lua"

@@ -83,26 +83,30 @@ function M.flush(core)
     local session=core.heroGear
     if not session then return true end
     if not M.active(core.run) or session.main~=GD.main then return false end
-    while #session.queue>0 do
-        local req=session.queue[1]
-        local ok,result
-        if req.action=="cast" then
-            local seq=tonumber(GD.main.heroResources.sequence.cast)+1
-            ok,result=GD.ChangeHeroResources("cast",seq,req.now,true,req.cost or 1,0,req.day)
-        else
-            req.run=session.run
+    local queue=session.queue
+    if #queue==0 then return true end
+    for _,req in ipairs(queue) do
+        -- 重试保留原来的结算时点，跨日、升级倒计时和施法冷却不随重试漂移。
+        if not req.now then
+            req.now,req.day=clock()
             if req.action=="kill" then req.delegate=GD.main.equipmentState.autoDelegate end
-            ok,result=M.change(req)
         end
-        if not ok then
-            if not session.failed then publish(core,{error=result}) end
-            session.failed=true
-            return false
-        end
-        session.failed=nil
-        table.remove(session.queue,1)
+    end
+    local ok,receipts=GD.CommitCombatResources(queue,session.run)
+    if not ok then
+        if not session.failed then publish(core,{error=receipts}) end
+        session.failed=true
+        return false
+    end
+    -- 先提交整批再发通知，避免回调重入时重放已扣费或已发奖的请求。
+    session.queue,session.failed={},nil
+    for i,req in ipairs(queue) do
+        local result=receipts[i]
         if req.action=="start" then session.run=result.run end
         if req.action=="boss" then session.settled=true;session.jumpTo=result.jumpTo end
+    end
+    for i,req in ipairs(queue) do
+        local result=receipts[i]
         if result.autoDismantled or result.items and #result.items>0 or result.grants and #result.grants>0 then
             publish(core,result,req.source)
         end

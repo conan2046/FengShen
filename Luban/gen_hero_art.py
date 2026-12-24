@@ -1,5 +1,6 @@
 """只读来源的索引、部位和尺寸。原项目贴图不参加构建。"""
 import gzip
+import home_atlases
 import json
 import plistlib
 import re
@@ -8,7 +9,7 @@ from collections import defaultdict
 from functools import lru_cache
 
 from hero_workbook import ROOT, generate, read_book, require
-from lua_table import to_lua
+from lua_table import compact_lua as to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-装备美术_HeroArt.xlsx"
 OUTPUT = ROOT / "scripts/hero_art_config.lua"
@@ -131,7 +132,7 @@ def render(tables):
     work = ROOT / ".local/hero-phase1/equipment"
     work.mkdir(parents=True, exist_ok=True)
     header = "-- 由 Luban/gen_hero_art.py 从 " + BOOK.name + " 生成，禁止手改。\nreturn "
-    outputs = {ATLAS: json.dumps(dict(frames=atlas, meta=meta), indent=2) + "\n"}
+    outputs = home_atlases.outputs(ATLAS, atlas, meta)
     pages = []
     for start in range(0, len(refs), 640):
         rows = refs[start:start+640]

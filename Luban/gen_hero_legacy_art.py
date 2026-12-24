@@ -5,7 +5,7 @@ from collections import defaultdict
 
 from hero_workbook import ROOT, generate, require
 from gen_hero_art import SLOTS
-from lua_table import to_lua
+from lua_table import compact_lua as to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-装备外观索引_HeroLegacyArt.xlsx"
 OUTPUT = ROOT / "scripts/hero_legacy_art_config.lua"

@@ -2,7 +2,7 @@
 import gzip
 import json
 from hero_workbook import ROOT, generate, require, read_book
-from lua_table import to_lua
+from lua_table import compact_lua as to_lua
 from gen_hero_resources import BOOK as ITEMS, SCHEMA as ITEM_SCHEMA
 
 BOOK = ROOT / "Luban/Datas/func/R-仓库_HeroWarehouse.xlsx"

@@ -56,6 +56,28 @@ function M.stage(main,state)
     return draft
 end
 
+-- 一批只解码和编码一次。每笔沿用原结算函数，序号、随机状态和房间号按队列顺序传递。
+local combatActions={start=true,kill=true,room=true,boss=true,autoFail=true}
+function M.prepareCombat(main,queue,runId)
+    assert(#queue>0,"空战斗队列")
+    local state=assert(M.read(main))
+    local receipts={}
+    for i,req in ipairs(queue) do
+        local result
+        if req.action=="cast" then
+            state,result=R.cast(state,state.sequence.cast+1,req.now,true,req.cost or 1,0,req.day)
+        else
+            assert(combatActions[req.action],"无效的战斗队列请求")
+            req.run=runId
+            state,result=R.gear(state,state.sequence.gear+1,req,main.pets)
+            if req.action=="start" then runId=result.run end
+        end
+        assert(result and not result.duplicate,"战斗回执无效")
+        receipts[i]=result
+    end
+    return convert(state,true),receipts
+end
+
 ---@return table section
 ---@return table receipt
 function M.prepare(main,kind,sequence,...)
