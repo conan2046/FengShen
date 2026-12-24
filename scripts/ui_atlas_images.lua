@@ -26,7 +26,6 @@ local centerRegions={
 }
 local compressedSlices={
     ['image/Panel_Attr_RowBg_904.png']={slice={0,32,0,32}},
-    ['image/equipment_page/02_Button_PrimaryAction_Default_001.png']={slice={0,30,0,30},aspect=640/192},
 }
 -- 单页图集共用同一份下载清单和就绪判断，不能将帧名送入图片缓存。
 local atlasDir='image/ui_atlases/'
@@ -113,7 +112,6 @@ local function resolve(path)
     local name=path:match('^image/skill_icons/([^/]+)%.png$')
     if name and skillCells[name] then return 'hero_skills',skillCells[name] end
     name=path:match('^image/equipment_runes_v1/([^/]+)%.png$')
-    if name=='shortcut' then return 'hero_gems','synthesis' end
     if name then return require('equipment_icons').GemFrame(name) end
     local group,key=M.legacyFrame(path)
     if group then return group,key end
@@ -122,7 +120,6 @@ local function resolve(path)
         or path:match('^image/evolution/[^/]+%.png$')
         or path:match('^image/equipment_defaults/[^/]+%.png$')
         or path:match('^image/equipment_detail/[^/]+%.png$')
-        or path:match('^image/equipment_page/[^/]+%.png$')
         or path:match('^image/effects/combat_power/glyphs/[^/]+%.png$')
         or path=='image/guide/hand.png' or path=='image/guide/ring.png'
         or path=='image/skill_tree/skill_point.png' then
@@ -197,7 +194,6 @@ function M.Install(UI)
         if fit=='sliced' and slice then
             local top,right,bottom,left=slice[1] or 0,slice[2] or 0,slice[3] or 0,slice[4] or 0
             local st,sr,sb,sl=top,right,bottom,left
-            if path=='image/equipment_detail/frame_rainbow.png' then st,sr,sb,sl=top*0.75,right*0.75,bottom*0.75,left*0.75 end
             local x,y,w,h=l.x,l.y,l.w,l.h
             if self.atlasSliceScale or key=="image__item_selected" then
                 -- 图集按 720 宽出图，转到 1080 设计坐标后四角仍按原像素显示。

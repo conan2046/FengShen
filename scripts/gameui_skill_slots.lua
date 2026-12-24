@@ -233,7 +233,7 @@ return function(M, ctx)
                 top=home and GEO.pageTop-48 or bounds.top}
         end
         ctx.view.speedCdBox:SetStyle{left=home and 620 or 0,top=home and GEO.pageTop-30 or bounds.top+bounds.height}
-        ctx.view.autoStatsLabel:SetStyle{top=home and 269 or bounds.top+89}
+        ctx.view.autoStatsLabel:SetStyle{top=home and (require("hero_campaign_hud").homeRowY+44)*1.5 or bounds.top+89}
         local regular=GEO.slotsTop+(tall and (tall.props.top-GEO.pageTop) or 0)
         ctx.view.equipArea:SetStyle{left=home and 18 or 0,top=home and GEO.pageTop-68 or regular,
             width=home and 770 or W,height=home and 110 or GEO.SLOTS_H,paddingTop=home and 0 or GEO.SLOT_GEM_SPACE,

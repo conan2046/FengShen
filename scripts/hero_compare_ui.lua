@@ -138,7 +138,7 @@ return function(opt,view,choose)
                     justifyContent="center",onClick=function()choose("toggle")end}
                 local boxMark=UI.Panel{width=37,height=37,borderWidth=3,borderColor=muted,
                     backgroundColor={65,42,24,255},alignItems="center",justifyContent="center"}
-                if view.auto then boxMark:AddChild(text(nil,"✓",43,44,28,{109,238,51,255},"center")) end
+                if view.auto then boxMark:AddChild(UI.Panel{width=30,height=30,backgroundImage="image/evolution/Icon_SelectedTick_Default.png",backgroundFit="contain",pointerEvents="none"}) end
                 check:AddChild(boxMark)
                 check:AddChild(text(nil,"替换后自动分解原装备",307,50,22,muted))
                 panel:AddChild(check)

@@ -2026,7 +2026,7 @@ return {
     },
     [80901006] = {
         name = "item_name_80901006",
-        nameCN = "马上有囍",
+        nameCN = "马上有喜",
         type = 22,
         quality = 2,
         stacking = 0,

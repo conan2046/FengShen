@@ -396,7 +396,7 @@ local function peak(ctx)
             word(b,sign,44,46,75,78,35,white)
             return bg
         end
-        local minus,plus=round(659,-1,"−"),round(879,1,"+")
+        local minus,plus=round(659,-1,"-"),round(879,1,"+")
         cells[i]=function()
             local n=draft[key] or 0
             setQuantity(n..(r.limit>0 and "/"..r.limit or ""))

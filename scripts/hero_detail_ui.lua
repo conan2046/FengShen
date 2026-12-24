@@ -5,7 +5,7 @@ local D=require("hero_dialog")
 local M={}
 local jade,red,brown="#186955","#B53020","#85451D"
 local function width(s,n)
-    return math.ceil(UI.MeasureTextWidth(s,Theme.FontSize(n),Theme.FontFace("realm-body","normal"))/1.5)+4
+    return math.ceil(UI.MeasureTextWidth(s,Theme.FontSize(n),Theme.FontFace("sans","normal"))/1.5)+4
 end
 
 -- 只创建一次底框。增减、滑条和最大值共用同一个文字节点，不拦截旁边的触摸。

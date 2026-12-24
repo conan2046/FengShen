@@ -164,7 +164,7 @@ local function build(opt,info,close,upgrade)
     local bar=UI.Row{id="hero_world_columns",width=rowW,height=44*unit,backgroundColor={119,77,45,37},
         borderRadius=6,alignItems="center"}
     bar:AddChild(text("当前等级 "..info.level,424,56,25))
-    bar:AddChild(text("›",48,56,34))
+    bar:AddChild(text(">",48,56,34))
     bar:AddChild(text(info.next and ("下一等级 "..(info.level+1)) or "已满级",rowW-472,56,25))
     box:AddChild(bar)
     local list=UI.Panel{id="hero_world_rows",width=rowW,height=9*rowH+8*rowGap,marginTop=12*unit,gap=rowGap}

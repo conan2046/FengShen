@@ -9,7 +9,7 @@ end
 
 function Start()
     UI.Init({scale=UI.Scale.DESIGN_RESOLUTION(1080,1920),fonts={
-        {family="sans",weights={normal="Fonts/NotoSansSC-Black.ttf",bold="Fonts/NotoSansSC-Black.ttf"}}}})
+        {family="sans",weights={normal="Fonts/yuyang-W04.ttf",bold="Fonts/yuyang-W04.ttf"}}}})
     GD.LoadAll()
     -- 使用现有新档初始化，但明确屏蔽存档发现；不接触玩家的实际文件。
     local originalFs=fileSystem

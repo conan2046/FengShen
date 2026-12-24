@@ -405,7 +405,7 @@ upgrade=function(slot)
  local preview={}
  for i,l in ipairs(levels) do
   local before=Q.level(c.st,i)
-  if l>before then preview[#preview+1]=V.slots[slots[i]].suffix.."  "..before.." → "..l end
+  if l>before then preview[#preview+1]=V.slots[slots[i]].suffix.."  "..before.." -> "..l end
  end
  local h=348+math.ceil(#preview/2)*43
  local p=modal(slot and "器灵强化" or "快速强化",h)
@@ -640,7 +640,6 @@ end
 
 function M.open(opt,close)
  if c or not Q.open(GD.main.heroResources) then return end
- D.prepare()
  c={opt=opt,close=close}
  draw()
  if c.st.powers and c.st.powers.pending then refine() end

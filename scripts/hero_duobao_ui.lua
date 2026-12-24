@@ -167,7 +167,7 @@ local function exchange(v)
         require("hero_detail_ui").cost(payment,deal.cost,math.max(1,n)*deal.price,have,250,29,492,54)
         total:SetText(n==0 and "可兑换数量不足" or "获得"..v.material.." ×"..GD.fmtNum(n))
     end
-    for _,a in ipairs({{"minus",105,"−",function()set(n-1)end},{"plus",330,"＋",function()set(n+1)end},
+    for _,a in ipairs({{"minus",105,"-",function()set(n-1)end},{"plus",330,"+",function()set(n+1)end},
         {"fill",456,"补足本级",function()
             if gap==0 then v.opt.notify("本级"..v.material.."已足够");return end
             set(gap)
@@ -485,7 +485,6 @@ function M.open(opt,back,direct)
     if not open then opt.notify("再完成 "..left.." 条主线任务后开放多宝殿");return end
     M.close()
     require("ui_atlas_images").prefetch({"duobao"})
-    D.prepare()
     local layer=UI.Panel{id="duobao",position="absolute",left=0,top=0,backgroundColor="#FCF3E7",
         zIndex=170,onClick=function()end}
     opt.root:AddChild(layer)

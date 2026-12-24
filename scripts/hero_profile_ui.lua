@@ -231,7 +231,6 @@ end
 
 function M.open(opt)
     if current then return end
-    D.prepare()
     local root=UI.Panel{id="profile_overlay",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
         zIndex=170,backgroundColor={3,3,7,184},onClick=back}
     current={root=root,opt=opt}

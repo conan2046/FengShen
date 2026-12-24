@@ -98,7 +98,7 @@ local function stage(p,v,c)
    local x=190+(j-1)*140
    local num=i==1 and s.inherit[k] or v.bonus[k]
    txt(p,({"攻击","生命","防御"})[j],x,y,52,38,20,ink)
-   txt(p,("＋%g%%"):format(num/100),x+66,y,89,38,21,jade)
+   txt(p,("+%g%%"):format(num/100),x+66,y,89,38,21,jade)
   end
  end
 end

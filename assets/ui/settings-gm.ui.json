@@ -157,19 +157,12 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "Label",
-                              "text": "✓",
-                              "width": 44,
-                              "height": 48,
-                              "fontSize": 28,
-                              "fontColor": [
-                                245,
-                                245,
-                                245,
-                                255
-                              ],
-                              "fontWeight": "bold",
-                              "textAlign": "center"
+                              "type": "Panel",
+                              "width": 33,
+                              "height": 33,
+                              "backgroundImage": "image/evolution/Icon_SelectedTick_Default.png",
+                              "backgroundFit": "contain",
+                              "pointerEvents": "none"
                             }
                           ]
                         },
@@ -220,19 +213,12 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "Label",
-                              "text": "✓",
-                              "width": 44,
-                              "height": 48,
-                              "fontSize": 28,
-                              "fontColor": [
-                                245,
-                                245,
-                                245,
-                                255
-                              ],
-                              "fontWeight": "bold",
-                              "textAlign": "center"
+                              "type": "Panel",
+                              "width": 33,
+                              "height": 33,
+                              "backgroundImage": "image/evolution/Icon_SelectedTick_Default.png",
+                              "backgroundFit": "contain",
+                              "pointerEvents": "none"
                             }
                           ]
                         },
@@ -283,20 +269,13 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "Label",
-                              "text": "✓",
+                              "type": "Panel",
                               "visible": false,
-                              "width": 44,
-                              "height": 48,
-                              "fontSize": 28,
-                              "fontColor": [
-                                245,
-                                245,
-                                245,
-                                255
-                              ],
-                              "fontWeight": "bold",
-                              "textAlign": "center"
+                              "width": 33,
+                              "height": 33,
+                              "backgroundImage": "image/evolution/Icon_SelectedTick_Default.png",
+                              "backgroundFit": "contain",
+                              "pointerEvents": "none"
                             }
                           ]
                         },
@@ -347,20 +326,13 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "Label",
-                              "text": "✓",
+                              "type": "Panel",
                               "visible": false,
-                              "width": 44,
-                              "height": 48,
-                              "fontSize": 28,
-                              "fontColor": [
-                                245,
-                                245,
-                                245,
-                                255
-                              ],
-                              "fontWeight": "bold",
-                              "textAlign": "center"
+                              "width": 33,
+                              "height": 33,
+                              "backgroundImage": "image/evolution/Icon_SelectedTick_Default.png",
+                              "backgroundFit": "contain",
+                              "pointerEvents": "none"
                             }
                           ]
                         },
@@ -782,20 +754,13 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "Label",
-                              "text": "✓",
+                              "type": "Panel",
                               "visible": false,
-                              "width": 24,
-                              "height": 26,
-                              "fontSize": 15,
-                              "fontColor": [
-                                245,
-                                245,
-                                245,
-                                255
-                              ],
-                              "fontWeight": "bold",
-                              "textAlign": "center"
+                              "width": 21,
+                              "height": 21,
+                              "backgroundImage": "image/evolution/Icon_SelectedTick_Default.png",
+                              "backgroundFit": "contain",
+                              "pointerEvents": "none"
                             }
                           ]
                         },
@@ -846,20 +811,13 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "Label",
-                              "text": "✓",
+                              "type": "Panel",
                               "visible": false,
-                              "width": 24,
-                              "height": 26,
-                              "fontSize": 15,
-                              "fontColor": [
-                                245,
-                                245,
-                                245,
-                                255
-                              ],
-                              "fontWeight": "bold",
-                              "textAlign": "center"
+                              "width": 21,
+                              "height": 21,
+                              "backgroundImage": "image/evolution/Icon_SelectedTick_Default.png",
+                              "backgroundFit": "contain",
+                              "pointerEvents": "none"
                             }
                           ]
                         },
@@ -910,20 +868,13 @@
                           "alignItems": "center",
                           "children": [
                             {
-                              "type": "Label",
-                              "text": "✓",
+                              "type": "Panel",
                               "visible": false,
-                              "width": 24,
-                              "height": 26,
-                              "fontSize": 15,
-                              "fontColor": [
-                                245,
-                                245,
-                                245,
-                                255
-                              ],
-                              "fontWeight": "bold",
-                              "textAlign": "center"
+                              "width": 21,
+                              "height": 21,
+                              "backgroundImage": "image/evolution/Icon_SelectedTick_Default.png",
+                              "backgroundFit": "contain",
+                              "pointerEvents": "none"
                             }
                           ]
                         },
@@ -976,20 +927,13 @@
                       "alignItems": "center",
                       "children": [
                         {
-                          "type": "Label",
-                          "text": "✓",
+                          "type": "Panel",
                           "visible": false,
-                          "width": 24,
-                          "height": 26,
-                          "fontSize": 15,
-                          "fontColor": [
-                            245,
-                            245,
-                            245,
-                            255
-                          ],
-                          "fontWeight": "bold",
-                          "textAlign": "center"
+                          "width": 21,
+                          "height": 21,
+                          "backgroundImage": "image/evolution/Icon_SelectedTick_Default.png",
+                          "backgroundFit": "contain",
+                          "pointerEvents": "none"
                         }
                       ]
                     },

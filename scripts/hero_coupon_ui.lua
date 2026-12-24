@@ -74,8 +74,8 @@ local function buy(view,row,title)
         opt.bindPressFeedback(b)
     end
     if limit>1 then
-        button("minus","−",104,230,true,function()set(count-1)end)
-        button("plus","＋",353,230,true,function()set(count+1)end)
+        button("minus","-",104,230,true,function()set(count-1)end)
+        button("plus","+",353,230,true,function()set(count+1)end)
         button("max","最大",490,230,true,function()set(limit)end)
     elseif item.itemId==2029 then
         word(p,"仅发放称号道具，暂未开放佩戴",286,256,506,38,22,"#993a24")
@@ -188,7 +188,6 @@ end
 
 function M.open(opt,onBack)
     M.close()
-    D.prepare()
     local layer=UI.Panel{id="treasure_shop",position="absolute",left=0,top=0,
         backgroundColor="#FCF3E7",zIndex=170,onClick=function()end}
     opt.root:AddChild(layer)

@@ -291,7 +291,7 @@ function M.rewards(c,p,weekly)
         local mid=y+row.h/2
         rect(body,290,mid,576,row.h-5,fills[i] or paper,rim,12)
         if i<=3 then medal(body,70,mid,i,96)
-        else text(body,row.first.."–"..row.last,70,mid,127,22) end
+        else text(body,row.first.."-"..row.last,70,mid,127,22) end
         rect(body,139,mid,2,row.h-38,{184,134,70,95})
         for j,item in ipairs(row.grants) do
             D.reward(c.opt.root,body,item,193+(j-1)%5*83,y+60+(j-1)//5*80,75,nil,"arena_prize"..i.."_"..j)

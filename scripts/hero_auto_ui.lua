@@ -121,7 +121,6 @@ function M.open(opt)
             opt.notify(on and (enabled and "自动设置已保存" or "自动战斗已开启") or "自动战斗已关闭","success")
         end
     end
-    dialog.prepare()
     curtain=UI.Panel{id="auto_modal",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,zIndex=420,
         backgroundColor={3,3,7,212},onClick=close}
     opt.root:AddChild(curtain)

@@ -472,7 +472,7 @@ local function giftPanel(c,rows,floor,count)
         else
             local setQuantity=require("hero_detail_ui").quantity(panel,429,y,56,44,24)
             setQuantity(draft[key] or 0)
-            for j,label in ipairs({"−","+","最大"}) do
+            for j,label in ipairs({"-","+","最大"}) do
                 local x=({372,486,563})[j]
                 local face
                 if j==3 then
@@ -654,7 +654,7 @@ main=function(c,p)
     icon(startBtn,v.ticket,114,24,29)
     local cost=text(startBtn,"× "..count,160,24,60,19,gold)
     c.challenge=text(startBtn,c.challengeText,137,60,208,28,active and white or grey)
-    local minus=roundButton(p,230,1125,43,true,"−",25)
+    local minus=roundButton(p,230,1125,43,true,"-",25)
     local plus=roundButton(p,490,1125,43,false,"+",25)
     local function refreshTiers()
         minus:SetStyle{opacity=tier==1 and .6 or 1}
@@ -1020,7 +1020,6 @@ function M.open(opt,game,page)
         end
     end
     if not Q.unlocked(st) then opt.notify((Q.lockHint(st)));return end
-    D.prepare()
     Skin.prefetch()
     local w,h=opt.sw/1.5,opt.sh/1.5
     local spare=math.max(0,h-1280)

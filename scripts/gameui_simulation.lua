@@ -175,8 +175,8 @@ return function(M, ctx)
             justifyContent = "center", alignItems = "center" }
         applyLayer:AddChild(UI.Label { text = "确定", fontSize = 18, fontColor = ctx.common.colors.white, fontWeight = "bold" })
         applyLayer.props.onClick = function() layerValue.props.onSubmit(layerValue, layerValue:GetValue()) end
-        layerRow:AddChild(layerButton("−", -1)); layerRow:AddChild(layerValue); layerRow:AddChild(layerUnit)
-        layerRow:AddChild(applyLayer); layerRow:AddChild(layerButton("＋", 1))
+        layerRow:AddChild(layerButton("-", -1)); layerRow:AddChild(layerValue); layerRow:AddChild(layerUnit)
+        layerRow:AddChild(applyLayer); layerRow:AddChild(layerButton("+", 1))
         page:AddChild(layerRow)
 
         local attrPanel = UI.Panel { height = 158, flexDirection = "column", gap = 5, padding = 7,
@@ -296,10 +296,10 @@ return function(M, ctx)
         for _, attr in ipairs(GD.attrList) do
             local row = UI.Row { height = 44, alignItems = "center", gap = 8 }
             row:AddChild(UI.Label { text = attr.name, width = 190, fontSize = 17, fontColor = ctx.common.colors.ink })
-            row:AddChild(editButton("−10", function() M.ChangeBattleTestAttr(attr.id, -10) end))
+            row:AddChild(editButton("-10", function() M.ChangeBattleTestAttr(attr.id, -10) end))
             local value = UI.Label { text = "0", width = 100, textAlign = "center", fontSize = 18, fontColor = ctx.common.colors.ink }
             ctx.view.battleTestCustomAttrLabels[attr.id] = value
-            row:AddChild(value); row:AddChild(editButton("＋10", function() M.ChangeBattleTestAttr(attr.id, 10) end))
+            row:AddChild(value); row:AddChild(editButton("+10", function() M.ChangeBattleTestAttr(attr.id, 10) end))
             content:AddChild(row)
         end
         content:AddChild(UI.Label { text = "技能槽（点击左右切换）", height = 32, fontSize = 18, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
@@ -307,10 +307,10 @@ return function(M, ctx)
         for slot = 1, GD.skillSlotCount() do
             local row = UI.Row { height = 48, alignItems = "center", gap = 8 }
             row:AddChild(UI.Label { text = "技能槽 " .. slot, width = 120, fontSize = 17, fontColor = ctx.common.colors.ink })
-            row:AddChild(editButton("‹", function() M.CycleBattleTestSkill(slot, -1) end))
+            row:AddChild(editButton("<", function() M.CycleBattleTestSkill(slot, -1) end))
             local value = UI.Label { text = "空槽", flexGrow = 1, fontSize = 17, fontColor = ctx.common.colors.ink, whiteSpace = "nowrap", overflow = "hidden" }
             ctx.view.battleTestCustomSkillLabels[slot] = value
-            row:AddChild(value); row:AddChild(editButton("›", function() M.CycleBattleTestSkill(slot, 1) end))
+            row:AddChild(value); row:AddChild(editButton(">", function() M.CycleBattleTestSkill(slot, 1) end))
             content:AddChild(row)
         end
         scroll:AddChild(content); page:AddChild(scroll)

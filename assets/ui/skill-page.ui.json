@@ -84,18 +84,14 @@
                       "alignItems": "center",
                       "children": [
                         {
-                          "type": "Label",
-                          "text": "✓",
+                          "type": "Panel",
                           "id": "synth_tick",
                           "visible": false,
-                          "fontSize": 48,
-                          "fontColor": [
-                            245,
-                            245,
-                            245,
-                            255
-                          ],
-                          "fontWeight": "bold"
+                          "width": 40,
+                          "height": 40,
+                          "backgroundImage": "image/evolution/Icon_SelectedTick_Default.png",
+                          "backgroundFit": "contain",
+                          "pointerEvents": "none"
                         }
                       ],
                       "width": 50

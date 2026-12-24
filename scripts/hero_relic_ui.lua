@@ -645,7 +645,6 @@ render=function()
 end
 function M.open(opt,close)
     if c or not Q.open(GD.main.heroResources) then return end
-    D.prepare()
     c={tab=1,filter=1,offset={},opt=opt,close=close}
     render()
 end

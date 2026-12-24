@@ -104,7 +104,7 @@ local function resolveClick(s,ctx)
     if key=="auto_start" and not require("hero_auto").enabled(st.gear) then return end
     if key=="yx_goto" and s.root:FindById("yx_goto") then return end
     if key=="yx_read" and st==e.st then return end
-    if key=="boss_challenge" and require("hero_campaign_ui").opened() then return end
+    if key=="hero_boss_entry" and not (ctx.battle and ctx.battle.heroGear and ctx.battle.heroGear.plan.bossRoom) then return end
     if key=="pet_confirm" and s.root:FindById("pet_confirm") then return end
     if key=="rift_back" and not s.root:FindById("rift_main_page") then return end
     if key=="shentong_back" and ctx.pageShown=="shentong" then return end
@@ -161,7 +161,7 @@ local direct={[1062]=160,[1206]=250,[1207]=270,[1238]=280}
 function M.task(task)
     if session and session.clicked and session.node and session.node.id=="hero_task" then return true end
     local id=direct[task.sourceId] or task.guideId
-    if id==4 and not require("hero_campaign_ui").mounted() then
+    if id==4 and not (session and visible(session.root:FindById("hero_boss_entry"))) then
         return M.request(1,{"hero_task","先清完本关小怪，再挑战上方首领"})
     end
     if id==1 then
@@ -221,7 +221,7 @@ local function locate(s,id,row,i,ctx)
     local key=row[i]
     local line=row[i+1]
     if not key then return end
-    if key=="hero_boss_entry" and not require("hero_campaign_ui").mounted() then return end
+    if key=="hero_boss_entry" and require("hero_compare").pending() then return end
     if (key=="hero_task" or key=="battle_skill_slot_*" or key=="hero_boss_entry"
         or key=="hero_world" or key=="hero_auto" or key=="hero_advance" or key=="hero_slot_wing")
         and ctx.pageShown~="battle" then return end
@@ -324,6 +324,8 @@ function M.update(api,ctx,dt)
     local store=s.main.heroGuide
     for _,id in ipairs(Routes.order) do
         local step=tonumber(store[tostring(id)]) or 1
+        -- 旧档停在首领弹窗的第二步时，改由现有入口接续。
+        if step==3 and Routes.routes[id][1]=="hero_boss_entry" then step=1 end
         if step>0 and step%2==1 and step<=#Routes.routes[id] and s.flags[id]
             and s.age>=(s.sleep[id] or 0) and eligible(s,id,ctx,api) then
             local row=Routes.routes[id]

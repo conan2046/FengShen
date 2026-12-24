@@ -157,7 +157,7 @@ local function choose(v,i,filter)
     local card=W.dialog(v,"第 "..i.." 席供奉",877)
     local rows=books(v,true,filter)
     local label=filter and Y.attr(filter) or "全部属性"
-    btn(card,"filter",label.."  ›",158,104,222,55,function()
+    btn(card,"filter",label.."  >",158,104,222,55,function()
         local nextId=d.exp.allLimit[1][1]
         if filter then
             for j,a in ipairs(d.exp.allLimit) do
@@ -218,7 +218,7 @@ function M.team(v)
             D.put(p,require("hero_icon")("actions",1,42),x+87,y+103,28,28)
         else
             rect(p,x,y-26,73,73,W.jade,"#FFF2C8",57)
-            text(p,"＋",x,y-26,72,42,W.paper)
+            text(p,"+",x,y-26,72,42,W.paper)
             if d.pending+d.combined>occupied then W.dot(p,x+29,y-54) end
         end
         rect(p,x,y+65,184,32,locked and "#685B4E" or "#245F54",W.ink,11)

@@ -21,7 +21,7 @@ local function card(parent,x,y,w,h,opt)
     return c
 end
 local Theme=require("urhox-libs/UI/Core/Theme")
-local font="realm-body"
+local font="sans"
 local function word(p,s,x,y,w,h,size,color,stroke,align)
     local n=label(s,size,color,stroke)
     local weight="normal"
@@ -112,8 +112,6 @@ function M.open(opt)
     local st=require("hero_resource_save").read(GD.main)
     local data=realm.view(st)
     options,deadline=opt,st.gear.endsAt
-    local nvg=UI.GetNVGContext()
-    if nvgFindFont(nvg,font)<0 and nvgCreateFont(nvg,font,"Fonts/MiSans-Regular.ttf")<0 then font="sans" end
     local root=opt.root
     local window
     local function close() if dialog==window then M.close() end end

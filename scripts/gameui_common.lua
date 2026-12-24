@@ -15,11 +15,21 @@ local Label=UI.Label
 if type(Label)=="table" and not Label.safeWidthInstalled then
     Label.safeWidthInstalled=true
     local init,setStyle,setWidth,setAuto=Label.Init,Label.SetStyle,Label.SetWidth,Label.SetWidthAuto
+    -- Label 通过八次平移画描边。渔阳体的细笔画在大偏移下会分离，
+    -- 720 宽时让每次平移最多一像素。复用的样式表保留原值。
+    local function limitStroke(stroke)
+        if stroke and stroke.width and stroke.width>1.5 then
+            return {width=1.5,color=stroke.color}
+        end
+        return stroke
+    end
     local function explicit(p)
         return p.padding~=nil or p.paddingHorizontal~=nil or p.paddingLeft~=nil or p.paddingRight~=nil
     end
     function Label:Init(p)
         p=p or {}
+        -- Widget:new 已持有 p，初始化必须在原表里替换描边。
+        p.textStroke=limitStroke(p.textStroke)
         self.defaultTextInset=not explicit(p) and p.whiteSpace~="normal"
         if self.defaultTextInset and p.width==nil then
             p.paddingLeft,p.paddingRight=GEO.TEXT_SAFE,GEO.TEXT_SAFE
@@ -33,6 +43,13 @@ if type(Label)=="table" and not Label.safeWidthInstalled then
             if self.autoWidth_ then
                 setStyle(self,{paddingLeft=0,paddingRight=0})
             end
+        end
+        local stroke=limitStroke(style.textStroke)
+        if stroke~=style.textStroke then
+            local copy={}
+            for k,v in pairs(style) do copy[k]=v end
+            copy.textStroke=stroke
+            style=copy
         end
         return setStyle(self,style)
     end

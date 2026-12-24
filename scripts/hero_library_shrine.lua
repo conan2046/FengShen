@@ -44,7 +44,7 @@ function M.show(v,pulse)
     end
     local status="每次成功，神像提升一阶"
     if last==1 then
-        status=done and same and "四次全成　神像连升四阶" or "参悟成功　"..names[lv-1].." → "..names[lv]
+        status=done and same and "四次全成　神像连升四阶" or "参悟成功　"..names[lv-1].." -> "..names[lv]
     elseif last==0 then status="本次未成　神像仍为 "..lv.." 阶" end
     text(p,status,360,791,307,23,last==0 and W.red or W.jade)
     local list=L.prizes(b,lv)

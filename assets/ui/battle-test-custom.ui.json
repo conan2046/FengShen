@@ -149,7 +149,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "−10",
+                          "text": "-10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -190,7 +190,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "＋10",
+                          "text": "+10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -240,7 +240,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "−10",
+                          "text": "-10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -281,7 +281,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "＋10",
+                          "text": "+10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -331,7 +331,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "−10",
+                          "text": "-10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -372,7 +372,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "＋10",
+                          "text": "+10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -422,7 +422,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "−10",
+                          "text": "-10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -463,7 +463,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "＋10",
+                          "text": "+10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -513,7 +513,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "−10",
+                          "text": "-10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -554,7 +554,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "＋10",
+                          "text": "+10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -604,7 +604,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "−10",
+                          "text": "-10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -645,7 +645,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "＋10",
+                          "text": "+10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -695,7 +695,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "−10",
+                          "text": "-10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -736,7 +736,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "＋10",
+                          "text": "+10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -786,7 +786,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "−10",
+                          "text": "-10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -827,7 +827,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "＋10",
+                          "text": "+10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -877,7 +877,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "−10",
+                          "text": "-10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -918,7 +918,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "＋10",
+                          "text": "+10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -968,7 +968,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "−10",
+                          "text": "-10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1009,7 +1009,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "＋10",
+                          "text": "+10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1059,7 +1059,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "−10",
+                          "text": "-10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1100,7 +1100,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "＋10",
+                          "text": "+10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1150,7 +1150,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "−10",
+                          "text": "-10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1191,7 +1191,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "＋10",
+                          "text": "+10",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1254,7 +1254,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "‹",
+                          "text": "<",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1296,7 +1296,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "›",
+                          "text": ">",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1346,7 +1346,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "‹",
+                          "text": "<",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1388,7 +1388,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "›",
+                          "text": ">",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1438,7 +1438,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "‹",
+                          "text": "<",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1480,7 +1480,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "›",
+                          "text": ">",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1530,7 +1530,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "‹",
+                          "text": "<",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1572,7 +1572,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "›",
+                          "text": ">",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1622,7 +1622,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "‹",
+                          "text": "<",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1664,7 +1664,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "›",
+                          "text": ">",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1714,7 +1714,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "‹",
+                          "text": "<",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1756,7 +1756,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "›",
+                          "text": ">",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1806,7 +1806,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "‹",
+                          "text": "<",
                           "fontSize": 19,
                           "fontColor": [
                             245,
@@ -1848,7 +1848,7 @@
                       "children": [
                         {
                           "type": "Label",
-                          "text": "›",
+                          "text": ">",
                           "fontSize": 19,
                           "fontColor": [
                             245,

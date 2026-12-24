@@ -81,7 +81,7 @@ local function material(c,p,row,index,minimum)
             onClick=function() choose(row.n+v) end},352+v*176,y+24,48,47)
         skin.confirm(b)
         b:GetChildren()[1]:SetStyle{left=0,top=0,width=72,height=70.5}
-        D.word(b,v<0 and "−" or "+",24,23,44,43,33,D.white,"#45201A")
+        D.word(b,v<0 and "-" or "+",24,23,44,43,33,D.white,"#45201A")
         return b
     end
     minus,plus=button(-1),button(1)
@@ -115,7 +115,7 @@ compose=function(c,id)
     D.word(p,info.name,336,82,328,38,31,{142,55,28,255},nil,"left")
     local desc=D.put(p,UI.ScrollView{scrollY=true,showScrollbar=false},367,148,394,96)
     c.opt.setupScroll(desc)
-    desc:AddChild(UI.Label{width=535,fontFamily="realm-body",fontSize=20,lineHeight=1.19,
+    desc:AddChild(UI.Label{width=535,fontFamily="sans",fontSize=20,lineHeight=1.19,
         text=info.description,whiteSpace="normal",fontColor=D.ink,flexShrink=0,pointerEvents="none"})
     for _,cx in ipairs({126,474}) do D.rect(p,cx,220,176,1.5,{168,118,67,145}) end
     D.word(p,"合成材料",300,220,152,38,26)
@@ -173,7 +173,6 @@ end
 
 function M.open(opt,onClose,refresh)
     if current then return end
-    D.prepare()
     local c={opt=opt,onClose=onClose,refresh=refresh}
     current=c
     c.veil=curtain(c,"warehouse_modal",420,171)

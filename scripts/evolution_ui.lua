@@ -137,7 +137,7 @@ function M.Build(options)
         scrollY=true,scrollX=false,showScrollbar=false}
     options.setupScroll(M.left)
     M.leftContent=UI.Panel{width=212,flexDirection='column',gap=11,paddingTop=2,paddingLeft=2};M.left:AddChild(M.leftContent);left:AddChild(M.left)
-    local scrollHint=label('⌃　上下滑动查看　⌄',16,{170,148,113,255});scrollHint:SetStyle{textAlign='center'}
+    local scrollHint=label('上下滑动查看',16,{170,148,113,255});scrollHint:SetStyle{textAlign='center'}
     place(left,scrollHint,0,655,224,25)
     M.right=UI.Panel{width=674,flexGrow=1,flexBasis=0,minWidth=0,minHeight=0};body:AddChild(M.right)
     M.Refresh();return M.page
@@ -164,7 +164,7 @@ function M.Refresh()
                 local ready=UI.Panel{id='evolution_ready_'..slot,position='absolute',right=8,bottom=12,width=28,height=28,
                     backgroundColor={73,126,62,255},borderColor={238,205,119,255},borderWidth=1,borderRadius=14,
                     justifyContent='center',alignItems='center',pointerEvents='none'}
-                ready:AddChild(label('↑',22,{255,243,182,255}));row:AddChild(ready)
+                ready:AddChild(label('升',22,{255,243,182,255}));row:AddChild(ready)
             end
             row.props.onClick=function()M.slot=selectedSlot;M.selected={};M.Refresh();if M.guideStep==2 then M.Guide(3)end end
             M.options.bindPressFeedback(row)
@@ -189,7 +189,7 @@ function M.Refresh()
     local heading=UI.Row{height=40,width=524,alignItems='center',justifyContent='space-between',flexShrink=0}
     heading:AddChild(label(s.name,32,{53,41,28,255}))
     local levels=UI.Row{gap=12,alignItems='center',flexShrink=0};levels:AddChild(label('Lv.'..p.level,23,{130,105,54,255}))
-    if not max then levels:AddChild(label('→',26,{187,163,122,255}));levels:AddChild(label('Lv.'..(p.level+1),23,green))end
+    if not max then levels:AddChild(label('->',26,{187,163,122,255}));levels:AddChild(label('Lv.'..(p.level+1),23,green))end
     heading:AddChild(levels);info:AddChild(heading)
     local desc=UI.ScrollView{id='evolution_description',height=77,width=524,scrollY=true,scrollX=false,showScrollbar=false,flexShrink=0}
     M.options.setupScroll(desc)
@@ -217,14 +217,14 @@ function M.Refresh()
     local material=image('Panel_Materials_Default',674,305,{id='evolution_material_panel',position='absolute',left=0,top=258})
     M.right:AddChild(material)
     place(material,label('已放入技能书',22),15,13,410,39)
-    local add=button('evolution_add','＋ 添加',function()if not full and not max then M.OpenPicker()end end,88,'Add',39,18)
+    local add=button('evolution_add','+ 添加',function()if not full and not max then M.OpenPicker()end end,88,'Add',39,18)
     add:SetDisabled(full or max);place(material,add,571,13)
     local materialScroll=UI.ScrollView{id='evolution_materials',position='absolute',left=15,right=15,top=52,bottom=42,
         scrollY=true,scrollX=false,showScrollbar=false};material:AddChild(materialScroll)
     M.options.setupScroll(materialScroll)
     if #items==0 then
         local empty=UI.Panel{width=644,height=211,justifyContent='center',alignItems='center',gap=6}
-        empty:AddChild(label(max and'◆'or full and'⇧'or'＋',max and 36 or full and 36 or 32,{155,136,60,255}))
+        empty:AddChild(label(max and'满'or full and'升'or'+',max and 36 or full and 36 or 32,{155,136,60,255}))
         empty:AddChild(label(max and'技能已满级'or full and'经验已满，可以进化'or'添加多余技能书，积累进化经验',17,muted))
         if full or max then empty:AddChild(label(max and'感谢一路培养，当前技能已达Lv.20'or('点击下方「进化」，升至Lv.'..(p.level+1)),17,muted))end
         materialScroll:AddChild(empty)

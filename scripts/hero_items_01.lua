@@ -2649,7 +2649,7 @@ return {
         ownnum = 999999,
     },
     [459] = {
-        name = "贪婪挑战劵",
+        name = "贪婪挑战券",
         nameCN = "",
         type = 11,
         quality = 4,

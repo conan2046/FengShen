@@ -23,9 +23,7 @@ add(109,task,"任务已完成，点这里领取奖励")
 local bosses={120,130,140,147,701,703,705,707,709,711}
 M.bosses=bosses
 for stage,id in ipairs(bosses) do
-    local line="第"..stage.."关首领已现身，点击查看"
-    if stage<=4 then add(id,boss,line,"boss_challenge","准备好后，点击挑战首领")
-    else add(id,boss,line) end
+    add(id,boss,"第"..stage.."关首领已现身，点击挑战")
 end
 add(101,task,"征战自动进行，完成主线后点此领奖")
 add(104,"battle_skill_slot_*","神通会自动施放，点此查看招式")
@@ -95,7 +93,7 @@ add(14,"rift_back","已选好猎物，返回秘境","rift_challenge","挑战秘�
 M.manual={
     [1]={"hero_task","自动征战中，施法与斩妖可推进任务"},
     [2]={realm,"查看进阶任务和境界奖励"},[3]={world,"查看世界等级与提升条件"},
-    [4]={boss,"点击首领入口","boss_challenge","挑战首领，通关后继续征战"},
+    [4]={boss,"点击挑战首领，通关后继续征战"},
     [5]={adv,"选择已开放的历练"},[6]={"hero_slot_wing","前往培养羽翼"},
     [7]={camp,"前往洞府，查看养成入口"},[8]={skill,"前往神通，查看招式"},
     [9]={task,"查看当前主线任务"},[10]={adv,"打开历练","adventure_arena","进入封神擂台"},

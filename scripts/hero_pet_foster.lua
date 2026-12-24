@@ -64,21 +64,21 @@ local function success(c,old,change,start)
     local stars=require("hero_pet_detail").stars
     if old.star==0 then txt(p,"未升星",194,370,128,50,23,brown)
     else stars(p,194,370,old.star,22) end
-    txt(p,"→",285,370,51,42,27,brown)
+    txt(p,"->",285,370,51,42,27,brown)
     stars(p,376,370,v.star,22)
     plate(p,285,471,454,139,"#F8ECD5","#C6A577")
     for j,k in ipairs({1,3,2}) do
         local y=429+(j-1)*42
         txt(p,({"攻击","生命","防御"})[j],132,y,91,36,21,ink)
         txt(p,("+%g%%"):format(old.bonus[k]/100),240,y,128,36,21,brown)
-        txt(p,"→",318,y,52,36,21,brown)
+        txt(p,"->",318,y,52,36,21,brown)
         txt(p,("+%g%%"):format(v.bonus[k]/100),413,y,135,36,22,jade)
     end
     for i=1,4 do
         local x=285+(i-2.5)*117
         if change[i] then plate(p,x,617,112,79,"#FFCF6A","#AC6127") end
         tile(p,v,i,x,617,101,66)
-        if change[i] then txt(p,"↑ 提升",x,567,110,30,18,jade) end
+        if change[i] then txt(p,"提升",x,567,110,30,18,jade) end
     end
     txt(p,"点击空白处返回",285,693,260,42,20,brown)
     p.props.onClick=close
@@ -122,10 +122,10 @@ local function star(c,p)
         txt(p,"天赋提升 ×"..gain,519,635,169,42,20,brown)
     else
         plate(p,223,744,404,182,"#FCF1DF","#C5A278")
-        txt(p,"＋",223,714,100,86,62,brown)
+        txt(p,"+",223,714,100,86,62,brown)
         txt(p,"放入同名灵宠，获得或提升天赋",223,791,390,38,20,brown)
     end
-    txt(p,"↑",223,631,85,40,26,brown)
+    txt(p,"升",223,631,85,40,26,brown)
     area(p,"detail_material",223,744,404,183,function()material(c,list)end)
     plate(p,462,713,27,27,"#F6EAD3","#916842")
     if c.auto then glyph(p,45,462,713,29) end
