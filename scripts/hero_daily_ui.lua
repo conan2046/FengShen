@@ -5,6 +5,7 @@ local skin=require("hero_realm_skin")
 local D=require("hero_dialog")
 local put,word,rect,ink,white=D.put,D.word,D.rect,D.ink,D.white
 local Progress=require("hero_progress")
+local Tasks=require("hero_milestones")
 local Weekly=require("hero_weekly")
 local layout=require("hero_daily_config")
 local cfg=require("hero_progress_config")
@@ -19,10 +20,10 @@ local opt,curtain,tab,lastCheck,timer
 local show
 local function state() return GD.main.heroResources end
 local function todayRed(st) return #Progress.ready(st,2)>0 or #Progress.ready(st,6)>0 end
-local function submit(kind,group,period)
+local function submit(kind,group,period,id)
     local st=state()
     return GD.ChangeHeroResources("progress",(tonumber(st.sequence.progress) or 0)+1,
-        {day=Battle.day(),open={[cfg.daily.feature]=Progress.unlocked(st)},kind=kind,group=group,period=period})
+        {day=Battle.day(),open={[cfg.daily.feature]=Progress.unlocked(st)},kind=kind,group=group,period=period,id=id})
 end
 
 local function bar(parent,x,y,w,pct)
@@ -30,9 +31,9 @@ local function bar(parent,x,y,w,pct)
     local a=math.min(1,pct)*w
     if a>0 then rect(parent,x-(w-a)/2,y,a,7,{176,93,36,255},nil,5) end
 end
-local function collect(owner,group,period)
+local function collect(owner,group,period,id)
     if owner~=curtain or Award.isOpen(opt.root) then return end
-    local ok,result=submit(period and "claimWeekly" or "claimAll",group,period)
+    local ok,result=submit(id and "claimMilestone" or period and "claimWeekly" or "claimAll",group,period,id)
     if not ok then opt.notify(result);return end
     if not result.duplicate then
         show(tab)
@@ -172,16 +173,31 @@ show=function(index)
     opt.root:AddChild(curtain)
     local p=D.card(curtain,360,628,610,932,opt)
     local st,owner=state(),curtain
-    local labels={"每日功课","每周赏赐"}
+    local labels={"每日功课","每周赏赐","封神之路"}
+    if Tasks.open(st,Tasks.rift) then labels[4]="秘境挑战" end
+    if not labels[index] then index=1;tab=index end
     skin.heading(p,labels[index],"daily_close",M.close)
-    if index==1 then daily(p,st,owner) else weekly(p,st,owner) end
+    if index==1 then daily(p,st,owner)
+    elseif index==2 then weekly(p,st,owner)
+    else
+        local kind=index==3 and Tasks.story or Tasks.rift
+        require("hero_milestones_ui")(p,opt,st,kind,bar,function(row,route)
+            if owner~=curtain or Award.isOpen(opt.root) then return end
+            if row.rank==1 then collect(owner,kind,nil,row.id)
+            else
+                M.close()
+                opt.goTask(route,labels[index])
+            end
+        end)
+    end
+    local dots={todayRed(st),Weekly.ready(st),Tasks.ready(st,Tasks.story),Tasks.ready(st,Tasks.rift)}
     for i,label in ipairs(labels) do
-        local x=305+(i-1.5)*220
+        local x=305+(i-(#labels+1)/2)*(#labels==4 and 138 or 182)
         D.button(p,"daily_tab_"..i,label,x,868,i~=index,function()
             if owner==curtain and i~=tab then show(i) end
-        end)
-        if i==1 and todayRed(st) or i==2 and Weekly.ready(st) then
-            F.diamond(p,x+85,839,"daily_tab_red_"..i)
+        end,true)
+        if dots[i] then
+            F.diamond(p,x+58,846,"daily_tab_red_"..i)
         end
     end
 end
@@ -197,7 +213,7 @@ function M.bind(options)
 end
 
 function M.ready(st)
-    return todayRed(st) or Weekly.ready(st) or false
+    return todayRed(st) or Weekly.ready(st) or Tasks.ready(st,Tasks.story) or Tasks.ready(st,Tasks.rift)
 end
 
 function M.tick()
