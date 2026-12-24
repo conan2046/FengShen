@@ -57,7 +57,7 @@ end
 local function stage(p,v,c)
  local s=v.s
  local window=put(p,UI.Panel{overflow="hidden",borderRadius=16,pointerEvents="none"},310,220,578,390)
- im(window,"image/fengshen_ui/mist_terrace.png",289,180,578,578)
+ im(window,"image/ui_bg/mist_terrace.jpg",289,180,578,578)
  im(p,s.art,310,301-s.h/2,s.w,s.h)
  plate(p,310,342,186,43,"#24584F","#A77848")
  glyph(p,s.icon,248,342,31)

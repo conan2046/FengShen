@@ -982,7 +982,7 @@ local Data = {
             ad_wait_timeout = "广告结果仍在确认，已恢复操作；确认成功后自动发放奖励",
         },
         assets = {
-            bg = "image/fengshen_ui/mist_terrace.png",
+            bg = "image/ui_bg/mist_terrace.jpg",
             combotext = "image/combotext.png",
             crittext = "image/crittext.png",
             dodgetext = "image/dodgetext.png",
@@ -1017,12 +1017,12 @@ local Data = {
             ui_quality_frame_q7 = "image/ui_dikuang_icon_07.png",
             ui_quality_frame_q8 = "image/ui_dikuang_icon_08.png",
             ui_red_dot = "image/ui_tishi_hongdian.png",
-            bg_2 = "image/fengshen_ui/mist_terrace.png",
-            bg_3 = "image/fengshen_ui/mist_terrace.png",
-            bg_4 = "image/fengshen_ui/mist_terrace.png",
-            bg_5 = "image/fengshen_ui/mist_terrace.png",
-            bg_6 = "image/fengshen_ui/mist_terrace.png",
-            bg_7 = "image/fengshen_ui/mist_terrace.png",
+            bg_2 = "image/ui_bg/mist_terrace.jpg",
+            bg_3 = "image/ui_bg/mist_terrace.jpg",
+            bg_4 = "image/ui_bg/mist_terrace.jpg",
+            bg_5 = "image/ui_bg/mist_terrace.jpg",
+            bg_6 = "image/ui_bg/mist_terrace.jpg",
+            bg_7 = "image/ui_bg/mist_terrace.jpg",
         },
         audio = {
             bgm_main = {

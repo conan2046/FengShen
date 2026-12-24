@@ -551,7 +551,7 @@ end
 local function seek()
     local p,x=c.root,c.x
     rect(p,360,908,676,533,cream,edge,16)
-    put(p,UI.Panel{backgroundImage="image/hero_relic/seek.png",backgroundFit="fill",pointerEvents="none",borderRadius=16},360,361.5,676,507)
+    put(p,UI.Panel{backgroundImage="image/ui_bg/seek.jpg",backgroundFit="fill",pointerEvents="none",borderRadius=16},360,361.5,676,507)
     local heading,bands
     if c.result then heading,bands=rewards(p,c.result) end
     if not c.result or #c.result.rows~=100 then
