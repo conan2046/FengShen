@@ -40,15 +40,23 @@ end
 -- 统计后台资源下载流量。不传 onComplete，观察者就不会在空闲时自动注销，
 -- 因而整个会话的每一次 DWP 下载都能覆盖到。下载扩展由 urhox-libs/Engine 自动加载，
 -- 这里仍做能力探测，缺失时静默降级（统计归零好过启动报错）。
+local trafficObserver
 local function startTrafficTracking()
+    if trafficObserver then return end
     if not (cache and cache.ObserveDownloads) then
         print("[main] cache:ObserveDownloads 不可用，资源下载流量将不计入统计")
         return
     end
     local ok, err = pcall(function()
-        cache:ObserveDownloads(function(_, _, completedBytes)
-            GD.AddTrafficBytes(completedBytes)
+        -- 每个观察者收到的是从注册起的累计值，重复通知不应再入账。
+        local previous = 0
+        trafficObserver = cache:ObserveDownloads(function(_, _, completedBytes)
+            if type(completedBytes) ~= "number" or completedBytes < 0 then return end
+            local delta = completedBytes < previous and completedBytes or completedBytes - previous
+            previous = completedBytes
+            if delta > 0 then GD.AddTrafficBytes(delta) end
         end)
+        if trafficObserver == 0 then trafficObserver = nil end
     end)
     if not ok then print("[main] 注册下载流量观察者失败: " .. tostring(err)) end
 end

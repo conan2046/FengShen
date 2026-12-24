@@ -80,441 +80,444 @@ local a={
 {{3,833,2005101,1,60,0,1},{3,833,2005102,1,60,0,1},{3,833,2005103,1,60,0,1},{3,833,2005104,1,60,0,1},{3,833,2005105,1,60,0,1},{3,833,2005106,1,60,0,1},{3,833,2005107,1,60,0,1},{3,833,2005108,1,60,0,1},{3,833,2005109,1,60,0,1},{3,833,2005110,1,60,0,1},{3,833,2005111,1,60,0,1},{3,833,2005112,1,60,0,1},{3,1083,2005113,1,60,0,1},{3,1083,2005114,1,60,0,1},{3,1083,2005115,1,60,0,1},{3,1083,2005116,1,60,0,1},{3,1083,2005117,1,60,0,1},{3,1083,2005118,1,60,0,1},{3,1083,2005119,1,60,0,1},{3,1083,2005120,1,60,0,1},{3,1083,2005121,1,60,0,1},{3,1083,2005122,1,60,0,1},{3,1083,2005123,1,60,0,1},{3,1083,2005124,1,60,0,1},{3,1250,2005125,1,60,0,1},{3,1250,2005126,1,60,0,1},{3,1250,2005127,1,60,0,1},{3,1250,2005128,1,60,0,1},{3,1250,2005129,1,60,0,1},{3,1250,2005130,1,60,0,1},{3,1250,2005131,1,60,0,1},{3,1250,2005132,1,60,0,1},{3,1250,2005133,1,60,0,1},{3,1250,2005134,1,60,0,1},{3,1250,2005135,1,60,0,1},{3,1250,2005136,1,60,0,1},{3,1250,2005137,1,60,0,1},{3,1250,2005138,1,60,0,1},{3,1250,2005139,1,60,0,1},{3,1250,2005140,1,60,0,1},{3,1250,2005141,1,60,0,1},{3,1250,2005142,1,60,0,1},{3,1250,2005143,1,60,0,1},{3,1250,2005144,1,60,0,1},{3,1250,2005145,1,60,0,1},{3,1250,2005146,1,60,0,1},{3,1250,2005147,1,60,0,1},{3,1250,2005148,1,60,0,1},{3,428,2005149,1,60,0,1},{3,428,2005150,1,60,0,1},{3,428,2005151,1,60,0,1},{3,428,2005152,1,60,0,1},{3,428,2005153,1,60,0,1},{3,428,2005154,1,60,0,1},{3,428,2005155,1,60,0,1},{3,428,2005156,1,60,0,1},{3,428,2005157,1,60,0,1},{3,428,2005158,1,60,0,1},{3,428,2005159,1,60,0,1},{3,428,2005160,1,60,0,1},{3,428,2005161,1,60,0,1},{3,428,2005162,1,60,0,1},{3,428,2005163,1,60,0,1},{3,428,2005164,1,60,0,1},{3,428,2005165,1,60,0,1},{3,428,2005166,1,60,0,1},{3,428,2005167,1,60,0,1},{3,428,2005168,1,60,0,1},{3,428,2005169,1,60,0,1},{3,428,2005170,1,60,0,1},{3,428,2005171,1,60,0,1},{3,428,2005172,1,60,0,1},{3,428,2005173,1,60,0,1},{3,428,2005174,1,60,0,1},{3,428,2005175,1,60,0,1},{3,428,2005176,1,60,0,1},{3,428,2005177,1,60,0,1},{3,428,2005178,1,60,0,1},{3,428,2005179,1,60,0,1},{3,428,2005180,1,60,0,1},{3,428,2005181,1,60,0,1},{3,428,2005182,1,60,0,1},{3,428,2005183,1,60,0,1},{3,428,2005184,1,60,0,1},{3,428,2005185,1,60,0,1},{3,428,2005186,1,60,0,1},{3,428,2005187,1,60,0,1},{3,428,2005188,1,60,0,1},{3,428,2005189,1,60,0,1},{3,428,2005190,1,60,0,1},{3,428,2005191,1,60,0,1},{3,428,2005192,1,60,0,1},{3,428,2005193,1,60,0,1},{3,428,2005194,1,60,0,1},{3,428,2005195,1,60,0,1},{3,428,2005196,1,60,0,1},{3,428,2005197,1,60,0,1},{3,428,2005198,1,60,0,1},{3,428,2005199,1,60,0,1},{3,428,2005200,1,60,0,1},{3,428,2005201,1,60,0,1},{3,428,2005202,1,60,0,1},{3,428,2005203,1,60,0,1},{3,428,2005204,1,60,0,1},{3,428,2005205,1,60,0,1},{3,428,2005206,1,60,0,1},{3,428,2005207,1,60,0,1},{3,428,2005208,1,60,0,1},{3,428,2005209,1,60,0,1},{3,428,2005210,1,60,0,1},{3,428,2005211,1,60,0,1},{3,428,2005212,1,60,0,1},{3,428,2005213,1,60,0,1},{3,428,2005214,1,60,0,1},{3,428,2005215,1,60,0,1},{3,428,2005216,1,60,0,1},{3,428,2005217,1,60,0,1},{3,428,2005218,1,60,0,1},{3,428,2005219,1,60,0,1},{3,428,2005220,1,60,0,1},{3,428,2005221,1,60,0,1},{3,428,2005222,1,60,0,1},{3,428,2005223,1,60,0,1},{3,428,2005224,1,60,0,1},{3,428,2005225,1,60,0,1},{3,428,2005226,1,60,0,1},{3,428,2005227,1,60,0,1},{3,428,2005228,1,60,0,1},{3,428,2005282,1,60,0,1},{3,428,2005283,1,60,0,1},{3,428,2005284,1,60,0,1},{3,428,2005285,1,60,0,1},{3,428,2005286,1,60,0,1},{3,428,2005287,1,60,0,1},{3,428,2005288,1,60,0,1},{3,428,2005289,1,60,0,1},{3,428,2005290,1,60,0,1},{3,428,2005291,1,60,0,1},{3,428,2005292,1,60,0,1},{3,428,2005293,1,60,0,1},{3,428,2005294,1,60,0,1},{3,428,2005295,1,60,0,1},{3,428,2005303,1,60,0,1},{3,428,2005304,1,60,0,1},{3,428,2005305,1,60,0,1},{3,428,2005306,1,60,0,1},{3,428,2005307,1,60,0,1},{3,428,2005308,1,60,0,1},{3,428,2005309,1,60,0,1},{3,428,2005310,1,60,0,1},{3,428,2005311,1,60,0,1},{3,428,2005312,1,60,0,1},{3,428,2005313,1,60,0,1},{3,428,2005314,1,60,0,1},{3,428,2005315,1,60,0,1},{3,428,2005316,1,60,0,1},{3,428,2005324,1,60,0,1},{3,428,2005325,1,60,0,1},{3,428,2005326,1,60,0,1},{3,428,2005327,1,60,0,1},{3,428,2005328,1,60,0,1},{3,428,2005329,1,60,0,1},{3,428,2005330,1,60,0,1},{3,428,2005331,1,60,0,1},{3,428,2005332,1,60,0,1},{3,428,2005333,1,60,0,1},{3,428,2005334,1,60,0,1},{3,428,2005335,1,60,0,1},{3,428,2005336,1,60,0,1},{3,428,2005337,1,60,0,1},{3,428,2005345,1,60,0,1},{3,428,2005346,1,60,0,1},{3,428,2005347,1,60,0,1},{3,428,2005351,1,60,0,1},{3,428,2005352,1,60,0,1},{3,428,2005353,1,60,0,1},{3,428,2005357,1,60,0,1},{3,428,2005358,1,60,0,1},{3,428,2005359,1,60,0,1},{3,428,2005363,1,60,0,1},{3,428,2005364,1,60,0,1},{3,428,2005365,1,60,0,1}},
 {{3,833,2002101,1,60,0,1},{3,833,2002102,1,60,0,1},{3,833,2002103,1,60,0,1},{3,833,2002104,1,60,0,1},{3,833,2002105,1,60,0,1},{3,833,2002106,1,60,0,1},{3,833,2002107,1,60,0,1},{3,833,2002108,1,60,0,1},{3,833,2002109,1,60,0,1},{3,833,2002110,1,60,0,1},{3,833,2002111,1,60,0,1},{3,833,2002112,1,60,0,1},{3,1083,2002113,1,60,0,1},{3,1083,2002114,1,60,0,1},{3,1083,2002115,1,60,0,1},{3,1083,2002116,1,60,0,1},{3,1083,2002117,1,60,0,1},{3,1083,2002118,1,60,0,1},{3,1083,2002119,1,60,0,1},{3,1083,2002120,1,60,0,1},{3,1083,2002121,1,60,0,1},{3,1083,2002122,1,60,0,1},{3,1083,2002123,1,60,0,1},{3,1083,2002124,1,60,0,1},{3,1250,2002125,1,60,0,1},{3,1250,2002126,1,60,0,1},{3,1250,2002127,1,60,0,1},{3,1250,2002128,1,60,0,1},{3,1250,2002129,1,60,0,1},{3,1250,2002130,1,60,0,1},{3,1250,2002131,1,60,0,1},{3,1250,2002132,1,60,0,1},{3,1250,2002133,1,60,0,1},{3,1250,2002134,1,60,0,1},{3,1250,2002135,1,60,0,1},{3,1250,2002136,1,60,0,1},{3,1250,2002137,1,60,0,1},{3,1250,2002138,1,60,0,1},{3,1250,2002139,1,60,0,1},{3,1250,2002140,1,60,0,1},{3,1250,2002141,1,60,0,1},{3,1250,2002142,1,60,0,1},{3,1250,2002143,1,60,0,1},{3,1250,2002144,1,60,0,1},{3,1250,2002145,1,60,0,1},{3,1250,2002146,1,60,0,1},{3,1250,2002147,1,60,0,1},{3,1250,2002148,1,60,0,1},{3,428,2002149,1,60,0,1},{3,428,2002150,1,60,0,1},{3,428,2002151,1,60,0,1},{3,428,2002152,1,60,0,1},{3,428,2002153,1,60,0,1},{3,428,2002154,1,60,0,1},{3,428,2002155,1,60,0,1},{3,428,2002156,1,60,0,1},{3,428,2002157,1,60,0,1},{3,428,2002158,1,60,0,1},{3,428,2002159,1,60,0,1},{3,428,2002160,1,60,0,1},{3,428,2002161,1,60,0,1},{3,428,2002162,1,60,0,1},{3,428,2002163,1,60,0,1},{3,428,2002164,1,60,0,1},{3,428,2002165,1,60,0,1},{3,428,2002166,1,60,0,1},{3,428,2002167,1,60,0,1},{3,428,2002168,1,60,0,1},{3,428,2002169,1,60,0,1},{3,428,2002170,1,60,0,1},{3,428,2002171,1,60,0,1},{3,428,2002172,1,60,0,1},{3,428,2002173,1,60,0,1},{3,428,2002174,1,60,0,1},{3,428,2002175,1,60,0,1},{3,428,2002176,1,60,0,1},{3,428,2002177,1,60,0,1},{3,428,2002178,1,60,0,1},{3,428,2002179,1,60,0,1},{3,428,2002180,1,60,0,1},{3,428,2002181,1,60,0,1},{3,428,2002182,1,60,0,1},{3,428,2002183,1,60,0,1},{3,428,2002184,1,60,0,1},{3,428,2002185,1,60,0,1},{3,428,2002186,1,60,0,1},{3,428,2002187,1,60,0,1},{3,428,2002188,1,60,0,1},{3,428,2002189,1,60,0,1},{3,428,2002190,1,60,0,1},{3,428,2002191,1,60,0,1},{3,428,2002192,1,60,0,1},{3,428,2002193,1,60,0,1},{3,428,2002194,1,60,0,1},{3,428,2002195,1,60,0,1},{3,428,2002196,1,60,0,1},{3,428,2002197,1,60,0,1},{3,428,2002198,1,60,0,1},{3,428,2002199,1,60,0,1},{3,428,2002200,1,60,0,1},{3,428,2002201,1,60,0,1},{3,428,2002202,1,60,0,1},{3,428,2002203,1,60,0,1},{3,428,2002204,1,60,0,1},{3,428,2002205,1,60,0,1},{3,428,2002206,1,60,0,1},{3,428,2002207,1,60,0,1},{3,428,2002208,1,60,0,1},{3,428,2002209,1,60,0,1},{3,428,2002210,1,60,0,1},{3,428,2002211,1,60,0,1},{3,428,2002212,1,60,0,1},{3,428,2002213,1,60,0,1},{3,428,2002214,1,60,0,1},{3,428,2002215,1,60,0,1},{3,428,2002216,1,60,0,1},{3,428,2002217,1,60,0,1},{3,428,2002218,1,60,0,1},{3,428,2002219,1,60,0,1},{3,428,2002220,1,60,0,1},{3,428,2002221,1,60,0,1},{3,428,2002222,1,60,0,1},{3,428,2002223,1,60,0,1},{3,428,2002224,1,60,0,1},{3,428,2002225,1,60,0,1},{3,428,2002226,1,60,0,1},{3,428,2002227,1,60,0,1},{3,428,2002228,1,60,0,1},{3,428,2002282,1,60,0,1},{3,428,2002283,1,60,0,1},{3,428,2002284,1,60,0,1},{3,428,2002285,1,60,0,1},{3,428,2002286,1,60,0,1},{3,428,2002287,1,60,0,1},{3,428,2002288,1,60,0,1},{3,428,2002289,1,60,0,1},{3,428,2002290,1,60,0,1},{3,428,2002291,1,60,0,1},{3,428,2002292,1,60,0,1},{3,428,2002293,1,60,0,1},{3,428,2002294,1,60,0,1},{3,428,2002295,1,60,0,1},{3,428,2002303,1,60,0,1},{3,428,2002304,1,60,0,1},{3,428,2002305,1,60,0,1},{3,428,2002306,1,60,0,1},{3,428,2002307,1,60,0,1},{3,428,2002308,1,60,0,1},{3,428,2002309,1,60,0,1},{3,428,2002310,1,60,0,1},{3,428,2002311,1,60,0,1},{3,428,2002312,1,60,0,1},{3,428,2002313,1,60,0,1},{3,428,2002314,1,60,0,1},{3,428,2002315,1,60,0,1},{3,428,2002316,1,60,0,1},{3,428,2002324,1,60,0,1},{3,428,2002325,1,60,0,1},{3,428,2002326,1,60,0,1},{3,428,2002327,1,60,0,1},{3,428,2002328,1,60,0,1},{3,428,2002329,1,60,0,1},{3,428,2002330,1,60,0,1},{3,428,2002331,1,60,0,1},{3,428,2002332,1,60,0,1},{3,428,2002333,1,60,0,1},{3,428,2002334,1,60,0,1},{3,428,2002335,1,60,0,1},{3,428,2002336,1,60,0,1},{3,428,2002337,1,60,0,1},{3,428,2002345,1,60,0,1},{3,428,2002346,1,60,0,1},{3,428,2002347,1,60,0,1},{3,428,2002351,1,60,0,1},{3,428,2002352,1,60,0,1},{3,428,2002353,1,60,0,1},{3,428,2002357,1,60,0,1},{3,428,2002358,1,60,0,1},{3,428,2002359,1,60,0,1},{3,428,2002363,1,60,0,1},{3,428,2002364,1,60,0,1},{3,428,2002365,1,60,0,1}}
 }
-return {
-    [240068]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[2],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240069]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[2],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240070]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[2],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240071]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[2],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240072]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[2],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240073]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[2],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240074]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[2],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240075]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[2],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240076]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240077]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240078]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240079]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240080]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240081]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240082]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240083]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240084]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240085]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240086]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240087]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240088]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240089]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240090]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240091]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240092]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240093]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240094]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240095]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240096]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240097]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240098]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240099]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240100]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[3],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240101]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240102]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240103]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240104]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240105]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240106]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240107]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240108]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240109]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240110]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240111]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240112]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240113]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240114]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240115]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240116]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240117]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240118]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240119]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240120]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240121]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240122]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240123]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240124]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240125]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[4],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240126]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240127]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240128]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240129]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240130]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240131]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240132]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240133]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240134]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240135]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240136]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240137]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240138]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240139]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240140]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240141]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240142]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240143]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240144]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240145]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240146]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240147]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240148]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240149]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240150]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[5],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240151]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240152]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240153]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240154]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240155]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240156]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240157]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240158]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240159]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240160]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240161]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240162]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240163]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240164]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240165]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240166]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240167]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240168]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240169]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240170]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240171]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240172]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240173]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240174]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240175]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[6],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240176]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240177]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240178]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240179]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240180]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240181]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240182]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240183]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240184]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240185]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240186]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240187]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240188]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240189]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240190]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240191]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240192]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240193]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240194]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240195]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240196]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240197]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240198]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240199]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240200]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[7],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240201]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240202]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240203]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240204]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240205]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240206]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240207]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240208]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240209]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240210]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240211]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240212]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240213]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240214]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240215]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240216]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240217]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240218]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240219]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240220]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240221]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240222]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240223]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240224]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240225]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[8],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240226]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[9],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240227]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[9],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240228]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[9],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240229]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[9],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240230]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[9],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240231]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[9],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240232]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[9],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240233]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[9],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240234]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[9],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240235]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[9],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240236]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[9],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240237]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[9],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240238]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[9],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240239]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[9],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [240240]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[9],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [250001]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[10],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [260001]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[11],randomFallingWizard=a[11],randomFallingDemonHunter=a[11]},
-    [260002]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[12],randomFallingWizard=a[12],randomFallingDemonHunter=a[12]},
-    [260003]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[13],randomFallingWizard=a[13],randomFallingDemonHunter=a[13]},
-    [260004]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[14],randomFallingWizard=a[14],randomFallingDemonHunter=a[14]},
-    [260005]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[15],randomFallingWizard=a[15],randomFallingDemonHunter=a[15]},
-    [270036]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[16],randomFallingWizard=a[16],randomFallingDemonHunter=a[16]},
-    [290001]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[17],randomFallingWizard=a[18],randomFallingDemonHunter=a[19]},
-    [290002]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[20],randomFallingWizard=a[21],randomFallingDemonHunter=a[22]},
-    [320001]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[23],randomFallingWizard=a[24],randomFallingDemonHunter=a[25]},
-    [320002]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[23],randomFallingWizard=a[24],randomFallingDemonHunter=a[25]},
-    [320003]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[23],randomFallingWizard=a[24],randomFallingDemonHunter=a[25]},
-    [320004]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[23],randomFallingWizard=a[24],randomFallingDemonHunter=a[25]},
-    [320005]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[23],randomFallingWizard=a[24],randomFallingDemonHunter=a[25]},
-    [320006]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[26],randomFallingWizard=a[27],randomFallingDemonHunter=a[28]},
-    [320007]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[26],randomFallingWizard=a[27],randomFallingDemonHunter=a[28]},
-    [320008]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[26],randomFallingWizard=a[27],randomFallingDemonHunter=a[28]},
-    [320009]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[26],randomFallingWizard=a[27],randomFallingDemonHunter=a[28]},
-    [320010]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[26],randomFallingWizard=a[27],randomFallingDemonHunter=a[28]},
-    [320011]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[29],randomFallingWizard=a[30],randomFallingDemonHunter=a[31]},
-    [320012]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[29],randomFallingWizard=a[30],randomFallingDemonHunter=a[31]},
-    [320013]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[29],randomFallingWizard=a[30],randomFallingDemonHunter=a[31]},
-    [320014]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[29],randomFallingWizard=a[30],randomFallingDemonHunter=a[31]},
-    [320015]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[29],randomFallingWizard=a[30],randomFallingDemonHunter=a[31]},
-    [320016]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[29],randomFallingWizard=a[30],randomFallingDemonHunter=a[31]},
-    [320017]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[29],randomFallingWizard=a[30],randomFallingDemonHunter=a[31]},
-    [320018]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[29],randomFallingWizard=a[30],randomFallingDemonHunter=a[31]},
-    [320019]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[29],randomFallingWizard=a[30],randomFallingDemonHunter=a[31]},
-    [320020]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[29],randomFallingWizard=a[30],randomFallingDemonHunter=a[31]},
-    [320021]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[32],randomFallingWizard=a[33],randomFallingDemonHunter=a[34]},
-    [320022]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[32],randomFallingWizard=a[33],randomFallingDemonHunter=a[34]},
-    [320023]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[32],randomFallingWizard=a[33],randomFallingDemonHunter=a[34]},
-    [320024]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[32],randomFallingWizard=a[33],randomFallingDemonHunter=a[34]},
-    [320025]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[32],randomFallingWizard=a[33],randomFallingDemonHunter=a[34]},
-    [320026]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[32],randomFallingWizard=a[33],randomFallingDemonHunter=a[34]},
-    [320027]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[32],randomFallingWizard=a[33],randomFallingDemonHunter=a[34]},
-    [320028]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[32],randomFallingWizard=a[33],randomFallingDemonHunter=a[34]},
-    [320029]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[32],randomFallingWizard=a[33],randomFallingDemonHunter=a[34]},
-    [320030]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[32],randomFallingWizard=a[33],randomFallingDemonHunter=a[34]},
-    [320031]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[35],randomFallingWizard=a[36],randomFallingDemonHunter=a[37]},
-    [320032]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[35],randomFallingWizard=a[36],randomFallingDemonHunter=a[37]},
-    [320033]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[35],randomFallingWizard=a[36],randomFallingDemonHunter=a[37]},
-    [320034]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[35],randomFallingWizard=a[36],randomFallingDemonHunter=a[37]},
-    [320035]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[35],randomFallingWizard=a[36],randomFallingDemonHunter=a[37]},
-    [320036]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[35],randomFallingWizard=a[36],randomFallingDemonHunter=a[37]},
-    [320037]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[35],randomFallingWizard=a[36],randomFallingDemonHunter=a[37]},
-    [320038]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[35],randomFallingWizard=a[36],randomFallingDemonHunter=a[37]},
-    [320039]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[35],randomFallingWizard=a[36],randomFallingDemonHunter=a[37]},
-    [320040]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[35],randomFallingWizard=a[36],randomFallingDemonHunter=a[37]},
-    [320041]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[38],randomFallingWizard=a[39],randomFallingDemonHunter=a[40]},
-    [320042]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[38],randomFallingWizard=a[39],randomFallingDemonHunter=a[40]},
-    [320043]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[38],randomFallingWizard=a[39],randomFallingDemonHunter=a[40]},
-    [320044]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[38],randomFallingWizard=a[39],randomFallingDemonHunter=a[40]},
-    [320045]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[38],randomFallingWizard=a[39],randomFallingDemonHunter=a[40]},
-    [320046]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[38],randomFallingWizard=a[39],randomFallingDemonHunter=a[40]},
-    [320047]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[38],randomFallingWizard=a[39],randomFallingDemonHunter=a[40]},
-    [320048]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[38],randomFallingWizard=a[39],randomFallingDemonHunter=a[40]},
-    [320049]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[38],randomFallingWizard=a[39],randomFallingDemonHunter=a[40]},
-    [320050]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[38],randomFallingWizard=a[39],randomFallingDemonHunter=a[40]},
-    [320051]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[41],randomFallingWizard=a[42],randomFallingDemonHunter=a[43]},
-    [320052]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[41],randomFallingWizard=a[42],randomFallingDemonHunter=a[43]},
-    [320053]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[41],randomFallingWizard=a[42],randomFallingDemonHunter=a[43]},
-    [320054]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[41],randomFallingWizard=a[42],randomFallingDemonHunter=a[43]},
-    [320055]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[41],randomFallingWizard=a[42],randomFallingDemonHunter=a[43]},
-    [320056]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[41],randomFallingWizard=a[42],randomFallingDemonHunter=a[43]},
-    [320057]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[41],randomFallingWizard=a[42],randomFallingDemonHunter=a[43]},
-    [320058]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[41],randomFallingWizard=a[42],randomFallingDemonHunter=a[43]},
-    [320059]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[41],randomFallingWizard=a[42],randomFallingDemonHunter=a[43]},
-    [320060]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[41],randomFallingWizard=a[42],randomFallingDemonHunter=a[43]},
-    [320061]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[44],randomFallingWizard=a[45],randomFallingDemonHunter=a[46]},
-    [320062]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[44],randomFallingWizard=a[45],randomFallingDemonHunter=a[46]},
-    [320063]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[44],randomFallingWizard=a[45],randomFallingDemonHunter=a[46]},
-    [320064]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[44],randomFallingWizard=a[45],randomFallingDemonHunter=a[46]},
-    [320065]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[44],randomFallingWizard=a[45],randomFallingDemonHunter=a[46]},
-    [320066]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[44],randomFallingWizard=a[45],randomFallingDemonHunter=a[46]},
-    [320067]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[44],randomFallingWizard=a[45],randomFallingDemonHunter=a[46]},
-    [320068]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[44],randomFallingWizard=a[45],randomFallingDemonHunter=a[46]},
-    [320069]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[44],randomFallingWizard=a[45],randomFallingDemonHunter=a[46]},
-    [320070]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[44],randomFallingWizard=a[45],randomFallingDemonHunter=a[46]},
-    [320071]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[47],randomFallingWizard=a[48],randomFallingDemonHunter=a[49]},
-    [320072]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[47],randomFallingWizard=a[48],randomFallingDemonHunter=a[49]},
-    [320073]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[47],randomFallingWizard=a[48],randomFallingDemonHunter=a[49]},
-    [320074]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[47],randomFallingWizard=a[48],randomFallingDemonHunter=a[49]},
-    [320075]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[47],randomFallingWizard=a[48],randomFallingDemonHunter=a[49]},
-    [320076]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[47],randomFallingWizard=a[48],randomFallingDemonHunter=a[49]},
-    [320077]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[47],randomFallingWizard=a[48],randomFallingDemonHunter=a[49]},
-    [320078]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[47],randomFallingWizard=a[48],randomFallingDemonHunter=a[49]},
-    [320079]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[47],randomFallingWizard=a[48],randomFallingDemonHunter=a[49]},
-    [320080]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[47],randomFallingWizard=a[48],randomFallingDemonHunter=a[49]},
-    [320081]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[50],randomFallingWizard=a[51],randomFallingDemonHunter=a[52]},
-    [320082]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[50],randomFallingWizard=a[51],randomFallingDemonHunter=a[52]},
-    [320083]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[50],randomFallingWizard=a[51],randomFallingDemonHunter=a[52]},
-    [320084]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[50],randomFallingWizard=a[51],randomFallingDemonHunter=a[52]},
-    [320085]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[50],randomFallingWizard=a[51],randomFallingDemonHunter=a[52]},
-    [320086]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[50],randomFallingWizard=a[51],randomFallingDemonHunter=a[52]},
-    [320087]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[50],randomFallingWizard=a[51],randomFallingDemonHunter=a[52]},
-    [320088]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[50],randomFallingWizard=a[51],randomFallingDemonHunter=a[52]},
-    [320089]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[50],randomFallingWizard=a[51],randomFallingDemonHunter=a[52]},
-    [320090]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[50],randomFallingWizard=a[51],randomFallingDemonHunter=a[52]},
-    [320091]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[53],randomFallingWizard=a[54],randomFallingDemonHunter=a[55]},
-    [320092]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[53],randomFallingWizard=a[54],randomFallingDemonHunter=a[55]},
-    [320093]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[53],randomFallingWizard=a[54],randomFallingDemonHunter=a[55]},
-    [320094]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[53],randomFallingWizard=a[54],randomFallingDemonHunter=a[55]},
-    [320095]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[53],randomFallingWizard=a[54],randomFallingDemonHunter=a[55]},
-    [320096]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[53],randomFallingWizard=a[54],randomFallingDemonHunter=a[55]},
-    [320097]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[53],randomFallingWizard=a[54],randomFallingDemonHunter=a[55]},
-    [320098]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[53],randomFallingWizard=a[54],randomFallingDemonHunter=a[55]},
-    [320099]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[53],randomFallingWizard=a[54],randomFallingDemonHunter=a[55]},
-    [320100]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[53],randomFallingWizard=a[54],randomFallingDemonHunter=a[55]},
-    [320101]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320102]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320103]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320104]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320105]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320106]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320107]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320108]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320109]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320110]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320111]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320112]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320113]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320114]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320115]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320116]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320117]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320118]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320119]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320120]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320121]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320122]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320123]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320124]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320125]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320126]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320127]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320128]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320129]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320130]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320131]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320132]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320133]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320134]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320135]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[56],randomFallingWizard=a[57],randomFallingDemonHunter=a[58]},
-    [320136]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320137]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320138]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320139]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320140]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320141]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320142]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320143]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320144]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320145]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320146]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320147]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320148]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320149]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320150]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320151]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320152]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320153]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320154]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320155]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320156]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320157]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320158]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320159]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320160]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320161]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320162]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320163]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320164]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320165]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320166]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320167]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320168]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320169]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320170]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320171]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320172]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320173]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320174]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320175]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320176]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320177]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320178]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320179]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320180]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320181]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320182]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320183]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320184]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320185]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320186]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320187]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320188]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320189]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320190]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320191]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320192]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320193]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320194]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320195]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[59],randomFallingWizard=a[60],randomFallingDemonHunter=a[61]},
-    [320196]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320197]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320198]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320199]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320200]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320201]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320202]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320203]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320204]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320205]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320206]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320207]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320208]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320209]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320210]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320211]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320212]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320213]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320214]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320215]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320216]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320217]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320218]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320219]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320220]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320221]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320222]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320223]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320224]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320225]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320226]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320227]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320228]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320229]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320230]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320231]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320232]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320233]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320234]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320235]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320236]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320237]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320238]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320239]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [320240]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[62],randomFallingWizard=a[63],randomFallingDemonHunter=a[64]},
-    [330001]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[11],randomFallingWizard=a[11],randomFallingDemonHunter=a[11]},
-    [330002]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[12],randomFallingWizard=a[12],randomFallingDemonHunter=a[12]},
-    [330003]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[13],randomFallingWizard=a[13],randomFallingDemonHunter=a[13]},
-    [330004]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[14],randomFallingWizard=a[14],randomFallingDemonHunter=a[14]},
-    [330005]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[15],randomFallingWizard=a[15],randomFallingDemonHunter=a[15]},
-    [340001]={commonFixedFalling=a[1],fixedFalling=a[65],fixedFallingWizard=a[65],fixedFallingDemonHunter=a[65],commonRandomFalling=a[1],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [340002]={commonFixedFalling=a[1],fixedFalling=a[66],fixedFallingWizard=a[66],fixedFallingDemonHunter=a[66],commonRandomFalling=a[1],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [340003]={commonFixedFalling=a[1],fixedFalling=a[67],fixedFallingWizard=a[67],fixedFallingDemonHunter=a[67],commonRandomFalling=a[1],randomFalling=a[1],randomFallingWizard=a[1],randomFallingDemonHunter=a[1]},
-    [371001]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[68],randomFallingWizard=a[69],randomFallingDemonHunter=a[70]},
-    [371002]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[71],randomFallingWizard=a[72],randomFallingDemonHunter=a[73]},
-    [372001]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[74],randomFallingWizard=a[74],randomFallingDemonHunter=a[74]},
-    [373001]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[75],randomFallingWizard=a[75],randomFallingDemonHunter=a[75]},
-    [382001]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[76],randomFallingWizard=a[77],randomFallingDemonHunter=a[78]},
-    [383001]={commonFixedFalling=a[1],fixedFalling=a[1],fixedFallingWizard=a[1],fixedFallingDemonHunter=a[1],commonRandomFalling=a[1],randomFalling=a[68],randomFallingWizard=a[69],randomFallingDemonHunter=a[70]},
-}
+local rows={}
+local function add(id,v6,v7,v8,v5,v2,v3,v4)
+rows[id]={commonFixedFalling=a[1],fixedFalling=v2 or a[1],fixedFallingWizard=v3 or a[1],fixedFallingDemonHunter=v4 or a[1],commonRandomFalling=v5 or a[1],randomFalling=v6 or a[1],randomFallingWizard=v7 or a[1],randomFallingDemonHunter=v8 or a[1]}
+end
+add(240068,nil,nil,nil,a[2])
+add(240069,nil,nil,nil,a[2])
+add(240070,nil,nil,nil,a[2])
+add(240071,nil,nil,nil,a[2])
+add(240072,nil,nil,nil,a[2])
+add(240073,nil,nil,nil,a[2])
+add(240074,nil,nil,nil,a[2])
+add(240075,nil,nil,nil,a[2])
+add(240076,nil,nil,nil,a[3])
+add(240077,nil,nil,nil,a[3])
+add(240078,nil,nil,nil,a[3])
+add(240079,nil,nil,nil,a[3])
+add(240080,nil,nil,nil,a[3])
+add(240081,nil,nil,nil,a[3])
+add(240082,nil,nil,nil,a[3])
+add(240083,nil,nil,nil,a[3])
+add(240084,nil,nil,nil,a[3])
+add(240085,nil,nil,nil,a[3])
+add(240086,nil,nil,nil,a[3])
+add(240087,nil,nil,nil,a[3])
+add(240088,nil,nil,nil,a[3])
+add(240089,nil,nil,nil,a[3])
+add(240090,nil,nil,nil,a[3])
+add(240091,nil,nil,nil,a[3])
+add(240092,nil,nil,nil,a[3])
+add(240093,nil,nil,nil,a[3])
+add(240094,nil,nil,nil,a[3])
+add(240095,nil,nil,nil,a[3])
+add(240096,nil,nil,nil,a[3])
+add(240097,nil,nil,nil,a[3])
+add(240098,nil,nil,nil,a[3])
+add(240099,nil,nil,nil,a[3])
+add(240100,nil,nil,nil,a[3])
+add(240101,nil,nil,nil,a[4])
+add(240102,nil,nil,nil,a[4])
+add(240103,nil,nil,nil,a[4])
+add(240104,nil,nil,nil,a[4])
+add(240105,nil,nil,nil,a[4])
+add(240106,nil,nil,nil,a[4])
+add(240107,nil,nil,nil,a[4])
+add(240108,nil,nil,nil,a[4])
+add(240109,nil,nil,nil,a[4])
+add(240110,nil,nil,nil,a[4])
+add(240111,nil,nil,nil,a[4])
+add(240112,nil,nil,nil,a[4])
+add(240113,nil,nil,nil,a[4])
+add(240114,nil,nil,nil,a[4])
+add(240115,nil,nil,nil,a[4])
+add(240116,nil,nil,nil,a[4])
+add(240117,nil,nil,nil,a[4])
+add(240118,nil,nil,nil,a[4])
+add(240119,nil,nil,nil,a[4])
+add(240120,nil,nil,nil,a[4])
+add(240121,nil,nil,nil,a[4])
+add(240122,nil,nil,nil,a[4])
+add(240123,nil,nil,nil,a[4])
+add(240124,nil,nil,nil,a[4])
+add(240125,nil,nil,nil,a[4])
+add(240126,nil,nil,nil,a[5])
+add(240127,nil,nil,nil,a[5])
+add(240128,nil,nil,nil,a[5])
+add(240129,nil,nil,nil,a[5])
+add(240130,nil,nil,nil,a[5])
+add(240131,nil,nil,nil,a[5])
+add(240132,nil,nil,nil,a[5])
+add(240133,nil,nil,nil,a[5])
+add(240134,nil,nil,nil,a[5])
+add(240135,nil,nil,nil,a[5])
+add(240136,nil,nil,nil,a[5])
+add(240137,nil,nil,nil,a[5])
+add(240138,nil,nil,nil,a[5])
+add(240139,nil,nil,nil,a[5])
+add(240140,nil,nil,nil,a[5])
+add(240141,nil,nil,nil,a[5])
+add(240142,nil,nil,nil,a[5])
+add(240143,nil,nil,nil,a[5])
+add(240144,nil,nil,nil,a[5])
+add(240145,nil,nil,nil,a[5])
+add(240146,nil,nil,nil,a[5])
+add(240147,nil,nil,nil,a[5])
+add(240148,nil,nil,nil,a[5])
+add(240149,nil,nil,nil,a[5])
+add(240150,nil,nil,nil,a[5])
+add(240151,nil,nil,nil,a[6])
+add(240152,nil,nil,nil,a[6])
+add(240153,nil,nil,nil,a[6])
+add(240154,nil,nil,nil,a[6])
+add(240155,nil,nil,nil,a[6])
+add(240156,nil,nil,nil,a[6])
+add(240157,nil,nil,nil,a[6])
+add(240158,nil,nil,nil,a[6])
+add(240159,nil,nil,nil,a[6])
+add(240160,nil,nil,nil,a[6])
+add(240161,nil,nil,nil,a[6])
+add(240162,nil,nil,nil,a[6])
+add(240163,nil,nil,nil,a[6])
+add(240164,nil,nil,nil,a[6])
+add(240165,nil,nil,nil,a[6])
+add(240166,nil,nil,nil,a[6])
+add(240167,nil,nil,nil,a[6])
+add(240168,nil,nil,nil,a[6])
+add(240169,nil,nil,nil,a[6])
+add(240170,nil,nil,nil,a[6])
+add(240171,nil,nil,nil,a[6])
+add(240172,nil,nil,nil,a[6])
+add(240173,nil,nil,nil,a[6])
+add(240174,nil,nil,nil,a[6])
+add(240175,nil,nil,nil,a[6])
+add(240176,nil,nil,nil,a[7])
+add(240177,nil,nil,nil,a[7])
+add(240178,nil,nil,nil,a[7])
+add(240179,nil,nil,nil,a[7])
+add(240180,nil,nil,nil,a[7])
+add(240181,nil,nil,nil,a[7])
+add(240182,nil,nil,nil,a[7])
+add(240183,nil,nil,nil,a[7])
+add(240184,nil,nil,nil,a[7])
+add(240185,nil,nil,nil,a[7])
+add(240186,nil,nil,nil,a[7])
+add(240187,nil,nil,nil,a[7])
+add(240188,nil,nil,nil,a[7])
+add(240189,nil,nil,nil,a[7])
+add(240190,nil,nil,nil,a[7])
+add(240191,nil,nil,nil,a[7])
+add(240192,nil,nil,nil,a[7])
+add(240193,nil,nil,nil,a[7])
+add(240194,nil,nil,nil,a[7])
+add(240195,nil,nil,nil,a[7])
+add(240196,nil,nil,nil,a[7])
+add(240197,nil,nil,nil,a[7])
+add(240198,nil,nil,nil,a[7])
+add(240199,nil,nil,nil,a[7])
+add(240200,nil,nil,nil,a[7])
+add(240201,nil,nil,nil,a[8])
+add(240202,nil,nil,nil,a[8])
+add(240203,nil,nil,nil,a[8])
+add(240204,nil,nil,nil,a[8])
+add(240205,nil,nil,nil,a[8])
+add(240206,nil,nil,nil,a[8])
+add(240207,nil,nil,nil,a[8])
+add(240208,nil,nil,nil,a[8])
+add(240209,nil,nil,nil,a[8])
+add(240210,nil,nil,nil,a[8])
+add(240211,nil,nil,nil,a[8])
+add(240212,nil,nil,nil,a[8])
+add(240213,nil,nil,nil,a[8])
+add(240214,nil,nil,nil,a[8])
+add(240215,nil,nil,nil,a[8])
+add(240216,nil,nil,nil,a[8])
+add(240217,nil,nil,nil,a[8])
+add(240218,nil,nil,nil,a[8])
+add(240219,nil,nil,nil,a[8])
+add(240220,nil,nil,nil,a[8])
+add(240221,nil,nil,nil,a[8])
+add(240222,nil,nil,nil,a[8])
+add(240223,nil,nil,nil,a[8])
+add(240224,nil,nil,nil,a[8])
+add(240225,nil,nil,nil,a[8])
+add(240226,nil,nil,nil,a[9])
+add(240227,nil,nil,nil,a[9])
+add(240228,nil,nil,nil,a[9])
+add(240229,nil,nil,nil,a[9])
+add(240230,nil,nil,nil,a[9])
+add(240231,nil,nil,nil,a[9])
+add(240232,nil,nil,nil,a[9])
+add(240233,nil,nil,nil,a[9])
+add(240234,nil,nil,nil,a[9])
+add(240235,nil,nil,nil,a[9])
+add(240236,nil,nil,nil,a[9])
+add(240237,nil,nil,nil,a[9])
+add(240238,nil,nil,nil,a[9])
+add(240239,nil,nil,nil,a[9])
+add(240240,nil,nil,nil,a[9])
+add(250001,nil,nil,nil,a[10])
+add(260001,a[11],a[11],a[11])
+add(260002,a[12],a[12],a[12])
+add(260003,a[13],a[13],a[13])
+add(260004,a[14],a[14],a[14])
+add(260005,a[15],a[15],a[15])
+add(270036,a[16],a[16],a[16])
+add(290001,a[17],a[18],a[19])
+add(290002,a[20],a[21],a[22])
+add(320001,a[23],a[24],a[25])
+add(320002,a[23],a[24],a[25])
+add(320003,a[23],a[24],a[25])
+add(320004,a[23],a[24],a[25])
+add(320005,a[23],a[24],a[25])
+add(320006,a[26],a[27],a[28])
+add(320007,a[26],a[27],a[28])
+add(320008,a[26],a[27],a[28])
+add(320009,a[26],a[27],a[28])
+add(320010,a[26],a[27],a[28])
+add(320011,a[29],a[30],a[31])
+add(320012,a[29],a[30],a[31])
+add(320013,a[29],a[30],a[31])
+add(320014,a[29],a[30],a[31])
+add(320015,a[29],a[30],a[31])
+add(320016,a[29],a[30],a[31])
+add(320017,a[29],a[30],a[31])
+add(320018,a[29],a[30],a[31])
+add(320019,a[29],a[30],a[31])
+add(320020,a[29],a[30],a[31])
+add(320021,a[32],a[33],a[34])
+add(320022,a[32],a[33],a[34])
+add(320023,a[32],a[33],a[34])
+add(320024,a[32],a[33],a[34])
+add(320025,a[32],a[33],a[34])
+add(320026,a[32],a[33],a[34])
+add(320027,a[32],a[33],a[34])
+add(320028,a[32],a[33],a[34])
+add(320029,a[32],a[33],a[34])
+add(320030,a[32],a[33],a[34])
+add(320031,a[35],a[36],a[37])
+add(320032,a[35],a[36],a[37])
+add(320033,a[35],a[36],a[37])
+add(320034,a[35],a[36],a[37])
+add(320035,a[35],a[36],a[37])
+add(320036,a[35],a[36],a[37])
+add(320037,a[35],a[36],a[37])
+add(320038,a[35],a[36],a[37])
+add(320039,a[35],a[36],a[37])
+add(320040,a[35],a[36],a[37])
+add(320041,a[38],a[39],a[40])
+add(320042,a[38],a[39],a[40])
+add(320043,a[38],a[39],a[40])
+add(320044,a[38],a[39],a[40])
+add(320045,a[38],a[39],a[40])
+add(320046,a[38],a[39],a[40])
+add(320047,a[38],a[39],a[40])
+add(320048,a[38],a[39],a[40])
+add(320049,a[38],a[39],a[40])
+add(320050,a[38],a[39],a[40])
+add(320051,a[41],a[42],a[43])
+add(320052,a[41],a[42],a[43])
+add(320053,a[41],a[42],a[43])
+add(320054,a[41],a[42],a[43])
+add(320055,a[41],a[42],a[43])
+add(320056,a[41],a[42],a[43])
+add(320057,a[41],a[42],a[43])
+add(320058,a[41],a[42],a[43])
+add(320059,a[41],a[42],a[43])
+add(320060,a[41],a[42],a[43])
+add(320061,a[44],a[45],a[46])
+add(320062,a[44],a[45],a[46])
+add(320063,a[44],a[45],a[46])
+add(320064,a[44],a[45],a[46])
+add(320065,a[44],a[45],a[46])
+add(320066,a[44],a[45],a[46])
+add(320067,a[44],a[45],a[46])
+add(320068,a[44],a[45],a[46])
+add(320069,a[44],a[45],a[46])
+add(320070,a[44],a[45],a[46])
+add(320071,a[47],a[48],a[49])
+add(320072,a[47],a[48],a[49])
+add(320073,a[47],a[48],a[49])
+add(320074,a[47],a[48],a[49])
+add(320075,a[47],a[48],a[49])
+add(320076,a[47],a[48],a[49])
+add(320077,a[47],a[48],a[49])
+add(320078,a[47],a[48],a[49])
+add(320079,a[47],a[48],a[49])
+add(320080,a[47],a[48],a[49])
+add(320081,a[50],a[51],a[52])
+add(320082,a[50],a[51],a[52])
+add(320083,a[50],a[51],a[52])
+add(320084,a[50],a[51],a[52])
+add(320085,a[50],a[51],a[52])
+add(320086,a[50],a[51],a[52])
+add(320087,a[50],a[51],a[52])
+add(320088,a[50],a[51],a[52])
+add(320089,a[50],a[51],a[52])
+add(320090,a[50],a[51],a[52])
+add(320091,a[53],a[54],a[55])
+add(320092,a[53],a[54],a[55])
+add(320093,a[53],a[54],a[55])
+add(320094,a[53],a[54],a[55])
+add(320095,a[53],a[54],a[55])
+add(320096,a[53],a[54],a[55])
+add(320097,a[53],a[54],a[55])
+add(320098,a[53],a[54],a[55])
+add(320099,a[53],a[54],a[55])
+add(320100,a[53],a[54],a[55])
+add(320101,a[56],a[57],a[58])
+add(320102,a[56],a[57],a[58])
+add(320103,a[56],a[57],a[58])
+add(320104,a[56],a[57],a[58])
+add(320105,a[56],a[57],a[58])
+add(320106,a[56],a[57],a[58])
+add(320107,a[56],a[57],a[58])
+add(320108,a[56],a[57],a[58])
+add(320109,a[56],a[57],a[58])
+add(320110,a[56],a[57],a[58])
+add(320111,a[56],a[57],a[58])
+add(320112,a[56],a[57],a[58])
+add(320113,a[56],a[57],a[58])
+add(320114,a[56],a[57],a[58])
+add(320115,a[56],a[57],a[58])
+add(320116,a[56],a[57],a[58])
+add(320117,a[56],a[57],a[58])
+add(320118,a[56],a[57],a[58])
+add(320119,a[56],a[57],a[58])
+add(320120,a[56],a[57],a[58])
+add(320121,a[56],a[57],a[58])
+add(320122,a[56],a[57],a[58])
+add(320123,a[56],a[57],a[58])
+add(320124,a[56],a[57],a[58])
+add(320125,a[56],a[57],a[58])
+add(320126,a[56],a[57],a[58])
+add(320127,a[56],a[57],a[58])
+add(320128,a[56],a[57],a[58])
+add(320129,a[56],a[57],a[58])
+add(320130,a[56],a[57],a[58])
+add(320131,a[56],a[57],a[58])
+add(320132,a[56],a[57],a[58])
+add(320133,a[56],a[57],a[58])
+add(320134,a[56],a[57],a[58])
+add(320135,a[56],a[57],a[58])
+add(320136,a[59],a[60],a[61])
+add(320137,a[59],a[60],a[61])
+add(320138,a[59],a[60],a[61])
+add(320139,a[59],a[60],a[61])
+add(320140,a[59],a[60],a[61])
+add(320141,a[59],a[60],a[61])
+add(320142,a[59],a[60],a[61])
+add(320143,a[59],a[60],a[61])
+add(320144,a[59],a[60],a[61])
+add(320145,a[59],a[60],a[61])
+add(320146,a[59],a[60],a[61])
+add(320147,a[59],a[60],a[61])
+add(320148,a[59],a[60],a[61])
+add(320149,a[59],a[60],a[61])
+add(320150,a[59],a[60],a[61])
+add(320151,a[59],a[60],a[61])
+add(320152,a[59],a[60],a[61])
+add(320153,a[59],a[60],a[61])
+add(320154,a[59],a[60],a[61])
+add(320155,a[59],a[60],a[61])
+add(320156,a[59],a[60],a[61])
+add(320157,a[59],a[60],a[61])
+add(320158,a[59],a[60],a[61])
+add(320159,a[59],a[60],a[61])
+add(320160,a[59],a[60],a[61])
+add(320161,a[59],a[60],a[61])
+add(320162,a[59],a[60],a[61])
+add(320163,a[59],a[60],a[61])
+add(320164,a[59],a[60],a[61])
+add(320165,a[59],a[60],a[61])
+add(320166,a[59],a[60],a[61])
+add(320167,a[59],a[60],a[61])
+add(320168,a[59],a[60],a[61])
+add(320169,a[59],a[60],a[61])
+add(320170,a[59],a[60],a[61])
+add(320171,a[59],a[60],a[61])
+add(320172,a[59],a[60],a[61])
+add(320173,a[59],a[60],a[61])
+add(320174,a[59],a[60],a[61])
+add(320175,a[59],a[60],a[61])
+add(320176,a[59],a[60],a[61])
+add(320177,a[59],a[60],a[61])
+add(320178,a[59],a[60],a[61])
+add(320179,a[59],a[60],a[61])
+add(320180,a[59],a[60],a[61])
+add(320181,a[59],a[60],a[61])
+add(320182,a[59],a[60],a[61])
+add(320183,a[59],a[60],a[61])
+add(320184,a[59],a[60],a[61])
+add(320185,a[59],a[60],a[61])
+add(320186,a[59],a[60],a[61])
+add(320187,a[59],a[60],a[61])
+add(320188,a[59],a[60],a[61])
+add(320189,a[59],a[60],a[61])
+add(320190,a[59],a[60],a[61])
+add(320191,a[59],a[60],a[61])
+add(320192,a[59],a[60],a[61])
+add(320193,a[59],a[60],a[61])
+add(320194,a[59],a[60],a[61])
+add(320195,a[59],a[60],a[61])
+add(320196,a[62],a[63],a[64])
+add(320197,a[62],a[63],a[64])
+add(320198,a[62],a[63],a[64])
+add(320199,a[62],a[63],a[64])
+add(320200,a[62],a[63],a[64])
+add(320201,a[62],a[63],a[64])
+add(320202,a[62],a[63],a[64])
+add(320203,a[62],a[63],a[64])
+add(320204,a[62],a[63],a[64])
+add(320205,a[62],a[63],a[64])
+add(320206,a[62],a[63],a[64])
+add(320207,a[62],a[63],a[64])
+add(320208,a[62],a[63],a[64])
+add(320209,a[62],a[63],a[64])
+add(320210,a[62],a[63],a[64])
+add(320211,a[62],a[63],a[64])
+add(320212,a[62],a[63],a[64])
+add(320213,a[62],a[63],a[64])
+add(320214,a[62],a[63],a[64])
+add(320215,a[62],a[63],a[64])
+add(320216,a[62],a[63],a[64])
+add(320217,a[62],a[63],a[64])
+add(320218,a[62],a[63],a[64])
+add(320219,a[62],a[63],a[64])
+add(320220,a[62],a[63],a[64])
+add(320221,a[62],a[63],a[64])
+add(320222,a[62],a[63],a[64])
+add(320223,a[62],a[63],a[64])
+add(320224,a[62],a[63],a[64])
+add(320225,a[62],a[63],a[64])
+add(320226,a[62],a[63],a[64])
+add(320227,a[62],a[63],a[64])
+add(320228,a[62],a[63],a[64])
+add(320229,a[62],a[63],a[64])
+add(320230,a[62],a[63],a[64])
+add(320231,a[62],a[63],a[64])
+add(320232,a[62],a[63],a[64])
+add(320233,a[62],a[63],a[64])
+add(320234,a[62],a[63],a[64])
+add(320235,a[62],a[63],a[64])
+add(320236,a[62],a[63],a[64])
+add(320237,a[62],a[63],a[64])
+add(320238,a[62],a[63],a[64])
+add(320239,a[62],a[63],a[64])
+add(320240,a[62],a[63],a[64])
+add(330001,a[11],a[11],a[11])
+add(330002,a[12],a[12],a[12])
+add(330003,a[13],a[13],a[13])
+add(330004,a[14],a[14],a[14])
+add(330005,a[15],a[15],a[15])
+add(340001,nil,nil,nil,nil,a[65],a[65],a[65])
+add(340002,nil,nil,nil,nil,a[66],a[66],a[66])
+add(340003,nil,nil,nil,nil,a[67],a[67],a[67])
+add(371001,a[68],a[69],a[70])
+add(371002,a[71],a[72],a[73])
+add(372001,a[74],a[74],a[74])
+add(373001,a[75],a[75],a[75])
+add(382001,a[76],a[77],a[78])
+add(383001,a[68],a[69],a[70])
+return rows

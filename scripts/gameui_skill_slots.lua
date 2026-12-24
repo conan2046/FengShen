@@ -13,6 +13,7 @@ return function(M, ctx)
         local st=M.UsesHeroGear() and GD.main.heroResources
         ctx.view.shentongBar=not not st
         if ctx.view.shentongBar then
+            M.SkillEffects.WarmHero(ctx.view.skillEffects,st)
             local skills=require("hero_skill_ui")
             skills.battleSlots(ctx.view.equipSlots,ctx.view.slotCd,ctx.view.compactHome and 90 or GEO.SLOT_SIZE,st,function(slot,s)
                 if not ctx.view.compactHome then return M.ShowPage("skill") end
@@ -58,6 +59,7 @@ return function(M, ctx)
             end
             if unlocked and sid and sid ~= "" and GD.skillsById[sid] then
                 local sk = GD.skillsById[sid]
+                M.SkillEffects.WarmFamily(ctx.view.skillEffects,sk.familyId,not M.rt)
                 local skillIcon = ctx.common.icon(sk.icon, GEO.SLOT_ICON, GEO.SLOT_ICON, "fill") --[[@as any]]
                 slot:AddChild(skillIcon)
                 slot.props.iconWidget = skillIcon

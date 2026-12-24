@@ -86,7 +86,7 @@ return function(M, ctx)
                 end
             end
         end
-        M.SkillEffects.WarmTick(ctx.view.skillEffects) -- 分摊解码特效图集，放最前保证弹窗早退时也能推进
+        M.SkillEffects.WarmTick(ctx.view.skillEffects,dt,ctx.pageShown~="battle")
         M.SkillPerf.Frame(dt)
         M.UpdateHitStops(dt)
         M.UpdateMonsterDeaths(dt)
