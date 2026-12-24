@@ -277,7 +277,10 @@ function M.update(core,p,dt,m)
     e.commanders=commanders
     core.player.petCommand=commanders
     if not p.alive then
-        Pet.Update(p,dt,nil,{event=function(kind)core:emit("onActivePet",kind,p)end})
+        Pet.Update(p,dt,nil,{event=function(kind)
+            if kind=="revive" and core.heroGear.petOwner then Battle.enter(core,p) end
+            core:emit("onActivePet",kind,p)
+        end})
         return
     end
     if t<(e.restore or 0) and p.args[2] then energy(p,p.args[2]*dt);ownerEnergy(core,p.args[2]*dt) end
@@ -328,6 +331,7 @@ function M.update(core,p,dt,m)
     end
 end
 function M.receive(core,p,m,hit)
+    if core.time<(p.bannerGuard or 0) then hit.dmg=0;return end
     local e,id,t=effects(p),p.spec.s.item,core.time
     local dmg=M.absorb(p,t,hit.dmg)
     if t<(e.guardTo or 0) then dmg=dmg*(1-e.guard) end

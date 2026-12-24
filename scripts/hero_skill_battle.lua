@@ -66,6 +66,16 @@ local function enemy(m,core)
     if core.time<(m.petBreakTo or 0) then base=overlay(base,{[65]=-m.petBreak,[67]=-m.petBreak}) end
     if core.time<(m.petWeakTo or 0) then base=overlay(base,{[47]=-m.petWeak}) end
     local effects=core.heroGear and core.heroGear.petEnemy
+    local h=core.heroGear
+    local team=h and h.petOwner and h.petOwner.formation
+    local flag=team and team.banner
+    if flag and flag[69999] and h.petUnit and h.petUnit.alive then
+        local a=flag[69996] and 1500 or 1000
+        local b=flag[69995] and 1500 or flag[69997] and 1000 or 0
+        local atk=(flag[69996] and a or 0)+(flag[69995] and b or 0)
+        base=overlay(base,{[4]=-math.floor(A.get(base,4)*atk/10000),[5]=-math.floor(A.get(base,5)*(a+b)/10000),
+            [65]=-a,[67]=-a,[64]=-b,[66]=-b})
+    end
     return effects and next(effects) and overlay(base,effects) or base
 end
 M.enemy=enemy
@@ -103,7 +113,9 @@ function M.sync(core)
     end
     local version=st.sequence.skills
     local slots=h.main.pets and h.main.pets.formation
-    if x.version~=version or x.companions~=st.sequence.companions or slots~=x.petSlots then
+    local duobao=st.gear and st.gear.duobao and st.gear.duobao.revision
+    if x.version~=version or x.duobao~=duobao or x.companions~=st.sequence.companions or slots~=x.petSlots then
+        x.duobao=duobao
         x.companions,x.petSlots=st.sequence.companions,slots
         if core.syncPlayerMaxHp then core:syncPlayerMaxHp() end
         x.version=version

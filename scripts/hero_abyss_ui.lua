@@ -126,7 +126,7 @@ function M.create(p,opt,st,leave,text,actions)
         end
         D.icon(card,keyId,194,451,41)
         text(card,R.item(keyId).nameCN.."    "..keys.." / "..row.cost,357,451,285,23,D.ink,true)
-        text(card,"战败、超时或退出不扣密钥",323,507,529,21,D.ink,true)
+        text(card,row.id==passed and "重战胜利扣密钥并计次，不重复发放首通奖励" or "战败、超时或退出不扣密钥",323,507,529,21,D.ink,true)
         S.press(opt,D.button(card,"abyss_start","开始挑战",323,574,false,function()
             actions.start(row.id,mask)
         end))
@@ -159,10 +159,11 @@ function M.create(p,opt,st,leave,text,actions)
         for i,id in ipairs(chapter.levels) do
             local row=cfg.floors[id]
             local lock=Abyss.locked(row,passed,actions.age)
-            local active=current==row and not lock
+            local repeatable=id==passed and require("hero_duobao").open(st)
+            local active=(current==row or repeatable) and not lock
             local col=active and gold or lock and grey or D.white
             local y=62+(i-1)*111
-            local status=lock or (id<=passed and "已通关" or "可挑战")
+            local status=lock or (repeatable and "重战计次" or id<=passed and "已通关" or "可挑战")
             S.plate(list,active and "red" or lock and "locked" or "normal",280,y,active and 536 or 516,active and 103 or 95)
             text(list,"第 "..i.." 层",108,y,142,25,col)
             text(list,"推荐能量 "..row.rank.." 级",293,y-16,229,21,col)

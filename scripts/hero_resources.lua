@@ -154,6 +154,7 @@ function M.restore(state)
     end
     if state.gear then
         require("hero_gear").validate(state)
+        if state.gear.duobao then require("hero_duobao").validate(state) end
         require("hero_main_task").validate(state.gear)
         if state.gear.gems or state.gear.gemCycle then require("hero_gems").validate(state) end
         if state.gear.wing then require("hero_wing").validate(state) end
@@ -404,6 +405,7 @@ local function grantPower(draft,row,plan,job,ids)
         draft.random[plan.stream]=seed
     end
     draft.powers=bag
+    if draft.gear then require("hero_duobao").track(draft) end
     row.itemId=id
 end
 
@@ -491,7 +493,9 @@ function M.gear(state,seq,req,petState)
     if g.endsAt and checked(req.now)>=g.endsAt then
         g.world,g.endsAt=g.world+1,nil
     end
-    if op=="gem" then
+    if op=="duobao" then
+        return draft,require("hero_duobao").apply(draft,req,change)
+    elseif op=="gem" then
         return draft,require("hero_gems").apply(draft,req,change)
     elseif op=="rift" then
         return require("hero_rift").apply(draft,req,change)

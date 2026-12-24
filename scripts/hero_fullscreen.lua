@@ -10,6 +10,8 @@ local titles={
     treasure={nil,108,"藏宝阁"},
     duobao={nil,108,"多宝殿"},
     kaitian={nil,144,"神器修炼"},
+    guard={nil,144,"护法金身"},
+    array={nil,108,"太虚阵"},
 }
 local function image(p,path,x,y,w,h)
     return put(p,UI.Panel{backgroundImage=path,backgroundFit="contain",pointerEvents="none"},x,y,w,h)
