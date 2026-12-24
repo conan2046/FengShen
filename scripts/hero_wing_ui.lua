@@ -263,7 +263,7 @@ function M.open(opt)
     local p=D.card(mask,360,644,635,906,opt,"wing_window")
     Skin.heading(p,"羽翼","wing_close",M.close,opt.bindPressFeedback)
     local stage=put(p,UI.Panel{borderRadius=16,overflow="hidden"},317.5,220,563,300)
-    Parts.im(stage,"image/fengshen_ui/mist_terrace.png",281.5,147,563,563)
+    Parts.im(stage,"image/ui_bg/mist_terrace.jpg",281.5,147,563,563)
     local host,play=require("hero_wing_visual").createBySet(600,347)
     c.play=play
     put(stage,host,281.5,128,400,347/1.5)

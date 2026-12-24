@@ -139,7 +139,7 @@ function show(c)
     local v=c.v
     local p,close=panel(c,"灵宠觉醒","wake_main",1006)
     local art=put(p,UI.Panel{overflow="hidden",borderRadius=16,pointerEvents="none"},310,205,574,330)
-    im(art,"image/fengshen_ui/mist_terrace.png",287,146,574,574)
+    im(art,"image/ui_bg/mist_terrace.jpg",287,146,574,574)
     skin.closeButton(p,"wake_close",close,c.ctx.opt.bindPressFeedback)
     im(p,v.s.art,310,269-v.s.h/2,v.s.w,v.s.h)
     glyph(p,39,76,92,43)

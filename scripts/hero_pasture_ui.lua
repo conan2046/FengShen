@@ -151,7 +151,7 @@ draw=function()
     c.root=root
     local p=put(root,UI.Panel{pointerEvents="box-none"},w/2,h/2,720,h)
     local offset=c.centerY-640
-    local scene=UI.Panel{pointerEvents="none",backgroundFit="contain",backgroundImage="image/fengshen_ui/pasture.png"}
+    local scene=UI.Panel{pointerEvents="none",backgroundFit="contain",backgroundImage="image/ui_bg/pasture.jpg"}
     if h>1280 then
         -- 只延展最外两行像素，月亮、草地和模型保持原比例。
         scene:SetStyle{backgroundFit="sliced",backgroundSlice={2,0,2,0}}

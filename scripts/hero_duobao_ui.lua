@@ -235,7 +235,7 @@ local function home(v,p)
         v.clock=0;v.training=true;draw(v)
     end)
     local strip=put(p,UI.Panel{overflow="hidden",pointerEvents="none"},360,1048+space/2,720,268+space)
-    put(strip,UI.Panel{backgroundImage="image/fengshen_ui/mist_terrace.png",backgroundFit="contain",pointerEvents="none"},360,360,720,720)
+    put(strip,UI.Panel{backgroundImage="image/ui_bg/mist_terrace.jpg",backgroundFit="contain",pointerEvents="none"},360,360,720,720)
     rect(p,360,914,720,5,"#F2BD6E","#713E25")
     p=band(v,space/2)
     for j,name in ipairs(names) do

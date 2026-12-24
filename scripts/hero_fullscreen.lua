@@ -28,7 +28,7 @@ local function drawPaper(self,vg,handle,iw,ih,l,edges,radius,tint,opacity)
 end
 
 function M.mount(root)
-    root:SetStyle{backgroundImage="image/fengshen_ui/mist_terrace.png",
+    root:SetStyle{backgroundImage="image/ui_bg/mist_terrace.jpg",
         backgroundFit="sliced",backgroundSlice={600,16,112,16}}
     root.RenderSlicedImage=drawPaper
     return root

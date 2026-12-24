@@ -1,7 +1,7 @@
 -- 玲珑塔仅存最高层、已领奖标记、主动槽与塔印分配。战斗凭据不进入存档。
 local C=require("hero_tower_config")
 local S=require("hero_skill")
-local M={cfg=C,art="image/fengshen_ui/linglong_tower.png"}
+local M={cfg=C,art="image/ui_bg/linglong_tower.jpg"}
 local victories=setmetatable({},{__mode="k"})
 local function state(st)
     return st.gear.tower or {cleared=0,claimed={},points={}}

@@ -331,7 +331,7 @@ draw=function()
     local bottom=h-c.bottom
     local center=bottom-552
     local artH=math.max(720,center-8)
-    put(p,UI.Panel{backgroundImage="image/fengshen_ui/mist_terrace.png",backgroundFit="cover",
+    put(p,UI.Panel{backgroundImage="image/ui_bg/mist_terrace.jpg",backgroundFit="cover",
         pointerEvents="none"},360,artH/2,720,artH)
     put(p,UI.Panel{backgroundGradient={type="linear",direction="to-bottom",from={43,28,34,0},
         to={43,28,34,255}},pointerEvents="none"},360,artH-119,720,242)
