@@ -20,7 +20,7 @@ end
 local function label(str,n,col,stroke,id)
     return UI.Label{id=id,text=str,fontSize=n,fontWeight="bold",lineHeight=1.1,fontColor=col or ink,
         whiteSpace="nowrap",textAlign="center",verticalAlign="middle",pointerEvents="none",
-        textStroke=stroke and {width=3,color=stroke}}
+        textStroke=stroke and {width=1.5,color=stroke}}
 end
 local function card(parent,x,y,w,h,opt,id,onBlank)
     local c=put(parent,UI.Panel{id=id,onClick=onBlank or function()end},x,y,w,h)
@@ -66,7 +66,6 @@ local function word(p,s,x,y,w,h,size,color,stroke,align)
     local weight="normal"
     local face=Theme.FontFace(font,weight)
     n:SetStyle{fontFamily=font,fontWeight=weight}
-    if stroke then n:SetStyle{textStroke={width=size>27 and 2.8 or 1.8,color=stroke}} end
     while size>10 and UI.MeasureTextWidth(s,Theme.FontSize(size),face)>w*1.5-3 do size=size-.5 end
     n:SetStyle{fontSize=size,textAlign=align or "center",fontWeight=weight}
     return put(p,n,x,y,w,h)
