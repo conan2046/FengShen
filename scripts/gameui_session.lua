@@ -4,7 +4,6 @@ local HeroHome = require("hero_home")
 local GD = require("gamedata")
 local Battle = require("battle")
 local Audio = require("audio")
-local CrazyTime = require("crazy_time")
 local SPEED_RULES = GD.cfg.speedRules
 local GEO = require("gameui_layout")
 local W = GEO.W
@@ -73,7 +72,6 @@ return function(M, ctx)
         arenaFinishDelay = nil
         arenaCountdown = nil
     ]====]
-        CrazyTime.Close()
         if GD.session.mode == "main" and SPEED_RULES[ctx.speed.speedSel].requiresAd and not ctx.speed.gmSpeedOverride
             and (GD.main.speed3End or 0) <= os.time() then
             ctx.speed.gameSetSpeed(ctx.speed.gameNormalSpeedIndex())
@@ -131,10 +129,6 @@ return function(M, ctx)
         else
             M.rt = nil
         end
-        if not (GD.main and (GD.main.pendingOfflinePoints or 0) > 0 and GD.session.mode == "main"
-            and not (M.EquipmentEnabled() and M.realtimeMode())) then
-            ctx.battle:restoreCrazyTime()
-        end
         return ctx.battle
     --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
     end
@@ -155,7 +149,6 @@ return function(M, ctx)
             return
         end
         left.layer, right.layer = GD.session.run.layer, GD.session.run.layer
-        CrazyTime.Close()
         local ok, duel = pcall(ArenaDuel.new, left, right)
         if not ok then
             print("[arena] 初始化失败: " .. tostring(duel))

@@ -18,7 +18,7 @@ local ArenaDuel = require("arena_duel")
 local ArenaSnapshot = require("arena_snapshot")
 ]====]
 
-local M = {Evolution=require("evolution"),EvolutionUI=require("evolution_ui"),TrialBackground=require("trial_background"),TrialRewards=require("trial_rewards"),Pets=require("pets"),PetUI=require("pet_ui")}
+local M = {Evolution=require("evolution"),EvolutionUI=require("evolution_ui"),TrialBackground=require("trial_background"),Pets=require("pets"),PetUI=require("pet_ui")}
 M.RealtimeHitFeedback = require('realtime_hit_feedback')
 function M.InitializeEquipment()
     local equipment = GD.Equipment

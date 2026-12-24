@@ -386,13 +386,6 @@ return function(M, ctx)
                 M.ShowTips(GD.TXT("clear_title") .. "  " .. GD.TXT("clear_body", newLayer))
             end
         end
-        ctx.battle.events.onCrazyTimeChance = function(count)
-            M.RefreshCrazyTimeEntry()
-            if not ctx.battleTestActive then ctx.common.gameToast("获得1次转盘机会，剩余" .. count .. "次", {duration = 2}) end
-        end
-        ctx.battle.events.onTrialWheelChance = function(count)
-            if not ctx.battleTestActive then ctx.common.gameToast("极限转盘机会已累积" .. count .. "次，失败时结算至主线。") end
-        end
         ctx.battle.events.onPlayerDead = function(wave)
             -- 先结束碰撞停顿，播放完整死亡动作；监听器会记录动画完成。
             M.ResetImpactFeedback()
@@ -428,16 +421,11 @@ return function(M, ctx)
             GD.SaveNow()
             if GD.session.mode == "main" then GD.UploadCounterRank("deaths"); GD.UploadCounterRank("kills") end
             ctx.settings.refreshAutoStatsHud()
-            local reward = run.mode == "trial" and run.trialWheelReward
             local message = string.format("第%d层第%d波战败，即将重新挑战", run.layer, wave)
             if ctx.battle.heroGear and ctx.battle.heroGear.automatic then
                 M.RefreshHeroHome()
                 message="首领挑战失败，本关请手动挑战"
                 if not require("hero_auto").enabled(GD.main.heroResources.gear) then message=message.."，自动模式已停止" end
-            end
-            if reward then
-                message = string.format("试炼战败 · 转盘%d次 · %s属性点%s", reward.spins,
-                    GD.fmtNum(reward.points or 0), reward.settled and "已存入主线" or "待保存")
             end
             M.ShowTips(message, nil, nil, true, 2, nil, nil, true)
             api.retryCountdown = { left = tonumber(GD.cfg.global.deathRetryDelaySec) or 3,

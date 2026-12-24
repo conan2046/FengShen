@@ -15,7 +15,6 @@ local sfxIdx_ = 0
 local sfxBase_ = {}
 local musicBase_ = 0
 local adMuted_ = false
-local wheelActive_ = false
 
 -- 补充音频配置由数据表生成；常规音效表的同名配置优先。
 local EXTRA_AUDIO = require("system_config_data").extraAudio
@@ -41,7 +40,7 @@ local function audioConfig(code)
         print("[audio] 未配置音频键: " .. tostring(code))
         return nil
     end
-    if wheelActive_ and code ~= "wheel_tick" then return nil end
+    if code == "wheel_tick" then return nil end
     local settings = GD.main and GD.main.audioSettings
     if settings then
         if cfg.mixer == "music" and settings.musicEnabled == false then return nil end
@@ -71,8 +70,6 @@ function M.Init()
     SubscribeToEvent("Update", function(_, eventData)
         sfxScene_:Update(eventData:GetFloat("TimeStep"))
     end)
-    -- 预加载拨片声，避免第一次拨动时才开始下载资源。
-    pcall(function() cache:GetResource("Sound", EXTRA_AUDIO.wheel_tick.path) end)
     M.PlayBgm("bgm_main")
     print("[audio] Init 完成，BGM 通道就绪")
 end
@@ -104,19 +101,6 @@ end
 --- 停止 BGM
 function M.StopBgm()
     if bgmSource_ then pcall(function() bgmSource_:Stop() end) end
-end
-
---- 转盘独占音频；只改变临时播放状态，不修改玩家的音乐/音效设置。
-function M.SetWheelActive(active)
-    active = active == true
-    if wheelActive_ == active then return end
-    wheelActive_ = active
-    for _, source in ipairs(sfxSources_) do pcall(function() source:Stop() end) end
-    if active then
-        M.StopBgm()
-    elseif bgm_ then
-        M.PlayBgm(bgm_)
-    end
 end
 
 --- 广告临时静音，不修改玩家保存的音乐/音效开关。
