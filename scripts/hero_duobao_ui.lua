@@ -25,7 +25,7 @@ local function icon(p,key,x,y,d,dim)
     local w,h=table.unpack(sizes[key])
     local k=d/math.max(w,h)
     local locked=dim and (key=="slot" or key=="boost")
-    return put(p,UI.Panel{backgroundImage="image/duobao/"..key..(locked and "_locked" or "")..".png",backgroundFit="contain",
+    return put(p,UI.Panel{backgroundImage="atlas:duobao:"..key..(locked and "_locked" or ""),backgroundFit="contain",
         opacity=locked and .73 or dim and .48 or 1,pointerEvents="none"},x,y,w*k,h*k)
 end
 local function tap(p,id,x,y,w,h,fn)
@@ -484,6 +484,7 @@ function M.open(opt,back,direct)
     local _,_,open,left=S.artifact(GD.main.heroResources)
     if not open then opt.notify("再完成 "..left.." 条主线任务后开放多宝殿");return end
     M.close()
+    require("ui_atlas_images").prefetch({"duobao"})
     D.prepare()
     local layer=UI.Panel{id="duobao",position="absolute",left=0,top=0,backgroundColor="#FCF3E7",
         zIndex=170,onClick=function()end}

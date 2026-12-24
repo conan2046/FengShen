@@ -18,14 +18,49 @@ local compressedSlices={
     ['image/Panel_Attr_RowBg.png']={slice={0,32,0,32}},
     ['image/equipment_page/02_Button_PrimaryAction_Default_001.png']={slice={0,30,0,30},aspect=640/192},
 }
+-- 单页图集共用同一份下载清单和就绪判断，不能将帧名送入图片缓存。
+local atlasDir='image/ui_atlases/'
+function M.prefetch(groups)
+    if not cache or not cache.DownloadResources then return end
+    local files={}
+    for _,group in ipairs(groups) do
+        files[#files+1]=atlasDir..group..'.json'
+        files[#files+1]=atlasDir..group..'.png'
+    end
+    cache:DownloadResources(files,function(ok,failed)
+        if not ok then print('[atlas] preload failed',groups[1],failed) end
+        -- 首次打开时绘制可能早于下载完成，清除缓存的失败句柄，让下一帧重试。
+        for _,group in ipairs(groups) do
+            local page=atlasDir..group..'.png'
+            if not ImageCache.IsLoaded(page) then ImageCache.Release(page) end
+        end
+    end)
+end
+
+function M.ready(groups)
+    for _,group in ipairs(groups) do
+        local sheet=SpriteSheet.Load(atlasDir..group..'.json')
+        if not sheet then return false end
+        local page,w,h=sheet:GetPageForFrame(1)
+        if not page then return false end
+        if ImageCache.Get(page)<=0 then
+            ImageCache.Release(page)
+            return false
+        end
+        local iw,ih=ImageCache.GetSize(page)
+        if iw~=w or ih~=h then return false end
+    end
+    return true
+end
+
 local function resolve(path)
     if type(path)~='string' then return end
+    local atlas,frame=path:match('^atlas:([%w_]+):([%w_]+)$')
+    if atlas then return atlas,frame end
     local scripture=path:match('^image/hero_yuxu/([%w_]+)%.png$')
     if scripture then return 'hero_yuxu',scripture end
     local gem=path:match('^image/hero_gems/([%w_]+)%.png$')
     if gem then return 'hero_gems',gem end
-    local stall=path:match('^image/hero_camp/(gem_%a+)%.png$')
-    if stall then return 'hero_gems','camp_'..stall end
     local gear=path:match('^image/hero_equipment/([%w_]+)%.png$')
     if gear then return 'hero_equipment',gear end
     local item=path:match('^image/hero_rewards/(item_%d+)%.png$')
@@ -103,9 +138,12 @@ function M.Install(UI)
     function Widget:RenderBackgroundImage(nvg,path,l,fit,slice,radius,tint,opacity)
         local group,key=resolve(path)
         if not group then return original(self,nvg,path,l,fit,slice,radius,tint,opacity) end
-        local sheet=SpriteSheet.Load('image/ui_atlases/'..group..'.json')
+        local sheet=SpriteSheet.Load(atlasDir..group..'.json')
         local frame=sheet and sheet:GetFrameByKey(key)
-        if not frame then return original(self,nvg,path,l,fit,slice,radius,tint,opacity) end
+        if not frame then
+            if path:sub(1,6)=='atlas:' then return end
+            return original(self,nvg,path,l,fit,slice,radius,tint,opacity)
+        end
         local page,aw,ah=sheet:GetPageForFrame(1)
         local image=ImageCache.Get(page)
         local iw,ih=ImageCache.GetSize(page)

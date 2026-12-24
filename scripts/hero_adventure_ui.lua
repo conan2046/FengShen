@@ -5,10 +5,10 @@ local D=require("hero_dialog")
 local tile=require("hero_icon")
 local entries={
     {"arena","封神擂台",{255,202,145,255}},
-    {"pasture","灵兽牧场",{204,228,168,255},"image/hero_camp/pet_unlocked.png"},
+    {"pasture","灵兽牧场",{204,228,168,255},"atlas:hero_camp:pet_unlocked"},
     {"leader","讨伐妖王",{255,187,139,255},"image/monster_atlas_spine/icon/010.png"},
     {"cross","九霄会武",{181,226,237,255},"image/monster_atlas_spine/icon/024.png"},
-    {"rift","器灵秘境",{255,207,136,255},"image/hero_camp/power_unlocked.png"},
+    {"rift","器灵秘境",{255,207,136,255},"atlas:hero_camp:power_unlocked"},
     {"invasion","天魔入侵",{217,198,238,255},"image/monster_atlas_spine/icon/038.png"},
     {"abyss","归墟深渊",{166,209,211,255},"image/monster_atlas_spine/icon/031.png"},
 }

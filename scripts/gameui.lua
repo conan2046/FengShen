@@ -327,7 +327,7 @@ function M.Build(rootPanel)
     M.ShowPage("battle")
     M.RefreshAll()
     if M.UsesHeroGear() then
-        require("hero_camp_ui").prefetch(ctx.navigation.campOpenState(),GEO.tabsTop)
+        require("hero_camp_ui").prefetch()
         require("hero_town_ui").prefetch()
     end
     if not M.ShowNewPlayerGuide() then M.ShowOfflineReward() end
