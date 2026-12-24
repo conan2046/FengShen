@@ -293,6 +293,7 @@ local function picker(ctx,slot,resume)
 end
 local function tree(ctx)
     local p,v=ctx.root,ctx.view
+    local st=GD.main.heroResources
     local dots=ctx.dots
     local height=975+ctx.extra
     local rowH=math.max(195,math.floor(height/#C.groups))
@@ -310,7 +311,14 @@ local function tree(ctx)
             local selected=v.active[tostring(idx)]==s.id
             local locked=v.level<s.level
             tile(node,s.icon,109,76,126,locked and s.level,selected)
-            word(node,s.name,109,165,210,46,21,locked and muted or selected and red or ink)
+            -- 佩戴跟随母技能。切换上阵招式时，原招式的符文标识仍保留。
+            local worn=v.runeOpen and not locked and Rune.equipped(st,s.id)
+            if worn then
+                local q=Rune.info(st,worn)
+                require("hero_rune_fx").badge(node,109,134,46,q,"shentong_badge_"..s.id)
+                icon(node,Rune.cfg.runes[worn].icon,109,134,28)
+            end
+            word(node,s.name,109,169,210,46,21,locked and muted or selected and red or ink)
             if dots.nodes[s.id] then dot(node,selected and 28 or 103,15) end
         end
     end

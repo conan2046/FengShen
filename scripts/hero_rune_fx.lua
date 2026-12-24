@@ -19,6 +19,16 @@ function M.dimSeal(host,x,y,size)
         path(stone,0x241813)
     end)
 end
+-- 神通列表的小玉符沿用详情的轮廓与品质色，小尺寸只保留深色外沿和内底。
+function M.badge(host,x,y,size,q,id)
+    local side=size/1.5
+    local tone=jade[q]
+    return ornament(host,x/1.5,y/1.5,side,side,function(path,_,c)
+        nvgScale(c,side/100,side/100)
+        path(stone,0x45332c,0x291b15,4)
+        path({19,31,31,19,69,19,81,31,81,67,73,76,50,86,27,76,19,67},tone[1],tone[2],4)
+    end,id)
+end
 function M.seal(host,x,y,size,q,selected)
     local side=size/1.5
     local tone=jade[q]
