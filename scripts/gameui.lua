@@ -32,15 +32,14 @@ function M.InitializeEquipment()
         return {
             detail = require("equipment_detail_ui"),
             inventory = require("equipment_ui"),
-            page = require("equipment_page"),
         }
     end)
     if not ok then
         M.equipmentLoadError = tostring(modules)
-        print("[gameui] 装备界面依赖加载失败，已禁用装备页: " .. M.equipmentLoadError)
+        print("[gameui] 装备界面依赖加载失败，已禁用装备界面: " .. M.equipmentLoadError)
         return false
     end
-    M.EquipmentDetail, M.EquipmentUI, M.EquipmentPage = modules.detail, modules.inventory, modules.page
+    M.EquipmentDetail, M.EquipmentUI = modules.detail, modules.inventory
     M.equipmentEnabled = true
     return true
 end

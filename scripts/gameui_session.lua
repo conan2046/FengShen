@@ -9,60 +9,12 @@ local GEO = require("gameui_layout")
 local W = GEO.W
 
 return function(M, ctx)
-    function M.ToggleMode()
-    --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
-        if battleTestActive or arenaTestActive then return end
-    ]====]
-        -- 即时制主线没有极限试炼入口，也不执行该入口的模式切换。
-        if M.rt or ctx.battleTestActive or ctx.speed.adInFlight then return end
-        if GD.session.mode == "main" then
-            -- 解锁条件：主线最高层达到配置层数
-            local need = assert(GD.cfg.modes.trial.unlockLayer, "trial 模式缺少 unlockLayer")
-            if (GD.main.bestLayer or 0) < need then
-                M.ShowWarning(GD.TXT("trial_locked_body", need), nil, nil, true)
-                return
-            end
-            GD.SaveNow()
-            local function enter()
-                if M.PetUI.testState then M.GMEndPetTest() end
-                if ctx.pageShown=='monster_atlas' then M.ShowPage('attr') end
-                local resumed = M.TrialBackground.Take()
-                if resumed then
-                    GD.session.mode, GD.session.run = "trial", resumed.run
-                    ctx.battle = resumed
-                    M.ApplyModeSpeed()
-                    M.BindBattleEvents()
-                else
-                    GD.StartTrialRun()
-                    M.NewBattle()
-                end
-                M.InitScene(); ctx.actors.rebuildMonsters(); M.RefreshAll()
-            end
-            -- 首次进入 → 玩法说明弹窗（确认后持久化 ack，不再提示）
-            if not GD.trial.tipAck then
-                M.ShowGameplayTips(nil, { trialIntro = true, onConfirm = function()
-                    GD.trial.tipAck = true
-                    GD.SaveTrial()
-                    enter()
-                end })
-            else
-                enter()
-            end
-        else
-            M.TrialBackground.Park(ctx.battle)
-            GD.session.mode = "main"
-            GD.session.run = GD.BuildMainRun()
-            M.NewBattle(); M.InitScene(); ctx.actors.rebuildMonsters(); M.RefreshAll()
-        end
-    end
-
     function M.NewBattle()
         if M.AutoUI then M.AutoUI.close() end
         ctx.view.autoClaimCode,ctx.view.autoClaimTime,ctx.view.autoEnergyPaused=nil,0,false
         if M.RealmUI then M.RealmUI.close() end
         if M.WingUI then M.WingUI.close() end
         if M.ProfileUI then M.ProfileUI.close() end
-        require("hero_campaign_ui").clear()
         M.ClearMonsterWarmup()
         if M.EquipmentUI then M.EquipmentUI.ClearRecommendations() end
         M.SkillEffects.Clear(ctx.view.skillEffects)
@@ -95,7 +47,6 @@ return function(M, ctx)
             if M.EquipmentUI and M.UsesHeroGear() then
                 local model=require("hero_gear_view").state()
                 if model then M.EquipmentUI.QueueRecommendations(model.pending) end
-                local campaignUI=require("hero_campaign_ui")
                 -- 切换到独立首领房时，普通房的怪物已从逻辑列表移除。
                 M.rt.events.onLayerBegin=function()
                     if ctx.view.monWidgets and #ctx.view.monWidgets>0 then ctx.actors.rebuildMonsters() end
@@ -108,9 +59,8 @@ return function(M, ctx)
                         or require("hero_compare").pending() or require("hero_reward_ui").isOpen(ctx.view.root) then return end
                     local section=GD.main.heroResources
                     local auto=require("hero_auto")
-                    if campaignUI.opened() then return end
                     if auto.mayChallenge(section.gear,layer) then
-                        if auto.canPay(section) and M.rt:challengeBoss(true) then campaignUI.clear();return end
+                        if auto.canPay(section) and M.rt:challengeBoss(true) then return end
                     elseif M.rt:farmBeforeBoss() then
                         ctx.view.autoEnergyPaused=false
                         return
@@ -119,7 +69,6 @@ return function(M, ctx)
                         ctx.common.gameToast("封神石不足，自动战斗已暂停")
                         ctx.view.autoEnergyPaused=true
                     end
-                    if not campaignUI.mounted() then campaignUI.ready(M.HeroEquipmentOptions(),M.rt,layer) end
                 end
             end
             M.rt.events.onStageClear = function(layer,target)

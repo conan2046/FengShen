@@ -167,7 +167,6 @@ show=function(index)
     if not sync() then return end
     opt=getOptions()
     tab=index
-    D.prepare()
     curtain=UI.Panel{id="daily_modal",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,zIndex=420,
         backgroundColor={3,3,7,194},onClick=M.close}
     opt.root:AddChild(curtain)

@@ -308,7 +308,6 @@ draw=function(sub)
 end
 function M.open(opt,api)
     if current then return end
-    D.prepare()
     Parts.prefetch()
     current={opt=opt,api=api}
     draw(false)

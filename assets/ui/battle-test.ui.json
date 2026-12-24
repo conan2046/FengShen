@@ -179,7 +179,7 @@
               "children": [
                 {
                   "type": "Label",
-                  "text": "−",
+                  "text": "-",
                   "fontSize": 28,
                   "fontColor": [
                     245,
@@ -276,7 +276,7 @@
               "children": [
                 {
                   "type": "Label",
-                  "text": "＋",
+                  "text": "+",
                   "fontSize": 28,
                   "fontColor": [
                     245,

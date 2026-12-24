@@ -142,10 +142,6 @@ return function(M, ctx)
         if state.rtGround then state.rtGround.shadow.ride=riding and state.ride or nil end
     end
 
-    function M.CreateBossPreview(layer)
-        return M.CreateCombatPreview("boss",1,1,layer)
-    end
-
     -- 大小统一：contain 按包围盒适配，各资源包围盒差异巨大（Berton 3074x1729 vs
     -- 怪物 ~900x700），导致同样框内身体大小不一。这里强制"渲染高度 = targetH"：
     -- 控件框按数据宽高比放大到高度=targetH，包围盒水平中心对齐 cx、底部对齐 bottom；

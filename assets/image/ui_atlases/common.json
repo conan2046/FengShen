@@ -1,29 +1,9 @@
 {
   "frames": {
-    "image__equipment_page__05_Icon_General_EquipmentShowcase_Default_001": {
+    "image__fengshen_ui__panel_sliced": {
       "frame": {
         "x": 2,
         "y": 2,
-        "w": 480,
-        "h": 480
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 480,
-        "h": 480
-      },
-      "sourceSize": {
-        "w": 480,
-        "h": 480
-      }
-    },
-    "image__fengshen_ui__panel_sliced": {
-      "frame": {
-        "x": 486,
-        "y": 2,
         "w": 256,
         "h": 200
       },
@@ -38,92 +18,12 @@
       "sourceSize": {
         "w": 256,
         "h": 200
-      }
-    },
-    "image__equipment_detail__frame_rainbow": {
-      "frame": {
-        "x": 746,
-        "y": 2,
-        "w": 192,
-        "h": 192
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 192,
-        "h": 192
-      },
-      "sourceSize": {
-        "w": 192,
-        "h": 192
-      }
-    },
-    "image__equipment_page__05_Icon_General_EmptyEquipmentSlot_Default_001": {
-      "frame": {
-        "x": 942,
-        "y": 2,
-        "w": 192,
-        "h": 192
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 192,
-        "h": 192
-      },
-      "sourceSize": {
-        "w": 192,
-        "h": 192
-      }
-    },
-    "image__equipment_page__05_Icon_General_Gem_Default_002": {
-      "frame": {
-        "x": 1138,
-        "y": 2,
-        "w": 192,
-        "h": 192
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 192,
-        "h": 192
-      },
-      "sourceSize": {
-        "w": 192,
-        "h": 192
-      }
-    },
-    "image__equipment_page__shortcut_enhance_v2": {
-      "frame": {
-        "x": 1334,
-        "y": 2,
-        "w": 192,
-        "h": 192
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 192,
-        "h": 192
-      },
-      "sourceSize": {
-        "w": 192,
-        "h": 192
       }
     },
     "image__evolution__Button_PickerItem_Normal": {
       "frame": {
-        "x": 2,
-        "y": 486,
+        "x": 262,
+        "y": 2,
         "w": 145,
         "h": 168
       },
@@ -142,8 +42,8 @@
     },
     "image__evolution__Panel_MaterialPicker_Default": {
       "frame": {
-        "x": 300,
-        "y": 486,
+        "x": 411,
+        "y": 2,
         "w": 151,
         "h": 163
       },
@@ -160,10 +60,30 @@
         "h": 163
       }
     },
+    "image__guide__ring": {
+      "frame": {
+        "x": 566,
+        "y": 2,
+        "w": 160,
+        "h": 160
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 160
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 160
+      }
+    },
     "image__fengshen_ui__locked_skill_slot": {
       "frame": {
-        "x": 763,
-        "y": 486,
+        "x": 730,
+        "y": 2,
         "w": 150,
         "h": 150
       },
@@ -182,8 +102,8 @@
     },
     "image__Buttons_Minus_Blue": {
       "frame": {
-        "x": 917,
-        "y": 486,
+        "x": 884,
+        "y": 2,
         "w": 128,
         "h": 128
       },
@@ -202,8 +122,8 @@
     },
     "image__fengshen_ui__skill_content_panel_128": {
       "frame": {
-        "x": 1181,
-        "y": 486,
+        "x": 1016,
+        "y": 2,
         "w": 128,
         "h": 128
       },
@@ -222,8 +142,8 @@
     },
     "image__book": {
       "frame": {
-        "x": 1313,
-        "y": 486,
+        "x": 1148,
+        "y": 2,
         "w": 124,
         "h": 124
       },
@@ -240,10 +160,30 @@
         "h": 124
       }
     },
+    "image__guide__hand": {
+      "frame": {
+        "x": 1276,
+        "y": 2,
+        "w": 88,
+        "h": 119
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 119
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 119
+      }
+    },
     "image__evolution__Panel_Materials_Default": {
       "frame": {
-        "x": 1569,
-        "y": 486,
+        "x": 1368,
+        "y": 2,
         "w": 138,
         "h": 116
       },
@@ -262,8 +202,8 @@
     },
     "image__evolution__Button_Skill_Normal": {
       "frame": {
-        "x": 1711,
-        "y": 486,
+        "x": 1510,
+        "y": 2,
         "w": 212,
         "h": 112
       },
@@ -282,8 +222,8 @@
     },
     "image__evolution__Button_Skill_Selected": {
       "frame": {
-        "x": 2,
-        "y": 658,
+        "x": 1726,
+        "y": 2,
         "w": 212,
         "h": 112
       },
@@ -302,8 +242,8 @@
     },
     "image__evolution__Divider_Columns_Default": {
       "frame": {
-        "x": 218,
-        "y": 658,
+        "x": 1942,
+        "y": 2,
         "w": 2,
         "h": 109
       },
@@ -322,8 +262,8 @@
     },
     "image__ui_fuben_suolian": {
       "frame": {
-        "x": 224,
-        "y": 658,
+        "x": 2,
+        "y": 206,
         "w": 112,
         "h": 100
       },
@@ -342,8 +282,8 @@
     },
     "image__buff_damage_native_20261107": {
       "frame": {
-        "x": 340,
-        "y": 658,
+        "x": 118,
+        "y": 206,
         "w": 100,
         "h": 100
       },
@@ -362,8 +302,8 @@
     },
     "image__buff_defense_native_20261107": {
       "frame": {
-        "x": 444,
-        "y": 658,
+        "x": 222,
+        "y": 206,
         "w": 100,
         "h": 100
       },
@@ -382,28 +322,8 @@
     },
     "image__buff_health_native_20261107": {
       "frame": {
-        "x": 548,
-        "y": 658,
-        "w": 100,
-        "h": 100
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 100,
-        "h": 100
-      },
-      "sourceSize": {
-        "w": 100,
-        "h": 100
-      }
-    },
-    "image__icon_11002": {
-      "frame": {
-        "x": 652,
-        "y": 658,
+        "x": 326,
+        "y": 206,
         "w": 100,
         "h": 100
       },
@@ -422,8 +342,8 @@
     },
     "image__pet-ui-icons__equip": {
       "frame": {
-        "x": 756,
-        "y": 658,
+        "x": 430,
+        "y": 206,
         "w": 100,
         "h": 100
       },
@@ -442,8 +362,8 @@
     },
     "image__pet-ui-icons__essence": {
       "frame": {
-        "x": 860,
-        "y": 658,
+        "x": 534,
+        "y": 206,
         "w": 100,
         "h": 100
       },
@@ -462,8 +382,8 @@
     },
     "image__pet-ui-icons__rebirth": {
       "frame": {
-        "x": 964,
-        "y": 658,
+        "x": 638,
+        "y": 206,
         "w": 100,
         "h": 100
       },
@@ -482,8 +402,8 @@
     },
     "image__pet-ui-icons__unequip": {
       "frame": {
-        "x": 1068,
-        "y": 658,
+        "x": 742,
+        "y": 206,
         "w": 100,
         "h": 100
       },
@@ -502,8 +422,8 @@
     },
     "image__skill_tree__skill_point": {
       "frame": {
-        "x": 1172,
-        "y": 658,
+        "x": 846,
+        "y": 206,
         "w": 100,
         "h": 100
       },
@@ -522,8 +442,8 @@
     },
     "image__Buttons_Plus_Blue": {
       "frame": {
-        "x": 1276,
-        "y": 658,
+        "x": 950,
+        "y": 206,
         "w": 97,
         "h": 99
       },
@@ -542,8 +462,8 @@
     },
     "image__SkillSlot_Empty": {
       "frame": {
-        "x": 1377,
-        "y": 658,
+        "x": 1051,
+        "y": 206,
         "w": 94,
         "h": 94
       },
@@ -562,8 +482,8 @@
     },
     "image__ad": {
       "frame": {
-        "x": 1475,
-        "y": 658,
+        "x": 1149,
+        "y": 206,
         "w": 84,
         "h": 85
       },
@@ -582,8 +502,8 @@
     },
     "image__fengshen_ui__hud_settings": {
       "frame": {
-        "x": 1563,
-        "y": 658,
+        "x": 1237,
+        "y": 206,
         "w": 84,
         "h": 85
       },
@@ -602,8 +522,8 @@
     },
     "image__fengshen_ui__hud_speed": {
       "frame": {
-        "x": 1651,
-        "y": 658,
+        "x": 1325,
+        "y": 206,
         "w": 84,
         "h": 85
       },
@@ -622,8 +542,8 @@
     },
     "image__item_1001": {
       "frame": {
-        "x": 1739,
-        "y": 658,
+        "x": 1413,
+        "y": 206,
         "w": 84,
         "h": 84
       },
@@ -640,30 +560,30 @@
         "h": 84
       }
     },
-    "image__equipment_page__02_Button_PrimaryAction_Default_001": {
+    "image__fengshen_ui__nav_battle_normal": {
       "frame": {
-        "x": 1827,
-        "y": 658,
-        "w": 84,
-        "h": 82
+        "x": 1501,
+        "y": 206,
+        "w": 92,
+        "h": 80
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 84,
-        "h": 82
+        "w": 92,
+        "h": 80
       },
       "sourceSize": {
-        "w": 84,
-        "h": 82
+        "w": 92,
+        "h": 80
       }
     },
     "image__Icons_Attr_Attack_Sword": {
       "frame": {
-        "x": 1915,
-        "y": 658,
+        "x": 1597,
+        "y": 206,
         "w": 80,
         "h": 80
       },
@@ -682,8 +602,8 @@
     },
     "image__Icons_Attr_Crit_Sun": {
       "frame": {
-        "x": 2,
-        "y": 774,
+        "x": 1681,
+        "y": 206,
         "w": 80,
         "h": 80
       },
@@ -702,8 +622,8 @@
     },
     "image__Icons_Attr_Defense_Shield": {
       "frame": {
-        "x": 86,
-        "y": 774,
+        "x": 1765,
+        "y": 206,
         "w": 80,
         "h": 80
       },
@@ -722,8 +642,8 @@
     },
     "image__Icons_Attr_Dodge_Wing": {
       "frame": {
-        "x": 170,
-        "y": 774,
+        "x": 1849,
+        "y": 206,
         "w": 80,
         "h": 80
       },
@@ -742,8 +662,8 @@
     },
     "image__Icons_Attr_Hit_Target": {
       "frame": {
-        "x": 254,
-        "y": 774,
+        "x": 1933,
+        "y": 206,
         "w": 80,
         "h": 80
       },
@@ -762,8 +682,8 @@
     },
     "image__Icons_Attr_HP_Heart": {
       "frame": {
-        "x": 338,
-        "y": 774,
+        "x": 2,
+        "y": 310,
         "w": 80,
         "h": 80
       },
@@ -782,8 +702,8 @@
     },
     "image__Icons_Attr_Speed_Boot": {
       "frame": {
-        "x": 422,
-        "y": 774,
+        "x": 86,
+        "y": 310,
         "w": 80,
         "h": 80
       },
@@ -802,8 +722,8 @@
     },
     "image__ui_common_diyi": {
       "frame": {
-        "x": 506,
-        "y": 774,
+        "x": 170,
+        "y": 310,
         "w": 80,
         "h": 79
       },
@@ -818,12 +738,32 @@
       "sourceSize": {
         "w": 80,
         "h": 79
+      }
+    },
+    "image__fengshen_ui__arena_blades": {
+      "frame": {
+        "x": 254,
+        "y": 310,
+        "w": 83,
+        "h": 78
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 83,
+        "h": 78
+      },
+      "sourceSize": {
+        "w": 83,
+        "h": 78
       }
     },
     "image__item_3001": {
       "frame": {
-        "x": 590,
-        "y": 774,
+        "x": 341,
+        "y": 310,
         "w": 78,
         "h": 78
       },
@@ -840,50 +780,30 @@
         "h": 78
       }
     },
-    "image__fengshen_ui__hud_stage": {
+    "image__fengshen_ui__jinzha_portrait": {
       "frame": {
-        "x": 672,
-        "y": 774,
-        "w": 300,
-        "h": 75
+        "x": 423,
+        "y": 310,
+        "w": 77,
+        "h": 77
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 300,
-        "h": 75
+        "w": 77,
+        "h": 77
       },
       "sourceSize": {
-        "w": 300,
-        "h": 75
-      }
-    },
-    "image__fengshen_ui__hud_wave": {
-      "frame": {
-        "x": 976,
-        "y": 774,
-        "w": 320,
-        "h": 72
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 320,
-        "h": 72
-      },
-      "sourceSize": {
-        "w": 320,
-        "h": 72
+        "w": 77,
+        "h": 77
       }
     },
     "image__evolution__Button_Feed_Normal": {
       "frame": {
-        "x": 1300,
-        "y": 774,
+        "x": 504,
+        "y": 310,
         "w": 165,
         "h": 72
       },
@@ -902,8 +822,8 @@
     },
     "image__evolution__Button_Evolve_Pressed": {
       "frame": {
-        "x": 1469,
-        "y": 774,
+        "x": 673,
+        "y": 310,
         "w": 159,
         "h": 72
       },
@@ -922,8 +842,8 @@
     },
     "image__evolution__Button_Feed_Disabled": {
       "frame": {
-        "x": 1632,
-        "y": 774,
+        "x": 836,
+        "y": 310,
         "w": 147,
         "h": 72
       },
@@ -942,8 +862,8 @@
     },
     "image__evolution__Button_Feed_Pressed": {
       "frame": {
-        "x": 1783,
-        "y": 774,
+        "x": 987,
+        "y": 310,
         "w": 146,
         "h": 72
       },
@@ -962,8 +882,8 @@
     },
     "image__evolution__Button_Evolve_Normal": {
       "frame": {
-        "x": 2,
-        "y": 858,
+        "x": 1137,
+        "y": 310,
         "w": 136,
         "h": 72
       },
@@ -982,8 +902,8 @@
     },
     "image__fengshen_ui__hud_stage_left": {
       "frame": {
-        "x": 142,
-        "y": 858,
+        "x": 1277,
+        "y": 310,
         "w": 123,
         "h": 72
       },
@@ -1002,8 +922,8 @@
     },
     "image__evolution__Button_Evolve_Disabled": {
       "frame": {
-        "x": 269,
-        "y": 858,
+        "x": 1404,
+        "y": 310,
         "w": 119,
         "h": 72
       },
@@ -1022,8 +942,8 @@
     },
     "image__fengshen_ui__hud_stage_right": {
       "frame": {
-        "x": 392,
-        "y": 858,
+        "x": 1527,
+        "y": 310,
         "w": 88,
         "h": 72
       },
@@ -1042,8 +962,8 @@
     },
     "image__fengshen_ui__hud_stage_middle": {
       "frame": {
-        "x": 484,
-        "y": 858,
+        "x": 1619,
+        "y": 310,
         "w": 81,
         "h": 72
       },
@@ -1058,1072 +978,12 @@
       "sourceSize": {
         "w": 81,
         "h": 72
-      }
-    },
-    "image__ui_common_dier": {
-      "frame": {
-        "x": 569,
-        "y": 858,
-        "w": 71,
-        "h": 69
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 71,
-        "h": 69
-      },
-      "sourceSize": {
-        "w": 71,
-        "h": 69
-      }
-    },
-    "image__ui_common_disan": {
-      "frame": {
-        "x": 644,
-        "y": 858,
-        "w": 71,
-        "h": 69
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 71,
-        "h": 69
-      },
-      "sourceSize": {
-        "w": 71,
-        "h": 69
-      }
-    },
-    "image__ui_btn_common": {
-      "frame": {
-        "x": 719,
-        "y": 858,
-        "w": 210,
-        "h": 68
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 210,
-        "h": 68
-      },
-      "sourceSize": {
-        "w": 210,
-        "h": 68
-      }
-    },
-    "image__ui_btn_xuanzhong": {
-      "frame": {
-        "x": 933,
-        "y": 858,
-        "w": 210,
-        "h": 68
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 210,
-        "h": 68
-      },
-      "sourceSize": {
-        "w": 210,
-        "h": 68
-      }
-    },
-    "image__equipment_detail__frame_white": {
-      "frame": {
-        "x": 1147,
-        "y": 858,
-        "w": 64,
-        "h": 64
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 64,
-        "h": 64
-      },
-      "sourceSize": {
-        "w": 64,
-        "h": 64
-      }
-    },
-    "image__ui_tips": {
-      "frame": {
-        "x": 1215,
-        "y": 858,
-        "w": 64,
-        "h": 64
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 64,
-        "h": 64
-      },
-      "sourceSize": {
-        "w": 64,
-        "h": 64
-      }
-    },
-    "image__combotext": {
-      "frame": {
-        "x": 1283,
-        "y": 858,
-        "w": 113,
-        "h": 62
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 113,
-        "h": 62
-      },
-      "sourceSize": {
-        "w": 113,
-        "h": 62
-      }
-    },
-    "image__crittext": {
-      "frame": {
-        "x": 1400,
-        "y": 858,
-        "w": 113,
-        "h": 62
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 113,
-        "h": 62
-      },
-      "sourceSize": {
-        "w": 113,
-        "h": 62
-      }
-    },
-    "image__dodgetext": {
-      "frame": {
-        "x": 1517,
-        "y": 858,
-        "w": 113,
-        "h": 62
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 113,
-        "h": 62
-      },
-      "sourceSize": {
-        "w": 113,
-        "h": 62
-      }
-    },
-    "image__injurytext": {
-      "frame": {
-        "x": 1634,
-        "y": 858,
-        "w": 113,
-        "h": 62
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 113,
-        "h": 62
-      },
-      "sourceSize": {
-        "w": 113,
-        "h": 62
-      }
-    },
-    "image__ui_common_right": {
-      "frame": {
-        "x": 1751,
-        "y": 858,
-        "w": 60,
-        "h": 62
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 60,
-        "h": 62
-      },
-      "sourceSize": {
-        "w": 60,
-        "h": 62
-      }
-    },
-    "image__Dropdown_Bg": {
-      "frame": {
-        "x": 2,
-        "y": 934,
-        "w": 271,
-        "h": 60
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 271,
-        "h": 60
-      },
-      "sourceSize": {
-        "w": 271,
-        "h": 60
-      }
-    },
-    "image__Dropdown_Bg_176": {
-      "frame": {
-        "x": 277,
-        "y": 934,
-        "w": 176,
-        "h": 60
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 176,
-        "h": 60
-      },
-      "sourceSize": {
-        "w": 176,
-        "h": 60
-      }
-    },
-    "image__dt_bg_03": {
-      "frame": {
-        "x": 457,
-        "y": 934,
-        "w": 60,
-        "h": 60
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 60,
-        "h": 60
-      },
-      "sourceSize": {
-        "w": 60,
-        "h": 60
-      }
-    },
-    "image__equipment_page__level_plate_h58": {
-      "frame": {
-        "x": 521,
-        "y": 934,
-        "w": 412,
-        "h": 58
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 412,
-        "h": 58
-      },
-      "sourceSize": {
-        "w": 412,
-        "h": 58
-      }
-    },
-    "image__evolution__Button_PickerLowQuality_Normal": {
-      "frame": {
-        "x": 937,
-        "y": 934,
-        "w": 176,
-        "h": 58
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 176,
-        "h": 58
-      },
-      "sourceSize": {
-        "w": 176,
-        "h": 58
-      }
-    },
-    "image__evolution__Button_PickerConfirm_Normal": {
-      "frame": {
-        "x": 1117,
-        "y": 934,
-        "w": 145,
-        "h": 58
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 145,
-        "h": 58
-      },
-      "sourceSize": {
-        "w": 145,
-        "h": 58
-      }
-    },
-    "image__item_selected": {
-      "frame": {
-        "x": 1266,
-        "y": 934,
-        "w": 58,
-        "h": 58
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 58,
-        "h": 58
-      },
-      "sourceSize": {
-        "w": 58,
-        "h": 58
-      }
-    },
-    "image__Btn_Reset": {
-      "frame": {
-        "x": 1328,
-        "y": 934,
-        "w": 56,
-        "h": 56
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 56,
-        "h": 56
-      },
-      "sourceSize": {
-        "w": 56,
-        "h": 56
-      }
-    },
-    "image__xmfs_btn_08": {
-      "frame": {
-        "x": 1388,
-        "y": 934,
-        "w": 53,
-        "h": 55
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 53,
-        "h": 55
-      },
-      "sourceSize": {
-        "w": 53,
-        "h": 55
-      }
-    },
-    "image__hz_btn_04": {
-      "frame": {
-        "x": 1445,
-        "y": 934,
-        "w": 124,
-        "h": 53
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 124,
-        "h": 53
-      },
-      "sourceSize": {
-        "w": 124,
-        "h": 53
-      }
-    },
-    "image__jb_btn_03": {
-      "frame": {
-        "x": 1573,
-        "y": 934,
-        "w": 124,
-        "h": 53
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 124,
-        "h": 53
-      },
-      "sourceSize": {
-        "w": 124,
-        "h": 53
-      }
-    },
-    "image__Panel_Attr_RowBg_904": {
-      "frame": {
-        "x": 1801,
-        "y": 934,
-        "w": 96,
-        "h": 52
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 96,
-        "h": 52
-      },
-      "sourceSize": {
-        "w": 96,
-        "h": 52
-      }
-    },
-    "image__buff_4": {
-      "frame": {
-        "x": 1901,
-        "y": 934,
-        "w": 50,
-        "h": 50
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 50,
-        "h": 50
-      },
-      "sourceSize": {
-        "w": 50,
-        "h": 50
-      }
-    },
-    "image__buff_7": {
-      "frame": {
-        "x": 1955,
-        "y": 934,
-        "w": 50,
-        "h": 50
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 50,
-        "h": 50
-      },
-      "sourceSize": {
-        "w": 50,
-        "h": 50
-      }
-    },
-    "image__equipment_page__attribute_plate_plain_h48": {
-      "frame": {
-        "x": 2,
-        "y": 998,
-        "w": 323,
-        "h": 48
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 323,
-        "h": 48
-      },
-      "sourceSize": {
-        "w": 323,
-        "h": 48
-      }
-    },
-    "image__evolution__Badge_Unlocked_Default": {
-      "frame": {
-        "x": 329,
-        "y": 998,
-        "w": 178,
-        "h": 44
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 178,
-        "h": 44
-      },
-      "sourceSize": {
-        "w": 178,
-        "h": 44
-      }
-    },
-    "image__evolution__Button_Add_Disabled": {
-      "frame": {
-        "x": 511,
-        "y": 998,
-        "w": 94,
-        "h": 39
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 94,
-        "h": 39
-      },
-      "sourceSize": {
-        "w": 94,
-        "h": 39
-      }
-    },
-    "image__evolution__Button_Add_Normal": {
-      "frame": {
-        "x": 609,
-        "y": 998,
-        "w": 94,
-        "h": 39
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 94,
-        "h": 39
-      },
-      "sourceSize": {
-        "w": 94,
-        "h": 39
-      }
-    },
-    "image__evolution__Button_Add_Pressed": {
-      "frame": {
-        "x": 707,
-        "y": 998,
-        "w": 94,
-        "h": 39
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 94,
-        "h": 39
-      },
-      "sourceSize": {
-        "w": 94,
-        "h": 39
-      }
-    },
-    "image__js_ys_01": {
-      "frame": {
-        "x": 805,
-        "y": 998,
-        "w": 38,
-        "h": 38
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 38,
-        "h": 38
-      },
-      "sourceSize": {
-        "w": 38,
-        "h": 38
-      }
-    },
-    "image__evolution__Progress_Track_Full": {
-      "frame": {
-        "x": 847,
-        "y": 998,
-        "w": 147,
-        "h": 35
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 147,
-        "h": 35
-      },
-      "sourceSize": {
-        "w": 147,
-        "h": 35
-      }
-    },
-    "image__evolution__Progress_Track_Normal": {
-      "frame": {
-        "x": 998,
-        "y": 998,
-        "w": 142,
-        "h": 35
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 142,
-        "h": 35
-      },
-      "sourceSize": {
-        "w": 142,
-        "h": 35
-      }
-    },
-    "image__Dropdown_Arrow": {
-      "frame": {
-        "x": 1144,
-        "y": 998,
-        "w": 50,
-        "h": 35
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 50,
-        "h": 35
-      },
-      "sourceSize": {
-        "w": 50,
-        "h": 35
-      }
-    },
-    "image__zl_ys_03": {
-      "frame": {
-        "x": 1198,
-        "y": 998,
-        "w": 24,
-        "h": 35
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 24,
-        "h": 35
-      },
-      "sourceSize": {
-        "w": 24,
-        "h": 35
-      }
-    },
-    "image__zl_ys_04": {
-      "frame": {
-        "x": 1226,
-        "y": 998,
-        "w": 24,
-        "h": 35
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 24,
-        "h": 35
-      },
-      "sourceSize": {
-        "w": 24,
-        "h": 35
-      }
-    },
-    "image__evolution__Icon_Close_Default": {
-      "frame": {
-        "x": 1254,
-        "y": 998,
-        "w": 32,
-        "h": 32
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 32,
-        "h": 32
-      },
-      "sourceSize": {
-        "w": 32,
-        "h": 32
-      }
-    },
-    "image__ui_tishi_hongdian": {
-      "frame": {
-        "x": 1290,
-        "y": 998,
-        "w": 30,
-        "h": 30
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 30,
-        "h": 30
-      },
-      "sourceSize": {
-        "w": 30,
-        "h": 30
-      }
-    },
-    "image__evolution__Progress_Fill_Normal": {
-      "frame": {
-        "x": 1324,
-        "y": 998,
-        "w": 172,
-        "h": 29
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 172,
-        "h": 29
-      },
-      "sourceSize": {
-        "w": 172,
-        "h": 29
-      }
-    },
-    "image__evolution__Progress_Preview_Stripes": {
-      "frame": {
-        "x": 1500,
-        "y": 998,
-        "w": 150,
-        "h": 29
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 150,
-        "h": 29
-      },
-      "sourceSize": {
-        "w": 150,
-        "h": 29
-      }
-    },
-    "image__evolution__Progress_Fill_Full": {
-      "frame": {
-        "x": 1654,
-        "y": 998,
-        "w": 134,
-        "h": 29
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 134,
-        "h": 29
-      },
-      "sourceSize": {
-        "w": 134,
-        "h": 29
-      }
-    },
-    "image__evolution__Icon_Remove_Normal": {
-      "frame": {
-        "x": 1792,
-        "y": 998,
-        "w": 29,
-        "h": 29
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 29,
-        "h": 29
-      },
-      "sourceSize": {
-        "w": 29,
-        "h": 29
-      }
-    },
-    "image__evolution__Icon_Remove_Pressed": {
-      "frame": {
-        "x": 1825,
-        "y": 998,
-        "w": 29,
-        "h": 29
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 29,
-        "h": 29
-      },
-      "sourceSize": {
-        "w": 29,
-        "h": 29
-      }
-    },
-    "image__evolution__Icon_SelectedTick_Default": {
-      "frame": {
-        "x": 1858,
-        "y": 998,
-        "w": 29,
-        "h": 29
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 29,
-        "h": 29
-      },
-      "sourceSize": {
-        "w": 29,
-        "h": 29
-      }
-    },
-    "image__HPBars_Frame_Dark_160": {
-      "frame": {
-        "x": 2,
-        "y": 1050,
-        "w": 160,
-        "h": 26
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 160,
-        "h": 26
-      },
-      "sourceSize": {
-        "w": 160,
-        "h": 26
-      }
-    },
-    "image__df_ys_21": {
-      "frame": {
-        "x": 166,
-        "y": 1050,
-        "w": 32,
-        "h": 19
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 32,
-        "h": 19
-      },
-      "sourceSize": {
-        "w": 32,
-        "h": 19
-      }
-    },
-    "image__df_ys_21_2": {
-      "frame": {
-        "x": 202,
-        "y": 1050,
-        "w": 32,
-        "h": 19
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 32,
-        "h": 19
-      },
-      "sourceSize": {
-        "w": 32,
-        "h": 19
-      }
-    },
-    "image__evolution__Divider_Details_Default": {
-      "frame": {
-        "x": 238,
-        "y": 1050,
-        "w": 98,
-        "h": 1
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 98,
-        "h": 1
-      },
-      "sourceSize": {
-        "w": 98,
-        "h": 1
-      }
-    },
-    "image__guide__ring": {
-      "frame": {
-        "x": 1530,
-        "y": 2,
-        "w": 160,
-        "h": 160
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 160,
-        "h": 160
-      },
-      "sourceSize": {
-        "w": 160,
-        "h": 160
-      }
-    },
-    "image__guide__hand": {
-      "frame": {
-        "x": 1694,
-        "y": 2,
-        "w": 88,
-        "h": 119
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 88,
-        "h": 119
-      },
-      "sourceSize": {
-        "w": 88,
-        "h": 119
-      }
-    },
-    "image__fengshen_ui__nav_battle_normal": {
-      "frame": {
-        "x": 1786,
-        "y": 2,
-        "w": 92,
-        "h": 80
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 92,
-        "h": 80
-      },
-      "sourceSize": {
-        "w": 92,
-        "h": 80
-      }
-    },
-    "image__fengshen_ui__arena_blades": {
-      "frame": {
-        "x": 1882,
-        "y": 2,
-        "w": 83,
-        "h": 78
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 83,
-        "h": 78
-      },
-      "sourceSize": {
-        "w": 83,
-        "h": 78
-      }
-    },
-    "image__fengshen_ui__jinzha_portrait": {
-      "frame": {
-        "x": 1969,
-        "y": 2,
-        "w": 77,
-        "h": 77
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 77,
-        "h": 77
-      },
-      "sourceSize": {
-        "w": 77,
-        "h": 77
       }
     },
     "image__fengshen_ui__nav_camp": {
       "frame": {
-        "x": 1969,
-        "y": 83,
+        "x": 1704,
+        "y": 310,
         "w": 70,
         "h": 72
       },
@@ -2142,8 +1002,8 @@
     },
     "image__fengshen_ui__nav_skill_normal": {
       "frame": {
-        "x": 1882,
-        "y": 84,
+        "x": 1778,
+        "y": 310,
         "w": 62,
         "h": 72
       },
@@ -2162,8 +1022,8 @@
     },
     "image__fengshen_ui__action_4": {
       "frame": {
-        "x": 1786,
-        "y": 86,
+        "x": 1844,
+        "y": 310,
         "w": 43,
         "h": 71
       },
@@ -2180,10 +1040,90 @@
         "h": 71
       }
     },
+    "image__ui_common_dier": {
+      "frame": {
+        "x": 1891,
+        "y": 310,
+        "w": 71,
+        "h": 69
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 71,
+        "h": 69
+      },
+      "sourceSize": {
+        "w": 71,
+        "h": 69
+      }
+    },
+    "image__ui_common_disan": {
+      "frame": {
+        "x": 1966,
+        "y": 310,
+        "w": 71,
+        "h": 69
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 71,
+        "h": 69
+      },
+      "sourceSize": {
+        "w": 71,
+        "h": 69
+      }
+    },
+    "image__ui_btn_common": {
+      "frame": {
+        "x": 2,
+        "y": 394,
+        "w": 210,
+        "h": 68
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 68
+      },
+      "sourceSize": {
+        "w": 210,
+        "h": 68
+      }
+    },
+    "image__ui_btn_xuanzhong": {
+      "frame": {
+        "x": 216,
+        "y": 394,
+        "w": 210,
+        "h": 68
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 210,
+        "h": 68
+      },
+      "sourceSize": {
+        "w": 210,
+        "h": 68
+      }
+    },
     "image__fengshen_ui__nav_attr_selected": {
       "frame": {
-        "x": 1694,
-        "y": 125,
+        "x": 430,
+        "y": 394,
         "w": 80,
         "h": 67
       },
@@ -2202,8 +1142,8 @@
     },
     "image__fengshen_ui__nav_town": {
       "frame": {
-        "x": 1948,
-        "y": 159,
+        "x": 514,
+        "y": 394,
         "w": 87,
         "h": 66
       },
@@ -2222,8 +1162,8 @@
     },
     "image__fengshen_ui__back_jade": {
       "frame": {
-        "x": 1833,
-        "y": 160,
+        "x": 605,
+        "y": 394,
         "w": 64,
         "h": 66
       },
@@ -2242,8 +1182,8 @@
     },
     "image__fengshen_ui__nav_attr_normal": {
       "frame": {
-        "x": 1530,
-        "y": 166,
+        "x": 673,
+        "y": 394,
         "w": 67,
         "h": 64
       },
@@ -2260,10 +1200,30 @@
         "h": 64
       }
     },
+    "image__equipment_detail__frame_white": {
+      "frame": {
+        "x": 744,
+        "y": 394,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
     "image__fengshen_ui__adventure_activity": {
       "frame": {
-        "x": 1601,
-        "y": 166,
+        "x": 812,
+        "y": 394,
         "w": 64,
         "h": 64
       },
@@ -2282,8 +1242,28 @@
     },
     "image__fengshen_ui__adventure_panel": {
       "frame": {
-        "x": 1669,
-        "y": 196,
+        "x": 880,
+        "y": 394,
+        "w": 64,
+        "h": 64
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 64,
+        "h": 64
+      },
+      "sourceSize": {
+        "w": 64,
+        "h": 64
+      }
+    },
+    "image__ui_tips": {
+      "frame": {
+        "x": 948,
+        "y": 394,
         "w": 64,
         "h": 64
       },
@@ -2302,8 +1282,8 @@
     },
     "image__fengshen_ui__nav_adventure": {
       "frame": {
-        "x": 1737,
-        "y": 196,
+        "x": 1016,
+        "y": 394,
         "w": 88,
         "h": 63
       },
@@ -2318,12 +1298,192 @@
       "sourceSize": {
         "w": 88,
         "h": 63
+      }
+    },
+    "image__combotext": {
+      "frame": {
+        "x": 1108,
+        "y": 394,
+        "w": 113,
+        "h": 62
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 113,
+        "h": 62
+      },
+      "sourceSize": {
+        "w": 113,
+        "h": 62
+      }
+    },
+    "image__crittext": {
+      "frame": {
+        "x": 1225,
+        "y": 394,
+        "w": 113,
+        "h": 62
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 113,
+        "h": 62
+      },
+      "sourceSize": {
+        "w": 113,
+        "h": 62
+      }
+    },
+    "image__dodgetext": {
+      "frame": {
+        "x": 1342,
+        "y": 394,
+        "w": 113,
+        "h": 62
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 113,
+        "h": 62
+      },
+      "sourceSize": {
+        "w": 113,
+        "h": 62
+      }
+    },
+    "image__injurytext": {
+      "frame": {
+        "x": 1459,
+        "y": 394,
+        "w": 113,
+        "h": 62
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 113,
+        "h": 62
+      },
+      "sourceSize": {
+        "w": 113,
+        "h": 62
+      }
+    },
+    "image__ui_common_right": {
+      "frame": {
+        "x": 1576,
+        "y": 394,
+        "w": 60,
+        "h": 62
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 60,
+        "h": 62
+      },
+      "sourceSize": {
+        "w": 60,
+        "h": 62
+      }
+    },
+    "image__Dropdown_Bg_176": {
+      "frame": {
+        "x": 1640,
+        "y": 394,
+        "w": 176,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 60
+      }
+    },
+    "image__dt_bg_03": {
+      "frame": {
+        "x": 1820,
+        "y": 394,
+        "w": 60,
+        "h": 60
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 60,
+        "h": 60
+      },
+      "sourceSize": {
+        "w": 60,
+        "h": 60
+      }
+    },
+    "image__evolution__Button_PickerLowQuality_Normal": {
+      "frame": {
+        "x": 2,
+        "y": 466,
+        "w": 176,
+        "h": 58
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 176,
+        "h": 58
+      },
+      "sourceSize": {
+        "w": 176,
+        "h": 58
+      }
+    },
+    "image__evolution__Button_PickerConfirm_Normal": {
+      "frame": {
+        "x": 182,
+        "y": 466,
+        "w": 145,
+        "h": 58
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 145,
+        "h": 58
+      },
+      "sourceSize": {
+        "w": 145,
+        "h": 58
       }
     },
     "image__fengshen_ui__nav_rank_normal": {
       "frame": {
-        "x": 746,
-        "y": 198,
+        "x": 331,
+        "y": 466,
         "w": 62,
         "h": 58
       },
@@ -2340,10 +1500,130 @@
         "h": 58
       }
     },
+    "image__item_selected": {
+      "frame": {
+        "x": 397,
+        "y": 466,
+        "w": 58,
+        "h": 58
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 58,
+        "h": 58
+      },
+      "sourceSize": {
+        "w": 58,
+        "h": 58
+      }
+    },
+    "image__Btn_Reset": {
+      "frame": {
+        "x": 459,
+        "y": 466,
+        "w": 56,
+        "h": 56
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 56
+      },
+      "sourceSize": {
+        "w": 56,
+        "h": 56
+      }
+    },
+    "image__xmfs_btn_08": {
+      "frame": {
+        "x": 519,
+        "y": 466,
+        "w": 53,
+        "h": 55
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 53,
+        "h": 55
+      },
+      "sourceSize": {
+        "w": 53,
+        "h": 55
+      }
+    },
+    "image__hz_btn_04": {
+      "frame": {
+        "x": 576,
+        "y": 466,
+        "w": 124,
+        "h": 53
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 124,
+        "h": 53
+      },
+      "sourceSize": {
+        "w": 124,
+        "h": 53
+      }
+    },
+    "image__jb_btn_03": {
+      "frame": {
+        "x": 704,
+        "y": 466,
+        "w": 124,
+        "h": 53
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 124,
+        "h": 53
+      },
+      "sourceSize": {
+        "w": 124,
+        "h": 53
+      }
+    },
+    "image__Panel_Attr_RowBg_904": {
+      "frame": {
+        "x": 832,
+        "y": 466,
+        "w": 96,
+        "h": 52
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 96,
+        "h": 52
+      },
+      "sourceSize": {
+        "w": 96,
+        "h": 52
+      }
+    },
     "image__effects__combat_power__glyphs__green_20159": {
       "frame": {
-        "x": 812,
-        "y": 198,
+        "x": 932,
+        "y": 466,
         "w": 49,
         "h": 51
       },
@@ -2362,8 +1642,8 @@
     },
     "image__effects__combat_power__glyphs__red_20159": {
       "frame": {
-        "x": 865,
-        "y": 198,
+        "x": 985,
+        "y": 466,
         "w": 49,
         "h": 51
       },
@@ -2380,10 +1660,50 @@
         "h": 51
       }
     },
+    "image__buff_4": {
+      "frame": {
+        "x": 1038,
+        "y": 466,
+        "w": 50,
+        "h": 50
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 50,
+        "h": 50
+      },
+      "sourceSize": {
+        "w": 50,
+        "h": 50
+      }
+    },
+    "image__buff_7": {
+      "frame": {
+        "x": 1092,
+        "y": 466,
+        "w": 50,
+        "h": 50
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 50,
+        "h": 50
+      },
+      "sourceSize": {
+        "w": 50,
+        "h": 50
+      }
+    },
     "image__effects__combat_power__glyphs__green_20140": {
       "frame": {
-        "x": 918,
-        "y": 198,
+        "x": 1146,
+        "y": 466,
         "w": 54,
         "h": 49
       },
@@ -2402,8 +1722,8 @@
     },
     "image__effects__combat_power__glyphs__red_20140": {
       "frame": {
-        "x": 976,
-        "y": 198,
+        "x": 1204,
+        "y": 466,
         "w": 54,
         "h": 49
       },
@@ -2422,8 +1742,8 @@
     },
     "image__effects__combat_power__glyphs__green_20806": {
       "frame": {
-        "x": 1034,
-        "y": 198,
+        "x": 1262,
+        "y": 466,
         "w": 52,
         "h": 49
       },
@@ -2442,8 +1762,8 @@
     },
     "image__effects__combat_power__glyphs__red_20806": {
       "frame": {
-        "x": 1090,
-        "y": 198,
+        "x": 1318,
+        "y": 466,
         "w": 52,
         "h": 49
       },
@@ -2462,8 +1782,8 @@
     },
     "image__effects__combat_power__glyphs__green_19975": {
       "frame": {
-        "x": 1146,
-        "y": 198,
+        "x": 1374,
+        "y": 466,
         "w": 54,
         "h": 47
       },
@@ -2482,8 +1802,8 @@
     },
     "image__effects__combat_power__glyphs__red_19975": {
       "frame": {
-        "x": 1204,
-        "y": 198,
+        "x": 1432,
+        "y": 466,
         "w": 54,
         "h": 47
       },
@@ -2502,8 +1822,8 @@
     },
     "image__fengshen_ui__action_1": {
       "frame": {
-        "x": 1262,
-        "y": 198,
+        "x": 1490,
+        "y": 466,
         "w": 47,
         "h": 47
       },
@@ -2522,8 +1842,8 @@
     },
     "image__fengshen_ui__action_2": {
       "frame": {
-        "x": 1833,
-        "y": 86,
+        "x": 1541,
+        "y": 466,
         "w": 43,
         "h": 47
       },
@@ -2542,8 +1862,8 @@
     },
     "image__effects__combat_power__glyphs__gold_20159": {
       "frame": {
-        "x": 1901,
-        "y": 160,
+        "x": 1588,
+        "y": 466,
         "w": 43,
         "h": 45
       },
@@ -2560,10 +1880,30 @@
         "h": 45
       }
     },
+    "image__evolution__Badge_Unlocked_Default": {
+      "frame": {
+        "x": 1635,
+        "y": 466,
+        "w": 178,
+        "h": 44
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 178,
+        "h": 44
+      },
+      "sourceSize": {
+        "w": 178,
+        "h": 44
+      }
+    },
     "image__effects__combat_power__glyphs__gold_20140": {
       "frame": {
-        "x": 1313,
-        "y": 198,
+        "x": 1817,
+        "y": 466,
         "w": 48,
         "h": 43
       },
@@ -2582,8 +1922,8 @@
     },
     "image__fengshen_ui__action_3": {
       "frame": {
-        "x": 1365,
-        "y": 198,
+        "x": 1869,
+        "y": 466,
         "w": 47,
         "h": 43
       },
@@ -2602,8 +1942,8 @@
     },
     "image__effects__combat_power__glyphs__gold_20806": {
       "frame": {
-        "x": 1416,
-        "y": 198,
+        "x": 1920,
+        "y": 466,
         "w": 46,
         "h": 43
       },
@@ -2622,8 +1962,8 @@
     },
     "image__effects__combat_power__glyphs__green_51": {
       "frame": {
-        "x": 1466,
-        "y": 198,
+        "x": 1970,
+        "y": 466,
         "w": 36,
         "h": 42
       },
@@ -2642,8 +1982,8 @@
     },
     "image__effects__combat_power__glyphs__green_53": {
       "frame": {
-        "x": 486,
-        "y": 206,
+        "x": 2010,
+        "y": 466,
         "w": 36,
         "h": 42
       },
@@ -2662,8 +2002,8 @@
     },
     "image__effects__combat_power__glyphs__green_56": {
       "frame": {
-        "x": 526,
-        "y": 206,
+        "x": 2,
+        "y": 528,
         "w": 36,
         "h": 42
       },
@@ -2682,8 +2022,8 @@
     },
     "image__effects__combat_power__glyphs__red_51": {
       "frame": {
-        "x": 566,
-        "y": 206,
+        "x": 42,
+        "y": 528,
         "w": 36,
         "h": 42
       },
@@ -2702,8 +2042,8 @@
     },
     "image__effects__combat_power__glyphs__red_53": {
       "frame": {
-        "x": 606,
-        "y": 206,
+        "x": 82,
+        "y": 528,
         "w": 36,
         "h": 42
       },
@@ -2722,8 +2062,8 @@
     },
     "image__effects__combat_power__glyphs__red_56": {
       "frame": {
-        "x": 646,
-        "y": 206,
+        "x": 122,
+        "y": 528,
         "w": 36,
         "h": 42
       },
@@ -2742,8 +2082,8 @@
     },
     "image__effects__combat_power__glyphs__green_48": {
       "frame": {
-        "x": 686,
-        "y": 206,
+        "x": 162,
+        "y": 528,
         "w": 35,
         "h": 42
       },
@@ -2762,8 +2102,8 @@
     },
     "image__effects__combat_power__glyphs__green_54": {
       "frame": {
-        "x": 1901,
-        "y": 209,
+        "x": 201,
+        "y": 528,
         "w": 35,
         "h": 42
       },
@@ -2782,8 +2122,8 @@
     },
     "image__effects__combat_power__glyphs__green_57": {
       "frame": {
-        "x": 1940,
-        "y": 229,
+        "x": 240,
+        "y": 528,
         "w": 35,
         "h": 42
       },
@@ -2802,8 +2142,8 @@
     },
     "image__effects__combat_power__glyphs__red_48": {
       "frame": {
-        "x": 1979,
-        "y": 229,
+        "x": 279,
+        "y": 528,
         "w": 35,
         "h": 42
       },
@@ -2822,8 +2162,8 @@
     },
     "image__effects__combat_power__glyphs__red_54": {
       "frame": {
-        "x": 1829,
-        "y": 230,
+        "x": 318,
+        "y": 528,
         "w": 35,
         "h": 42
       },
@@ -2842,8 +2182,8 @@
     },
     "image__effects__combat_power__glyphs__red_57": {
       "frame": {
-        "x": 1506,
-        "y": 234,
+        "x": 357,
+        "y": 528,
         "w": 35,
         "h": 42
       },
@@ -2862,8 +2202,8 @@
     },
     "image__effects__combat_power__glyphs__gold_19975": {
       "frame": {
-        "x": 1545,
-        "y": 234,
+        "x": 396,
+        "y": 528,
         "w": 48,
         "h": 41
       },
@@ -2882,8 +2222,8 @@
     },
     "image__effects__combat_power__glyphs__green_50": {
       "frame": {
-        "x": 1597,
-        "y": 234,
+        "x": 448,
+        "y": 528,
         "w": 36,
         "h": 41
       },
@@ -2902,8 +2242,8 @@
     },
     "image__effects__combat_power__glyphs__green_52": {
       "frame": {
-        "x": 1466,
-        "y": 244,
+        "x": 488,
+        "y": 528,
         "w": 36,
         "h": 41
       },
@@ -2922,8 +2262,8 @@
     },
     "image__effects__combat_power__glyphs__red_50": {
       "frame": {
-        "x": 1313,
-        "y": 245,
+        "x": 528,
+        "y": 528,
         "w": 36,
         "h": 41
       },
@@ -2942,8 +2282,8 @@
     },
     "image__effects__combat_power__glyphs__red_52": {
       "frame": {
-        "x": 1353,
-        "y": 245,
+        "x": 568,
+        "y": 528,
         "w": 36,
         "h": 41
       },
@@ -2962,8 +2302,8 @@
     },
     "image__effects__combat_power__glyphs__green_55": {
       "frame": {
-        "x": 1393,
-        "y": 245,
+        "x": 608,
+        "y": 528,
         "w": 33,
         "h": 41
       },
@@ -2982,8 +2322,8 @@
     },
     "image__effects__combat_power__glyphs__red_55": {
       "frame": {
-        "x": 1146,
-        "y": 249,
+        "x": 645,
+        "y": 528,
         "w": 33,
         "h": 41
       },
@@ -3002,8 +2342,8 @@
     },
     "image__effects__combat_power__glyphs__green_49": {
       "frame": {
-        "x": 2018,
-        "y": 229,
+        "x": 682,
+        "y": 528,
         "w": 26,
         "h": 41
       },
@@ -3022,8 +2362,8 @@
     },
     "image__effects__combat_power__glyphs__red_49": {
       "frame": {
-        "x": 1868,
-        "y": 230,
+        "x": 712,
+        "y": 528,
         "w": 26,
         "h": 41
       },
@@ -3040,10 +2380,90 @@
         "h": 41
       }
     },
+    "image__evolution__Button_Add_Disabled": {
+      "frame": {
+        "x": 742,
+        "y": 528,
+        "w": 94,
+        "h": 39
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 94,
+        "h": 39
+      },
+      "sourceSize": {
+        "w": 94,
+        "h": 39
+      }
+    },
+    "image__evolution__Button_Add_Normal": {
+      "frame": {
+        "x": 840,
+        "y": 528,
+        "w": 94,
+        "h": 39
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 94,
+        "h": 39
+      },
+      "sourceSize": {
+        "w": 94,
+        "h": 39
+      }
+    },
+    "image__evolution__Button_Add_Pressed": {
+      "frame": {
+        "x": 938,
+        "y": 528,
+        "w": 94,
+        "h": 39
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 94,
+        "h": 39
+      },
+      "sourceSize": {
+        "w": 94,
+        "h": 39
+      }
+    },
+    "image__js_ys_01": {
+      "frame": {
+        "x": 1036,
+        "y": 528,
+        "w": 38,
+        "h": 38
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 38,
+        "h": 38
+      },
+      "sourceSize": {
+        "w": 38,
+        "h": 38
+      }
+    },
     "image__effects__combat_power__glyphs__gold_51": {
       "frame": {
-        "x": 1430,
-        "y": 245,
+        "x": 1078,
+        "y": 528,
         "w": 30,
         "h": 36
       },
@@ -3062,8 +2482,8 @@
     },
     "image__effects__combat_power__glyphs__gold_53": {
       "frame": {
-        "x": 1183,
-        "y": 249,
+        "x": 1112,
+        "y": 528,
         "w": 30,
         "h": 36
       },
@@ -3082,8 +2502,8 @@
     },
     "image__effects__combat_power__glyphs__gold_56": {
       "frame": {
-        "x": 1217,
-        "y": 249,
+        "x": 1146,
+        "y": 528,
         "w": 30,
         "h": 36
       },
@@ -3102,8 +2522,8 @@
     },
     "image__effects__combat_power__glyphs__gold_48": {
       "frame": {
-        "x": 1251,
-        "y": 249,
+        "x": 1180,
+        "y": 528,
         "w": 29,
         "h": 36
       },
@@ -3122,8 +2542,8 @@
     },
     "image__effects__combat_power__glyphs__gold_54": {
       "frame": {
-        "x": 918,
-        "y": 251,
+        "x": 1213,
+        "y": 528,
         "w": 29,
         "h": 36
       },
@@ -3142,8 +2562,8 @@
     },
     "image__effects__combat_power__glyphs__gold_57": {
       "frame": {
-        "x": 951,
-        "y": 251,
+        "x": 1246,
+        "y": 528,
         "w": 29,
         "h": 36
       },
@@ -3160,10 +2580,50 @@
         "h": 36
       }
     },
+    "image__evolution__Progress_Track_Full": {
+      "frame": {
+        "x": 1279,
+        "y": 528,
+        "w": 147,
+        "h": 35
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 147,
+        "h": 35
+      },
+      "sourceSize": {
+        "w": 147,
+        "h": 35
+      }
+    },
+    "image__evolution__Progress_Track_Normal": {
+      "frame": {
+        "x": 1430,
+        "y": 528,
+        "w": 142,
+        "h": 35
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 142,
+        "h": 35
+      },
+      "sourceSize": {
+        "w": 142,
+        "h": 35
+      }
+    },
     "image__effects__combat_power__glyphs__gold_50": {
       "frame": {
-        "x": 984,
-        "y": 251,
+        "x": 1576,
+        "y": 528,
         "w": 30,
         "h": 35
       },
@@ -3182,8 +2642,8 @@
     },
     "image__effects__combat_power__glyphs__gold_52": {
       "frame": {
-        "x": 1018,
-        "y": 251,
+        "x": 1610,
+        "y": 528,
         "w": 30,
         "h": 35
       },
@@ -3202,8 +2662,8 @@
     },
     "image__effects__combat_power__glyphs__gold_55": {
       "frame": {
-        "x": 1637,
-        "y": 234,
+        "x": 1644,
+        "y": 528,
         "w": 27,
         "h": 35
       },
@@ -3220,10 +2680,50 @@
         "h": 35
       }
     },
+    "image__zl_ys_03": {
+      "frame": {
+        "x": 1675,
+        "y": 528,
+        "w": 24,
+        "h": 35
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 35
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 35
+      }
+    },
+    "image__zl_ys_04": {
+      "frame": {
+        "x": 1703,
+        "y": 528,
+        "w": 24,
+        "h": 35
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 35
+      },
+      "sourceSize": {
+        "w": 24,
+        "h": 35
+      }
+    },
     "image__effects__combat_power__glyphs__gold_49": {
       "frame": {
-        "x": 1284,
-        "y": 249,
+        "x": 1731,
+        "y": 528,
         "w": 20,
         "h": 35
       },
@@ -3242,8 +2742,8 @@
     },
     "image__effects__combat_power__glyphs__green_43": {
       "frame": {
-        "x": 1052,
-        "y": 251,
+        "x": 1755,
+        "y": 528,
         "w": 34,
         "h": 33
       },
@@ -3262,8 +2762,8 @@
     },
     "image__effects__combat_power__glyphs__red_43": {
       "frame": {
-        "x": 1090,
-        "y": 251,
+        "x": 1793,
+        "y": 528,
         "w": 34,
         "h": 33
       },
@@ -3282,8 +2782,8 @@
     },
     "image__fengshen_ui__campaign_swords": {
       "frame": {
-        "x": 486,
-        "y": 252,
+        "x": 1831,
+        "y": 528,
         "w": 33,
         "h": 33
       },
@@ -3302,8 +2802,8 @@
     },
     "image__fengshen_ui__title_spirit": {
       "frame": {
-        "x": 523,
-        "y": 252,
+        "x": 1868,
+        "y": 528,
         "w": 89,
         "h": 32
       },
@@ -3322,8 +2822,8 @@
     },
     "image__fengshen_ui__title_shentong": {
       "frame": {
-        "x": 616,
-        "y": 252,
+        "x": 1961,
+        "y": 528,
         "w": 84,
         "h": 32
       },
@@ -3342,8 +2842,8 @@
     },
     "image__fengshen_ui__title_pet": {
       "frame": {
-        "x": 812,
-        "y": 253,
+        "x": 2,
+        "y": 574,
         "w": 83,
         "h": 32
       },
@@ -3362,8 +2862,8 @@
     },
     "image__fengshen_ui__adventure_pointer": {
       "frame": {
-        "x": 704,
-        "y": 260,
+        "x": 89,
+        "y": 574,
         "w": 56,
         "h": 32
       },
@@ -3380,12 +2880,12 @@
         "h": 32
       }
     },
-    "image__fengshen_ui__campaign_enemy": {
+    "image__evolution__Icon_Close_Default": {
       "frame": {
-        "x": 1778,
-        "y": 161,
+        "x": 149,
+        "y": 574,
         "w": 32,
-        "h": 30
+        "h": 32
       },
       "rotated": false,
       "trimmed": false,
@@ -3393,17 +2893,17 @@
         "x": 0,
         "y": 0,
         "w": 32,
-        "h": 30
+        "h": 32
       },
       "sourceSize": {
         "w": 32,
-        "h": 30
+        "h": 32
       }
     },
     "image__fengshen_ui__campaign_elite": {
       "frame": {
-        "x": 1898,
-        "y": 255,
+        "x": 185,
+        "y": 574,
         "w": 32,
         "h": 30
       },
@@ -3418,12 +2918,172 @@
       "sourceSize": {
         "w": 32,
         "h": 30
+      }
+    },
+    "image__fengshen_ui__campaign_enemy": {
+      "frame": {
+        "x": 221,
+        "y": 574,
+        "w": 32,
+        "h": 30
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 30
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 30
+      }
+    },
+    "image__ui_tishi_hongdian": {
+      "frame": {
+        "x": 257,
+        "y": 574,
+        "w": 30,
+        "h": 30
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 30,
+        "h": 30
+      },
+      "sourceSize": {
+        "w": 30,
+        "h": 30
+      }
+    },
+    "image__evolution__Progress_Fill_Normal": {
+      "frame": {
+        "x": 291,
+        "y": 574,
+        "w": 172,
+        "h": 29
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 172,
+        "h": 29
+      },
+      "sourceSize": {
+        "w": 172,
+        "h": 29
+      }
+    },
+    "image__evolution__Progress_Preview_Stripes": {
+      "frame": {
+        "x": 467,
+        "y": 574,
+        "w": 150,
+        "h": 29
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 150,
+        "h": 29
+      },
+      "sourceSize": {
+        "w": 150,
+        "h": 29
+      }
+    },
+    "image__evolution__Progress_Fill_Full": {
+      "frame": {
+        "x": 621,
+        "y": 574,
+        "w": 134,
+        "h": 29
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 134,
+        "h": 29
+      },
+      "sourceSize": {
+        "w": 134,
+        "h": 29
+      }
+    },
+    "image__evolution__Icon_Remove_Normal": {
+      "frame": {
+        "x": 759,
+        "y": 574,
+        "w": 29,
+        "h": 29
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 29,
+        "h": 29
+      },
+      "sourceSize": {
+        "w": 29,
+        "h": 29
+      }
+    },
+    "image__evolution__Icon_Remove_Pressed": {
+      "frame": {
+        "x": 792,
+        "y": 574,
+        "w": 29,
+        "h": 29
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 29,
+        "h": 29
+      },
+      "sourceSize": {
+        "w": 29,
+        "h": 29
+      }
+    },
+    "image__evolution__Icon_SelectedTick_Default": {
+      "frame": {
+        "x": 825,
+        "y": 574,
+        "w": 29,
+        "h": 29
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 29,
+        "h": 29
+      },
+      "sourceSize": {
+        "w": 29,
+        "h": 29
       }
     },
     "image__effects__combat_power__glyphs__gold_43": {
       "frame": {
-        "x": 764,
-        "y": 260,
+        "x": 858,
+        "y": 574,
         "w": 28,
         "h": 27
       },
@@ -3440,10 +3100,30 @@
         "h": 27
       }
     },
+    "image__HPBars_Frame_Dark_160": {
+      "frame": {
+        "x": 890,
+        "y": 574,
+        "w": 160,
+        "h": 26
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 160,
+        "h": 26
+      },
+      "sourceSize": {
+        "w": 160,
+        "h": 26
+      }
+    },
     "image__effects__combat_power__glyphs__arrow_red": {
       "frame": {
-        "x": 1948,
-        "y": 84,
+        "x": 1054,
+        "y": 574,
         "w": 17,
         "h": 22
       },
@@ -3462,8 +3142,8 @@
     },
     "image__effects__combat_power__glyphs__arrow_green": {
       "frame": {
-        "x": 1948,
-        "y": 110,
+        "x": 1075,
+        "y": 574,
         "w": 16,
         "h": 21
       },
@@ -3480,10 +3160,50 @@
         "h": 21
       }
     },
+    "image__df_ys_21_2": {
+      "frame": {
+        "x": 1095,
+        "y": 574,
+        "w": 32,
+        "h": 19
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 19
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 19
+      }
+    },
+    "image__df_ys_21": {
+      "frame": {
+        "x": 1131,
+        "y": 574,
+        "w": 32,
+        "h": 19
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 32,
+        "h": 19
+      },
+      "sourceSize": {
+        "w": 32,
+        "h": 19
+      }
+    },
     "image__effects__combat_power__glyphs__green_46": {
       "frame": {
-        "x": 1833,
-        "y": 137,
+        "x": 1167,
+        "y": 574,
         "w": 19,
         "h": 19
       },
@@ -3502,8 +3222,8 @@
     },
     "image__effects__combat_power__glyphs__red_46": {
       "frame": {
-        "x": 1856,
-        "y": 137,
+        "x": 1190,
+        "y": 574,
         "w": 19,
         "h": 19
       },
@@ -3522,8 +3242,8 @@
     },
     "image__effects__combat_power__glyphs__green_45": {
       "frame": {
-        "x": 1737,
-        "y": 263,
+        "x": 1213,
+        "y": 574,
         "w": 32,
         "h": 16
       },
@@ -3542,8 +3262,8 @@
     },
     "image__effects__combat_power__glyphs__red_45": {
       "frame": {
-        "x": 1773,
-        "y": 263,
+        "x": 1249,
+        "y": 574,
         "w": 32,
         "h": 16
       },
@@ -3562,8 +3282,8 @@
     },
     "image__effects__combat_power__glyphs__gold_46": {
       "frame": {
-        "x": 1948,
-        "y": 135,
+        "x": 1285,
+        "y": 574,
         "w": 13,
         "h": 13
       },
@@ -3582,8 +3302,8 @@
     },
     "image__effects__combat_power__glyphs__gold_45": {
       "frame": {
-        "x": 1668,
-        "y": 264,
+        "x": 1302,
+        "y": 574,
         "w": 26,
         "h": 10
       },
@@ -3599,13 +3319,33 @@
         "w": 26,
         "h": 10
       }
+    },
+    "image__evolution__Divider_Details_Default": {
+      "frame": {
+        "x": 1332,
+        "y": 574,
+        "w": 98,
+        "h": 1
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 98,
+        "h": 1
+      },
+      "sourceSize": {
+        "w": 98,
+        "h": 1
+      }
     }
   },
   "meta": {
     "image": "common.png",
     "size": {
       "w": 2048,
-      "h": 1078
+      "h": 608
     },
     "scale": "1"
   }

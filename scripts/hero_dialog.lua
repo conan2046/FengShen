@@ -60,7 +60,7 @@ local function powerBadge(parent,x,y,w,prefix,id)
     end
     return host
 end
-local font="realm-body"
+local font="sans"
 local function word(p,s,x,y,w,h,size,color,stroke,align)
     local n=label(s,size,color,stroke)
     local weight="normal"
@@ -74,10 +74,6 @@ end
 local function rect(p,x,y,w,h,bg,border,r)
     return put(p,UI.Panel{backgroundColor=bg,borderColor=border,borderWidth=border and 2.5 or 0,
         borderRadius=r or 4,pointerEvents="none"},x,y,w,h)
-end
-local function prepare()
-    local nvg=UI.GetNVGContext()
-    if nvgFindFont(nvg,font)<0 then assert(nvgCreateFont(nvg,font,"Fonts/MiSans-Regular.ttf")>=0) end
 end
 
 local function btn(parent,id,text,x,y,cancel,callback,compact)
@@ -124,5 +120,5 @@ local function reward(root,host,row,x,y,size,click,id)
     word(cell,tostring(row.count),size/2-4,size-14,size-9,23,21,white,"#27150B","right")
     return cell
 end
-return {prepare=prepare,ink=ink,white=white,put=put,selection=selection,label=label,card=card,word=word,rect=rect,
+return {ink=ink,white=white,put=put,selection=selection,label=label,card=card,word=word,rect=rect,
     button=btn,icon=icon,reward=reward,powerBadge=powerBadge}

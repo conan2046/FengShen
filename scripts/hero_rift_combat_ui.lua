@@ -55,7 +55,7 @@ end
 local function portal(root,x,left,map)
     local ring=require("hero_rift_fx").door(root,x,left)
     D.word(root,map.name,x,339,210,47,32,D.white,"#462517")
-    D.word(root,string.rep("★",map.stars),x,486,137,47,28,gold,"#4A2315")
+    D.word(root,map.stars.."星",x,486,137,47,28,gold,"#4A2315")
     return ring
 end
 

@@ -39,7 +39,7 @@ function M.New(ui, scene, stage, layout, preview, onOpen, onClose)
             fontColor={255,255,255,255},pointerEvents='none'}
         local function refresh() label:SetText(name..'  '..string.format(fmt,s.tune[key])) end
         panel:AddChild(label)
-        for _,v in ipairs({{-1,'－',layout.width-340},{1,'＋',layout.width-170}}) do
+        for _,v in ipairs({{-1,'-',layout.width-340},{1,'+',layout.width-170}}) do
             local direction,text,x=v[1],v[2],v[3]
             panel:AddChild(ui.Button{id='jinzha_'..key..(direction<0 and '_minus' or '_plus'),text=text,
                 position='absolute',left=x,top=y,width=140,height=50,fontSize=28,

@@ -21,7 +21,7 @@ return function(M, ctx)
             and not require("hero_duobao_ui").active()
             and not require("hero_yuxu_ui").active()
             and not require("hero_library_ui").active()
-            and not (M.AutoUI and M.AutoUI.active()) and not require("hero_campaign_ui").opened()
+            and not (M.AutoUI and M.AutoUI.active())
             and not ctx.dialogs.newPlayerGuideOverlay and not ctx.dialogs.offlineRewardOverlay
             and not (M.RiftUI and M.RiftUI.active())
             and not require("hero_reward_ui").isOpen(ctx.view.root)
@@ -115,7 +115,7 @@ return function(M, ctx)
         end
         if (M.RiftUI and M.RiftUI.active()) or (M.WarehouseUI and M.WarehouseUI.active()) or (M.SpiritUI and M.SpiritUI.active()) or ctx.dialogs.newPlayerGuideOverlay or ctx.dialogs.offlineRewardOverlay
             or (M.ActivityUI and M.ActivityUI.active()) or (M.EquipmentUI and M.EquipmentUI.ComparingDrop())
-            or (M.AutoUI and M.AutoUI.active()) or require("hero_campaign_ui").opened()
+            or (M.AutoUI and M.AutoUI.active())
             or (M.WingUI and M.WingUI.active())
             or (M.ProfileUI and M.ProfileUI.active()) or shopOpen
             or (M.EquipmentUI and M.EquipmentUI.World.active()) or (M.RealmUI and M.RealmUI.active()) then
@@ -137,7 +137,7 @@ return function(M, ctx)
             local item = ctx.view.taskRows[1] and ctx.view.taskRows[1].item
             local g=M.UsesHeroGear() and GD.main.heroResources.gear
             if ctx.pageShown=="battle" and item and item.complete and item.task.autoTask and require("hero_auto").enabled(g)
-                and require("hero_auto").selected(g,"task") and not HeroHome.menuActive() and not require("hero_campaign_ui").opened()
+                and require("hero_auto").selected(g,"task") and not HeroHome.menuActive()
                 and not (M.WingUI and M.WingUI.active())
                 and not require("hero_reward_ui").isOpen(ctx.view.root) then
                 if ctx.view.autoClaimCode~=item.task.code then ctx.view.autoClaimCode,ctx.view.autoClaimTime=item.task.code,0 end
@@ -250,14 +250,10 @@ return function(M, ctx)
             local previousDistance = realtime.distance or 0
             local st=M.UsesHeroGear() and GD.main.heroResources
             local auto=require("hero_auto")
-            if ctx.pageShown=="battle" and ctx.battle.heroGear and ctx.battle.heroGear.farming and realtime:canEnterBoss()
-                and #ctx.battle.heroGear.queue==0 and not require("hero_campaign_ui").mounted() then
-                require("hero_campaign_ui").ready(M.HeroEquipmentOptions(),realtime,ctx.battle.layer)
-            end
             local shortage=st and ctx.battle.heroGear and auto.enabled(st.gear) and not auto.canPay(st)
             local paused=shortage and realtime.state=="advance" and not ctx.battle.heroGear.plan.bossRoom
                 and #ctx.battle.heroGear.queue==0
-            -- 首领待战仍要处理手动挑战入口，不能跳过 onBossReady。
+            -- 首领待战仍须处理自动挑战和回刷，不能跳过 onBossReady。
             if paused or (shortage and realtime.state=="bossReady") then
                 require("hero_skill_battle").tickPausedCooldowns(ctx.battle,dt * ctx.gameSpeed)
             end

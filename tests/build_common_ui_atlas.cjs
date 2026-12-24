@@ -6,14 +6,11 @@ const previous=JSON.parse(fs.readFileSync(json,'utf8'));
 // Output at the largest intended UI size. Sliceable bars retain their end caps;
 // only their repeatable centre is shortened.
 const resize={
-  'image/equipment_page/05_Icon_General_EquipmentShowcase_Default_001.png':[480,480],
   'image/ad.png':[84,85], 'image/fengshen_ui/hud_settings.png':[84,85], 'image/fengshen_ui/hud_speed.png':[84,85],
   'image/fengshen_ui/locked_skill_slot.png':[150,150], 'image/book.png':[124,124], 'image/gen.png':[124,124],
-  'image/equipment_detail/frame_rainbow.png':[192,192],
-  'image/Btn_Reset.png':[56,56], 'image/fengshen_ui/hud_stage.png':[300,75], 'image/fengshen_ui/hud_wave.png':[320,72],
+  'image/Btn_Reset.png':[56,56],
 };
 const crop={
-  'image/equipment_page/02_Button_PrimaryAction_Default_001.png':{w:84,h:82,prepareW:273,left:30,right:30},
   'image/Panel_Attr_RowBg_904.png':{w:96,h:52,left:32,right:32},
 };
 // The manifest owns membership. Never collect scene backgrounds or retired art by scanning directories.
@@ -53,7 +50,7 @@ async function main(){
   // Reuse exact coordinates (also referenced by hp_frame_slices) for same-size replacements.
   const padding=2,limit=2048;
   let {w:width,h}=previous.meta.size;
-  if(entries.every(e=>{
+  if(!process.argv.includes('--repack') && entries.every(e=>{
     const f=previous.frames[e.k]?.frame;
     return f&&e.w===f.w&&e.h===f.h;
   })){

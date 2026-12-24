@@ -306,7 +306,6 @@ return function(M, ctx)
             end
             if result.autoEquipped then M.RefreshHeroHome() end
             if ctx.pageShown=='bag' and M.EquipmentUI then M.EquipmentUI.RefreshBag() end
-            if ctx.pageShown=='equipment' and result.autoEquipped then M.EquipmentPage.Refresh() end
             if result.error then ctx.common.gameToast(result.error, {duration=2,variant='warning'}) end
             if result.items and #result.items > 0 then
                 local origin=dropOrigin(monster)

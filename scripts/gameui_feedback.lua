@@ -215,7 +215,7 @@ return function(M, ctx)
         local panel = UI.Panel {id="gm_hit_stop_controls",position="absolute",left=36,top=196,
             width=274,height=78,gap=4,pointerEvents="box-none"}
         local row = UI.Row {width=274,height=50,gap=8,alignItems="center"}
-        local field = UI.TextField {id="gm_hit_stop_frames",value=M.GMHitStop.draft,placeholder="0–60",maxLength=2,
+        local field = UI.TextField {id="gm_hit_stop_frames",value=M.GMHitStop.draft,placeholder="0-60",maxLength=2,
             width=136,height=50,fontSize=24,textColor={0,0,0,255},cursorColor={0,0,0,255},
             placeholderColor={110,100,80,255},backgroundColor={255,246,220,245},
             borderColor=ctx.common.rgba(ctx.common.colors.gold),borderWidth=2,borderRadius=7,paddingHorizontal=10,
@@ -271,7 +271,7 @@ return function(M, ctx)
         local digits=tostring(raw or ""):match("^%s*(%d+)%s*$")
         local frames=digits and tonumber(digits)
         if not frames or frames>60 then
-            ctx.common.gameToast("请输入0–60的整数帧数，0为关闭顿帧。",{duration=2,variant='warning'})
+            ctx.common.gameToast("请输入0-60的整数帧数，0为关闭顿帧。",{duration=2,variant='warning'})
             return false
         end
         M.GMHitStop.confirmed=frames

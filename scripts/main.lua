@@ -142,8 +142,8 @@ function Start()
         scale = UI.Scale.DESIGN_RESOLUTION(1080, 1920),
         fonts = {
             { family = "sans", weights = {
-                normal = "Fonts/NotoSansSC-Black.ttf",
-                bold = "Fonts/NotoSansSC-Black.ttf",
+                normal = "Fonts/yuyang-W04.ttf",
+                bold = "Fonts/yuyang-W04.ttf",
             } },
         },
     })

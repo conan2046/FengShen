@@ -24,7 +24,7 @@ function M.Attach(UI,row,width,height,options)
     local function keyFor(path)
         -- 旧技能图标走控件的神通宫格裁图；只有带帧表的宝石参与批绘。
         local name=path:match('^image/equipment_runes_v1/([^/]+)%.png$')
-        if name and name~='shortcut' then
+        if name then
             local group,key=require('equipment_icons').GemFrame(name)
             return key,group
         end

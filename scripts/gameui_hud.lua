@@ -118,18 +118,10 @@ return function(M, ctx)
         waveBlock:AddChild(ctx.view.waveLabel)
         top:AddChild(waveBlock)
         ctx.view.roomProgress=require("hero_campaign_hud").create(waveBlock,function()
-            if ctx.pageShown=="battle" then require("hero_campaign_ui").open() end
+            if M.rt and M.CanShowDrops() and not require("hero_compare").pending() then
+                M.rt:challengeBoss()
+            end
         end)
-
-        -- 模式切换（底图 HUD_WavePanel.png）
-        ctx.view.modeBtn = UI.Panel { id = "trial_mode_button", position = "absolute", left = 850, top = GEO.hudTop + GEO.HUD_PAD_TOP, width = 190, height = 72,
-            backgroundImage = A.ui_hud_wave, backgroundFit = "fill", justifyContent = "center", alignItems = "center",
-            paddingLeft = 50 }   -- 缩窄后为图标及文字同时留出空间。
-        ctx.view.modeBtnLabel = UI.Label { text = "", fontSize = 18, fontColor = ctx.common.colors.ink, fontWeight = "bold", whiteSpace = "nowrap" }
-        ctx.view.modeBtn:AddChild(ctx.view.modeBtnLabel)
-        ctx.view.modeBtn.props.onClick = function() M.ToggleMode() end
-        ctx.common.bindPressFeedback(ctx.view.modeBtn)
-        top:AddChild(ctx.view.modeBtn)
 
         -- 功能按钮与关卡牌顶部对齐。
         local btnY = GEO.hudTop + GEO.HUD_PAD_TOP
@@ -139,21 +131,9 @@ return function(M, ctx)
             { img = 'image/fengshen_ui/hud_settings.png', fn = function()
                 if ctx.pageShown == "auto_push_settings" then
                     local destination = ctx.view.settingsReturnPage or "attr"
-                    local equipment = ctx.view.settingsReturnEquipment
-                    ctx.view.settingsReturnEquipment = nil
                     M.ShowPage(destination)
-                    if destination == 'equipment' and equipment then
-                        M.EquipmentPage.Open(equipment.options, equipment.mode)
-                        if equipment.slot and M.EquipmentPage.options then
-                            M.EquipmentPage.selectedSlot = equipment.slot
-                            M.EquipmentPage.Refresh()
-                        end
-                    end
                 else
                     ctx.view.settingsReturnPage = ctx.pageShown
-                    ctx.view.settingsReturnEquipment = ctx.pageShown == 'equipment' and M.EquipmentPage.options and {
-                        options = M.EquipmentPage.options, mode = M.EquipmentPage.mode, slot = M.EquipmentPage.selectedSlot,
-                    } or nil
                     M.ShowPage("auto_push_settings")
                 end
             end },
@@ -432,9 +412,6 @@ return function(M, ctx)
     --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
         local showHelp = not battleTestActive and not arenaTestActive and GD.session.mode == "main"
     ]====]
-        local hideTrialButton = M.rt ~= nil or (not ctx.battleTestActive and GD.session.mode == "main"
-            and (GD.main.bestLayer or 0) < assert(GD.cfg.modes.trial.unlockLayer, "trial 模式缺少 unlockLayer"))
-        if ctx.view.modeBtn then ctx.view.modeBtn:SetVisible(not hideTrialButton) end
         M.RefreshFpsLayout()
         local displayLayer = run.layer
         local stats = GD.computeFinals(run.alloc, ctx.battle.playerBuff)
@@ -459,19 +436,6 @@ return function(M, ctx)
                 M.RefreshFpsLayout()
                 if ctx.view.taskRows then M.RefreshTasks() end
             end
-        end
-        -- 底图 HUD_WavePanel.png 内部为深色，文字必须用浅色（C.ink 深棕会不可见）
-    --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
-        if arenaTestActive then
-            R.modeBtnLabel:SetText("竞技场测试"); R.modeBtnLabel:SetStyle({ fontColor = C.white })
-        elseif battleTestActive then
-    ]====]
-        if ctx.battleTestActive then
-            ctx.view.modeBtnLabel:SetText("战斗测试"); ctx.view.modeBtnLabel:SetStyle({ fontColor = ctx.common.colors.white })
-        elseif GD.session.mode == "main" then
-            ctx.view.modeBtnLabel:SetText(GD.TXT("mode_trial")); ctx.view.modeBtnLabel:SetStyle({ fontColor = ctx.common.colors.white })
-        else
-            ctx.view.modeBtnLabel:SetText(GD.TXT("mode_main_push")); ctx.view.modeBtnLabel:SetStyle({ fontColor = ctx.common.colors.white })
         end
     end
 
@@ -534,13 +498,12 @@ return function(M, ctx)
                     row.label:SetText(text)
                 end
                 local taskLeft = W - 10 - (row.panel.props.width or 40)
-                for _, widget in ipairs({ctx.view.autoStatsLabel, ctx.view.modeBtn}) do
-                    if widget and widget:IsVisible() then
-                        local b = widget.props
-                        if b.left + b.width > taskLeft and b.left < W - 10
-                            and b.top < top + 64 and b.top + b.height > top then
-                            top = b.top + b.height + 8
-                        end
+                local widget = ctx.view.autoStatsLabel
+                if widget and widget:IsVisible() then
+                    local b = widget.props
+                    if b.left + b.width > taskLeft and b.left < W - 10
+                        and b.top < top + 64 and b.top + b.height > top then
+                        top = b.top + b.height + 8
                     end
                 end
                 -- Buff 图标有可能与右对齐的长任务文本相交；仅相交时将任务移到图标下方。
@@ -573,7 +536,7 @@ return function(M, ctx)
     end
 
     function M.RefreshFpsLayout()
-        if not ctx.view.fpsLabel or not ctx.view.waveBlock or not ctx.view.modeBtn then return end
+        if not ctx.view.fpsLabel or not ctx.view.waveBlock then return end
         if M.UsesHeroGear() then
             local center = require("hero_campaign_hud").homeRowY * 1.5
             ctx.view.fpsLabel:SetStyle({top = center - ctx.view.fpsLabel.props.height / 2})

@@ -109,7 +109,6 @@ end
 function M.open(opt,game,back)
     if not Y.unlocked(GD.main.heroResources) then opt.notify("玉虚宫尚未开放");return end
     M.close()
-    D.prepare()
     local layer=UI.Panel{id="yuxu",position="absolute",left=0,top=0,zIndex=170,backgroundColor="#FCF3E7",onClick=function()end}
     opt.root:AddChild(layer)
     local v={opt=opt,game=game,layer=layer,tab=1,slot=1,completed=false,elapsed=0}

@@ -117,7 +117,7 @@ end
 local function forge(v,r,s,cost)
     local p,close=dialog(v,s<0 and "铸造金身" or "部件升星",715)
     fx.relic(p,v,299,171,112,function()return art(p,"part"..r.id,299,171,112)end)
-    txt(p,r.name.."  ·  "..(s<0 and "铸成" or s.."星 → "..(s+1).."星"),299,265,489,49,25,ink)
+    txt(p,r.name.."  ·  "..(s<0 and "铸成" or s.."星 -> "..(s+1).."星"),299,265,489,49,25,ink)
     attrs(p,299,327,508,T.partAttrs(r.id,s+1),false,index(T.partAttrs(r.id,s)))
     require("hero_detail_ui").cost(p,r.item,cost,count(v.st,r.item),299,536,380,52)
     confirm(p,close,715,s<0 and "铸造" or "升星",function()
@@ -296,7 +296,7 @@ local function pot(v,flash)
         txt(p,"每枚 "..r.value.." 经验",202,y+19,172,37,18,active and jade or gray)
         if active then
             quantities[i]=require("hero_detail_ui").quantity(p,380,y,60,52,21)
-            for j,a in ipairs({{"minus",319,"−"},{"plus",441,"＋"},{"max",510,"最大"}}) do
+            for j,a in ipairs({{"minus",319,"-"},{"plus",441,"+"},{"max",510,"最大"}}) do
                 local w=j==3 and 71 or 51
                 P.plate(p,a[2],y,w,52,"#FFE3A0","#97653A")
                 txt(p,a[3],a[2],y,w,45,20,ink)

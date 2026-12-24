@@ -45,11 +45,11 @@ local function refill(v)
     local function set(k)
         n=math.min(max,math.max(1,k))
         setQuantity(n)
-        desc:SetText("消耗 "..n.." 个　精力 "..s.energy.." → "..(s.energy+n))
+        desc:SetText("消耗 "..n.." 个　精力 "..s.energy.." -> "..(s.energy+n))
     end
     set(1)
-    btn(p,"minus","−",177,196,62,50,function()set(n-1)end,"pale")
-    btn(p,"plus","＋",433,196,62,50,function()set(n+1)end,"pale")
+    btn(p,"minus","-",177,196,62,50,function()set(n-1)end,"pale")
+    btn(p,"plus","+",433,196,62,50,function()set(n+1)end,"pale")
     btn(p,"max","最大",520,196,88,50,function()set(max)end,"gold")
     btn(p,"use","确认补充",306,342,186,62,function()v.commit({op="refill",slot=v.slot,uid=s.book.uid,count=n})end)
 end
@@ -70,8 +70,8 @@ local function finish(v,b)
         for i,label in ipairs({"攻击","防御","生命"}) do rows[i]={label,b.base[i],b.base[i]} end
         local a=b.attrs[1]
         local seq={}
-        if r.level>d.lv then seq[#seq+1]={"level",{name=d.lv.." 级  →  "..r.level.." 级"}} end
-        if r.quality>d.q then seq[#seq+1]={"store",{name=d.q.." 级  →  "..r.quality.." 级"}} end
+        if r.level>d.lv then seq[#seq+1]={"level",{name=d.lv.." 级  ->  "..r.level.." 级"}} end
+        if r.quality>d.q then seq[#seq+1]={"store",{name=d.q.." 级  ->  "..r.quality.." 级"}} end
         v.play("finish",{book=Y.icon(b),name=Y.name(b),rows=rows,stat=Y.attr(a[1]),after=a[2]/100,
             high=a[3]>=C.localRule[1].highRank},seq)
     end)
@@ -117,7 +117,7 @@ local function slot(v,p,i,s)
         art(p,"lock",x,696,47,50)
         text(p,rule.grid[i].."级",x,774,106,19,W.gold)
     else
-        if not s.book then text(p,"＋",x,700,86,39,W.gold) end
+        if not s.book then text(p,"+",x,700,86,39,W.gold) end
         if s.book and (s.book.read>=s.book.need or s.energy>=5) or not s.book and v.data.candles>0 then W.dot(p,x+44,656) end
         rect(p,x,774,109,30,"#F6E2BE","#B88F5F",12)
         D.icon(p,183,x-36,774,24)

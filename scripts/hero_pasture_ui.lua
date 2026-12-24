@@ -231,7 +231,6 @@ function M.open(opt,game)
     if c then return end
     local st=GD.main.heroResources
     if not Q.unlocked(st) then opt.notify((Q.lockHint(st)));return end
-    D.prepare()
     Skin.prefetch()
     local w,h=opt.sw/1.5,opt.sh/1.5
     local extra=math.max(0,h-1280)

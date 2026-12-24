@@ -95,7 +95,6 @@ return function(M, ctx)
                     ctx.battle.evolvedSkills = {}
                     ctx.battle:applyPassives()
                 end
-                M.EquipmentPage.Refresh()
                 M.RefreshHeroHome()
             end}
         equipmentOptions.hero=M.UsesHeroGear()
@@ -110,17 +109,6 @@ return function(M, ctx)
                 M.RefreshHeroHome()
                 if ctx.pageShown=="bag" then M.EquipmentUI.RefreshBag() end
                 M.RefreshTop()
-            end
-        end
-        equipmentOptions.bagChanged=function() M.EquipmentUI.RefreshBag() end
-        equipmentOptions.openItemUse=function(kind,id)
-            if kind=='material' and id=='quality' then
-                M.EquipmentUI.OpenDropUpgrade()
-            elseif GD.session.mode=='main' and M.realtimeMode() then
-                M.ShowPage('equipment')
-                M.EquipmentPage.Open(equipmentOptions,id=='enhance' and 'enhance' or 'gem')
-            else
-                M.ShowWarning('请在主线实时战斗中使用',nil,nil,true)
             end
         end
         return equipmentOptions
@@ -378,8 +366,8 @@ return function(M, ctx)
             M.WingUI.open(M.HeroEquipmentOptions())
         elseif id=="advance" or id=="world" or id=="wing" then
             M.ShowWarning(({advance="进阶",world="世界等级",wing="羽翼"})[id].."暂未开放",nil,nil,true)
-        elseif id=="equipment" or id=="bag" or id=="slot" or id=="layer" then
-            if not M.EquipmentEnabled() or (id~="bag" and not active) then
+        elseif id=="bag" or id=="slot" or id=="layer" then
+            if not active or (id~="layer" and not M.UsesHeroGear()) then
                 M.ShowWarning("请在主线实时战斗中使用",nil,nil,true)
                 return
             end
@@ -392,39 +380,17 @@ return function(M, ctx)
                 ctx.view.stage:AddChild(ctx.view.page_bag)
                 M.RefreshSkillRedDot()
             elseif id=="layer" then
-                M.EquipmentUI.SetOptions(options)
-                M.EquipmentUI.OpenLayerSelect()
-            elseif id=="slot" then
-                local slot=ctx.view.homeSlots[key]
-                if options.hero then
-                    local model=require("hero_gear_view").state()
-                    local compare=require("hero_compare")
-                    for _,item in ipairs(model.pending) do
-                        if item.slot==key then compare.tick(options,nil,item.id);return end
-                    end
-                    local worn=model.equipped[key]
-                    if worn then compare.tick(options,nil,worn,true)
-                    else options.notify("尚未获得"..slot.label,"info") end
-                    return
-                end
-                if slot.pending then M.ShowWarning(slot.label.."暂未开放",nil,nil,true);return end
-                local state=options.getState()
-                local equippedId=state and state.equipped[key]
-                if not equippedId or not require("equipment").Find(state,equippedId) then
-                    M.EquipmentUI.OpenEmptySlot(key,options)
-                    return
-                end
-                M.EquipmentUI.ShowDetail(equippedId,options,function(mode,itemId)
-                    if options.getState().equipped[key]~=itemId then options.notify("装备状态已变化");return end
-                    M.EquipmentUI.Close()
-                    M.ShowPage("equipment")
-                    M.EquipmentPage.Open(options,mode)
-                    M.EquipmentPage.selectedSlot=key
-                    M.EquipmentPage.Refresh()
-                end)
+                M.EquipmentUI.OpenLayerSelect(options)
             else
-                M.ShowPage(id)
-                M.EquipmentPage.Open(options)
+                local slot=ctx.view.homeSlots[key]
+                local model=require("hero_gear_view").state()
+                local compare=require("hero_compare")
+                for _,item in ipairs(model.pending) do
+                    if item.slot==key then compare.tick(options,nil,item.id);return end
+                end
+                local worn=model.equipped[key]
+                if worn then compare.tick(options,nil,worn,true)
+                else options.notify("尚未获得"..slot.label,"info") end
             end
         else
             if id=="monster_atlas" then ctx.view.atlasReturnPage="battle" end
@@ -585,7 +551,6 @@ return function(M, ctx)
         require("hero_duobao_ui").close()
         require("hero_yuxu_ui").close()
         require("hero_library_ui").close()
-        require("hero_campaign_ui").clear()
         if ctx.view.root then require("hero_item_access_ui").close(ctx.view.root) end
         if M.EquipmentUI then M.EquipmentUI.World.close() end
         if id=="battle" and (GD.session.mode~="main" or not M.EquipmentEnabled() or not M.realtimeMode()) then id="attr" end
@@ -643,8 +608,6 @@ return function(M, ctx)
         if id ~= "attr" then
             for _, row in pairs(ctx.view.attrRows or {}) do row.flash:Stop() end
         end
-        if M.EquipmentEnabled() and id~='equipment' then M.EquipmentPage.Close() end
-        if M.EquipmentUI and id~='bag' then M.EquipmentUI.CloseBagDialogs() end
         if id ~= 'skill_tree' then
             M.SkillPointFly.Clear(ctx.view.skillPointFlights)
             ctx.view.pendingSkillPointFlights={}
@@ -714,7 +677,7 @@ return function(M, ctx)
             ctx.view.skillGemTabLabel:SetStyle{fontColor=id=='gem' and {255,255,255,255} or ctx.common.colors.ink}
         end
         local pt1 = time:GetElapsedTime()
-        local group={camp="camp",bag="camp",equipment="camp",pet="camp",skill_tree="skill",gem="skill",shentong="skill",
+        local group={camp="camp",bag="camp",pet="camp",skill_tree="skill",gem="skill",shentong="skill",
             town="town",rank="town",evolution="town",monster_atlas="adventure"}
         ctx.view.selectTab(group[id] or "battle")
         M.RefreshHeroHome()

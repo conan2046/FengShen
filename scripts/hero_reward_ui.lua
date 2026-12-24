@@ -23,7 +23,7 @@ local function itemIcon(row,size)
         local node=UI.Panel{width=size,height=size,pointerEvents="none",flexShrink=0}
         node:AddChild(UI.Panel{position="absolute",top=size*.12,left=size*.07,width=size*.86,height=size*.78,
             backgroundImage=View.huntArt(row.huntCard.huntId),backgroundFit="contain",pointerEvents="none"})
-        local stars=label(nil,string.rep("★",row.huntCard.star),size*.146,gold)
+        local stars=label(nil,row.huntCard.star.."星",size*.146,gold)
         stars:SetStyle{position="absolute",left=0,top=0,width=size,height=size*.19}
         node:AddChild(stars)
         return node

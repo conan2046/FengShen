@@ -58,7 +58,7 @@ end
 -- 途径窗沿用通用纸底和奖励图标。hero_dialog 的奖励格也会引用本模块，按需加载。
 local function descriptionLines(description)
     local lines={}
-    local face=Theme.FontFace("realm-body","normal")
+    local face=Theme.FontFace("sans","normal")
     local layout=require("hero_skill_text").layout
     for paragraph in (description.."\n"):gmatch("(.-)\n") do
         local width=349*1.5
@@ -134,7 +134,6 @@ end
 
 local function renderItemTip(root,overlay,anchor,item)
     local D=require("hero_dialog")
-    D.prepare()
     local opt=require("gameui").HeroEquipmentOptions()
     local lines=descriptionLines(item.description)
     local extra=math.min(6,#lines-1)*32
@@ -163,7 +162,7 @@ function M.detail(root,id,anchor,afterClose,powerUid,markUid)
             local score=0
             for _,e in ipairs(mark.entries) do score=score+e.score end
             item.description="评分 "..score.."   ·   "..mark.level.."级\n秘境能量 +"..marks.level(mark).attrs[1][2]..
-                "\n洞府 → 铭印  或  器灵秘境 → 说明 → 铭印背包"
+                "\n洞府 -> 铭印  或  器灵秘境 -> 说明 -> 铭印背包"
         end
     end
     if powerUid and item.spirit then
@@ -224,7 +223,6 @@ function M.open(opt,id,selectRoute,extraRoutes)
     overlay=UI.Panel{id="hero_item_access",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
         backgroundColor={8,11,20,165},zIndex=650,onClick=close}
     local D=require("hero_dialog")
-    D.prepare()
     local lines=descriptionLines(item.description)
     local extra=math.min(3,#lines-1)*32
     local total=math.max(1,#item.routes)*84

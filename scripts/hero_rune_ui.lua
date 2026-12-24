@@ -254,8 +254,8 @@ local function purchase(ctx,n)
         total:SetText(s)
     end
     if limit>0 then
-        button(b,190,235,88,"－",function()set(count-1)end,"rune_buy_minus")
-        button(b,486,235,88,"＋",function()set(count+1)end,"rune_buy_plus")
+        button(b,190,235,88,"-",function()set(count-1)end,"rune_buy_minus")
+        button(b,486,235,88,"+",function()set(count+1)end,"rune_buy_plus")
         button(b,617,235,134,"最大",function()set(limit)end,"rune_buy_max")
         set(count)
     else
@@ -292,7 +292,7 @@ local function header(ctx,a,n,d)
         p.put(b,require("hero_reward_ui").itemIcon(item,56),36,33,56,56)
         local balance=tostring(R.count(state(),id))
         word(b,balance,134,33,148,60,#balance>7 and 18 or 22,cream)
-        word(b,"＋",224,32,64,64,30,gold)
+        word(b,"+",224,32,64,64,30,gold)
     end
     wallet(P.single[1],197,"rune_scroll_plus")
     wallet(P.coin[1],480,"rune_coin_plus")

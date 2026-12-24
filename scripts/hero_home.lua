@@ -1,7 +1,6 @@
 local UI=require("urhox-libs/UI")
 local art=require("hero_art")
 local tile=require("hero_icon")
-local pending={shoulder=true,gloves=true,legs=true,charm=true}
 local M={}
 local fx=require("hero_auto_fx")
 local ink={80,42,20,255}
@@ -64,7 +63,7 @@ function M.home(page,go,feedback,legacy,summary)
     local profile=UI.Panel{id="legacy_hero_profile",width=236,height=64,borderRadius=30,
         backgroundColor={137,65,26,255},borderWidth=3,borderColor=gold,alignItems="center",
         justifyContent="center",onClick=function()go("attr")end}
-    profile:AddChild(text(nil,"角色属性  ›",26,white))
+    profile:AddChild(text(nil,"角色属性  >",26,white))
     head:AddChild(profile)
     legacy:AddChild(head)
     local grid=UI.Panel{position="absolute",left=65,top=130,height=350,width=950}
@@ -78,7 +77,7 @@ function M.home(page,go,feedback,legacy,summary)
         btn:AddChild(icon)
         local level,update=require("ui_item_level_badge").Equipment("hero_level_"..key,w)
         btn:AddChild(level)
-        slots[key]={btn=btn,icon=icon,label=label,pending=pending[key]~=nil,update=update}
+        slots[key]={btn=btn,icon=icon,label=label,update=update}
         grid:AddChild(btn)
     end
     local manage=UI.Row{id="hero_slot_wing",position="absolute",left=640,top=164,width=310,height=186,
@@ -184,6 +183,7 @@ function M.home(page,go,feedback,legacy,summary)
         end
         for key,s in pairs(slots) do
             local item=worn[key]
+            if s.btn.props.pointerEvents~=(modern and "auto" or "none") then s.btn:SetStyle{pointerEvents=modern and "auto" or "none"} end
             s.update(item)
             local q=item and item.quality or 0
             local path=item and art.itemIcon(item) or art.icon(key)
@@ -198,7 +198,7 @@ function M.home(page,go,feedback,legacy,summary)
 end
 
 local menus={
-    legacyCamp={{"bag","行囊"},{"equipment","装备"},{"pet","灵宠"},{"attr","角色属性"}},
+    legacyCamp={{"pet","灵宠"},{"attr","角色属性"}},
     adventure={{"layer","选择关卡"},{"monster_atlas","妖兽图鉴"}},
 }
 
@@ -322,8 +322,8 @@ function M.navigation(bar,go,feedback,dotImage)
             backgroundImage="image/fengshen_ui/nav_"..art..".png"}
         b:AddChild(pic)
         local label=text("hero_tab_"..key,name,28,white)
-        label:SetStyle{position="absolute",top=103,width=208,height=48,verticalAlign="middle",
-            textStroke={width=4,color=dark}}
+        label:SetStyle{position="absolute",top=101,width=208,height=48,verticalAlign="middle",
+            textStroke={width=1.5,color=dark}}
         b:AddChild(label)
         local dot=UI.Panel{id=key.."_red_dot",position="absolute",right=23,top=8,width=29,height=29,
             backgroundImage=dotImage,backgroundFit="contain",pointerEvents="none",visible=false}

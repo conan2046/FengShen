@@ -13,7 +13,7 @@ sets={
 {id=10,nameCN="玉霄飞雪",quality=5,stage=8,sourceId=29,arenaUp=250,arenaDown=250},
 {id=11,nameCN="瑶池素羽",quality=4,stage=9,sourceId=4,arenaUp=250,arenaDown=250},
 {id=12,nameCN="幽都墨羽",quality=4,stage=9,sourceId=17,arenaUp=500,arenaDown=500},
-{id=13,nameCN="螣蛇衔焰",quality=5,stage=10,sourceId=17,arenaUp=500,arenaDown=500},
+{id=13,nameCN="腾蛇衔焰",quality=5,stage=10,sourceId=17,arenaUp=500,arenaDown=500},
 {id=14,nameCN="冥火鎏金",quality=6,stage=11,sourceId=17,arenaUp=500,arenaDown=500},
 {id=15,nameCN="月白灵蝶",quality=4,stage=11,sourceId=19,arenaUp=250,arenaDown=250},
 {id=16,nameCN="碧落青蝶",quality=4,stage=12,sourceId=19,arenaUp=250,arenaDown=250},

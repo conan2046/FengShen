@@ -204,7 +204,6 @@ function M.open(opt,game,back)
         local ok,r=B.change{action="library",op="open"}
         if not ok then return opt.notify("开启藏经楼失败 "..tostring(r)) end
     end
-    D.prepare()
     local layer=UI.Panel{id="library",position="absolute",left=0,top=0,zIndex=170,backgroundColor="#FCF3E7",onClick=function()end}
     opt.root:AddChild(layer)
     local v={opt=opt,game=game,layer=layer,tab=1,elapsed=0,lock=0,slot=1}

@@ -97,7 +97,6 @@ local function cell(grid,i,row,inspect,itemIcon)
 end
 
 return function(parent,rows,advance,inspect,itemIcon,setupScroll)
-    D.prepare()
     local w,h=UI.GetWidth()/1.5,UI.GetHeight()/1.5
     local cover=put(parent,UI.Panel{id="hero_reward_sheet",zIndex=620,onClick=advance,
         backgroundColor={5,10,19,190}},w/2,h/2,w,h)

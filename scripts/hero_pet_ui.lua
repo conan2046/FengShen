@@ -494,7 +494,6 @@ local function bookRows(c)
     return rows
 end
 local function book(c)
-    D.prepare()
     local view=c.view
     local first,last=105+c.top,c.bottom-295
     local center=(first+last)/2

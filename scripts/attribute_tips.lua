@@ -7,7 +7,7 @@ function M.ShowIncreases(previous,current,attributes,format,show)
         local old=previous[attr.id] or 0
         if value>old+0.000001 then
             local before,after=format(attr,old),format(attr,value)
-            local prefix=attr.name..'提升 '..before..' → '
+            local prefix=attr.name..'提升 '..before..' -> '
             local highlight=after
             if before==after then
                 prefix=attr.name..'属性值 +'

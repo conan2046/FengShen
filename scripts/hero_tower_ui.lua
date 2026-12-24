@@ -286,7 +286,7 @@ draw=function()
         if s then Skin.glyph(p,s.icon,x,rowY,45)
         else light(p,"空",x,rowY,50,19) end
     end
-    light(p,v.p.slots and "调整神通 ›" or "跟随主线 ›",621,rowY,150,21,gold)
+    light(p,v.p.slots and "调整神通 >" or "跟随主线 >",621,rowY,150,21,gold)
     bind(p,"slots",400,rowY,592,75,function()openSlots()end)
     local elapsed=0
     function root:Update(dt)
@@ -300,7 +300,6 @@ end
 function M.open(opt,game)
     if c then return end
     if not T.unlocked(GD.main.heroResources) then opt.notify(T.hint());return end
-    D.prepare()
     Skin.prefetch()
     local w,h=opt.sw/1.5,opt.sh/1.5
     local bottom=(opt.bottomInset or 0)/1.5

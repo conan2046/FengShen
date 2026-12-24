@@ -88,7 +88,7 @@ return function(M, ctx)
             local oldPaddingLeft, oldPaddingRight = props.paddingLeft, props.paddingRight
             local displayText = props.value ~= "" and props.value or props.placeholder or ""
             if props.password and displayText ~= "" then
-                displayText = string.rep("●", utf8.len(displayText) or #displayText)
+                displayText = string.rep("*", utf8.len(displayText) or #displayText)
             end
             nvgFontFace(nvg, Theme.FontFace(props.fontFamily, props.fontWeight))
             nvgFontSize(nvg, Theme.FontSize(props.fontSize))
@@ -418,8 +418,8 @@ return function(M, ctx)
                 width='100%',height=48,gap=8,flexShrink=0}
             local swordDebugBox = UI.Panel {width=28,height=28,borderRadius=5,borderWidth=2,
                 borderColor={130,119,101,255},backgroundColor={0,0,0,0},justifyContent='center',alignItems='center'}
-            swordDebugBox:AddChild(UI.Label {text='✓',visible=false,width=24,height=26,fontSize=15,
-                fontColor={245,245,245,255},fontWeight='bold',textAlign='center'})
+            swordDebugBox:AddChild(UI.Panel {visible=false,width=21,height=21,
+                backgroundImage='image/evolution/Icon_SelectedTick_Default.png',backgroundFit='contain',pointerEvents='none'})
             swordDebugRow:AddChild(swordDebugBox)
             swordDebugRow:AddChild(UI.Label {text='显示飞剑调试按钮',fontSize=20,fontColor=ctx.common.rgba(ctx.common.colors.ink),pointerEvents='none'})
             content:InsertChild(swordDebugRow,1)
