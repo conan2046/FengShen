@@ -8,7 +8,6 @@ local GD=require("gamedata")
 local Book=require("hero_gear_battle")
 local G=require("hero_gems")
 local art=require("hero_art")
-local icons=require("equipment_icons")
 local dot=require("hero_auto_fx").diamond
 local put,word,rect=D.put,D.word,D.rect
 local ink,red,light,jade="#4B2914","#983A1D","#FFF4D8","#225E52"
@@ -88,7 +87,7 @@ local function commit(c,req)
     end
 end
 local function badge(p,id,x,y,sz)
-    image(p,icons.Gem(id),x,y,sz)
+    D.icon(p,id,x,y,sz)
     text(p,(id%1000).."级",x,y+sz*.41,sz+12,26,sz>72 and 20 or 16,light,"#422310")
 end
 choose=function(c,pos)
@@ -161,7 +160,7 @@ merge=function(c)
             if c.modal==owner then require("hero_item_access_ui").detail(c.opt.root,id,cell) end
         end)
         image(b,ok and "bag_ready" or "bag_normal",52,51,102,100)
-        image(b,icons.Gem(id),46,49,65)
+        D.icon(b,id,46,49,65)
         text(b,item.level.."级",79,19,46,24,16,ink,light)
         text(b,item.spec.part,29,85,47,23,15,ink,light)
         word(b,tostring(item.count),79,84,48,29,19,ok and red or ink,light)

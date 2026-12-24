@@ -28,15 +28,6 @@ function M.press(opt,node,visual)
     return node
 end
 
--- 器灵、秘境及战斗共用同一对图集帧。底栏高度不同，热区保持在栏内。
-function M.back(parent,opt,id,x,y,onClick)
-    local node=put(parent,UI.Panel{id=id,onClick=onClick},x,y,84,78)
-    local face=M.face(node,42,39,64,66)
-    M.part(face,"cinnabar",32,33)
-    M.part(face,"back",32,33)
-    return M.press(opt,node,face)
-end
-
 -- 图集带 2px 扩边。源切线为纹理像素，目标保留 1080 / 720 的边角比例。
 local function render(self,c,handle,iw,ih,l,edge,radius,tint,opacity)
     local f=self.riftFrame

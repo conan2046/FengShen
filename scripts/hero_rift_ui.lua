@@ -40,8 +40,8 @@ local function scroll(p,x,y,w,h,content,wide)
     return node,sc
 end
 local glyph=Skin.glyph
-local function icon(p,id,x,y,size)
-    return put(p,Reward.itemIcon(View.describe(id),size*1.5),x,y,size,size)
+local function icon(p,id,x,y,size,frameSize)
+    return put(p,Reward.itemIcon(View.describe(id),size*1.5,frameSize),x,y,size,size)
 end
 local function badge(p,frame,x,y,size)
     return put(p,require("hero_icon")("rewards",frame,size*1.5),x,y,size,size)
@@ -106,12 +106,13 @@ function M.close()
     c.game.RefreshTasks()
     c.game.RefreshHeroHome()
 end
-local function back(p,y)
+local function back(p)
     local owner,root=current,current.root
-    Skin.back(p,owner.opt,"rift_back",54,y or 1210,function()
+    local y=1234+(owner.page=="main" and 0 or owner.extra/2)
+    require("hero_fullscreen").back(p,owner.opt,"rift_back",function()
         if current~=owner or owner.root~=root or owner.busy then return end
         if current.page=="main" then M.close() else draw("main") end
-    end)
+    end,y)
 end
 local function heading(p,name,scene,help)
     if scene then part(p,scene,360,259) end
@@ -396,7 +397,7 @@ local function abyss(c,content)
     end
     require("hero_abyss_ui").create(content,c.opt,c.st,leave,text,{
         rank=ranking,modal=modal,dismiss=dismiss,scroll=scroll,start=start,
-        age=c.v.age})
+        age=c.v.age,backY=1234+c.extra/2})
 end
 local function watchTicket(c)
     local v=c.v
@@ -458,7 +459,7 @@ local function giftPanel(c,rows,floor,count)
         rect(panel,323,y,570,108,{232,199,152,91},{213,171,114,165},7)
         local d=View.describe(id)
         rect(panel,94,y,79,79,d.base,d.border,7)
-        local art=icon(panel,id,94,y,68)
+        local art=icon(panel,id,94,y,68,79)
         tap(panel,"gift_detail"..i,94,y,92,100,function(node)Access.detail(c.opt.root,id,node)end,art)
         D.word(panel,d.name,248,y-19,186,38,26,ink,nil,"left")
         D.word(panel,"拥有 "..held,248,y+19,186,38,23,rust,nil,"left")
@@ -467,7 +468,8 @@ local function giftPanel(c,rows,floor,count)
             rect(panel,477,y,226,39,{186,81,31,28})
             text(panel,(target and target.name or g.level.."层").."起可用",477,y,211,19,rust,true)
         else
-            local number=text(panel,draft[key] or 0,429,y,54,22,ink,true)
+            local setQuantity=require("hero_detail_ui").quantity(panel,429,y,56,44,24)
+            setQuantity(draft[key] or 0)
             for j,label in ipairs({"−","+","最大"}) do
                 local x=({372,486,563})[j]
                 local face
@@ -484,7 +486,7 @@ local function giftPanel(c,rows,floor,count)
                     if total+delta>count or delta==0 then notify("已达本次赐福上限");return end
                     total=total+delta
                     draft[key]=n+delta>0 and n+delta or nil
-                    number:SetText(tostring(n+delta))
+                    setQuantity(n+delta)
                     refresh()
                 end,face)
             end
@@ -631,7 +633,7 @@ main=function(c,p)
         local n=c.gifts and c.gifts[tostring(g.id)] or 0
         local face=Skin.face(p,x,1054,80,80)
         local frame=rect(face,40,40,68,68,{39,54,74,255},n>0 and gold or emptyBorder,9)
-        icon(face,g.id,40,38,53)
+        icon(face,g.id,40,40,53,68)
         if locked then
             rect(face,40,40,65,65,{19,29,46,190})
             glyph(face,35,40,30,29)
@@ -643,7 +645,8 @@ main=function(c,p)
         tap(p,"gift"..i,x,1054,79,80,function()giftPanel(c,gifts,selected,count)end,face)
     end
     local active=(not v.reason and chosen==nextLevel) or (v.normal and chosen<=v.cleared)
-    local multiplier=text(p,count.."倍掉落",360,1125,186,23,gold)
+    local setMultiplier=require("hero_detail_ui").quantity(p,360,1125,186,44,25,true)
+    setMultiplier(count.."倍掉落")
     c.challengeText=active and "挑战" or chosen<nextLevel and "已通关" or "未开放"
     local startBtn=Skin.face(p,360,1207,274,86)
     Skin.plate(startBtn,active and "red" or "locked",137,43,273,86)
@@ -676,7 +679,7 @@ main=function(c,p)
                 slot.label:SetText("+")
             end
         end
-        multiplier:SetText(count.."倍掉落")
+        setMultiplier(count.."倍掉落")
         cost:SetText("× "..count)
         refreshTiers()
     end
@@ -764,7 +767,7 @@ local function vaultPreview(c,w,i)
         local x,y=71+(j-1)%4*142,57+(j-1)//4*142
         local d=View.describe(r.id)
         if not r.level then rect(grid,x,y,94,94,d.base,d.border,7) end
-        local art=icon(grid,r.id,x,y,r.level and 96 or 78)
+        local art=icon(grid,r.id,x,y,r.level and 96 or 78,r.level and 96 or 94)
         if not r.owned then
             rect(grid,x-26,y-40,70,25,{159,52,35,255})
             text(grid,"未拥有",x-26,y-40,66,15)
@@ -845,7 +848,7 @@ local function counter(c,p,sell,reason)
     FX.counter(p,reason=="enter",reason=="exchange")
     banner(p,sell and "战利品兑换处" or "任务柜台",443)
     rect(p,360,1228,720,105,{35,27,36,255})
-    back(p,1227)
+    back(p)
     for i,name in ipairs({"狩猎","战利品"}) do
         local x=452+(i-1)*165
         local active=(i==2)==sell

@@ -97,7 +97,7 @@ local function itemHeader(D,opt,box,item,lines,extra)
     if item.drawIcon then
         item.drawIcon(frame,center,center,size)
     else
-        D.put(frame,require("hero_reward_ui").itemIcon(item,size*1.5),center,center,size,size)
+        D.put(frame,require("hero_reward_ui").itemIcon(item,size*1.5,98),center,center,size,size)
     end
     local quantity=item.hideCount and "" or tostring(item.amount)
     local size=26
@@ -105,7 +105,7 @@ local function itemHeader(D,opt,box,item,lines,extra)
     while size>10 and UI.MeasureTextWidth(quantity,Theme.FontSize(size),face)>129 do size=size-1 end
     frame:AddChild(UI.Label{text=quantity,fontSize=size,fontColor={255,255,255,255},fontWeight="bold",
         position="absolute",bottom=2,right=6,textStroke={width=4,color="#1d0a06"},pointerEvents="none"})
-    D.word(box,item.name,334,57,349,48,36,D.ink,nil,"left")
+    D.word(box,item.name,315,57,311,48,36,D.ink,nil,"left")
     D.rect(box,334,84,348,1,{193,136,71,119})
     local desc=content(D,opt,box,334,94,349,32+extra,#lines*32)
     for i,line in ipairs(lines) do D.word(desc,line,174.5,16+(i-1)*32,349,32,24,warm,nil,"left") end
@@ -142,6 +142,7 @@ local function renderItemTip(root,overlay,anchor,item)
     local x,y=tipPosition(root,anchor,w*1.5,h*1.5,12)
     local box=D.card(overlay,x/1.5+w/2,y/1.5+h/2,w,h,opt,"hero_item_tip_panel")
     itemHeader(D,opt,box,item,lines,extra)
+    require("hero_realm_skin").closeButton(box,"hero_item_tip_close",overlay.props.onClick,opt.bindPressFeedback)
 end
 
 -- 独立库存的材料由调用处提供展示数据和实际持有量。
@@ -230,6 +231,7 @@ function M.open(opt,id,selectRoute,extraRoutes)
     local visible=math.min(total,4*84)
     local box=D.card(overlay,opt.sw/3,opt.sh/3,548,298+extra+visible-84,opt,"hero_item_access_panel")
     itemHeader(D,opt,box,item,lines,extra)
+    require("hero_realm_skin").closeButton(box,"hero_item_access_close",close,opt.bindPressFeedback)
     sourceTitle(D,box,extra)
     local body=content(D,opt,box,274,186+extra,496,visible,total)
     for i,route in ipairs(item.routes) do

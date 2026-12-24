@@ -59,12 +59,14 @@ local function buy(view,row,title)
     D.reward(mask,p,item,113,120,104)
     word(p,title.." × "..item.count.." / 份",345,94,330,45,26,D.ink)
     word(p,"持有广告券 "..owned,345,145,345,40,22,"#38623b")
-    local num=put(p,D.label("",26,nil,nil,"coupon_quantity_value"),245,230,190,54)
+    local single=limit==1
+    local y=single and item.itemId==2029 and 204 or 230
+    local setQuantity=require("hero_detail_ui").quantity(p,single and 286 or 228.5,y,single and 190 or 110,50,26,false,"coupon_quantity_value")
     local total=put(p,D.label("",23,nil,nil,"coupon_total"),286,301,510,46)
     local count
     local function set(n)
         count=math.min(limit,math.max(1,n))
-        num:SetText(limit==1 and "兑换 1 份" or tostring(count))
+        setQuantity(single and "兑换 1 份" or count)
         total:SetText("共得 "..(item.count*count).." 个，消耗 "..(price*count).." 张广告券")
     end
     local function button(id,text,x,y,small,fn)
@@ -75,12 +77,8 @@ local function buy(view,row,title)
         button("minus","−",104,230,true,function()set(count-1)end)
         button("plus","＋",353,230,true,function()set(count+1)end)
         button("max","最大",490,230,true,function()set(limit)end)
-    else
-        num:SetStyle{left=(286-100)*1.5,width=300}
-        if item.itemId==2029 then
-            num:SetStyle{top=265}
-            word(p,"仅发放称号道具，暂未开放佩戴",286,256,506,38,22,"#993a24")
-        end
+    elseif item.itemId==2029 then
+        word(p,"仅发放称号道具，暂未开放佩戴",286,256,506,38,22,"#993a24")
     end
     set(1)
     button("return","取消",176,369,false,close)

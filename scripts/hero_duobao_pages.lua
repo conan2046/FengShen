@@ -277,8 +277,8 @@ local function pot(v,flash)
     local quantities,balances={},{}
     local function update()
         local to,remain,gain=T.preview(v.st,q)
-        for i,t in pairs(quantities) do
-            t:SetText(tostring(q[i]))
+        for i,setQuantity in pairs(quantities) do
+            setQuantity(q[i])
             local s=require("hero_detail_ui").amount(q[i],count(v.st,C.relics[i].material))
             balances[i]:SetText(s)
         end
@@ -295,7 +295,7 @@ local function pot(v,flash)
         balances[i]=D.word(p,active and "" or "持有 "..GD.fmtNum(have),205,y-18,174,39,20,active and jade or gray)
         txt(p,"每枚 "..r.value.." 经验",202,y+19,172,37,18,active and jade or gray)
         if active then
-            quantities[i]=txt(p,"0",380,y,67,43,21,ink)
+            quantities[i]=require("hero_detail_ui").quantity(p,380,y,60,52,21)
             for j,a in ipairs({{"minus",319,"−"},{"plus",441,"＋"},{"max",510,"最大"}}) do
                 local w=j==3 and 71 or 51
                 P.plate(p,a[2],y,w,52,"#FFE3A0","#97653A")

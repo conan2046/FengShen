@@ -186,9 +186,9 @@ function M.new(c,req,opt)
         action(p,"rift_quit","放弃本局",431,306,true,opt.abandon)
     end
     hit(footer,"pause",267,434,157,72,pause,pauseBtn)
-    Skin.back(footer,c.opt,"rift_battle_back",66,574,function()
+    require("hero_fullscreen").back(cover,c.opt,"rift_battle_back",function()
         if h.view and c.fighting and not c.mask then pause() end
-    end)
+    end,c.height-c.bottom-46)
     hit(footer,"speed",453,434,157,72,function()
         h.speed=3-h.speed
         speed:SetText(h.speed==2 and "×1" or "×2")

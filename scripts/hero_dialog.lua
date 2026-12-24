@@ -102,16 +102,25 @@ end
 local View=require("hero_reward_view")
 local Access=require("hero_item_access_ui")
 local tile=require("hero_icon")
-local function icon(host,id,x,y,size)
-    local item=View.describe(id)
+local fx=require("hero_item_fx")
+local function drawIcon(host,item,x,y,size)
+    local id=item.id
     if item.mark then return put(host,require("hero_marks_art")(id,size*1.5),x,y,size,size) end
     return put(host,tile("rewards",item.icon,size*1.5),x,y,size,size)
+end
+local function icon(host,id,x,y,size,frameSize)
+    local item=View.describe(id)
+    local widget=drawIcon(host,item,x,y,size)
+    if frameSize then fx.attach(host,item,frameSize)
+    else fx.attach(widget,item,size) end
+    return widget
 end
 local function reward(root,host,row,x,y,size,click,id)
     local v=View.describe(row.itemId)
     local cell=put(host,UI.Panel{id=id,borderColor=v.border,borderWidth=4,borderRadius=10,
         backgroundColor=v.base,onClick=click or function(cell) Access.detail(root,row.itemId,cell) end},x,y,size,size)
-    icon(cell,row.itemId,size/2-2,size/2-5,size*.79)
+    drawIcon(cell,v,size/2-2,size/2-5,size*.79)
+    fx.attach(cell,v,size)
     word(cell,tostring(row.count),size/2-4,size-14,size-9,23,21,white,"#27150B","right")
     return cell
 end

@@ -8,7 +8,6 @@ local petPalette=require("hero_reward_view").petPalette
 local entry=require("hero_recruit_entry")
 local effects=require("hero_pet_recruit_fx")
 local dot=require("hero_auto_fx").diamond
-local tile=require("hero_icon")
 local iconBatch=require("ui_nav_atlas_batch")
 local put,plate,text,glyph=D.put,page.plate,page.text,page.glyph
 local white,ink,brown,jade="#FFF9E7","#3D3026","#725039","#2A695F"
@@ -159,6 +158,8 @@ local function choose(c,slot,pick,offset)
         dismiss()
         c.refresh()
     end)
+    local bar=put(mask,UI.Panel{pointerEvents="box-none"},360,559,628,80)
+    require("hero_realm_skin").closeButton(bar,"pet_chooser_close",dismiss,c.opt.bindPressFeedback)
     text(mask,"点击空白处返回",360,c.bottom-115,270,40,21,white)
 end
 
@@ -229,7 +230,7 @@ local function syncTabDots(c)
     markTab(3,c.view.canClaim)
 end
 local function jadeAmount(p,x,y,amount)
-    put(p,tile("rewards",7,57),x-29,y,38,38)
+    D.icon(p,106,x-29,y,38)
     text(p,tostring(amount),x+25,y,70,38,22)
 end
 local function trade(c,req,tab)
@@ -281,7 +282,7 @@ local function recruit(c)
     page.title(heading,"pet")
     local cards,offers={},{}
     plate(p,137,147+c.top,203,43,"#FFF3DC","#826749")
-    put(p,tile("rewards",7,57),57,147+c.top,38,38)
+    D.icon(p,106,57,147+c.top,38)
     local balance=text(p,"",134,147+c.top,120,38,22)
     local function updateBalance(value)
         local s=tostring(value)
@@ -371,6 +372,8 @@ local function recruit(c)
         local mask=put(overlay,UI.Panel{pointerEvents="box-none"},360,(c.top+c.bottom)/2,720,1280)
         plate(mask,360,640,648,412,"#FFF7EA","#987958")
         section(mask,486,"选择心愿")
+        local bar=put(mask,UI.Panel{pointerEvents="box-none"},360,474,648,80)
+        require("hero_realm_skin").closeButton(bar,"pet_wish_cancel",overlay.props.onClick,c.opt.bindPressFeedback)
         for i,s in ipairs(P.wishes) do
             local x,y=138+148*((i-1)%4),566+143*((i-1)//4)
             actor(mask,s,x,y,math.min(104,85*s.w/s.h))

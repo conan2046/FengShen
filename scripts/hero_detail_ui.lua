@@ -1,4 +1,4 @@
--- 属性汇总和材料消耗均按 720 逻辑宽度绘制，宿主负责遮罩、返回和点击行为。
+-- 属性汇总、材料消耗和数量框按 720 逻辑宽度绘制，宿主负责遮罩、返回和点击行为。
 local UI=require("urhox-libs/UI")
 local Theme=require("urhox-libs/UI/Core/Theme")
 local D=require("hero_dialog")
@@ -6,6 +6,22 @@ local M={}
 local jade,red,brown="#186955","#B53020","#85451D"
 local function width(s,n)
     return math.ceil(UI.MeasureTextWidth(s,Theme.FontSize(n),Theme.FontFace("realm-body","normal"))/1.5)+4
+end
+
+-- 只创建一次底框。增减、滑条和最大值共用同一个文字节点，不拦截旁边的触摸。
+function M.quantity(p,x,y,w,h,size,dark,id)
+    local bg=dark and "#40271D" or "#F6E6CA"
+    local edge=dark and "#C9904F" or "#B88853"
+    D.rect(p,x,y,w,h,bg,edge,math.min(11,h*.18))
+    local label=D.put(p,D.label("",size,dark and "#FFDA88" or D.ink,nil,id),x,y,w-8,h-4)
+    return function(value)
+        local s=tostring(value)
+        local n=size
+        local face=Theme.FontFace(nil,"bold")
+        while n>12 and UI.MeasureTextWidth(s,Theme.FontSize(n),face)>(w-8)*1.5 do n=n-1 end
+        label:SetStyle{fontSize=n}
+        label:SetText(s)
+    end
 end
 
 function M.amount(need,have,fmt)
