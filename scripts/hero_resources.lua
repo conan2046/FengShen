@@ -42,6 +42,20 @@ local artById=require("hero_item_art_config")
 local displayItems={}
 local coupon=require("hero_coupon_config")
 displayItems[coupon.id]={nameCN="广告券",quality=4,type=2,icon=201,displayDesc="可在藏宝阁中兑换道具。"}
+-- 已下架的职业道具只保留旧档原始余额，不能参与新发奖或消费。
+function M.retiredItem(id)
+    local ranges=config.retired
+    local lo,hi=1,#ranges
+    while lo<=hi do
+        local mid=(lo+hi)//2
+        local r=ranges[mid]
+        if id<r[1] then hi=mid-1
+        elseif id>r[2] then lo=mid+1
+        else return true end
+    end
+    return false
+end
+
 function M.item(id)
     if displayItems[id] then return displayItems[id] end
     if type(id)=="number" and id>=301001 and id<=312020 then
@@ -171,7 +185,7 @@ function M.restore(state)
             for id,count in pairs(drops.counts) do
                 local key=math.tointeger(tonumber(id))
                 assert(key and tostring(key)==id,"战利品编号无效")
-                M.item(key)
+                if not M.retiredItem(key) then M.item(key) end
                 checked(count)
             end
         end
@@ -192,7 +206,7 @@ function M.restore(state)
     for id,n in pairs(state.items) do
         local key=math.tointeger(tonumber(id))
         assert(key and tostring(key)==id,"无效源物品键")
-        M.item(key)
+        if not M.retiredItem(key) then M.item(key) end
         checked(n)
     end
     for _,k in ipairs({"lastSkillAt","expPool","crystalPool","earnedXp"}) do checked(state[k]) end

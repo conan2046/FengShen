@@ -10,17 +10,10 @@ local function integer(n,min)
     return n
 end
 
-function M.hunterRuneItem(id)
-    local row=M.rune(id)
-    assert(row and row.hunter>0,"职业符文未匹配")
-    return row.hunter
-end
-
 function M.resolve(id,job)
     local row=assert(M.power(id),"未知器灵")
-    if row.profession==job then return id end
-    assert(job==7 and row.hunter>0,"器灵掉落职业不匹配")
-    return row.hunter
+    assert(row.profession==job,"器灵掉落职业不匹配")
+    return id
 end
 
 -- 源表系数均为非负整数。可接受的乘积小于 2^46，可精确表示。

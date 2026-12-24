@@ -68,13 +68,16 @@ def render(tables):
     require(set(versions) == set(FILES), "版本表缺失")
     header = "-- 由 Luban/gen_hero_resources.py 从 " + BOOK.name + " 生成，禁止手改。\nreturn "
     outputs, index = {}, []
-    ids = sorted(items)
+    from hero_single_job import GIFT_TEXT, excluded_items, retired_ranges
+    ids = sorted(items.keys() - excluded_items())
+    for i, (name, _) in GIFT_TEXT.items():
+        items[i]["nameCN"] = name
     for start in range(0, len(ids), 640):
         page = ids[start:start + 640]
         module = f"hero_items_{len(index) + 1:02d}"
         index.append(dict(first=page[0], last=page[-1], module=module))
         outputs[OUTPUT.with_name(module + ".lua")] = header + to_lua({i: items[i] for i in page}) + "\n"
-    data = dict(rules=rules, manual=manual, pages=index, versions=versions)
+    data = dict(rules=rules, manual=manual, pages=index, versions=versions, retired=retired_ranges())
     outputs[OUTPUT] = header + to_lua(data) + "\n"
     return outputs
 

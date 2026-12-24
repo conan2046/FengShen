@@ -40,7 +40,10 @@ def render(tables):
         if hide:
             rows[i]["hideCount"] = True
     require(len(rows) == 9756 and set(dict(tables["版本"])) == set(FILES), "展示表不完整")
-    ids = sorted(rows)
+    from hero_single_job import GIFT_TEXT, excluded_items
+    ids = sorted(rows.keys() - excluded_items())
+    for i, (_, desc) in GIFT_TEXT.items():
+        rows[i]["desc"] = desc
     outputs, index = {}, []
     header = "-- 由 Luban/gen_hero_presentation.py 从 " + BOOK.name + " 生成，禁止手改。\nreturn "
     for start in range(0, len(ids), 640):

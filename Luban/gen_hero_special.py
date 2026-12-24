@@ -3,7 +3,7 @@ import gzip
 import hashlib
 import json
 
-from hero_workbook import ROOT, generate, require
+from hero_workbook import ROOT, MAIN_JOB, generate, require
 from lua_table import compact_lua as to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-特殊奖励_HeroSpecial.xlsx"
@@ -102,6 +102,16 @@ def render(tables):
             not v or len(v) == 2 and 0 <= v[0] <= v[1] for v in e[1:3]), f"威能词条 {row['id']}")
     versions = dict(tables["版本"])
     require(set(versions) == set(FILES), "版本缺失")
+    # 先验证全量跨职业关系，再保留当前职业从所有赛季可达的器灵、词条及符文。
+    for name in ("runes", "powers"):
+        data[name] = {k: v for k, v in data[name].items() if v["profession"] == MAIN_JOB}
+        for row in data[name].values():
+            del row["hunter"]
+    groups = {k for row in data["powers"].values() for k in row["groups"]}
+    data["groups"] = {k: data["groups"][k] for k in groups}
+    entries = {k for row in data["groups"].values() for k, _ in row["entries"]}
+    data["entries"] = {k: data["entries"][k] for k in entries}
+    require(all(data.values()), "单机特殊掉落缺失")
     header = "-- 由 Luban/gen_hero_special.py 生成，禁止手改。\nreturn "
     index, outputs = {"versions": versions}, {}
     for name, values in data.items():

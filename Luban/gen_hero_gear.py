@@ -1,7 +1,7 @@
 """主线装备。首次只读导入，后续从 Excel 生成，掉落候选复用 HeroDrops。"""
 import gzip
 import json
-from hero_workbook import ROOT, generate, require
+from hero_workbook import ROOT, MAIN_JOB, generate, require
 from gen_hero_art import SLOTS
 
 BOOK = ROOT / "Luban/Datas/func/R-主线装备_HeroGear.xlsx"
@@ -82,6 +82,10 @@ def render(tables):
         require(mid > 0 and kind in (1, 2, 3), mid)
         lines.append(f"[{mid}]={kind},")
     lines.append("},attributes={")
+    # 按职业外键筛选，不按武器名或掉落组后缀删除。职业 7 也会引用主线装备。
+    gear = [row for row in tables["装备"] if MAIN_JOB in row[-1]]
+    require(len(gear) == 1345, "单机主线装备覆盖数变化")
+    used = {gid for row in gear for gid in row[4:6]}
     groups = set()
     for gid, counts, attrs, scales, legend in sorted(tables["属性"]):
         require(not any(legend) and counts and len(counts) % 2 == 0 and
@@ -94,10 +98,12 @@ def render(tables):
             require(len(levels) == len(factors) and levels == sorted(levels) and
                     all(0 <= n <= 10**9 for n in factors), gid)
         groups.add(gid)
+        if gid not in used:
+            continue
         lines.append(f"[{gid}]={{counts={array(counts)},rows={array(attrs)},scales={array(scales)}}},")
     lines.append("},pages={")
     for name, key in [("装备", "items"), ("首通", "stages")]:
-        rows = sorted(tables[name])
+        rows = sorted(gear if key == "items" else tables[name])
         if key == "stages":
             lines.append("},stages={")
         for offset in range(0, len(rows), 512):

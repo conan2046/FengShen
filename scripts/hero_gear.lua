@@ -7,7 +7,7 @@ local origin=require("hero_origin")
 local power=require("hero_power")
 local worldView=require("hero_world_view_config")
 local M={item=pages(cfg.pages),stage=pages(cfg.stages),worlds=cfg.worlds}
-local fields={[2]="randomFalling",[4]="randomFallingWizard",[7]="randomFallingDemonHunter"}
+local mainJob=require("hero_skill_config").job
 
 local function int(n,min,max)
     assert(type(n)=="number" and math.tointeger(n) and n>=min and n<=(max or 9007199254740991),"装备数值越界")
@@ -66,12 +66,13 @@ function M.build(cid,level,rng,uid)
 end
 
 function M.roll(world,kind,job,level,rng,uid)
+    assert(job==mainJob,"未支持的主线职业")
     local ids=assert(cfg.worlds[world].groups[kind],"未配置怪物类型")
     local result={}
     for _,id in ipairs(ids) do
         local group=assert(drops.group(id))
         if rng:nextInt(10000)<group.probability then
-            local list=group[assert(fields[job])]
+            local list=group.randomFalling
             local entry=list[pick(rng,list,2,1)]
             assert(entry[1]==4 and entry[4]==1,"主线装备候选无效")
             local range=entry[5]
@@ -211,7 +212,7 @@ function M.validate(state)
             local job=state.actor.profession
             local allowedJob=false
             for _,j in ipairs(spec.jobs) do
-                if j==job or (job==7 and j==2) then allowedJob=true end
+                if j==job then allowedJob=true end
             end
             assert(allowedJob,"装备职业不匹配")
         end

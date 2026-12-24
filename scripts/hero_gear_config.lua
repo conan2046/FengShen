@@ -615,10 +615,7 @@ worlds={
 },pages={
 {first=100000,last=138007,module="hero_gear_items_01"},
 {first=138008,last=181003,module="hero_gear_items_02"},
-{first=181004,last=1111010,module="hero_gear_items_03"},
-{first=1111011,last=1154006,module="hero_gear_items_04"},
-{first=1154007,last=1197002,module="hero_gear_items_05"},
-{first=1197003,last=1200000,module="hero_gear_items_06"},
+{first=181004,last=199108,module="hero_gear_items_03"},
 },stages={
 {first=1,last=512,module="hero_gear_stages_01"},
 {first=513,last=1024,module="hero_gear_stages_02"},

@@ -39,10 +39,16 @@ def render(tables):
     require(height <= 4096, '超出单页图集')
     meta = dict(image='hero_rewards.png',size=dict(w=width,h=height),scale='1')
     ART_DIR.mkdir(parents=True, exist_ok=True)
-    outputs=home_atlases.outputs(ATLAS,frames,meta)
+    from hero_single_job import GIFT_TEXT, excluded_items
+    excluded = excluded_items()
+    keep = {f'item_{row[2]}' for row in rows if row[0] not in excluded} | {'item_12', 'item_16'}
+    outputs=home_atlases.outputs(ATLAS,{k:v for k,v in frames.items() if k in keep},meta)
     body = ['-- 由 gen_hero_item_art.py 从 R-道具美术_HeroItemArt.xlsx 生成，禁止手改。','return {']
     for i,name,art,desc,_,_ in sorted(rows):
         require(name and 0 < art <= 463 and art!=16, f'道具绑定错误 {i}')
+        if i in excluded:
+            continue
+        name, desc = GIFT_TEXT.get(i, (name, desc))
         fields=f'nameCN={json.dumps(name,ensure_ascii=False)},icon={art}'
         if desc:
             fields+=',desc='+json.dumps(desc,ensure_ascii=False)
