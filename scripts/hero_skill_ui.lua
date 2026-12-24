@@ -27,6 +27,7 @@ local function word(p,text,x,y,w,h,n,c,align)
         pointerEvents="none"},x,y,w,h)
 end
 local function icon(p,i,x,y,size)
+    if i==45 then return put(p,require("ui_atlas_images").checkmark(),x,y,size,size) end
     local v=box(p,x,y,size,size)
     v:SetStyle{overflow="hidden"}
     local frame=UI.Panel{position="absolute",top=-((i-1)//8)*size,left=-((i-1)%8)*size,

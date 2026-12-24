@@ -140,12 +140,6 @@ function M.task(p,got,ready)
         corners(c,line,176,256,6,0xc9b695,0xe1cba7)
     end)
 end
-function M.tick(p)
-    ornament(p,87,183,58,46,function(line)
-        line({2,23,12,13,24,23,47,2,56,12,24,43},0x78c824,0x200f05,3.6)
-        line({6,22,12,16,24,26,47,5,49,8,24,31},0xc9ed65)
-    end)
-end
 function M.confirm(p)
     ornament(p,88.5,33,177,66,function(line,box,c)
         box(1,1,175,64,5,M.primary.top,0x3c211b,2.4,M.primary.bottom)

@@ -579,8 +579,7 @@ local function seek()
         local center=91+(i-1)*209
         rect(p,center,877,31,31,active and green or "#FFF5DD",edge,7)
         if active then
-            rect(p,center-6,881,5,12,cream,nil,1):SetStyle{rotate=-45}
-            rect(p,center+4,876,5,22,cream,nil,1):SetStyle{rotate=37}
+            put(p,require("ui_atlas_images").checkmark(),center,877,31,31)
         end
         text(p,s,center+73,877,110,44,22,disabled and "#927F70" or ink)
         tap(p,"check_"..i,center+47,877,162,65,function()

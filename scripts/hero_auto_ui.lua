@@ -256,9 +256,7 @@ function M.open(opt)
         local hit=put(p,UI.Panel{id="auto_"..key},x+w/2-18,y,w,44)
         local dim=key=="boss" and auto.lockReason(g,key)
         rect(hit,18,22,24,24,dim and {84,75,68,255} or {22,13,10,255},{106,67,43,255},1)
-        local tick=ornament(hit,21,20,28,25,function(path)
-            path({1,12,5,8,12,15,26,1,28,4,12,24},0x79bd32,0x253314,1.4)
-        end)
+        local tick=put(hit,require("ui_atlas_images").checkmark(),21,20,28,25)
         ticks[key]=tick
         tick:SetVisible(a[key]==1)
         local flag=auto.flags[key]

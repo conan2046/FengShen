@@ -34,10 +34,8 @@ local function stone(p,x,variant,lit,done)
         line(base,shade,edge,2)
         line({3,13,9,13,9,8,15,4+k,35,5,40,9,40,14,47,14,47,29,40,29,40,35,33,39,15,38,9,35,9,29,3,29},face)
         line({11,14,11,10,16,6+k,33,7},nil,lit and 0xfff0b7 or 0xf0e3ce,2)
-        if done then
-            line({13,22,18,17,23,22,34,11,39,16,23,33},0xfff7d0,0x305343,2)
-        end
     end)
+    if done then put(p,require("ui_atlas_images").checkmark(),x+1,rowY-1,28,24) end
 end
 -- 触区顶部在进度条内 y=3，绘制和提示位置与石格共用中心线。
 local gateY=rowY-3

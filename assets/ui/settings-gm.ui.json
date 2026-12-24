@@ -160,7 +160,7 @@
                               "type": "Panel",
                               "width": 33,
                               "height": 33,
-                              "backgroundImage": "image/evolution/Icon_SelectedTick_Default.png",
+                              "backgroundImage": "image/qr_ys_01.png",
                               "backgroundFit": "contain",
                               "pointerEvents": "none"
                             }
@@ -216,7 +216,7 @@
                               "type": "Panel",
                               "width": 33,
                               "height": 33,
-                              "backgroundImage": "image/evolution/Icon_SelectedTick_Default.png",
+                              "backgroundImage": "image/qr_ys_01.png",
                               "backgroundFit": "contain",
                               "pointerEvents": "none"
                             }
@@ -273,7 +273,7 @@
                               "visible": false,
                               "width": 33,
                               "height": 33,
-                              "backgroundImage": "image/evolution/Icon_SelectedTick_Default.png",
+                              "backgroundImage": "image/qr_ys_01.png",
                               "backgroundFit": "contain",
                               "pointerEvents": "none"
                             }
@@ -330,7 +330,7 @@
                               "visible": false,
                               "width": 33,
                               "height": 33,
-                              "backgroundImage": "image/evolution/Icon_SelectedTick_Default.png",
+                              "backgroundImage": "image/qr_ys_01.png",
                               "backgroundFit": "contain",
                               "pointerEvents": "none"
                             }
@@ -758,7 +758,7 @@
                               "visible": false,
                               "width": 21,
                               "height": 21,
-                              "backgroundImage": "image/evolution/Icon_SelectedTick_Default.png",
+                              "backgroundImage": "image/qr_ys_01.png",
                               "backgroundFit": "contain",
                               "pointerEvents": "none"
                             }
@@ -815,7 +815,7 @@
                               "visible": false,
                               "width": 21,
                               "height": 21,
-                              "backgroundImage": "image/evolution/Icon_SelectedTick_Default.png",
+                              "backgroundImage": "image/qr_ys_01.png",
                               "backgroundFit": "contain",
                               "pointerEvents": "none"
                             }
@@ -872,7 +872,7 @@
                               "visible": false,
                               "width": 21,
                               "height": 21,
-                              "backgroundImage": "image/evolution/Icon_SelectedTick_Default.png",
+                              "backgroundImage": "image/qr_ys_01.png",
                               "backgroundFit": "contain",
                               "pointerEvents": "none"
                             }
@@ -931,7 +931,7 @@
                           "visible": false,
                           "width": 21,
                           "height": 21,
-                          "backgroundImage": "image/evolution/Icon_SelectedTick_Default.png",
+                          "backgroundImage": "image/qr_ys_01.png",
                           "backgroundFit": "contain",
                           "pointerEvents": "none"
                         }

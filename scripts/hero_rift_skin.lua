@@ -81,6 +81,7 @@ function M.plate(p,id,x,y,w,h)
     end
 end
 function M.glyph(p,i,x,y,s,tint)
+    if i==45 then return put(p,require("ui_atlas_images").checkmark(),x,y,s,s) end
     local clip=put(p,UI.Panel{overflow="hidden",pointerEvents="none"},x,y,s,s)
     put(clip,UI.Panel{backgroundImage="image/ui_atlases/hero_skills.png",imageTint=tint,backgroundFit="fill",pointerEvents="none"},
         (4-(i-1)%8)*s,(4-(i-1)//8)*s,s*8,s*8)

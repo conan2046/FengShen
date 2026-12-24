@@ -3060,24 +3060,24 @@
         "h": 29
       }
     },
-    "image__evolution__Icon_SelectedTick_Default": {
+    "image__qr_ys_01": {
       "frame": {
-        "x": 825,
-        "y": 574,
-        "w": 29,
-        "h": 29
+        "x": 1948,
+        "y": 2,
+        "w": 55,
+        "h": 46
       },
       "rotated": false,
       "trimmed": false,
       "spriteSourceSize": {
         "x": 0,
         "y": 0,
-        "w": 29,
-        "h": 29
+        "w": 55,
+        "h": 46
       },
       "sourceSize": {
-        "w": 29,
-        "h": 29
+        "w": 55,
+        "h": 46
       }
     },
     "image__effects__combat_power__glyphs__gold_43": {

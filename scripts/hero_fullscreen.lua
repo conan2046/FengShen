@@ -71,6 +71,7 @@ function M.title(p,key,top)
 end
 
 function M.glyph(p,index,x,y,size)
+    if index==45 then return put(p,require("ui_atlas_images").checkmark(),x,y,size,size) end
     local clip=put(p,UI.Panel{overflow="hidden",pointerEvents="none"},x,y,size,size)
     image(clip,"image/ui_atlases/hero_skills.png",(4-(index-1)%8)*size,(4-(index-1)//8)*size,size*8,size*8)
 end

@@ -14,6 +14,13 @@ function M.WarmCommon()
         ImageCache.Release(page)
     end
 end
+-- 对钩按原比例居中，点击和状态切换仍由外层控件处理。
+function M.checkmark(side)
+    local UI=require("urhox-libs/UI")
+    return UI.Panel{width=side,height=side,flexShrink=0,backgroundImage="image/qr_ys_01.png",
+        backgroundFit="contain",pointerEvents="none"}
+end
+
 -- common.png 的 image__item_selected，四角固定，透明中心不遮挡品质与图标。
 function M.selectionFrame()
     local UI=require("urhox-libs/UI")
