@@ -139,12 +139,15 @@ function M.SaveCheck() if GD.session.mode == "main" then GD.RequestCombatSave(GD
 -- 构建根
 -- ============================================================================
 function M.Build(rootPanel)
+    rootPanel:AddChild(M.PrepareLayer())
+    return M.StartBattlePage()
+end
+
+function M.PrepareLayer()
     -- UI.GetRoot() 同时由SDK宿主使用。所有游戏内层级只在此容器内排序，
     -- 容器整体低于宿主默认0层；进化、拖拽、提示等不能越过SDK全屏界面。
-    local gameLayer = UI.Panel { id = "game_ui_layer", position = "absolute", left = 0, top = 0,
+    local rootPanel = UI.Panel { id = "game_ui_layer", position = "absolute", left = 0, top = 0,
         width = "100%", height = "100%", zIndex = -1, pointerEvents = "box-none" }
-    rootPanel:AddChild(gameLayer)
-    rootPanel = gameLayer
     ctx.view.root = rootPanel
     M.powerBanner = M.CombatPowerBanner.New(UI,rootPanel,ctx.width,ctx.height,GD.fmtNum)
     M.powerBattle=nil; M.powerRun=nil
@@ -310,8 +313,13 @@ function M.Build(rootPanel)
     stage:AddChild(ctx.view.page_town)
     stage:AddChild(ctx.navigation.buildBottomTabs())
     rootPanel:AddChild(stage)
+    -- 预建初始场景以并行请求人物贴图。显示页面后 main 才订阅战斗 Update。
     M.NewBattle()
     M.InitScene(); ctx.actors.rebuildMonsters()
+    return rootPanel
+end
+
+function M.StartBattlePage()
     M.ShowPage("battle")
     M.RefreshAll()
     if not M.ShowNewPlayerGuide() then M.ShowOfflineReward() end

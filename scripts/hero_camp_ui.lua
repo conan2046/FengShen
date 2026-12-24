@@ -2,7 +2,7 @@
 local UI=require("urhox-libs/UI")
 local M={}
 local art="atlas:hero_camp:"
-local atlases={"hero_camp","hero_gems"}
+M.atlases={"hero_camp","hero_gems"}
 
 -- 720×1280 坐标。三态同尺寸同锚点，透明留白和选框已包含在尺寸内。
 -- 牌匾居中贴在建筑下沿。热区与建筑分开，跟随同一张地图滚动。
@@ -26,7 +26,7 @@ local function needsScroll(tabsTop)
 end
 
 function M.prefetch()
-    require("ui_atlas_images").prefetch(atlases)
+    require("ui_atlas_images").prefetch(M.atlases)
 end
 
 local function scene(camp,enableMousePanScroll,sh,tabsTop)
@@ -117,7 +117,7 @@ end
 function M.create(unlocked,onOpen,onLocked,bindPressFeedback,enableMousePanScroll,sh,tabsTop)
     return require("hero_building_map")({
         prefix="camp",title="洞府",art=art,entries=entries,dots={warehouse=true,pet=true,relic=true,gem=true},
-        atlases=atlases,height=sh,signScale=0.6,
+        height=sh,signScale=0.6,
         overrides={gem="atlas:hero_gems:camp_"},
         scene=function(camp) return scene(camp,enableMousePanScroll,sh,tabsTop) end,
     },unlocked,onOpen,onLocked,bindPressFeedback)
