@@ -19,22 +19,14 @@ local function render(self,nvg)
     inst:SetPosition(l.x+l.w/2,l.y+l.h/2)
     nvgSpineRender(nvg,inst)
 end
-local function update(self,dt)
-    local inst=self.spineInstance_
-    if not inst then return end
-    inst:Update(dt)
-    if self:IsAnimationComplete(0) then
-        self:SetVisible(false)
-        self:UnloadSpine()
-    end
-end
 function M.attach(host,item,size,x,y)
     if item.spineBox~=1 then return end
     local center=size/2
-    local node=UI.Spine{animation="animation",loop=false,pma=false,pointerEvents="none",
+    local node=UI.Spine{animation="animation",loop=true,pma=false,pointerEvents="none",
         position="absolute",left=((x or center)-size/2)*1.5,top=((y or center)-size/2)*1.5,
         width=size*1.5,height=size*1.5}
-    node.Render,node.Update=render,update
+    -- 由 UI.Spine 持续更新，格子销毁时统一释放，数量层独立绘制。
+    node.Render=render
     node.itemEffectId=item.id
     host:AddChild(node)
     return node
