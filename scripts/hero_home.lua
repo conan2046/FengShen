@@ -200,7 +200,6 @@ end
 local menus={
     legacyCamp={{"bag","行囊"},{"equipment","装备"},{"pet","灵宠"},{"attr","角色属性"}},
     adventure={{"layer","选择关卡"},{"monster_atlas","妖兽图鉴"}},
-    town={{"rank","封神榜"},{"evolution","进化"}},
 }
 
 local openMenu
@@ -282,10 +281,9 @@ function M.navigation(bar,go,feedback,dotImage)
         for id,t in pairs(tabs) do
             local on=key==id
             local width=on and (id=="battle" and 188 or 166) or 140
-            if id=="adventure" then
+            if t.cell then
                 t.ic.parent:SetStyle{height=on and 135 or 99,marginTop=on and -36 or 0}
                 t.ic:SetStyle{scale=on and 1.36 or 0.92}
-            elseif t.cell then t.ic:SetStyle{scale=on and 1.06 or 0.92}
             else t.ic:SetStyle{left=(170-width)/2,top=on and -24 or -6,width=width,height=width*350/320,
                 backgroundImage="image/fengshen_ui/nav_"..t.art..(on and "_selected.png" or "_normal.png")}
             end

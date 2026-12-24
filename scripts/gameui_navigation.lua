@@ -261,8 +261,12 @@ return function(M, ctx)
     end
 
     function M.OpenHeroDestination(id,key,anchor)
-        -- 首次进入地图，再点同一页签仍能找到原来的封神榜和进化。
-        if id=="town" and ctx.pageShown~="town" and M.UsesHeroGear() then M.ShowPage("town");return end
+        if id=="town" then
+            if ctx.pageShown=="town" then return end
+            if not M.UsesHeroGear() then M.ShowWarning("请在主线实时战斗中使用");return end
+            M.ShowPage("town")
+            return
+        end
         if id=="camp" and not M.UsesHeroGear() then id="legacyCamp" end
         local adventure=id=="adventure" and M.UsesHeroGear()
             and require("hero_rift_ui").menu(M,ctx.common.bindPressFeedback)
