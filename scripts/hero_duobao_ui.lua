@@ -201,7 +201,8 @@ local function home(v,p)
     local space=v.extra
     p=v.body
     -- 大殿以原始宽高比贴在标题下。长屏余量全部留给分界线以下的卡片区。
-    icon(p,"hall",360,515,840)
+    local hall=put(p,UI.Panel{overflow="hidden",pointerEvents="none"},360,457,720,914)
+    icon(hall,"hall",360,515,840)
     rect(p,360,95,720,2,"#7E4927")
     fx.relic(p,v,360,389,i==1 and 321 or 268,function()
         return icon(p,relics[i],360,389,i==1 and 321 or 268,v.lv<0)
@@ -234,28 +235,30 @@ local function home(v,p)
         end
         v.clock=0;v.training=true;draw(v)
     end)
-    local strip=put(p,UI.Panel{overflow="hidden",pointerEvents="none"},360,1048+space/2,720,268+space)
-    put(strip,UI.Panel{backgroundImage="image/ui_bg/mist_terrace.jpg",backgroundFit="contain",pointerEvents="none"},360,360,720,720)
+    -- 卡区透出整页九宫纸底，上沿贴分隔线，下沿随底栏移动。
     rect(p,360,914,720,5,"#F2BD6E","#713E25")
-    p=band(v,space/2)
+    local cardH=218+space
+    local cardY=937+cardH/2
+    local iconY=cardY-18
+    local nameY=cardY+cardH/2-31
     for j,name in ipairs(names) do
         local x,sel=140+(j-1)*220,i==j
-        rect(p,x,1046,194,218,sel and "#F9CE78" or "#E9DAC3",sel and "#903B1A" or "#866444",24)
-        rect(p,x,1046,176,200,sel and "#FFF1C6" or "#F6ECDA",sel and "#AA6527" or "#C4A783",15)
+        rect(p,x,cardY,194,cardH,sel and "#F9CE78" or "#E9DAC3",sel and "#903B1A" or "#866444",24)
+        rect(p,x,cardY,176,cardH-18,sel and "#FFF1C6" or "#F6ECDA",sel and "#AA6527" or "#C4A783",15)
         local lv=T.level(v.st,j)
-        icon(p,relics[j],x,1028,j==1 and 133 or 128,lv<0)
-        rect(p,x,1124,175,44,sel and "#985022" or "#795E49",nil,9)
-        txt(p,name,x,1122,164,40,23,"#FFF5D9")
+        icon(p,relics[j],x,iconY,j==1 and 133 or 128,lv<0)
+        rect(p,x,nameY,175,44,sel and "#985022" or "#795E49",nil,9)
+        txt(p,name,x,nameY-2,164,40,23,"#FFF5D9")
         if lv>=0 then
             rect(p,x-53,959,66,28,"#915020",nil,7)
             txt(p,lv.."级",x-53,958,64,27,18,"#FFF7D4")
         else
-            rect(p,x,1024,54,54,"#4A3528","#F8E5B6",45)
-            page.glyph(p,35,x,1022,42)
+            rect(p,x,iconY-4,54,54,"#4A3528","#F8E5B6",45)
+            page.glyph(p,35,x,iconY-6,42)
         end
         if T.ready(v.st,j) then dot(p,x+86,970) end
         if sel then page.glyph(p,45,x+80,954,36) end
-        tap(p,"card_"..j,x,1046,194,218,function()select(j)end)
+        tap(p,"card_"..j,x,cardY,194,cardH,function()select(j)end)
     end
 end
 local function tabs(v,p)
@@ -458,7 +461,7 @@ draw=function(v)
     local h=v.height
     local p=put(v.layer,UI.Panel{id="duobao_page",pointerEvents="box-none"},v.w/3,v.top/1.5+h/2,720,h)
     v.extra=math.max(0,h-1280)
-    v.body=put(p,UI.Panel{id="duobao_body",pointerEvents="box-none"},360,math.min(h,1280)/2,720,1280)
+    v.body=put(p,UI.Panel{id="duobao_body",pointerEvents="box-none"},360,h/2,720,1280+v.extra)
     if h<1280 then
         local reserved=v.training and 168 or 94
         local scale=math.max(.1,(h-94-reserved)/(1280-94-reserved))
