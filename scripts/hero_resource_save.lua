@@ -7,6 +7,9 @@ local function convert(t,encode,parent)
     for key,value in pairs(t) do
         if type(value)=="table" then
             result[key]=convert(value,encode,key)
+        elseif key=="skillPlanName" then
+            assert(type(value)=="string","神通方案名称无效")
+            result[key]=value
         elseif (parent=="manual" or parent=="daily" or parent=="draw") and key=="day" then
             result[key]=value
         elseif encode then

@@ -71,8 +71,9 @@ local function help()
         "每箱有概率获得常规宝石，12 种机会相同。",
         "首战获奖后，可按该首领今日最高伤害快速",
         "挑战，消耗 1 次挑战次数，奖励重新抽取。",
-        "按所有首领中的单场最高伤害排名，每日零点",
-        "重置。昨日奖励仅限今天在排行榜领取。"})
+        "排行榜显示所有首领的历史最高单次伤害。",
+        "每日按单次破条最高档结算，次日领取一次。",
+        "零点刷新，未领的昨日奖励过期。"})
 end
 local function fail(reason)
     draw()
@@ -91,7 +92,7 @@ local function commit(req)
         local heading
         if receipt.boxes then
             Rank.upload(c.v)
-            heading="伤害 "..fmt(receipt.damage).."  ·  宝箱 "..receipt.boxes.." 个"
+            heading="宝箱 "..receipt.boxes.." 个  ·  今日最佳 "..receipt.bestBars.." 条"
         end
         Reward.enqueue(c.opt.root,true,receipt,false,heading)
     end
@@ -136,81 +137,62 @@ local function challenge()
     })
 end
 
-local function ranking(rewards)
+local function ranking()
     local owner,v=c,c.v
-    -- 空榜、离线、满榜及奖励档共用固定窗口，仅列表内部滚动。
+    local best=Rank.best(v)
     local h=942
-    local p=modal(rewards and "日榜奖励" or "排行榜",h)
+    local p=modal("历史排行榜",h)
     local mask=c.mask
     local function valid()return c==owner and c.mask==mask and c.v==v end
-    if rewards then
-        local first=1
-        for i,r in ipairs(rule.rank) do
-            local y=70+78*i
-            if i>1 then D.rect(p,323,y-39,538,1,{150,86,32,90}) end
-            local place=first==r.cap and tostring(first) or first.."～"..r.cap
-            label(p,"第 "..place.." 名",156,y,202,22,D.ink)
-            for j,g in ipairs(require("hero_drops").fixed({r.drop},c.st.actor.profession)) do
-                D.reward(c.opt.root,p,g,218+101*j,y,64)
-            end
-            first=r.cap+1
+    D.rect(p,323,110,564,56,{176,131,77,53})
+    for i,s in ipairs({"名次","玩家","历史最高伤害"}) do label(p,s,({84,279,514})[i],110,150,22,D.ink) end
+    local listH=565
+    local sc=put(p,UI.ScrollView{scrollY=true,showScrollbar=false},323,149+listH/2,550,listH)
+    c.opt.setupScroll(sc)
+    local body=UI.Column{width=825,gap=9,flexShrink=0}
+    sc:AddChild(body)
+    D.rect(p,323,h-196,550,1,{176,131,77,140})
+    local status=label(p,"榜单加载中",323,h-155,550,21,D.ink)
+    local finished=false
+    local function show(rows)
+        if not valid() or finished then return end
+        finished=true
+        local localOnly=not rows
+        if localOnly then rows=best>0 and {{self=true,layer=best,name=GD.TXT("me")}} or {} end
+        c.game.RenderRiftRank(body,rows,localOnly)
+        if localOnly then
+            if best==0 then label(p,"暂无历史战绩",323,425,500,24,D.ink) end
+            status:SetVisible(false)
+            label(p,"离线，仅显示本人历史最高",244,h-155,376,21,D.ink)
+            Skin.press(c.opt,D.button(p,"invasion_retry","刷新",500,h-155,false,function()
+                if valid() then ranking() end
+            end,true))
+            return
         end
-        label(p,"次日领取，逾期失效",323,763,525,21,D.ink)
-    else
-        D.rect(p,323,110,564,56,{176,131,77,53})
-        for i,s in ipairs({"名次","玩家","最高伤害"}) do label(p,s,({84,279,514})[i],110,150,22,D.ink) end
-        local listH=565
-        local sc=put(p,UI.ScrollView{scrollY=true,showScrollbar=false},323,149+listH/2,550,listH)
-        c.opt.setupScroll(sc)
-        local body=UI.Column{width=825,gap=9,flexShrink=0}
-        sc:AddChild(body)
-        D.rect(p,323,h-196,550,1,{176,131,77,140})
-        local status=label(p,"榜单加载中",323,h-155,550,21,D.ink)
-        local finished=false
-        local function show(rows)
-            if not valid() or finished then return end
-            finished=true
-            local localOnly=not rows
-            if localOnly then rows={{self=true,layer=v.p.best,name=GD.TXT("me")}} end
-            c.game.RenderRiftRank(body,rows,localOnly)
-            if localOnly then
-                status:SetVisible(false)
-                label(p,"当前离线，仅显示本人今日记录",244,h-155,376,21,D.ink)
-                Skin.press(c.opt,D.button(p,"invasion_retry","刷新",500,h-155,false,function()
-                    if valid() then ranking(false) end
-                end,true))
-                return
-            end
-            if #rows==0 then label(p,"暂无排名记录",323,425,500,24,D.ink) end
-            local mine="未进前 50 名"
-            for i,r in ipairs(rows) do if r.self then mine="第 "..i.." 名" end end
-            status:SetText(mine.."   ·   今日最高 "..fmt(v.p.best))
-        end
-        local elapsed=0
-        local timer=put(p,UI.Panel{pointerEvents="none"},1,1,1,1)
-        function timer:Update(dt)
-            elapsed=elapsed+dt
-            if finished or elapsed>=6 then self.Update=nil;show(nil) end
-        end
-        Rank.upload(v)
-        Rank.list(v,show)
+        if #rows==0 then label(p,"暂无排名记录",323,425,500,24,D.ink) end
+        local mine="未进前 50 名"
+        for i,r in ipairs(rows) do if r.self then mine="第 "..i.." 名" end end
+        status:SetText(mine.."   ·   历史最高 "..fmt(best))
     end
-    local pending=v.p.previous>0
-    Skin.press(c.opt,D.button(p,"invasion_toggle",rewards and "查看排行" or "奖励预览",pending and 204 or 323,h-75,true,function()
-        if valid() then ranking(not rewards) end
-    end))
-    if pending then
-        local loading=false
-        Skin.press(c.opt,D.button(p,"invasion_claim","领取昨日",442,h-75,false,function()
-            if not valid() or loading then return end
-            loading=true
-            Rank.claim(v,function(req,err)
-                if not valid() or not loading then return end
-                loading=false
-                if req then dismiss();commit(req) else c.opt.notify(err) end
-            end)
-        end))
+    local elapsed=0
+    local timer=put(p,UI.Panel{pointerEvents="none"},1,1,1,1)
+    function timer:Update(dt)
+        elapsed=elapsed+dt
+        if finished or elapsed>=6 then self.Update=nil;show(nil) end
     end
+    label(p,"所有首领的历史最高单次伤害，跨日保留",323,h-76,558,21,D.ink)
+    Rank.list(v,show)
+end
+
+local function personal()
+    local owner,v=c,c.v
+    local mask
+    require("hero_personal_reward_ui")(c,modal,function()
+        if c~=owner or c.mask~=mask or c.v~=v or c.busy or not v.claimable then return end
+        commit(Q.request(v,"personal"))
+        if c==owner and not c.mask then personal() end
+    end)
+    mask=c.mask
 end
 
 local function selector(p,y)
@@ -308,10 +290,14 @@ local function header(p,y)
     local face=Skin.face(p,635,y+116,102,93)
     require("hero_entry_icons").rank(face,51,34,62)
     label(face,"排行榜",51,77,100,19,D.white,"#211725")
-    if c.v.p.previous>0 then
-        put(face,UI.Panel{backgroundImage=GD.cfg.assets.ui_red_dot,backgroundFit="contain",pointerEvents="none"},81,12,21,21)
+    tap(p,"rank",635,y+116,102,93,ranking,face)
+    local gift=Skin.face(p,635,y+222,102,93)
+    put(gift,require("hero_icon")("rewards",121,99),51,33,66,66)
+    label(gift,"个人奖励",51,77,101,19,D.white,"#211725")
+    if c.v.claimable then
+        require("hero_auto_fx").diamond(gift,81,12,"invasion_personal_red")
     end
-    tap(p,"rank",635,y+116,102,93,function()ranking(false)end,face)
+    tap(p,"personal",635,y+222,102,93,personal,gift)
 end
 
 draw=function()

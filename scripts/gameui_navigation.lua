@@ -645,6 +645,11 @@ return function(M, ctx)
             ctx.view.page_shentong:SetVisible(id=="shentong")
             if id=="shentong" then
                 local skillView=require("hero_skill_ui").show(ctx.view.page_shentong,{
+                    planReady=function()
+                        if ctx.pageShown~="shentong" or GD.session.mode~="main"
+                            or M.RiftUI and M.RiftUI.active and M.RiftUI.active() then return false end
+                        return not M.rt or M.rt.state=="advance" or M.rt.state=="stageClear" or M.rt.state=="bossReady"
+                    end,
                     back=function() M.ShowPage(ctx.view.shentongReturnPage or "battle") end,
                     bindPressFeedback=ctx.common.bindPressFeedback,
                     access=M.HeroEquipmentOptions(),

@@ -476,7 +476,7 @@ function M.show(root,opt,isPeak)
     root:ClearChildren()
     local ctx={root=root,tip=opt.tip,confirm=opt.confirm,refresh=opt.refresh,peak=isPeak,access=opt.access,
         back=opt.back,bindPressFeedback=opt.bindPressFeedback,
-        view=S.read(GD.main.heroResources)}
+        planReady=opt.planReady,view=S.read(GD.main.heroResources)}
     local st=GD.main.heroResources
     ctx.dots=Rune.dots(st,require("hero_gear_battle").day())
     ctx.seen=function(op,id)
@@ -489,6 +489,12 @@ function M.show(root,opt,isPeak)
     ctx.extra=ctx.bottom-ctx.top-1920
     page.title(root,"shentong",ctx.top/1.5)
     page.action(root,659,ctx.top/1.5+42,"说明",39)
+    if not isPeak then
+        page.tab(root,507,ctx.top/1.5+50,"方案",false,false)
+        box(root,760.5,ctx.top+75,226,100,nil,nil,nil,function()
+            require("hero_skill_plans_ui").open(ctx)
+        end,"skill_plan_open")
+    end
     box(root,988,ctx.top+76,138,132,nil,nil,nil,function()help(ctx)end,"shentong_help")
     if isPeak then
         page.plate(root,360,(ctx.top+ctx.bottom-40)/3,668,(ctx.bottom-ctx.top-340)/1.5,"#FFF7EA","#9C805F")
@@ -516,7 +522,7 @@ function M.show(root,opt,isPeak)
     return ctx
 end
 
-M.parts={box=box,word=word,icon=icon,tile=tile,popup=popup,button=button,paragraph=paragraph,
+M.parts={passiveIcon=passiveIcon,box=box,word=word,icon=icon,tile=tile,popup=popup,button=button,paragraph=paragraph,
     put=put,scroll=scrollArea,scrollFrame=scrollFrame,row=line,dot=dot,color=color}
 
 -- 只展示已装配神通的名称和效果，不进入养成页，也不修改已读状态。
