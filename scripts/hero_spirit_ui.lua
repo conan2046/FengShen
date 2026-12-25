@@ -125,6 +125,62 @@ local function lines(s,width)
  if #t>0 then a[#a+1]=t end
  return a
 end
+-- 奖池中的器灵尚无 UID。只计算固定属性，不抽词缀、不生成可穿戴实例。
+function M.preview(opt,parent,st,id,level,w,h)
+ local row=assert(cfg.items[id])
+ local spec=assert(require("hero_special").power(id))
+ local worn=Q.index(st)
+ local counts=Q.effects(worn)
+ local veil
+ local function close() if veil then veil:Destroy();veil=nil end end
+ veil=put(parent,UI.Panel{id="rift_spirit_preview",backgroundColor={8,9,17,180},onClick=close},w/2,h/2,w,h)
+ local panel=D.card(veil,w/2,h/2,484,952,opt)
+ skin.heading(panel,"器灵详情","rift_spirit_close",close,opt.bindPressFeedback)
+ gear(panel,242,108,{id=id,type=row.slot,quality=row.quality,level=level},108)
+ word(panel,V.palette[row.quality].name.."  "..row.nameCN,242,193,418,42,30,brown)
+ rect(panel,242,244,404,42,{241,223,187,255},{203,160,99,235},8)
+ word(panel,"物品等级  "..level,242,244,360,38,25)
+ local rows={}
+ local function add(label,n,color) rows[#rows+1]={label,n,color} end
+ for _,a in ipairs(spec.base) do
+  local def=attr.definition(a[1])
+  local amount=require("hero_special").base(a[2],level,Q.level(st,row.slot))
+  add(def.nameCN.."   "..value(amount,true),26,ink)
+ end
+ add("秘境能量  +"..row.power,24,brown)
+ add("随机属性",26,brown)
+ for j=1,#spec.groups do add("随机词缀  "..j.."    ·    获得时揭晓",22,muted) end
+ local suit=sets[row.suit]
+ if suit then
+  local n=counts[row.suit] or 0
+  add("套装效果",26,brown)
+  add(suit.nameCN.."  ("..n.."/"..suit.tiers[#suit.tiers][1]..")",25,active)
+  local members={}
+  for _,r in pairs(cfg.items) do
+   if r.suit==row.suit and r.quality==row.quality then members[r.slot]=r end
+  end
+  for i=1,12 do
+   if members[i] then
+    local equipped=worn[i] and cfg.items[worn[i].id]
+    local on=equipped and equipped.suit==row.suit
+    add(members[i].nameCN..(on and "  ·  已装配" or ""),22,on and active or muted)
+   end
+  end
+  for _,tier in ipairs(suit.tiers) do
+   local text=tier[1].."件  "..cfg.passives[tier[2]].definitionCN
+   for _,line in ipairs(lines(text,17)) do add(line,22,n>=tier[1] and active or muted) end
+  end
+ elseif row.effect>0 then
+  for _,line in ipairs(lines(cfg.passives[row.effect].definitionCN,17)) do add(line,22,ink) end
+ end
+ local body=scroller(panel,opt,242,579,426,602,#rows*37+12)
+ for i,r in ipairs(rows) do
+  if r[1]=="套装效果" or r[1]=="随机属性" then heading(body,37*i-14,r[1],426)
+  else word(body,r[1],213,37*i-14,410,35,r[2],r[3]) end
+ end
+ word(panel,"点击空白处关闭",242,914,400,37,23,muted)
+end
+
 local function totalsText(sums)
  local a={}
  for _,id in ipairs({120,121})do

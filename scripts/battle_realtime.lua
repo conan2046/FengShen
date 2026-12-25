@@ -157,6 +157,8 @@ function M:knockback(target, damage)
             self.distance - RULES.hitKnockback.player)
     elseif target.rt and target.alive and target.hp > 0 then
         if self.skillSwordKnockback and target.tier=='boss' then return end
+        if target.riftAffix and (target.riftAffix.immune or self.skillSwordKnockback
+            and not target.riftAffix.control(target,self.core.time)) then return end
         target.rt.wx = target.rt.wx + (self.skillSwordKnockback or RULES.hitKnockback.monster)
         target.rt.engaged = false
     else
@@ -913,7 +915,7 @@ function M:updateCombat(dt)
                 local limited=core.run.mode=='main' and m.tier=='normal'
                     and #core.monsters>6 and activeAttackers>RULES.crowd.maxAttackers
                 if not limited then
-                    m.rt.atkTimer = m.rt.atkTimer - dt*HeroSkills.slowFactor(core,m,false)*(1-(aura and aura[105] or 0)/10000)
+                    m.rt.atkTimer = m.rt.atkTimer - dt*HeroSkills.slowFactor(core,m,false)*(1-(aura and aura[105] or 0)/10000)*(m.riftSpeed or 1)
                     if m.rt.atkTimer <= 0 then
                         m.rt.atkTimer = m.rt.atkCd
                         if not HeroSkills.intercept(core,m) then self:strike(m, core.player, false) end

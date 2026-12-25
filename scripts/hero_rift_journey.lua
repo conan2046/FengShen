@@ -12,6 +12,7 @@ function M.new(gd,req)
     local source=main.heroResources
     local previous=source.gear.rift and source.gear.rift.active
     local log=previous and shallow(previous) or {
+        affixVersion="1",
         floor=tostring(req.floor),count=tostring(req.count or 1),gift=req.gift and tostring(req.gift),
         actor=Save.stage({},Save.read(main)).heroResources,frame="0"
     }

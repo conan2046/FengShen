@@ -1,0 +1,110 @@
+-- 隔离档，显式注入完成标记，不向平台请求广告。
+local Q=require("hero_rift")
+local S=require("hero_resource_save")
+local R=require("hero_resources")
+local cfg=Q.cfg
+local day,now="2026-12-21",1797811200000
+local function prepare(seed)
+    local st=R.restore(R.gear(R.fromProfession(2,day),1,{action="init",seed=7755}))
+    st.actor.title,st.actor.level,st.actor.experience=10,103,0
+    st.gear.cleared,st.gear.taskIndex,st.gear.riftTask=58,273,2
+    st.gear.worn.weapon.attrs[1][2]=100000000
+    st.gear.worn.weapon.attrs[2][2]=10000000
+    st.skills={active={["1"]=1010,["2"]=1050},passive={},points={}}
+    st.sequence.skills=1
+    local r=Q.view(st,day).r
+    r.cleared,r.pity=30,1
+    st.random.riftSeason=seed
+    st.items["2000001"]=9
+    st.items["2000004"]=1
+    return st
+end
+local function tx(s,req)
+    req.action,req.day,req.now="rift",req.day or day,req.now or now
+    local n=s.sequence.gear+1
+    local staged,result=S.prepare(S.stage({},s),"gear",n,req)
+    local same,again=S.prepare({heroResources=staged},"gear",n,req)
+    assert(same==staged and again.duplicate)
+    return S.read({heroResources=staged}),result
+end
+for _,card in pairs(cfg.cards) do
+    for _,perk in ipairs(card.perks) do assert(perk~=27) end
+end
+local s=prepare(1)
+s.privilegeCards={{id=5,expireTime=0}}
+local w=Q.view(s,day,false,now).week
+assert(not Q.vaultUnlocked(w) and not w.extra and select(2,Q.ready(w))==6)
+assert(not Q.vaultPreview(s,w,7))
+local ad={op="unlockVault",week=1,videoCompleted=true}
+assert(not pcall(tx,s,{op="unlockVault",week=1,videoCompleted=false}))
+assert(not pcall(tx,s,{op="unlockVault",week=1,videoCompleted=true,day="2026-12-28",now=now+7*86400000}))
+assert(not Q.vaultUnlocked(w))
+local unlocked,ack=tx(s,ad)
+w=unlocked.gear.rift.current
+assert(ack.vaultWeek==1 and w.adUnlocked==1 and not w.extra and select(2,Q.ready(w))==8)
+assert(Q.vaultPreview(unlocked,w,7) and Q.vaultPreview(unlocked,w,8))
+assert(not pcall(tx,unlocked,ad))
+local nextState,receipt=tx(unlocked,{op="challenge",floor=1031,count=1,gift=2000004})
+for i=7,8 do assert(nextState.gear.rift.current.cells[i].progress==math.min(receipt.kills,Q.target(Q.slot(w,i)))) end
+local v=Q.view(unlocked,"2026-12-28",false,now+7*86400000)
+assert(not Q.vaultUnlocked(v.r.current) and select(2,Q.ready(v.r.current))==6)
+local old=prepare(1)
+old.gear.rift.current.monthly=1
+assert(select(2,Q.ready(Q.view(old,day).week))==8 and not pcall(tx,old,ad))
+for i=1,6 do s.gear.rift.current.cells[i].level=60 end
+local free=tx(s,{op="open",week=1})
+assert(not pcall(tx,free,ad))
+local _,single=tx(free,{op="claim",week=1,slot=1})
+assert(#single.grants==1)
+s.privilegeCards={{id=6,expireTime=0}}
+local plus=tx(s,ad)
+assert(plus.gear.rift.current.extra and not pcall(tx,plus,{op="open",week=1}))
+for i=7,8 do plus.gear.rift.current.cells[i].level=60 end
+plus=tx(plus,{op="open",week=1})
+assert(not pcall(tx,plus,{op="claim",week=1,slot=1}))
+local done,pair=tx(plus,{op="claim",week=1,slot=1,second=7})
+assert(#pair.grants==2 and not pcall(tx,done,{op="claim",week=1,slot=1,second=7}))
+print("vault ad permissions, progress, rollover, 6/8 slots and claims OK")
+-- 仅赛季实际扣钥匙才计点，达到上限后保留余额。未发奖时不创建实例。
+assert((done.gear.rift.keyPoints or 0)==0 and nextState.gear.rift.keyPoints==1)
+local box=cfg.keyBoxes[1]
+local options=Q.boxOptions()
+assert(#options==30 and #Q.boxOptions(2)>0 and box.exchangeFee==500 and box.maxPoints==1500)
+local b=prepare(1)
+b.gear.rift.keyPoints=1499
+b=tx(b,{op="challenge",floor=1031,count=3})
+assert(b.gear.rift.keyPoints==1500)
+local function draw(s,id)
+    return tx(s,{op="keyBox",item=id,serial=s.gear.rift.keyClaims or 0})
+end
+assert(not pcall(draw,b,9999999))
+assert(not pcall(draw,s,options[1].id))
+for _,row in ipairs(options) do
+    local earned,rec=draw(b,row.id)
+    assert(#rec.grants==1 and rec.grants[1].itemId==row.id and #rec.powerIds==1)
+    local _,_,all=require("hero_spirit").index(earned)
+    local obj=all[rec.powerIds[1]]
+    assert(obj.id==row.id and obj.level==Q.boxLevel(b.gear.rift))
+    assert(earned.gear.rift.keyPoints==1000 and earned.gear.rift.keyClaims==1)
+    assert(not pcall(tx,earned,{op="keyBox",item=row.id,serial=0}))
+end
+local full=prepare(1)
+local limit=require("hero_spirit").bagCapacity
+full.gear.rift.keyPoints=500
+full.powers={nextId=limit+1,list={}}
+for i=1,limit do
+    full.powers.list[i]=require("hero_special").generate(options[1].id,60,0,i,now,i)
+end
+local ok,err=pcall(draw,full,options[1].id)
+assert(not ok and tostring(err):find("器灵背包已满",1,true),err)
+assert(full.gear.rift.keyPoints==500 and full.powers.nextId==limit+1 and not full.random.riftKeyBox)
+local nextWeek=Q.view(R.restore(b),"2026-12-28",false,now+7*86400000)
+assert(nextWeek.r.keyPoints==1500 and not Q.vaultUnlocked(nextWeek.r.current))
+for i=1,3 do b=draw(b,options[i].id) end
+assert(b.gear.rift.keyPoints==0 and not pcall(draw,b,options[1].id))
+local normal=prepare(1)
+normal.gear.riftTask=nil
+normal.items["116"]=5
+normal=tx(normal,{op="challenge",floor=1,count=1,normal=true})
+assert((normal.gear.rift.keyPoints or 0)==0)
+print("key box 30 items, cap, actual consumption, repeated claims, normal exclusion OK")

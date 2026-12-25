@@ -38,18 +38,57 @@ SCHEMA = {
     "战斗效果":"id actions",
     "损伤":"id percent duration period step",
     "铭印被动":"id buffs attrs applicable",
-    "房间战斗":"id mobTime bossTime mobScale bossScale mobAttrs bossAttrs",
+    "房间战斗":"id mobTime bossTime mobScale bossScale mobAttrs bossAttrs affixPool",
     "战斗范围":"id radius period times",
     "祭坛":"id name buff ms attr amount instant interval restore",
     "单机满词条":"id firstFloor chanceBp",
     "狩猎图鉴":"id cardId themeId teamId huntId star",
+    "怪物词缀":"id nameCN sort tone ms duration stacks radius params definitionCN",
+    "词缀池":"id groups",
+    "魔钥宝箱":"id points maxPoints exchangeFee quality",
 }
 ARRAYS = set(("groups goal route monsterDrops guarantee maps soulsByType waves pool costs levels autoPowerLevels materials "
               "machines monsterIds specials maxEntry activities unlock recycle attrs cost elements primary secondary values score "
               "perks starts ends limited packs rates vipPacks vipRates tiers buffs mods params actions mobScale bossScale mobAttrs bossAttrs").split())
 TEXT = set("name nameCN definitionCN title story client cloudKey powerKey tip".split())
 KEYS = ("season tasks floors gifts vault hunts quests groups maps enemies monsters marks energy spirits order "
-        "loot capacity markLevels entries resonance cards events cardDrops cardLimits sets passives combat effects injury markSkills rooms zones altars perfect huntCards").split()
+        "loot capacity markLevels entries resonance cards events cardDrops cardLimits sets passives combat effects injury markSkills rooms zones altars perfect huntCards affixes affixPools keyBoxes").split()
+
+
+def affix_data(rows,war):
+    # 触发间隔和持续时间以毫秒计，比例参数以万分比计。说明中的参数由客户端代入。
+    definitions=[
+        [1,"瘟疫",2,1000,0,0,360,[8000,3],"每{ms}秒对身边目标造成{1}攻击的疫毒伤害。"],
+        [2,"电球",4,1000,0,0,360,[8000,6],"每{ms}秒对身边目标造成{1}攻击的雷电伤害。"],
+        [3,"荆棘",5,0,0,0,0,[2500,12000],"荆棘触发率提高{1}，反伤提高{2}。"],
+        [13,"强击",5,0,0,0,0,[5000],"最终伤害提高{1}。"],
+        [14,"强壮",5,0,0,0,0,[3000],"气血上限提高{1}。"],
+        [15,"灵巧",5,0,0,0,0,[3000,3000],"闪避率提高{1}，格挡率提高{2}。"],
+        [16,"速攻",5,0,0,0,0,[4000,4000],"急速提高{1}，冷却缩减提高{2}。"],
+        [17,"免控",3,0,0,0,0,[],"免疫击退、禁锢等控制，仍会受到减速影响。"],
+        [20,"硬甲",5,0,0,0,0,[5000],"物理抗性提高{1}。"],
+        [21,"抗性",3,0,0,0,0,[5000],"元素抗性提高{1}。"],
+        [30,"统御",3,1000,1000,0,360,[2500],"附近妖兽最终伤害提高{1}，同类效果不叠加。"],
+        [40,"减速",4,1000,1000,0,360,[3000],"身边目标急速降低{1}。"],
+        [41,"枯竭",4,1000,1000,0,360,[5000],"身边目标的灵力恢复降低{1}。"],
+        [42,"枯萎",6,1000,1000,0,360,[5000],"身边目标的气血恢复降低{1}。"],
+        [50,"复苏",2,1000,10000,1,0,[3000,300],"气血低于{1}时，每{ms}秒恢复{2}气血上限，持续{duration}秒，仅触发一次。"],
+        [51,"净化",3,20000,0,0,0,[],"每{ms}秒清除自身负面状态。"],
+        [52,"激怒",1,0,0,100,0,[50,50],"每次受直接伤害，攻击提高{1}，急速提高{2}，最多{stacks}层。"],
+        [53,"坚韧",5,0,0,0,0,[6000,6000],"招架率提高{1}，招架减伤提高{2}。"],
+        [65,"格挡",5,2000,0,2,0,[],"每{ms}秒补满{stacks}层护盾，每层抵挡一次直接伤害。"],
+        [67,"再生",3,0,0,20,0,[500],"每次被施加持续伤害时恢复{1}已损气血，最多触发{stacks}次。"],
+        [72,"反射",1,6000,0,0,0,[20000],"反弹所受核心神通伤害的{1}，冷却{ms}秒。"],
+        [74,"强化",4,10000,0,5,0,[1000,1000,1000,700],"初始{stacks}层，每层急速、增伤、减伤各加{1}。受控减一层，耗尽{ms}秒后恢复。"],
+        [75,"鲁莽",1,0,4000,0,0,[5000,3500,5000,5000,500,10000],"急速、增伤、击中恢复提高{1}并免控。单次受伤超过气血上限{5}，失效并易伤{6}，持续{duration}秒。"],
+    ]
+    order={r[0]:r[8] for r in war["gPassSkill"]["data"]}
+    pools=[]
+    for s,key in enumerate(("tRift","seasonRift")):
+        groups=[[g for g in r[13] if g[0]==2] for r in rows(key) if r[1]==s]
+        require(all(g==groups[0] for g in groups),"该赛季出现不同的词缀池")
+        pools.append([s+1,[[kind,count,pairs] for _,count,kind,_,pairs in groups[0]]])
+    return [[70000+i,name,order[70000+i],*args] for i,name,*args in definitions],pools
 
 
 def snapshot(resources):
@@ -85,11 +124,11 @@ def snapshot(resources):
                 continue
             boss=next(mid for _,spawns in enemies[r[14]] for _,pool in spawns for mid in pool[::3] if roles[mid]==4)
             tip=re.sub(r"</?color[^>]*>","",lang[r[33]]).replace("暗能","器灵").replace("刻印","铭印")
-            tables["楼层"].append([r[0],s,r[2],lang[r[3]],r[6],r[22],r[30+s],boss,
+            tables["楼层"].append([r[0],s,r[2],lang[r[3]],r[6],r[24],r[30+s],boss,
                 [gid for _,ids in r[25+s] for gid in ids],r[35] if s else 0,r[36] if s else 0,r[31+s],r[8],
                 tip,[[k+(0 if s else 100000) for k in pair[1]] for pair in r[7]],r[28] if s else r[26]])
             tables["秘境掉落"].append([r[0],r[29 if s else 27],r[27] if s else [],r[40 if s else 35],r[37 if s else 29],r[30 if s else 28]])
-            tables["房间战斗"].append([r[0],r[9],r[10],r[15:18],r[18:21],r[21],r[23]])
+            tables["房间战斗"].append([r[0],r[9],r[10],r[15:18],r[18:21],r[21],r[23],s+1])
             hint=re.search(r"满属性词条的概率提升至(\d+)%",tip)
             if s and hint:
                 weight=r[40][0][2]
@@ -143,8 +182,8 @@ def snapshot(resources):
     tables["铭印等级"]=[r[:9] for r in rows("seasonErodeMarkLvUp")]
     tables["铭印词条"]=[r[:3] for r in rows("seasonErodeMarkEntry")]
     tables["元素共鸣"]=[r[:4] for r in rows("seasonErodeMarkElementEffect")]
-    # 自动挑战原特权 22 已独立为观看广告激活，不随月卡发放。
-    tables["特权卡"]=[[r[0],r[12],[p[0] for p in r[8] if p[0]!=22],sum(p[1] for p in r[8] if p[0]==7)] for r in rows("privilegeCard") if r[12] in (0,1)]
+    # 自动挑战和乾坤宝阁周任务由广告解锁，保留独立的赛季卡多选权益。
+    tables["特权卡"]=[[r[0],r[12],[p[0] for p in r[8] if p[0] not in (22,27)],sum(p[1] for p in r[8] if p[0]==7)] for r in rows("privilegeCard") if r[12] in (0,1)]
     treasures={r[0]:r[4] for r in rows("timeDropAct")}
     tables["活动掉落"]=[[r[0],r[2],r[10],r[7],r[8],treasures[r[10]] if r[2]==24 else []]
                     for r in rows("activityTable") if r[1] and r[2] in (24,38)]
@@ -291,6 +330,9 @@ def snapshot(resources):
             items.update(v[1+i//2] for v in src[col])
     order=next(k["s"] for k in base["tItem"]["key"] if k["k"]=="riftOrdination")
     tables["结算排序"]=[[r[0],r[order]] for r in rows("tItem") if r[0] in items]
+    tables["怪物词缀"],tables["词缀池"]=affix_data(rows,read("war-config")["lib"])
+    box=glob["KeystoneBox"]
+    tables["魔钥宝箱"]=[[1,box["points"],box["maxPoints"],box["exchangeFee"],10]]
     return tables
 
 
@@ -343,6 +385,18 @@ def render(tables):
     require(hours>0,"自动挑战有效小时数无效")
     require(len(levels)==9 and levels==sorted(levels) and levels[0]>=0,"器灵自动分解层数配置无效")
     require(len({r[0] for r in tables["狩猎图鉴"]})==len(tables["狩猎图鉴"])==162,"狩猎绘章映射有误")
+    require(all(not {22,27}.intersection(r[2]) for r in tables["特权卡"]),"广告权益不可由特权卡开启")
+    require(all(sum(int(r[4]!=0) for r in tables["宝库"][i:i+8])==2 for i in range(0,264,8)),"每周须有两项广告任务")
+    (key,points,cap,fee,quality),=tables["魔钥宝箱"]
+    require(key==1 and 0<points<=fee<=cap and cap%fee==0,"魔钥宝箱规则错误")
+    require(any(r[2]==quality and not r[7] and r[8] for r in tables["秘境器灵"]),"魔钥宝箱可选器灵为空")
+    ids={r[0] for r in tables["怪物词缀"]}
+    pools={r[0] for r in tables["词缀池"]}
+    require(all(r[-1] in pools for r in tables["房间战斗"]),"房间词缀池缺失")
+    for _,groups in tables["词缀池"]:
+        for kind,n,pairs in groups:
+            require(kind in (2,3,4) and 0<n<=len(set(pairs[1::2])) and len(pairs)%2==0
+                    and set(pairs[1::2])<=ids and min(pairs[::2])>0,"词缀组或权重错误")
     def val(v):
         if isinstance(v,list):
             return "{"+",".join(map(val,v))+"}"

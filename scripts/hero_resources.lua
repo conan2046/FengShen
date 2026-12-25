@@ -426,6 +426,17 @@ local function grantPower(draft,row,plan,job,ids)
 end
 
 -- 局内背包只在副本上按击杀和开箱顺序重放，连器灵生成消耗的随机数也保持一致。
+-- 由器灵秘境的 gear 事务调用，已校验的自选物品沿用正式入包、独立随机流和容量检查。
+function M.grantKeySpirit(draft,id,level,createdAt)
+    local stream="riftKeyBox"
+    draft.random[stream]=draft.random[stream] or draft.random.gear
+    local row={itemId=id,count=1,level=level,kind="power"}
+    local ids={}
+    grantPower(draft,row,{stream=stream,power={level=level,createdAt=createdAt}},draft.actor.profession,ids)
+    require("hero_spirit").checkBag(draft)
+    return {grants={row},powerIds=ids,riftLevel=level}
+end
+
 function M.riftPreview(state,plan)
     local grants=require("hero_rift_loot").roll(M.restore(state),plan,grantPower,true)
     return {grants=grants,riftLevel=plan.floor.powerLevel,powerIds={}}

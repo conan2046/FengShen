@@ -49,7 +49,7 @@ local function count(s,key,n)
     return v//step
 end
 local function control(s,m,t,duration)
-    if (m.immune or 0)>t then return end
+    if (m.immune or 0)>t or m.riftAffix and not m.riftAffix.control(m,t) then return end
     m.heroStun=math.max(m.heroStun or 0,t+duration)
     if s.flags[1993110] then debuff(m,t,1993111) end
 end
@@ -172,7 +172,9 @@ function M.impact(core,x,s,cast,u,target)
                 hurt(core,x,m,a,19910501)
                 if m.alive and m.tier~="boss" and (m.immune or 0)<=t then
                     m.moveSlowTo=t+C[1991053].ms/1000;m.moveSlow=C[1991053].params[1]/10000
-                    m.rt.wx=math.max(m.rt.wx,pos(core)+C[1991050].params[1])
+                    if not m.riftAffix or m.riftAffix.control(m,t) then
+                        m.rt.wx=math.max(m.rt.wx,pos(core)+C[1991050].params[1])
+                    end
                 end
             end)
         end
@@ -248,7 +250,7 @@ function M.hit(core,x,s,m,a,cast,c)
     if ready(x,1992060,t) then
         near(core,C[1992060].params[2],function(v)
             hurt(core,x,v,a,19920604)
-            if v.tier~="boss" and (v.immune or 0)<=t then
+            if v.tier~="boss" and (v.immune or 0)<=t and (not v.riftAffix or v.riftAffix.control(v,t)) then
                 v.rt.wx=v.rt.wx+C[1992060].params[1];v.markRoot=t+C[1992063].ms/1000
             end
         end)
@@ -263,7 +265,7 @@ function M.hit(core,x,s,m,a,cast,c)
         control(s,m,t,C[1992181].ms/1000);debuff(m,t,1992182)
     elseif id==1080 and f[1992260] then
         near(core,C[1992260].params[1],function(v)
-            if v.tier~="boss" and (v.immune or 0)<=t then v.rt.wx=pos(core) end
+            if v.tier~="boss" and (v.immune or 0)<=t and (not v.riftAffix or v.riftAffix.control(v,t)) then v.rt.wx=pos(core) end
         end)
     elseif id==1100 and m.tier=="boss" and f[1992270] then
         reduce(x,id,action(19922700)[5][4]/1000)

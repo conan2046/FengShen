@@ -211,7 +211,7 @@ function M.hit(core,x,m,a,cast,c,ultimate)
     if P.slowed(m,t) and t>=(m.riftFrost or 0) and ready(x,1011220,t) then
         m.riftFrost=t+C[1011221].ms/1000
         require("hero_spirit_attacks").damage(core,x,m,a,E[10112200].actions[1][3][4],"EleIce","冻伤")
-        if (m.immune or 0)<=t then m.heroStun=math.max(m.heroStun or 0,t+C[1011221].params[1]/1000) end
+        if (m.immune or 0)<=t and (not m.riftAffix or m.riftAffix.control(m,t)) then m.heroStun=math.max(m.heroStun or 0,t+C[1011221].params[1]/1000) end
     end
     if ready(x,1010310,t) then
         local center=core.realtimePosition and core.realtimePosition.distance or 0
@@ -411,6 +411,7 @@ function M.wound(core,x,m,owner,a,b,id,c)
         end
     end
     B.add(require("hero_spirit_attacks").pool(m,core.time),owner,a,b,id,c)
+    if core.riftAffixes then core.riftAffixes.dotApplied(m) end
 end
 
 function M.control(core,x)
@@ -436,7 +437,7 @@ local function area(core,x,a,key,effect,element,label)
                 local scale=E[effect].actions[1][3][4]
                 if key==1010120 then v.guideTo=t+C[1010122].ms/1000
                 elseif key==1011430 then v.challengeTo=t+C[1011432].ms/1000
-                elseif key==1010340 and (v.immune or 0)<=t then v.heroStun=math.max(v.heroStun or 0,t+C[1010342].ms/1000)
+                elseif key==1010340 and (v.immune or 0)<=t and (not v.riftAffix or v.riftAffix.control(v,t)) then v.heroStun=math.max(v.heroStun or 0,t+C[1010342].ms/1000)
                 elseif key==1011340 and v.tier=="boss" then scale=scale*10 end
                 require("hero_spirit_attacks").damage(core,x,v,a,scale,element,label)
             end

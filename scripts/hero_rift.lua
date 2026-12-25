@@ -28,12 +28,30 @@ end
 local function week(day) return (day+3)//7 end
 local function template(n) return math.min(n,#cfg.vault//8) end
 function M.slot(w,i) return cfg.vault[(w.template-1)*8+i] end
+-- 旧档已开启的本周任务保留至结算，不再读取月卡来激活下一周。
+function M.vaultUnlocked(w) return w.adUnlocked or w.monthly end
+local box=cfg.keyBoxes[1]
+function M.boxLevel(r)
+    return cfg.floors[1000+math.max(1,r.cleared)].powerLevel
+end
+function M.boxCandidate(id)
+    local row=cfg.spirits[id]
+    return row and row.hidden==0 and row.suit>0 and row.quality==box.quality and row or nil
+end
+function M.boxOptions(slot)
+    local options={}
+    for id,row in pairs(cfg.spirits) do
+        if (not slot or row.slot==slot) and M.boxCandidate(id) then options[#options+1]=row end
+    end
+    table.sort(options,function(a,b)return a.id<b.id end)
+    return options
+end
 function M.vaultPreview(st,w,i)
     local row,cell=M.slot(w,i),w.cells[i]
-    if not cell or cell.reward or row.paid~=0 and not w.monthly then return end
+    if not cell or cell.reward or row.paid~=0 and not M.vaultUnlocked(w) then return end
     local job=st.actor.profession
     local _,_,_,owned=require("hero_spirit").index(st)
-    local level=cell.level or cfg.floors[1000+math.max(1,st.gear.rift.cleared)].powerLevel
+    local level=cell.level or M.boxLevel(st.gear.rift)
     local rows={}
     for _,p in ipairs(Drops.randomCandidates(row.group,job,rule.id)) do
         local id=p.power and require("hero_special").resolve(p.id,job) or p.id
@@ -49,7 +67,7 @@ end
 function M.ready(w)
     local ready,total={},0
     for i,v in ipairs(w.cells) do
-        if M.slot(w,i).paid==0 or w.monthly then
+        if M.slot(w,i).paid==0 or M.vaultUnlocked(w) then
             total=total+1
             if v.level then ready[#ready+1]=i end
         end
@@ -61,7 +79,7 @@ local function credit(r,results)
     if w.opened then return end
     for i,v in ipairs(w.cells) do
         local row=M.slot(w,i)
-        if (row.paid==0 or w.monthly) and not v.level then
+        if (row.paid==0 or M.vaultUnlocked(w)) and not v.level then
             local goal=row.goal
             local k,a,b=table.unpack(goal)
             local n=0
@@ -97,7 +115,6 @@ local function calendar(st,day,now)
     end
     if not w.opened and st.privilegeCards then
         local perks=require("hero_rift_loot").perks(st,(now or os.time()*1000)//1000)
-        if perks[27] and not w.monthly then w.monthly=1;credit(r,{}) end
         if perks[28] then w.extra=1 end
     end
     return r
@@ -248,7 +265,7 @@ local function challenge(st,req,v,change)
     end
     local report
     events.kills,events.doors,events.souls,report=require("hero_rift_rooms").run(
-        actor,floor,seed,req.progress,req.play,not v.normal and meet,bag)
+        actor,floor,seed,req.progress,req.play,not v.normal and meet,bag,nil,active and not active.affixVersion)
     if not events.kills then return st,{failed=true,report=report} end
     costs[#costs+1]={itemId=v.ticket,count=count}
     if v.normal then r.normal=math.max(floor.level,r.normal)
@@ -280,6 +297,8 @@ local function challenge(st,req,v,change)
                 receipt.hunted=r.hunt
             end
         end
+        -- 只在赛季战斗完成且钥匙已成功扣除后累计，周任务和选奖不重复记账。
+        r.keyPoints=math.min(box.maxPoints,(r.keyPoints or 0)+count*box.points)
         credit(r,events)
     end
     if plan.checkAfterSalvage then
@@ -293,7 +312,7 @@ end
 
 local function vault(st,req,v)
     local w=v.week
-    assert(w.index==req.week and not w.claimed,"宝库进度已更新")
+    assert(w.index==req.week and not w.claimed,"宝阁进度已更新")
     local ready,total=M.ready(w)
     if req.op=="open" then
         assert(not w.opened and #ready>0 and (w~=v.r.current or #ready==total),"本周需全部完成，或等周一结算")
@@ -303,7 +322,7 @@ local function vault(st,req,v)
             cell.seed=seed
             local list
             list,seed=Drops.randomized({M.slot(w,i).group},st.actor.profession,seed,rule.id)
-            cell.reward=assert(list[1],"宝库奖励为空").itemId
+            cell.reward=assert(list[1],"宝阁奖励为空").itemId
         end
         st.random.vault=seed
         w.opened=1
@@ -324,7 +343,7 @@ local function vault(st,req,v)
         st.random.vaultClaim=c.seed
         local receipt
         st,receipt=roll(st,req,{M.slot(w,i).group},{},c.level,rule.id,"vaultClaim")
-        assert(receipt.grants[1].itemId==c.reward,"宝库奖励配置变化")
+        assert(receipt.grants[1].itemId==c.reward,"宝阁奖励配置变化")
         for _,g in ipairs(receipt.grants) do
             if g.kind=="power" then g.level=c.level;result.riftLevel=c.level end
             result.grants[#result.grants+1]=g
@@ -353,6 +372,25 @@ function M.apply(st,req,change)
     end
     assert(not r.active,"请先完成或放弃本局")
     if op=="autoPlan" then return Auto.save(st,v,req) end
+    if op=="keyBox" then
+        assert(v.age<=rule.durationDays,"本期秘境已结束")
+        assert(req.serial==(r.keyClaims or 0),"宝箱状态已更新，请重新选择")
+        assert(M.boxCandidate(req.item),"请选择本期可兑换的器灵")
+        assert((r.keyPoints or 0)>=box.exchangeFee,"魔钥宝箱充能不足")
+        local receipt=R.grantKeySpirit(st,req.item,M.boxLevel(r),req.now)
+        r.keyPoints=r.keyPoints-box.exchangeFee
+        r.keyClaims=(r.keyClaims or 0)+1
+        return st,receipt
+    end
+    if op=="unlockVault" then
+        local w=v.week
+        assert(req.videoCompleted==true,"请先完整观看广告")
+        assert(v.age<=rule.durationDays and w==r.current and w.index==req.week,"本周宝阁已更新，请重新打开")
+        assert(not w.opened and not w.claimed and not M.vaultUnlocked(w),"本周任务已解锁或已结算")
+        w.adUnlocked=1
+        credit(r,{})
+        return st,{vaultWeek=w.index}
+    end
     if op=="unlockAuto" then
         assert(req.videoCompleted==true,"请先完整观看广告")
         assert(M.autoRemaining(r,req.now)==0,"自动挑战已激活")

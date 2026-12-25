@@ -87,10 +87,11 @@ function M.newField(st,panel,seed)
     rt:Begin()
     return core,rt
 end
-function M.run(st,floor,seed,progress,play,hunt,bag,activity)
+function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy)
     local row=activity and {mobTime=activity.seconds,mobScale=activity.scale,bossScale=activity.scale,
         mobAttrs=activity.attrs or {},bossAttrs=activity.attrs or {}} or assert(cfg.rooms[floor.id])
     local core,rt=M.newField(st,activity and activity.panel,seed)
+    if not activity and not legacy then require("hero_rift_affix").install(core,floor,seed) end
     local report={rooms={},kills=0,souls=0,drops={},revived=0,frames=0}
     local view={core=core,rt=rt,report=report,floor=floor,effects={},bag=bag}
     core.events.onMonsterHurt=function(m,damage)
@@ -115,6 +116,7 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity)
         core.monsters={}
         for i,id in ipairs(ids) do
             core.monsters[i]=monster(id,i,row,boss,activity)
+            if core.riftAffixes then core.riftAffixes.spawn(core,core.monsters[i],cfg.monsters[id].kind) end
             if activity and activity.initMonster then activity.initMonster(core.monsters[i]) end
         end
         local dead=0
@@ -153,6 +155,7 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity)
             if activity and activity.tick then activity.tick(view) end
             if core.player.hp<=0 or report.bossKilled then break end
             rt:updateStep(math.min(1/30,stop-core.time))
+            if core.riftAffixes then core.riftAffixes.tick(core) end
             report.frames=report.frames+1
             if not activity and core.player.hp<=0 and play and report.revived<cfg.season[1].revives and core.time<stop-1e-8 then
                 if play("dead",view)==1 then
