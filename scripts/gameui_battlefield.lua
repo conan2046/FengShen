@@ -365,6 +365,12 @@ return function(M, ctx)
                     -- 死亡怪冻结在生前最后位置淡出。
                     if m.alive then
                         left, top = m._rtLaneX, m._rtLaneY
+                        if m.ride then
+                            top=top+M.rt.rules.heroHoverOffset(ctx.battle.time)
+                            local pos=m.ride.config
+                            Ride.sync(m.ride,m._lay.w/2+2*pos.x-pos.w,m._lay.h,m._lay.h,
+                                M.heroSwordTune,visualDt)
+                        end
                         -- 走动 bob：未交战（仍在逼近）时按步频相位上下起伏，脚底不脱地线。
                         if m._rtVisualMoving then
                             top = top - math.floor(3 + 4 * (0.5 + 0.5 * math.sin(m.rt.walkAcc * 9 + m.slot)))

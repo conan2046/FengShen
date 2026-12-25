@@ -48,7 +48,9 @@ function M.defense(st,version)
         local id=st.skills and st.skills.passive and st.skills.passive[tostring(i)]
         loadout.passive[i]=id or (Skill.slot(st,i) and 0 or -1)
     end
-    return {version=version,battle=Duel.pack(battle),title=st.actor.title,power=battle.power,loadout=loadout}
+    local frame=st.gear.profile and tonumber(st.gear.profile.frame)
+    return {version=version,battle=Duel.pack(battle),title=st.actor.title,power=battle.power,loadout=loadout,
+        frame=frame and frame>0 and frame or nil}
 end
 -- 只比较公开配装和战斗数据。消耗虎符或查看资料不应让在途回执失效。
 local function same(a,b)
@@ -65,13 +67,14 @@ local function currentDefense(st,previous)
 end
 local function ranked(opt,record,defense)
     local rows={{uid=opt.uid,score=record.score,name=opt.name,face=opt.face,
-        title=titles[defense.title],power=defense.power}}
+        title=titles[defense.title],power=defense.power,frame=defense.frame}}
     for _,row in ipairs(opt.opponents or {}) do rows[#rows+1]=row end
     return Bots.board(rows)
 end
 local function profile(row,full)
     if not row.bot then
-        return {uid=row.uid,score=row.score,name=row.name,face=row.face,title=row.title,power=row.power,level=row.level}
+        return {uid=row.uid,score=row.score,name=row.name,face="012",title=row.title,power=row.power,level=row.level,
+            frame=row.defense and row.defense.frame or row.frame}
     end
     local v=Bots.profile(row.bot)
     v.level=cfg.bots[row.bot].level
@@ -162,7 +165,7 @@ function M.localSession(opt)
         local d=row.bot and M.defense(Bots.build(row.bot),1) or copy(row.defense)
         if not d or not d.loadout then return nil,"防守资料尚未同步" end
         local header=profile(row)
-        d.face,d.name,d.bot=header.face,header.name,header.bot
+        d.face,d.name,d.bot,d.frame=header.face,header.name,header.bot,header.frame
         return d
     end
     function api.ranking(start,count)
@@ -248,7 +251,18 @@ function M.localSession(opt)
             local opponent=target.bot and Duel.capture(Bots.build(target.bot))
                 or target.defense and target.defense.battle or target.battle
             if not opponent then return nil,"防守阵容不可用，请刷新" end
-            local battle=Duel.run(defense.battle,opponent,stream:nextInt(0xffffffff)+1)
+            local seed=stream:nextInt(0xffffffff)+1
+            local start=st
+            local step=req.play and Duel.field(st,seed,profile(target),req.play)
+            local battle=Duel.run(defense.battle,opponent,seed,step)
+            if step then
+                step(battle.elapsed)
+                local now=opt.calendar()
+                if req.cancelled or now.closed or Period.clock(now).date~=clock.date
+                    or start~=st or opt.currentResources and opt.currentResources()~=start then
+                    return nil,"对战资料已变更，请重新挑战"
+                end
+            end
             local band=Bots.band(rank)
             local score=band.slots[ref.slot]
             draft.score=math.max(0,record.score+(battle.won and score.gain or -score.loss))
@@ -279,13 +293,16 @@ function M.localSession(opt)
     local busy=false
     local function execute(req,incoming)
         if busy then return nil,"操作处理中" end
-        busy=true
+        busy=req
         local ok,result,reason=pcall(transact,req,incoming)
-        busy=false
+        if busy==req then busy=false end
         if not ok then error(result) end
         return result,reason
     end
     function api.execute(req) return execute(req) end
+    function api.cancelFight(req)
+        if busy==req and req.play then req.cancelled=true;busy=false end
+    end
     function api.receiveDefense(receipt)
         if type(receipt)~="table" then return nil,"缺少防守回执" end
         return execute({revision=record.revision},receipt)

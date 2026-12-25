@@ -93,10 +93,11 @@ local function assist(u,v,t,rng,events)
 end
 local function strike(u,v,t,rng,events)
     local s=cast(u,t)
-    local ev={time=t,side=u.camp,skill=s.id,damage=0}
+    local ev={time=t,side=u.camp,skill=s.id,damage=0,hits={}}
     events[#events+1]=ev
     if s.id==1090 then
         u.shields={Health.shield(u.panel,u.maxHp,3000,0,0,0)}
+        ev.shield=u.shields[1]
         u.guard=t+6000
         return
     elseif s.id==1110 then
@@ -113,17 +114,43 @@ local function strike(u,v,t,rng,events)
             c.critical=Damage.crit(u.panel,v.panel,c,rng)
             local hit=Damage.direct(u.panel,v.panel,c,rng)
             local result=Health.apply(v,hit,t)
-            Health.vamp(u,v,result,rng)
+            local heal=Health.vamp(u,v,result,rng)
+            ev.hits[i]={lost=result.lost,critical=c.critical,heal=heal,hp=v.hp}
             ev.damage=ev.damage+result.lost
             revive(v,ev)
             if v.hp<=0 then break end
+        else
+            ev.hits[i]={miss=true}
         end
     end
     ev.remaining=v.hp
 end
 
+-- 按阵营独立累计，使用实际扣血，保留释放过的零伤害技能。
+function M.statistics(events)
+    local sides={{total=0,rows={}},{total=0,rows={}}}
+    local skills={{},{}}
+    for _,e in ipairs(events) do
+        local side,map=sides[e.side],skills[e.side]
+        local row=map[e.skill]
+        if not row then
+            row={id=e.skill,damage=0}
+            map[e.skill]=row
+            side.rows[#side.rows+1]=row
+        end
+        row.damage=row.damage+e.damage
+        side.total=side.total+e.damage
+    end
+    for _,side in ipairs(sides) do
+        table.sort(side.rows,function(a,b)
+            return a.damage>b.damage or a.damage==b.damage and a.id<b.id
+        end)
+    end
+    return sides
+end
+
 -- 对局内的随机数只取自输入种子。先手随机，同帧其后交替，超时看生命占比。
-function M.run(left,right,seed)
+function M.run(left,right,seed,step)
     local stream=Random(seed)
     local function rng(lo,hi)
         if lo then return lo+stream:nextInt(hi-lo+1) end
@@ -131,6 +158,7 @@ function M.run(left,right,seed)
     end
     local a,b=unit(left,1),unit(right,2)
     local events,first,limit,t={},stream:nextInt(2)==0,rule.seconds*1000,0
+    if step then step(0,a,b,events) end
     while a.hp>0 and b.hp>0 do
         t=math.min(a.nextAt,b.nextAt,a.aidAt,b.aidAt,limit)
         if t>=limit then break end
@@ -147,8 +175,96 @@ function M.run(left,right,seed)
         if y.hp>0 and y.aidAt==t then assist(y,x,t,rng,events) end
         if x.hp>0 and y.hp>0 and x.nextAt==t then strike(x,y,t,rng,events) end
         if x.hp>0 and y.hp>0 and y.nextAt==t then strike(y,x,t,rng,events) end
+        if step then step(t,a,b,events) end
     end
     return {won=a.hp>0 and (b.hp<=0 or a.hp/a.maxHp>b.hp/b.maxHp),
         elapsed=t,attackerHp=a.hp,defenderHp=b.hp,events=events}
+end
+-- 只推进征战的场景与飞剑。擂台自己裁定命中，不能再执行一次主线伤害。
+function M.field(st,seed,rival,play)
+    local Swords=require("realtime_swords")
+    local core,rt=require("hero_rift_rooms").newField(st,nil,seed)
+    local art=require("hero_skill_battle").sync(core) or core.heroGear.art
+    if not art then
+        art={energy=0,untilTime={},leap=0,rage=0,bar={}}
+        core.heroGear.art=art
+    end
+    local p,m=core.player,nil
+    local layout=require("gameui_layout")
+    local span=layout.W-2*layout.HERO_X-layout.HERO_W
+    local view={core=core,rt=rt,index=1,effects={},stop=rule.seconds,report={status=""}}
+    local delay=rt.rules.swordAttack.windup+rt.rules.swordAttack.duration
+    local pending,seen={},0
+    local function hit(e)
+        local left=e.side==1
+        local attacker,target=left and p or m,left and m or p
+        if e.shield and left then core:emit("onShield",e.shield) end
+        local skill=Skill.byId[e.skill]
+        for _,v in ipairs(e.hits or {{lost=e.damage,hp=e.remaining}}) do
+            if v.miss then core:emit("onUnitDodge",target)
+            elseif v.lost>0 then
+                target.hp=v.hp
+                local name=skill and skill.name or "降魔一击"
+                if left then
+                    if e.skill==1150 then core:emit("onRuneImpact",12,m) end
+                    core:emit("onMonsterHurt",m,v.lost,name,v.critical)
+                    if v.heal and v.heal>0 then core:emit("onPlayerHeal",v.heal) end
+                else
+                    core:emit("onPlayerHurt",v.lost,name,v.critical)
+                end
+                core:emit("onAttackImpact",attacker,target,v.critical)
+            end
+        end
+        if e.revival and not left then core:emit("onPlayerHeal",e.revival) end
+    end
+    local function advance(to)
+        while core.time+1e-8<to do
+            core.time=core.time+1/30
+            m.rt.laneRel=span-rt.rules.heroHoverOffsetX(core.time)
+            m.rt.laneWorldX=m.rt.laneRel
+            m.rt.laneTargetY=-58+rt.rules.heroHoverOffset(core.time)
+            Swords.Update(rt.swords,1/30,function() end)
+            while pending[1] and pending[1].at<=core.time+1e-8 do
+                local v=table.remove(pending,1)
+                for i=v.first,v.last do hit(v.events[i]) end
+                p.hp,m.hp,m.maxHp=v.hp,v.enemy,v.max
+                if m.hp<=0 and m.alive then m.alive=false;core:emit("onKill",m,0) end
+            end
+            play("frame",view)
+        end
+    end
+    return function(ms,a,b,events)
+        local t=ms/1000
+        if not a then advance(t+delay+.8);return end
+        if not m then
+            p.hp,p.maxHp=a.hp,a.maxHp
+            m={__isMonster=true,__arenaPlayer=true,slot=1,tier="boss",name=rival.name,
+                heroPanel=b.panel,hp=b.hp,maxHp=b.maxHp,alive=true,hitFlash=0,spd=Attr.get(b.panel,43)}
+            core.monsters,core.wave,core.waveType={m},1,"boss"
+            rt.state="combat"
+            rt:spawnCurrentWave()
+            m.rt.wx,m.rt.engaged,m.rt.spawnDt=span-rt.rules.visualCenterOffset,true,1
+            rt:updateSwordTargetLanes(0)
+            view.report.status="战力 "..math.floor(b.fightPower)
+            view.stop=rule.seconds+delay
+            for i=1,6 do play("frame",view) end
+            return
+        end
+        advance(t)
+        art.energy=a.energy
+        for id,untilMs in pairs(a.cd) do art.untilTime[id]=untilMs/1000 end
+        for i=seen+1,#events do
+            local e=events[i]
+            if not e.assist then
+                core:emit("onUnitAttackStart",e.side==1 and p or m)
+                if #e.hits>0 then
+                    local volley=Swords.Begin(rt.swords)
+                    if e.side==2 then volley.mirrorX=span end
+                end
+            end
+        end
+        pending[#pending+1]={at=t+delay,first=seen+1,last=#events,events=events,hp=a.hp,enemy=b.hp,max=b.maxHp}
+        seen=#events
+    end
 end
 return M

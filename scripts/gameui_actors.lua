@@ -242,7 +242,8 @@ return function(M, ctx)
     --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
         local src = m.__arenaPlayer and GD.cfg.monsters.spine.player or pickSpineSrc(m.tier, m.slot)
     ]====]
-        local src = m.activitySpine or pickSpineSrc(m.tier, m.slot, ctx.battle.wave, ctx.battle.layer)
+        local src = m.__arenaPlayer and GD.cfg.monsters.spine.player
+            or m.activitySpine or pickSpineSrc(m.tier, m.slot, ctx.battle.wave, ctx.battle.layer)
         local visualH = lay.h
         if api.spineUsable(src) then
             local spine = M.TakeWarmMonster(src)
@@ -270,11 +271,18 @@ return function(M, ctx)
                 or (GD.cfg.monsters.spine.bodyFracs and GD.cfg.monsters.spine.bodyFracs[src])
     ]====]
             local sizeScale = (GD.cfg.monsters.spine.sizeScales or {})[src] or 1
-            visualH = lay.h * sizeScale * 0.5
+            visualH = m.__arenaPlayer and ctx.view.heroFit.targetH or lay.h * sizeScale * 0.5
             local boxW = fitSpineSize(spine, visualH, lay.w / 2, lay.h)
             local bounds = require("spine_bounds")[src]
             local bf = bounds and (enemyFlip(src) and (1 - bounds.rootFrac) or bounds.rootFrac)
                 or (GD.cfg.monsters.spine.bodyFracs and GD.cfg.monsters.spine.bodyFracs[src])
+            if m.__arenaPlayer then
+                bf=1-ctx.view.heroFit.frac
+                spine._riding=true
+                m.ride=Ride.new(Ride.defaultId,"arena_rival_sword")
+                m.ride.sprite:SetFlipX(true)
+                w:AddChild(m.ride.sprite)
+            end
             if bf then spine:SetStyle({ left = lay.w / 2 - boxW * bf }) end
             w:AddChild(spine)
             m._spine = spine
@@ -284,7 +292,7 @@ return function(M, ctx)
         -- 底框：一张源图按左右端固定、中段横向伸缩，并共享同宽度的渲染结果；
         -- 填充条纯色胶囊圆角（绝对定位锁左端，掉血从右端消耗，不走图像九宫）；
         -- boss 等高个子怪 y 钳在 8，血条随 y 内收，避免越过场景顶边被 overflow=hidden 裁切
-        local hpWidth = m.tier == 'boss' and lay.w * 0.5 or lay.w
+        local hpWidth = m.__arenaPlayer and M.HERO_HP_WIDTH or m.tier == 'boss' and lay.w * 0.5 or lay.w
         local hpOffsetX = (lay.w - hpWidth) * 0.5
         local hpInnerW = hpWidth - 16
     --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
@@ -293,7 +301,7 @@ return function(M, ctx)
         m._hpBarTop = hpBarTop
     ]====]
         m._visualH = visualH
-        local hpBarTop = math.max(2 - lay.y,
+        local hpBarTop = m.__arenaPlayer and (lay.h-visualH-30) or math.max(2 - lay.y,
             -math.min(14, math.max(0, lay.y - 2)) - (visualH - lay.h))
         m._hpBarTop = hpBarTop
         m._hpDisplayWidth, m._hpOffsetX = hpWidth, hpOffsetX
