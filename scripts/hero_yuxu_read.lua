@@ -178,7 +178,7 @@ return function(v)
         p=D.put(lower,UI.Panel{pointerEvents="box-none"},360,640+extra*.8,720,1280)
         W.bar(p,360,1042,502,27,b.read/b.need)
         text(p,"研读进度　"..b.read.." / "..b.need,360,1042,380,18,W.paper,W.ink)
-        text(p,"?",635,1042,40,24,W.jade)
+        D.symbol(p,"help",635,1042,30)
         tap(p,"tip",635,1042,52,50,function()W.info(v,"古籍研读",{"每 5 次及最后一次研读提升基础属性。","完成入库后，基础属性常驻生效。","每格精力每 5 分钟恢复 1 点。","供奉后，高级词条才会生效。"})end)
     else
         art(p,"rules",360,923,39)

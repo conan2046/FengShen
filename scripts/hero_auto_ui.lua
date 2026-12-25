@@ -180,8 +180,7 @@ function M.open(opt)
     end
     local function info(key,y,lines)
         local hit=put(p,UI.Panel{id="auto_info_"..key,onClick=function()tip(key,y,lines)end},539,y,49,48)
-        rect(hit,24,24,24,24,{230,213,187,255},{107,75,57,255},13)
-        word(hit,"i",24,23,16,24,20,{88,55,37,255})
+        dialog.symbol(hit,"info",24,24,27)
     end
     local stone=require("hero_resources").item(require("hero_resources_config").rules.energyItemId)
     local function costText() return stone.nameCN.."（"..a.cost.."倍经验和掉落）" end

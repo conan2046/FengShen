@@ -64,8 +64,10 @@ local function action(parent,id,title,x,y,callback,video)
 end
 
 local function scrollIcon(side,frameSide)
-    return require("hero_reward_ui").itemIcon(require("hero_reward_view").describe(config.itemId),
-        side,frameSide and frameSide/unit)
+    local reward=require("hero_reward_ui")
+    local row=require("hero_reward_view").describe(config.itemId)
+    if not frameSide then return reward.plainIcon(row,side) end
+    return reward.itemIcon(row,side,frameSide/unit)
 end
 
 local function quick(info,confirm)
@@ -239,7 +241,7 @@ local function build(opt,info,close,upgrade)
         track:AddChild(text(amount,555,39,23,white,"#4a2b13"))
         place(box,track,435,stockY,383*unit,24*unit)
         local crystal=UI.Panel{id="hero_world_stock",alignItems="center",justifyContent="center",onClick=info.sources}
-        crystal:AddChild(require("hero_reward_ui").itemIcon(require("hero_reward_view").describe(info.material),55))
+        crystal:AddChild(require("hero_reward_ui").plainIcon(require("hero_reward_view").describe(info.material),55))
         place(box,crystal,135,stockY,40*unit,40*unit)
         local btn=action(box,"upgrade","提升",center,buttonY,upgrade)
         if info.balance<info.need then btn:SetStyle{opacity=.68,disabled=true} end

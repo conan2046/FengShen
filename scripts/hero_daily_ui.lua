@@ -84,7 +84,8 @@ local function daily(p,st,owner)
         local active=r.rank==1
         local col=active and {135,59,18,255} or ink
         local grant=Drops.fixed(cfg.goals[r.id].rewards)[1]
-        icon(row,grant.itemId,51,43,55)
+        local grantIcon=require("hero_reward_ui").itemIcon(require("hero_reward_view").describe(grant.itemId),55*1.5)
+        D.put(row,grantIcon,51,43,55,55)
         word(row,tostring(grant.count),51,80,76,28,22,col)
         word(row,r.title,201,25,212,37,23,col,nil,"left")
         word(row,r.desc,212,57,234,34,20,col,nil,"left")

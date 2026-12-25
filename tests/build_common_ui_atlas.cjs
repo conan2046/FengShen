@@ -6,6 +6,7 @@ const previous=JSON.parse(fs.readFileSync(json,'utf8'));
 // Output at the largest intended UI size. Sliceable bars retain their end caps;
 // only their repeatable centre is shortened.
 const resize={
+  'image/jb_ys_05.png':[48,48], 'image/jb_ys_09.png':[30,31], 'image/dtxz_ys_05.png':[27,26],
   'image/ad.png':[84,85], 'image/fengshen_ui/hud_settings.png':[84,85], 'image/fengshen_ui/hud_speed.png':[84,85],
   'image/fengshen_ui/locked_skill_slot.png':[150,150], 'image/book.png':[124,124], 'image/gen.png':[124,124],
   'image/Btn_Reset.png':[56,56],

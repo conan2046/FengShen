@@ -296,7 +296,7 @@ local function recruit(c)
     end
     updateBalance(view.jade)
     circle(p,215,147+c.top,34,jade,"#5D4729")
-    text(p,"+",215,145+c.top,30,31,22,white)
+    D.symbol(p,"plus",215,147+c.top,22)
     tap(p,"jade",215,147+c.top,52,56,function()c.opt.notify("集齐灵宠图鉴组合可获得引魂玉")end)
     for i,r in ipairs(record.offers) do
         local s=P.items[tonumber(r.item)]
@@ -384,8 +384,7 @@ local function recruit(c)
         end
         text(mask,"再次点击已选灵宠可取消心愿",360,811,500,32,18,brown)
     end)
-    circle(p,596,wishY,44,jade,"#84643C")
-    text(p,"?",596,wishY-1,36,40,26,white)
+    D.symbol(p,"help",596,wishY,44)
     tap(p,"wish_info",596,wishY,64,70,function()c.opt.notify("设置心愿后，最多出现 "..P.cfg.pool.limit.." 只神话灵宠必出心愿，命中后重新计数")end)
     local cost=P.cfg.pool.refresh
     local button=put(p,UI.Panel{id="pet_refresh_group",pointerEvents="box-none"},360,c.bottom-231,630,176)

@@ -232,8 +232,7 @@ draw=function()
     Realm.ribbon(Skin.face(p,360,y+27,350,54),350)
     light(p,"玲珑塔",360,y,255,34)
     local info=Skin.face(p,654,y,54,56)
-    Skin.part(info,"jade",27,28,54,56)
-    light(info,"?",27,28,40,29)
+    D.symbol(info,"help",27,28,48)
     bind(p,"help",654,y,75,75,help,info)
     for i,ch in ipairs(C.chapters) do
         local x=360+(i-2)*213
