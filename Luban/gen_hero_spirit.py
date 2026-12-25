@@ -2,7 +2,7 @@
 import gzip
 import json
 import re
-from hero_workbook import ROOT, generate, require
+from hero_workbook import ROOT, generate, require, battle_text
 from gen_hero_skill import ACTIVE
 from hero_spirit_names import SLOTS, SUIT_NAMES, spirit_name
 from lua_table import compact_lua as to_lua
@@ -125,7 +125,7 @@ def snapshot(resources):
                 for t, a, s, res, arg in b[21]:
                     require(not any(a[:3]+s[:3]) and not res, k)
                     attrs.append([t, a[3], s[3], arg])
-        passive.append([r[0], desc, r[6], attrs])
+        passive.append([r[0], battle_text(desc), r[6], attrs])
     effects = {r[0]: r for r in war["gSkillEffect"]["data"]}
     events = []
     for k, target in {15040: 0, 15070: 0, 15100: 15101, 15110: 15111, 15120: 0,

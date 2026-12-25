@@ -29,7 +29,7 @@ def snapshot(p):
         return base[k]["data"]+patch.get(k,[])
     t={k:[] for k in SCHEMA}
     t["神器"]=[[1,"开天印",296,10,140002,20],[2,"万灵幡",273,100,140001,37],[3,"天机玉简",369,100,140003,120]]
-    aura={69998:"入场回能并护体",69999:"破甲灵光",69997:"镇魔灵光",69996:"破甲灵光强化",69995:"镇魔灵光强化"}
+    aura={69998:"入场恢复灵韵并护体",69999:"破甲灵光",69997:"镇魔灵光",69996:"破甲灵光强化",69995:"镇魔灵光强化"}
     for lv,cost,attrs,rotate,talent,inherit,relief,passive,_,big,*rest in rows("sQAttendant"):
         name=("候补位+"+str(rotate) if rotate else "天赋等级+1" if talent else "三维继承+5%" if inherit else "复活等待减10秒" if relief else aura.get(passive,""))
         t["万灵幡"].append([lv,*cost,attrs,int(bool(big)),name,rotate,talent,inherit,relief,passive])

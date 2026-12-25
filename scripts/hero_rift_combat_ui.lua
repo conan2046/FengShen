@@ -274,7 +274,7 @@ function M.new(c,req,opt)
         else
             local e=cfg.altars[v.map.effect]
             title=e and e.name or v.map.name
-            local label=({[5]="防御",[68]="暴击",[42]="急速",[6]="生命",[94]="能量"})[e and e.attr]
+            local label=({[5]="防御",[68]="暴击",[42]="急速",[6]="生命",[94]="灵韵"})[e and e.attr]
             message=e and (e.amount>0 and (label.."提升 "..e.amount//100 .."%")
                 or ("回满"..label.."，每秒恢复 "..e.restore//100 .."%")).."，持续 "..e.ms//1000 .." 秒" or "机关灵力已散"
             yes=e and "激活" or "查看"

@@ -3,7 +3,7 @@ import gzip
 import hashlib
 import json
 
-from hero_workbook import ROOT, MAIN_JOB, generate, require
+from hero_workbook import ROOT, MAIN_JOB, generate, require, battle_text
 from lua_table import compact_lua as to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-统一属性_HeroStats.xlsx"
@@ -67,7 +67,9 @@ def snapshot(resources):
     notes = merged("warConfigNote")
     for row in notes.values():
         for k in ("name", "definition"):
-            row[k + "CN"] = names.get(row[k], {}).get("cn", "")
+            row[k + "CN"] = battle_text(names.get(row[k], {}).get("cn", ""))
+        row["note"] = battle_text(row["note"])
+        row["definition"] = battle_text(row["definition"])
 
     def project(sheet, data):
         return [[row[k] for k in SCHEMA[sheet].split()] for row in data.values()]

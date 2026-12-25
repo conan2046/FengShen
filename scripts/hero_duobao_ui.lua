@@ -276,7 +276,7 @@ local function milestone(v,stage)
     local row=v.book[stage*10]
     local lines={stage.."阶 · "..names[v.selected]..(stage*10).."级解锁",effect(row)}
     if row.passive and row.passive>0 then
-        local aura={[69998]="入场恢复100能量，获得3秒保护",
+        local aura={[69998]="入场恢复100点灵韵，获得3秒保护",
             [69999]="在场时敌方防御及两类抗性降低10%",
             [69997]="在场时敌方防御及两类伤害降低10%",
             [69996]="敌方攻防及两类抗性降低15%，替代破甲",

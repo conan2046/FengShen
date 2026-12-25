@@ -15,6 +15,12 @@ ROOT = Path(__file__).resolve().parents[1]
 MAIN_JOB = 2
 
 
+def battle_text(text):
+    """仅用于战斗属性与效果文案，保留资源键和独立的物品名称。"""
+    return (text.replace("蚀梦能量", "秘境灵韵").replace("永恒能量", "永恒灵韵")
+            .replace("能量耗能", "灵韵消耗").replace("能量", "灵韵"))
+
+
 def compact_rows(fields, rows, *, include_id=True):
     """输入为 Lua 字面量（数值、字符串、数组）。字段名及常见值每页只写一次。"""
     require(fields[0] == "id" and rows, "需要非空 ID 表")

@@ -1,7 +1,7 @@
 """神通与悟道。首次导入在此绑定封神名称，运行时只读正式 Excel 导出。"""
 import gzip
 import json
-from hero_workbook import ROOT, MAIN_JOB, generate, require
+from hero_workbook import ROOT, MAIN_JOB, generate, require, battle_text
 
 BOOK = ROOT / "Luban/Datas/func/R-神通与悟道_HeroSkill.xlsx"
 OUT = ROOT / "scripts/hero_skill_config.lua"
@@ -19,9 +19,9 @@ SCHEMA = {"开放": "job level runeTask peakLevel initial perLevel passiveLevels
 ARRAYS={"passiveLevels","ratios","variants","params","attrs"}
 HELP = [
     [1,1,"一、装配神通","主角达到{level}级后开启神通。五行依次为基础、核心、掌控一、掌控二和终极，每行可装配一门。两行掌控互不占位。"],
-    [2,1,"","点选神通可查看招式、冷却和能量消耗。灰色图标标明解锁等级，金框与勾选表示已装配。装配同一行的新招式会替换原来的招式。"],
-    [3,1,"二、战斗与能量","先选一门基础神通积攒能量，再配一门核心神通消耗能量。掌控和终极神通按冷却时间施放。换下再装回不会刷新冷却。"],
-    [4,1,"","例如，金光斩每次恢复10点能量，回天剑舞消耗30点能量，旋身出剑六次。"],
+    [2,1,"","点选神通可查看招式、冷却和灵韵消耗。灰色图标标明解锁等级，金框与勾选表示已装配。装配同一行的新招式会替换原来的招式。"],
+    [3,1,"二、战斗与灵韵","先选一门基础神通积攒灵韵，再配一门核心神通消耗灵韵。掌控和终极神通按冷却时间施放。换下再装回不会刷新冷却。"],
+    [4,1,"","例如，金光斩每次恢复10点灵韵，回天剑舞消耗30点灵韵，旋身出剑六次。"],
     [5,1,"三、被动神通","20、30、45级依次开启前三个被动位。45级且开天印20级开启第四位。消耗悟道晶修炼开天印，10、30、40、50级依次强化四个槽位。"],
     [6,1,"四、神通符文","完成{task}个固定任务后达到符文开放条件。每门神通有不同的符文分支，可强化招式或增加额外效果。"],
     [7,1,"","符文从蓝色品质起步，消耗同分支的高品质符文可突破，最高为橙色。部分分支突破至橙色时还会改变招式外观。"],
@@ -42,7 +42,7 @@ ACTIVE = {
     1100: ("震地诀", "踏地催动罡气，对周围敌人造成1次攻击力200%的物理伤害，并使其眩晕1秒。"),
     1090: ("玄罡罩", "凝聚护体罡气，获得可吸收最大生命值30%伤害的护盾，最多持续6秒。护盾存在时，格挡率提高5%，格挡值提高20%。"),
     1110: ("振军令", "敕令全场友军奋战，伤害强化提高20%，移动速度提高10%，持续8秒。"),
-    1120: ("聚元令", "引天地元气汇入全场友军体内，使其能量恢复提高20%，持续8秒。"),
+    1120: ("聚元令", "引天地元气汇入全场友军体内，使其灵韵恢复提高20%，持续8秒。"),
     1150: ("三才剑阵", "布下三才剑阵，对前方大范围内的所有敌人造成3次物理伤害，每次为攻击力的150%，并施加3次创伤，每次为攻击力的300%。"),
     1130: ("请神将", "请神将下凡助战15秒。神将继承自身70%的战斗属性，召请时自身免疫控制。"),
     1140: ("法天象地", "显化法身12秒，身形增大10%，暴击率提高15%，暴击伤害提高50%，伤害减免提高15%。显化瞬间免疫控制。"),
@@ -82,13 +82,13 @@ def snapshot(resources):
     for i, (sid, level, *_) in enumerate(pas[0][4]):
         r = next(s for s in war["gPassSkill"]["data"] if s[0] == sid)
         desc = re.sub(r"<[^>]*>|#", "", language[r[3]]).replace("技能", "神通")
-        result["被动"].append([sid, i+16, PASSIVE[i], level, r[4][0], desc])
+        result["被动"].append([sid, i+16, PASSIVE[i], level, r[4][0], battle_text(desc)])
     notes = {k["k"]: k["s"] for k in base["warConfigNote"]["key"]}
     notes_by_id = {r[notes["atrType"]]: r for r in rows("warConfigNote")}
     for key, _, (attr, amount, *rest), limit in keyed("peakLevel").values():
         require(not any(rest), "悟道属性结构")
         row = notes_by_id[attr]
-        result["悟道"].append([key, language[row[notes["name"]]], attr, amount, limit, row[notes["viewType"]]])
+        result["悟道"].append([key, battle_text(language[row[notes["name"]]]), attr, amount, limit, row[notes["viewType"]]])
     buffs={r[0]:r for r in war["gSkillBuff"]["data"]}
     effects={r[0]:r for r in war["gSkillEffect"]["data"]}
     actions={r[0]:r for r in war["gSkillAction"]["data"]}

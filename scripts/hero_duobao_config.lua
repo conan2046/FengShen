@@ -25,7 +25,7 @@ banner={
 {level=17,item=273,count=1,attrs={{67,300,0,0,0}},large=0,name="",rotate=0,talent=0,inherit=0,relief=0,passive=0},
 {level=18,item=273,count=1,attrs={{47,200,0,0,0}},large=0,name="",rotate=0,talent=0,inherit=0,relief=0,passive=0},
 {level=19,item=273,count=1,attrs={{48,200,0,0,0}},large=0,name="",rotate=0,talent=0,inherit=0,relief=0,passive=0},
-{level=20,item=273,count=10,attrs={},large=1,name="入场回能并护体",rotate=0,talent=0,inherit=0,relief=0,passive=69998},
+{level=20,item=273,count=10,attrs={},large=1,name="入场恢复灵韵并护体",rotate=0,talent=0,inherit=0,relief=0,passive=69998},
 {level=21,item=273,count=3,attrs={{4,0,500,0,0}},large=0,name="",rotate=0,talent=0,inherit=0,relief=0,passive=0},
 {level=22,item=273,count=3,attrs={{5,0,500,0,0}},large=0,name="",rotate=0,talent=0,inherit=0,relief=0,passive=0},
 {level=23,item=273,count=3,attrs={{6,0,500,0,0}},large=0,name="",rotate=0,talent=0,inherit=0,relief=0,passive=0},

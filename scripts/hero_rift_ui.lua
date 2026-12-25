@@ -350,7 +350,7 @@ local function markBag(c)
         local unlock=cfg.capacity[1].unlock[def.slot+1]
         local score=0
         for _,v in ipairs(m.entries) do score=score+v.score end
-        local details={{"第 "..(def.slot+1).." 槽    "..m.level.." 级    能量 +"..level.attrs[1][2].."    评分 "..score}}
+        local details={{"第 "..(def.slot+1).." 槽    "..m.level.." 级    秘境灵韵 +"..level.attrs[1][2].."    评分 "..score}}
         for _,v in ipairs(m.entries) do
             local a=cfg.entries[v.id].values[1]
             local range=#a[2]>0 and a[2] or a[3]
@@ -393,6 +393,14 @@ local function markBag(c)
         end)
     end,rust,"mark_abyss"})
     list("铭印背包  "..#(r.marks or {}).."/"..Marks.capacity,rows,c.page=="marks" and M.close or nil)
+end
+local spiritSource="挑战器灵秘境和归墟深渊可获得器灵、铭印。"
+local spiritGain="仅已装配的秘境器灵和铭印计入秘境灵韵。"
+local spiritUpgrade="升级已装配的铭印可增加秘境灵韵点数。"
+local function spiritSummary(v)
+    local nextRank=cfg.energy[v.rank+1]
+    local progress=nextRank and ("距下一级还差 "..(nextRank.required-v.energy).." 点") or "已满级"
+    return "秘境灵韵 "..v.rank.." 级  ·  "..v.energy.." 点  ·  "..progress
 end
 local function abyss(c,content)
     local mode=require("hero_abyss")
@@ -441,8 +449,20 @@ local function abyss(c,content)
             end,
         })
     end
+    local function help()
+        local row=mode.current(c.st)
+        local target=row and cfg.energy[row.rank]
+        local rows={{spiritSummary(c.v)},{spiritSource},{spiritGain},{spiritUpgrade}}
+        if target then
+            rows[#rows+1]={"第 "..row.id.." 层推荐 "..row.rank.." 级，对应 "..target.required.." 点秘境灵韵。"}
+        end
+        rows[#rows+1]={"秘境灵韵低于推荐等级也可挑战。"}
+        rows[#rows+1]={"施放神通消耗灵韵，不会扣除秘境灵韵。"}
+        rows[#rows+1]={"胜利后扣除密钥，战败、超时或退出不扣。"}
+        list("归墟深渊说明",rows)
+    end
     require("hero_abyss_ui").create(content,c.opt,c.st,leave,text,{
-        rank=ranking,modal=modal,dismiss=dismiss,scroll=scroll,start=start,
+        rank=ranking,modal=modal,help=help,start=start,
         age=c.v.age})
 end
 local function watchVideo(c,entry,slot)
@@ -702,7 +722,9 @@ main=function(c,p)
         {"局内背包通关后入账，可暂停并保留进度离开。"},
         {"战败、超时或中途退出不消耗钥匙和赐福。"},{"首次参与后返回征战领取首件器灵。"},
         {"点钥匙切换秘境，点加号查看来源。"},
-        {"秘境能量  "..v.energy.."  ·  "..v.rank.."级"},{"查看已获得的秘境器灵",function()inventory(c)end,rust},
+        {spiritSummary(v)}, {spiritSource}, {spiritGain}, {spiritUpgrade},
+        {"部分秘境楼层需达到指定的秘境灵韵等级。"},
+        {"查看已获得的秘境器灵",function()inventory(c)end,rust},
         {"铭印背包    "..#(v.r.marks or {}).." / "..Marks.capacity,guarded(function()markBag(c)end),rust}})
     part(p,"ticket",88,112,144,42)
     local key=Skin.face(p,63,111,104,54)
@@ -762,17 +784,8 @@ main=function(c,p)
     local active=(not v.reason and chosen==nextLevel) or (v.normal and chosen<=v.cleared)
     local setMultiplier=require("hero_detail_ui").quantity(p,360,1125,186,44,25,true)
     setMultiplier(count.."倍掉落")
-    c.challengeText=active and "挑战" or chosen<nextLevel and "已通关" or "未开放"
-    local startBtn=Skin.face(p,360,1207,274,86)
-    Skin.plate(startBtn,active and "red" or "locked",137,43,273,86)
-    local line=put(startBtn,UI.Row{alignItems="center",justifyContent="center",gap=4,
-        pointerEvents="none"},137,43,244,54)
-    c.challenge=D.label(c.challengeText,35,active and white or grey,"#412219")
-    local cost=D.label("×"..count,35,active and gold or grey,"#412219")
-    line:AddChild(c.challenge)
-    -- 两种钥匙图案占原图约八成，扣掉透明边后与挑战文字等高。
-    line:AddChild(Reward.plainIcon(View.describe(v.ticket),55))
-    line:AddChild(cost)
+    local label=active and "挑战" or chosen<nextLevel and "已通关" or "未开放"
+    local startBtn,cost=Skin.challengeFace(p,360,1207,active,label,v.ticket,count)
     local minus=roundButton(p,230,1125,43,true,"-",25)
     local plus=roundButton(p,490,1125,43,false,"+",25)
     local function refreshTiers()
@@ -1283,23 +1296,36 @@ draw=function(page,reason)
     local w,h=c.width,c.height
     c.root=put(c.opt.root,UI.Panel{id="rift_"..page.."_page",zIndex=580,onClick=function()end,
         backgroundColor=page=="marks" and {0,0,0,0} or (page=="main" or page=="abyss") and {14,32,59,255} or {55,34,29,255}},w/2,h/2,w,h)
+    if page=="abyss" then
+        -- 归墟和多宝殿共用窗口尺寸监听。弹窗和战斗结束后再重排选层页。
+        local host,content=c.root,nil
+        local watch=require("gameui_layout").watchViewport(function(sw,sh,area)
+            local top=math.max(area.sysTopInset,area.menuBottomInset)
+            local bottom=area.bottomInset
+            local old=content and content:FindById("abyss_levels")
+            local scroll=old and select(2,old.scrollView_:GetScroll())
+            if content then content:Destroy() end
+            c.width,c.height=sw/1.5,sh/1.5
+            c.opt.sw,c.opt.sh,c.opt.topInset,c.opt.bottomInset=sw,sh,top,bottom
+            host:SetStyle{width=sw,height=sh}
+            content=put(host,UI.Panel{pointerEvents="box-none"},sw/3,(sh+top-bottom)/3,720,(sh-top-bottom)/1.5)
+            abyss(c,content)
+            if scroll then content:FindById("abyss_levels").scrollView_:SetScrollDirect(0,scroll) end
+        end,true)
+        watch(true)
+        function host:Update()
+            if current==c and c.root==self and not c.mask and not c.fighting and not c.busy then watch() end
+        end
+        return
+    end
     local contentH=1280+(page=="main" and c.extra or 0)
     if page=="vault" or page=="hunt" or page=="exchange" then
         contentH=1280+c.extra
         local top=c.centerY-contentH/2
         if top>0 then rect(c.root,w/2,top/2,720,top+1,{10,25,47,255},nil,0) end
     end
-    local centerY=c.centerY
-    if page=="abyss" then
-        -- 返回键和页签必须在同一个可命中的父框内，避让胶囊及手势条。
-        local area=require("gameui_layout")
-        local top=math.max(c.opt.topInset or 0,area.menuBottomInset,area.sysTopInset)/1.5
-        local bottom=math.max(c.opt.bottomInset or 0,area.bottomInset)/1.5
-        contentH=h-top-bottom
-        centerY=top+contentH/2
-    end
-    local content=put(c.root,UI.Panel{pointerEvents="box-none"},w/2,centerY,720,contentH)
-    local fn=({main=main,vault=vault,hunt=hunt,exchange=exchange,marks=markBag,abyss=abyss})[page]
+    local content=put(c.root,UI.Panel{pointerEvents="box-none"},w/2,c.centerY,720,contentH)
+    local fn=({main=main,vault=vault,hunt=hunt,exchange=exchange,marks=markBag})[page]
     fn(c,content,reason)
     if active and page=="main" then resume(c,active) end
 end

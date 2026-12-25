@@ -157,7 +157,7 @@ function M.details(ctx,s,selected,all)
     local spec=q>0 and R.tier(id,q) or s
     p.tile(a,s.icon,150,212,145)
     word(a,s.name,556,171,589,61,30,red,"left")
-    local cost=spec.fee>0 and "消耗 "..spec.fee.." 点能量" or spec.restore>0 and "恢复 "..spec.restore.." 点能量" or ""
+    local cost=spec.fee>0 and "消耗 "..spec.fee.." 点灵韵" or spec.restore>0 and "恢复 "..spec.restore.." 点灵韵" or ""
     word(a,string.format("冷却 %g 秒　",spec.cd/1000)..cost,562,239,602,58,22,ink,"left")
     textStyle.draw(word,a,textStyle.layout(s.desc,808,21,true),66,370,808,21)
     box(a,470,504,825,84,0xf3e2cc,20)
