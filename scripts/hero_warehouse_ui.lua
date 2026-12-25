@@ -64,7 +64,8 @@ local function material(c,p,row,index,minimum)
     local function paint()
         if amount then amount:Destroy() end
         local cost=row.n*row.cost
-        local s,color=require("hero_detail_ui").amount(cost,row.have)
+        local s="拥有 "..GD.fmtNum(row.have).."/"..GD.fmtNum(cost)
+        local color=require("hero_detail_ui").amountColor(cost,row.have)
         amount=D.word(p,s,270,y-31,238,35,25,color,nil,"left")
         setQuantity("数量 "..row.n)
         minus:SetStyle{opacity=row.max>0 and row.n>minimum and 1 or .52}
