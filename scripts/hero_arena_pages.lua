@@ -132,7 +132,7 @@ local function skills(c,p,loadout)
     end
     show(false)
 end
-function M.defense(c,p,d,other)
+function M.profile(c,p,d)
     local v=d.loadout
     landscape(p,360,316,592,318)
     rect(p,360,190,586,63,{39,85,99,192},nil,12)
@@ -143,8 +143,8 @@ function M.defense(c,p,d,other)
     glyph(p,12,486,191,32)
     text(p,ui.amount(d.power),565,188,123,24,gold,true)
     ui.face(p,d,327,314,220)
-    rect(p,155,253,159,33,not other and not d.saved and red or green,cream,22)
-    text(p,other and "防守阵容" or d.saved and "已保存阵容" or "当前配装预览",155,252,153,19,cream)
+    rect(p,155,253,159,33,green,cream,22)
+    text(p,d.self and "当前阵容" or "防守阵容",155,252,153,19,cream)
     rect(p,360,445,590,59,{64,37,30,242},nil,12)
     local stats=d.battle.panel.values
     local exact={}
@@ -166,13 +166,7 @@ function M.defense(c,p,d,other)
         end,i>1)
     end
     rect(p,360,1004,560,88,base,rim,16)
-    if other then
-        text(p,"仅可查看对手的守擂配装",360,1004,520,21,brown)
-    else
-        text(p,d.saved and "守擂时使用已保存的阵容" or "尚未保存防守阵容",360,984,520,21,d.saved and green or red)
-        text(p,d.saved and "保存后，将用当前配装替换原阵容" or "保存后，将用当前配装迎战对手",360,1021,520,21)
-        ui.button(p,"save","保存当前配装",360,1105,240,69,function()ui.submit("defense")end,"red")
-    end
+    text(p,d.self and "自动使用当前配装守擂" or "仅可查看对手的守擂配装",360,1004,520,21,brown)
 end
 local function timeText(log)
     if not log.seconds then return log.day or "时间未同步" end
