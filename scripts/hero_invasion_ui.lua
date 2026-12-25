@@ -11,7 +11,10 @@ local Realm=require("hero_realm_skin")
 local Reward=require("hero_reward_ui")
 local View=require("hero_reward_view")
 local Combat=require("hero_rift_combat_ui")
+local Fullscreen=require("hero_fullscreen")
+local bounds=require("spine_bounds")
 local rule=Q.cfg
+local rewardHeight=230
 local put=D.put
 local gold,red,green={255,223,126,255},{255,171,135,255},{173,239,127,255}
 local M={}
@@ -245,13 +248,12 @@ local function selector(p,y)
     sc:SetScrollDirect(offset or 0,0)
 end
 
-local function preview(p,top,bottom)
+local function preview(p,top)
     local b=c.v.choice
     local lo,hi=b.grades[1],b.grades[#b.grades]
-    local y,h=(top+bottom)/2,bottom-top
-    local titleY=y-math.min(117,77+(h-230)*.2)
-    local nameY=y+math.min(71,h/2-24)
-    Skin.part(p,"paper",360,y,652,h)
+    local y=top+rewardHeight/2
+    local titleY=y-77
+    Skin.part(p,"paper",360,y,652,rewardHeight)
     label(p,"奖励预览",360,titleY,290,25,D.ink)
     for _,d in ipairs({-1,1}) do
         D.rect(p,360+d*147,titleY,136,2,{183,141,86,255})
@@ -263,7 +265,7 @@ local function preview(p,top,bottom)
             backgroundColor=row.base,pointerEvents="none"},x,y-3,86,86)
         D.icon(cell,id,41,i==1 and 48 or 41,i==1 and 60 or 72,86)
         if i==1 then label(cell,hi.."级",41,11,80,17,D.white,"#391f25") end
-        label(p,i==1 and "随机宝石" or row.name,x,nameY,114,21,D.ink)
+        label(p,i==1 and "随机宝石" or row.name,x,y+71,114,21,D.ink)
         tap(p,"reward_"..i,x,y-3,99,100,function()
             if i==1 then
                 lines("随机常规宝石",{
@@ -294,15 +296,33 @@ local function header(p,y)
     local giftY=rankY+106
     local face=Skin.face(p,635,rankY,102,93)
     require("hero_entry_icons").rank(face,51,34,62)
-    label(face,"排行榜",51,77,100,19,D.white,"#211725")
+    Fullscreen.text(face,"排行榜",51,77,108,32,24,D.ink)
     tap(p,"rank",635,rankY,102,93,ranking,face)
     local gift=Skin.face(p,635,giftY,102,93)
     put(gift,require("hero_icon")("rewards",121,99),51,33,66,66)
-    label(gift,"个人奖励",51,77,101,19,D.white,"#211725")
+    Fullscreen.text(gift,"个人奖励",51,77,108,32,24,D.ink)
     if c.v.claimable then
         require("hero_auto_fx").diamond(gift,81,12,"invasion_personal_red")
     end
     tap(p,"personal",635,giftY,102,93,personal,gift)
+    return giftY+54
+end
+
+-- 与 gameui_actors 的包围盒变换一致。武器和飘带可能偏在一侧，按根点落脚。
+local function placeBoss(p,b,top,feet,buttonsBottom)
+    local model=c.game.CreateCombatPreview("boss",1,1,1,b.spine)
+    local box=bounds[b.spine]
+    if not box then
+        put(p,model,360,(top+feet)/2,540,feet-top)
+        return
+    end
+    local root=model.props.flipX and 1-box.rootFrac or box.rootFrac
+    local left,right=box.w*root,box.w*(1-root)
+    local above=box.h+box.y
+    -- 宽模型可在按钮下方展开，和右列同高时留出横向间隔。
+    local scale=math.min((feet-top)/above,470/box.h,310/math.max(left,right),
+        math.max(212/right,(feet-buttonsBottom)/above))
+    put(p,model,360+(right-left)*scale/2,feet-(above-box.h/2)*scale,box.w*scale,box.h*scale)
 end
 
 draw=function()
@@ -324,19 +344,20 @@ draw=function()
     local stripTop=backY-46-193
     local line=stripTop-61
     local rewardBottom=line-163
-    -- 固定台面与首领的相对位置，屏高差只分配给奖励预览。
-    local artH=720
-    put(p,UI.Panel{backgroundImage="image/ui_bg/mist_terrace.jpg",backgroundFit="cover",
-        pointerEvents="none"},360,artH/2,720,artH)
+    local rewardTop=rewardBottom-rewardHeight
+    -- 原图台心在 (360,464)，只伸缩日轮和石台之间的云山。
+    local feet=rewardTop-77
+    local artH=feet+(720-464)
+    local art=put(p,UI.Panel{pointerEvents="none"},360,artH/2,720,artH)
+    Fullscreen.mount(art):SetStyle{backgroundSlice={225,16,300,16}}
     put(p,UI.Panel{backgroundGradient={type="linear",direction="to-bottom",from={43,28,34,0},
         to={43,28,34,255}},pointerEvents="none"},360,artH-119,720,242)
-    header(p,y)
+    local buttonsBottom=header(p,y)
     local b=v.choice
     local nameY=math.max(185,y+77)
     label(p,b.name,360,nameY,360,36,{168,51,37,255},"#fff4d8")
-    local top,last=nameY+41,479
-    local model=c.game.CreateCombatPreview("boss",1,1,1,b.spine)
-    put(p,model,360,(top+last)/2,540,last-top)
+    local top,last=nameY+41,feet+15
+    placeBoss(p,b,top,feet,buttonsBottom)
     tap(p,"attributes",360,(top+last)/2,390,last-top,function()
         local tiers=rule.tiers[b.template]
         lines(b.name,{"玩家 "..b.level.." 级解锁，共 "..#tiers.." 条血。",
@@ -344,7 +365,7 @@ draw=function()
             "历史最高伤害 "..fmt(v.history).."，击破 "..Q.bars(tiers,v.history).." 条。"})
     end)
     label(p,"限时 "..rule.seconds.." 秒 · 每击破一条血获得一只宝箱",360,last+30,650,23,D.white,"#391f25")
-    preview(p,last+62,rewardBottom)
+    preview(p,rewardTop)
     label(p,"今日最高   "..fmt(v.damage),200,rewardBottom+35,306,22,gold,"#391f25")
     label(p,"历史最高   "..fmt(v.history),520,rewardBottom+35,304,22,gold,"#391f25")
     label(p,"挑战次数   "..v.left.."/"..(rule.free+v.ads),360,rewardBottom+85,305,25,v.left>0 and green or red,"#391f25")
@@ -362,7 +383,7 @@ draw=function()
         end
     end
     selector(p,stripTop)
-    require("hero_fullscreen").back(p,c.opt,"invasion_close",function()
+    Fullscreen.back(p,c.opt,"invasion_close",function()
         if c and c.root==root and not c.busy and not c.fighting and not c.mask then back() end
     end,backY)
     local elapsed=0
