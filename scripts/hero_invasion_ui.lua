@@ -198,12 +198,12 @@ end
 local function selector(p,y)
     local step,width=138,548
     local max=(#rule.bosses*step-width)*1.5
-    D.rect(p,360,y+107,720,214,{29,20,28,255})
+    D.rect(p,360,(y+c.height)/2,720,c.height-y,{29,20,28,255})
     D.rect(p,360,y+1,720,2,{121,80,57,255})
     local sc=put(p,UI.ScrollView{id="invasion_strip",scrollX=true,scrollY=false,
-        bounces=false,showScrollbar=false},378,y+106,width,204)
+        bounces=false,showScrollbar=false},378,y+98,width,188)
     c.opt.setupScroll(sc)
-    local grid=UI.Panel{width=#rule.bosses*step*1.5,height=306,flexShrink=0,pointerEvents="box-none"}
+    local grid=UI.Panel{width=#rule.bosses*step*1.5,height=188*1.5,flexShrink=0,pointerEvents="box-none"}
     sc:AddChild(grid)
     local offset=c.offset
     for i,b in ipairs(rule.bosses) do
@@ -222,7 +222,7 @@ local function selector(p,y)
             Skin.glyph(grid,35,x,78,44)
         end
         label(grid,b.level.."级",x,167,124,23,chosen and gold or locked and {191,167,145,255} or D.white,"#391f25")
-        tap(grid,"boss_"..b.level,x,98,step-4,188,function()
+        tap(grid,"boss_"..b.level,x,96,step-4,184,function()
             if not chosen then c.offset=sc:GetScroll();c.selected=b.id;draw() end
         end)
     end
@@ -245,13 +245,16 @@ local function selector(p,y)
     sc:SetScrollDirect(offset or 0,0)
 end
 
-local function preview(p,y)
+local function preview(p,top,bottom)
     local b=c.v.choice
     local lo,hi=b.grades[1],b.grades[#b.grades]
-    Skin.part(p,"paper",360,y,652,230)
-    label(p,"奖励预览",360,y-77,290,25,D.ink)
+    local y,h=(top+bottom)/2,bottom-top
+    local titleY=y-math.min(117,77+(h-230)*.2)
+    local nameY=y+math.min(71,h/2-24)
+    Skin.part(p,"paper",360,y,652,h)
+    label(p,"奖励预览",360,titleY,290,25,D.ink)
     for _,d in ipairs({-1,1}) do
-        D.rect(p,360+d*147,y-77,136,2,{183,141,86,255})
+        D.rect(p,360+d*147,titleY,136,2,{183,141,86,255})
     end
     for i,id in ipairs({Q.pool()[1][hi],105,106,107,103}) do
         local x=124+(i-1)*118
@@ -260,7 +263,7 @@ local function preview(p,y)
             backgroundColor=row.base,pointerEvents="none"},x,y-3,86,86)
         D.icon(cell,id,41,i==1 and 48 or 41,i==1 and 60 or 72,86)
         if i==1 then label(cell,hi.."级",41,11,80,17,D.white,"#391f25") end
-        label(p,i==1 and "随机宝石" or row.name,x,y+71,114,21,D.ink)
+        label(p,i==1 and "随机宝石" or row.name,x,nameY,114,21,D.ink)
         tap(p,"reward_"..i,x,y-3,99,100,function()
             if i==1 then
                 lines("随机常规宝石",{
@@ -286,17 +289,20 @@ local function header(p,y)
     local info=Skin.face(p,62,y,48,50)
     D.symbol(info,"help",24,25,48)
     tap(p,"help",62,y,72,72,help,info)
-    local face=Skin.face(p,635,y+116,102,93)
+    -- 仅右列避让胶囊，首个热区上沿至少留 12 像素。
+    local rankY=math.max(220,c.safeTop+59)
+    local giftY=rankY+106
+    local face=Skin.face(p,635,rankY,102,93)
     require("hero_entry_icons").rank(face,51,34,62)
     label(face,"排行榜",51,77,100,19,D.white,"#211725")
-    tap(p,"rank",635,y+116,102,93,ranking,face)
-    local gift=Skin.face(p,635,y+222,102,93)
+    tap(p,"rank",635,rankY,102,93,ranking,face)
+    local gift=Skin.face(p,635,giftY,102,93)
     put(gift,require("hero_icon")("rewards",121,99),51,33,66,66)
     label(gift,"个人奖励",51,77,101,19,D.white,"#211725")
     if c.v.claimable then
         require("hero_auto_fx").diamond(gift,81,12,"invasion_personal_red")
     end
-    tap(p,"personal",635,y+222,102,93,personal,gift)
+    tap(p,"personal",635,giftY,102,93,personal,gift)
 end
 
 draw=function()
@@ -311,19 +317,24 @@ draw=function()
         backgroundColor={43,28,34,255}},w/2,h/2,w,h)
     c.root=root
     local p=put(root,UI.Panel{pointerEvents="box-none"},w/2,h/2,720,h)
-    c.safeTop=Combat.safeTop(c)
-    local y=math.max(74,c.safeTop+43)
-    local bottom=h-c.bottom
-    local center=bottom-552
-    local artH=math.max(720,center-8)
+    c.safeTop,c.titleTop=Combat.safeTop(c)
+    local y=math.max(84,c.titleTop+36)
+    -- 返回热区高 78，上下各留 7。列表和操作区从安全区底边向上排列。
+    local backY=h-c.bottom-46
+    local stripTop=backY-46-193
+    local line=stripTop-61
+    local rewardBottom=line-163
+    -- 固定台面与首领的相对位置，屏高差只分配给奖励预览。
+    local artH=720
     put(p,UI.Panel{backgroundImage="image/ui_bg/mist_terrace.jpg",backgroundFit="cover",
         pointerEvents="none"},360,artH/2,720,artH)
     put(p,UI.Panel{backgroundGradient={type="linear",direction="to-bottom",from={43,28,34,0},
         to={43,28,34,255}},pointerEvents="none"},360,artH-119,720,242)
     header(p,y)
     local b=v.choice
-    label(p,b.name,360,y+81,360,36,{168,51,37,255},"#fff4d8")
-    local top,last=y+122,center-177
+    local nameY=math.max(185,y+77)
+    label(p,b.name,360,nameY,360,36,{168,51,37,255},"#fff4d8")
+    local top,last=nameY+41,479
     local model=c.game.CreateCombatPreview("boss",1,1,1,b.spine)
     put(p,model,360,(top+last)/2,540,last-top)
     tap(p,"attributes",360,(top+last)/2,390,last-top,function()
@@ -332,12 +343,11 @@ draw=function()
             "首条生命 "..tiers[1].hp.."，击破血条后首领逐步变强。",
             "历史最高伤害 "..fmt(v.history).."，击破 "..Q.bars(tiers,v.history).." 条。"})
     end)
-    label(p,"限时 "..rule.seconds.." 秒 · 每击破一条血获得一只宝箱",360,center-147,650,23,D.white,"#391f25")
-    preview(p,center)
-    label(p,"今日最高   "..fmt(v.damage),200,center+150,306,22,gold,"#391f25")
-    label(p,"历史最高   "..fmt(v.history),520,center+150,304,22,gold,"#391f25")
-    label(p,"挑战次数   "..v.left.."/"..(rule.free+v.ads),360,center+200,305,25,v.left>0 and green or red,"#391f25")
-    local line=bottom-274
+    label(p,"限时 "..rule.seconds.." 秒 · 每击破一条血获得一只宝箱",360,last+30,650,23,D.white,"#391f25")
+    preview(p,last+62,rewardBottom)
+    label(p,"今日最高   "..fmt(v.damage),200,rewardBottom+35,306,22,gold,"#391f25")
+    label(p,"历史最高   "..fmt(v.history),520,rewardBottom+35,304,22,gold,"#391f25")
+    label(p,"挑战次数   "..v.left.."/"..(rule.free+v.ads),360,rewardBottom+85,305,25,v.left>0 and green or red,"#391f25")
     if v.locked then
         Skin.part(p,"ticket",360,line,414,62)
         label(p,"玩家达到 "..b.level.." 级解锁挑战",360,line,395,26,gold,"#391f25")
@@ -351,16 +361,17 @@ draw=function()
             tap(p,"video",638,line-3,102,122,watch,face)
         end
     end
-    selector(p,bottom-213)
+    selector(p,stripTop)
     require("hero_fullscreen").back(p,c.opt,"invasion_close",function()
         if c and c.root==root and not c.busy and not c.fighting and not c.mask then back() end
-    end,bottom-46)
+    end,backY)
     local elapsed=0
     function root:Update(dt)
         elapsed=elapsed+dt
         if elapsed>=1 and c and c.root==root and not c.fighting and not c.busy then
             elapsed=0
-            if day~=B.day() or c.safeTop~=Combat.safeTop(c) then draw() end
+            local safeTop,titleTop=Combat.safeTop(c)
+            if day~=B.day() or c.safeTop~=safeTop or c.titleTop~=titleTop then draw() end
         end
     end
 end
