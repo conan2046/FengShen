@@ -63,8 +63,9 @@ local function action(parent,id,title,x,y,callback,video)
     return place(parent,button,x,y,btnW,btnH)
 end
 
-local function scrollIcon(side)
-    return require("hero_reward_ui").itemIcon(require("hero_reward_view").describe(config.itemId),side)
+local function scrollIcon(side,frameSide)
+    return require("hero_reward_ui").itemIcon(require("hero_reward_view").describe(config.itemId),
+        side,frameSide and frameSide/unit)
 end
 
 local function quick(info,confirm)
@@ -87,8 +88,9 @@ local function quick(info,confirm)
     require("hero_realm_skin").closeButton(box,"hero_world_quick_close",close,info.opt.bindPressFeedback)
     local tile=UI.Panel{onClick=info.sources,alignItems="center",justifyContent="center",backgroundColor={104,62,135,255},
         borderColor={175,109,206,255},borderWidth=5,borderRadius=15}
-    tile:AddChild(scrollIcon(112))
-    place(box,tile,481,191,132,132)
+    local frameSide=132
+    tile:AddChild(scrollIcon(112,frameSide))
+    place(box,tile,481,191,frameSide,frameSide)
     local track=UI.Panel{backgroundColor={114,64,28,42},borderRadius=12,alignItems="center",justifyContent="center"}
     local amount=text("",260,56,45)
     track:AddChild(amount)

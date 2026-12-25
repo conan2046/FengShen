@@ -87,36 +87,61 @@ function M.portal(p,extra)
         effect(p,"flame"..x,x,832+extra,94,132,function(c,t)brazier(c,t+(i-1)*1.37)end)
     end
 end
-function M.door(p,x,left)
+-- 门型随房间走，左右只影响旋转方向。颜色不依赖入口所在的一侧。
+local doorColors={
+    [1]={62,202,255},[2]={255,73,26},[3]={255,165,16},[5]={188,108,255}
+}
+local function doorRing(c,radius,width,color,alpha)
+    nvgBeginPath(c)
+    nvgCircle(c,0,0,radius)
+    nvgStrokeWidth(c,width)
+    nvgStrokeColor(c,nvgRGBA(color[1],color[2],color[3],alpha))
+    nvgStroke(c)
+end
+local light={255,249,205}
+function M.door(p,x,left,map)
+    local kind=map.stars
+    local color=doorColors[kind] or doorColors[map.kind==11 and 1 or 3]
+    local direction=left and 1 or -1
     return effect(p,left and "left" or "right",x,486,230,284,function(c,t)
         nvgSave(c)
         nvgTranslate(c,115,142)
         nvgScale(c,.73,1)
-        local g=left and 169 or 74
-        local function ring(w,r,b,a)
+        local pulse=(1+sin(t*3))*.5
+        doorRing(c,111,28,color,math.floor(26+18*pulse))
+        doorRing(c,111,16,color,104)
+        doorRing(c,111,8,color,248)
+        doorRing(c,111,3,light,246)
+        -- 双向流光在外环交错，火星留在内圈，避开星级文字。
+        for i=1,2 do
+            local angle=(i==1 and 1 or -1)*direction*t*2.4+i*pi
+            local radius=102+i*6
             nvgBeginPath(c)
-            nvgCircle(c,0,0,111)
-            nvgStrokeWidth(c,w)
-            nvgStrokeColor(c,nvgRGBA(255,r,b,a))
-            nvgStroke(c)
-        end
-        ring(27,g,18,38)
-        ring(15,g,28,110)
-        ring(8,g,21,252)
-        ring(3,248,177,255)
-        for j=1,24 do
-            local angle=(left and 1 or -1)*(t*(1.55+j%3*.36)+j*2.4)
-            local u=(j*.37+t*.42)%1
-            local radius=101-36*u
-            local s=sin(pi*u)
-            for k=0,3 do
-                local a=angle+(left and -1 or 1)*k*.046
-                nvgBeginPath(c)
-                nvgCircle(c,radius*cos(a),radius*sin(a),(.7+2.9*s)*(1-k*.19))
-                nvgFillColor(c,nvgRGBA(255,g+25,44,math.floor(s*(255-52*k))))
-                nvgFill(c)
+            for j=0,18 do
+                local a=angle-j*.041
+                local fn=j==0 and nvgMoveTo or nvgLineTo
+                fn(c,radius*cos(a),radius*sin(a))
             end
-            if j%3==0 then star(c,radius*cos(angle),radius*sin(angle),4*s,252*s) end
+            nvgStrokeWidth(c,2)
+            nvgStrokeColor(c,nvgRGBA(255,248,194,200))
+            nvgStroke(c)
+            star(c,radius*cos(angle),radius*sin(angle),5+2*pulse,255)
+        end
+        for j=1,15 do
+            local u=(j*.37+t*.57)%1
+            local a=direction*(j*2.4+t*(1.32+j%3*.32))
+            local radius=101-26*u
+            local s=sin(pi*u)
+            local x,y=radius*cos(a),radius*sin(a)
+            nvgBeginPath(c)
+            nvgMoveTo(c,x,y)
+            nvgLineTo(c,x-3*s,y+6*s)
+            nvgLineTo(c,x+2*s,y+14*s)
+            nvgLineTo(c,x+3*s,y+5*s)
+            nvgClosePath(c)
+            nvgFillColor(c,nvgRGBA(color[1],color[2],color[3],math.floor(244*s)))
+            nvgFill(c)
+            if j%3==0 then star(c,x,y,4*s,250*s) end
         end
         nvgRestore(c)
     end)

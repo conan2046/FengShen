@@ -24,9 +24,13 @@ function M.quantity(p,x,y,w,h,size,dark,id)
     end
 end
 
+function M.amountColor(need,have)
+    return have>=need and jade or red
+end
+
 function M.amount(need,have,fmt)
     fmt=fmt or require("gamedata").fmtNum
-    return fmt(need).." / "..fmt(have),have>=need and jade or red
+    return fmt(need).." / "..fmt(have),M.amountColor(need,have)
 end
 
 function M.cost(p,id,need,have,x,y,w,size,font)

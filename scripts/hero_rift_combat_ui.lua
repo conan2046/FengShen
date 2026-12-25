@@ -53,7 +53,7 @@ local function clock(t)
 end
 
 local function portal(root,x,left,map)
-    local ring=require("hero_rift_fx").door(root,x,left)
+    local ring=require("hero_rift_fx").door(root,x,left,map)
     D.word(root,map.name,x,339,210,47,32,D.white,"#462517")
     D.word(root,map.stars.."星",x,486,137,47,28,gold,"#4A2315")
     return ring
@@ -61,16 +61,15 @@ end
 
 -- 只读取战斗对象。所有交互返回本次阻塞点的答复，不从 UI 指定胜负、出怪或奖励。
 function M.new(c,req,opt)
-    -- 牧场与征战共用屏幕顶端原点。只扩大战场，操作区按底部安全区定位。
-    -- 秘境的选门和背包仍沿用原有居中坐标。
+    -- 战场与征战共用屏幕顶端原点。额外高度交给战场，操作区固定并避开底部安全区。
     local waves=opt.title~=nil
-    local w,h=c.width,c.height
-    local height=waves and h or 1280
-    local bottom=waves and c.bottom or 0
+    local w,height=c.width,c.height
+    local bottom=c.bottom or 0
     local fieldH=height-bottom-614
-    local cover=put(c.root,UI.Panel{backgroundColor=sky,onClick=function()end},w/2,h/2,w,h)
-    rect(cover,w/2,(h+c.centerY)/2,w,h-c.centerY,parchment,nil,0)
-    local root=put(cover,UI.Panel{id="rift_battle",backgroundColor=sky},w/2,waves and height/2 or c.centerY,720,height)
+    local shift=(fieldH-666)/2
+    local cover=put(c.root,UI.Panel{backgroundColor=sky,onClick=function()end},w/2,height/2,w,height)
+    rect(cover,w/2,(height+fieldH)/2,w,height-fieldH,parchment,nil,0)
+    local root=put(cover,UI.Panel{id="rift_battle",backgroundColor=sky},w/2,height/2,720,height)
     local function txt(parent,s,x,y,w,n,col)
         return D.word(parent,s,x,y,w,n*1.55,n*1.26,col or D.white,"#211725")
     end
@@ -92,7 +91,7 @@ function M.new(c,req,opt)
         local fill=rect(p,x,y,w-8,h-7,color,nil,12)
         return function(k) fill:SetStyle{width=math.max(0,math.min(1,k))*(w-8)*1.5} end
     end
-    local top=waves and c.combatTop or 0
+    local top=waves and c.combatTop or M.safeTop(c)
     local function smallBanner(s)
         local line=waves and top>0 and 28 or 92
         for _,i in ipairs({-1,1}) do
@@ -106,7 +105,7 @@ function M.new(c,req,opt)
     local host=put(root,UI.Panel{id="rift_field",overflow="hidden",pointerEvents="none"},360,fieldH/2,720,fieldH)
     local fieldRoot=put(host,UI.Panel{pointerEvents="none"},360,height/2,720,height)
     local field
-    local hero=put(root,c.game.CreateCombatPreview("player"),360,532,208,220)
+    local hero=put(root,c.game.CreateCombatPreview("player"),360,532+shift,208,220)
     hero:SetVisible(false)
     rect(root,360,77+top/2,720,154+top,{255,253,230,34})
     smallBanner(waves and opt.title or ("器灵秘境 · "..floor.name))
@@ -114,20 +113,20 @@ function M.new(c,req,opt)
     local soul=opt.damageText and invasionBar(root,340,top+118,396,30)
         or bar(root,340,top+118,396,30,{50,177,174,255})
     local progress=txt(root,"",340,top+117,310,18)
-    if not waves then glyph(root,14,542,114,60) end
+    if not waves then glyph(root,14,542,top+114,60) end
     local timer=caption(root,"",83,top+116,100,25)
-    local bag=Skin.face(root,655,87,66,66)
+    local bag=Skin.face(root,655,top+87,66,66)
     part(bag,"cinnabar",33,33)
     put(bag,require("hero_icon")("rewards",121,87),33,33,58,58)
-    local number=txt(root,"",655,122,80,19)
+    local number=txt(root,"",655,top+122,80,19)
     if not waves then
-        rect(root,670.5,211,73,63,{255,246,217,200},{205,156,85,225},11)
-        glyph(root,21,670.5,199,34)
+        rect(root,670.5,top+211,73,63,{255,246,217,200},{205,156,85,225},11)
+        glyph(root,21,670.5,top+199,34)
     else bag:SetVisible(false);number:SetVisible(false) end
-    local clue=not waves and caption(root,"暂无线索",670.5,228,68,12)
-    local status=caption(root,"",311,192,538,19)
+    local clue=not waves and caption(root,"暂无线索",670.5,top+228,68,12)
+    local status=caption(root,"",311,waves and 192 or top+192,538,19)
     local footer=put(root,UI.Panel{id="rift_battle_footer",backgroundColor=parchment,pointerEvents="box-none"},
-        360,fieldH+(614+bottom)/2,720,614+bottom)
+        360,fieldH+307,720,614)
     rect(footer,360,1,720,4,copper)
     rect(footer,360,6,720,2,{255,250,224,255})
     put(footer,UI.Panel{backgroundImage="image/fengshen_ui/jinzha_portrait.png",backgroundFit="contain"},83,81,106,106)
@@ -159,7 +158,8 @@ function M.new(c,req,opt)
     end
     local pauseBtn=control(267,"normal","暂停")
     local speedBtn,speed=control(453,"gold","×2")
-    rect(footer,360,574+bottom/2,720,80+bottom,{244,219,177,255})
+    rect(footer,360,574,720,80,{244,219,177,255})
+    if bottom>0 then rect(root,360,height-bottom/2,720,bottom,{244,219,177,255}) end
     rect(footer,360,534,720,2,copper)
     local doors,rows,dropCount=nil,{},-1
     local function setSpeed()
@@ -193,7 +193,7 @@ function M.new(c,req,opt)
         h.speed=3-h.speed
         speed:SetText(h.speed==2 and "×1" or "×2")
     end,speedBtn)
-    if not waves then hit(root,"bag",655,88,106,110,function()
+    if not waves then hit(root,"bag",655,top+88,106,110,function()
         local p=opt.modal("局内背包",596)
         local grid=opt.scroll(p,323,306,570,368,math.max(368,math.ceil(#rows/5)*113))
         for i,row in ipairs(rows) do
@@ -284,7 +284,7 @@ function M.new(c,req,opt)
             number:SetText(tostring(#rows))
         end
         if kind=="door" then
-            doors=put(root,UI.Panel{pointerEvents="box-none"},360,640,720,1280)
+            doors=put(root,UI.Panel{pointerEvents="box-none"},360,fieldH/2,720,666)
             for i,map in ipairs({v.left,v.right}) do
                 local x=i==1 and 142 or 578
                 local ring=portal(doors,x,i==1,map)
