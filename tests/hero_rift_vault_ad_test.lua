@@ -33,38 +33,61 @@ end
 local s=prepare(1)
 s.privilegeCards={{id=5,expireTime=0}}
 local w=Q.view(s,day,false,now).week
-assert(not Q.vaultUnlocked(w) and not w.extra and select(2,Q.ready(w))==6)
+assert(not Q.vaultUnlocked(w,7) and not Q.vaultUnlocked(w,8) and not w.extra and select(2,Q.ready(w))==6)
 assert(not Q.vaultPreview(s,w,7))
-local ad={op="unlockVault",week=1,videoCompleted=true}
-assert(not pcall(tx,s,{op="unlockVault",week=1,videoCompleted=false}))
-assert(not pcall(tx,s,{op="unlockVault",week=1,videoCompleted=true,day="2026-12-28",now=now+7*86400000}))
-assert(not Q.vaultUnlocked(w))
-local unlocked,ack=tx(s,ad)
+local ad={op="unlockVault",week=1,slot=7,videoCompleted=true}
+local right={op="unlockVault",week=1,slot=8,videoCompleted=true}
+assert(not pcall(tx,s,{op="unlockVault",week=1,slot=7,videoCompleted=false}))
+assert(not pcall(tx,s,{op="unlockVault",week=1,slot=8,videoCompleted=true,day="2026-12-28",now=now+7*86400000}))
+for _,slot in ipairs({false,1,6,7.5,9,"7"}) do
+    assert(not pcall(tx,s,{op="unlockVault",week=1,slot=slot or nil,videoCompleted=true}))
+end
+local singleRight,ack=tx(s,right)
+w=singleRight.gear.rift.current
+assert(ack.vaultWeek==1 and ack.vaultSlot==8 and not w.adUnlocked and not w.extra and select(2,Q.ready(w))==7)
+assert(not Q.vaultPreview(singleRight,w,7) and Q.vaultPreview(singleRight,w,8))
+assert(not pcall(tx,singleRight,right))
+local run={op="challenge",floor=1031,count=1,gift=2000004}
+local partial,report=tx(singleRight,run)
+assert(report.kills>0 and partial.gear.rift.current.cells[7].progress==0)
+assert(partial.gear.rift.current.cells[8].progress==math.min(report.kills,Q.target(Q.slot(w,8))))
+local unlocked=tx(singleRight,ad)
 w=unlocked.gear.rift.current
-assert(ack.vaultWeek==1 and w.adUnlocked==1 and not w.extra and select(2,Q.ready(w))==8)
-assert(Q.vaultPreview(unlocked,w,7) and Q.vaultPreview(unlocked,w,8))
+assert(select(2,Q.ready(w))==8 and Q.vaultPreview(unlocked,w,7) and Q.vaultPreview(unlocked,w,8))
 assert(not pcall(tx,unlocked,ad))
-local nextState,receipt=tx(unlocked,{op="challenge",floor=1031,count=1,gift=2000004})
+local nextState,receipt=tx(unlocked,run)
 for i=7,8 do assert(nextState.gear.rift.current.cells[i].progress==math.min(receipt.kills,Q.target(Q.slot(w,i)))) end
 local v=Q.view(unlocked,"2026-12-28",false,now+7*86400000)
-assert(not Q.vaultUnlocked(v.r.current) and select(2,Q.ready(v.r.current))==6)
-local old=prepare(1)
-old.gear.rift.current.monthly=1
-assert(select(2,Q.ready(Q.view(old,day).week))==8 and not pcall(tx,old,ad))
+assert(select(2,Q.ready(v.r.current))==6)
+for _,flag in ipairs({"monthly","adUnlocked"}) do
+    local old=prepare(1)
+    old.gear.rift.current[flag]=1
+    assert(select(2,Q.ready(Q.view(old,day).week))==8 and not pcall(tx,old,ad))
+end
+for i=1,6 do singleRight.gear.rift.current.cells[i].level=60 end
+assert(not pcall(tx,singleRight,{op="open",week=1}))
+singleRight.gear.rift.current.cells[8].level=60
+local seven=tx(singleRight,{op="open",week=1})
+assert(not seven.gear.rift.current.cells[7].reward and seven.gear.rift.current.cells[8].reward)
+assert(not pcall(tx,seven,ad) and not pcall(tx,seven,{op="claim",week=1,slot=7}))
+local _,picked=tx(seven,{op="claim",week=1,slot=8})
+assert(#picked.grants==1)
 for i=1,6 do s.gear.rift.current.cells[i].level=60 end
 local free=tx(s,{op="open",week=1})
 assert(not pcall(tx,free,ad))
 local _,single=tx(free,{op="claim",week=1,slot=1})
 assert(#single.grants==1)
 s.privilegeCards={{id=6,expireTime=0}}
-local plus=tx(s,ad)
+local left=tx(s,ad)
+assert(Q.vaultUnlocked(left.gear.rift.current,7) and not Q.vaultUnlocked(left.gear.rift.current,8))
+local plus=tx(left,right)
 assert(plus.gear.rift.current.extra and not pcall(tx,plus,{op="open",week=1}))
 for i=7,8 do plus.gear.rift.current.cells[i].level=60 end
 plus=tx(plus,{op="open",week=1})
 assert(not pcall(tx,plus,{op="claim",week=1,slot=1}))
 local done,pair=tx(plus,{op="claim",week=1,slot=1,second=7})
 assert(#pair.grants==2 and not pcall(tx,done,{op="claim",week=1,slot=1,second=7}))
-print("vault ad permissions, progress, rollover, 6/8 slots and claims OK")
+print("vault ad permissions, progress, rollover, 6/7/8 slots and claims OK")
 -- 仅赛季实际扣钥匙才计点，达到上限后保留余额。未发奖时不创建实例。
 assert((done.gear.rift.keyPoints or 0)==0 and nextState.gear.rift.keyPoints==1)
 local box=cfg.keyBoxes[1]
@@ -99,7 +122,7 @@ local ok,err=pcall(draw,full,options[1].id)
 assert(not ok and tostring(err):find("器灵背包已满",1,true),err)
 assert(full.gear.rift.keyPoints==500 and full.powers.nextId==limit+1 and not full.random.riftKeyBox)
 local nextWeek=Q.view(R.restore(b),"2026-12-28",false,now+7*86400000)
-assert(nextWeek.r.keyPoints==1500 and not Q.vaultUnlocked(nextWeek.r.current))
+assert(nextWeek.r.keyPoints==1500 and select(2,Q.ready(nextWeek.r.current))==6)
 for i=1,3 do b=draw(b,options[i].id) end
 assert(b.gear.rift.keyPoints==0 and not pcall(draw,b,options[1].id))
 local normal=prepare(1)

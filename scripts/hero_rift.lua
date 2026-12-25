@@ -28,8 +28,11 @@ end
 local function week(day) return (day+3)//7 end
 local function template(n) return math.min(n,#cfg.vault//8) end
 function M.slot(w,i) return cfg.vault[(w.template-1)*8+i] end
--- 旧档已开启的本周任务保留至结算，不再读取月卡来激活下一周。
-function M.vaultUnlocked(w) return w.adUnlocked or w.monthly end
+-- 旧档的整周授权保留至结算。新解锁只写入对应任务格。
+function M.vaultUnlocked(w,i)
+    local cell=w.cells[i]
+    return cell and (M.slot(w,i).paid==0 or cell.adUnlocked or w.adUnlocked or w.monthly)
+end
 local box=cfg.keyBoxes[1]
 function M.boxLevel(r)
     return cfg.floors[1000+math.max(1,r.cleared)].powerLevel
@@ -48,7 +51,7 @@ function M.boxOptions(slot)
 end
 function M.vaultPreview(st,w,i)
     local row,cell=M.slot(w,i),w.cells[i]
-    if not cell or cell.reward or row.paid~=0 and not M.vaultUnlocked(w) then return end
+    if not M.vaultUnlocked(w,i) or cell.reward then return end
     local job=st.actor.profession
     local _,_,_,owned=require("hero_spirit").index(st)
     local level=cell.level or M.boxLevel(st.gear.rift)
@@ -67,7 +70,7 @@ end
 function M.ready(w)
     local ready,total={},0
     for i,v in ipairs(w.cells) do
-        if M.slot(w,i).paid==0 or M.vaultUnlocked(w) then
+        if M.vaultUnlocked(w,i) then
             total=total+1
             if v.level then ready[#ready+1]=i end
         end
@@ -79,7 +82,7 @@ local function credit(r,results)
     if w.opened then return end
     for i,v in ipairs(w.cells) do
         local row=M.slot(w,i)
-        if (row.paid==0 or M.vaultUnlocked(w)) and not v.level then
+        if M.vaultUnlocked(w,i) and not v.level then
             local goal=row.goal
             local k,a,b=table.unpack(goal)
             local n=0
@@ -386,10 +389,12 @@ function M.apply(st,req,change)
         local w=v.week
         assert(req.videoCompleted==true,"请先完整观看广告")
         assert(v.age<=rule.durationDays and w==r.current and w.index==req.week,"本周宝阁已更新，请重新打开")
-        assert(not w.opened and not w.claimed and not M.vaultUnlocked(w),"本周任务已解锁或已结算")
-        w.adUnlocked=1
+        local i=req.slot
+        assert(type(i)=="number" and w.cells[i] and M.slot(w,i).paid~=0,"请选择额外任务")
+        assert(not w.opened and not w.claimed and not M.vaultUnlocked(w,i),"该任务已解锁或已结算")
+        w.cells[i].adUnlocked=1
         credit(r,{})
-        return st,{vaultWeek=w.index}
+        return st,{vaultWeek=w.index,vaultSlot=i}
     end
     if op=="unlockAuto" then
         assert(req.videoCompleted==true,"请先完整观看广告")
