@@ -1,7 +1,7 @@
 -- 由 gen_hero_rift.py 从 R-器灵秘境_HeroRift.xlsx 导出，禁止手改。
 local config={}
 config.season={
-[1]={id=1,durationDays=9999,ticket=2000001,adAmount=2,adLimit=2,normalTicket=116,normalAdAmount=2,silver=279,gold=280,bossChance=500,bossLimit=5,guarantee={20,40},cloudKey="tower_ra_rift_s1",powerKey="tower_rank_power_rift_s1",costs={1,3,5,10,20},levels={0,25},revives=2,autoHours=24,autoPowerLevels={0,20,30,40,100,150,150,237,237},autoMarkLevels={14,36,141,201,237}},
+[1]={id=1,durationDays=9999,ticket=2000001,adAmount=2,adLimit=2,normalTicket=116,normalAdAmount=2,silver=279,gold=280,bossChance=500,bossLimit=5,guarantee={20,40},cloudKey="tower_ra_rift_s1",powerKey="tower_rank_power_rift_s1",costs={1,3,5,10,20},levels={0,25},revives=2,autoHours=24,autoPowerLevels={0,20,30,40,100,150,150,237,237}},
 }
 config.tasks={
 [1206]={id=1206,kind=28,target=1,reward=92,automatic=1},

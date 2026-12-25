@@ -28,21 +28,10 @@ assert(cfg.season[1].autoHours==24)
 for _,card in pairs(cfg.cards) do
     for _,perk in ipairs(card.perks) do assert(perk~=22,"月卡不再提供自动挑战") end
 end
-local marks=require("hero_rift_marks")
-local sample=prepare(8788)
-local original,added={itemId=2001101,count=1},{itemId=2001101,count=2}
-marks.grant(sample,original,"riftSeason")
-marks.grant(sample,added,"riftSeason")
-local drops={grants={added}}
-local material=cfg.marks[added.itemId].recycle
-local total=0
-A.recycle(sample,drops,{recycleMarks=1,markGrades=1},function(st,id,n)
-    assert(st==sample and id==material[1])
-    total=total+n
-end)
-assert(marks.find(sample.gear.rift,original.markIds[1]))
-for _,uid in ipairs(added.markIds) do assert(not marks.find(sample.gear.rift,uid)) end
-assert(total==2*material[2] and #drops.grants==1 and drops.grants[1].count==total)
+local palette=require("hero_gear_view_config").palette
+assert(A.qualityName(1)==palette[2].name.."及以下")
+for i=2,9 do assert(A.qualityName(i)==palette[i+1].name) end
+assert(A.tiers({normal=true})==7)
 local s=prepare(8788)
 s.gear.riftTask=nil
 local v=Q.view(s,day)
@@ -91,9 +80,13 @@ local step=A.settings(first,Q.view(first,day),cfg.floors[1031],1)
 step.level=2
 assert(A.prepare(first,Q.view(first,day),step,now).floor==1032)
 assert(not A.prepare(first,Q.view(first,day),step,now+86400000))
+-- 老档曾有铭印托管勾选。恢复偏好时忽略它，照常保留铭印及其回执。
+local old=first.gear.rift.autoPrefs["1"]
+old.recycleMarks,old.markGrades=1,31
 local salvage=A.settings(first,Q.view(first,day),cfg.floors[1031],1)
-assert(A.tiers(Q.view(first,day),false)==9)
-assert(A.unlocked(Q.view(first,day),false,3) and not A.unlocked(Q.view(first,day),false,4))
+assert(salvage.markGrades==nil and salvage.recycleMarks==nil)
+assert(A.tiers(Q.view(first,day))==9)
+assert(A.unlocked(Q.view(first,day),3) and not A.unlocked(Q.view(first,day),4))
 salvage.qualities=127
 assert(not A.prepare(first,Q.view(first,day),salvage,now))
 salvage.qualities=7
@@ -103,4 +96,13 @@ for _,uid in ipairs(result.powerIds) do assert(all[uid],"原背包器灵被分�
 assert((receipt.autoSalvaged or 0)>0)
 assert(#receipt.powerIds+receipt.autoSalvaged==#again.powerIds)
 assert(#require("hero_reward_view").riftRows(receipt)>0)
+local sample=S.read(S.stage({},first))
+local marks=require("hero_rift_marks")
+local added={itemId=2001101,count=2}
+marks.grant(sample,added,"riftSeason")
+local uid=assert(result.powerIds[1])
+local drops={grants={{kind="power",count=1},added},powerIds={uid}}
+A.salvage(sample,drops,{decompose=1,qualities=511,recycleMarks=1,markGrades=31},function()end)
+assert(drops.autoSalvaged==1 and drops.grants[1]==added and added.count==2)
+for _,id in ipairs(added.markIds) do assert(marks.find(sample.gear.rift,id)) end
 print("rift auto ok",receipt.autoSalvaged,"salvaged",#receipt.powerIds,"kept")

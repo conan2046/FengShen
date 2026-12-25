@@ -36,27 +36,28 @@ function M.trim(st,v,p)
     end
     p.gifts=gifts
 end
--- 第一个按钮包含普通、精良、稀有。器灵分档从品质 2 起，铭印从 0 起。
-function M.tiers(v,marks)
-    if marks then return v.normal and 0 or #rule.autoMarkLevels end
+-- 首档合并粗品、凡品和灵品。其余档位按器灵详情的品质编号显示。
+function M.qualityName(i)
+    local name=require("hero_gear_view_config").palette[i+1].name
+    return i==1 and name.."及以下" or name
+end
+function M.tiers(v)
     return v.normal and 7 or #rule.autoPowerLevels
 end
-function M.unlocked(v,marks,index)
-    local levels=marks and rule.autoMarkLevels or rule.autoPowerLevels
-    return index<=M.tiers(v,marks) and levels[index]<=v.cleared+1
+function M.unlocked(v,index)
+    return index<=M.tiers(v) and rule.autoPowerLevels[index]<=v.cleared+1
 end
-local function allowedGrades(v,marks)
+local function allowedGrades(v)
     local mask=0
-    for i=1,M.tiers(v,marks) do
-        if M.unlocked(v,marks,i) then mask=mask | (1<<(i-1)) end
+    for i=1,M.tiers(v) do
+        if M.unlocked(v,i) then mask=mask | (1<<(i-1)) end
     end
     return mask
 end
 function M.settings(st,v,f,unit,gifts)
     local last=v.r.autoPrefs and v.r.autoPrefs[tostring(f.season)] or {}
     local p={level=last.level or 1,road=last.road or 1,selected=f.id,unit=unit,
-        useGifts=last.useGifts or 1,decompose=last.decompose or 1,qualities=(last.qualities or 0)&allowedGrades(v,false),
-        recycleMarks=last.recycleMarks or 0,markGrades=(last.markGrades or 0)&allowedGrades(v,true),
+        useGifts=last.useGifts or 1,decompose=last.decompose or 1,qualities=(last.qualities or 0)&allowedGrades(v),
         gifts=gifts or last.gifts or {}}
     for i=1,v.tiers do
         if rule.costs[i]==last.unit and last.unit<=v.amount then p.unit=last.unit end
@@ -78,7 +79,7 @@ function M.prepare(st,v,p,now)
     local spirit=require("hero_spirit")
     local _,bag=spirit.index(st)
     if spirit.bagCapacity>0 and #bag>=spirit.bagCapacity then return nil,"器灵背包已满，请先分解" end
-    if (p.qualities & ~allowedGrades(v,false))~=0 or (p.markGrades & ~allowedGrades(v,true))~=0 then
+    if (p.qualities & ~allowedGrades(v))~=0 then
         return nil,"分解品质未解锁"
     end
     if not v.normal then
@@ -104,8 +105,7 @@ end
 function M.save(st,v,req)
     local p=req.settings
     assert((p.level==1 or p.level==2) and (p.road==1 or p.road==2)
-        and math.tointeger(p.qualities) and math.tointeger(p.markGrades)
-        and (p.recycleMarks==0 or p.recycleMarks==1)
+        and math.tointeger(p.qualities)
         and (p.useGifts==0 or p.useGifts==1) and (p.decompose==0 or p.decompose==1)
         and math.tointeger(p.budget) and p.budget<=v.amount and p.unit>0 and p.budget%p.unit==0,"自动挑战设置无效")
     local first,reason=M.prepare(st,v,p,req.now)
@@ -123,26 +123,6 @@ function M.advance(req)
     return p.budget>=p.unit
 end
 -- 仅分解本局回执中的新 UID。周宝库先按原掉落计数，结算页只显示保留的器灵和返还材料。
-function M.recycle(st,receipt,p,change)
-    if p.recycleMarks~=1 or p.markGrades==0 then return end
-    local marks=require("hero_rift_marks")
-    local keep,returned={},{}
-    for _,g in ipairs(receipt.grants) do
-        local def=cfg.marks[g.itemId]
-        if def and g.markIds and p.markGrades & (1<<def.quality)~=0 then
-            for _,uid in ipairs(g.markIds) do
-                local m=assert(marks.find(st.gear.rift,uid))
-                local _,reward=marks.apply(st,{op="recycleMark",uid=uid,previous=m.level},change)
-                for _,item in ipairs(reward.grants) do
-                    local id=item.itemId
-                    returned[id]=(returned[id] or 0)+item.count
-                end
-            end
-        else keep[#keep+1]=g end
-    end
-    for id,n in pairs(returned) do keep[#keep+1]={itemId=id,count=n} end
-    receipt.grants=keep
-end
 function M.salvage(st,receipt,p,change)
     if p.decompose~=1 or p.qualities==0 or #receipt.powerIds==0 then return end
     local spirit=require("hero_spirit")
