@@ -6,7 +6,7 @@ from hero_workbook import ROOT, generate, require
 
 BOOK=ROOT/"Luban/Datas/func/R-神通符文_HeroRune.xlsx"
 OUT=ROOT/"scripts/hero_rune_config.lua"
-SCHEMA={"召唤":"id normal minorAt minor majorAt major free limit single ten hundred coin odds",
+SCHEMA={"召唤":"id normal minorAt minor majorAt major free adTime limit single ten hundred coin odds",
         "权重":"id cards","神通":"id cdStart radius","符文":"id parent nameCN icon unlock",
         "品质":"id rune grade card count itemQuality fragment limit base attrs fee restore cd start args definitionCN",
         "升级":"id cost base","飞升":"id cost base","飞升效果":"id levels",
@@ -187,9 +187,9 @@ def snapshot(resources):
     out={k:[] for k in SCHEMA}
     pool=keyed("skillCardPool")[1]
     require(pool[10]==10 and pool[12]==100,"连抽")
-    out["召唤"]=[pool[:7]+[pool[8],pool[9],pool[11],pool[13],pool[14],pool[15]]]
+    out["召唤"]=[pool[:10]+[pool[11],pool[13],pool[14],pool[15]]]
     d=load("drop-base")["lib"]["warFalling"]
-    # 召唤缺卷补差和坊市购卷共用单价，校验商店、开放条件与实发物品。
+    # 快捷购卷和坊市共用单价，校验商店、开放条件与实发物品。
     shop,gates=keyed("tGShop")[8],keyed("OpenFeat")
     require(shop[5:7]==pool[14] and shop[8:10]==[0,0],"坊市符卷单价或限购")
     require(gates[32][4][0][0]==23 and gates[32][4][0][1]<=gates[5][4][0][1],"坊市开放晚于符文")
@@ -289,6 +289,7 @@ def render(t):
             values=",".join(a+"="+lua(v) for a,v in zip(SCHEMA[k].split(),row,strict=True))
             lines.append((values if k=="召唤" else f"[{row[0]}]={{"+values+"}")+",")
         lines.append("},")
+    require(t["召唤"][0][7]>=0,"视频次数")
     tiers={a[3]:a for a in t["品质"]}
     for i,group in t["权重"]:
         require(len(group)==len(set(v[0] for v in group)) and all(card in tiers and weight>0 for card,weight in group),"掉落")
