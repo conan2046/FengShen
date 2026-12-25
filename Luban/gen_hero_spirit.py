@@ -4,6 +4,7 @@ import json
 import re
 from hero_workbook import ROOT, generate, require
 from gen_hero_skill import ACTIVE
+from hero_spirit_names import SLOTS, SUIT_NAMES, spirit_name
 from lua_table import compact_lua as to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-器灵_HeroSpirit.xlsx"
@@ -12,59 +13,59 @@ SCHEMA = {"器灵": "id slot quality nameCN art suit effect materials limit",
           "套装": "id nameCN glyph tiers", "被动": "id definitionCN buffs attrs",
           "强化": "level item cost minimum", "洗炼": "quality item prices",
           "通用": "id condition refund bookLevel seasonBookLevel bookStrength fusionCount fusionQualities",
-          "战斗": "id chance interval cooldown value duration stacks modifiers"}
+          "战斗": "id chance interval cooldown value duration stacks modifiers",
+          "蚀梦外观": "id slot art"}
 ARRAYS = {"materials", "tiers", "buffs", "attrs", "prices", "condition", "modifiers", "fusionQualities"}
-SETS = {1001: ("玄元", 10), 1002: ("破军", 13), 1003: ("七煞", 3),
-        1004: ("混元真火", 22), 1005: ("山海战歌", 15), 1006: ("三才", 17)}
-SLOTS = "神兵 战盔 肩甲 战甲 护手 护腿 云靴 护腕 腰带 灵链 护符 灵戒".split()
-# 样稿对应 HeroArt 配置号，首次建表后由 Excel 维护。
-ART = {
-    10001011: 1216001, 10001021: 107102, 10001031: 1105003, 10001041: 91003, 10001051: 1114005, 10001061: 107206,
-    10001071: 1115007, 10001081: 114008, 10001091: 109109, 10001101: 1202010, 10001111: 1205011, 10001121: 1205012,
-    10002011: 101001, 10002021: 102002, 10002031: 1105003, 10002041: 102004, 10002051: 1114005, 10002061: 107206,
-    10002071: 102007, 10002081: 102008, 10002091: 102009, 10002101: 1202010, 10002111: 1205011, 10002121: 1202012,
-    10003011: 104001, 10003012: 102001, 10003021: 105002, 10003022: 102002, 10003031: 1105003, 10003032: 1115003,
-    10003041: 105004, 10003042: 102004, 10003051: 1114005, 10003052: 1118005, 10003061: 107206, 10003062: 1115006,
-    10003071: 105007, 10003072: 102007, 10003081: 105008, 10003082: 102008, 10003091: 105009, 10003092: 102009,
-    10003101: 1205010, 10003102: 1202010, 10003111: 1205011, 10003112: 1202011, 10003121: 1205012, 10003122: 1202012,
-    10004011: 104101, 10004012: 104001, 10004013: 90003, 10004017: 102001, 10004021: 104102, 10004023: 102002,
-    10004031: 104103, 10004033: 104103, 10004041: 104104, 10004043: 1215004, 10004051: 1114005, 10004053: 112005,
-    10004061: 107206, 10004063: 1148006, 10004071: 104107, 10004073: 1123007, 10004081: 104108, 10004082: 105008,
-    10004083: 1217008, 10004084: 1118008, 10004085: 1116008, 10004091: 104109, 10004093: 1105009, 10004101: 1205010,
-    10004102: 1214010, 10004103: 1218010, 10004104: 1223010, 10004111: 1205011, 10004112: 1202011, 10004113: 1210011,
-    10004114: 1228011, 10004121: 1205012, 10004122: 1212012, 10004123: 1223012, 10004124: 1202012, 10005011: 109101,
-    10005012: 91001, 10005013: 110001, 10005014: 112001, 10005015: 1207101, 10005016: 1233001, 10005017: 1211001,
-    10005021: 110002, 10005022: 112002, 10005023: 109102, 10005031: 1105003, 10005032: 110003, 10005033: 1228003,
-    10005041: 110004, 10005042: 112004, 10005043: 109104, 10005051: 1114005, 10005052: 107105, 10005053: 110005,
-    10005061: 107206, 10005062: 123006, 10005063: 1112006, 10005071: 109107, 10005072: 91005, 10005073: 110007,
-    10005081: 110008, 10005082: 112008, 10005083: 109108, 10005084: 91006, 10005085: 102008, 10005091: 109109,
-    10005092: 91007, 10005093: 110009, 10005101: 1223010, 10005102: 1210010, 10005103: 1212010, 10005104: 1218010,
-    10005111: 1205011, 10005112: 1202011, 10005113: 1212011, 10005114: 1210011, 10005121: 1212012, 10005122: 1223012,
-    10005123: 1210012, 10005124: 1214012, 10006011: 114001, 10006012: 1217001, 10006013: 1112001, 10006014: 1215001,
-    10006015: 1111001, 10006016: 1210001, 10006017: 91001, 10006021: 128002, 10006022: 114002, 10006023: 1299110,
-    10006024: 91002, 10006031: 1105003, 10006032: 1117003, 10006033: 1115003, 10006034: 1228003, 10006041: 114004,
-    10006042: 128004, 10006043: 1218004, 10006044: 102004, 10006051: 1114005, 10006052: 1116005, 10006053: 1148005,
-    10006054: 118005, 10006061: 107206, 10006062: 112006, 10006063: 1217006, 10006064: 110006, 10006071: 114007,
-    10006072: 92005, 10006073: 1211007, 10006074: 107107, 10006081: 114008, 10006082: 1223008, 10006083: 1204008,
-    10006084: 107108, 10006085: 1123008, 10006086: 1109108, 10006091: 114009, 10006092: 1217009, 10006093: 1148009,
-    10006094: 107209, 10006101: 1214010, 10006102: 1223010, 10006103: 1228010, 10006104: 1202010, 10006111: 1205011,
-    10006112: 1202011, 10006113: 1218011, 10006114: 1214011, 10006121: 1214012, 10006122: 1210012, 10006123: 1299120,
-    10006124: 1212012, 10016021: 110002, 10016031: 1111003, 10016041: 110004, 10016051: 1114005, 10016061: 107206,
-    10016071: 110007, 10016091: 110009, 10017021: 110002, 10017031: 1105003, 10017041: 112004, 10017051: 1114005,
-    10017061: 107206, 10017071: 112007, 10017091: 114009, 10018021: 118002, 10018031: 1105003, 10018041: 118004,
-    10018051: 1114005, 10018061: 107206, 10018071: 1109107, 10018091: 118009, 10026021: 92002, 10026031: 1105003,
-    10026041: 1214004, 10026051: 1204005, 10026061: 1143006, 10026071: 1118007, 10026091: 199117, 10027021: 114002,
-    10027031: 1299111, 10027041: 110004, 10027051: 1216005, 10027061: 1118006, 10027071: 110007, 10027091: 112009,
-    10028021: 1214002, 10028031: 199111, 10028041: 1138004, 10028051: 1110005, 10028061: 1109106, 10028071: 118007,
-    10028091: 105009, 10036021: 1216002, 10036031: 1128003, 10036041: 1228004, 10036051: 1212005, 10036061: 1215006,
-    10036071: 1217007, 10036091: 1210009, 10037021: 112002, 10037031: 105003, 10037041: 114004, 10037051: 123005,
-    10037061: 199114, 10037071: 114007, 10037091: 110009, 10038021: 1228002, 10038031: 1138003, 10038041: 1214004,
-    10038051: 1209105, 10038061: 1211006, 10038071: 1210007, 10038091: 1143009, 10047101: 1212010, 10047111: 1205011,
-    10047121: 1214012, 10048101: 1218010, 10048111: 1205011, 10048121: 1218012, 10057101: 1210010, 10057111: 1218011,
-    10057121: 1212012, 10058101: 1205010, 10058111: 1218011, 10058121: 1223012, 10067101: 1214010, 10067111: 1212011,
-    10067121: 1210012, 10068101: 1299118, 10068111: 1228011, 10068121: 1202012, 10076101: 1210010, 10076111: 1205011,
-    10076121: 1210012,
-}
+SETS = {1001: 10, 1002: 13, 1003: 3, 1004: 22, 1005: 15, 1006: 17}
+
+
+# icon 字段只作为同款索引。格号来自封神装备原画，首饰同页每类 12 格。
+def spirit_art(source):
+    import openpyxl
+    from gen_hero_art import BOOK as ART_BOOK, SLOTS as SLOT_KEYS
+    atlas = ROOT / "assets/image/ui_atlases"
+    existing = set()
+    for name in ("hero_equipment", "hero_equipment_extra"):
+        existing.update(json.loads((atlas / (name + ".json")).read_text(encoding="utf-8"))["frames"])
+    wb = openpyxl.load_workbook(ART_BOOK, read_only=True)
+    try:
+        by_cell = {(b, c): key for key, _, _, _, _, b, c in list(wb["美术"].values)[1:] if key in existing}
+    finally:
+        wb.close()
+
+    # 普通、精良、稀有先用基础款。高品质穿插青铜、炎纹、云纹、八卦和龙纹。
+    weapons = [9,17,14,3, 1,10,13,16, 8,25,11,4,6,20,28, 21,30,12,7,5,47,27,
+               15, 18,32,26,22,29,31,24, 34,19,2,23,33,62]
+    armor = [1,3,5,7, 9,16, 11,23,31, 43,21,35,39, 8,25,44,12,15,38,10,29,46,
+             13,22,45,17,18,40,30,32,34, 49,41,28,14, 48,42,36,47,26,19,20]
+    wrists = [1,3,5,7, 8,16,23,29,11, 14,18,28,35,39, 43,32,15,13,21,40,
+              10,17,26,12,19,31,38,44,34, 47,41,27,20,33,49]
+    jewels = [1,2,3,4, 11,6,7,8, 5,9,12]
+    slots, result, groups = {}, {}, {}
+    for r in sorted(source, key=lambda v: (v[17], v[0])):
+        if r[2] != 2 or r[17] not in (0, 1):
+            continue
+        slot, icon = r[3], r[23]
+        used = slots.setdefault(slot, {})
+        if icon not in used:
+            cells = weapons if slot == 1 else wrists if slot == 8 else jewels if slot >= 10 else armor
+            cell = cells[len(used)] + max(0, slot-10)*12
+            used[icon] = by_cell.get((min(slot,10),cell), f"{SLOT_KEYS[slot]}_spirit_{cell:02}")
+        result[r[0]] = used[icon]
+        if not r[8] and not r[32]:
+            groups.setdefault((slot, r[4]), []).append(r[0])
+    # 同品质散件在同一个图鉴分组。保留首件的款式，重图的从本部位已有帧补齐。
+    for (slot, quality), ids in groups.items():
+        occupied = {result[i] for i in ids}
+        choices = iter(key for key in slots[slot].values() if key not in occupied)
+        seen = set()
+        for i in ids:
+            if result[i] in seen:
+                result[i] = next(choices, None)
+                require(result[i], f"部位 {slot} 品质 {quality} 器灵款式不足")
+            seen.add(result[i])
+    require(len(result) == 625 and len(set(result.values())) == 381, "器灵图标映射重复或遗漏")
+    return result
 
 
 def snapshot(resources):
@@ -82,16 +83,18 @@ def snapshot(resources):
     rules = {r[0]: r[2] for r in rows("tGEquipPowerSuit")}
     buffs = {r[0]: r for r in war["gSkillBuff"]["data"]}
     items, ids = [], set()
-    for r in rows("tGEquipPower"):
+    powers = {r[0]: r for r in rows("tGEquipPower")}.values()
+    art = spirit_art(powers)
+    for r in powers:
         if r[2] != 2 or r[17] or r[32]:
             continue
         suit = r[9] if r[8] else 0
-        name = SETS[suit][0] + SLOTS[r[3]-1] if suit else lang[r[1]].replace("死士护肩", "断魂肩甲")
+        name = spirit_name(r, lang[r[1]])
         tiers = rules.get(r[9], [])
         ids.update(p for _, p in tiers)
         if not suit and tiers:
             require(len(tiers) == 1 and tiers[0][0] == 1, name)
-        items.append([r[0], r[3], r[4], name, ART[r[0]], suit, tiers[0][1] if not suit and tiers else 0,
+        items.append([r[0], r[3], r[4], name, art[r[0]], suit, tiers[0][1] if not suit and tiers else 0,
                       [] if r[34] else r[10], 0 if r[35] else r[40]])
     passive = []
     for r in war["gPassSkill"]["data"]:
@@ -156,12 +159,13 @@ def snapshot(resources):
         events.append([k, prob, interval, cooldown, value, duration, stacks, modifiers])
     book = {r["season"]: r for r in cfg["EquipPowerShowBookLvs"]}
     require(book[0]["strengthen"] == book[1]["strengthen"], "图鉴强化等级需分赛季配置")
-    return {"战斗": events, "器灵": items, "套装": [[k, *v, rules[k]] for k, v in SETS.items()], "被动": passive,
+    return {"战斗": events, "器灵": items, "套装": [[k, SUIT_NAMES[k], v, rules[k]] for k, v in SETS.items()], "被动": passive,
             "强化": [[r[0], *r[1][0], r[2]] for r in rows("tGEquipPowerFortify")],
             "洗炼": [[r["RefiningCost"], r["itemID"], r["num"]] for r in cfg["EquipPowerRefiningCost"]],
             # 蚀梦提前开放五合一，先祖散件与套装共用合成池。
             "通用": [[1, cfg["EquipPowerEntryCondition"], cfg["EquipPowerRefiningReturn"],
-                    book[0]["lv"], book[1]["lv"], book[0]["strengthen"], 5, [9, 10]]]}
+                    book[0]["lv"], book[1]["lv"], book[0]["strengthen"], 5, [9, 10]]],
+            "蚀梦外观": [[r[0], r[3], art[r[0]]] for r in powers if r[2] == 2 and r[17] == 1]}
 
 
 def render(tables):
@@ -169,14 +173,19 @@ def render(tables):
     for k, prob, delay, cd, value, duration, limit, attrs in tables["战斗"]:
         require(0 <= prob <= 10000 and min(delay, cd, value, duration, limit) >= 0, k)
         require(k not in (15070, 15210, 16080) or delay > 0, k)
-    for sheet, key in zip(SCHEMA, ("items", "sets", "passives", "levels", "prices", "rules", "events"), strict=True):
+    for sheet, key in zip(SCHEMA, ("items", "sets", "passives", "levels", "prices", "rules", "events",
+                                  "seasonArt"), strict=True):
         result[key] = {r[0]: dict(zip(SCHEMA[sheet].split(), r, strict=True)) for r in tables[sheet]}
     require(len(result["items"]) == 265 and len(result["sets"]) == 6, "非赛季数量")
     for k, v in result["items"].items():
-        require(1 <= v["slot"] <= 12 and v["art"] > 0 and v["limit"] >= 0, k)
+        require(1 <= v["slot"] <= 12 and v["limit"] >= 0, k)
         require(not v["suit"] or v["suit"] in result["sets"], k)
         require(not v["effect"] or v["effect"] in result["passives"], k)
         require(all(i > 0 and n > 0 for i, n in v["materials"]), k)
+    from gen_hero_art import SLOTS as SLOT_KEYS
+    require(len(result["seasonArt"]) == 360, "器灵外观缺失")
+    for row in (*result["items"].values(), *result["seasonArt"].values()):
+        require(row["art"].startswith(SLOT_KEYS[row["slot"]] + "_"), row["id"])
     for row in result["sets"].values():
         require(all(n > 0 and p in result["passives"] for n, p in row["tiers"]), row)
     for i, r in enumerate(sorted(tables["强化"]), 1):
@@ -192,4 +201,4 @@ def render(tables):
 
 
 if __name__ == "__main__":
-    generate(BOOK, OUT, SCHEMA, ARRAYS, {"nameCN", "definitionCN"}, snapshot, render)
+    generate(BOOK, OUT, SCHEMA, ARRAYS, {"nameCN", "definitionCN", "art"}, snapshot, render)

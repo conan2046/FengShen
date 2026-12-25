@@ -11,9 +11,18 @@ local fallback={weapon="weapon_02",chest="chest_03",helmet="helmet_10",boots="bo
     gloves="gloves_15",bracer="bracer_11",legs="legs_09",shoulder="shoulder_16",
     amulet="amulet_01",belt="belt_10",charm="charm_02",ring="ring_02",wing="wing"}
 
+local spiritRequested=false
 function M.icon(slot,configId)
-    local key=type(configId)=="number" and lookup(configId)
+    -- 器灵表直接引用封神装备帧。未进入装备常用页的款式只在首次显示时加载。
+    local key=type(configId)=="string" and configId or type(configId)=="number" and lookup(configId)
     if not key or key:match("^(%a+)_")~=slot then key=fallback[slot] end
+    if key and key:find("_spirit_",1,true) then
+        if not spiritRequested and cache and cache.DownloadResources then
+            spiritRequested=true
+            require("ui_atlas_images").prefetch({"hero_spirit"})
+        end
+        return "atlas:hero_spirit:"..key
+    end
     return key and root..key..".png"
 end
 

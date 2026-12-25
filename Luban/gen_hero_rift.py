@@ -118,6 +118,7 @@ def snapshot(resources):
         if r[2] and r[3]:
             enemies.setdefault(r[0],[]).append([r[2],[[s[2][0],s[3]] for s in r[3] if s[2] and s[3]]])
     roles={r[0]:r[5] for r in rows("role")}
+    from hero_spirit_names import SUIT_NAMES, spirit_name, spirit_tip
     for s,prefix in enumerate(["tRift","seasonRift"]):
         for r in rows(prefix):
             if r[1]!=s:
@@ -126,7 +127,7 @@ def snapshot(resources):
             tip=re.sub(r"</?color[^>]*>","",lang[r[33]]).replace("暗能","器灵").replace("刻印","铭印")
             tables["楼层"].append([r[0],s,r[2],lang[r[3]],r[6],r[24],r[30+s],boss,
                 [gid for _,ids in r[25+s] for gid in ids],r[35] if s else 0,r[36] if s else 0,r[31+s],r[8],
-                tip,[[k+(0 if s else 100000) for k in pair[1]] for pair in r[7]],r[28] if s else r[26]])
+                spirit_tip(tip),[[k+(0 if s else 100000) for k in pair[1]] for pair in r[7]],r[28] if s else r[26]])
             tables["秘境掉落"].append([r[0],r[29 if s else 27],r[27] if s else [],r[40 if s else 35],r[37 if s else 29],r[30 if s else 28]])
             tables["房间战斗"].append([r[0],r[9],r[10],r[15:18],r[18:21],r[21],r[23],s+1])
             hint=re.search(r"满属性词条的概率提升至(\d+)%",tip)
@@ -138,7 +139,7 @@ def snapshot(resources):
     for r in rows("greatBounty"):
         task=tasks[r[3]]
         tables["宝库"].append([r[0],r[2],task[4][0],r[4][0][1],r[5],
-            task[3].replace("暗能","器灵").replace("蚀梦秘境","秘境").replace("蚀梦钥石","蚀梦钥").replace("蚀刻","铭印").replace("刻印","铭印"),r[1][0][1]])
+            spirit_tip(task[3].replace("暗能","器灵").replace("蚀梦秘境","秘境").replace("蚀梦钥石","蚀梦钥").replace("蚀刻","铭印").replace("刻印","铭印")),r[1][0][1]])
     teams={r[0]:r[1] for r in rows("cardbagCardTeam")}
     cards={r[0]:r for r in rows("cardbagCard")}
     for r in rows("riftHunt"):
@@ -198,10 +199,10 @@ def snapshot(resources):
             continue
         tiers=suits[r[9]][2] if r[9] in suits else []
         effects.update(p for _,p in tiers)
-        tables["秘境器灵"].append([r[0],r[3],r[4],lang[r[1]],sum(x[1][3] for x in r[18] if x[0]==129),
+        tables["秘境器灵"].append([r[0],r[3],r[4],spirit_name(r,lang[r[1]]),sum(x[1][3] for x in r[18] if x[0]==129),
                        [] if r[34] else r[10],r[9],r[32],r[9] if r[8] else 0,
                        tiers[0][1] if tiers and not r[8] else 0,0 if r[35] else r[40]])
-    tables["赛季套装"]=[[k,lang[suits[k][1]],suits[k][2],v] for k,v in glyphs.items()]
+    tables["赛季套装"]=[[k,SUIT_NAMES[k],suits[k][2],v] for k,v in glyphs.items()]
     war=read("war-config")["lib"]
     buffs={r[0]:r for r in war["gSkillBuff"]["data"]}
     altar_fx={r[0]:r for r in war["gSkillEffect"]["data"]}

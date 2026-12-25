@@ -288,7 +288,7 @@ end
 local function floorTip(f)
     if f.tip:find("满属性词条",1,true) then
         local bp=require("hero_special").perfectRule(f)
-        if bp then return string.format("太古、先祖出满值词条 %g%%",bp/100) end
+        if bp then return string.format("仙品至元祖1星出满值词条 %g%%",bp/100) end
     end
     return f.tip
 end
@@ -619,7 +619,7 @@ local function floorDetails(c,f)
     text(p,"器灵等级  "..f.powerLevel,179,y+195,278,19,ink,true)
     text(p,"收集魂力  "..f.souls,467,y+195,278,19,ink,true)
     text(p,floorTip(f),323,y+230,550,19,rust,true)
-    if extra then text(p,string.format("太古、先祖器灵有 %g%% 概率至少一条满值",bp/100),323,y+263,550,19,rust,true) end
+    if extra then text(p,string.format("仙品至元祖1星器灵有 %g%% 概率至少一条满值",bp/100),323,y+263,550,19,rust,true) end
 end
 
 local function floorList(c,p,chosen,nextLevel,limit)
@@ -1022,7 +1022,7 @@ vault=function(c,p,reason)
     if c.choiceWeek~=w.index then c.choice,c.second,c.choiceWeek=nil,nil,w.index end
     local double=w.extra and #ids>=2
     heading(p,"乾坤宝阁","scene_vault",{{"本周完成全部已开放任务，可提前开启。"},
-        {"每完整观看一次广告，解锁本周选中的一项任务。"},{"赛季秘境挑战结算时记录任务进度。"},
+        {"每完整观看一次广告，解锁本周选中的一项任务。"},{"蚀梦秘境挑战结算时记录任务进度。"},
         {"每周一结算，已完成的任务可在下周开箱。"},{"先领取往期奖励，按开箱提示选择器灵。"}})
     FX.chest(p,reason=="open",w.opened,w.claimed)
     local magic=badge(p,203,645,139,53)
@@ -1069,7 +1069,7 @@ vault=function(c,p,reason)
             local preview=randomChest(p,row.previewItem,x-108,y,80)
             tap(p,"vault_preview"..i,x-108,y,94,103,function()vaultPreview(c,w,i)end,preview)
             if cell.level then glyph(p,45,x-134,y-26,34) end
-            local s=row.title:gsub("消耗蚀梦钥(%d+)个","消耗%1把赛季钥匙")
+            local s=row.title:gsub("消耗蚀梦钥(%d+)个","消耗%1把蚀梦钥匙")
                 :gsub("秘境中累积击败(%d+)个敌人","秘境累计击败%1个敌人")
             local cut=utf8.offset(s,10)
             if cut and s:sub(cut-1,cut-1):match("%d") then
@@ -1310,7 +1310,7 @@ function M.menu(game,feedback)
     rows.arena=require("hero_arena").menu(st)
     rows.invasion=require("hero_invasion").menu(st,B.day())
     local open=Q.seasonOpen(st,B.day())
-    rows.abyss=open and require("hero_abyss_ui").menu(st) or {locked=true,label="赛季未开放"}
+    rows.abyss=open and require("hero_abyss_ui").menu(st) or {locked=true,label="蚀梦秘境未开放"}
     local packs=require("hero_config_pack")
     if open then packs.prefetch("abyss") end
     if not rows.arena.locked then packs.prefetch("arena") end

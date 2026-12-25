@@ -6,16 +6,11 @@ for _,key in ipairs({"sets","passives"}) do
     for id,row in pairs(base[key]) do cfg[key][id]=row end
     for id,row in pairs(season[key]) do cfg[key][id]=cfg[key][id] or row end
 end
-local art={}
-for id,row in pairs(base.items) do
-    cfg.items[id]=row
-    local key=row.slot*100+row.quality
-    if not art[key] or art[key].id>id then art[key]=row end
-end
--- 共用相同部位、品质的正式帧。S1 套装不套用普通器灵的被动编号。
+for id,row in pairs(base.items) do cfg.items[id]=row end
 for id,row in pairs(season.spirits) do
-    local source=art[row.slot*100+row.quality] or art[row.slot*100]
-    cfg.items[id]=setmetatable({art=source and source.art,season=1},{__index=row})
+    local source=assert(base.seasonArt[id],"缺少蚀梦器灵外观 "..id)
+    assert(source.slot==row.slot,"蚀梦器灵外观部位不符 "..id)
+    cfg.items[id]=setmetatable({art=source.art,season=1},{__index=row})
 end
 local special=require("hero_special")
 local M={cfg=cfg,slots={"weapon","helmet","shoulder","chest","gloves","legs","boots","bracer","belt","amulet","charm","ring"}}
@@ -267,7 +262,7 @@ function M.salvage(st,ids,change)
     return rewards
 end
 
--- 蚀梦先祖散件和套装。列表与事务共用资格判定，最终以资源草稿为准。
+-- 道品散件和元祖一星套装。列表与事务共用资格判定，最终以资源草稿为准。
 M.fusionCount=cfg.rules[1].fusionCount
 local fusionQualities={}
 for _,quality in ipairs(cfg.rules[1].fusionQualities)do fusionQualities[quality]=true end
@@ -352,7 +347,7 @@ function M.apply(st,req,change)
         for i,l in ipairs(levels)do if l>0 then bag.levels[tostring(i)]=l end end
     else
         local v=assert(all[req.uid],"器灵已变化")
-        local row=assert(cfg.items[v.id],"该赛季器灵暂不支持操作")
+        local row=assert(cfg.items[v.id],"该器灵暂不支持操作")
         if action=="lock" then
             v.locked=not v.locked and 1 or nil
         elseif action=="equip" then
