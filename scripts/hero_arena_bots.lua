@@ -9,20 +9,24 @@ local family={"陆","柳","姜","秦","白","顾","苏","沈","宋","楚"}
 local middle={"清","凌","若","青","寒","千","长","逐","晚","知"}
 local names={"云","月","星","羽","风","雪","尘","霜","山","舟"}
 local faces={"012","014","021","022","026","032","037","039","024","027"}
-for id,bot in pairs(cfg.bots) do
-    if not teams[bot.team] then
-        teams[bot.team]={weak={},other={}}
-        order[#order+1]=bot.team
+local function indexTeams()
+    if #all>0 then return end
+    for id,bot in pairs(cfg.bots) do
+        if not teams[bot.team] then
+            teams[bot.team]={weak={},other={}}
+            order[#order+1]=bot.team
+        end
+        local pool=teams[bot.team][bot.score<cfg.rule.baseScore and "weak" or "other"]
+        pool[#pool+1]=id
+        all[#all+1]=id
     end
-    local pool=teams[bot.team][bot.score<cfg.rule.baseScore and "weak" or "other"]
-    pool[#pool+1]=id
-    all[#all+1]=id
+    table.sort(order)
+    table.sort(all)
+    for _,pool in pairs(teams) do table.sort(pool.weak);table.sort(pool.other) end
 end
-table.sort(order)
-table.sort(all)
-for _,pool in pairs(teams) do table.sort(pool.weak);table.sort(pool.other) end
 
 function M.team(week)
+    indexTeams()
     assert(math.tointeger(week) and week>=1 and week<=53)
     return order[week%#order+1]
 end
@@ -63,6 +67,7 @@ function M.band(rank)
 end
 -- humans 是去重的公开排行摘要，不包含背包、货币和私有存档。
 function M.board(humans)
+    indexTeams()
     local rows,index={},{}
     for _,id in ipairs(all) do rows[#rows+1]=entry(id) end
     for _,v in ipairs(humans) do rows[#rows+1]=v end
@@ -103,6 +108,7 @@ function M.group(week,first,rng,used)
 end
 
 function M.nearest(score)
+    indexTeams()
     local ids={table.unpack(all)}
     table.sort(ids,function(a,b)
         local x,y=math.abs(cfg.bots[a].score-score),math.abs(cfg.bots[b].score-score)

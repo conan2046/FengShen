@@ -298,6 +298,7 @@ local function inventory(c)
     list("秘境器灵",rows)
 end
 local function markBag(c)
+    if Q.seasonOpen(c.st,B.day()) then require("hero_config_pack").prefetch("abyss") end
     local r=c.v.r
     local rows={}
     local function inspect(m)
@@ -345,8 +346,11 @@ local function markBag(c)
     table.insert(rows,1,{"前往归墟深渊",function()
         local open,hint=Q.seasonOpen(c.st,B.day())
         if not open then markBag(c);notify(hint);return end
-        c.abyssFrom=c.page
-        draw("abyss")
+        require("page_loading").config(c.opt.root,"归墟深渊","abyss",function()
+            if current~=c then return end
+            c.abyssFrom=c.page
+            draw("abyss")
+        end)
     end,rust,"mark_abyss"})
     list("铭印背包  "..#(r.marks or {}).."/"..Marks.capacity,rows,c.page=="marks" and M.close or nil)
 end
@@ -1020,6 +1024,8 @@ function M.open(opt,game,page)
         end
     end
     if not Q.unlocked(st) then opt.notify((Q.lockHint(st)));return end
+    if page=="abyss" and require("page_loading").wait(opt.root,"归墟深渊",{},
+        function() M.open(opt,game,page) end,nil,"abyss") then return end
     Skin.prefetch()
     local w,h=opt.sw/1.5,opt.sh/1.5
     local spare=math.max(0,h-1280)
@@ -1040,6 +1046,9 @@ function M.menu(game,feedback)
     rows.invasion=require("hero_invasion").menu(st,B.day())
     local open=Q.seasonOpen(st,B.day())
     rows.abyss=open and require("hero_abyss_ui").menu(st) or {locked=true,label="赛季未开放"}
+    local packs=require("hero_config_pack")
+    if open then packs.prefetch("abyss") end
+    if not rows.arena.locked then packs.prefetch("arena") end
     local pasture=require("hero_pasture")
     if pasture.unlocked(st) then
         Skin.prefetch()

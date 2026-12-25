@@ -53,7 +53,7 @@ def render(data):
             and rule[10] == 3 and first[:3] == [1052, 27, 1] and first[3] > 0, "规则或任务异常")
     ranks = sorted(data["名次"])
     require(ranks and ranks[0][0] == 1, "缺少首档")
-    result = ["-- 由 Luban/gen_hero_arena.py 导出，请改 R-封神擂台_HeroArena.xlsx。", "return {"]
+    result = ["-- 由 Luban/gen_hero_arena.py 导出，请改 R-封神擂台_HeroArena.xlsx。", "local config={"]
     for key, name, row in [("rule", "规则", rule), ("task", "首件", first)]:
         result.append(key + "={" + ",".join(f"{k}={v}" for k, v in zip(SCHEMA[name].split(), row, strict=True)) + "},")
     result.append("ranks={")
@@ -65,19 +65,19 @@ def render(data):
                     and position == i and high >= low and gain >= 0 and loss >= 0, f"名次 {rank} 位置 {i}")
             result.append(f"{{high={high},low={low},gain={gain},loss={loss}}},")
         result.append("}},")
-    result.append("},bots={")
+    result.append("}}")
     require(len(data["守擂池"]) >= 5, "守擂池不足")
-    def vector(values):
+    def check_vector(values):
         require(all(type(x) is int and x >= 0 for x in values), "机器人构筑错误")
-        return "{" + ",".join(map(str, values)) + "}"
     for uid, team, score, job, lv, title, pas, gear, skills, pet, head in sorted(data["守擂池"]):
         require(min(uid, team, lv, title) > 0 and score >= 0 and job == 2 and len(gear) == 12
                 and len(skills) == 4 and all(len(s) == 3 for s in skills), "守擂池字段异常")
-        spells = "{" + ",".join(map(vector, skills)) + "}"
-        result.append(f"[{uid}]={{team={team},score={score},job={job},level={lv},title={title},"
-                      f"passives={vector(pas)},equipment={vector(gear)},skills={spells},"
-                      f"attendant={vector(pet)},head={head}}},")
-    return "\n".join(result) + "\n}}\n"
+        for values in [pas, gear, pet, *skills]:
+            check_vector(values)
+    from hero_config_pack import package
+    # 守擂池的首列只作索引，不改原行结构。入口与结算名次始终本地可查。
+    fields = "_ team score job level title passives equipment skills attendant head"
+    return package(OUT, "arena", "\n".join(result), [("bots", fields, sorted(data["守擂池"]))])
 
 
 if __name__ == "__main__":

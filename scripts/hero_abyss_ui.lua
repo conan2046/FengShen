@@ -16,7 +16,8 @@ local put,rect=D.put,D.rect
 local gold,grey={255,215,134,255},{176,188,203,255}
 function M.menu(st)
     local keys=R.balance(st,keyId)
-    return {label=R.item(keyId).nameCN.." "..keys,empty=keys<(Abyss.current(st) or cfg.floors[#cfg.floors]).cost}
+    local cost=cfg.costs[math.min(Abyss.passed(st)+1,#cfg.costs)]
+    return {label=R.item(keyId).nameCN.." "..keys,empty=keys<cost}
 end
 
 function M.create(p,opt,st,leave,text,actions)

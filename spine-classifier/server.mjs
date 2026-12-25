@@ -9,7 +9,7 @@ const player=path.join(home,'node_modules/@esotericsoftware/spine-player/dist');
 const saved=path.join(home,'classifications.json');
 const allowed=new Set(['unclassified','ally','normal','elite','boss']);
 const mime={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.json':'application/json; charset=utf-8','.atlas':'text/plain; charset=utf-8','.png':'image/png'};
-const report=JSON.parse(await fs.readFile(path.join(assets,'conversion_report.json'),'utf8'));
+const report=JSON.parse(await fs.readFile(path.join(home,'conversion_report.json'),'utf8'));
 const records=[];
 for(const entry of report.records){
   const stem=path.basename(entry.source,'.skel');
