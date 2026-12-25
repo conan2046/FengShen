@@ -5,13 +5,13 @@ local Positions = require("ride_positions")
 local base = require("flying_sword_debug").Reset({})
 local Ride = { defaultId = 11 }
 
-function Ride.new(id)
+function Ride.new(id,widgetId)
     local p = assert(Positions[id], "缺少坐骑站点")
     local stem = id == 11 and "flying_sword" or ("R_"..id.."_qczd")
     local names = {}
     for i=1,8 do names[i] = string.format(id == 11 and "sword_%02d" or "ride_%02d",i) end
     local sprite = UI.Sprite {
-        id="hero_flying_sword", src="image/ride/"..stem..".sprite.json",
+        id=widgetId or "hero_flying_sword", src="image/ride/"..stem..".sprite.json",
         autoPlay=false, loop=true, position="absolute", width=p.w, height=p.h,
         objectFit="contain", pointerEvents="none", zIndex=-1,
     }

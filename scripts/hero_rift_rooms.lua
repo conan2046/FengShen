@@ -64,10 +64,8 @@ local function tick(view)
         end
     end
 end
-function M.run(st,floor,seed,progress,play,hunt,bag,activity)
-    local row=activity and {mobTime=activity.seconds,mobScale=activity.scale,bossScale=activity.scale,
-        mobAttrs=activity.attrs or {},bossAttrs=activity.attrs or {}} or assert(cfg.rooms[floor.id])
-    local run={riftPanel=activity and activity.panel or require("hero_gear").panel(st),mode="main",layer=1,bestLayer=1,bestWave=1,
+function M.newField(st,panel,seed)
+    local run={riftPanel=panel or require("hero_gear").panel(st),mode="main",layer=1,bestLayer=1,bestWave=1,
         startWave=1,alloc={},bag={},equip={},locked={},dex={},free=0,kills=0,simSeed=seed}
     local data=setmetatable({WithCombatSaveBatch=function(_,fn)return fn()end,
         CandidateMonsterSkill=false,monstersById=false},{__index=Data})
@@ -75,12 +73,6 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity)
     function core:usesMainlineMonsterRules() return false end
     local rt=RT.new(core)
     local main=require("hero_resource_save").stage({},st)
-    local report={rooms={},kills=0,souls=0,drops={},revived=0,frames=0}
-    local view={core=core,rt=rt,report=report,floor=floor,effects={},bag=bag}
-    core.events.onMonsterHurt=function(m,damage)
-        if activity and activity.hurt then activity.hurt(m,damage,report) end
-        if damage>0 and not view.room.firstHit then view.room.firstHit=damage end
-    end
     function rt:beginStage()
         core.heroGear={main=main,queue={}}
         self._waveCount=1
@@ -93,6 +85,18 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity)
     end
     core:applyPassives()
     rt:Begin()
+    return core,rt
+end
+function M.run(st,floor,seed,progress,play,hunt,bag,activity)
+    local row=activity and {mobTime=activity.seconds,mobScale=activity.scale,bossScale=activity.scale,
+        mobAttrs=activity.attrs or {},bossAttrs=activity.attrs or {}} or assert(cfg.rooms[floor.id])
+    local core,rt=M.newField(st,activity and activity.panel,seed)
+    local report={rooms={},kills=0,souls=0,drops={},revived=0,frames=0}
+    local view={core=core,rt=rt,report=report,floor=floor,effects={},bag=bag}
+    core.events.onMonsterHurt=function(m,damage)
+        if activity and activity.hurt then activity.hurt(m,damage,report) end
+        if damage>0 and not view.room.firstHit then view.room.firstHit=damage end
+    end
     if activity and activity.setup then activity.setup(view) end
     local stop=row.mobTime
     local function fight(index,map,ids,confirm,target)

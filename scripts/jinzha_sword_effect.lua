@@ -164,7 +164,9 @@ function M.SyncCombat(s,rt,heroX,groundY)
             w=(pool and table.remove(pool)) or makeCombatSword(s,family,p.volley.cfg.scale)
             w._combatPoolKey=key;w:SetVisible(true);s.combatWidgets[p.id]=w
         end
-        moveCombatVisual(w,sceneLayout,heroX+p.x-origin-size/2,groundY+p.y-height/2,size,height,p.angle)
+        local x,angle=p.x-origin,p.angle
+        if p.volley.mirrorX then x,angle=p.volley.mirrorX-x,180-angle end
+        moveCombatVisual(w,sceneLayout,heroX+x-size/2,groundY+p.y-height/2,size,height,angle)
         if p.volley.cfg.familyId then
             local trail=s.combatTrails[p.id]
             local tw=size*1.35
@@ -176,12 +178,12 @@ function M.SyncCombat(s,rt,heroX,groundY)
                 trail=(pool and table.remove(pool)) or makeCombatTrail(s,family,p.volley.cfg.scale)
                 trail._combatPoolKey=key;trail:SetVisible(true);trail:Play('effect',{loop=true});s.combatTrails[p.id]=trail
             end
-            local radians=math.rad(p.angle)
+            local radians=math.rad(angle)
             -- 图集原点位于接近右端的位置；尾端贴近剑柄，不覆盖剑身。
             local trailOrigin=p.volley.cfg.familyId==1 and 184/200 or 146/176
             local offset=tw*(trailOrigin-.5)+size*.32
-            moveCombatVisual(trail,sceneLayout,heroX+p.x-origin-tw/2-offset*math.cos(radians),
-                groundY+p.y-th/2-offset*math.sin(radians),tw,th,p.angle)
+            moveCombatVisual(trail,sceneLayout,heroX+x-tw/2-offset*math.cos(radians),
+                groundY+p.y-th/2-offset*math.sin(radians),tw,th,angle)
         end
     end
     for id,w in pairs(s.combatWidgets) do

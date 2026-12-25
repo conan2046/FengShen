@@ -296,11 +296,11 @@ function M.new(c,req,opt)
         local objectiveText=v.hunt and ("狩猎 · "..v.hunt.name) or not v.map and "击败秘境守卫" or v.map.name.." · 消灭守卫的手下"
         if kind=="door" then objectiveText="选择下一间秘境" end
         objective:SetText(opt.objective or (waves and (core.waveType=="boss" and "金光仙现身" or "限时击败全部守卫") or objectiveText))
-        timer:SetText(clock(v.stop-core.time))
+        timer:SetText(clock(math.min(opt.seconds or math.huge,v.stop-core.time)))
         if opt.guard then
             local m=core.monsters[1]
             soul(m.hp/m.maxHp)
-            progress:SetText(math.ceil(m.hp).." / "..m.maxHp)
+            progress:SetText(math.ceil(m.hp).." / "..math.ceil(m.maxHp))
             objective:SetText(opt.guard.." · "..r.status)
         elseif opt.damageText then
             local m=core.monsters[1]
@@ -321,7 +321,7 @@ function M.new(c,req,opt)
             local left=v.map.seconds-core.time+v.room.start
             status:SetText(left>0 and "诅咒宝箱  "..clock(left) or "宝箱已超时")
         end
-        stats:SetText(opt.damageText and ("累计伤害  "..opt.damageText(r.damage)) or
+        stats:SetText(opt.playerLabel or opt.damageText and ("累计伤害  "..opt.damageText(r.damage)) or
             (waves and opt.label or "第 "..v.index.." 房").."   ·   已击败 "..r.kills)
         life(p.hp/p.maxHp)
         hp:SetText(math.floor(p.hp).." / "..math.floor(p.maxHp))

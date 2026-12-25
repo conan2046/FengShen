@@ -36,15 +36,14 @@ local function glyph(p,i,x,y,s)
     put(clip,UI.Panel{backgroundImage="image/ui_atlases/hero_skills.png",backgroundFit="fill",pointerEvents="none"},
         (4-i%8)*s,(4-i//8)*s,s*8,s*8)
 end
-local function face(p,row,x,y,size)
-    return put(p,UI.Panel{backgroundImage="image/monster_atlas_spine/icon/"..row.face..".png",
+local function face(p,_,x,y,size)
+    return put(p,UI.Panel{backgroundImage="image/monster_atlas_spine/icon/012.png",
         backgroundFit="contain",pointerEvents="none"},x,y,size,size)
 end
-local function portrait(p,x,y,r)
-    rect(p,x,y,r*2,r*2,{255,202,102,255},ink,r*1.5)
-    local size=math.min(77,r*2-6)
-    put(p,UI.Panel{backgroundImage="image/fengshen_ui/jinzha_portrait.png",
-        backgroundFit="contain",pointerEvents="none"},x,y,size,size)
+local function portrait(p,x,y,r,row)
+    local frame=tonumber(row.frame)
+    if not require("hero_profile_config").frame[frame] then frame=0 end
+    require("hero_profile_art").avatar(p,x,y,2*r,0,frame)
 end
 local function nameOf(row)
     return row and (row.name or "未知对手") or "虚位以待"
@@ -102,10 +101,127 @@ local function button(p,id,t,x,y,w,h,fn,style)
     text(b,t,w/2+offset,h/2-2,w-18-offset*2,24,cream,true)
     tap(p,id,x,y,w,h,fn,b)
 end
+local function arenaFight(c,req)
+    local player=c.api.defense()
+    local rival,why=c.api.profile(req.uid)
+    if not rival then return c.opt.notify(why) end
+    local w,h=c.opt.sw/1.5,c.opt.sh/1.5
+    local root=c.root
+    local party={player,rival}
+    local gold={255,213,112,255}
+    local overlay
+    local function close()
+        if current==c and c.root==root and not overlay then draw(c.sub) end
+    end
+    local function showStats(battle)
+        if overlay then return end
+        local p
+        p,overlay=c.card(154,972,"伤害统计","damage",function()
+            if overlay then overlay:Destroy();overlay=nil end
+        end)
+        local sides=require("hero_arena_duel").statistics(battle.events)
+        rect(p,360,655,2,837,{206,166,108,255})
+        for i,side in ipairs(sides) do
+            local x=i==1 and 206 or 514
+            local col=i==1 and green or red
+            portrait(p,x,276,45,party[i])
+            text(p,(i==1 and "我方 · " or "敌方 · ")..party[i].name,x,350,278,25,col)
+            text(p,("总伤害  %.0f"):format(side.total),x,395,280,24,ink)
+            if #side.rows==0 then text(p,"未施放技能",x,490,260,23,brown) end
+            for j,row in ipairs(side.rows) do
+                local y=483+(j-1)*106
+                local skill=require("hero_skill").byId[row.id]
+                local rate=side.total>0 and row.damage/side.total or 0
+                rect(p,x,y,282,98,{250,231,196,255},{213,167,106,255},9)
+                if skill then
+                    Parts.glyph(p,40+({1,2,3,4,1})[skill.slot],x-96,y,68)
+                    Parts.glyph(p,skill.icon,x-96,y,52)
+                else
+                    put(p,tile("home",9,125),x-96,y,64,64)
+                end
+                text(p,skill and skill.name or "降魔一击",x+36,y-24,178,23,ink,false,"left")
+                text(p,("%.0f"):format(row.damage),x+2,y+6,111,21,col,false,"left")
+                text(p,("%.1f%%"):format(rate*100),x+90,y+6,75,18,brown,false,"right")
+                rect(p,x+37,y+29,180,9,{214,191,152,255},nil,4)
+                if rate>0 then rect(p,x-53+90*rate,y+29,180*rate,9,col,nil,4) end
+            end
+        end
+    end
+    local function result(receipt)
+        c.busy=false
+        local win=receipt.battle.won
+        local mask=put(root,UI.Panel{id="arena_result",backgroundColor={16,9,13,174},onClick=close,zIndex=0},w/2,h/2,w,h)
+        local card=put(mask,UI.Panel{backgroundGradient={type="linear",direction="to-bottom",from={134,59,19,246},
+            to={67,25,15,246}},pointerEvents="box-none"},w/2,h/2,720,508)
+        for _,y in ipairs({0,508}) do rect(card,360,y,720,4,gold) end
+        for _,dir in ipairs({-1,1}) do
+            put(card,tile("rewards",16,86),360+dir*168,-9,62,62)
+        end
+        text(card,win and "战斗胜利" or "战斗失败",360,-12,310,56,gold,true)
+        for i,d in ipairs(party) do
+            local x=i==1 and 191 or 529
+            portrait(card,x,105,61,d)
+            text(card,d.name,x,191,255,25,cream,true)
+            local change=receipt.delta
+            text(card,i==1 and ("积分  %+d"):format(change) or (win and "落败" or "获胜"),x,232,200,23,
+                (i==1)==win and gold or {255,154,126,255})
+        end
+        put(card,tile("home",9,125),360,128,88,88)
+        text(card,"获得奖励",360,294,215,26,gold)
+        for _,dir in ipairs({-1,1}) do rect(card,360+dir*174,294,134,2,gold) end
+        for j,g in ipairs(receipt.grants) do
+            local x=360+(j-(#receipt.grants+1)/2)*148
+            D.reward(c.opt.root,card,g,x,390,98,nil,"arena_result_reward"..j)
+            text(card,require("hero_reward_view").describe(g.itemId).name,x,465,138,21,cream)
+        end
+        local stats=Parts.face(card,631,419,117,58)
+        Parts.plate(stats,"gold",58,29,111,48)
+        text(stats,"统计",58,29,90,22,cream,true)
+        tap(card,"stats",631,419,120,60,function() showStats(receipt.battle) end)
+        text(mask,"点击关闭",w/2,h-115,350,27,cream,true)
+    end
+    local function dismiss()
+        if c.mask then c.mask:Destroy();c.mask=nil end
+    end
+    local function modal(title,height)
+        c.mask=put(root,UI.Panel{backgroundColor={10,9,15,180},onClick=dismiss},w/2,h/2,w,h)
+        local p=D.card(c.mask,w/2,h/2,646,height,c.opt)
+        Skin.heading(p,title,"arena_cancel",dismiss,c.opt.bindPressFeedback)
+        return p
+    end
+    local function abandon(err)
+        if c.request~=req then return end
+        c.api.cancelFight(req)
+        c.busy,c.fighting,c.request,c.mask=false,false,nil,nil
+        close()
+        if err then c.opt.notify(tostring(err)) end
+    end
+    c.lobby:Destroy()
+    c.lobby=nil
+    c.width,c.height,c.bottom=w,h,(c.opt.bottomInset or 0)/1.5
+    c.game,c.busy,c.request=require("gameui"),true,req
+    require("hero_rift_combat_ui").runWaves(c,req,{
+        title="封神擂台",guard=rival.name,playerLabel=player.name.." · 战力 "..amount(player.power),
+        prefix="arena",seconds=rule.seconds,actor={skills={active=player.battle.bar}},
+        valid=function()return current==c and root==c.root end,
+        modal=modal,dismiss=dismiss,abandon=function() abandon() end,defeat=abandon,
+        fail=function(err)abandon("对战中断");error(err)end,
+        fight=function(play)
+            req.play=play
+            return c.api.execute(req)
+        end,
+        commit=function(q)
+            c.request=nil
+            result(q.result)
+        end
+    })
+end
 submit=function(op,uid,logId)
     local c=current
+    local req={revision=c.v.revision,day=c.v.day,op=op,uid=uid,logId=logId}
+    if op=="fight" or op=="revenge" then return arenaFight(c,req) end
     c.busy=true
-    local ok,receipt,err=pcall(c.api.execute,{revision=c.v.revision,day=c.v.day,op=op,uid=uid,logId=logId})
+    local ok,receipt,err=pcall(c.api.execute,req)
     c.busy=false
     if current~=c then return end
     if not ok then error(receipt) end
@@ -118,12 +234,6 @@ submit=function(op,uid,logId)
     if op=="read" then draw("logs") else draw(c.sub) end
     if receipt.pages then
         for _,page in ipairs(receipt.pages) do Reward.enqueue(c.opt.root,true,page) end
-    elseif receipt.battle then
-        if c.opt.arenaResult then c.opt.arenaResult(receipt)
-        else
-            local heading=string.format("%s　积分 %+d",receipt.battle.won and "挑战胜利" or "挑战失败",receipt.delta)
-            Reward.enqueue(c.opt.root,true,receipt,false,heading)
-        end
     elseif op=="refresh" then c.opt.notify("已刷新对手") end
 end
 local palettes={{0xfff0a1,0xe59a39,0x743728,0xab3828},{0xdbfcff,0x81bdc8,0x1d4754,0x246472},
@@ -225,7 +335,7 @@ local function rivals(p,v)
     for i,row in ipairs(v.rivals) do
         local y=362+(i-1)*118
         rect(p,360,y,584,110,{255,245,223,255},{195,152,98,255},12)
-        portrait(p,127,y-9,41)
+        portrait(p,127,y-9,41,row)
         title(p,row.title,127,y+32)
         tap(p,"head"..i,127,y,110,104,function()action("profile",row)end)
         text(p,nameOf(row),270,y-33,154,21,ink,false,"left")
@@ -272,6 +382,7 @@ function M.active() return current~=nil end
 function M.close()
     if current then
         local c=current
+        if c.request then c.api.cancelFight(c.request) end
         current=nil
         c.root:Destroy()
         if c.opt.arenaClosed then c.opt.arenaClosed() end
@@ -286,8 +397,9 @@ draw=function(sub)
     c.v,c.sub=v,sub
     c.root=put(opt.root,UI.Panel{id="arena_root",zIndex=580,onClick=function()end,
         backgroundColor={16,14,26,189}},w/2,h/2,w,h)
+    c.lobby=put(c.root,UI.Panel{pointerEvents="box-none"},w/2,h/2,w,h)
     local function card(y,height,name,id,close)
-        local mask=put(c.root,UI.Panel{onClick=function()end,backgroundColor=id~="main" and {19,14,26,145} or nil},w/2,h/2,w,h)
+        local mask=put(c.lobby or c.root,UI.Panel{onClick=function()end,backgroundColor=id~="main" and {19,14,26,145} or nil},w/2,h/2,w,h)
         local p=D.card(mask,w/2,h/2-640+y+height/2,648,height,opt,"arena_"..id)
         Skin.heading(p,name,"arena_close_"..id,close,opt.bindPressFeedback)
         return put(p,UI.Panel{pointerEvents="box-none"},324,640-y,720,1280),mask
