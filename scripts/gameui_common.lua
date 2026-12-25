@@ -298,10 +298,12 @@ return function(M, ctx)
     showNextTip = function()
         while ctx.view.root and #activeTips < 3 and #pendingTips > 0 do
             local item = table.remove(pendingTips, 1)
+            -- 洞府和多宝殿都能打开器灵页，提示需高于当前页面。
+            local spirit = ctx.view.root:FindById("spirit_main")
             local tip = UI.Panel {
                 position = "absolute", left = 0, top = ctx.height * 0.43 - 70, width = W,
                 alignItems = "center", pointerEvents = "none",
-                zIndex = M.RiftUI and M.RiftUI.active() and 660 or 500,
+                zIndex = spirit and (spirit.props.zIndex + 1) or (M.RiftUI and M.RiftUI.active() and 660 or 500),
             }
             local function tipRow(parts, text, color, trailingIcon, uniform)
             local content = UI.Row {

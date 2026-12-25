@@ -547,6 +547,21 @@ salvage=function(ids,back)
 end
 upgrade=function(slot)
  local levels,n,cost,reason,need=Q.plan(c.st,slot)
+ local function submit()
+  local power,gear=require("hero_power"),require("hero_gear_battle")
+  local before=power.calculate(gear.panel())
+  commit({action="upgrade",slot=slot,cost=cost,steps=n},function()
+   local after=power.calculate(gear.panel())
+   if after>before then
+    local game=require("gameui")
+    game.CombatPowerBanner.SetPower(game.powerBanner,after,before,c.root.props.zIndex+1)
+   end
+  end)
+ end
+ if not slot then
+  if n==0 then c.opt.notify(reason) else submit() end
+  return
+ end
  local funds=c.st.items["120"] or 0
  if n==0 then
   if not need then info("器灵强化",reason);return end
@@ -561,15 +576,13 @@ upgrade=function(slot)
   if l>before then preview[#preview+1]=V.slots[slots[i]].suffix.."  "..before.." -> "..l end
  end
  local h=348+math.ceil(#preview/2)*43
- local p=modal(slot and "器灵强化" or "快速强化",h)
+ local p=modal("器灵强化",h)
  word(p,"共强化 "..n.." 次",303,91,470,44,26)
  for i,line in ipairs(preview)do
   word(p,line,#preview==1 and 303 or 182+242*((i-1)%2),152+43*((i-1)//2),228,41,22,active)
  end
  require("hero_detail_ui").cost(p,120,cost,funds,303,h-160,410,46)
- D.button(p,"spirit_confirm","确认",303,h-77,false,function()
-  commit({action="upgrade",slot=slot,cost=cost,steps=n},function()c.opt.notify("强化成功","success")end)
- end)
+ D.button(p,"spirit_confirm","确认",303,h-77,false,submit)
 end
 local function options(title,rows)
  local h=math.min(945,137+#rows*70)

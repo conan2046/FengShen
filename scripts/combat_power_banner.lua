@@ -75,8 +75,8 @@ function M.New(ui, root, width, height, format)
     return {ui=ui,root=root,width=width,height=height,format=format}
 end
 
-function M.SetPower(self, value)
-    local old=self.target
+function M.SetPower(self, value, previous, zIndex)
+    local old=previous or self.target
     self.target=value
     if old == nil or old == value then return end
     local wasPlaying=self.widget~=nil
@@ -85,7 +85,7 @@ function M.SetPower(self, value)
     local rising=value>old
     -- 原场景 720×1280：中心 y=640-373.498，按屏幕高度等比例定位。
     local panel=UI.Panel {position='absolute',left=(self.width-760)/2,top=self.height*(266.502/1280)-65,
-        width=760,height=130,zIndex=550,pointerEvents='none',justifyContent='center',alignItems='center'}
+        width=760,height=130,zIndex=zIndex or 550,pointerEvents='none',justifyContent='center',alignItems='center'}
     self.widget=panel
     panel:AddChild(UI.Spine {src='image/effects/combat_power/efx_main_zhanlitisheng_down.skel',
         animation='efx_main_zhanlitisheng_down',loop=true,pma=false,objectFit='fill',
