@@ -251,7 +251,7 @@ function M.BuildBag(options)
     local title=assert(instance:Find('bag_title'))
     local scroll=assert(instance:Find('bag_list'))
     if options.setupScroll then options.setupScroll(scroll.scrollView_) end
-    local world=button('世界等级',158,function() M.World.open(options) end,'equipment_bag_world')
+    local world=button('天命等级',158,function() M.World.open(options) end,'equipment_bag_world')
     Detail.StyleActionButton(world,world._caption,true,options.renderSlices)
     header:AddChild(world)
     M.bagList=scroll;M.bagTitle=title

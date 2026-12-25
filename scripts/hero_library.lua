@@ -100,7 +100,7 @@ end
 function M.canInvite(st,s)
     local t,n,c=table.unpack(s.unlock)
     if t==2 then return tonumber(st.actor.level)>=n,"角色达到 "..n.." 级" end
-    if t==3 then return tonumber(st.gear.world)>=n,"世界等级 "..n end
+    if t==3 then return tonumber(st.gear.world)>=n,"天命等级 "..n end
     if t==4 then return tonumber(st.actor.title)>=n,"境界达到 "..n.." 阶" end
     if t==21 then return balance(st,n)>=c,"消耗信物 ×"..c end
     if t==39 then return false,"擂台胜利 "..n.." 次" end

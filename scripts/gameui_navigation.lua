@@ -372,7 +372,7 @@ return function(M, ctx)
             M.WingUI=require("hero_wing_ui")
             M.WingUI.open(M.HeroEquipmentOptions())
         elseif id=="advance" or id=="world" or id=="wing" then
-            M.ShowWarning(({advance="进阶",world="世界等级",wing="羽翼"})[id].."暂未开放",nil,nil,true)
+            M.ShowWarning(({advance="进阶",world="天命等级",wing="羽翼"})[id].."暂未开放",nil,nil,true)
         elseif id=="bag" or id=="slot" or id=="layer" then
             if not active or (id~="layer" and not M.UsesHeroGear()) then
                 M.ShowWarning("请在主线实时战斗中使用",nil,nil,true)

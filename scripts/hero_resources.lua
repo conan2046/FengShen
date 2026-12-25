@@ -579,7 +579,7 @@ function M.gear(state,seq,req,petState)
         if g.stage<=g.cleared then g.replayRoom=req.room else g.room=req.room end
         return draft,{room=req.room}
     elseif op=="upgrade" then
-        assert(not req.level or req.level==g.world,"世界等级已变化")
+        assert(not req.level or req.level==g.world,"天命等级已变化")
         assert(not g.endsAt and gear.worlds[g.world+1],"无法升级世界")
         local row=gear.worlds[g.world]
         change(draft,row.cost[1],-row.cost[2])

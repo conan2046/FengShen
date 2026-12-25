@@ -180,7 +180,7 @@ function M.validate(state)
         local c=g.worldCharge
         int(c.remaining,0,worldView.limit)
         int(c.nextAt,0)
-        assert((c.remaining==worldView.limit)==(c.nextAt==0),"世界等级充能时间无效")
+        assert((c.remaining==worldView.limit)==(c.nextAt==0),"天命等级充能时间无效")
     end
     int(g.nextId,1)
     if g.jumpTo then assert(g.jumpTo==g.cleared+1 and M.stage(g.jumpTo),"跳关目标无效") end
