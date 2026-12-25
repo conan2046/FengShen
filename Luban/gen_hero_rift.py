@@ -334,6 +334,10 @@ def snapshot(resources):
     tables["怪物词缀"],tables["词缀池"]=affix_data(rows,read("war-config")["lib"])
     box=glob["KeystoneBox"]
     tables["魔钥宝箱"]=[[1,box["points"],box["maxPoints"],box["exchangeFee"],10]]
+    from hero_hunt_names import apply_hunt_text
+    from hero_rift_previews import apply_previews
+    apply_hunt_text(tables)
+    apply_previews(tables)
     return tables
 
 

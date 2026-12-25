@@ -1115,14 +1115,6 @@ local function portrait(parent,i,x,y,s)
     return put(parent,UI.Panel{backgroundImage=View.huntArt(i),
         backgroundFit="contain",pointerEvents="none"},x,y,s,s)
 end
-local function wrap(p,s,x,y,width,limit)
-    local n=0
-    for i=1,utf8.len(s),limit do
-        local a,b=utf8.offset(s,i),utf8.offset(s,i+limit) or #s+1
-        D.word(p,s:sub(a,b-1),x,y+29*n,width,29,24,ink,nil,"left")
-        n=n+1
-    end
-end
 local function cards(p,c,t,y,x,width)
     local entries=Q.cards(t)
     -- 纸面增高时显示更多完整行，列数超出可视宽度时仍横滑。
@@ -1138,14 +1130,29 @@ local function cards(p,c,t,y,x,width)
         local cx=contentW/2+((j-1)%cols-(cols-1)/2)*95
         local dy=(j-1)//cols*pitch
         local d=View.describe(id)
-        local cell=put(row,UI.Panel{borderWidth=4,borderRadius=7,borderColor=d.border,
-            backgroundColor=d.base,onClick=function(node)Access.detail(c.opt.root,id,node)end},cx,45+dy,70,83)
-        put(cell,Reward.itemIcon(d,102),33,38,68,68)
-        text(cell,"×"..Q.cardAmount(t,j),48,67,38,15)
-        if R.balance(c.st,id)>0 then glyph(cell,45,10,68,20) end
+        -- 点击范围独立，品质框与图标特效共用同一中心和边长。
+        local cell=put(row,UI.Panel{onClick=function(node)Access.detail(c.opt.root,id,node)end},cx,49+dy,70,83)
+        local x,y,side=35,41.5,68
+        put(cell,UI.Panel{borderWidth=4,borderRadius=7,borderColor=d.border,
+            backgroundColor=d.base,pointerEvents="none"},x,y,side,side)
+        put(cell,Reward.itemIcon(d,side*1.5),x,y,side,side)
+        text(cell,"×"..Q.cardAmount(t,j),x+13,y+23,38,15)
+        if R.balance(c.st,id)>0 then glyph(cell,45,x-23,y+23,20) end
         text(row,d.name,cx,100+dy,91,16,ink,true)
     end
     return grow+2*gap
+end
+local function huntModel(c,id)
+    local image=View.huntArt(id)
+    for _,entry in ipairs(require("monster_atlas_data").entries) do
+        if entry.image==image then
+            local model=c.game.CreateCombatPreview("boss",1,1,1,entry.spine)
+            -- 展示位在左边，面向右侧的绘章。
+            model:SetStyle{flipX=not model.props.flipX}
+            return model
+        end
+    end
+    return UI.Panel{backgroundImage=image,backgroundFit="contain",pointerEvents="none"}
 end
 hunt=function(c,p,reason)
     counter(c,p,false,reason)
@@ -1170,15 +1177,16 @@ hunt=function(c,p,reason)
     part(p,"paper",360,875+c.extra/2,684,550+c.extra)
     banner(p,t.title,643)
     local details=cards(p,c,t,889,478,387)
-    local center=details/2
-    rect(p,156,827+center,217,243,{36,53,74,255},{163,108,57,255},12)
-    local target=portrait(p,t.id,156,813+center,177)
-    rect(p,156,921+center,215,51,{23,19,31,225})
-    text(p,t.name.."   "..t.level.."级",156,922+center,205,21)
+    local center=826+details/2
+    local frameH=258+details
+    rect(p,156,center,230,frameH,{36,53,74,255},{163,108,57,255},12)
+    local target=put(p,huntModel(c,t.id),156,815+details/2,218,180+details)
+    rect(p,156,929+details,228,48,{23,19,31,225})
+    text(p,t.name.."   "..t.level.."级",156,929+details,214,21)
     local open=Q.huntOpen(r,t)
-    rect(p,104,713+center,129,41,{150,47,33,255})
-    text(p,not open and "未解锁" or r.hunt==t.id and "狩猎中" or "选择狩猎",104,713+center,128,20,gold)
-    tap(p,"target",156,827+center,217,250,function()
+    rect(p,104,699,129,41,{150,47,33,255})
+    text(p,not open and "未解锁" or r.hunt==t.id and "狩猎中" or "选择狩猎",104,699,128,20,gold)
+    tap(p,"target",156,center,230,frameH,function()
         if not open then notify("通关层数或提交次数不足")
         elseif r.hunt~=t.id then commit{op="hunt",target=t.id} end
     end,target)
@@ -1196,9 +1204,16 @@ hunt=function(c,p,reason)
     section("图鉴绘章    "..Q.collected(c.st,t).." / "..#Q.cards(t),284,805,383)
     section("委托人    "..t.client,50,989+details,617)
     local storyH=108+c.extra-details
-    local desc=scroll(p,360,1016+details+storyH/2,606,storyH,math.max(storyH,math.ceil(utf8.len(t.story)/30)*29))
-    wrap(desc,t.story,303,15,606,30)
+    local face=require("urhox-libs/UI/Core/Theme").FontFace("sans","normal")
+    local lines=require("hero_skill_text").layout(t.story,606*1.5,24,true,face)
+    local desc=scroll(p,360,1016+details+storyH/2,606,storyH,math.max(storyH,#lines*29))
+    for i,line in ipairs(lines) do
+        local parts={}
+        for _,span in ipairs(line) do parts[#parts+1]=span.text end
+        D.word(desc,table.concat(parts),303,15+(i-1)*29,606,29,24,ink,nil,"left")
+    end
 end
+local showAlbumRewards=false
 local function quests(c)
     local rows={}
     for _,q in pairs(cfg.quests) do
@@ -1250,8 +1265,10 @@ exchange=function(c,p,reason)
     button(p,"submit","提交",360,1092+c.extra,233,68,ready,function()
         if not ready then choose(c.loot~=nil) else commit{op="exchange",target=c.loot,key=c.key} end
     end)
-    local book=badge(p,138,611,1077+c.extra,55);text(p,"绘章",611,1120+c.extra,100,18)
-    tap(p,"quests",611,1091+c.extra,108,109,function()quests(c)end,book)
+    if showAlbumRewards then
+        local book=badge(p,138,611,1077+c.extra,55);text(p,"绘章",611,1120+c.extra,100,18)
+        tap(p,"quests",611,1091+c.extra,108,109,function()quests(c)end,book)
+    end
 end
 draw=function(page,reason)
     local c=current

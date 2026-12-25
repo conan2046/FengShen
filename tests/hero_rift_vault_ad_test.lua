@@ -130,4 +130,24 @@ normal.gear.riftTask=nil
 normal.items["116"]=5
 normal=tx(normal,{op="challenge",floor=1,count=1,normal=true})
 assert((normal.gear.rift.keyPoints or 0)==0)
+-- 守关任务只计蚀梦秘境成功结算的首领，钥匙倍率不增加击败次数。
+local bosses,goals={},0
+for _,floor in pairs(cfg.floors) do
+    if floor.season==1 then bosses[floor.boss]=true end
+end
+for _,row in pairs(cfg.vault) do
+    if row.goal[1]==110 and row.title:find("守关首领",1,true) then
+        assert(bosses[row.goal[2]] and row.title:find(Q.target(row).."次",1,true))
+        goals=goals+1
+    end
+end
+assert(goals==11 and Q.target(cfg.vault[6])==6)
+assert(normal.gear.rift.current.cells[6].progress==0)
+assert(nextState.gear.rift.current.cells[6].progress==1 and b.gear.rift.current.cells[6].progress==1)
+local almost=prepare(1)
+almost.gear.rift.current.cells[6].progress=5
+local finished=tx(almost,{op="challenge",floor=1031,count=1})
+local goal=finished.gear.rift.current.cells[6]
+assert(goal.progress==6 and goal.level==cfg.floors[1031].powerLevel)
+print("vault guards: 11 tasks, normal 0, season 1, triple 1, 5 -> 6 complete OK")
 print("key box 30 items, cap, actual consumption, repeated claims, normal exclusion OK")
