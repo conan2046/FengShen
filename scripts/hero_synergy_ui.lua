@@ -1,8 +1,8 @@
 -- 一组对应三门神通，每门神通有两枚或三枚符文。
 local UI=require("urhox-libs/UI")
+local Theme=require("urhox-libs/UI/Core/Theme")
 local GD=require("gamedata")
 local S=require("hero_skill")
-local R=require("hero_rune")
 local B=require("hero_synergy")
 local A=require("hero_attributes")
 local p=require("hero_skill_ui").parts
@@ -16,9 +16,9 @@ local function summary(ctx,g,help)
     if help then
         local card=p.popup(ctx,"共鸣说明",1070,function()M.open(ctx,g)end)
         for i,s in ipairs({
-            "激活传奇符文后，再获得同名传奇符文，可点阵图中的玉符投入共鸣。每枚增加 "..B.cfg[g].exp.." 点经验。",
-            "投入会消耗这枚副本，不能再用于飞升。已镶嵌的符文仍会生效。",
-            "五组分别积累经验，掌控一与掌控二独立计算。点击可激活行，依次激活至该等级。",
+            "激活传奇符文后，再获得同名副本，点阵图中的“激活”点亮玉符。数量表示可转化的副本，绿色数字为预计增加的经验。",
+            "点击任一带数量的玉符，立即消耗本组所有已点亮玉符的全部副本，每枚增加 "..B.cfg[g].exp.." 点经验。已消耗的副本无法用于飞升。",
+            "五组分别积累经验，两个掌控组独立计算。点击任一高亮行，激活本组全部已达到的档位。",
             "已激活的加成各门派共享，无需上阵对应神通。点击总加成可查看全部已激活属性。"
         }) do p.paragraph(card,s,470,245+(i-1)*209,780,209) end
         return
@@ -109,24 +109,23 @@ local function tabs(o,st,group,select)
         if B.dot(st,i) then p.dot(b,105,8) end
     end
 end
-local function rewards(o,ctx,spec,level,claimed,claim,previous)
+local function rewards(o,ctx,spec,level,claimed,claim,previous,offset)
     local started=time:GetElapsedTime()
     p.scrollFrame(o,470,1106,874,458)
     local w,h=864,150
     local function create()
         local cell=UI.Panel{width=w,height=h}
         draw(cell,w/2,h/2,w,h,function(path,rect,c)
-            local fill=cell.taken and 0xe7ebcd or cell.ready and 0xffe3a0 or 0xfff3de
+            local fill=cell.taken and 0xffe5aa or cell.ready and 0xffedc9 or 0xfff3de
             rect(0,0,w,h,0,fill)
             if cell.ready then
-                local pulse=(1+math.sin(time:GetElapsedTime()*4))*.5
-                nvgBeginPath(c)
-                nvgRoundedRect(c,680,28,174,94,22)
-                nvgFillColor(c,nvgRGBA(255,252,211,math.floor(110+120*pulse)))
-                nvgFill(c)
-                nvgStrokeColor(c,nvgRGBA(206,116,36,math.floor(95+140*pulse)))
-                nvgStrokeWidth(c,3)
-                nvgStroke(c)
+                local pulse=(1+math.sin(time:GetElapsedTime()*5))*.5
+                nvgSave(c)
+                nvgGlobalAlpha(c,.5+.5*pulse)
+                rect(9,8,w-18,h-16,6,nil,0xffbc39,12)
+                rect(9,8,w-18,h-16,6,nil,0xb76a16,5)
+                rect(9,8,w-18,h-16,6,nil,0xfff590,3)
+                nvgRestore(c)
             elseif previous and cell.taken and cell.rank>previous then
                 local f=(time:GetElapsedTime()-started)/.65
                 if f<1 then
@@ -137,13 +136,13 @@ local function rewards(o,ctx,spec,level,claimed,claim,previous)
                 end
             end
             path({192,26,192,h-26},nil,0xe2c393,1.5)
-            if cell.rank<#spec.levels then path({16,h-1,w-16,h-1},nil,0xdcb985,1.5) end
+            if cell.rank<#spec.levels and not cell.ready then path({16,h-1,w-16,h-1},nil,0xdcb985,1.5) end
         end)
         cell.rankLabel=word(cell,"",96,50,150,69,31,0x97501e)
         word(cell,"共鸣",96,100,146,56,19,0x94653b):SetStyle{fontWeight="normal"}
         cell.lines={word(cell,"",442,48,442,60,22),word(cell,"",442,98,442,60,22)}
-        cell.stateLabel=word(cell,"",769,74,194,65,21,0x9f3616)
-        cell.props.onClick=function()if cell.ready then claim(cell.rank) end end
+        cell.stateLabel=caption(cell,"",769,74,178,65,25,0xfff49b,0xad580e)
+        cell.props.onClick=function()if cell.ready then claim() end end
         return cell
     end
     local function bind(cell,row,i)
@@ -152,12 +151,11 @@ local function rewards(o,ctx,spec,level,claimed,claim,previous)
         cell.ready=i>claimed and i<=level
         cell.rankLabel:SetText(tostring(i))
         cell.rankLabel:SetStyle{fontColor=p.color(cell.taken and 0x426a44 or cell.ready and 0xb44410 or 0x896e53)}
-        cell.stateLabel:SetText(cell.taken and "已激活" or cell.ready and "激活" or "")
-        cell.stateLabel:SetStyle{fontColor=p.color(cell.taken and 0x486437 or 0xab3118)}
+        cell.stateLabel:SetText(cell.ready and "激活" or "")
         for j,label in ipairs(cell.lines) do
             local v=row.attrs[j]
             label:SetText(v and value(v[1],v[2]) or "")
-            label:SetStyle{top=(#row.attrs==1 and 44 or 18+(j-1)*50),fontWeight="normal",fontColor=p.color(cell.taken and 0x426a44 or 0x704726)}
+            label:SetStyle{top=(#row.attrs==1 and 44 or 18+(j-1)*50),fontWeight="normal",fontColor=p.color(cell.taken and 0x582b0d or 0x806345)}
         end
         cell.id="synergy_claim_"..i
     end
@@ -174,8 +172,12 @@ local function rewards(o,ctx,spec,level,claimed,claim,previous)
     p.put(o,list,470,1106,w,viewport)
     list:SetData(spec.levels)
     if ctx.access and ctx.access.setupScroll then ctx.access.setupScroll(list.scrollView_) end
-    local first=previous and math.max(0,claimed-1) or claimed
-    if first>0 then list.scrollView_:SetScrollDirect(0,math.min(first,#spec.levels-3)*h) end
+    local y=offset or math.max(0,claimed-1)*h
+    if y>0 then list.scrollView_:SetScrollDirect(0,math.min(y,(#spec.levels-3)*h)) end
+    return list,function(nextLevel)
+        level=nextLevel
+        list:Refresh()
+    end
 end
 -- nd_skill 的配置顺序是左、上、右。符文从左下沿外圈依次排到右下。
 local positions={{264,377},{450,246},{636,377}}
@@ -183,8 +185,59 @@ local outer={
     [2]={{{136,491},{136,276}},{{340,115},{560,115}},{{764,276},{764,491}}},
     [3]={{{133,483},{82,353},{150,228}},{{304,102},{450,70},{596,102}},{{750,228},{818,353},{767,483}}}
 }
+local function progressText(field,progress,extra,need)
+    if extra==0 then
+        caption(field,need>0 and progress.."/"..need or "已满级",450,516,424,52,22,cream,0x321b12)
+        return
+    end
+    local parts={tostring(progress),"(+"..extra..")","/"..need}
+    local widths,total={},0
+    local face=Theme.FontFace(nil,"bold")
+    local size=22
+    repeat
+        total=0
+        for i,s in ipairs(parts) do
+            widths[i]=UI.MeasureTextWidth(s,Theme.FontSize(size),face)+4
+            total=total+widths[i]
+        end
+        if total<=418 or size<=16 then break end
+        size=size-1
+    until false
+    local x=450-total/2
+    for i,s in ipairs(parts) do
+        caption(field,s,x+widths[i]/2,516,widths[i]+12,52,size,i==2 and 0xd6f58b or cream,i==2 and 0x214010 or 0x321b12)
+        x=x+widths[i]
+    end
+end
+local function halo(host)
+    draw(host,64,64,166,166,function(path,_,c)
+        local t=time:GetElapsedTime()
+        local r=73+3*math.sin(t*5)
+        nvgBeginPath(c)
+        nvgCircle(c,83,83,r)
+        nvgFillPaint(c,nvgRadialGradient(c,83,83,44,r,nvgRGBA(255,198,64,10),nvgRGBA(255,213,98,165)))
+        nvgFill(c)
+        nvgStrokeColor(c,nvgRGBA(255,235,153,170))
+        nvgStrokeWidth(c,2)
+        nvgStroke(c)
+        for j=1,4 do
+            local a=t*1.6+j*math.pi/2
+            local x,y=83+r*math.cos(a),83+r*math.sin(a)
+            path({x-4,y,x,y-7,x+4,y,x,y+7},0xfff2b3)
+        end
+    end)
+end
+local function available(host)
+    local label=caption(host,"激活",64,63,126,70,25,0xffed88,0x8e400f)
+    function label:Update(dt)
+        local t=time:GetElapsedTime()%1.2
+        self:SetStyle{opacity=(150+105*math.abs(t-.6)/.6)/255}
+    end
+end
 local function array(field,ctx,g,st,level,progress,need,offer)
     local runes=require("hero_rune_ui")
+    local total,batch=B.pending(st,g)
+    local extra=need>0 and total*B.cfg[g].exp or 0
     local skills={}
     for i=1,3 do skills[i]=S.cfg.active[3*(g-1)+i] end
     draw(field,450,345,900,690,function(path,rect,c)
@@ -199,7 +252,10 @@ local function array(field,ctx,g,st,level,progress,need,offer)
                 local dest=outer[#s.variants][i][j]
                 line={pos[1],pos[2],dest[1],dest[2]}
                 path(line,nil,0x4a3222,12)
-                path(line,nil,B.count(st,id)>0 and 0xffbb45 or 0x947348,4)
+                if B.lit(st,id) then
+                    path(line,nil,0xec7723,9)
+                    path(line,nil,0xffcc69,4)
+                else path(line,nil,0x947348,4) end
             end
         end
         path({378,405,450,333,522,405,450,477},0xbc7536,0x422416,5)
@@ -207,6 +263,7 @@ local function array(field,ctx,g,st,level,progress,need,offer)
         path({395,405,450,350,505,405,450,460},nil,0xd2a15a,2)
         path({215,517,233,494,667,494,685,517,667,540,233,540},0x684430,0x341e16,3)
         path({223,517,236,500,664,500,677,517,664,534,236,534},0x221b20,0xdba460,2)
+        if extra>0 then rect(238,504,math.min(424,(progress+extra)/need*424),26,5,0x945023) end
         local width=need==0 and 424 or math.floor(progress/need*424)
         if width>0 then rect(238,504,width,26,5,0xffd66a,nil,nil,0xc26422) end
         for _,x in ipairs({219,681}) do path({x-10,517,x,505,x+10,517,x,529},0xe8b465,0x4e2b1e,2) end
@@ -222,38 +279,109 @@ local function array(field,ctx,g,st,level,progress,need,offer)
         p.tile(tile,s.icon,63,63,126)
         for j,id in ipairs(s.variants) do
             local dest=outer[#s.variants][i][j]
-            local copies=B.count(st,id)
+            local lit=B.lit(st,id)
             local can=need>0 and B.available(st,id)>0
             local b=box(field,dest[1],dest[2],127,127,nil,0,nil,function()
-                if can then offer(id) else details(id) end
+                if can then offer(id,lit,total,batch) end
             end,"synergy_rune_"..id)
-            runes.slotSeal(b,st,id,64,64,false,copies==0)
-            if can then p.dot(b,70,10) end
+            if lit and can then halo(b) end
+            runes.slotSeal(b,st,id,64,64,false,not lit)
+            if can and not lit then
+                require("hero_rune_fx").dimSeal(b,64,64,127*1.09)
+                available(b)
+            elseif lit and can then
+                local s="x"..batch[id]
+                caption(b,s,66,101,112,42,#s>6 and 16 or 20,0xffe884,0x572400):SetStyle{textAlign="right"}
+            end
         end
     end
     caption(field,tostring(level),450,401,136,85,level>=100 and 29 or 40,gold,0x422717)
     caption(field,"共鸣等级",450,461,341,66,27,cream,0x4c2411)
-    caption(field,need>0 and progress.."/"..need or "已满级",450,516,424,52,22,cream,0x321b12)
+    progressText(field,progress,extra,need)
     caption(field,"所有门派同类型神通的符文共鸣加成通用",450,632,860,75,22,0xffe2a3,0x3a1c10)
 end
-function M.open(ctx,g,previous)
+-- 回执已落档，阵图上的飞光和延迟刷新只影响本次打开的窗口。
+local function flight(field,g,ids,arrive,finish)
+    local points={}
+    for i=1,3 do
+        local variants=S.cfg.active[3*(g-1)+i].variants
+        for j,id in ipairs(variants) do
+            if ids[id] then points[#points+1]=outer[#variants][i][j] end
+        end
+    end
+    local t=0
+    local fx=draw(field,450,345,900,690,function(_,_,c)
+        local function glow(x,y,r,alpha)
+            nvgBeginPath(c)
+            nvgCircle(c,x,y,r)
+            nvgFillPaint(c,nvgRadialGradient(c,x,y,2,r,nvgRGBA(255,249,186,alpha),nvgRGBA(255,152,28,0)))
+            nvgFill(c)
+        end
+        if t<.3 then
+            for _,point in ipairs(points) do
+                local x,y=point[1],point[2]
+                glow(x,y,92,math.floor(220*(1-t/.3)))
+                for k=6,0,-1 do
+                    local f=(t-k*.013)/.2
+                    if f>=0 and f<=1 then glow(x+(450-x)*f,y+(517-y)*f,34-4*k,245-k*22) end
+                end
+            end
+        elseif t<1.3 then
+            local f=t-.3
+            local alpha=math.floor(255*(1-f))
+            glow(450,517,100,alpha)
+            for _,sign in ipairs({-1,1}) do glow(450+sign*210*f,517,55,alpha) end
+        end
+    end)
+    function fx:Update(dt)
+        t=t+dt
+        if t>=.3 and arrive then arrive();arrive=nil end
+        if t>=1.3 then finish();self:SetVisible(false);self.Update=nil end
+    end
+end
+function M.open(ctx,g,feedback)
     g=g or 1
     local st=GD.main.heroResources
     local spec=B.cfg[g]
     local level,progress,need,claimed=B.progress(st,g)
+    local list,showLevel
     local function update(req)
         req.group=g
+        local offset=list.scrollOffset_
         local nextCtx=require("hero_rune_ui").save(ctx,req)
-        if nextCtx then M.open(nextCtx,g,req.action=="activateThrough" and claimed or nil) end
+        if not nextCtx then return end
+        local effect={offset=offset}
+        if req.action=="activateThrough" then
+            effect.previous=claimed
+        else
+            effect.ids=req.batch or {[req.id]=true}
+            effect.before=st
+            effect.oldLevel=level
+            effect.id=req.id
+            effect.untilTime=time:GetElapsedTime()+1
+        end
+        M.open(nextCtx,g,effect)
     end
     local o=p.popup(ctx,"符文共鸣",1570)
     local info=box(o,94,80,76,76,nil,0,nil,function()summary(ctx,g,true)end,"synergy_help")
     p.icon(info,39,38,38,63)
     local field=box(o,470,499,900,690,nil,0,nil,function()end)
-    array(field,ctx,g,st,level,progress,need,function(id)
-        ctx.confirm("投入共鸣","消耗 1 枚「"..R.cfg.runes[id].nameCN.."」传奇副本，增加 "..spec.exp.." 点共鸣经验。投入后无法用于飞升。","确认投入",
-            function()update({action="resonate",id=id})end)
-    end)
+    local layer=box(field,450,345,900,690,nil,0,nil,function()end)
+    local function offer(id,lit,count,batch)
+        if feedback and feedback.id==id and time:GetElapsedTime()<feedback.untilTime then return end
+        if lit then update({action="convertRunes",id=id,batch=batch,total=count})
+        else update({action="lightRune",id=id}) end
+    end
+    local function refresh()
+        layer:ClearChildren()
+        array(layer,ctx,g,st,level,progress,need,offer)
+    end
+    if feedback and feedback.ids then
+        local _,oldProgress,oldNeed=B.progress(feedback.before,g)
+        array(layer,ctx,g,feedback.before,feedback.oldLevel,oldProgress,oldNeed,function()end)
+        feedback.before=nil
+        flight(field,g,feedback.ids,refresh,function()showLevel(level)end)
+    else refresh() end
     local total=box(field,70,81,123,123,nil,0,nil,function()summary(ctx,g,false)end,"synergy_total")
     box(total,61,44,73,73,0x815032,37,0xffd991)
     draw(total,61,44,48,48,function(path)
@@ -261,9 +389,9 @@ function M.open(ctx,g,previous)
         for i,h in ipairs({19,8,14}) do path({i*12,32,i*12,h},nil,cream,6) end
     end)
     caption(total,"总加成",61,101,138,47,19,cream,0x422014)
-    rewards(o,ctx,spec,level,claimed,function(rank)
-        update({action="activateThrough",rank=rank,from=claimed})
-    end,previous)
+    list,showLevel=rewards(o,ctx,spec,feedback and feedback.oldLevel or level,claimed,function()
+        update({action="activateThrough",rank=level,from=claimed})
+    end,feedback and feedback.previous,feedback and feedback.offset)
     tabs(o,st,g,function(i)if i~=g then M.open(ctx,i) end end)
 end
 return M
