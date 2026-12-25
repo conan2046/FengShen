@@ -148,6 +148,12 @@ local function scene(a,b,c)
     return delta>=0 and 1+delta/W or W/(W-delta)
 end
 
+function M.elementalBase(a,b,elementId)
+    local atk=A.get(a,4)
+    return math.max(atk-A.get(b,5),atk*war.damageFormulaParameterA/W)
+        *element(a,b,elementId==6 and "EleThunder" or "Ele")
+end
+
 local function partner(a,b,c)
     local m=1.0
     if c.attackerPartner then m=m*(1+math.max(0,A.get(a,124)-A.get(b,124))/W) end

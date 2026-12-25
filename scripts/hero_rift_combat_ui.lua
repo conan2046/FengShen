@@ -125,6 +125,8 @@ function M.new(c,req,opt)
     else bag:SetVisible(false);number:SetVisible(false) end
     local clue=not waves and caption(root,"暂无线索",670.5,top+228,68,12)
     local status=caption(root,"",311,waves and 192 or top+192,538,19)
+    local traits=not waves and caption(root,"",340,top+158,570,19)
+    local lastTraits=""
     local footer=put(root,UI.Panel{id="rift_battle_footer",backgroundColor=parchment,pointerEvents="box-none"},
         360,fieldH+307,720,614)
     rect(footer,360,1,720,4,copper)
@@ -313,6 +315,16 @@ function M.new(c,req,opt)
             soul(r.souls/floor.souls)
             progress:SetText("魂力  "..r.souls.." / "..floor.souls)
             clue:SetText(v.hunt and "狩猎中" or "暂无线索")
+        end
+        if traits then
+            local label=""
+            if kind=="frame" then
+                for _,enemy in ipairs(core.monsters) do
+                    local a=enemy.alive and enemy.riftAffix
+                    if a and a.label then label=a.label;break end
+                end
+            end
+            if lastTraits~=label then traits:SetText(label);lastTraits=label end
         end
         local buffs={}
         for id,b in pairs(v.effects) do buffs[#buffs+1]=cfg.altars[id].name.." "..math.ceil(b.untilTime-core.time).."秒" end

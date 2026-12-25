@@ -27,8 +27,9 @@ local function damage(core,x,m,a,n,element,label,usage)
     if x.spirit and x.spirit.season then c.hurtAdd=require("hero_rift_battle").outgoing(x,m,core.time,a) end
     c.usage=usage
     c.critical=usage==2 or D.crit(a,b,c,x.random)
+    if core.riftAffixes and core.riftAffixes.block(m,c) then return end
     local r=D.direct(P.target(x,m,core.time,a),b,c,x.random)
-    core:applyDamage(m,r.totalHurt,label,true,nil,c.critical)
+    core:applyDamage(m,r.totalHurt,label,true,nil,c.critical,c)
 end
 M.damage=damage
 local function burst(core,x,m)
@@ -55,10 +56,10 @@ function M.zone(core,x,a,id)
                         M.vuln(m,core.time,1)
                     elseif id==186100 then
                         m.shoutTo=core.time+C[18612].duration/1000
-                        if (m.immune or 0)<=core.time then m.rt.wx=m.rt.wx+z.radius end
+                        if (m.immune or 0)<=core.time and (not m.riftAffix or m.riftAffix.control(m,core.time)) then m.rt.wx=m.rt.wx+z.radius end
                     elseif id==186200 then
                         damage(core,x,m,a,C[18620].params[2],"Phy","斗志昂扬")
-                        if (m.immune or 0)<=core.time then m.heroStun=math.max(m.heroStun or 0,core.time+C[18622].duration/1000) end
+                        if (m.immune or 0)<=core.time and (not m.riftAffix or m.riftAffix.control(m,core.time)) then m.heroStun=math.max(m.heroStun or 0,core.time+C[18622].duration/1000) end
                     elseif id==161300 and m.rt.wx>=center then
                         damage(core,x,m,a,C[16130].params[1],"Phy","远古之灵")
                     elseif id==163500 then damage(core,x,m,a,C[16350].params[1],"Ele","碎盾") end
@@ -105,7 +106,7 @@ function M.hit(core,x,m,a,id,u,critical)
     if P.slowed(m,t) and t>=(m.spiritFrostTo or 0) and P.ready(x,16290,t) then
         m.spiritFrostTo=t+C[16291].duration/1000
         damage(core,x,m,a,C[16290].params[1],"EleIce","冻伤")
-        if (m.immune or 0)<=t then m.heroStun=math.max(m.heroStun or 0,t+C[16290].params[2]/1000) end
+        if (m.immune or 0)<=t and (not m.riftAffix or m.riftAffix.control(m,t)) then m.heroStun=math.max(m.heroStun or 0,t+C[16290].params[2]/1000) end
     end
 end
 function M.receive(core,x,m,ctx,a)

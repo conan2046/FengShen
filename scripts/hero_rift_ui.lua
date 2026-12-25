@@ -165,6 +165,7 @@ local function commit(req)
     if req.op=="exchange" then c.loot=nil;c.key=nil end
     if req.op=="claim" then c.choice,c.second=nil,nil end
     if receipt.season==0 and c.v.guide and not req.autoPlan then M.close() else draw(c.page,req.op) end
+    if receipt.vaultWeek then notify("已解锁本周两项宝阁任务","success") end
     if receipt.hunted then c.opt.notify("狩猎成功 · "..cfg.hunts[receipt.hunted].name,"success") end
     if req.op=="challenge" then
         local nextRun
@@ -443,9 +444,11 @@ local function abyss(c,content)
         rank=ranking,modal=modal,dismiss=dismiss,scroll=scroll,start=start,
         age=c.v.age,backY=1234+c.extra/2})
 end
-local function watchVideo(c,unlock)
+local function watchVideo(c,entry)
     local v=c.v
-    if not unlock and v.extra<1 then notify("今日免费钥匙已领完");return end
+    local vaultAd=entry=="rift_vault"
+    local autoAd=entry=="rift_auto"
+    if entry=="rift_ticket" and v.extra<1 then notify("今日免费钥匙已领完");return end
     if not c.opt.playRiftVideo then notify("广告暂不可用");return end
     local finished=false
     c.busy=true
@@ -455,10 +458,13 @@ local function watchVideo(c,unlock)
         if current~=c or c.v~=v then return end
         c.busy=false
         if ok~=true then
-            notify(unlock and "广告未完整播放，未激活自动挑战" or "广告未完整播放，未领取钥匙")
+            notify(vaultAd and "广告未完整播放，未解锁宝阁任务"
+                or autoAd and "广告未完整播放，未激活自动挑战" or "广告未完整播放，未领取钥匙")
             return
         end
-        if unlock then
+        if vaultAd then
+            commit{op="unlockVault",videoCompleted=true,week=v.week.index}
+        elseif autoAd then
             commit{op="unlockAuto",videoCompleted=true}
             if current==c and Auto.remaining(c.v.r,B.now())>0 then
                 notify("已开启 "..rule.autoHours.." 小时自动挑战","success")
@@ -466,10 +472,10 @@ local function watchVideo(c,unlock)
         else
             commit{op="ticket",videoCompleted=true,used=v.r.extra,adDay=v.r.day,ticket=v.ticket}
         end
-    end,unlock and "rift_auto" or "rift_ticket")
+    end,entry)
 end
 local function watchTicket(c)
-    watchVideo(c,false)
+    watchVideo(c,"rift_ticket")
 end
 local function ticketSources(c)
     local v=c.v
@@ -556,6 +562,65 @@ local function giftPanel(c,rows,floor,count,plan,backToPlan)
     end)
 end
 -- 只按需取楼层展示数据。虚拟列表始终知道总高度，向前补页也不会改变触摸锚点。
+local tones={{160,51,35,255},{62,109,47,255},{85,93,109,255},
+    {40,87,145,255},{137,85,27,255},{113,63,143,255}}
+local function floorDetails(c,f)
+    local Affix=require("hero_rift_affix")
+    local choices=Affix.candidates(f)
+    local rows=math.ceil(#choices/4)
+    local y=112+rows*61
+    local bp=require("hero_special").perfectRule(f)
+    local extra=bp and not f.tip:find("满属性词条",1,true)
+    local p=modal(f.name,y+272+(extra and 33 or 0))
+    text(p,"可能出现的妖兽词缀",323,74,540,24,ink,true)
+    local selected,buttons=nil,{}
+    rect(p,323,y+56,562,115,{242,227,205,255},nil,10)
+    local detail={}
+    local function select(d)
+        if selected==d then return end
+        if selected then buttons[selected]:SetStyle{borderWidth=2.5,borderColor={87,51,26,230}} end
+        selected=d
+        buttons[d]:SetStyle{borderWidth=6,borderColor={255,186,51,255}}
+        local s=d.nameCN.."  "..Affix.description(d)
+        local lines={}
+        while #s>0 do
+            local width,cut,stop=0,nil,nil
+            for pos,ch in utf8.codes(s) do
+                width=width+(ch<128 and .58 or 1)
+                if width>23 and ch~=0xff0c and ch~=0x3002 then
+                    stop=cut or pos
+                    break
+                end
+                if width>=10 and (ch==0xff0c or ch==0x3002) then cut=pos+3 end
+            end
+            stop=stop or #s+1
+            lines[#lines+1]=s:sub(1,stop-1)
+            s=s:sub(stop)
+        end
+        for _,node in ipairs(detail) do node:Destroy() end
+        detail={}
+        for i,line in ipairs(lines) do
+            detail[i]=text(p,line,323,y+56+(i-(#lines+1)/2)*30,532,20,ink,true)
+        end
+    end
+    for i,d in ipairs(choices) do
+        local x,cy=110+142*((i-1)%4),133+61*math.floor((i-1)/4)
+        local face=Skin.face(p,x,cy,124,46)
+        buttons[d]=rect(face,62,23,124,46,tones[d.tone],{87,51,26,230},7)
+        text(face,d.nameCN,62,23,111,22,white)
+        tap(p,"affix"..d.id,x,cy,134,56,function()select(d)end,face)
+    end
+    select(choices[1])
+    local power=require("hero_power").calculate(require("hero_gear").panel(c.st))
+    text(p,"推荐战力  "..f.fight,179,y+148,278,19,ink,true)
+    text(p,"当前战力  "..power,467,y+148,278,19,power>=f.fight and green or rust,true)
+    rect(p,323,y+171,548,1,{165,104,48,100})
+    text(p,"器灵等级  "..f.powerLevel,179,y+195,278,19,ink,true)
+    text(p,"收集魂力  "..f.souls,467,y+195,278,19,ink,true)
+    text(p,floorTip(f),323,y+230,550,19,rust,true)
+    if extra then text(p,string.format("太古、先祖器灵有 %g%% 概率至少一条满值",bp/100),323,y+263,550,19,rust,true) end
+end
+
 local function floorList(c,p,chosen,nextLevel,limit)
     local base,pitch,firstY=c.v.base,86,539
     -- 台沿前留 8 像素，末行按选中底框的半高计算。
@@ -588,15 +653,7 @@ local function floorList(c,p,chosen,nextLevel,limit)
             draw("main")
             return
         end
-        local f=data[i]
-        local details={{"推荐战力  "..f.fight},{"当前战力  "..require("hero_power").calculate(require("hero_gear").panel(c.st))},
-            {"器灵等级  "..f.powerLevel},{floorTip(f),nil,rust},{"收集魂力  "..f.souls}}
-        local bp=require("hero_special").perfectRule(f)
-        if bp then
-            if f.tip:find("满属性词条",1,true) then table.remove(details,4) end
-            details[#details+1]={string.format("太古、先祖器灵有 %g%% 概率至少一条满值",bp/100),nil,rust}
-        end
-        list(f.name,details)
+        floorDetails(c,data[i])
     end
     local function create()
         return UI.Panel{width=536*1.5,height=step,pointerEvents="box-none"}
@@ -668,7 +725,7 @@ main=function(c,p)
     tap(p,"overview",360,452,716,60,function()overview(v)end,info)
     floorList(c,p,chosen,nextLevel,limit)
     side(p,"rank","排行榜",635,536,ranking)
-    local chest=side(p,"vault","宏伟宝库",635,650,function()draw("vault")end,true)
+    local chest=side(p,"vault","乾坤宝阁",635,650,function()draw("vault")end,true)
     badge(chest,121,60,40,51)
     local huntBtn=side(p,"hunt","狩猎",635,763,function()draw("hunt","enter")end,true)
     glyph(huntBtn,13,60,40,46)
@@ -785,7 +842,7 @@ main=function(c,p)
         if remaining()>0 and v.amount<1 then ticketSources(c);return end
         require("hero_rift_auto_ui")(c,{modal=modal,action=action,dismiss=dismiss,notify=notify,
             tap=tap,remaining=remaining,countdown=countdown,start=start,gifts=giftPanel,
-            activate=function()dismiss();watchVideo(c,true)end},selected,count,gifts)
+            activate=function()dismiss();watchVideo(c,"rift_auto")end},selected,count,gifts)
     end,true)
     put(auto,require("hero_icon")("actions",1,67),60,40,44,44)
     local lock=glyph(auto,35,81,57,26)
@@ -843,16 +900,27 @@ ranking=function()
     GD.FetchRank("rift",nil,show)
 end
 
+-- 宝阁未揭晓格与随机奖池详情共用宝箱图标，品质读取该格正式预览物品。
+local function randomChest(p,id,x,y,size)
+    local d=View.describe(id)
+    local frame=rect(p,x,y,size,size,d.base,d.border,8)
+    badge(frame,121,size/2-1,size/2-2,size*.82)
+    D.symbol(frame,"help",size*.79,size*.77,size*.32)
+    return frame
+end
+local function spiritPreview(c,id,level)
+    require("hero_spirit_ui").preview(c.opt,c.root,c.st,id,level,c.width,c.height)
+end
 local function vaultPreview(c,w,i)
     local rows=Q.vaultPreview(c.st,w,i)
     if not rows or #rows==0 then return end
     local preview=Q.slot(w,i).previewItem
     local power=rows[1].level~=nil
     local panel=modal("道具详情",820)
-    icon(panel,preview,99,136,90)
-    local title=View.describe(preview).name:gsub("幽冥","器灵")
+    randomChest(panel,preview,99,136,90)
+    local title=power and "器灵宝箱" or "自选匣宝箱"
     D.word(panel,"随机"..title,374,96,425,46,31,rust,nil,"left")
-    local info=power and "开箱时从当前职业的器灵中随机抽取一件" or "开箱时从以下自选匣中随机抽取一个"
+    local info=power and "开箱时从下列器灵中随机抽取一件" or "开箱时从以下自选匣中随机抽取一个"
     D.word(panel,info,374,141,425,38,24,ink,nil,"left")
     local hint=power and (w.cells[i].level and "任务已完成，等级锁定为 "..rows[1].level.." 级" or "等级随通关层数提升，完成任务时锁定")
         or "完成对应任务后可参与选奖"
@@ -871,32 +939,126 @@ local function vaultPreview(c,w,i)
         if r.level then text(grid,r.level.."级",x-24,y+35,49,16) end
         text(grid,"×"..r.count,x+29,y+35,36,17)
         text(grid,d.name,x,y+68,135,17,ink,true)
-        tap(grid,"candidate"..j,x,y+10,137,138,function(node)Access.detail(c.opt.root,r.id,node)end,art)
+        tap(grid,"candidate"..j,x,y+10,137,138,function(node)
+            if r.level then spiritPreview(c,r.id,r.level) else Access.detail(c.opt.root,r.id,node) end
+        end,art)
     end
+end
+local function keyBox(c)
+    local r,box=c.v.r,cfg.keyBoxes[1]
+    local points,level=r.keyPoints or 0,Q.boxLevel(r)
+    local spirit=require("hero_spirit")
+    local _,_,_,owned=spirit.index(c.st)
+    local p=modal("魔钥宝箱",940)
+    local slots,seen={},{}
+    local V=require("hero_gear_view_config")
+    for _,row in ipairs(Q.boxOptions()) do
+        if not seen[row.slot] then
+            seen[row.slot]=true
+            slots[#slots+1]=row.slot
+        end
+    end
+    table.sort(slots)
+    local function name(slot) return slot and V.slots[spirit.slots[slot]].suffix or "全部" end
+    local area,filter,selected,selection,menu
+    local function render(slot)
+        if area then area:Destroy() end
+        area=put(p,UI.Panel{pointerEvents="box-none"},323,402,610,676)
+        filter,selected,selection=slot,nil,nil
+        text(area,"选择器灵  ·  点击查看详情",192,32,364,21,ink,true)
+        rect(area,505,32,164,49,{105,66,42,255},nil,7)
+        text(area,name(slot),490,32,112,20)
+        require("hero_realm_skin").ornament(area,558,32,29,18,function(path)
+            path({2,3,27,3,14,16},0xFFD196,0xCD9555,1)
+        end)
+        tap(area,"key_filter",505,32,173,58,function()
+            if menu then menu:Destroy();menu=nil;return end
+            local h=math.ceil((#slots+1)/3)*68+32
+            menu=rect(p,323,129+h/2,574,h,{249,234,206,255},{168,114,62,255},10)
+            menu:SetStyle{pointerEvents="auto"}
+            for i=0,#slots do
+                local k=slots[i]
+                local x,y=107+(i%3)*180,50+(i//3)*68
+                rect(menu,x,y,168,55,k==filter and {144,79,36,255} or {104,77,56,255})
+                text(menu,name(k),x,y,154,21)
+                tap(menu,"key_slot"..(k or 0),x,y,170,62,function()
+                    menu:Destroy();menu=nil;render(k)
+                end)
+            end
+        end)
+        rect(area,305,373,574,612,{241,225,201,255},nil,10)
+        local items=Q.boxOptions(slot)
+        local grid=scroll(area,305,373,564,580,math.max(580,math.ceil(#items/4)*145))
+        for i,row in ipairs(items) do
+            local x,y=71+141*((i-1)%4),66+145*((i-1)//4)
+            local art=put(grid,Reward.plainIcon(View.describe(row.id),99*1.5),x,y,99,99)
+            if not owned[row.id] then
+                rect(grid,x-20,y-44,78,26,{155,43,31,255})
+                text(grid,"未拥有",x-20,y-44,78,16)
+            end
+            text(grid,level.."级",x+19,y+35,56,17)
+            text(grid,row.nameCN,x,y+64,132,17,ink,true)
+            tap(grid,"key_item"..row.id,x,y+6,135,140,function()
+                if selection then selection:Destroy() end
+                selected=row.id
+                selection=D.selection(grid,x,y,108)
+                spiritPreview(c,row.id,level)
+            end,art)
+        end
+    end
+    render(nil)
+    text(p,"每件消耗 "..box.exchangeFee.." 点",323,782,562,21,rust,true)
+    button(p,"key_claim","领取器灵",323,865,258,76,points>=box.exchangeFee,function()
+        if points<box.exchangeFee then notify("充能不足，还需 "..(box.exchangeFee-points).." 点");return end
+        if not selected then notify("请先选择一件器灵");return end
+        commit{op="keyBox",item=selected,serial=r.keyClaims or 0}
+    end)
+end
+
+local function unlockVault(c)
+    local p=modal("乾坤宝阁",378)
+    text(p,"完整观看一次广告",323,99,550,24,ink,true)
+    text(p,"解锁本周两项额外任务",323,151,562,30,green,true)
+    text(p,"解锁后需完成全部八项，才能提前开启。",323,207,570,20,ink,true)
+    text(p,"下周一重置，已完成的任务可结算。",323,242,570,19,rust,true)
+    action(p,"rift_vault_cancel","取消",210,309,true,dismiss)
+    action(p,"rift_vault_watch","观看广告",431,309,false,function()
+        if current~=c or c.busy or not c.mask then return end
+        dismiss()
+        watchVideo(c,"rift_vault")
+    end)
 end
 vault=function(c,p,reason)
     local w=c.v.week
     local ids,total=Q.ready(w)
     if c.choiceWeek~=w.index then c.choice,c.second,c.choiceWeek=nil,nil,w.index end
     local double=w.extra and #ids>=2
-    heading(p,"宏伟宝库","scene_vault",{{"本周完成全部已开放任务，可提前开启。"},
+    heading(p,"乾坤宝阁","scene_vault",{{"本周完成全部已开放任务，可提前开启。"},
+        {"完整观看一次广告，本周额外解锁两项任务。"},{"赛季秘境挑战结算时记录任务进度。"},
         {"每周一结算，已完成的任务可在下周开箱。"},{"先领取往期奖励，按开箱提示选择器灵。"}})
     FX.chest(p,reason=="open",w.opened,w.claimed)
     local magic=badge(p,203,645,139,53)
     text(p,"魔钥宝箱",645,182,139,19)
-    tap(p,"magic",645,155,117,112,function()notify("魔钥宝箱暂未开放")end,magic)
-    banner(p,w==c.v.r.current and "本周宝库" or "往期宝库",442)
+    if (c.v.r.keyPoints or 0)>=cfg.keyBoxes[1].exchangeFee then D.symbol(p,"info",672,119,26) end
+    tap(p,"magic",645,155,117,112,function()keyBox(c)end,magic)
+    banner(p,w==c.v.r.current and "本周宝阁" or "往期宝阁",442)
     text(p,w.claimed and "本周奖励已领取" or w.opened and (double and "选择两项不同奖励领取" or "选择一项奖励领取")
         or "器灵等级随秘境层数提升，任务完成时锁定",360,503,679,20)
     for i,cell in ipairs(w.cells) do
         local row=Q.slot(w,i)
         local x,y=188+(i-1)%2*344,598+(i-1)//2*137
-        local locked=row.paid~=0 and not w.monthly
+        local locked=row.paid~=0 and not Q.vaultUnlocked(w)
         part(p,locked and "task_locked" or "task",x,y,332,125)
         if locked then
-            glyph(p,35,x-102,y,47)
-            text(p,"月卡特权",x+38,y-17,224,22)
-            text(p,"尚未激活",x+38,y+22,221,18,gold)
+            if w==c.v.r.current and not w.opened and not w.claimed and c.v.age<=rule.durationDays then
+                Skin.video(p,x-107,y,62)
+                text(p,"观看广告",x+39,y-19,220,23)
+                text(p,"解锁本周两项任务",x+39,y+21,223,18,gold)
+                tap(p,"vault_unlock"..i,x,y,332,125,function()unlockVault(c)end)
+            else
+                glyph(p,35,x-102,y,47)
+                text(p,"本期未解锁",x+38,y,224,21,grey)
+            end
         elseif cell.reward then
             local d=View.describe(cell.reward)
             local reward=icon(p,cell.reward,x-107,y,68)
@@ -905,7 +1067,8 @@ vault=function(c,p,reason)
             if reason=="open" then FX.flash(p,x,y,i,d.quality==4 and "purple") end
             if (w.claimed or c.choice)==i or (w.second or c.second)==i then glyph(p,45,x+131,y+30,40) end
             tap(p,"choice"..i,x,y,325,120,function(node)
-                if w.claimed or not double and c.choice==i then Access.detail(c.opt.root,cell.reward,node)
+                if w.claimed or not double and c.choice==i then
+                    if d.spirit then spiritPreview(c,cell.reward,cell.level) else Access.detail(c.opt.root,cell.reward,node) end
                 elseif double then
                     if c.choice==i then c.choice,c.second=c.second,nil
                     elseif c.second==i then c.second=nil
@@ -915,11 +1078,15 @@ vault=function(c,p,reason)
                 else c.choice=i;draw("vault") end
             end,reward)
         else
-            local preview=icon(p,row.previewItem,x-108,y,72)
+            local preview=randomChest(p,row.previewItem,x-108,y,80)
             tap(p,"vault_preview"..i,x-108,y,94,103,function()vaultPreview(c,w,i)end,preview)
-            if cell.level then glyph(p,45,x-84,y+26,34) end
-            local s=row.title
+            if cell.level then glyph(p,45,x-134,y-26,34) end
+            local s=row.title:gsub("消耗蚀梦钥(%d+)个","消耗%1把赛季钥匙")
+                :gsub("秘境中累积击败(%d+)个敌人","秘境累计击败%1个敌人")
             local cut=utf8.offset(s,10)
+            if cut and s:sub(cut-1,cut-1):match("%d") then
+                while cut>1 and s:sub(cut-1,cut-1):match("%d") do cut=cut-1 end
+            end
             text(p,cut and s:sub(1,cut-1) or s,x+40,y-33,220,20,ink,true)
             text(p,cut and s:sub(cut) or "",x+40,y-6,220,20,ink,true)
             local max=Q.target(row)
@@ -931,7 +1098,7 @@ vault=function(c,p,reason)
     end
     text(p,"已完成 "..#ids.." / "..total.."     ·     周一结算",360,1121,612,21,gold)
     local enabled=w.opened and c.choice and (not double or c.second) or not w.opened and (#ids==total or w~=c.v.r.current)
-    button(p,"vault_action",w.claimed and "已领取" or w.opened and "领取奖励" or "开启宝库",360,1205,268,79,enabled and not w.claimed,function()
+    button(p,"vault_action",w.claimed and "已领取" or w.opened and "领取奖励" or "开启宝阁",360,1205,268,79,enabled and not w.claimed,function()
         if w.claimed then notify("本周奖励已领取");return end
         commit{op=w.opened and "claim" or "open",week=w.index,slot=c.choice,second=c.second}
     end)
