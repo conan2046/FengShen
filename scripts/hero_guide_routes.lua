@@ -38,7 +38,7 @@ travel(160,"pasture","灵兽牧场","pasture_challenge","点击挑战，守住�
 building(180,camp,"pet","灵宠","pet_slot_1","点选主战位，安排灵宠出战",
     "pet_pick_*","选择一只灵宠","pet_confirm","确认出战阵容","pet_tab_2","在招募页寻找更多灵宠")
 add(210,skill,"神通符文已开放","shentong_1010","点开金光斩，查看符文",
-    "rune_1011","选择符文查看激活条件","rune_activate","碎片足够时可激活符文",
+    "rune_1011","选择符文查看激活条件","rune_activate","消耗同名符文激活",
     "rune_1011","再次查看已激活的符文","rune_bind","装备已激活的符文",
     "shentong_close","返回神通列表","shentong_rune_1","在这里召唤符文")
 travel(220,"arena","封神擂台","arena_challenge","查看可挑战的对手")
