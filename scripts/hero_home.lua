@@ -68,16 +68,17 @@ function M.home(page,go,feedback,legacy,summary)
     legacy:AddChild(head)
     local grid=UI.Panel{position="absolute",left=65,top=130,height=350,width=950}
     local slots={}
-    for _,v in ipairs(M.slots) do
+    for order,v in ipairs(M.slots) do
         local key,label,x,y,w,h=table.unpack(v)
         local btn=UI.Panel{id="hero_slot_"..key,position="absolute",left=x,top=y,width=w,height=h,
             alignItems="center",justifyContent="center",onClick=function() go("slot",key) end}
         local side=math.min(w,h)-(math.min(w,h)<100 and 12 or 16)
         local icon=UI.Panel{width=side,height=side,backgroundImage=art.icon(key),backgroundFit="contain",pointerEvents="none"}
+        local shine=require("hero_item_fx").equipment(btn,w,h,order)
         btn:AddChild(icon)
         local level,update=require("ui_item_level_badge").Equipment("hero_level_"..key,w)
         btn:AddChild(level)
-        slots[key]={btn=btn,icon=icon,label=label,update=update}
+        slots[key]={btn=btn,icon=icon,label=label,update=update,shine=shine}
         grid:AddChild(btn)
     end
     local manage=UI.Row{id="hero_slot_wing",position="absolute",left=640,top=164,width=310,height=186,
@@ -137,7 +138,7 @@ function M.home(page,go,feedback,legacy,summary)
         if activate then spin=activate end
         b:AddChild(visual)
         buttons[i]=b
-        labels[i]=text("hero_"..key.."_label",({"自动","进阶","世界等级"})[i],25)
+        labels[i]=text("hero_"..key.."_label",({"自动","进阶","天命等级"})[i],25)
         labels[i]:SetStyle{position="absolute",left=0,top=119,width=160,height=39,verticalAlign="middle"}
         b:AddChild(labels[i])
         feedback(b,visual)
@@ -185,6 +186,7 @@ function M.home(page,go,feedback,legacy,summary)
             local item=worn[key]
             if s.btn.props.pointerEvents~=(modern and "auto" or "none") then s.btn:SetStyle{pointerEvents=modern and "auto" or "none"} end
             s.update(item)
+            s.shine(modern and item and item.quality or nil)
             local q=item and item.quality or 0
             local path=item and art.itemIcon(item) or art.icon(key)
             if s.quality~=q or s.path~=path then

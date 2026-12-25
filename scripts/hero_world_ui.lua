@@ -17,14 +17,14 @@ local view=require("hero_world_view_config")
 local access=require("hero_item_access_ui")
 -- 720 逻辑像素统一换算到 1080 设计坐标。两入口和所有状态共用下面的节点。
 local unit=1.5
-local panelW,panelH=564*unit,856*unit
+local panelW,panelH=564*unit,712*unit
 local center=panelW/2
-local rowW,rowH=506*unit,44*unit
-local rowGap=6*unit
-local timeY,stockY=620*unit,679*unit
+local rowW,rowH=506*unit,36*unit
+local rowGap=4*unit
+local timeY,stockY=496*unit,539*unit
 local btnW,btnH=177*unit,66*unit
 local leftX,rightX=center-130*unit,center+130*unit
-local buttonY=panelH-98*unit
+local buttonY=panelH-91*unit
 
 local function text(str,w,h,size,color,stroke,align)
     return UI.Label{width=w,height=h,text=str,fontSize=size,fontWeight="bold",lineHeight=1.05,
@@ -148,7 +148,7 @@ local function playVideo(info)
             if success or info.endsAt<=battle.now() then M.open(dialog.opt) else dialog.refresh() end
         end
         if not success then opt.notify(message)
-        elseif message.world>info.level then opt.notify("世界等级提升至 "..message.world,"info")
+        elseif message.world>info.level then opt.notify("天命等级提升至 "..message.world,"info")
         else opt.notify("升级时间减少"..view.reduceMinutes.."分钟","info") end
     end)
 end
@@ -156,34 +156,38 @@ end
 local function build(opt,info,close,upgrade)
     local overlay=UI.Panel{id="hero_world_overlay",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
         zIndex=410,backgroundColor={15,9,4,142},onClick=close,justifyContent="center",alignItems="center"}
-    local box=UI.Panel{id="hero_world_panel",width=panelW,height=panelH,paddingTop=74*unit,
+    local box=UI.Panel{id="hero_world_panel",width=panelW,height=panelH,paddingTop=62*unit,
         alignItems="center",onClick=function() end}
     local skin=require("hero_realm_skin")
     skin.paper(box,opt)
-    skin.heading(box,"世界等级","hero_world_close",close)
-    local bar=UI.Row{id="hero_world_columns",width=rowW,height=44*unit,backgroundColor={119,77,45,37},
-        borderRadius=6,alignItems="center"}
-    bar:AddChild(text("当前等级 "..info.level,424,56,25))
-    bar:AddChild(text(">",48,56,34))
-    bar:AddChild(text(info.next and ("下一等级 "..(info.level+1)) or "已满级",rowW-472,56,25))
+    skin.heading(box,"天命等级","hero_world_close",close,opt.bindPressFeedback)
+    local currentX,nextX=166*unit,421*unit
+    local bar=UI.Panel{id="hero_world_columns",width=rowW,height=40*unit}
+    skin.ornament(bar,253,20,506,40,function(path)
+        path({0,0,284,0,297,20,284,40,0,40},0xe4d2ba)
+        path({293,0,506,0,506,40,293,40,306,20},0xf0dfc8)
+    end)
+    place(bar,text("当前等级  "..info.level,nil,56,27),currentX,20*unit,340,56)
+    place(bar,text(info.next and ("下一等级  "..(info.level+1)) or "已满级",nil,56,27),nextX,20*unit,245,56)
     box:AddChild(bar)
-    local list=UI.Panel{id="hero_world_rows",width=rowW,height=9*rowH+8*rowGap,marginTop=12*unit,gap=rowGap}
+    local list=UI.Panel{id="hero_world_rows",width=rowW,height=9*rowH+8*rowGap,marginTop=10*unit,gap=rowGap}
     for index=info.current[1]+2,math.min(#info.current,info.current[1]+10) do
         local q=index-2
-        local c=assert(palette[q],"未配置装备品质")
-        local shade=assert(view.colors[view.backgrounds[q]],"未配置世界等级品质底色")
+        local shade=assert(view.colors[view.backgrounds[q]],"未配置天命等级品质底色")
         local row=UI.Panel{id="hero_world_quality_"..q,width=rowW,height=rowH,flexShrink=0,
-            backgroundColor=shade.fill,borderWidth=2,borderColor=shade.edge}
-        local size=math.min(23,math.floor(134/utf8.len(c.name)))
-        local cy=rowH/2-2
-        place(row,text(c.name,158,50,size,c.fill,c.outline,"left"),91,cy,158,50)
-        place(row,text(percent(info.current[index]),176,50,23,white,"#402613"),242,cy,176,50)
-        place(row,text(info.next and percent(info.next[index] or 0) or "—",176,50,23,white,"#402613"),620,cy,176,50)
+            backgroundGradient={type="linear",direction="to-right",from=shade.fill,to=shade.tail}}
+        -- 两列共用同一品质色，右列稍暗，低档与高档都保留文字对比度。
+        place(row,UI.Panel{backgroundColor={61,33,29,32},pointerEvents="none"},401*unit,rowH/2,210*unit,rowH)
+        place(row,UI.Panel{borderWidth=2,borderColor={72,37,31,105},pointerEvents="none"},rowW/2,rowH/2,rowW,rowH)
+        local name=assert(palette[q]).name
+        place(row,text(name,151,48,utf8.len(name)>4 and 21 or 23,shade.text,shade.outline,"left"),91,rowH/2,151,48)
+        place(row,text(percent(info.current[index]),176,48,24,white,"#38251b"),currentX,rowH/2,176,48)
+        place(row,text(info.next and percent(info.next[index] or 0) or "—",176,48,24,white,"#38251b"),nextX,rowH/2,176,48)
         list:AddChild(row)
     end
     box:AddChild(list)
     local strip=UI.Row{id="hero_world_time",justifyContent="center",alignItems="center",
-        borderRadius=6,backgroundColor={117,72,39,44}}
+        borderRadius=6,backgroundColor={117,72,39,18}}
     local running=info.endsAt~=nil
     place(box,strip,center,timeY,359*unit,44*unit)
     if not info.next then
@@ -219,7 +223,7 @@ local function build(opt,info,close,upgrade)
             info.need=(info.left+config.seconds-1)//config.seconds
             timer:SetText("升级中 "..formatTime(info.left>=3600 and info.left//60*60 or info.left))
             balance:SetStyle{fontColor=info.balance<info.need and {194,38,27,255} or ink}
-            local s=require("hero_detail_ui").amount(info.need,info.balance)
+            local s=GD.fmtNum(info.balance).." / "..GD.fmtNum(info.need)
             balance:SetText(s)
             if info.updateQuick then info.updateQuick() end
         end
@@ -229,13 +233,22 @@ local function build(opt,info,close,upgrade)
         local track=UI.Panel{borderRadius=6,backgroundColor={97,57,33,255},alignItems="center",justifyContent="center",onClick=info.sources}
         track:AddChild(UI.Panel{position="absolute",left=3,top=3,borderRadius=4,width=569*math.min(1,info.balance/info.need),
             height=30,backgroundColor={237,173,55,255},pointerEvents="none"})
-        local amount=require("hero_detail_ui").amount(info.need,info.balance)
-        track:AddChild(text(amount,555,35,20,info.balance<info.need and "#FFAC92" or white,"#63351B"))
+        local amount=info.balance.." / "..info.need
+        track:AddChild(text(amount,555,39,23,white,"#4a2b13"))
         place(box,track,435,stockY,383*unit,24*unit)
         local crystal=UI.Panel{id="hero_world_stock",alignItems="center",justifyContent="center",onClick=info.sources}
         crystal:AddChild(require("hero_reward_ui").itemIcon(require("hero_reward_view").describe(info.material),55))
         place(box,crystal,135,stockY,40*unit,40*unit)
-        action(box,"upgrade","提升",center,buttonY,upgrade)
+        local btn=action(box,"upgrade","提升",center,buttonY,upgrade)
+        if info.balance<info.need then btn:SetStyle{opacity=.68,disabled=true} end
+    end
+    if opt.bindPressFeedback then
+        for _,child in ipairs(box:GetChildren()) do
+            local id=child.props.id
+            if id=="hero_world_upgrade" or id=="hero_world_speed" or id=="hero_world_reduce" then
+                opt.bindPressFeedback(child,nil,1.05)
+            end
+        end
     end
     overlay:AddChild(box)
     opt.root:AddChild(overlay)

@@ -188,7 +188,7 @@ function M.open(opt)
     local desc=caption(costText(),286,103,289,24)
     local choices={cost={},count={}}
     for _,v in ipairs(cfg.costs) do
-        table.insert(choices.cost,{v.cost,tonumber(g.world)<v.world and "世界等级"..v.world.."级解锁" or nil})
+        table.insert(choices.cost,{v.cost,tonumber(g.world)<v.world and "天命等级"..v.world.."级解锁" or nil})
     end
     for i=1,cfg.count do choices.count[i]={i} end
     local function selectBox(id,x,y,w)

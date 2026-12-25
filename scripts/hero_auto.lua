@@ -18,7 +18,7 @@ function M.lockReason(g,key)
         if reason then return reason end
     end
     if rule.world>(tonumber(g.world) or 0) then
-        return "世界等级达到"..rule.world.."级解锁"
+        return "天命等级达到"..rule.world.."级解锁"
     end
     if rule.rift>0 then
         local floors=g.riftCleared
@@ -104,7 +104,7 @@ function M.validate(g)
     for _,v in ipairs(cfg.costs) do
         if v.cost==a.cost and g.world>=v.world then allowed=true end
     end
-    assert(allowed,"世界等级不足")
+    assert(allowed,"天命等级不足")
     assert(math.tointeger(a.count) and a.count>=1 and a.count<=cfg.count,"挑战次数无效")
     assert((g.autoUsed or 0)>=0 and (g.autoUsed or 0)<=a.count,"已用次数无效")
 end

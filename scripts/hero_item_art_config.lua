@@ -1,8 +1,8 @@
 -- 由 gen_hero_item_art.py 从 R-道具美术_HeroItemArt.xlsx 生成，禁止手改。
 return {
 [100]={nameCN="唤法符卷",icon=17,desc="用于寻访神通符印。"},
-[101]={nameCN="灵晶",icon=10,desc="用于提升世界等级。"},
-[102]={nameCN="流光符卷",icon=3,desc="缩短世界等级提升所需的时间。"},
+[101]={nameCN="灵晶",icon=10,desc="用于提升天命等级。"},
+[102]={nameCN="流光符卷",icon=3,desc="缩短天命等级提升所需的时间。"},
 [103]={nameCN="封神石",icon=2,desc="施展神通时消耗的灵石。"},
 [105]={nameCN="金锭",icon=445,desc="可用于购买物品。"},
 [106]={nameCN="引魂玉",icon=7,desc="用于召请仙侍。"},
