@@ -37,6 +37,30 @@ def snapshot(folder):
     return {"规则":[[1,1061,1,108,109]], "外观":skins, "本体":levels}
 
 
+def level_page(rows):
+    """逐列核对完整周期，单独保存进阶行。非周期数据仍按原表输出。"""
+    def vector(values):
+        return "{" + ",".join(map(str, values)) + "}"
+
+    last = rows[-1]
+    body = rows[:-1]
+    for period in range(1, min(12, len(body) // 2) + 1):
+        delta = [b - a for a, b in zip(body[0][1:], body[period][1:], strict=True)]
+        if not all(all(b - a == d for a, b, d in zip(left[1:], right[1:], delta, strict=True))
+                   for left, right in zip(body, body[period:])):
+            continue
+        # 索引连续性由 render 校验。整型步长只还原本阶，不跨阶外推。
+        seeds = ",".join(vector(row[1:]) for row in body[:period])
+        values = ",".join(f"base[{i}]+step*{d}" if d else f"base[{i}]"
+                          for i, d in enumerate(delta, 1))
+        return (f"local seeds={{{seeds}}}\nlocal rows={{}}\n"
+                f"for n=0,{len(body)-1} do\n"
+                f"    local base,step=seeds[n%{period}+1],n//{period}\n"
+                f"    rows[{body[0][0]}+n]={{{values}}}\nend\n"
+                f"rows[{last[0]}]={vector(last[1:])}\nreturn rows\n")
+    return "return {\n" + "".join(f"[{r[0]}]={vector(r[1:])},\n" for r in rows) + "}\n"
+
+
 def render(data):
     rule, = data["规则"]
     skins, levels = sorted(data["外观"]), sorted(data["本体"])
@@ -72,8 +96,7 @@ def render(data):
     for stage,rows in pages.items():
         name=f"hero_wing_levels_{stage:02d}"
         out.append(f'{{first={rows[0][0]},last={rows[-1][0]},module="{name}"}},')
-        files[OUT.with_name(name+".lua")]=header+"return {\n"+"".join(
-            f"[{r[0]}]="+"{"+",".join(map(str,r[1:]))+"},\n" for r in rows)+"}\n"
+        files[OUT.with_name(name+".lua")]=header+level_page(rows)
     files[OUT]="\n".join(out+["}}",""])
     print("材料合计",costs,"满级三维",levels[-1][5:8],"满配擂台万分点",
           [levels[-1][j]+sum(r[j] for r in skins) for j in (-2,-1)])

@@ -4,17 +4,23 @@ local Rift=require("hero_rift")
 local cfg=require("hero_abyss_config")
 local M={cfg=cfg}
 local victories=setmetatable({},{__mode="k"})
-local groups={}
-for _,row in pairs(cfg.variants) do
-    local rows=groups[row.group] or {}
-    groups[row.group]=rows
-    rows[#rows+1]=row
+local groups
+local function monsterGroups()
+    if groups then return groups end
+    local index={}
+    for _,row in pairs(cfg.variants) do
+        local rows=index[row.group] or {}
+        index[row.group]=rows
+        rows[#rows+1]=row
+    end
+    for _,rows in pairs(index) do table.sort(rows,function(a,b)return a.order<b.order end) end
+    groups=index
+    return groups
 end
-for _,rows in pairs(groups) do table.sort(rows,function(a,b)return a.order<b.order end) end
 
 function M.validate(v)
     assert(type(v)=="table" and math.tointeger(v.season) and v.season>0
-        and math.tointeger(v.cleared) and v.cleared>=0 and v.cleared<=#cfg.floors,"归墟进度无效")
+        and math.tointeger(v.cleared) and v.cleared>=0 and v.cleared<=#cfg.costs,"归墟进度无效")
 end
 
 function M.passed(st)
@@ -77,7 +83,7 @@ local function schedule(row,rng)
             wave={at=t,ids={}}
             waves[#waves+1]=wave
         end
-        local chosen=pick(rng,groups[group],1,variant)
+        local chosen=pick(rng,monsterGroups()[group],1,variant)
         for _,spawn in ipairs(chosen.spawns) do
             local count=spawn[3]
             for _=1,count[1]+rng:nextInt(count[2]-count[1]+1) do

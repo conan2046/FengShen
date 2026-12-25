@@ -4,6 +4,7 @@ local HeroHome = require("hero_home")
 local UIInput = require("urhox-libs/UI/Core/Input")
 local GD = require("gamedata")
 local BalanceSim = require("balance_sim")
+local ConfigPack = require("hero_config_pack")
 local CloudSave = require("cloudsave")
 
 return function(M, ctx)
@@ -282,6 +283,7 @@ return function(M, ctx)
     M.LuaTween=require("LuaTween")
     function M.Update(dt)
         M.LuaTween.Update(dt)
+        ConfigPack.update()
         M.WarmNextMonsters()
         local world=M.EquipmentUI and M.EquipmentUI.World
         if world and world.active() then world.tick() end

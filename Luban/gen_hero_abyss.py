@@ -44,13 +44,6 @@ def snapshot(resources):
             "词缀": [[i, names[f"passiveskill_name_{i}"][1]] for i in sorted(tags)]}
 
 
-def lua(v):
-    if isinstance(v, list):
-        return "{" + ",".join(map(lua, v)) + "}"
-    require(isinstance(v, str) or type(v) is int and abs(v) < 2**53, "非安全数值")
-    return json.dumps(v, ensure_ascii=False)
-
-
 def render(t):
     (_, key), = t["入口"]
     chapters, floors = sorted(t["章节"]), sorted(t["关卡"])
@@ -76,14 +69,15 @@ def render(t):
             require(len(v[12]) == 3 and all(isinstance(x,str) and Decimal(x).is_finite() and Decimal(x)>0 for x in v[12])
                     and v[13] and min(v[13]) > 0 and v[15] > 0 and v[16] > 0, f"关卡 {i}")
             require(all(tag in tags for entry in v[9] for tag in entry[3]), f"词缀 {i}")
-    out = ["-- 由 gen_hero_abyss.py 从 "+BOOK.name+" 导出，禁止手改。", "return {keyId="+str(key)+","]
+    from hero_config_pack import package
+    # 读档、入口提示只需层数、门票和消耗，不读取战斗配置。
+    costs = ",".join(str(row[16]) for row in floors)
+    header = ("-- 由 gen_hero_abyss.py 从 "+BOOK.name+" 导出，禁止手改。\n"
+              + "local config={keyId="+str(key)+",costs={"+costs+"}}")
+    tables = []
     for sheet, field in zip(list(SCHEMA)[1:], ("chapters","floors","variants","roles","tags"), strict=True):
-        out.append(field+"={")
-        for row in sorted(t[sheet]):
-            values = ",".join(k+"="+lua(v) for k,v in zip(SCHEMA[sheet].split(), row, strict=True))
-            out.append(f"[{row[0]}]={{"+values+"},")
-        out.append("},")
-    return "\n".join(out+["}", ""])
+        tables.append((field, SCHEMA[sheet], sorted(t[sheet])))
+    return package(OUT, "abyss", header, tables)
 
 
 if __name__ == "__main__":

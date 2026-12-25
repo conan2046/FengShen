@@ -34,7 +34,7 @@ function M.cancel()
 end
 
 -- 返回 true 时由遮罩负责稍后进入。缓存可绘制时调用方继续同步执行。
-function M.wait(root,title,groups,enter,extra)
+function M.wait(root,title,groups,enter,extra,pack)
     M.cancel()
     if engine and engine.IsHeadless and engine:IsHeadless() then return false end
     local files={}
@@ -45,7 +45,8 @@ function M.wait(root,title,groups,enter,extra)
     for _,file in ipairs(extra or {}) do
         if not cache:Exists(file) then files[#files+1]=file end
     end
-    if #files==0 then return false end
+    local packs=pack and require("hero_config_pack")
+    if #files==0 and (not packs or packs.prepare(pack)) then return false end
     local cover,label,light=overlay(root,title,extra~=nil)
     active=cover
     local retry,started,attempt,failed,stopped,downloaded
@@ -56,10 +57,13 @@ function M.wait(root,title,groups,enter,extra)
         label:SetText("正在进入"..title)
         local token={}
         attempt=token
-        if cache.DownloadResources then
-            cache:DownloadResources(files,function(ok)
-                if attempt==token and active==cover then failed,downloaded=not ok,ok end
-            end)
+        local function complete(ok)
+            if attempt==token and active==cover then failed,downloaded=not ok,ok end
+        end
+        if packs then
+            packs.prefetch(pack,complete)
+        elseif cache.DownloadResources then
+            cache:DownloadResources(files,complete)
         end
     end
     retry=button(cover,"page_retry","重试",false,start)
@@ -69,6 +73,10 @@ function M.wait(root,title,groups,enter,extra)
         local dt=time:GetElapsedTime()-started
         light:SetStyle{left=115*(1-math.cos(dt*5))}
         local ready=images.ready(groups)
+        if packs then
+            ready=downloaded and packs.prepare(pack)
+            if downloaded and not ready then failed=true end
+        end
         if extra and not downloaded then
             for _,file in ipairs(extra) do
                 if not cache:Exists(file) then ready=false end
@@ -89,6 +97,11 @@ function M.wait(root,title,groups,enter,extra)
     print("[page-load] wait",title,#files)
     start()
     return true
+end
+
+-- 单独的配置入口。已缓存时直接打开，等待时沿用切页的取消、重试和过期回调保护。
+function M.config(root,title,pack,enter)
+    if not M.wait(root,title,{},enter,nil,pack) then enter() end
 end
 
 return M

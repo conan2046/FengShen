@@ -307,9 +307,12 @@ return function(M, ctx)
         elseif id=="arena" and M.UsesHeroGear() then
             if not active then M.ShowWarning("请在主线实时战斗中使用");return end
             if M.RiftUI and M.RiftUI.active() then return end
+            local arena=require("hero_arena")
+            if arena.unlocked(GD.main.heroResources) and Loading.wait(ctx.view.root,"封神擂台",{},
+                function() M.OpenHeroDestination(id,key,anchor) end,nil,"arena") then return end
             local opt=M.HeroEquipmentOptions()
             local name=opt.root:FindById("home_nickname")
-            local api,hint=require("hero_arena").mainSession(GD,name and name.props.text)
+            local api,hint=arena.mainSession(GD,name and name.props.text)
             if not api then opt.notify(hint);return end
             -- 与牧场共用历练弹窗的暂停、关页和消息层级。
             M.RiftUI=require("hero_arena_ui")
