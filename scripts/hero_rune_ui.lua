@@ -182,7 +182,10 @@ function M.details(ctx,s,selected,all)
             local tag=word(node,mark,152,23,155,51,20,0xffec94)
             tag:SetStyle{textStroke={width=3,color=p.color(0x983510)}}
         elseif up then runeFx.upgrade(node,181,31)
-        elseif ctx.dots.runes[v] then dot(node,173,23) end
+        elseif ctx.dots.runes[v] then
+            -- 玉符右上折肩相对中心偏移 44，diamond 使用 720 宽坐标。
+            dot(node,(116+44)/1.5,(90-44)/1.5)
+        end
     end
     effectsList(a,id,q,1074,398,ctx.access)
     toggle(a,330,1338,539,"一键升级所有符文",all,function()M.details(ctx,s,id,not all)end,"rune_all")
