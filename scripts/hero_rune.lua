@@ -70,6 +70,9 @@ local function valid(n,lo,hi)
 end
 function R.validate(st)
     local x=st.skills
+    if x.upgradeAll~=nil then
+        assert(R.open(st) and (x.upgradeAll==0 or x.upgradeAll==1),"符文升级范围无效")
+    end
     if x.drawCount or x.skip then
         assert(R.open(st) and (x.drawCount==1 or x.drawCount==10 or x.drawCount==100)
             and (x.skip==0 or x.skip==1),"召唤偏好无效")
@@ -190,6 +193,11 @@ function R.apply(st,req,change)
         return {action=op}
     end
     assert(R.open(st),"完成固定任务后开启符文")
+    if op=="runeUpgradeScope" then
+        assert(type(req.all)=="boolean","符文升级范围无效")
+        x.upgradeAll=req.all and 1 or 0
+        return {action=op}
+    end
     if op=="runeSettings" then
         assert(type(req.skip)=="boolean" and (req.count==1 or req.count==10 or req.count==100),"召唤偏好无效")
         x.drawCount,x.skip=req.count,req.skip and 1 or 0
@@ -254,12 +262,15 @@ function R.apply(st,req,change)
 end
 
 -- 源表逐档校验过攻防生命三项等值。主界面与战斗共用这些属性行，镶嵌不重复计入。
+function R.baseBonus(st,id)
+    local q,lv,asc=R.info(st,id)
+    if q==0 then return 0 end
+    return C.level[lv].base+R.tier(id,q).base+(asc>0 and C.ascend[asc].base or 0)
+end
 function R.baseBonuses(st)
     local total=0
     for k in pairs(st.skills and st.skills.runes or {}) do
-        local id=tonumber(k)
-        local q,lv,asc=R.info(st,id)
-        total=total+C.level[lv].base+R.tier(id,q).base+(asc>0 and C.ascend[asc].base or 0)
+        total=total+R.baseBonus(st,tonumber(k))
     end
     if total==0 then return {},0 end
     return {{type=4,scale=total},{type=5,scale=total},{type=6,scale=total}},total

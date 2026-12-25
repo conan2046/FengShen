@@ -9,7 +9,8 @@ local entry=require("hero_recruit_entry")
 local recruitFx=require("hero_recruit_fx")
 local R=require("hero_rune")
 local C,P=R.cfg,R.cfg.pool
-local day=require("hero_gear_battle").day
+local gear=require("hero_gear_battle")
+local day=gear.day
 local p=U.parts
 local box,word,icon,button,dot=p.box,p.word,p.icon,p.button,p.dot
 local M={}
@@ -42,14 +43,6 @@ function M.slotSeal(host,st,id,x,y,selected,dimmed)
     return q,lv,asc
 end
 local function grade(q) return R.names[q] or "未激活" end
-local function material(host,st,item,x,y,need,cap)
-    local _,_,id,q=R.item(item)
-    local have=R.count(st,item)
-    local row=box(host,x,y,556,88,nil,0,nil,nil,"rune_cost_"..item)
-    M.seal(row,id,q,160,44,79,false)
-    local amount=need and require("hero_detail_ui").amount(need,have) or cap
-    word(row,amount,345,44,260,64,22,need and (have<need and 0xb53020 or 0x186955) or ink)
-end
 local function paragraph(host,text,x,y,w,h,size,tint)
     return p.put(host,UI.Label{text=text,fontSize=size,fontColor=p.color(tint or ink),lineHeight=1.25,
         whiteSpace="normal",verticalAlign="middle",pointerEvents="none"},x,y,w,h)
@@ -108,76 +101,159 @@ local function advanceWindow(ctx,id,q,target,act)
     local confirm=button(a,470,916,265,"突破",function()act("activate")end,"rune_advance")
     dot(confirm,153,3)
 end
-local function runeDetail(ctx,s,id,all)
+local function inspect(ctx,item)
+    return function(anchor)
+        -- 道具提示带 zIndex，挂到通用浮层，避免打乱神通页同层控件的绘制顺序。
+        require("hero_item_access_ui").detail(ctx.access.root,item,anchor)
+    end
+end
+
+-- 没有成符时预览全部品质，不把精良档误当作已持有的目标。
+local function activateWindow(ctx,s,id,target,back,confirm,summon)
+    local card=R.tier(id,target or 1)
+    local have=R.count(state(),card.card)
+    local extra=target and target<=2 and 0 or 170
+    local a=p.popup(ctx,"符文激活",1060+extra,back)
+    word(a,C.runes[id].nameCN.." · "..s.name,470,176,800,61,29,R.colors[target] or ink)
+    M.seal(a,id,target or 0,470,307,145,false)
+    local quality=target and grade(target) or "品质随获得的符文而定"
+    word(a,quality.."　上限 "..card.limit.." 级",470,422,800,50,23,0x8d5024)
+    box(a,470,491,824,61,0xf3e2cc,12)
+    word(a,target and "激活后获得" or "符文词条预览",470,491,580,56,25)
+    effectsList(a,id,0,651+extra/2,222+extra,ctx.access,target)
+    local row=box(a,470,836+extra,600,84,nil,nil,nil,target and inspect(ctx,card.card) or nil,"rune_cost_"..card.card)
+    M.seal(row,id,target or 0,125,42,72,false)
+    word(row,target and grade(target).."符文" or "同名符文",273,42,196,62,23)
+    word(row,have.." / "..card.count,455,42,170,62,24,target and 0x236743 or red)
+    if target then
+        local b=button(a,470,941+extra,288,"激活",confirm,"rune_activate")
+        dot(b,182,5)
+    else
+        button(a,470,941+extra,288,"前往召唤",summon,"rune_get")
+    end
+end
+
+local function upgradeWindow(ctx,s,id,q,lv,asc,back,act)
+    local st=state()
+    local tier=R.tier(id,q)
+    local legendary=q==4
+    local a=p.popup(ctx,"符文详情",legendary and 1180 or 1060,back)
+    M.slotSeal(a,st,id,149,203,false)
+    word(a,lv.."级",149,299,150,46,25)
+    word(a,C.runes[id].nameCN,430,180,370,62,34,R.colors[q],"left")
+    box(a,765,180,214,52,0xf2e0c4,9)
+    word(a,"上限 "..tier.limit.." 级",765,180,210,50,23,0x88522c)
+    box(a,557,223,622,2,0xe6c7a2)
+    local value=R.baseBonus(st,id)/100
+    for i,name in ipairs({"攻击","防御","生命"}) do
+        word(a,name..string.format(" +%g%%",value),339+(i-1)*219,270,214,56,24,0x88411a)
+    end
+    box(a,470,369,825,67,0xf3e2cc,11)
+    word(a,"符文词条",470,369,360,64,27)
+    effectsList(a,id,q,582,310,ctx.access)
+    local nextLevel=lv<tier.limit and C.level[lv+1]
+    local upgrade
+    if nextLevel then
+        local have,need=R.count(st,id),nextLevel.cost
+        local bar=box(a,260,826,306,58,0xeddabb,13,0xac764b,inspect(ctx,id),"rune_cost_"..id)
+        local w=math.min(1,have/need)*300
+        if w>0 then box(bar,w/2,26,w,52,0xe8b361,10) end
+        M.seal(bar,id,0,36,26,62,false)
+        local label="碎片 "..GD.fmtNum(have).." / "..need
+        word(bar,label,181,26,224,54,#label>17 and 19 or 22)
+        if have>=need then upgrade=function()act("upgrade")end end
+    end
+    local b=button(a,260,927,306,nextLevel and "升级" or "已满级",upgrade,"rune_level")
+    if upgrade then dot(b,195,5)
+    elseif nextLevel then
+        b.props.onClick=function()ctx.tip("还缺 "..(nextLevel.cost-R.count(st,id)).." 枚"..C.runes[id].nameCN.."碎片")end
+        b:SetStyle{pointerEvents="auto"}
+    end
+    local worn=R.equipped(st,s.id)
+    if worn==id then
+        button(a,680,927,306,"卸下符文",function()act("removeRune")end,"rune_remove")
+    else
+        local bind=button(a,680,927,306,"装备符文",function()act("wear")end,"rune_bind")
+        if not worn then dot(bind,195,5) end
+    end
+    if legendary then
+        local nextAsc=C.ascend[asc+1]
+        word(a,"飞升 "..asc.." 阶",170,1050,210,70,24)
+        local ascend
+        if nextAsc then
+            local have=R.count(st,tier.card)
+            local row=box(a,417,1050,270,84,nil,nil,nil,inspect(ctx,tier.card),"rune_cost_"..tier.card)
+            M.seal(row,id,q,42,42,71,false)
+            word(row,have.." / "..nextAsc.cost,175,42,175,64,23,have<nextAsc.cost and red or ink)
+            if have>=nextAsc.cost then ascend=function()act("ascend")end end
+        end
+        local fly=button(a,705,1050,255,nextAsc and "飞升" or "已满阶",ascend,"rune_ascend")
+        if ascend then dot(fly,161,5) end
+    end
+end
+
+local function runeDetail(ctx,s,id)
     local st=state()
     local q,lv,asc=R.info(st,id)
-    local better,up,ascend=R.options(st,id)
-    local function back() M.details(ctx,s,nil,all) end
+    local better=R.options(st,id)
+    local function back() M.details(ctx,s) end
+    local submitted=false
     local function act(op)
+        if submitted then return end
+        submitted=true
         local nextCtx,res=save(ctx,{action=op,id=id,q=better})
-        if not nextCtx then return end
-        M.details(nextCtx,s,nil,all)
+        if not nextCtx then submitted=false;return end
+        if op=="upgrade" or op=="ascend" then runeDetail(nextCtx,s,id)
+        else M.details(nextCtx,s) end
         ctx.tip(res.fragments and res.fragments>0 and "已转化为 "..res.fragments.." 枚碎片" or
             ({wear="神通符文已装备",removeRune="符文已卸下",activate=q==0 and "符文已激活" or "突破成功",
               ascend="飞升成功",upgrade="升级成功"})[op])
     end
-    if better and q>0 then return advanceWindow(ctx,id,q,better,act) end
-    local a=p.popup(ctx,R.name(id),1320,back)
-    M.seal(a,id,q,470,211,136)
-    word(a,q>0 and grade(q).."　"..lv.."级　飞升"..asc.."阶" or "未激活",470,330,806,64,23)
-    effectsList(a,id,q,597,420,ctx.access)
     if q==0 then
-        local card=R.tier(id,better or 1)
-        material(a,st,card.card,470,910,card.count)
-        button(a,470,1020,260,"激活",better and function()act("activate")end or nil,"rune_activate")
-        word(a,"召唤获得同名符文后可激活",470,1150,780,64,20,muted)
-        return
-    end
-    local nextLevel=lv<R.tier(id,q).limit and C.level[lv+1]
-    material(a,st,id,345,901,nextLevel and nextLevel.cost,"已满级")
-    button(a,756,901,223,nextLevel and "升一级" or "已满级",up and function()act("upgrade")end or nil,"rune_level")
-    local price=C.ascend[asc+1]
-    material(a,st,R.tier(id,4).card,345,1034,price and price.cost,"已满阶")
-    button(a,756,1034,223,q<4 and "传奇可飞升" or price and "飞升" or "已满阶",
-        ascend and function()act("ascend")end or nil,"rune_ascend")
-    if R.equipped(st,s.id)==id then
-        button(a,470,1180,264,"卸下符文",function()act("removeRune")end,"rune_remove")
-    else
-        button(a,470,1180,264,"装备符文",function()act("wear")end,"rune_bind")
-    end
+        activateWindow(ctx,s,id,better,back,function()act("activate")end,function()
+            M.summon(ctx,nil,nil,function(current)runeDetail(current,s,id)end)
+        end)
+    elseif better then advanceWindow(ctx,id,q,better,act)
+    else upgradeWindow(ctx,s,id,q,lv,asc,back,act) end
 end
-function M.details(ctx,s,selected,all)
+function M.details(ctx,s)
     local st=state()
     local worn=R.equipped(st,s.id)
-    local id=worn or selected or s.variants[1]
-    local q=R.info(st,id)
+    local all=tonumber(st.skills and st.skills.upgradeAll)==1
+    local q=worn and R.info(st,worn) or 0
+    local owned,ready=false,false
     local active=ctx.view.active[tostring(s.slot)]==s.id
     local a=p.popup(ctx,S.cfg.groups[s.slot].name.."神通",1570)
-    local function again() M.details(ctx,s,id,all) end
-    local spec=q>0 and R.tier(id,q) or s
+    local function again() M.details(ctx,s) end
+    local spec=q>0 and R.tier(worn,q) or s
     p.tile(a,s.icon,150,212,145)
     word(a,s.name,556,171,589,61,30,red,"left")
     local cost=spec.fee>0 and "消耗 "..spec.fee.." 点灵韵" or spec.restore>0 and "恢复 "..spec.restore.." 点灵韵" or ""
     word(a,string.format("冷却 %g 秒　",spec.cd/1000)..cost,562,239,602,58,22,ink,"left")
     textStyle.draw(word,a,textStyle.layout(s.desc,808,21,true),66,370,808,21)
     box(a,470,504,825,84,0xf3e2cc,20)
-    word(a,"神通符文",202,504,250,68,25)
-    word(a,"符文总加成各门派共享",562,504,462,68,20,0x94633e)
+    word(a,"神通符文",470,504,390,68,26)
+    word(a,"符文总加成各门派共享",470,580,620,60,21,0x94633e)
     local help=box(a,828,504,78,78,nil,nil,nil,function()guide(ctx,again)end,"rune_guide")
     icon(help,39,39,39,60)
     for i,v in ipairs(s.variants) do
         local x=470+(i-(#s.variants+1)/2)*254
-        local node=box(a,x,692,233,270,nil,nil,nil,function()
+        local node=box(a,x,755,233,270,nil,nil,nil,function()
             local level=C.runes[v].unlock
             if tonumber(st.actor.level)<level then ctx.tip(level.."级解锁");return end
-            runeDetail(ctx,s,v,all)
+            runeDetail(ctx,s,v)
         end,"rune_"..v)
-        local t,n,h=M.slotSeal(node,st,v,116,90,v==worn)
-        word(node,t==0 and "未激活" or n.."级"..(h>0 and " · "..h.."阶" or ""),116,187,224,50,20)
-        word(node,C.runes[v].nameCN,116,232,228,54,23,R.colors[t] or muted)
-        if v==id then runeFx.pointer(node,116,278) end
         local better,up,ascend=R.options(st,v)
-        local mark=better and (t==0 and "可激活" or "可突破") or ascend and "可飞升"
+        local have=R.info(st,v)>0
+        if have then owned=true elseif better then ready=true end
+        if have and not worn then runeFx.available(node,116,90) end
+        local t,n,h=M.slotSeal(node,st,v,116,90,v==worn)
+        local status=t==0 and (better and "待激活" or "未激活") or n.."级"..(h>0 and " · "..h.."阶" or "")
+        if v==worn then status="已装备 "..status end
+        word(node,status,116,187,232,50,20,v==worn and 0x397337 or ink)
+        word(node,C.runes[v].nameCN,116,232,228,54,23,R.colors[t] or muted)
+        if v==worn then runeFx.pointer(node,116,278) end
+        local mark=better and t>0 and "可突破" or ascend and "可飞升"
         if mark then
             local tag=word(node,mark,152,23,155,51,20,0xffec94)
             tag:SetStyle{textStroke={width=3,color=p.color(0x983510)}}
@@ -187,19 +263,36 @@ function M.details(ctx,s,selected,all)
             dot(node,(116+44)/1.5,(90-44)/1.5)
         end
     end
-    effectsList(a,id,q,1074,398,ctx.access)
-    toggle(a,330,1338,539,"一键升级所有符文",all,function()M.details(ctx,s,id,not all)end,"rune_all")
+    if worn then
+        effectsList(a,worn,q,1110,336,ctx.access)
+    else
+        box(a,470,938,786,2,0xe2c69f)
+        local msg=owned and "选择一枚符文启用" or ready and "选择一枚符文激活" or "请召唤获得符文"
+        local empty=box(a,470,1105,800,262,nil,nil,nil,nil,owned and "rune_choose" or ready and "rune_ready" or "rune_summon_hint")
+        if owned or ready then runeFx.choose(empty,400,75) end
+        word(empty,msg,400,(owned or ready) and 166 or 130,740,74,31,(owned or ready) and 0xb55917 or 0x94633e)
+    end
+    toggle(a,330,1338,539,"一键升级所有符文",all,function()
+        local nextCtx=save(ctx,{action="runeUpgradeScope",all=not all})
+        if nextCtx then M.details(nextCtx,s) end
+    end,"rune_all")
+    -- 批量升级用分支 ID 定位所属神通，与装备状态无关。
+    local id=s.variants[1]
     local _,total,levels=R.upgradePlan(st,id,all)
     local function bulk()
-        local nextCtx,res=save(ctx,{action="bulk",id=id,all=all})
+        if tonumber(state().sequence.skills or 0)~=tonumber(st.sequence.skills or 0) then return end
+        local power=require("hero_power")
+        local before=power.calculate(gear.panel())
+        local nextCtx=save(ctx,{action="bulk",id=id,all=all})
         if not nextCtx then return end
-        M.details(nextCtx,s,id,all)
-        ctx.tip("符文共提升 "..res.levels.." 级")
+        M.details(nextCtx,s)
+        local game=require("gameui")
+        game.CombatPowerBanner.SetPower(game.powerBanner,power.calculate(gear.panel()),before)
     end
     if levels>0 then word(a,"一键消耗 "..total.." 碎片",680,1338,372,60,20,ink,"right") end
     local b=button(a,209,1448,247,"一键升级",levels>0 and bulk or nil,"rune_bulk")
     if levels>0 then dot(b,150,5) end
-    button(a,734,1448,226,active and "已装备" or "装备",not active and function()
+    button(a,734,1448,226,active and "神通已装备" or "装备神通",not active and function()
         if save(ctx,{action="active",id=s.id,slot=s.slot}) then ctx.tip("神通已装配") end
     end or nil,"skill_equip")
 end
@@ -237,7 +330,7 @@ local function probability(ctx)
     word(b,"获得传奇后重新计数，次日保留进度",410,384,798,48,19,gold)
 end
 
-local function purchase(ctx,n)
+local function purchase(ctx,n,back)
     local st=state()
     local limit=R.buyLimit(st)
     local count=math.min(1,limit)
@@ -270,27 +363,27 @@ local function purchase(ctx,n)
     button(b,243,437,237,"取消",close,"rune_buy_cancel")
     button(b,545,437,237,"确认购买",limit>0 and function()
         local nextCtx=save(ctx,{action="buyScroll",count=count,coins=count*P.coin[2]})
-        if nextCtx then M.summon(nextCtx,n) end
+        if nextCtx then M.summon(nextCtx,n,nil,back) end
     end or nil,"rune_buy_confirm")
 end
 
-local function access(ctx,n,id)
+local function access(ctx,n,id,back)
     if ctx.playing then return end
     local function treasure()
         require("hero_coupon_ui").open(ctx.access,function(changed)
-            if changed then M.summon(U.show(ctx.root,ctx),n) end
+            if changed then M.summon(U.show(ctx.root,ctx),n,nil,back) end
         end)
     end
     if id==P.coin[1] then treasure();return end
     require("hero_item_access_ui").open(ctx.access,id,function(route)
-        if route.buy then purchase(ctx,n)
+        if route.buy then purchase(ctx,n,back)
         elseif route.treasure then treasure()
         else ctx.access.go(route) end
     end,{{name="快捷购买",action="购买符卷",buy=true},{name="藏宝阁",action="前往",treasure=true}})
 end
-local function header(ctx,a,n,d)
+local function header(ctx,a,n,d,back)
     local function wallet(id,x,key)
-        local b=box(a,x,192,258,66,0x492c20,33,nil,function()access(ctx,n,id)end,key)
+        local b=box(a,x,192,258,66,0x492c20,33,nil,function()access(ctx,n,id,back)end,key)
         local item=require("hero_reward_view").describe(id)
         p.put(b,require("hero_reward_ui").plainIcon(item,56),36,33,56,56)
         local balance=tostring(R.count(state(),id))
@@ -392,21 +485,21 @@ local function stage(a,empty)
     require("hero_rune_fx").altar(area)
     if not empty then icon(area,37,407,280,228) end
 end
-function M.summon(ctx,n,rows)
+function M.summon(ctx,n,rows,back)
     local st=state()
     local prefs=st.skills or {}
     local skip=tonumber(prefs.skip)==1
     n=n or tonumber(prefs.drawCount or 1)
     local amount,why,d,item,missing=R.price(st,day(),n)
-    if d.free<P.free and n~=1 then return M.summon(ctx,1,rows) end
-    local a=p.popup(ctx,"符文召唤",1560)
+    if d.free<P.free and n~=1 then return M.summon(ctx,1,rows,back) end
+    local a=p.popup(ctx,"符文召唤",1560,back and function()back(ctx)end)
     local function change(count)
         if ctx.playing then return end
         local nextCtx=save(ctx,{action="runeSettings",count=count or tonumber(prefs.drawCount or n),skip=skip})
-        if nextCtx then M.summon(nextCtx,count or n) end
+        if nextCtx then M.summon(nextCtx,count or n,nil,back) end
     end
     local balance=R.count(st,item)
-    header(ctx,a,n,d)
+    header(ctx,a,n,d,back)
     stage(a,rows)
     if amount>0 then
         for i,k in ipairs({100,10}) do
@@ -426,14 +519,14 @@ function M.summon(ctx,n,rows)
     end
     local function draw(coins)
         local nextCtx,res=save(ctx,{action="summon",day=day(),count=n,cost=amount,coins=coins})
-        if nextCtx then M.summon(nextCtx,n,res.results) end
+        if nextCtx then M.summon(nextCtx,n,res.results,back) end
     end
     local function call()
         if ctx.playing then ctx.finish();return end
         if missing>0 then
             local coins=missing*P.coin[2]
             if coins>R.count(state(),P.coin[1]) then
-                ctx.confirm("金锭不足","补齐 "..missing.." 卷需要 "..coins.." 金锭。","获取金锭",function()access(ctx,n,P.coin[1])end)
+                ctx.confirm("金锭不足","补齐 "..missing.." 卷需要 "..coins.." 金锭。","获取金锭",function()access(ctx,n,P.coin[1],back)end)
             else
                 ctx.confirm("补足唤法符卷","还差 "..missing.." 卷，需 "..coins.." 金锭。\n是否补齐并召唤 "..n.." 次？",
                     "确认召唤",function()draw(coins)end)

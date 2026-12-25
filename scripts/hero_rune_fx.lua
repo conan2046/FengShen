@@ -124,6 +124,17 @@ local function glow(c,x,y,r,red,green,blue,opacity)
     nvgFillPaint(c,nvgRadialGradient(c,x,y,1,r,nvgRGBA(red,green,blue,math.floor(opacity)),nvgRGBA(red,green,blue,0)))
     nvgFill(c)
 end
+function M.available(host,x,y)
+    return ornament(host,x/1.5,y/1.5,134,134,function(_,_,c)
+        glow(c,67,67,66,249,167,46,210)
+    end)
+end
+function M.choose(host,x,y)
+    return ornament(host,x/1.5,y/1.5,40,44,function(path)
+        path({4,17,20,1,36,17,20,9},0xfbd798,0xe5b365,1.6)
+        path({4,38,20,22,36,38,20,30},0xffc450,0xb46219,1.8)
+    end)
+end
 function M.play(host,rows,finish)
     local elapsed,done=0,false
     local n=math.min(10,#rows)
