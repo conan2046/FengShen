@@ -186,9 +186,10 @@ function M.apply(draft,req,change,balance)
     if req.kind=="claimMilestone" then
         return require("hero_milestones").claim(draft,req,change,credit)
     end
-    if req.kind=="claimWeekly" then
-        assert(M.unlocked(draft) and not req.advanced and not req.group,"进阶赏赐暂未开放")
+    if req.kind=="claimWeekly" or req.kind=="buyWeekly" then
+        assert(M.unlocked(draft) and not req.advanced and not req.group,"周赏请求无效")
         assert(p.daily.day==req.day and req.period==p.weekly.period,"周赏期次已变化")
+        if req.kind=="buyWeekly" then return Weekly.buy(draft,req.price,change,balance) end
         return Weekly.claim(draft,change)
     end
     if req.kind=="claim" then assert(req.day==p.daily.day,"功课日期已变化") end

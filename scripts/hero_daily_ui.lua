@@ -20,10 +20,10 @@ local opt,curtain,tab,lastCheck,timer
 local show
 local function state() return GD.main.heroResources end
 local function todayRed(st) return #Progress.ready(st,2)>0 or #Progress.ready(st,6)>0 end
-local function submit(kind,group,period,id)
+local function submit(kind,group,period,id,price)
     local st=state()
     return GD.ChangeHeroResources("progress",(tonumber(st.sequence.progress) or 0)+1,
-        {day=Battle.day(),open={[cfg.daily.feature]=Progress.unlocked(st)},kind=kind,group=group,period=period,id=id})
+        {day=Battle.day(),open={[cfg.daily.feature]=Progress.unlocked(st)},kind=kind,group=group,period=period,id=id,price=price})
 end
 
 local function bar(parent,x,y,w,pct)
@@ -112,36 +112,98 @@ local function timeLeft()
     return string.format("剩余  %02d:%02d:%02d",left//3600,left//60%60,left%60)
 end
 
+local function buyWeekly(p,st,owner,period)
+    local price=Weekly.price
+    local owned=tonumber(st.items[tostring(Weekly.coupon)]) or 0
+    local enough=owned>=price
+    word(p,"消耗 "..price.." 张广告券",173,750,248,38,24)
+    word(p,"持有 "..GD.fmtNum(owned).." 张",173,785,248,32,20,enough and "#38623b" or "#a63922")
+    local modal
+    local function ask()
+        if modal or curtain~=owner or Award.isOpen(opt.root) then return end
+        if not enough then opt.notify("广告券不足，还差 "..(price-owned).." 张");return end
+        modal=UI.Panel{id="weekly_confirm",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
+            backgroundColor={16,22,28,170},zIndex=5}
+        owner:AddChild(modal)
+        local function close()
+            if not modal or owner~=curtain then return false end
+            modal:Destroy();modal=nil
+            return true
+        end
+        modal.props.onClick=close
+        local c=D.card(modal,360,628,536,342,opt)
+        skin.heading(c,"解锁进阶赏赐","weekly_cancel",close,opt.bindPressFeedback)
+        word(c,"消耗 "..price.." 张广告券，解锁本周进阶赏赐？",268,105,465,44,25)
+        word(c,"可补领本周已达档位，周一零点重置。",268,156,462,40,22)
+        word(c,"持有广告券  "..GD.fmtNum(owned),268,200,444,35,21,"#38623b")
+        opt.bindPressFeedback(D.button(c,"weekly_back","取消",160,272,true,close))
+        opt.bindPressFeedback(D.button(c,"weekly_pay","确认解锁",376,272,false,function()
+            if not close() then return end
+            local ok,result=submit("buyWeekly",nil,period,nil,price)
+            if not ok then opt.notify(tostring(result):gsub("^.-:%d+: ",""));return end
+            show(2)
+            if not result.duplicate then opt.notify("本周进阶赏赐已解锁","success") end
+        end))
+    end
+    opt.bindPressFeedback(D.button(p,"weekly_buy","解锁进阶",423,767,false,ask),nil,1.05)
+end
+
+local function weekNode(row,i,tier,score)
+    local reached=score>=tier.score
+    local nextTier=Weekly.rows[i+1]
+    local function segment(y,on)
+        rect(row,224,y,12,61,on and "#bc762d" or "#bda68d","#87603c",1)
+    end
+    if i>1 then segment(29,reached) end
+    if nextTier then segment(89,score>=nextTier.score) end
+    skin.ornament(row,224,59,82,76,function(path)
+        path({41,1,81,38,41,75,1,38},reached and 0xab511c or 0xe4d2b8,0x784328,2)
+        path({41,6,75,38,41,70,7,38,41,6},nil,reached and 0xffce6c or 0xc29e73,1.6)
+    end)
+    word(row,tostring(tier.score),224,59,61,39,25,reached and white or ink)
+end
+
 local function weekly(p,st,owner)
     local w=st.progress.weekly
     local score,claimed,period=tonumber(w.score),tonumber(w.claimed),tonumber(w.period)
+    local advanced=tonumber(w.advancedClaimed)
     rect(p,305,130,560,100,{89,53,23,42},nil,1)
     icon(p,cfg.daily.pointItem,78,128,62)
     word(p,"本周积分  "..score,206,110,192,39,25)
     timer=word(p,timeLeft(),432,110,225,39,23)
     word(p,"每领一枚功课玉牌积一分，周一零点重置",326,150,455,33,19)
-    word(p,"积分",98,211,105,43,22)
-    word(p,"免费赏赐",239,211,158,43,23)
-    word(p,"进阶赏赐",440,211,192,43,23)
-    local body,scroll=list(p,"week_list",521,552)
+    word(p,"免费赏赐",126,209,158,43,23)
+    word(p,"积分",249,209,105,43,22)
+    word(p,"进阶赏赐",433,209,192,43,23)
+    local body,scroll=list(p,"week_list",474,472)
     local function take() collect(owner,nil,period) end
     for i,tier in ipairs(Weekly.rows) do
-        local row=Parts.row(body,840,201)
+        local row=Parts.row(body,840,177)
         local opened=score>=tier.score
         local available=opened and claimed<i
+        local extraReady=advanced and opened and advanced<i
         local col=opened and {155,65,20,255} or {109,91,76,255}
-        word(row,tostring(tier.score),73,66,110,52,31,col)
+        weekNode(row,i,tier,score)
         local free,extra=Weekly.preview(st,tier)
-        local b=D.reward(opt.root,row,free[1],214,57,75,available and take,"weekly_free_"..i)
-        if available then F.diamond(b,70,4,"weekly_ready_"..i) end
-        word(row,available and "可领取" or opened and "已领取" or "未达成",214,111,124,33,19,col)
+        local b=D.reward(opt.root,row,free[1],101,46,72,available and take,"weekly_free_"..i)
+        if available then F.diamond(b,68,4,"weekly_ready_"..i) end
+        word(row,available and "可领取" or opened and "已领取" or "未达成",101,99,124,30,19,col)
         for j,g in ipairs(extra) do
-            local x=415+(j-1.5)*103
-            D.reward(opt.root,row,g,x,65,75,nil,"weekly_locked_"..i.."_"..j)
-            Parts.icon(row,35,(x+31)*1.5,53,41)
+            local x=408+(j-(#extra+1)/2)*107
+            local suffix=i.."_"..j
+            local id=(advanced and "weekly_extra_" or "weekly_locked_")..suffix
+            local cell=D.reward(opt.root,row,g,x,advanced and 46 or 59,72,extraReady and take,id)
+            if not advanced then Parts.icon(row,35,(x+29)*1.5,46,41)
+            elseif extraReady then F.diamond(cell,68,4,"weekly_extra_ready_"..suffix) end
+        end
+        if advanced then
+            word(row,extraReady and "可领取" or opened and "已领取" or "未达成",408,99,184,30,19,col)
         end
     end
-    if claimed>1 then scroll:SetScrollDirect(0,math.min(claimed-1,#Weekly.rows-4)*201) end
+    local through=Weekly.through(w)
+    if through>1 then scroll:SetScrollDirect(0,math.min(through-1,#Weekly.rows-4)*177) end
+    if advanced then word(p,"本周进阶赏赐已解锁",305,767,440,48,25,"#38623b")
+    else buyWeekly(p,st,owner,period) end
 end
 
 local getOptions
@@ -163,7 +225,7 @@ local function sync()
     return true
 end
 
-show=function(index)
+show=function(index,fromTab)
     M.close()
     if not sync() then return end
     opt=getOptions()
@@ -193,9 +255,15 @@ show=function(index)
     local dots={todayRed(st),Weekly.ready(st),Tasks.ready(st,Tasks.story),Tasks.ready(st,Tasks.rift)}
     for i,label in ipairs(labels) do
         local x=305+(i-(#labels+1)/2)*(#labels==4 and 138 or 182)
-        D.button(p,"daily_tab_"..i,label,x,868,i~=index,function()
-            if owner==curtain and i~=tab then show(i) end
+        local button=D.button(p,"daily_tab_"..i,label,x,868,i~=index,function()
+            if owner==curtain and i~=tab then show(i,true) end
         end,true)
+        opt.bindPressFeedback(button,nil,1.06)
+        -- 切页会销毁旧按钮，新选中的按钮接续松手回弹。
+        if fromTab and i==index then
+            button:Animate{keyframes={[0]={scale=1.06},[1]={scale=1}},
+                duration=0.12,easing="easeOut",fillMode="backwards"}
+        end
         if dots[i] then
             F.diamond(p,x+58,846,"daily_tab_red_"..i)
         end
