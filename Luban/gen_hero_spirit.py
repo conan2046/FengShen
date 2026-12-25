@@ -11,8 +11,9 @@ OUT = ROOT / "scripts/hero_spirit_config.lua"
 SCHEMA = {"器灵": "id slot quality nameCN art suit effect materials limit",
           "套装": "id nameCN glyph tiers", "被动": "id definitionCN buffs attrs",
           "强化": "level item cost minimum", "洗炼": "quality item prices",
-          "通用": "id condition refund", "战斗": "id chance interval cooldown value duration stacks modifiers"}
-ARRAYS = {"materials", "tiers", "buffs", "attrs", "prices", "condition", "modifiers"}
+          "通用": "id condition refund bookLevel seasonBookLevel bookStrength fusionCount fusionQualities",
+          "战斗": "id chance interval cooldown value duration stacks modifiers"}
+ARRAYS = {"materials", "tiers", "buffs", "attrs", "prices", "condition", "modifiers", "fusionQualities"}
 SETS = {1001: ("玄元", 10), 1002: ("破军", 13), 1003: ("七煞", 3),
         1004: ("混元真火", 22), 1005: ("山海战歌", 15), 1006: ("三才", 17)}
 SLOTS = "神兵 战盔 肩甲 战甲 护手 护腿 云靴 护腕 腰带 灵链 护符 灵戒".split()
@@ -153,10 +154,14 @@ def snapshot(resources):
         elif k == 16110:
             modifiers = [[a[2], a[7][3]//10000] for a in b[22]]
         events.append([k, prob, interval, cooldown, value, duration, stacks, modifiers])
+    book = {r["season"]: r for r in cfg["EquipPowerShowBookLvs"]}
+    require(book[0]["strengthen"] == book[1]["strengthen"], "图鉴强化等级需分赛季配置")
     return {"战斗": events, "器灵": items, "套装": [[k, *v, rules[k]] for k, v in SETS.items()], "被动": passive,
             "强化": [[r[0], *r[1][0], r[2]] for r in rows("tGEquipPowerFortify")],
             "洗炼": [[r["RefiningCost"], r["itemID"], r["num"]] for r in cfg["EquipPowerRefiningCost"]],
-            "通用": [[1, cfg["EquipPowerEntryCondition"], cfg["EquipPowerRefiningReturn"]]]}
+            # 蚀梦提前开放五合一，先祖散件与套装共用合成池。
+            "通用": [[1, cfg["EquipPowerEntryCondition"], cfg["EquipPowerRefiningReturn"],
+                    book[0]["lv"], book[1]["lv"], book[0]["strengthen"], 5, [9, 10]]]}
 
 
 def render(tables):
@@ -180,6 +185,9 @@ def render(tables):
     for q, item, prices in tables["洗炼"]:
         require(item == 121 and prices and min(prices) > 0, q)
     require(result["rules"][1]["condition"] == [0]*6 and result["rules"][1]["refund"] == 5000, "洗炼规则")
+    rules = result["rules"][1]
+    require(min(rules["bookLevel"], rules["seasonBookLevel"]) > 0 and rules["bookStrength"] in result["levels"], "图鉴等级")
+    require(rules["fusionCount"] == 5 and rules["fusionQualities"] == [9, 10], "先祖合成范围")
     return "-- 由 gen_hero_spirit.py 从 R-器灵_HeroSpirit.xlsx 导出。\nreturn " + to_lua(result, 0) + "\n"
 
 
