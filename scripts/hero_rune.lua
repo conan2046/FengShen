@@ -209,7 +209,9 @@ function R.apply(st,req,change)
         x.drawCount,x.skip=req.count,req.skip and 1 or 0
         return {action=op}
     end
-    if op=="resonate" or op=="claimRank" or op=="activateThrough" then return book.apply(st,req,change) end
+    if op=="resonate" or op=="claimRank" or op=="activateThrough" or op=="lightRune" or op=="convertRunes" then
+        return book.apply(st,req,change)
+    end
     if op=="buyScroll" then
         assert(valid(req.count,1,R.buyLimit(st)),"可购数量已变化，请重新确认")
         assert(req.coins==req.count*P.coin[2],"价格已变化，请重新确认")
