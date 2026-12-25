@@ -1098,16 +1098,17 @@ local function counter(c,p,sell,reason)
         {"选择战利品和钥匙，提交后随机获得图鉴绘章。"},{"集齐每一组绘章可领取任务奖励。"}})
     FX.counter(p,reason=="enter",reason=="exchange")
     banner(p,sell and "战利品兑换处" or "任务柜台",443)
-    rect(p,360,1228,720,105,{35,27,36,255})
+    local menuY=1228+c.extra
+    rect(p,360,menuY+c.bottom/2,720,105+c.bottom,{35,27,36,255},nil,0)
     back()
     for i,name in ipairs({"狩猎","战利品"}) do
         local x=452+(i-1)*165
         local active=(i==2)==sell
-        if active then rect(p,x,1228,152,99,{103,66,40,255});rect(p,x,1178,152,3,gold) end
-        local face=Skin.face(p,x,1228,154,100)
+        if active then rect(p,x,menuY,152,99,{103,66,40,255});rect(p,x,menuY-50,152,3,gold) end
+        local face=Skin.face(p,x,menuY,154,100)
         if i==1 then glyph(face,13,77,31,51) else badge(face,15,77,31,51) end
         text(face,name,77,75,140,21,active and gold or white)
-        tap(p,"tab"..i,x,1228,154,100,function()draw(i==1 and "hunt" or "exchange")end,face)
+        tap(p,"tab"..i,x,menuY,154,100,function()draw(i==1 and "hunt" or "exchange")end,face)
     end
 end
 local function portrait(parent,i,x,y,s)
@@ -1124,17 +1125,27 @@ local function wrap(p,s,x,y,width,limit)
 end
 local function cards(p,c,t,y,x,width)
     local entries=Q.cards(t)
-    local row=scroll(p,x,y,width,116,95*#entries,true)
+    -- 纸面增高时显示更多完整行，列数超出可视宽度时仍横滑。
+    local pitch=116
+    local maxRows=math.max(1,math.ceil(#entries/(width//95)))
+    local rows=math.min(maxRows,1+c.extra//pitch)
+    local cols=math.ceil(#entries/rows)
+    local grow=(rows-1)*pitch
+    local gap=(c.extra-grow)/4
+    local contentW=math.max(width,95*cols)
+    local row=scroll(p,x,y+grow/2+gap,width,rows*pitch,contentW,true)
     for j,id in ipairs(entries) do
-        local cx=47+(j-1)*95
+        local cx=contentW/2+((j-1)%cols-(cols-1)/2)*95
+        local dy=(j-1)//cols*pitch
         local d=View.describe(id)
         local cell=put(row,UI.Panel{borderWidth=4,borderRadius=7,borderColor=d.border,
-            backgroundColor=d.base,onClick=function(node)Access.detail(c.opt.root,id,node)end},cx,45,70,83)
+            backgroundColor=d.base,onClick=function(node)Access.detail(c.opt.root,id,node)end},cx,45+dy,70,83)
         put(cell,Reward.itemIcon(d,102),33,38,68,68)
         text(cell,"×"..Q.cardAmount(t,j),48,67,38,15)
         if R.balance(c.st,id)>0 then glyph(cell,45,10,68,20) end
-        text(row,d.name,cx,100,91,16,ink,true)
+        text(row,d.name,cx,100+dy,91,16,ink,true)
     end
+    return grow+2*gap
 end
 hunt=function(c,p,reason)
     counter(c,p,false,reason)
@@ -1156,16 +1167,18 @@ hunt=function(c,p,reason)
         if not Q.huntOpen(r,h) then glyph(grid,35,x+25,71,25) end
         tap(grid,"hunter"..i,x,50,98,96,function()c.viewHunt=i;draw("hunt")end,art)
     end
-    part(p,"paper",360,875,684,550)
+    part(p,"paper",360,875+c.extra/2,684,550+c.extra)
     banner(p,t.title,643)
-    rect(p,156,827,217,243,{36,53,74,255},{163,108,57,255},12)
-    local target=portrait(p,t.id,156,813,177)
-    rect(p,156,921,215,51,{23,19,31,225})
-    text(p,t.name.."   "..t.level.."级",156,922,205,21)
+    local details=cards(p,c,t,889,478,387)
+    local center=details/2
+    rect(p,156,827+center,217,243,{36,53,74,255},{163,108,57,255},12)
+    local target=portrait(p,t.id,156,813+center,177)
+    rect(p,156,921+center,215,51,{23,19,31,225})
+    text(p,t.name.."   "..t.level.."级",156,922+center,205,21)
     local open=Q.huntOpen(r,t)
-    rect(p,104,713,129,41,{150,47,33,255})
-    text(p,not open and "未解锁" or r.hunt==t.id and "狩猎中" or "选择狩猎",104,713,128,20,gold)
-    tap(p,"target",156,827,217,250,function()
+    rect(p,104,713+center,129,41,{150,47,33,255})
+    text(p,not open and "未解锁" or r.hunt==t.id and "狩猎中" or "选择狩猎",104,713+center,128,20,gold)
+    tap(p,"target",156,827+center,217,250,function()
         if not open then notify("通关层数或提交次数不足")
         elseif r.hunt~=t.id then commit{op="hunt",target=t.id} end
     end,target)
@@ -1181,9 +1194,9 @@ hunt=function(c,p,reason)
     end
     D.word(p,line,478,763,379,40,24,ink,nil,"left")
     section("图鉴绘章    "..Q.collected(c.st,t).." / "..#Q.cards(t),284,805,383)
-    cards(p,c,t,889,478,387)
-    section("委托人    "..t.client,50,989,617)
-    local desc=scroll(p,360,1070,606,108,math.max(108,math.ceil(utf8.len(t.story)/30)*29))
+    section("委托人    "..t.client,50,989+details,617)
+    local storyH=108+c.extra-details
+    local desc=scroll(p,360,1016+details+storyH/2,606,storyH,math.max(storyH,math.ceil(utf8.len(t.story)/30)*29))
     wrap(desc,t.story,303,15,606,30)
 end
 local function quests(c)
@@ -1202,12 +1215,13 @@ local function quests(c)
 end
 exchange=function(c,p,reason)
     counter(c,p,true,reason)
-    part(p,"paper",360,825,684,649)
+    part(p,"paper",360,825+c.extra/2,684,649+c.extra)
     banner(p,"图鉴绘章预览",552)
     local t=cfg.hunts[c.loot or c.v.r.hunt]
-    cards(p,c,t,666,360,525)
-    text(p,"金钥随机获得 2 枚绘章，银钥随机获得 1 枚",360,751,621,20,rust,true)
-    rect(p,360,790,590,1,{183,136,77,191})
+    local preview=cards(p,c,t,666,360,525)
+    local sockets=(preview+c.extra)/2
+    text(p,"金钥随机获得 2 枚绘章，银钥随机获得 1 枚",360,751+preview,621,20,rust,true)
+    rect(p,360,790+preview,590,1,{183,136,77,191})
     local function choose(key)
         local rows={}
         for _,h in ipairs(key and {rule.silver,rule.gold} or cfg.hunts) do
@@ -1224,20 +1238,20 @@ exchange=function(c,p,reason)
     for i,x in ipairs({247,473}) do
         local id
         if i==1 and c.loot then id=t.trophy elseif i==2 then id=c.key end
-        text(p,i==1 and "选择战利品" or "选择钥匙",x,846,200,22,ink,true)
-        local face=Skin.face(p,x,926,98,98)
+        text(p,i==1 and "选择战利品" or "选择钥匙",x,846+sockets,200,22,ink,true)
+        local face=Skin.face(p,x,926+sockets,98,98)
         part(face,"socket",49,49,98,98)
         if id then D.icon(face,id,49,47,68);text(face,R.balance(c.st,id).." / 1",49,82,80,16)
         else text(face,"+",49,47,96,49) end
-        tap(p,"socket"..i,x,926,112,116,function()choose(i==2)end,face)
+        tap(p,"socket"..i,x,926+sockets,112,116,function()choose(i==2)end,face)
     end
     local ready=c.loot and c.key
-    text(p,ready and "消耗各 1 件，提交后获得随机绘章" or "请先放入战利品和钥匙",360,1016,540,20,ink,true)
-    button(p,"submit","提交",360,1092,233,68,ready,function()
+    text(p,ready and "消耗各 1 件，提交后获得随机绘章" or "请先放入战利品和钥匙",360,1016+c.extra,540,20,ink,true)
+    button(p,"submit","提交",360,1092+c.extra,233,68,ready,function()
         if not ready then choose(c.loot~=nil) else commit{op="exchange",target=c.loot,key=c.key} end
     end)
-    local book=badge(p,138,611,1077,55);text(p,"绘章",611,1120,100,18)
-    tap(p,"quests",611,1091,108,109,function()quests(c)end,book)
+    local book=badge(p,138,611,1077+c.extra,55);text(p,"绘章",611,1120+c.extra,100,18)
+    tap(p,"quests",611,1091+c.extra,108,109,function()quests(c)end,book)
 end
 draw=function(page,reason)
     local c=current
@@ -1253,7 +1267,7 @@ draw=function(page,reason)
     c.root=put(c.opt.root,UI.Panel{id="rift_"..page.."_page",zIndex=580,onClick=function()end,
         backgroundColor=page=="marks" and {0,0,0,0} or (page=="main" or page=="abyss") and {14,32,59,255} or {55,34,29,255}},w/2,h/2,w,h)
     local contentH=1280+(page=="main" and c.extra or 0)
-    if page=="vault" then
+    if page=="vault" or page=="hunt" or page=="exchange" then
         contentH=1280+c.extra
         local top=c.centerY-contentH/2
         if top>0 then rect(c.root,w/2,top/2,720,top+1,{10,25,47,255},nil,0) end
