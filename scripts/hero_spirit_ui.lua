@@ -201,8 +201,9 @@ local function totalsText(sums)
  end
  return table.concat(a,"    ")
 end
-local function info(title,text)
- local width,size=516,22
+-- 与 hero_dialog.word 共用字体和坐标换算，卡片高度按最终行数计算。
+local function wrapText(text,width,size)
+ if text=="" then return {} end
  local face=require("urhox-libs/UI/Core/Theme").FontFace("sans","normal")
  local wrap=require("hero_skill_text").layout
  local rows={}
@@ -213,6 +214,11 @@ local function info(title,text)
    rows[#rows+1]=table.concat(parts)
   end
  end
+ return rows
+end
+local function info(title,text)
+ local width,size=516,22
+ local rows=wrapText(text,width,size)
  local h=math.min(910,155+#rows*35)
  local panel=modal(title,h)
  local body=scroller(panel,c.opt,303,h/2+15,528,h-108,math.max(h-108,#rows*35+14))
@@ -231,7 +237,8 @@ local function bookItem(v)
  local lv,strength=row.season and rules.seasonBookLevel or rules.bookLevel,rules.bookStrength
  local suit=sets[row.suit]
  local effect=suit and suitText(row.suit) or row.effect>0 and cfg.passives[row.effect].definitionCN or ""
- local description=lines(effect,14)
+ local effectWidth,effectSize=350,21
+ local description=wrapText(effect,effectWidth,effectSize)
  local n=#source.base+(row.season and 1 or 0)
  local content=113+36*n+42*#source.groups+(#description>0 and 46+#description*31 or 0)
  local h=math.min(1010,193+content)
@@ -263,7 +270,7 @@ local function bookItem(v)
  end
  if #description>0 then
   heading(body,y,suit and "套装效果" or "器灵效果",366)
-  for i,line in ipairs(description)do word(body,line,183,y+10+i*31,318,33,21,brown,nil,"left") end
+  for i,line in ipairs(description)do word(body,line,183,y+10+i*31,effectWidth,33,effectSize,brown,nil,"left") end
  end
  local via=row.quality==11 and "贪婪深渊（暂未开放）" or row.season and "蚀梦秘境获取" or "普通秘境获取"
  word(layer,via,360,665+h/2,450,40,22,gold,"#311807")
