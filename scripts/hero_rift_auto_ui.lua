@@ -65,7 +65,7 @@ return function(c,ui,selected,count,gifts)
             if not target or target<1 or target>v.tiers then ui.notify("已到当前可选倍率边界");return end
             local unit=rule.costs[target]
             if unit>v.amount then ui.notify("钥匙不足");return end
-            draft.unit,draft.budget=unit,unit
+            draft.unit,draft.budget=unit,A.maxBudget(v.amount,unit)
             A.trim(c.st,v,draft)
             draw()
         end

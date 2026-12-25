@@ -147,16 +147,26 @@ local function display(root,queue)
     else
         overlay=render(root,page.rows,page.preview,advance,inspect,page.more,page.heading)
     end
-    if page.nextRun then overlay.actionHint:SetText("即将继续挑战，点击空白处停止") end
     if page.autoClose then
-        local elapsed=0
+        local delay=page.victory and require("hero_rift_config").season[1].autoNextSeconds or 2
+        local elapsed,last=0
+        local function countdown()
+            if not page.victory then return end
+            local n=math.ceil(delay-elapsed)
+            if n==last or n<=0 then return end
+            last=n
+            overlay.actionHint:SetText(string.format("点击空白处关闭（%d）",n))
+        end
+        countdown()
         function overlay:Update(dt)
-            if detail then elapsed=0;return end
+            if detail then return end
             elapsed=elapsed+dt
-            if elapsed>=2 then
+            if elapsed>=delay then
                 self.Update=nil
                 advance()
                 if page.nextRun and not queue[1] then page.nextRun() end
+            else
+                countdown()
             end
         end
     end
@@ -173,10 +183,10 @@ local function push(root,page)
     if #queue==1 then display(root,queue) end
 end
 
-function M.enqueueRiftVictory(root,receipt,setupScroll,nextRun)
+function M.enqueueRiftVictory(root,receipt,setupScroll,nextRun,autoClose)
     if receipt.failed or receipt.duplicate then return end
     push(root,{victory=true,rows=View.riftRows(receipt),setupScroll=setupScroll,
-        autoClose=nextRun~=nil,nextRun=nextRun})
+        autoClose=autoClose or nextRun~=nil,nextRun=nextRun})
 end
 
 function M.enqueue(root,ok,receipt,preview,heading)

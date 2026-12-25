@@ -114,6 +114,6 @@ return function(parent,rows,advance,inspect,itemIcon,setupScroll)
     end
     for i,row in ipairs(rows) do cell(grid,i,row,inspect,itemIcon) end
     if #rows==0 then D.word(grid,"本次未掉落物品",310,59,460,50,27,D.white,"#211725") end
-    cover.actionHint=D.word(root,"点击空白处关闭",360,941+extra,390,36,29,D.white,"#211725")
+    cover.actionHint=D.word(root,"点击空白处关闭",360,941+extra,620,36,29,D.white,"#211725")
     return cover
 end

@@ -8,7 +8,7 @@ from hero_workbook import ROOT, compact_rows, generate, require
 BOOK = ROOT / "Luban/Datas/func/R-器灵秘境_HeroRift.xlsx"
 OUT = ROOT / "scripts/hero_rift_config.lua"
 SCHEMA = {
-    "赛季":"id durationDays ticket adAmount adLimit normalTicket normalAdAmount silver gold bossChance bossLimit guarantee cloudKey powerKey costs levels revives autoHours autoPowerLevels",
+    "赛季":"id durationDays ticket adAmount adLimit normalTicket normalAdAmount silver gold bossChance bossLimit guarantee cloudKey powerKey costs levels revives autoHours autoPowerLevels autoNextSeconds",
     "首件":"id kind target reward automatic",
     "楼层":"id season level name condition fight powerLevel boss groups day rank preview souls tip route monsterDrops",
     "赐福":"id level group season",
@@ -338,7 +338,8 @@ def natural_perfect(tables):
 def render(tables):
     require(len(tables["楼层"])==1040 and len(tables["宝库"])==264 and len(tables["猎物"])==18,"秘境数据不全")
     require(tables["赛季"][0][1]>0,"赛季持续天数无效")
-    hours,levels=tables["赛季"][0][-2:]
+    hours,levels,delay=tables["赛季"][0][-3:]
+    require(isinstance(delay,int) and delay>0,"自动挑战倒计时秒数无效")
     require(hours>0,"自动挑战有效小时数无效")
     require(len(levels)==9 and levels==sorted(levels) and levels[0]>=0,"器灵自动分解层数配置无效")
     require(len({r[0] for r in tables["狩猎图鉴"]})==len(tables["狩猎图鉴"])==162,"狩猎绘章映射有误")

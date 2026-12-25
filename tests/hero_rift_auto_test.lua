@@ -56,6 +56,8 @@ d.left.kind=12;assert(A.door(d,2)==1)
 d.left.kind,d.right.kind,d.right.stars=1,1,3
 assert(A.door(d,1)==1 and A.door(d,2)==1)
 local p=A.settings(s,Q.view(s,day),cfg.floors[1031],1,{["2000004"]=1})
+assert(p.level==2 and p.budget==9 and cfg.season[1].autoNextSeconds==3)
+assert(A.maxBudget(9,5)==5 and A.maxBudget(9,3)==9 and A.maxBudget(9,1)==9)
 p.budget=2
 local function run(state,plan)
     local req=assert(A.prepare(state,Q.view(state,day),plan,now))
@@ -74,9 +76,12 @@ local first,result,more=run(s,p)
 assert(more and p.budget==1 and R.balance(first,2000001)==8 and R.balance(first,2000004)==0)
 assert(first.gear.rift.cleared==31 and first.gear.rift.autoPrefs["1"].budget==2)
 local second,again,repeatMore=run(first,p)
-assert(not repeatMore and again.floor==31 and R.balance(second,2000001)==7)
+assert(not repeatMore and again.floor==32 and second.gear.rift.cleared==32 and R.balance(second,2000001)==7)
 assert(not A.prepare(second,Q.view(second,day),p,now))
 local step=A.settings(first,Q.view(first,day),cfg.floors[1031],1)
+assert(step.level==2 and step.budget==8)
+step.level=1
+assert(A.prepare(first,Q.view(first,day),step,now).floor==1031)
 step.level=2
 assert(A.prepare(first,Q.view(first,day),step,now).floor==1032)
 assert(not A.prepare(first,Q.view(first,day),step,now+86400000))
