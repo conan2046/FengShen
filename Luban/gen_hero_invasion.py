@@ -12,6 +12,7 @@ SCHEMA = {
     "血条": "id template source hp attack defense drop",
     "首领基础": "id attrs",
     "日榜奖励": "id cap drop",
+    "个人奖励": "id bars drop",
 }
 BOSSES = [
     (1001, 100, "火灵圣母", "038", 1001, [80, 20]),
@@ -61,7 +62,8 @@ def snapshot(resources):
             tiers.append([tid*1000+r[1], tid, r[1], str(int(r[2])), str(int(r[3])), r[6], r[9][0]])
     ranks = [[i, cap, drops[0]] for i, cap, season, drops in rows("tLeaderCrusadeRank") if season == 0]
     return {"入口": [[2001, 1086, entry[4][1], entry[7][1], 90]], "首领": bosses,
-            "血条": tiers, "首领基础": roles, "日榜奖励": ranks}
+            "血条": tiers, "首领基础": roles, "日榜奖励": ranks,
+            "个人奖励": [[i, bars, 5309-i] for i, bars in enumerate((1, 10, 20, 30, 50), 1)]}
 
 
 def lua(x):
@@ -108,6 +110,15 @@ def render(t):
         prev = row[1]
         out.append("{"+fields("日榜奖励", row)+"},")
     require(prev == 9999, "榜单尾档")
+    out.append("},personal={")
+    rewards = sorted(t["个人奖励"])
+    require(len(rewards) == 5 and rewards[0][1] == 1, "个人奖励需五档，首档为一条")
+    limit = min(sum(r[1] == tid for r in t["血条"]) for tid in templates)
+    prev = 0
+    for i, row in enumerate(rewards, 1):
+        require(row[0] == i and prev < row[1] <= limit and row[2] in range(5304, 5309), "个人奖励档位或掉落组无效")
+        out.append("{"+fields("个人奖励", row)+"},")
+        prev = row[1]
     return "\n".join(out+["}}", ""])
 
 

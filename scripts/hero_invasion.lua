@@ -1,4 +1,4 @@
--- 天魔入侵只持久化战绩、次数与随机流。战斗和云排行凭据仅在本次会话内有效。
+-- 战斗凭据只存本次会话。个人日奖和战绩一起随本地资源事务保存。
 local R=require("hero_resources")
 local random=require("hero_random")
 local progress=require("hero_progress")
@@ -29,6 +29,14 @@ function M.validate(p)
         best=math.max(best,d)
     end
     assert(best==p.best and (best==0 and p.boss==0 or p.today[tostring(p.boss)]==best),"最佳战绩异常")
+    if p.leader then assert(p.today[tostring(p.leader)],"当日首领记录无效") end
+    local y=p.yesterday
+    if y then
+        local b=assert(byId[y.boss],"昨日首领无效")
+        assert(y.day==p.day-1 and (y.taken==0 or y.taken==1) and y.damage<=(p.records[tostring(y.boss)] or 0)
+            and y.bars>0 and y.bars==M.bars(c.tiers[b.template],y.damage)
+            and math.type(y.drop)=="integer" and y.drop>=5304 and y.drop<=5308,"昨日战绩无效")
+    end
 end
 
 local catalog
@@ -71,6 +79,28 @@ function M.bars(tiers,damage)
     end
     return low
 end
+-- 旧档仅有 today、boss 和 best。按所有首领各自的血量模板重算，不能用历史伤害补发。
+local function dailyBest(p)
+    local winner
+    for _,boss in ipairs(c.bosses) do
+        local damage=p.today[tostring(boss.id)]
+        if damage then
+            local bars=M.bars(c.tiers[boss.template],damage)
+            if bars>0 and (not winner or bars>winner.bars or bars==winner.bars and
+                (damage>winner.damage or damage==winner.damage and boss.id==(p.leader or p.boss))) then
+                winner={day=p.day,boss=boss.id,bars=bars,damage=damage,taken=0}
+            end
+        end
+    end
+    if winner then
+        for _,r in ipairs(c.personal) do
+            if r.bars>winner.bars then break end
+            winner.drop=r.drop
+        end
+    end
+    return winner
+end
+M.bosses=byId
 function M.view(st,day,selected)
     local today=require("hero_rift").dayNumber(day)
     local choice
@@ -83,14 +113,15 @@ function M.view(st,day,selected)
     local p=st.gear.invasion
     assert(not p or p.day<=today,"日期回退")
     if not p or p.day<today then
-        local previous=p and p.day==today-1 and p.best>0 and p.boss or 0
-        p={day=today,used=0,ads=0,boss=0,best=0,today={},records=p and p.records or {},previous=previous}
+        local yesterday=p and p.day==today-1 and dailyBest(p) or nil
+        p={day=today,used=0,ads=0,boss=0,best=0,today={},records=p and p.records or {},previous=0,yesterday=yesterday}
     end
     assert(uint(p.ads)<=c.extra and uint(p.used)<=c.free+p.ads,"入侵次数异常")
     local damage=p.today[tostring(boss)] or 0
     local count=M.bars(c.tiers[choice.template],damage)
     local left=c.free+p.ads-p.used
     return {p=p,date=today,boss=boss,used=p.used,ads=p.ads,boxes=count,left=left,
+        personal=dailyBest(p),claimable=p.yesterday~=nil and p.yesterday.taken==0,
         choice=choice,locked=locked,damage=damage,history=p.records[tostring(boss)] or 0,
         sweep=not locked and count>0 and left>0,video=not locked and p.used>0 and p.ads<c.extra}
 end
@@ -98,7 +129,7 @@ end
 function M.menu(st,day)
     if not M.unlocked(st) then return {locked=true,label=select(2,M.lockHint(st))} end
     local v=M.view(st,day)
-    if v.p.previous>0 then return {label="昨日榜单",red=true} end
+    if v.claimable then return {label="昨日奖励",red=true} end
     if v.locked then return {label=v.choice.level.."级可挑战",empty=true} end
     return {label="挑战次数 "..v.left.."/"..(c.free+v.ads),empty=v.left==0,red=v.left>0}
 end
@@ -155,21 +186,16 @@ function M.apply(st,req,change)
     local v=M.view(st,day,req.boss)
     local p=v.p
     assert(req.date==v.date and req.boss==v.boss and req.used==p.used and req.ads==p.ads,"请求已过期")
-    if req.op=="rank" then
-        assert(p.previous>0,"无昨日奖励")
-        local rank=uint(require("hero_invasion_rank").verified(req,v.date-1,p.previous))
-        assert(rank>0)
-        for _,r in ipairs(c.rank) do
-            if rank<=r.cap then
-                local draft,receipt=R.reward(st,st.sequence.reward+1,{day=day,mode="fixed",ids={r.drop},
-                    accepts=function(id)return id==105 or id==106 or id==107 end})
-                p.previous=0
-                draft.gear.invasion=p
-                return draft,receipt
-            end
-        end
-        error("无有效排名")
+    if req.op=="personal" then
+        local y=assert(p.yesterday,"昨日未达成")
+        assert(v.claimable and y.day==v.date-1,"昨日奖励已领取")
+        local draft,receipt=R.reward(st,st.sequence.reward+1,{day=day,mode="fixed",ids={y.drop},
+            accepts=function(id)return id==105 or id==106 or id==107 end})
+        y.taken=1
+        draft.gear.invasion=p
+        return draft,receipt
     end
+    assert(req.op~="rank","旧榜奖励已停用")
     assert(not v.locked,"玩家"..v.choice.level.."级解锁")
     local pool=M.pool()
     if req.op=="video" then
@@ -213,6 +239,9 @@ function M.apply(st,req,change)
     if damage>p.best then p.best,p.boss=damage,v.boss end
     p.today[tostring(v.boss)]=math.max(v.damage,damage)
     p.records[tostring(v.boss)]=math.max(v.history,damage)
+    local best=dailyBest(p)
+    p.leader=best.boss
+    receipt.bestBars=best.bars
     draft.gear.invasion=p
     if draft.progress then progress.event(draft,{type=10,adventureId=c.entry,levelId=v.boss,count=1}) end
     if draft.relic then require("hero_relic").credit(draft,5) end

@@ -124,6 +124,7 @@ function M.validate(st)
         used[id]=true
     end
     countPoints(a.level,x.points)
+    if x.plans then require("hero_skill_plans").validate(x.plans) end
     require("hero_rune").validate(st)
 end
 
@@ -146,7 +147,10 @@ function M.apply(st,request,change)
     assert(a.profession==C.job and a.level>=C.level,"神通未开放")
     local x=st.skills or {active={},passive={},points={}}
     local key=tostring(request.slot)
-    if request.action=="active" then
+    if request.action=="plan" then
+        st.skills=x
+        require("hero_skill_plans").change(st,request)
+    elseif request.action=="active" then
         local s=assert(M.byId[request.id],"未知神通")
         assert(s.slot and s.slot==request.slot and a.level>=s.level,"神通尚未解锁")
         x.active[key]=s.id

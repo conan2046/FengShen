@@ -1176,4 +1176,10 @@ bosses={
 {id=6,cap=100,drop=5306},
 {id=7,cap=500,drop=5307},
 {id=8,cap=9999,drop=5308},
+},personal={
+{id=1,bars=1,drop=5308},
+{id=2,bars=10,drop=5307},
+{id=3,bars=20,drop=5306},
+{id=4,bars=30,drop=5305},
+{id=5,bars=50,drop=5304},
 }}
