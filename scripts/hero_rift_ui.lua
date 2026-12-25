@@ -112,13 +112,14 @@ function M.close()
     c.game.RefreshTasks()
     c.game.RefreshHeroHome()
 end
-local function back(p)
+local function back()
     local owner,root=current,current.root
-    local y=1234+(owner.page=="main" and 0 or owner.extra/2)
-    require("hero_fullscreen").back(p,owner.opt,"rift_back",function()
+    -- 二级页可能只占屏幕中央。热区跟随根节点底边，避免超出绝对定位父节点。
+    local footer=put(root,UI.Panel{pointerEvents="box-none"},owner.width/2,owner.height-owner.bottom-46,720,78)
+    require("hero_fullscreen").back(footer,owner.opt,"rift_back",function()
         if current~=owner or owner.root~=root or owner.busy then return end
         if current.page=="main" then M.close() else draw("main") end
-    end,y)
+    end,39)
 end
 local function heading(p,name,scene,help)
     if scene then part(p,scene,360,259) end
@@ -812,7 +813,7 @@ main=function(c,p)
         elseif v.amount<count then ticketSources(c)
         else challenge(c,{op="challenge",floor=selected.id,gifts=c.gifts,count=count}) end
     end,startBtn)
-    back(p)
+    back()
     side(p,"ticket","免费钥匙",630,1042,function()watchTicket(c)end,false,true)
     text(p,v.extra.."/"..rule.adLimit,630,1106,65,17,gold)
     local function remaining() return Auto.remaining(v.r,B.now()) end
@@ -1046,7 +1047,7 @@ vault=function(c,p,reason)
         or "器灵等级随秘境层数提升，任务完成时锁定",360,503,679,20)
     for i,cell in ipairs(w.cells) do
         local row=Q.slot(w,i)
-        local x,y=188+(i-1)%2*344,598+(i-1)//2*137
+        local x,y=188+(i-1)%2*344,598+((i-1)//2)*(137+c.extra/3)
         local locked=row.paid~=0 and not Q.vaultUnlocked(w)
         part(p,locked and "task_locked" or "task",x,y,332,125)
         if locked then
@@ -1096,13 +1097,13 @@ vault=function(c,p,reason)
             text(p,cell.progress.." / "..max,x+40,y+32,180,17)
         end
     end
-    text(p,"已完成 "..#ids.." / "..total.."     ·     周一结算",360,1121,612,21,gold)
+    text(p,"已完成 "..#ids.." / "..total.."     ·     周一结算",360,1121+c.extra,612,21,gold)
     local enabled=w.opened and c.choice and (not double or c.second) or not w.opened and (#ids==total or w~=c.v.r.current)
-    button(p,"vault_action",w.claimed and "已领取" or w.opened and "领取奖励" or "开启宝阁",360,1205,268,79,enabled and not w.claimed,function()
+    button(p,"vault_action",w.claimed and "已领取" or w.opened and "领取奖励" or "开启宝阁",360,1205+c.extra,268,79,enabled and not w.claimed,function()
         if w.claimed then notify("本周奖励已领取");return end
         commit{op=w.opened and "claim" or "open",week=w.index,slot=c.choice,second=c.second}
     end)
-    back(p)
+    back()
 end
 
 local function counter(c,p,sell,reason)
@@ -1111,7 +1112,7 @@ local function counter(c,p,sell,reason)
     FX.counter(p,reason=="enter",reason=="exchange")
     banner(p,sell and "战利品兑换处" or "任务柜台",443)
     rect(p,360,1228,720,105,{35,27,36,255})
-    back(p)
+    back()
     for i,name in ipairs({"狩猎","战利品"}) do
         local x=452+(i-1)*165
         local active=(i==2)==sell
@@ -1265,6 +1266,11 @@ draw=function(page,reason)
     c.root=put(c.opt.root,UI.Panel{id="rift_"..page.."_page",zIndex=580,onClick=function()end,
         backgroundColor=page=="marks" and {0,0,0,0} or (page=="main" or page=="abyss") and {14,32,59,255} or {55,34,29,255}},w/2,h/2,w,h)
     local contentH=1280+(page=="main" and c.extra or 0)
+    if page=="vault" then
+        contentH=1280+c.extra
+        local top=c.centerY-contentH/2
+        if top>0 then rect(c.root,w/2,top/2,720,top+1,{10,25,47,255},nil,0) end
+    end
     local content=put(c.root,UI.Panel{pointerEvents="box-none"},w/2,c.centerY,720,contentH)
     local fn=({main=main,vault=vault,hunt=hunt,exchange=exchange,marks=markBag,abyss=abyss})[page]
     fn(c,content,reason)
