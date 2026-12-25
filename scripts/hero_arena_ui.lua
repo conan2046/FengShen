@@ -61,7 +61,7 @@ local function action(id,row)
         if c.v.hasReward then return submit("claim") end
         return draw("daily")
     elseif id=="logs" and c.v.unread then return submit("read")
-    elseif id=="logs" or id=="defense" or id=="ranking" then return draw(id)
+    elseif id=="logs" or id=="ranking" then return draw(id)
     elseif id=="profile" then return showProfile(c,row)
     elseif c.opt.arenaAction then return c.opt.arenaAction(id,row,c.api)
     elseif id=="rules" then c.opt.notify("挑战消耗虎符，按积分排名。每周日24时结算赛季。")
@@ -124,7 +124,6 @@ submit=function(op,uid,logId)
             local heading=string.format("%s　积分 %+d",receipt.battle.won and "挑战胜利" or "挑战失败",receipt.delta)
             Reward.enqueue(c.opt.root,true,receipt,false,heading)
         end
-    elseif op=="defense" then c.opt.notify("防守阵容已保存")
     elseif op=="refresh" then c.opt.notify("已刷新对手") end
 end
 local palettes={{0xfff0a1,0xe59a39,0x743728,0xab3828},{0xdbfcff,0x81bdc8,0x1d4754,0x246472},
@@ -177,7 +176,7 @@ local function main(p,v)
     rect(scene,297,504,596,126,{36,84,90,255},ink,1)
     rect(scene,297,502,594,114,{37,68,75,255},{221,172,112,255},1)
     rect(p,360,485,594,563,{0,0,0,0},ink,20)
-    for _,r in ipairs({{"logs",131,"战报"},{"defense",508,"防守",9},{"rewards",598,"奖励",5}}) do
+    for _,r in ipairs({{"logs",131,"战报"},{"rewards",589,"奖励",5}}) do
         local id,x=r[1],r[2]
         local b=Parts.face(p,x,709,82,96)
         rect(b,41,34,64,64,{169,97,48,255},ink,48)
@@ -185,7 +184,7 @@ local function main(p,v)
         rect(b,41,31,52,52,{255,239,187,255},brown,40)
         if r[4] then glyph(b,r[4],41,30,48) else D.icon(b,102,41,30,48) end
         text(b,r[3],41,78,78,21,cream,true)
-        if id=="logs" and v.unread or id=="rewards" and v.hasReward or id=="defense" and not v.saved then
+        if id=="logs" and v.unread or id=="rewards" and v.hasReward then
             require("hero_auto_fx").diamond(b,67,8,"arena_dot_"..id)
         end
         tap(p,id,x,709,82,96,function()action(id)end,b)
@@ -267,7 +266,7 @@ showProfile=function(c,row)
     local function close() mask:Destroy() end
     local p
     p,mask=c.card(85,1097,"防守资料","profile",close)
-    pages.defense(c,p,d,true)
+    pages.profile(c,p,d)
 end
 function M.active() return current~=nil end
 function M.close()
@@ -295,8 +294,7 @@ draw=function(sub)
     end
     c.card=card
     local function back() if c==current then draw(false) end end
-    if sub=="defense" then pages.defense(c,card(85,1097,"防守阵容",sub,back),c.api.defense())
-    elseif sub=="ranking" then pages.ranking(c,card(135,999,"排行榜",sub,back))
+    if sub=="ranking" then pages.ranking(c,card(135,999,"排行榜",sub,back))
     elseif sub=="daily" or sub=="weekly" then pages.rewards(c,card(123,984,"排名奖励","rewards",back),sub=="weekly")
     else
         main(card(129,1016,"封神擂台","main",M.close),v)

@@ -50,9 +50,22 @@ function M.defense(st,version)
     end
     return {version=version,battle=Duel.pack(battle),title=st.actor.title,power=battle.power,loadout=loadout}
 end
-local function ranked(opt,record)
+-- 只比较公开配装和战斗数据。消耗虎符或查看资料不应让在途回执失效。
+local function same(a,b)
+    if a==b then return true end
+    if type(a)~="table" or type(b)~="table" then return false end
+    for k,v in pairs(a) do if not same(v,b[k]) then return false end end
+    for k in pairs(b) do if a[k]==nil then return false end end
+    return true
+end
+local function currentDefense(st,previous)
+    local d=M.defense(st,previous and previous.version or 1)
+    if previous and not same(d,previous) then d.version=d.version+1 end
+    return d
+end
+local function ranked(opt,record,defense)
     local rows={{uid=opt.uid,score=record.score,name=opt.name,face=opt.face,
-        title=titles[record.defense.title],power=record.defense.power}}
+        title=titles[defense.title],power=defense.power}}
     for _,row in ipairs(opt.opponents or {}) do rows[#rows+1]=row end
     return Bots.board(rows)
 end
@@ -73,23 +86,28 @@ function M.localSession(opt)
     if not M.unlocked(st) then return nil,(M.lockHint(st)) end
     if not record then
         record={owner=opt.uid,revision=0,seed=assert(opt.seed),score=rule.baseScore,losses=0,
-            list=Bots.nearest(rule.baseScore),logs={},triple=false,defense=M.defense(st,1)}
+            list=Bots.nearest(rule.baseScore),logs={},triple=false}
     end
     assert(record.owner==opt.uid and #record.list==5 and record.score>=0,"擂台档案与角色不匹配")
     local rows,index
+    local defense=record.defense
     local function sync()
+        if opt.currentResources then st=opt.currentResources() end
+        local fresh=currentDefense(st,defense)
+        local changed=not defense or fresh.version~=defense.version
+        defense=fresh
         local cal=opt.calendar()
         local clock=Period.clock(cal)
         if not record.periods or record.periods.daily.key~=clock.day then
             local nextRecord=copy(record)
             Period.advance(nextRecord,clock)
             record=nextRecord
-            rows,index=ranked(opt,record)
+            changed=true
         end
+        if not rows or changed then rows,index=ranked(opt,record,defense) end
         return cal,clock
     end
     sync()
-    if not rows then rows,index=ranked(opt,record) end
     local api={}
     function api.view()
         local cal,clock=sync()
@@ -97,9 +115,9 @@ function M.localSession(opt)
         local rank=index[opt.uid]
         local v={rank=rank,score=record.score,revision=record.revision,tickets=R.balance(st,rule.ticket),
             cap=rule.limit+(cal.extraLimit or 0),cash=R.balance(st,rule.refreshItem),quick=quick,
-            triple=quick and record.triple,top={},rivals={},power=Duel.capture(st).power,
+            triple=quick and record.triple,top={},rivals={},power=defense.power,
             day=clock.date,unread=record.unread,hasReward=Period.hasReward(record),
-            saved=record.saved,title=titles[st.actor.title],
+            title=titles[st.actor.title],
             wins=Drops.fixed({Bots.band(rank).win},st.actor.profession)}
         for i=1,math.min(6,#rows) do v.top[i]=profile(rows[i]) end
         for i,ref in ipairs(record.list) do
@@ -131,15 +149,16 @@ function M.localSession(opt)
         return list
     end
     function api.defense()
-        local d=record.saved and copy(record.defense) or M.defense(st,record.defense.version)
-        d.saved,d.face,d.name=record.saved,opt.face,opt.name
+        sync()
+        local d=copy(defense)
+        d.face,d.name,d.self=opt.face,opt.name,true
         return d
     end
     function api.profile(uid)
+        if uid==opt.uid then return api.defense() end
         sync()
         local row=rows[index[uid]]
         if not row then return nil,"对手资料已变化" end
-        if uid==opt.uid then return api.defense() end
         local d=row.bot and M.defense(Bots.build(row.bot),1) or copy(row.defense)
         if not d or not d.loadout then return nil,"防守资料尚未同步" end
         local header=profile(row)
@@ -181,7 +200,7 @@ function M.localSession(opt)
         if incoming then
             -- 防守分差由可信宿主回执提供。仅接收当前防守版本的有序记录。
             local target=rows[index[incoming.uid]]
-            if not draft.saved or incoming.version~=draft.defense.version or incoming.day~=clock.date
+            if incoming.version~=defense.version or incoming.day~=clock.date
                 or incoming.serial~=(draft.serial or 0)+1 or not target or target.uid==opt.uid
                 or not Bots.band(rank).slots[incoming.slot] or type(incoming.won)~="boolean"
                 or type(incoming.delta)~="number" or not math.tointeger(incoming.delta)
@@ -199,11 +218,6 @@ function M.localSession(opt)
         elseif req.op=="toggle" then
             if not M.quick(st,cal.days) then return nil,"三倍挑战尚未开放" end
             draft.triple=not draft.triple
-        elseif req.op=="defense" then
-            if not clock.stamp then return nil,"时间未同步" end
-            if draft.savedAt and clock.stamp-draft.savedAt<5 then return nil,"保存过于频繁，请稍后再试" end
-            draft.defense=M.defense(st,draft.defense.version+1)
-            draft.saved,draft.savedAt=true,clock.stamp
         elseif req.op=="refresh" then
             local cash=R.balance(st,rule.refreshItem)
             if cash<rule.refreshCost then return nil,"灵晶不足" end
@@ -231,10 +245,10 @@ function M.localSession(opt)
             if R.balance(st,rule.ticket)<count then return nil,"挑战虎符不足" end
             -- 三倍与单次分别结算。未经确认的三倍收益不由客户端推导。
             if count>1 then return nil,"三倍结算暂未接入" end
-            local defense=target.bot and Duel.capture(Bots.build(target.bot))
+            local opponent=target.bot and Duel.capture(Bots.build(target.bot))
                 or target.defense and target.defense.battle or target.battle
-            if not defense then return nil,"防守阵容不可用，请刷新" end
-            local battle=Duel.run(Duel.capture(st),defense,stream:nextInt(0xffffffff)+1)
+            if not opponent then return nil,"防守阵容不可用，请刷新" end
+            local battle=Duel.run(defense.battle,opponent,stream:nextInt(0xffffffff)+1)
             local band=Bots.band(rank)
             local score=band.slots[ref.slot]
             draft.score=math.max(0,record.score+(battle.won and score.gain or -score.loss))
@@ -251,13 +265,15 @@ function M.localSession(opt)
             if not draft.rivalSeed then draft.list=Bots.nearest(draft.score) end
         else return nil,"无效擂台操作" end
         draft.revision=record.revision+1
+        draft.saved,draft.savedAt=nil,nil
+        draft.defense=resources==st and defense or currentDefense(resources,defense)
         local newRows,newIndex=rows,index
-        if result.battle or incoming or req.op=="defense" then newRows,newIndex=ranked(opt,draft) end
+        if result.battle or incoming then newRows,newIndex=ranked(opt,draft,draft.defense) end
         if result.battle or incoming then Period.finish(draft,newIndex[opt.uid],clock) end
         if not opt.persist({resources=resources,record=draft},record.revision) then
             return nil,"擂台保存失败，本次操作未生效"
         end
-        st,record,rows,index=resources,draft,newRows,newIndex
+        st,record,rows,index,defense=resources,draft,newRows,newIndex,draft.defense
         return result
     end
     local busy=false
@@ -292,6 +308,13 @@ function M.mainSession(gd,name)
     local st=save.read(main)
     if not M.unlocked(st) then return nil,(M.lockHint(st)) end
     local section,record=main.heroResources,main.heroArena
+    local function currentResources()
+        -- 配装事务整体替换资源段；仅跟随同一角色、同一擂台账本的更新。
+        if gd.main==main and main.heroArena==record and main.heroResources~=section then
+            st,section=assert(save.read(main)),main.heroResources
+        end
+        return st
+    end
     local function persist(nextState,expected)
         if gd.main~=main or main.heroResources~=section or main.heroArena~=record
             or (record and record.revision or 0)~=expected then return false end
@@ -308,6 +331,6 @@ function M.mainSession(gd,name)
         return true
     end
     return M.localSession{uid="main",face="012",name=name or "新手封神助手",seed=st.random.gear,
-        resources=st,record=record,calendar=calendar,persist=persist}
+        resources=st,record=record,calendar=calendar,persist=persist,currentResources=currentResources}
 end
 return M
