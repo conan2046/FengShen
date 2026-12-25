@@ -1,4 +1,4 @@
-"""每周赏赐。免费和进阶分别关联原固定掉落组，进阶只用于预览。"""
+"""每周赏赐。原分档与封神本周进阶的广告券价格分别配置。"""
 import gzip
 import json
 from hero_workbook import ROOT, generate, require
@@ -6,7 +6,7 @@ from lua_table import compact_lua as to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-每周赏赐_HeroWeekly.xlsx"
 OUT = ROOT / "scripts/hero_weekly_config.lua"
-SCHEMA = {"每周赏赐": "id score free advanced"}
+SCHEMA = {"每周赏赐": "id score free advanced", "进阶解锁": "id couponCost"}
 
 
 def snapshot(resources):
@@ -22,7 +22,7 @@ def snapshot(resources):
         score = row["schedule"]
         require(row["receiveCond"] == [6, 126, score], f"功课玉牌条件 {key}")
         result.append([key, score, row["rewardFreeNew"], row["rewardPayNew"]])
-    return {"每周赏赐": result}
+    return {"每周赏赐": result, "进阶解锁": [[1, 10]]}
 
 
 def render(tables):
@@ -31,7 +31,9 @@ def render(tables):
         require(key == i and score == i * 40 and free > 0 and advanced > 0 and free != advanced, f"周档 {i}")
         rows.append(dict(score=score, free=free, advanced=advanced))
     require(len(rows) == 16, "每周赏赐档数")
-    return "-- 由 R-每周赏赐_HeroWeekly.xlsx 生成。\nreturn " + to_lua(rows) + "\n"
+    (key, cost), = tables["进阶解锁"]
+    require(key == 1 and cost > 0, "进阶解锁价格")
+    return "-- 由 R-每周赏赐_HeroWeekly.xlsx 生成。\nreturn " + to_lua(dict(couponCost=cost, rows=rows)) + "\n"
 
 
 if __name__ == "__main__":
