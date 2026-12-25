@@ -1780,9 +1780,29 @@
         "h": 49
       }
     },
-    "image__effects__combat_power__glyphs__green_19975": {
+    "image__jb_ys_05": {
       "frame": {
         "x": 1374,
+        "y": 466,
+        "w": 48,
+        "h": 48
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 48
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 48
+      }
+    },
+    "image__effects__combat_power__glyphs__green_19975": {
+      "frame": {
+        "x": 1426,
         "y": 466,
         "w": 54,
         "h": 47
@@ -1802,7 +1822,7 @@
     },
     "image__effects__combat_power__glyphs__red_19975": {
       "frame": {
-        "x": 1432,
+        "x": 1484,
         "y": 466,
         "w": 54,
         "h": 47
@@ -1822,7 +1842,7 @@
     },
     "image__fengshen_ui__action_1": {
       "frame": {
-        "x": 1490,
+        "x": 1542,
         "y": 466,
         "w": 47,
         "h": 47
@@ -1842,7 +1862,7 @@
     },
     "image__fengshen_ui__action_2": {
       "frame": {
-        "x": 1541,
+        "x": 1593,
         "y": 466,
         "w": 43,
         "h": 47
@@ -1860,9 +1880,29 @@
         "h": 47
       }
     },
+    "image__qr_ys_01": {
+      "frame": {
+        "x": 1640,
+        "y": 466,
+        "w": 55,
+        "h": 46
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 55,
+        "h": 46
+      },
+      "sourceSize": {
+        "w": 55,
+        "h": 46
+      }
+    },
     "image__effects__combat_power__glyphs__gold_20159": {
       "frame": {
-        "x": 1588,
+        "x": 1699,
         "y": 466,
         "w": 43,
         "h": 45
@@ -1882,7 +1922,7 @@
     },
     "image__evolution__Badge_Unlocked_Default": {
       "frame": {
-        "x": 1635,
+        "x": 1746,
         "y": 466,
         "w": 178,
         "h": 44
@@ -1902,7 +1942,7 @@
     },
     "image__effects__combat_power__glyphs__gold_20140": {
       "frame": {
-        "x": 1817,
+        "x": 1928,
         "y": 466,
         "w": 48,
         "h": 43
@@ -1922,7 +1962,7 @@
     },
     "image__fengshen_ui__action_3": {
       "frame": {
-        "x": 1869,
+        "x": 1980,
         "y": 466,
         "w": 47,
         "h": 43
@@ -1942,8 +1982,8 @@
     },
     "image__effects__combat_power__glyphs__gold_20806": {
       "frame": {
-        "x": 1920,
-        "y": 466,
+        "x": 2,
+        "y": 528,
         "w": 46,
         "h": 43
       },
@@ -1962,8 +2002,8 @@
     },
     "image__effects__combat_power__glyphs__green_51": {
       "frame": {
-        "x": 1970,
-        "y": 466,
+        "x": 52,
+        "y": 528,
         "w": 36,
         "h": 42
       },
@@ -1982,8 +2022,8 @@
     },
     "image__effects__combat_power__glyphs__green_53": {
       "frame": {
-        "x": 2010,
-        "y": 466,
+        "x": 92,
+        "y": 528,
         "w": 36,
         "h": 42
       },
@@ -2002,7 +2042,7 @@
     },
     "image__effects__combat_power__glyphs__green_56": {
       "frame": {
-        "x": 2,
+        "x": 132,
         "y": 528,
         "w": 36,
         "h": 42
@@ -2022,7 +2062,7 @@
     },
     "image__effects__combat_power__glyphs__red_51": {
       "frame": {
-        "x": 42,
+        "x": 172,
         "y": 528,
         "w": 36,
         "h": 42
@@ -2042,7 +2082,7 @@
     },
     "image__effects__combat_power__glyphs__red_53": {
       "frame": {
-        "x": 82,
+        "x": 212,
         "y": 528,
         "w": 36,
         "h": 42
@@ -2062,7 +2102,7 @@
     },
     "image__effects__combat_power__glyphs__red_56": {
       "frame": {
-        "x": 122,
+        "x": 252,
         "y": 528,
         "w": 36,
         "h": 42
@@ -2082,7 +2122,7 @@
     },
     "image__effects__combat_power__glyphs__green_48": {
       "frame": {
-        "x": 162,
+        "x": 292,
         "y": 528,
         "w": 35,
         "h": 42
@@ -2102,7 +2142,7 @@
     },
     "image__effects__combat_power__glyphs__green_54": {
       "frame": {
-        "x": 201,
+        "x": 331,
         "y": 528,
         "w": 35,
         "h": 42
@@ -2122,7 +2162,7 @@
     },
     "image__effects__combat_power__glyphs__green_57": {
       "frame": {
-        "x": 240,
+        "x": 370,
         "y": 528,
         "w": 35,
         "h": 42
@@ -2142,7 +2182,7 @@
     },
     "image__effects__combat_power__glyphs__red_48": {
       "frame": {
-        "x": 279,
+        "x": 409,
         "y": 528,
         "w": 35,
         "h": 42
@@ -2162,7 +2202,7 @@
     },
     "image__effects__combat_power__glyphs__red_54": {
       "frame": {
-        "x": 318,
+        "x": 448,
         "y": 528,
         "w": 35,
         "h": 42
@@ -2182,7 +2222,7 @@
     },
     "image__effects__combat_power__glyphs__red_57": {
       "frame": {
-        "x": 357,
+        "x": 487,
         "y": 528,
         "w": 35,
         "h": 42
@@ -2202,7 +2242,7 @@
     },
     "image__effects__combat_power__glyphs__gold_19975": {
       "frame": {
-        "x": 396,
+        "x": 526,
         "y": 528,
         "w": 48,
         "h": 41
@@ -2222,7 +2262,7 @@
     },
     "image__effects__combat_power__glyphs__green_50": {
       "frame": {
-        "x": 448,
+        "x": 578,
         "y": 528,
         "w": 36,
         "h": 41
@@ -2242,7 +2282,7 @@
     },
     "image__effects__combat_power__glyphs__green_52": {
       "frame": {
-        "x": 488,
+        "x": 618,
         "y": 528,
         "w": 36,
         "h": 41
@@ -2262,7 +2302,7 @@
     },
     "image__effects__combat_power__glyphs__red_50": {
       "frame": {
-        "x": 528,
+        "x": 658,
         "y": 528,
         "w": 36,
         "h": 41
@@ -2282,7 +2322,7 @@
     },
     "image__effects__combat_power__glyphs__red_52": {
       "frame": {
-        "x": 568,
+        "x": 698,
         "y": 528,
         "w": 36,
         "h": 41
@@ -2302,7 +2342,7 @@
     },
     "image__effects__combat_power__glyphs__green_55": {
       "frame": {
-        "x": 608,
+        "x": 738,
         "y": 528,
         "w": 33,
         "h": 41
@@ -2322,7 +2362,7 @@
     },
     "image__effects__combat_power__glyphs__red_55": {
       "frame": {
-        "x": 645,
+        "x": 775,
         "y": 528,
         "w": 33,
         "h": 41
@@ -2342,7 +2382,7 @@
     },
     "image__effects__combat_power__glyphs__green_49": {
       "frame": {
-        "x": 682,
+        "x": 812,
         "y": 528,
         "w": 26,
         "h": 41
@@ -2362,7 +2402,7 @@
     },
     "image__effects__combat_power__glyphs__red_49": {
       "frame": {
-        "x": 712,
+        "x": 842,
         "y": 528,
         "w": 26,
         "h": 41
@@ -2382,7 +2422,7 @@
     },
     "image__evolution__Button_Add_Disabled": {
       "frame": {
-        "x": 742,
+        "x": 872,
         "y": 528,
         "w": 94,
         "h": 39
@@ -2402,7 +2442,7 @@
     },
     "image__evolution__Button_Add_Normal": {
       "frame": {
-        "x": 840,
+        "x": 970,
         "y": 528,
         "w": 94,
         "h": 39
@@ -2422,7 +2462,7 @@
     },
     "image__evolution__Button_Add_Pressed": {
       "frame": {
-        "x": 938,
+        "x": 1068,
         "y": 528,
         "w": 94,
         "h": 39
@@ -2442,7 +2482,7 @@
     },
     "image__js_ys_01": {
       "frame": {
-        "x": 1036,
+        "x": 1166,
         "y": 528,
         "w": 38,
         "h": 38
@@ -2462,7 +2502,7 @@
     },
     "image__effects__combat_power__glyphs__gold_51": {
       "frame": {
-        "x": 1078,
+        "x": 1208,
         "y": 528,
         "w": 30,
         "h": 36
@@ -2482,7 +2522,7 @@
     },
     "image__effects__combat_power__glyphs__gold_53": {
       "frame": {
-        "x": 1112,
+        "x": 1242,
         "y": 528,
         "w": 30,
         "h": 36
@@ -2502,7 +2542,7 @@
     },
     "image__effects__combat_power__glyphs__gold_56": {
       "frame": {
-        "x": 1146,
+        "x": 1276,
         "y": 528,
         "w": 30,
         "h": 36
@@ -2522,7 +2562,7 @@
     },
     "image__effects__combat_power__glyphs__gold_48": {
       "frame": {
-        "x": 1180,
+        "x": 1310,
         "y": 528,
         "w": 29,
         "h": 36
@@ -2542,7 +2582,7 @@
     },
     "image__effects__combat_power__glyphs__gold_54": {
       "frame": {
-        "x": 1213,
+        "x": 1343,
         "y": 528,
         "w": 29,
         "h": 36
@@ -2562,7 +2602,7 @@
     },
     "image__effects__combat_power__glyphs__gold_57": {
       "frame": {
-        "x": 1246,
+        "x": 1376,
         "y": 528,
         "w": 29,
         "h": 36
@@ -2582,7 +2622,7 @@
     },
     "image__evolution__Progress_Track_Full": {
       "frame": {
-        "x": 1279,
+        "x": 1409,
         "y": 528,
         "w": 147,
         "h": 35
@@ -2602,7 +2642,7 @@
     },
     "image__evolution__Progress_Track_Normal": {
       "frame": {
-        "x": 1430,
+        "x": 1560,
         "y": 528,
         "w": 142,
         "h": 35
@@ -2622,7 +2662,7 @@
     },
     "image__effects__combat_power__glyphs__gold_50": {
       "frame": {
-        "x": 1576,
+        "x": 1706,
         "y": 528,
         "w": 30,
         "h": 35
@@ -2642,7 +2682,7 @@
     },
     "image__effects__combat_power__glyphs__gold_52": {
       "frame": {
-        "x": 1610,
+        "x": 1740,
         "y": 528,
         "w": 30,
         "h": 35
@@ -2662,7 +2702,7 @@
     },
     "image__effects__combat_power__glyphs__gold_55": {
       "frame": {
-        "x": 1644,
+        "x": 1774,
         "y": 528,
         "w": 27,
         "h": 35
@@ -2682,7 +2722,7 @@
     },
     "image__zl_ys_03": {
       "frame": {
-        "x": 1675,
+        "x": 1805,
         "y": 528,
         "w": 24,
         "h": 35
@@ -2702,7 +2742,7 @@
     },
     "image__zl_ys_04": {
       "frame": {
-        "x": 1703,
+        "x": 1833,
         "y": 528,
         "w": 24,
         "h": 35
@@ -2722,7 +2762,7 @@
     },
     "image__effects__combat_power__glyphs__gold_49": {
       "frame": {
-        "x": 1731,
+        "x": 1861,
         "y": 528,
         "w": 20,
         "h": 35
@@ -2742,7 +2782,7 @@
     },
     "image__effects__combat_power__glyphs__green_43": {
       "frame": {
-        "x": 1755,
+        "x": 1885,
         "y": 528,
         "w": 34,
         "h": 33
@@ -2762,7 +2802,7 @@
     },
     "image__effects__combat_power__glyphs__red_43": {
       "frame": {
-        "x": 1793,
+        "x": 1923,
         "y": 528,
         "w": 34,
         "h": 33
@@ -2782,7 +2822,7 @@
     },
     "image__fengshen_ui__campaign_swords": {
       "frame": {
-        "x": 1831,
+        "x": 1961,
         "y": 528,
         "w": 33,
         "h": 33
@@ -2802,8 +2842,8 @@
     },
     "image__fengshen_ui__title_spirit": {
       "frame": {
-        "x": 1868,
-        "y": 528,
+        "x": 2,
+        "y": 575,
         "w": 89,
         "h": 32
       },
@@ -2822,8 +2862,8 @@
     },
     "image__fengshen_ui__title_shentong": {
       "frame": {
-        "x": 1961,
-        "y": 528,
+        "x": 95,
+        "y": 575,
         "w": 84,
         "h": 32
       },
@@ -2842,8 +2882,8 @@
     },
     "image__fengshen_ui__title_pet": {
       "frame": {
-        "x": 2,
-        "y": 574,
+        "x": 183,
+        "y": 575,
         "w": 83,
         "h": 32
       },
@@ -2862,8 +2902,8 @@
     },
     "image__fengshen_ui__adventure_pointer": {
       "frame": {
-        "x": 89,
-        "y": 574,
+        "x": 270,
+        "y": 575,
         "w": 56,
         "h": 32
       },
@@ -2882,8 +2922,8 @@
     },
     "image__evolution__Icon_Close_Default": {
       "frame": {
-        "x": 149,
-        "y": 574,
+        "x": 330,
+        "y": 575,
         "w": 32,
         "h": 32
       },
@@ -2900,10 +2940,30 @@
         "h": 32
       }
     },
+    "image__jb_ys_09": {
+      "frame": {
+        "x": 366,
+        "y": 575,
+        "w": 30,
+        "h": 31
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 30,
+        "h": 31
+      },
+      "sourceSize": {
+        "w": 30,
+        "h": 31
+      }
+    },
     "image__fengshen_ui__campaign_elite": {
       "frame": {
-        "x": 185,
-        "y": 574,
+        "x": 400,
+        "y": 575,
         "w": 32,
         "h": 30
       },
@@ -2922,8 +2982,8 @@
     },
     "image__fengshen_ui__campaign_enemy": {
       "frame": {
-        "x": 221,
-        "y": 574,
+        "x": 436,
+        "y": 575,
         "w": 32,
         "h": 30
       },
@@ -2942,8 +3002,8 @@
     },
     "image__ui_tishi_hongdian": {
       "frame": {
-        "x": 257,
-        "y": 574,
+        "x": 472,
+        "y": 575,
         "w": 30,
         "h": 30
       },
@@ -2962,8 +3022,8 @@
     },
     "image__evolution__Progress_Fill_Normal": {
       "frame": {
-        "x": 291,
-        "y": 574,
+        "x": 506,
+        "y": 575,
         "w": 172,
         "h": 29
       },
@@ -2982,8 +3042,8 @@
     },
     "image__evolution__Progress_Preview_Stripes": {
       "frame": {
-        "x": 467,
-        "y": 574,
+        "x": 682,
+        "y": 575,
         "w": 150,
         "h": 29
       },
@@ -3002,8 +3062,8 @@
     },
     "image__evolution__Progress_Fill_Full": {
       "frame": {
-        "x": 621,
-        "y": 574,
+        "x": 836,
+        "y": 575,
         "w": 134,
         "h": 29
       },
@@ -3022,8 +3082,8 @@
     },
     "image__evolution__Icon_Remove_Normal": {
       "frame": {
-        "x": 759,
-        "y": 574,
+        "x": 974,
+        "y": 575,
         "w": 29,
         "h": 29
       },
@@ -3042,8 +3102,8 @@
     },
     "image__evolution__Icon_Remove_Pressed": {
       "frame": {
-        "x": 792,
-        "y": 574,
+        "x": 1007,
+        "y": 575,
         "w": 29,
         "h": 29
       },
@@ -3058,32 +3118,12 @@
       "sourceSize": {
         "w": 29,
         "h": 29
-      }
-    },
-    "image__qr_ys_01": {
-      "frame": {
-        "x": 1948,
-        "y": 2,
-        "w": 55,
-        "h": 46
-      },
-      "rotated": false,
-      "trimmed": false,
-      "spriteSourceSize": {
-        "x": 0,
-        "y": 0,
-        "w": 55,
-        "h": 46
-      },
-      "sourceSize": {
-        "w": 55,
-        "h": 46
       }
     },
     "image__effects__combat_power__glyphs__gold_43": {
       "frame": {
-        "x": 858,
-        "y": 574,
+        "x": 1040,
+        "y": 575,
         "w": 28,
         "h": 27
       },
@@ -3102,8 +3142,8 @@
     },
     "image__HPBars_Frame_Dark_160": {
       "frame": {
-        "x": 890,
-        "y": 574,
+        "x": 1072,
+        "y": 575,
         "w": 160,
         "h": 26
       },
@@ -3120,10 +3160,30 @@
         "h": 26
       }
     },
+    "image__dtxz_ys_05": {
+      "frame": {
+        "x": 1236,
+        "y": 575,
+        "w": 27,
+        "h": 26
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 27,
+        "h": 26
+      },
+      "sourceSize": {
+        "w": 27,
+        "h": 26
+      }
+    },
     "image__effects__combat_power__glyphs__arrow_red": {
       "frame": {
-        "x": 1054,
-        "y": 574,
+        "x": 1267,
+        "y": 575,
         "w": 17,
         "h": 22
       },
@@ -3142,8 +3202,8 @@
     },
     "image__effects__combat_power__glyphs__arrow_green": {
       "frame": {
-        "x": 1075,
-        "y": 574,
+        "x": 1288,
+        "y": 575,
         "w": 16,
         "h": 21
       },
@@ -3162,8 +3222,8 @@
     },
     "image__df_ys_21_2": {
       "frame": {
-        "x": 1095,
-        "y": 574,
+        "x": 1308,
+        "y": 575,
         "w": 32,
         "h": 19
       },
@@ -3182,8 +3242,8 @@
     },
     "image__df_ys_21": {
       "frame": {
-        "x": 1131,
-        "y": 574,
+        "x": 1344,
+        "y": 575,
         "w": 32,
         "h": 19
       },
@@ -3202,8 +3262,8 @@
     },
     "image__effects__combat_power__glyphs__green_46": {
       "frame": {
-        "x": 1167,
-        "y": 574,
+        "x": 1380,
+        "y": 575,
         "w": 19,
         "h": 19
       },
@@ -3222,8 +3282,8 @@
     },
     "image__effects__combat_power__glyphs__red_46": {
       "frame": {
-        "x": 1190,
-        "y": 574,
+        "x": 1403,
+        "y": 575,
         "w": 19,
         "h": 19
       },
@@ -3242,8 +3302,8 @@
     },
     "image__effects__combat_power__glyphs__green_45": {
       "frame": {
-        "x": 1213,
-        "y": 574,
+        "x": 1426,
+        "y": 575,
         "w": 32,
         "h": 16
       },
@@ -3262,8 +3322,8 @@
     },
     "image__effects__combat_power__glyphs__red_45": {
       "frame": {
-        "x": 1249,
-        "y": 574,
+        "x": 1462,
+        "y": 575,
         "w": 32,
         "h": 16
       },
@@ -3282,8 +3342,8 @@
     },
     "image__effects__combat_power__glyphs__gold_46": {
       "frame": {
-        "x": 1285,
-        "y": 574,
+        "x": 1498,
+        "y": 575,
         "w": 13,
         "h": 13
       },
@@ -3302,8 +3362,8 @@
     },
     "image__effects__combat_power__glyphs__gold_45": {
       "frame": {
-        "x": 1302,
-        "y": 574,
+        "x": 1515,
+        "y": 575,
         "w": 26,
         "h": 10
       },
@@ -3322,8 +3382,8 @@
     },
     "image__evolution__Divider_Details_Default": {
       "frame": {
-        "x": 1332,
-        "y": 574,
+        "x": 1545,
+        "y": 575,
         "w": 98,
         "h": 1
       },
@@ -3345,7 +3405,7 @@
     "image": "common.png",
     "size": {
       "w": 2048,
-      "h": 608
+      "h": 609
     },
     "scale": "1"
   }

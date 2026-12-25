@@ -56,8 +56,14 @@ local function medal(p,x,y,blue,size)
 end
 local function roundButton(p,x,y,size,blue,label,n)
     local face=Skin.face(p,x,y,size,size)
-    medal(face,size/2,size/2,blue,size)
-    text(face,label,size/2,size/2,size,n)
+    local mid=size/2
+    if label=="?" or label=="i" then
+        D.symbol(face,label=="?" and "help" or "info",mid,mid,size)
+    else
+        medal(face,mid,mid,blue,size)
+        if label=="+" then D.symbol(face,"plus",mid,mid,size*.63)
+        else text(face,label,mid,mid,size,n) end
+    end
     return face
 end
 local function banner(p,s,y)
@@ -596,7 +602,7 @@ main=function(c,p)
         {"铭印背包    "..#(v.r.marks or {}).." / "..Marks.capacity,guarded(function()markBag(c)end),rust}})
     part(p,"ticket",88,112,144,42)
     local key=Skin.face(p,63,111,104,54)
-    icon(key,v.ticket,28,27,37)
+    D.icon(key,v.ticket,28,27,37)
     text(key,v.amount,75,27,58,22)
     tap(p,"key_info",139,111,55,56,function()ticketSources(c)end,roundButton(p,139,111,38,false,"+",24))
     tap(p,"key_mode",63,111,96,55,function()
@@ -638,7 +644,7 @@ main=function(c,p)
         local n=c.gifts and c.gifts[tostring(g.id)] or 0
         local face=Skin.face(p,x,1054,80,80)
         local frame=rect(face,40,40,68,68,{39,54,74,255},n>0 and gold or emptyBorder,9)
-        icon(face,g.id,40,40,53,68)
+        D.icon(face,g.id,40,40,53)
         if locked then
             rect(face,40,40,65,65,{19,29,46,190})
             glyph(face,35,40,30,29)
@@ -655,9 +661,14 @@ main=function(c,p)
     c.challengeText=active and "挑战" or chosen<nextLevel and "已通关" or "未开放"
     local startBtn=Skin.face(p,360,1207,274,86)
     Skin.plate(startBtn,active and "red" or "locked",137,43,273,86)
-    icon(startBtn,v.ticket,114,24,29)
-    local cost=text(startBtn,"× "..count,160,24,60,19,gold)
-    c.challenge=text(startBtn,c.challengeText,137,60,208,28,active and white or grey)
+    local line=put(startBtn,UI.Row{alignItems="center",justifyContent="center",gap=4,
+        pointerEvents="none"},137,43,244,54)
+    c.challenge=D.label(c.challengeText,35,active and white or grey,"#412219")
+    local cost=D.label("×"..count,35,active and gold or grey,"#412219")
+    line:AddChild(c.challenge)
+    -- 两种钥匙图案占原图约八成，扣掉透明边后与挑战文字等高。
+    line:AddChild(Reward.plainIcon(View.describe(v.ticket),55))
+    line:AddChild(cost)
     local minus=roundButton(p,230,1125,43,true,"-",25)
     local plus=roundButton(p,490,1125,43,false,"+",25)
     local function refreshTiers()
@@ -685,7 +696,7 @@ main=function(c,p)
             end
         end
         setMultiplier(count.."倍掉落")
-        cost:SetText("× "..count)
+        cost:SetText("×"..count)
         refreshTiers()
     end
     refreshTiers()
@@ -981,7 +992,7 @@ exchange=function(c,p,reason)
         text(p,i==1 and "选择战利品" or "选择钥匙",x,846,200,22,ink,true)
         local face=Skin.face(p,x,926,98,98)
         part(face,"socket",49,49,98,98)
-        if id then icon(face,id,49,47,68);text(face,R.balance(c.st,id).." / 1",49,82,80,16)
+        if id then D.icon(face,id,49,47,68);text(face,R.balance(c.st,id).." / 1",49,82,80,16)
         else text(face,"+",49,47,96,49) end
         tap(p,"socket"..i,x,926,112,116,function()choose(i==2)end,face)
     end

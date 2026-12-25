@@ -47,6 +47,8 @@ local function itemIcon(row,size)
     return host
 end
 local fx=require("hero_item_fx")
+-- 货币栏与按钮共用原图，只有奖励展示需要挂品质特效。
+M.plainIcon=itemIcon
 function M.itemIcon(row,size,frameSize)
     local widget=itemIcon(row,size)
     fx.attach(widget,row,frameSize or size/1.5,size/3,size/3)

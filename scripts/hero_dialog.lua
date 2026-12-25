@@ -17,6 +17,11 @@ end
 local function selection(p,x,y,w,h)
     return put(p,require("ui_atlas_images").selectionFrame(),x,y,w,h or w)
 end
+local symbols={help="jb_ys_05",info="jb_ys_09",plus="dtxz_ys_05"}
+local function symbol(p,kind,x,y,size)
+    return put(p,UI.Panel{backgroundImage="atlas:common:image__"..symbols[kind],
+        backgroundFit="contain",pointerEvents="none"},x,y,size,size)
+end
 local function label(str,n,col,stroke,id)
     return UI.Label{id=id,text=str,fontSize=n,fontWeight="bold",lineHeight=1.1,fontColor=col or ink,
         whiteSpace="nowrap",textAlign="center",verticalAlign="middle",pointerEvents="none",
@@ -106,8 +111,8 @@ end
 local function icon(host,id,x,y,size,frameSize)
     local item=View.describe(id)
     local widget=drawIcon(host,item,x,y,size)
-    if frameSize then fx.attach(host,item,frameSize)
-    else fx.attach(widget,item,size) end
+    -- 货币、消耗和按钮只画图标。品质特效由奖励格或明确传入的外框承载。
+    if frameSize then fx.attach(host,item,frameSize) end
     return widget
 end
 local function reward(root,host,row,x,y,size,click,id)
@@ -120,4 +125,4 @@ local function reward(root,host,row,x,y,size,click,id)
     return cell
 end
 return {ink=ink,white=white,put=put,selection=selection,label=label,card=card,word=word,rect=rect,
-    button=btn,icon=icon,reward=reward,powerBadge=powerBadge}
+    button=btn,symbol=symbol,icon=icon,reward=reward,powerBadge=powerBadge}
