@@ -34,11 +34,14 @@ def snapshot(resources):
 
     names = merged("languageText")
     from hero_spirit_names import spirit_name
+    from hero_hunt_names import ITEM_NAMES
+    from hero_rift_previews import PREVIEWS
+    titles = {**ITEM_NAMES, **{key: value[0] for key, value in PREVIEWS.items()}}
     spirits = {r[0]: r for r in base["tGEquipPower"]["data"] + patch.get("tGEquipPower", [])
                if r[2] == 2 and r[17] in (0, 1)}
     items = []
     for item in merged("tItem").values():
-        item["nameCN"] = names.get(item["name"], {}).get("cn", "")
+        item["nameCN"] = titles.get(item["id"], names.get(item["name"], {}).get("cn", ""))
         if item["id"] in spirits:
             row = spirits[item["id"]]
             require(item["type"] == 9, item["id"])

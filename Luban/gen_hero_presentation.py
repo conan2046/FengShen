@@ -25,8 +25,11 @@ def snapshot(resources):
                 for row in base[name]["data"] + patch.get(name, [])}
 
     names = merged("languageText")
-    return {"物品": [[i, v["ordination"], v["spineBox"], names.get(v["desc"], {}).get("cn", ""),
-                    (v["twiceConfirm"] or [0])[0], v["isShowCount"]]
+    from hero_hunt_names import ITEM_DESCS
+    from hero_rift_previews import PREVIEWS
+    descriptions = {**ITEM_DESCS, **{key: value[1] for key, value in PREVIEWS.items()}}
+    return {"物品": [[i, v["ordination"], v["spineBox"], descriptions.get(i, names.get(v["desc"], {}).get("cn", "")),
+                    (v["twiceConfirm"] or [0])[0], 1 if i in PREVIEWS else v["isShowCount"]]
                    for i, v in merged("tItem").items()],
             "版本": [[p, hashlib.sha256((resources / p).read_bytes()).hexdigest().upper()] for p in FILES]}
 
