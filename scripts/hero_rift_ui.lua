@@ -166,7 +166,7 @@ local function commit(req)
     if req.op=="exchange" then c.loot=nil;c.key=nil end
     if req.op=="claim" then c.choice,c.second=nil,nil end
     if receipt.season==0 and c.v.guide and not req.autoPlan then M.close() else draw(c.page,req.op) end
-    if receipt.vaultWeek then notify("已解锁本周两项宝阁任务","success") end
+    if receipt.vaultSlot then notify("已解锁本周第"..receipt.vaultSlot.."项宝阁任务","success") end
     if receipt.hunted then c.opt.notify("狩猎成功 · "..cfg.hunts[receipt.hunted].name,"success") end
     if req.op=="challenge" then
         local nextRun
@@ -445,7 +445,7 @@ local function abyss(c,content)
         rank=ranking,modal=modal,dismiss=dismiss,scroll=scroll,start=start,
         age=c.v.age,backY=1234+c.extra/2})
 end
-local function watchVideo(c,entry)
+local function watchVideo(c,entry,slot)
     local v=c.v
     local vaultAd=entry=="rift_vault"
     local autoAd=entry=="rift_auto"
@@ -464,7 +464,7 @@ local function watchVideo(c,entry)
             return
         end
         if vaultAd then
-            commit{op="unlockVault",videoCompleted=true,week=v.week.index}
+            commit{op="unlockVault",videoCompleted=true,week=v.week.index,slot=slot}
         elseif autoAd then
             commit{op="unlockAuto",videoCompleted=true}
             if current==c and Auto.remaining(c.v.r,B.now())>0 then
@@ -1016,26 +1016,13 @@ local function keyBox(c)
     end)
 end
 
-local function unlockVault(c)
-    local p=modal("乾坤宝阁",378)
-    text(p,"完整观看一次广告",323,99,550,24,ink,true)
-    text(p,"解锁本周两项额外任务",323,151,562,30,green,true)
-    text(p,"解锁后需完成全部八项，才能提前开启。",323,207,570,20,ink,true)
-    text(p,"下周一重置，已完成的任务可结算。",323,242,570,19,rust,true)
-    action(p,"rift_vault_cancel","取消",210,309,true,dismiss)
-    action(p,"rift_vault_watch","观看广告",431,309,false,function()
-        if current~=c or c.busy or not c.mask then return end
-        dismiss()
-        watchVideo(c,"rift_vault")
-    end)
-end
 vault=function(c,p,reason)
     local w=c.v.week
     local ids,total=Q.ready(w)
     if c.choiceWeek~=w.index then c.choice,c.second,c.choiceWeek=nil,nil,w.index end
     local double=w.extra and #ids>=2
     heading(p,"乾坤宝阁","scene_vault",{{"本周完成全部已开放任务，可提前开启。"},
-        {"完整观看一次广告，本周额外解锁两项任务。"},{"赛季秘境挑战结算时记录任务进度。"},
+        {"每完整观看一次广告，解锁本周选中的一项任务。"},{"赛季秘境挑战结算时记录任务进度。"},
         {"每周一结算，已完成的任务可在下周开箱。"},{"先领取往期奖励，按开箱提示选择器灵。"}})
     FX.chest(p,reason=="open",w.opened,w.claimed)
     local magic=badge(p,203,645,139,53)
@@ -1048,14 +1035,14 @@ vault=function(c,p,reason)
     for i,cell in ipairs(w.cells) do
         local row=Q.slot(w,i)
         local x,y=188+(i-1)%2*344,598+((i-1)//2)*(137+c.extra/3)
-        local locked=row.paid~=0 and not Q.vaultUnlocked(w)
+        local locked=not Q.vaultUnlocked(w,i)
         part(p,locked and "task_locked" or "task",x,y,332,125)
         if locked then
             if w==c.v.r.current and not w.opened and not w.claimed and c.v.age<=rule.durationDays then
                 Skin.video(p,x-107,y,62)
                 text(p,"观看广告",x+39,y-19,220,23)
-                text(p,"解锁本周两项任务",x+39,y+21,223,18,gold)
-                tap(p,"vault_unlock"..i,x,y,332,125,function()unlockVault(c)end)
+                text(p,"解锁本项任务",x+39,y+21,223,18,gold)
+                tap(p,"vault_unlock"..i,x,y,332,125,function()watchVideo(c,"rift_vault",i)end)
             else
                 glyph(p,35,x-102,y,47)
                 text(p,"本期未解锁",x+38,y,224,21,grey)
