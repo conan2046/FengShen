@@ -267,6 +267,64 @@ function M.salvage(st,ids,change)
     return rewards
 end
 
+-- 蚀梦先祖散件和套装。列表与事务共用资格判定，最终以资源草稿为准。
+M.fusionCount=cfg.rules[1].fusionCount
+local fusionQualities={}
+for _,quality in ipairs(cfg.rules[1].fusionQualities)do fusionQualities[quality]=true end
+local function ancestor(row)
+    return row and row.season==1 and row.hidden~=1 and fusionQualities[row.quality]
+end
+function M.canFuse(st,v)
+    if not v or not ancestor(cfg.items[v.id]) or v.locked or v.refreshNum then return false end
+    local pending=st.powers.pending
+    return (not pending or pending.uid~=v.uid)
+        and (st.skills and st.skills.powerSlots or {})[tostring(v.type)]~=v.uid
+end
+
+function M.fusionOpen(st)
+    return require("hero_rift").seasonOpen(st,require("hero_gear_battle").day())
+end
+
+function M.fusionTarget(st,all,ids)
+    assert(#ids==M.fusionCount,"请放入五件器灵")
+    local used,id,slot,level={}
+    for i=1,M.fusionCount do
+        local v=all[ids[i]]
+        assert(M.canFuse(st,v) and not used[v.uid],"合成材料已变化")
+        used[v.uid]=true
+        if i==1 then id,slot,level=v.id,v.type,v.level end
+        assert(v.level==level,"请放入相同等级的器灵")
+        if v.id~=id then id=nil end
+        if v.type~=slot then slot=nil end
+    end
+    return id,slot,level,used
+end
+
+local function fuse(st,all,ids)
+    local open,hint=M.fusionOpen(st)
+    assert(open,hint)
+    local id,slot,level,used=M.fusionTarget(st,all,ids)
+    local seed=st.random.spirit or st.random.gear
+    if not id then
+        local pool={}
+        for key,row in pairs(cfg.items)do
+            if ancestor(row) and (not slot or row.slot==slot) then pool[#pool+1]=key end
+        end
+        table.sort(pool)
+        local rng=require("hero_random")(seed)
+        id=pool[1+rng:nextInt(#pool)]
+        seed=rng.state
+    end
+    local bag,keep=st.powers,{}
+    local item,nextSeed=special.generate(id,level,M.level(st,cfg.items[id].slot),bag.nextId,
+        require("hero_gear_battle").now(),seed)
+    for _,v in ipairs(bag.list)do if not used[v.uid] then keep[#keep+1]=v end end
+    keep[#keep+1]=item
+    bag.list,bag.nextId,st.random.spirit=keep,bag.nextId+1,nextSeed
+    require("hero_duobao").track(st)
+    return item.uid
+end
+
 function M.apply(st,req,change)
     local reason=M.lockHint(st)
     if reason then error(reason,0) end
@@ -276,6 +334,8 @@ function M.apply(st,req,change)
     local result={action=action}
     if action=="salvage" then
         result.rewards=M.salvage(st,req.ids,change)
+    elseif action=="fuse" then
+        result.uid=fuse(st,all,req.ids)
     elseif action=="upgrade" then
         local levels,steps,cost,reason=M.plan(st,req.slot)
         assert(steps>0,reason)

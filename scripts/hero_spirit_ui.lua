@@ -56,8 +56,8 @@ local function heading(p,y,title,w)
  end
  word(p,title,w/2,y,171,37,22,brown)
 end
-local function scroller(p,opt,x,y,w,h,content)
- local a=put(p,UI.ScrollView{scrollY=true,showScrollbar=false},x,y,w,h)
+local function scroller(p,opt,x,y,w,h,content,id)
+ local a=put(p,UI.ScrollView{id=id,scrollY=true,showScrollbar=false},x,y,w,h)
  opt.setupScroll(a)
  local b=UI.Panel{width=w*1.5,height=content*1.5,flexShrink=0,pointerEvents="box-none"}
  a:AddChild(b);return b,a
@@ -69,7 +69,7 @@ end
 
 function M.active() return c~=nil end
 local function dismiss()
- if c and c.overlay then c.overlay:Destroy();c.overlay=nil end
+ if c and c.overlay then c.overlay:Destroy();c.overlay=nil;c.dialog=nil;c.bookDetail=nil end
 end
 function M.close()
  if not c then return end
@@ -79,18 +79,30 @@ function M.close()
  old.close()
 end
 local function tap(p,id,x,y,w,h,fn)
- local owner=c
+ local owner,root=c,c.root
  return put(p,UI.Panel{id="spirit_"..id,onClick=function()
-  if c==owner then fn() end
+  if c==owner and c.root==root then fn() end
  end},x,y,w,h)
+end
+local function group(parent)
+ return put(parent,UI.Panel{pointerEvents="box-none"},360,640,720,1280)
+end
+local function fitDialog()
+ c.overlay:SetStyle{width=c.width,height=c.height}
+ c.dialog:SetStyle{left=(c.width-1080)/2,top=(c.safeHeight-1920)/2,scale=math.min(1,c.safeHeight/1920)}
 end
 local function screen(back)
  dismiss()
  -- 始终最后挂遮罩。局部 zIndex 会触发同级不稳定排序，关窗后底板可能盖住按钮。
  local layer=put(c.root,UI.Panel{id="spirit_mask",backgroundColor={15,8,10,178},
-   onClick=function() if c then (back or dismiss)() end end},360,640,720,1280)
+   onClick=function()
+    if not c then return end
+    if c.bookDetail then c.bookDetail() else (back or dismiss)() end
+   end},360,640,720,1280)
  c.overlay=layer
- return layer
+ c.dialog=group(layer)
+ fitDialog()
+ return c.dialog
 end
 local function modal(title,h,back)
  local panel=D.card(screen(back),360,640,606,h,c.opt)
@@ -106,6 +118,7 @@ local function commit(req,after)
  if not ok then ctx.opt.notify((tostring(result):gsub("^.-:%d+: ","")));return end
  if result.duplicate then ctx.opt.notify("器灵已变化，请重新选择");draw();return end
  c.selected=nil
+ if req.action=="fuse" then c.fusion=nil;c.filter=nil;c.offset=nil end
  draw()
  if after then after(result) end
 end
@@ -197,11 +210,54 @@ local function info(title,text)
 end
 local suitText=Q.suitText
 local function bookItem(v)
- local row=cfg.items[v.id]
- local text=V.palette[v.quality].name.."  "..Q.description(row)
- local a=lines(text,22)
- local panel=modal(row.nameCN,math.min(970,150+#a*34),function()book(row.suit>0)end)
- for i,line in ipairs(a)do word(panel,line,303,55+i*34,512,34,22)end
+ local special=require("hero_special")
+ local row,source=cfg.items[v.id],special.power(v.id)
+ -- 图鉴在原列表上层预览，不取实例、不生成词条，也不重建滚动列表。
+ local layer
+ c.bookDetail=function() layer:Destroy();c.bookDetail=nil end
+ layer=put(c.dialog,UI.Panel{id="spirit_book_detail",backgroundColor={15,8,10,165},
+  onClick=c.bookDetail},360,640,720,1280)
+ local rules=cfg.rules[1]
+ local lv,strength=row.season and rules.seasonBookLevel or rules.bookLevel,rules.bookStrength
+ local suit=sets[row.suit]
+ local effect=suit and suitText(row.suit) or row.effect>0 and cfg.passives[row.effect].definitionCN or ""
+ local description=lines(effect,14)
+ local n=#source.base+(row.season and 1 or 0)
+ local content=113+36*n+42*#source.groups+(#description>0 and 46+#description*31 or 0)
+ local h=math.min(1010,193+content)
+ local panel=D.card(layer,360,630,388,h,c.opt,"spirit_book_card")
+ gear(panel,194,17,v,118,true)
+ word(panel,V.palette[v.quality].name.."  "..row.nameCN,194,101,348,42,27,suit and active or brown)
+ heading(panel,142,"附加属性",388)
+ local body=scroller(panel,c.opt,194,157+(h-180)/2,366,h-180,math.max(h-180,content))
+ rect(body,183,34,322,42,{241,223,187,255},{203,160,99,235},8)
+ word(body,"物品等级  "..lv,111,34,162,38,22,brown)
+ word(body,"强化  +"..strength,263,34,135,38,21,brown)
+ local y=82
+ local function attribute(name,num)
+  word(body,name,111,y,168,33,22,ink,nil,"left")
+  word(body,num,264,y,146,33,22,brown,nil,"right")
+  y=y+36
+ end
+ for _,base in ipairs(source.base)do
+  local a=attr.definition(base[1])
+  attribute(a.nameCN,value(special.base(base[2],lv,strength),true))
+ end
+ if row.season then attribute("秘境能量","+"..row.power) end
+ heading(body,y+3,"属性",366)
+ y=y+45
+ for i=1,#source.groups do
+  word(body,"随机词条",183,y,260,33,21,muted)
+  if i<#source.groups then rect(body,183,y+20,284,1,{190,162,117,155}) end
+  y=y+42
+ end
+ if #description>0 then
+  heading(body,y,suit and "套装效果" or "器灵效果",366)
+  for i,line in ipairs(description)do word(body,line,183,y+10+i*31,318,33,21,brown,nil,"left") end
+ end
+ local via=row.quality==11 and "贪婪深渊（暂未开放）" or row.season and "蚀梦秘境获取" or "普通秘境获取"
+ word(layer,via,360,665+h/2,450,40,22,gold,"#311807")
+ word(layer,"点击空白处关闭",360,1225,410,48,24,white,"#311807")
 end
 book=function(suits)
  local veil=screen()
@@ -233,7 +289,8 @@ book=function(suits)
  end
 
  rect(panel,324.5,490,589,854,{89,53,23,28},nil,10)
- local body=scroller(panel,opt,324.5,490,587,854,len)
+ local body,scroll=scroller(panel,opt,324.5,490,587,854,len,"spirit_book_list")
+ local rows={}
  local y=6
  for _,k in ipairs(groupIds)do
   local g=groups[k]
@@ -243,18 +300,35 @@ book=function(suits)
   heading(body,y+34,name.."  "..n.."/"..#g,587)
   if suits then local mark=rect(body,194,y+34,32,32,{255,238,193,255},ink,16);glyph(mark,sets[k].glyph,15,15,28) end
   y=y+72
-  for i,v in ipairs(g)do
-   do
-    local x=61.5+116*((i-1)%5)
-    local frame=gear(body,x,y+58,v,106,true,not owned[v.id])
-    tap(body,"book_"..v.id,x,y+58,106,106,function()bookItem(v)end)
-    if owned[v.id] then glyph(frame,45,92,13,29) end
-   end
-   if i%5==0 or i==#g then y=y+129 end
+  for i=1,#g,5 do
+   rows[#rows+1]={y=y,items=g,first=i}
+   y=y+129
   end
   y=y+6
-
  end
+ -- 分组标题和内容高度固定，图标只保留视口上下各一行缓冲。
+ local last
+ local function showRows(_,_,offset)
+  local top=offset/1.5
+  if last and math.abs(top-last)<50 then return end
+  last=top
+  for _,row in ipairs(rows)do
+   if row.y+129>=top-129 and row.y<=top+854+129 then
+    if not row.node then
+     local p=put(body,UI.Panel{pointerEvents="box-none"},293.5,row.y+64.5,587,129)
+     row.node=p
+     for j=row.first,math.min(row.first+4,#row.items)do
+      local x,v=61.5+116*(j-row.first),row.items[j]
+      local frame=gear(p,x,58,v,106,true,not owned[v.id])
+      tap(p,"book_"..v.id,x,58,106,106,function()bookItem(v)end)
+      if owned[v.id] then glyph(frame,45,92,13,29) end
+     end
+    end
+   elseif row.node then row.node:Destroy();row.node=nil end
+  end
+ end
+ scroll.props.onScroll=showRows
+ showRows(nil,nil,0)
  D.button(win,"suits","套装",397,985,not suits,function()book(true)end,true)
  D.button(win,"spirits","器灵",534,985,suits,function()book(false)end,true)
 end
@@ -552,11 +626,102 @@ local function slotsMenu()
  options("选择强化部位",rows)
 end
 
-local function bagPanel(bagp)
+local function cancelFusion()
+ c.fusion=nil
+ draw()
+end
+local function fusionPanel(p,shown)
+ local ids,all=c.fusion,c.all
+ local max=Q.fusionCount
+ local function fill()
+  local byLevel,chosen={},{}
+  for _,uid in ipairs(ids)do chosen[uid]=true end
+  local level=ids[1] and all[ids[1]].level
+  for _,v in ipairs(shown)do
+   if not chosen[v.uid] and (not level or v.level==level) then
+    local group=byLevel[v.level] or {}
+    byLevel[v.level]=group
+    group[#group+1]=v
+   end
+  end
+  if not level then
+   for lv,group in pairs(byLevel)do
+    if #group>=max and (not level or lv<level) then level=lv end
+   end
+  end
+  local candidates=byLevel[level] or {}
+  if #candidates+#ids<max then c.opt.notify("当前筛选下同级先祖器灵不足五件");return end
+  local perfect=require("hero_special").perfectCount
+  table.sort(candidates,function(a,b)
+   local x,y=perfect(a),perfect(b)
+   if x~=y then return x<y end
+   return a.uid<b.uid
+  end)
+  for i=1,max-#ids do ids[#ids+1]=candidates[i].uid end
+  draw()
+ end
+ local ready=#ids==max
+ local id,slot,level
+ if ready then id,slot,level=Q.fusionTarget(c.st,all,ids) end
+ local target=id and cfg.items[id].nameCN or slot and V.slots[slots[slot]].suffix or "随机部位"
+ local card=D.card(p,360,484,688,410,c.opt,"spirit_fusion")
+ heading(card,36,"器灵合成",688)
+ D.symbol(card,"info",451,36,30)
+ tap(card,"fusion_help",451,36,65,58,function()
+  info("器灵合成说明","蚀梦秘境开放后，可消耗五件相同等级的蚀梦先祖器灵，合成一件同等级先祖器灵。\n先祖包含"..V.palette[9].name.."散件和"..V.palette[10].name.."套装件。已装配、锁定或洗炼过的器灵不可放入。\n五件同款必得该款，五件同部位必得该部位，其他组合随机。新词条重新生成。\n一键放入只从当前筛选中选择，优先较低等级和满词条较少的器灵。点击已放入的器灵可取回。")
+ end)
+ local cx=344
+ if id then
+  gear(card,cx,114,{id=id,type=slot,quality=cfg.items[id].quality},86,true)
+ else
+  local box=put(card,UI.Panel(art.frame("weapon",0)),cx,114,86,86)
+  word(box,slot and target or "？",43,43,76,50,slot and 22 or 36,ink)
+ end
+ local step=116
+ local edge={158,119,67,200}
+ rect(card,cx,168,2,20,edge)
+ rect(card,cx,178,step*(max-1),2,edge)
+ for i=1,max do
+  local x=cx+(i-3)*step
+  rect(card,x,187,2,18,edge)
+  local v=all[ids[i]]
+  if v then
+   gear(card,x,239,v,84)
+   tap(card,"take_"..i,x,239,90,90,function()table.remove(ids,i);draw()end)
+  else
+   put(card,UI.Panel(art.frame("weapon",0)),x,239,84,84)
+   D.symbol(card,"plus",x,239,42)
+   tap(card,"put_"..i,x,239,90,90,function()c.opt.notify("点击下方背包中的同级先祖器灵放入")end)
+  end
+ end
+ local desc=ready and ("消耗五件，获得 "..level.."级"..target) or ("请选择五件同级先祖器灵  "..#ids.."/"..max)
+ word(card,desc,cx,308,590,39,23,brown)
+ action(card,220,359,178,"一键放入",false)
+ tap(card,"fill",220,359,178,54,fill)
+ if ready then
+  action(card,468,359,178,"确认合成",true)
+  tap(card,"fuse",468,359,178,54,function()
+   confirm("确认合成","消耗已放入的五件器灵，无法恢复。\n获得 "..level.."级"..target.."，重新生成词条。",function()
+    commit({action="fuse",ids=ids},function(result)
+     c.opt.notify("合成成功","success")
+     details(result.uid)
+    end)
+   end,dismiss)
+  end)
+ else
+  page.plate(card,468,359,178,46,"#C7BCAB","#978877")
+  page.text(card,"确认合成",468,359,170,40,21,"#655B51")
+ end
+end
+local function bagPanel(bagp,lower)
  local selected=c.selected
  local filter=c.filter
  local shown={}
- for _,v in ipairs(c.bag) do if not filter or v.type==filter then shown[#shown+1]=v end end
+ local fusion=c.fusion
+ for _,v in ipairs(c.bag)do
+  if (not filter or v.type==filter) and (not fusion or Q.canFuse(c.st,v)) then shown[#shown+1]=v end
+ end
+ if fusion then fusionPanel(lower,shown) end
  if selected then
   D.button(bagp,"spirit_cancel","取消",100,52,true,function()c.selected=nil;draw()end,true)
   local ids={}
@@ -583,24 +748,60 @@ local function bagPanel(bagp)
   action(bagp,578,52,120,"分解",true)
   tap(bagp,"batch",578,52,122,50,function()salvage(ids)end)
  else
-  action(bagp,110,52,120,"分解",true)
-  tap(bagp,"batch",110,52,122,50,function()c.selected={};draw()end)
-  page.text(bagp,"器灵背包",304,52,129,42,24)
-  page.text(bagp,#c.bag.."/"..Q.bagCapacity,416,52,111,42,21,"#725039")
+  if fusion then
+   action(bagp,105,52,108,"取消",false)
+   tap(bagp,"fusion_cancel",105,52,112,54,cancelFusion)
+  else
+   action(bagp,99,52,102,"分解",true)
+   tap(bagp,"batch",99,52,104,54,function()c.selected={};draw()end)
+   action(bagp,216,52,102,"合成",false)
+   tap(bagp,"fusion_open",216,52,104,54,function()
+    local open,hint=Q.fusionOpen(c.st)
+    if not open then c.opt.notify(hint);return end
+    c.fusion={};c.offset=nil;draw()
+   end)
+  end
+  word(bagp,"器灵背包",341,52,108,42,22)
+  word(bagp,#c.bag.."/"..Q.bagCapacity,449,52,101,42,21,muted)
   page.plate(bagp,591,52,140,46,"#F8EED9","#947751")
   page.text(bagp,filter and V.slots[slots[filter]].suffix or "全部",577,52,93,40,21)
   skin.ornament(bagp,629,53,15,10,function(line)line({0,1,15,1,7,9},0x473427)end)
   tap(bagp,"filter",591,52,140,50,chooseFilter)
  end
  rect(bagp,360,94,614,1,{170,131,94,136})
- if #shown==0 then word(bagp,"暂无器灵",364,241,510,55,25,muted);return end
+ if #shown==0 then
+  word(bagp,fusion and "暂无可合成器灵，前往秘境获取" or "暂无器灵，可前往秘境获取",302,265,310,48,23,muted)
+  word(bagp,"立即前往",511,265,110,48,23,active)
+  rect(bagp,511,280,94,2,active)
+  tap(bagp,"go_rift",511,265,116,62,function()
+   local rift=require("hero_rift")
+   if not rift.unlocked(c.st) then c.opt.notify((rift.lockHint(c.st)));return end
+   local game=require("gameui")
+   game.OpenHeroDestination("rift")
+   if require("hero_rift_ui").active() then M.close() end
+  end)
+  return
+ end
  local grid,list=scroller(bagp,c.opt,360,275,636,345,math.max(345,math.ceil(#shown/5)*115))
  for i,v in ipairs(shown) do
   local x,y=68+125*((i-1)%5),58+115*((i-1)//5)
   local frame=gear(grid,x,y,v,96)
+  local index
+  if fusion then
+   for j,uid in ipairs(fusion)do if uid==v.uid then index=j end end
+   if index then glyph(frame,45,82,15,30)
+   elseif fusion[1] and v.level~=c.all[fusion[1]].level then frame:SetStyle{opacity=.48} end
+  end
   if selected and selected[v.uid] then glyph(frame,45,82,15,30) end
   tap(grid,"bag_"..v.uid,x,y,99,99,function()
    c.offset=select(2,list:GetScroll())
+   if fusion then
+    if index then table.remove(fusion,index)
+    elseif #fusion>=Q.fusionCount then c.opt.notify("请先取回一件器灵");return
+    elseif fusion[1] and v.level~=c.all[fusion[1]].level then c.opt.notify("请放入相同等级的器灵");return
+    else fusion[#fusion+1]=v.uid end
+    draw();return
+   end
    if not selected then details(v.uid);return end
    if not Q.returns(c.st,v)then c.opt.notify("该器灵已锁定或不可分解");return end
    selected[v.uid]=not selected[v.uid] or nil
@@ -609,6 +810,53 @@ local function bagPanel(bagp)
  end
  if c.offset and c.oldFilter==filter then list:SetScrollDirect(0,c.offset) end
  c.oldFilter=filter
+end
+
+-- 上方日轮与页脚保持原尺寸。延展中间云层，让石台跟随人物脚底。
+local function terrace(self,vg,handle,iw,ih,l,edges,radius,tint,opacity)
+ local slices=require("evolution_image_slices")
+ local sx,dx={0,0,iw,iw},{l.x,l.x,l.x+l.w,l.x+l.w}
+ local y=l.y+self.platformShift
+ local cut=y+600*1.5
+ slices.Draw(vg,handle,iw,ih,sx,{0,220,380,600},dx,
+  {l.y,math.min(l.y+330,y+570),y+570,cut},tint,opacity)
+ local bottom=l.y+l.h
+ slices.Draw(vg,handle,iw,ih,sx,{600,608,ih,ih},dx,
+  {cut,math.max(cut,bottom-168),bottom,bottom},tint,opacity)
+end
+
+local function layout(root)
+ local header,body,footer=group(root),group(root),group(root)
+ local bands={group(body),group(body),group(body),group(body),group(body)}
+ local watch=require("gameui_layout").watchViewport(function(w,h,area)
+  local safe=h-area.bottomInset
+  if c.width==w and c.height==h and c.safeHeight==safe and root.platformShift then return end
+  c.width,c.height,c.safeHeight=w,h,safe
+  local left=(w-1080)/2
+  local delta=safe-1920
+  local extra=math.max(0,delta)
+  local scale=math.max(.1,math.min(1,(safe-2*141)/(1920-2*141)))
+  root.platformShift=extra/2+(scale-1)*(460-94)*1.5
+  root:SetStyle{width=w,height=h}
+  if root.fusionShade then
+   root.fusionShade:SetStyle{height=h/scale,top=691*1.5-h/scale}
+  end
+  header:SetStyle{left=left}
+  footer:SetStyle{left=left,top=delta}
+  body:SetStyle{left=left,top=math.min(0,delta)/2,scale=scale}
+  for i,ratio in ipairs({0,.2,.5,.8,1}) do bands[i]:SetStyle{top=extra*ratio} end
+  if c.overlay then fitDialog() end
+ end,true)
+ watch(true)
+ local elapsed=0
+ function root:Update(dt)
+  if not c or c.root~=self then return end
+  elapsed=elapsed+dt
+  watch(elapsed>=.5)
+  if elapsed>=.5 then elapsed=0 end
+ end
+ root.RenderSlicedImage=terrace
+ return header,bands,footer
 end
 
 draw=function()
@@ -623,11 +871,13 @@ draw=function()
  local root=page.mount(put(opt.root,UI.Panel{id="spirit_main",zIndex=9800,
   onClick=function()end},360,640,720,1280))
  c.root=root
- page.title(root,"spirit")
- page.action(root,659,42,"说明",39)
- page.action(root,562,42,"图鉴",38)
+ local header,bands,footer=layout(root)
+ local center=bands[3]
+ page.title(header,"spirit")
+ page.action(header,659,42,"说明",39)
+ page.action(header,562,42,"图鉴",38)
  local sp=GD.cfg.monsters.spine
- local hero=put(root,UI.Spine{src=sp.player,animation=sp.animPlayer.idle,loop=true,objectFit="contain",pma=false,pointerEvents="none"},346,334,248,272)
+ local hero=put(center,UI.Spine{src=sp.player,animation=sp.animPlayer.idle,loop=true,objectFit="contain",pma=false,pointerEvents="none"},346,334,248,272)
  local bounds=require("spine_bounds")[sp.player]
  function hero:Render(nvg)
   local inst=self.spineInstance_
@@ -639,35 +889,37 @@ draw=function()
   nvgSpineRender(nvg,inst)
  end
  local left,right=197,523
- local pos={{right,149},{left,149},{78,222},{78,337},{78,452},{642,452},
-  {642,337},{642,222},{360,138},{left,540},{360,563},{right,540}}
+ local pos={{right,149,1},{left,149,1},{78,222,2},{78,337,3},{78,452,4},{642,452,4},
+  {642,337,3},{642,222,2},{360,138,1},{left,540,5},{360,563,5},{right,540,5}}
 
- tap(root,"help",659,51,92,88,function()
+ tap(header,"help",659,51,92,88,function()
   info("器灵说明","同一部位只能装配一件器灵，替换后原件回到背包。\n评分按同一角色卸下该部位后，单件基础和词条带来的战力增量计算。套装与特殊效果另计。\n点击等级可强化部位，快速强化优先提升低级部位。锁定后无法分解。\n洗炼消耗材料重新抽取所选位置的词条。")
  end)
  local total=0
  for i,a in ipairs(pos)do
+  local parent=bands[a[3]]
   local s=i>=10 and 81 or 86
   local v=worn[i]
   total=total+Q.level(st,i)
   if v and cfg.items[v.id] then
-   gear(root,a[1],a[2],v,s)
+   gear(parent,a[1],a[2],v,s)
    c.count=c.count+1
   else
-   local tile=put(root,UI.Panel(art.frame(slots[i],0)),a[1],a[2],s,s)
+   local tile=put(parent,UI.Panel(art.frame(slots[i],0)),a[1],a[2],s,s)
    word(tile,v and "神通" or V.slots[slots[i]].suffix,s/2,s/2,s-12,37,21,ink)
   end
-  tap(root,"slot_"..i,a[1],a[2],s,s,function()
+  tap(parent,"slot_"..i,a[1],a[2],s,s,function()
    if v and cfg.items[v.id]then details(v.uid)
    else c.filter=i;c.selected=nil;draw() end
   end)
  end
- tap(root,"book",562,51,94,88,function()book(false)end)
+ tap(header,"book",562,51,94,88,function()book(false)end)
+ root=bands[5]
  action(root,102,639,125,"详细属性",false)
  tap(root,"stats",102,639,125,54,stats)
- page.plate(root,360,493,124,38,"#2A594F","#343B30")
- page.text(root,(total//12).." 级",360,493,110,37,21,white)
- tap(root,"levels",360,493,128,48,slotsMenu)
+ page.plate(center,360,493,124,38,"#2A594F","#343B30")
+ page.text(center,(total//12).." 级",360,493,110,37,21,white)
+ tap(center,"levels",360,493,128,48,slotsMenu)
  local groups={}
  for id in pairs(c.counts) do groups[#groups+1]=id end
  table.sort(groups)
@@ -687,11 +939,18 @@ draw=function()
  tap(root,"quick",618,639,125,54,function()upgrade()end)
  page.plate(root,360,932,672,470,"#FFF7EA","#9C805F")
  local bagp=put(root,UI.Panel{pointerEvents="box-none"},360,930,720,478)
- bagPanel(bagp)
- page.back(root,opt,"spirit_back",M.close)
- page.tab(root,288,1234,"洗炼",false)
- page.tab(root,450,1234,"器灵",true)
- tap(root,"refine",288,1234,154,78,function()refine()end)
+ if c.fusion then
+  c.root.fusionShade=put(root,UI.Panel{backgroundColor={24,16,9,142},onClick=function()end},360,691-c.height/3,720,c.height/1.5)
+  put(footer,UI.Panel{backgroundColor={24,16,9,142},onClick=function()end},360,1230,720,100)
+  bagPanel(bagp,root)
+  page.back(footer,opt,"spirit_back",cancelFusion)
+  return
+ end
+ bagPanel(bagp,root)
+ page.back(footer,opt,"spirit_back",M.close)
+ page.tab(footer,288,1234,"洗炼",false)
+ page.tab(footer,450,1234,"器灵",true)
+ tap(footer,"refine",288,1234,154,78,function()refine()end)
 end
 
 function M.open(opt,close)
