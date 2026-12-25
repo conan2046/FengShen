@@ -169,12 +169,17 @@ local function commit(req)
     if req.op=="challenge" then
         local nextRun
         if req.autoPlan and current==c and Auto.advance(req) then
-            local root=c.root
-            nextRun=function()
-                if current==c and c.root==root and not c.busy and not c.mask then runAuto(c,req.autoPlan) end
+            local nextReq,reason=Auto.prepare(c.st,c.v,req.autoPlan,B.now())
+            if nextReq then
+                local root=c.root
+                nextRun=function()
+                    if current==c and c.root==root and not c.busy and not c.mask then runAuto(c,req.autoPlan) end
+                end
+            else
+                notify(reason)
             end
         end
-        Reward.enqueueRiftVictory(c.opt.root,receipt,c.opt.setupScroll,nextRun)
+        Reward.enqueueRiftVictory(c.opt.root,receipt,c.opt.setupScroll,nextRun,req.autoPlan~=nil)
     elseif receipt.grants and req.op=="exchange" then
         c.busy=true
         local wait=put(c.root,UI.Panel{pointerEvents="none"},0,0,1,1)
@@ -220,7 +225,7 @@ local function challenge(c,req)
             hud.stopAuto()
             notify("自动挑战已到期，已切换手动操作")
         end
-        if req.autoPlan and not c.mask and hud.prompt=="door" and hud.answer==nil then
+        if req.autoPlan and not c.mask and not hud.entering and hud.prompt=="door" and hud.answer==nil then
             waiting=waiting+dt
             if waiting>=2 then hud.respond(Auto.door(hud.view,req.autoPlan.road)) end
         else waiting=0 end

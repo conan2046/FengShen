@@ -87,64 +87,107 @@ function M.portal(p,extra)
         effect(p,"flame"..x,x,832+extra,94,132,function(c,t)brazier(c,t+(i-1)*1.37)end)
     end
 end
--- 门型随房间走，左右只影响旋转方向。颜色不依赖入口所在的一侧。
-local doorColors={
-    [1]={62,202,255},[2]={255,73,26},[3]={255,165,16},[5]={188,108,255}
+-- 独立的门户表现时钟，暂停战斗等候选门时仍然播放，不参与掉落随机。
+-- 每行依次为门心、流光和焰尖。左右只改变旋转方向，星级决定配色。
+local doors={
+    [1]={{10,47,96},{8,149,236},{112,255,252}},
+    [2]={{73,17,50},{242,49,25},{255,157,67}},
+    [3]={{79,40,21},{250,141,8},{255,230,83}},
+    [5]={{46,19,103},{136,59,235},{246,150,255}}
 }
-local function doorRing(c,radius,width,color,alpha)
-    nvgBeginPath(c)
-    nvgCircle(c,0,0,radius)
-    nvgStrokeWidth(c,width)
-    nvgStrokeColor(c,nvgRGBA(color[1],color[2],color[3],alpha))
-    nvgStroke(c)
+local ivory={255,255,224}
+local function tint(rgb,a)
+    return nvgRGBA(rgb[1],rgb[2],rgb[3],math.floor(a))
 end
-local light={255,249,205}
+-- 两条相接的渐细曲线，尾端向门心卷入。主光带在门缘外甩出焰尖。
+local function stream(c,angle,r0,r1,sweep,width,shade,opacity)
+    local function point(u,side)
+        local a=angle-sweep*u
+        local r=r0+(r1-r0)*u*u+side*width*sin(u*pi)
+        return r*cos(a),r*sin(a)
+    end
+    nvgBeginPath(c)
+    nvgMoveTo(c,point(0,0))
+    for j=1,18 do nvgLineTo(c,point(j/18,1)) end
+    for j=17,1,-1 do nvgLineTo(c,point(j/18,-1)) end
+    nvgClosePath(c)
+    nvgFillColor(c,tint(shade,opacity))
+    nvgFill(c)
+end
+local function paintDoor(c,t,palette,spin)
+    local deep,flame,tip=palette[1],palette[2],palette[3]
+    local pulse=.5+.5*sin(4*t)
+    nvgSave(c)
+    nvgTranslate(c,122,148)
+    -- 光落在海面，水纹逐圈扩散。
+    nvgSave(c)
+    nvgTranslate(c,0,119)
+    nvgScale(c,1,.19)
+    nvgBeginPath(c)
+    nvgCircle(c,0,0,112)
+    nvgFillPaint(c,nvgRadialGradient(c,0,0,12,112,tint(deep,215),tint(flame,0)))
+    nvgFill(c)
+    for i=1,3 do
+        local u=(t*.64+i/3)%1
+        nvgBeginPath(c)
+        nvgCircle(c,0,0,25+86*u)
+        nvgStrokeWidth(c,5-3*u)
+        nvgStrokeColor(c,tint(tip,220*(1-u)))
+        nvgStroke(c)
+    end
+    nvgRestore(c)
+    nvgScale(c,.735*spin,1)
+    nvgBeginPath(c)
+    nvgCircle(c,0,0,143)
+    nvgFillPaint(c,nvgRadialGradient(c,0,0,103,143,tint(flame,215),tint(flame,0)))
+    nvgFill(c)
+    nvgBeginPath(c)
+    nvgCircle(c,0,0,111)
+    nvgFillPaint(c,nvgRadialGradient(c,0,0,23,113,tint(deep,251),tint(flame,190)))
+    nvgFill(c)
+    -- 近景与深处反向流动，中央留给星级。
+    for i=1,5 do
+        local a=i*2*pi/5-t*1.25
+        stream(c,a,103,21,2.9,12,deep,122)
+        stream(c,a+.25,102,31,2.7,5,tip,69)
+        stream(c,a+.24,104,53,2.5,1.6,ivory,108)
+    end
+    for i=1,3 do
+        local a=t*2.12+i*2*pi/3
+        local sway=sin(t*5+i*2)
+        stream(c,a+.15,88,134+sway*8,2.8,15,flame,249)
+        stream(c,a+.06,91,132+sway*7,2.62,9,tip,255)
+        stream(c,a,91,129+sway*7,2.43,4.2,ivory,251)
+        stream(c,a-.64,101,138-sway*4,1.75,2.4,tip,242)
+        stream(c,a-.95,109,140-sway*5,1.31,1.25,ivory,218)
+    end
+    for i=1,21 do
+        local u=(t*(.47+i%3*.11)+i*.618)%1
+        local a=i*2.4+t*1.63+u
+        local r=124-77*u
+        local s=sin(pi*u)
+        local x,y=r*cos(a),r*sin(a)
+        if i%4==0 then star(c,x,y,4*s,255*s)
+        else stream(c,a,r,r+5,.16+u*.12,2*s,tip,238*s) end
+    end
+    nvgRestore(c)
+    -- 顶部和门脚的光点不随旋涡摆动。
+    star(c,122,37,7+2*pulse,241)
+    star(c,122,261,7+3*(1-pulse),242)
+end
 function M.door(p,x,left,map)
-    local kind=map.stars
-    local color=doorColors[kind] or doorColors[map.kind==11 and 1 or 3]
-    local direction=left and 1 or -1
-    return effect(p,left and "left" or "right",x,486,230,284,function(c,t)
-        nvgSave(c)
-        nvgTranslate(c,115,142)
-        nvgScale(c,.73,1)
-        local pulse=(1+sin(t*3))*.5
-        doorRing(c,111,28,color,math.floor(26+18*pulse))
-        doorRing(c,111,16,color,104)
-        doorRing(c,111,8,color,248)
-        doorRing(c,111,3,light,246)
-        -- 双向流光在外环交错，火星留在内圈，避开星级文字。
-        for i=1,2 do
-            local angle=(i==1 and 1 or -1)*direction*t*2.4+i*pi
-            local radius=102+i*6
-            nvgBeginPath(c)
-            for j=0,18 do
-                local a=angle-j*.041
-                local fn=j==0 and nvgMoveTo or nvgLineTo
-                fn(c,radius*cos(a),radius*sin(a))
-            end
-            nvgStrokeWidth(c,2)
-            nvgStrokeColor(c,nvgRGBA(255,248,194,200))
-            nvgStroke(c)
-            star(c,radius*cos(angle),radius*sin(angle),5+2*pulse,255)
+    local palette=doors[map.stars] or doors[map.kind==11 and 1 or 3]
+    local spin=left and 1 or -1
+    local pull=0
+    local node=effect(p,left and "left" or "right",x,486,244,296,function(c,t)
+        paintDoor(c,t+pull*.25,palette,spin)
+        if pull>0 then
+            glow(c,122,148,92*pull,240*pull)
+            star(c,122,148,26*pull,255*pull)
         end
-        for j=1,15 do
-            local u=(j*.37+t*.57)%1
-            local a=direction*(j*2.4+t*(1.32+j%3*.32))
-            local radius=101-26*u
-            local s=sin(pi*u)
-            local x,y=radius*cos(a),radius*sin(a)
-            nvgBeginPath(c)
-            nvgMoveTo(c,x,y)
-            nvgLineTo(c,x-3*s,y+6*s)
-            nvgLineTo(c,x+2*s,y+14*s)
-            nvgLineTo(c,x+3*s,y+5*s)
-            nvgClosePath(c)
-            nvgFillColor(c,nvgRGBA(color[1],color[2],color[3],math.floor(244*s)))
-            nvgFill(c)
-            if j%3==0 then star(c,x,y,4*s,250*s) end
-        end
-        nvgRestore(c)
     end)
+    function node:absorb(amount) pull=amount end
+    return node
 end
 function M.chest(p,opening,opened,claimed)
     effect(p,"vault",360,284,560,318,function(c,t)

@@ -54,16 +54,19 @@ local function allowedGrades(v)
     end
     return mask
 end
+function M.maxBudget(amount,unit)
+    return (amount//unit)*unit
+end
 function M.settings(st,v,f,unit,gifts)
     local last=v.r.autoPrefs and v.r.autoPrefs[tostring(f.season)] or {}
-    local p={level=last.level or 1,road=last.road or 1,selected=f.id,unit=unit,
+    local p={level=2,road=last.road or 1,selected=f.id,unit=unit,
         useGifts=last.useGifts or 1,decompose=last.decompose or 1,qualities=(last.qualities or 0)&allowedGrades(v),
         gifts=gifts or last.gifts or {}}
     for i=1,v.tiers do
         if rule.costs[i]==last.unit and last.unit<=v.amount then p.unit=last.unit end
     end
     if p.unit>v.amount then p.unit=rule.costs[1] end
-    p.budget=math.max(p.unit,math.min(v.amount,last.budget or p.unit)//p.unit*p.unit)
+    p.budget=M.maxBudget(v.amount,p.unit)
     M.trim(st,v,p)
     return p
 end

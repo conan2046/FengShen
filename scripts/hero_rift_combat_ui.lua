@@ -6,7 +6,6 @@ local A=require("hero_attributes")
 local cfg=require("hero_rift_config")
 local View=require("hero_reward_view")
 local put,part,rect=D.put,Skin.part,D.rect
-local gold={255,212,121,255}
 local sky={139,215,244,255}
 local parchment={249,232,199,255}
 local copper={182,130,67,255}
@@ -55,7 +54,6 @@ end
 local function portal(root,x,left,map)
     local ring=require("hero_rift_fx").door(root,x,left,map)
     D.word(root,map.name,x,339,210,47,32,D.white,"#462517")
-    D.word(root,map.stars.."星",x,486,137,47,28,gold,"#4A2315")
     return ring
 end
 
@@ -105,6 +103,8 @@ function M.new(c,req,opt)
     local host=put(root,UI.Panel{id="rift_field",overflow="hidden",pointerEvents="none"},360,fieldH/2,720,fieldH)
     local fieldRoot=put(host,UI.Panel{pointerEvents="none"},360,height/2,720,height)
     local field
+    -- 门在预览骨架之后绘制会提前遮住金吒，单独放在其下方。
+    local gateLayer=not waves and put(root,UI.Panel{pointerEvents="box-none"},360,fieldH/2,720,666)
     local hero=put(root,c.game.CreateCombatPreview("player"),360,532+shift,208,220)
     hero:SetVisible(false)
     rect(root,360,77+top/2,720,154+top,{255,253,230,34})
@@ -166,11 +166,46 @@ function M.new(c,req,opt)
     local function setSpeed()
         if field then field:setSpeed((c.mask or h.prompt) and 0 or h.speed) end
     end
-    local function respond(value)
-        if h.answer~=nil or not h.prompt then return end
+    local function finishAnswer(value)
         h.answer=value
         opt.dismiss()
         if doors then doors:Destroy();doors=nil end
+    end
+    local function respond(value)
+        if h.answer~=nil or not h.prompt or h.entering or c.mask and h.prompt=="door" then return end
+        if h.prompt~="door" then finishAnswer(value);return end
+        local gate=doors and doors.targets[value]
+        if not gate then return end
+        -- 手选与托管共用同一段入门动画。暂停时冻结，走完才把房间 ID 交给战斗协程。
+        h.entering=true
+        local anim=require("gamedata").cfg.monsters.spine.animPlayer
+        local left=gate.x<360
+        hero:SetStyle{flipX=left}
+        hero:SetAnimation(anim.move,true)
+        objective:SetText("进入"..gate.name)
+        local elapsed=0
+        function doors:Update(dt)
+            if c.mask then return end
+            elapsed=elapsed+math.min(dt,.08)
+            local run=math.min(1,elapsed/.55)
+            local pull=math.max(0,math.min(1,(elapsed-.48)/.31))
+            local fade=pull*pull*(3-2*pull)
+            local scale=1-.93*fade
+            -- 预览包围盒含长剑，左右翻转时用躯干对齐原站位。
+            local x=394+(gate.x-394)*run+(left and 34 or -34)*scale
+            local y=532+shift-46*fade-11*math.sin(math.pi*run)
+            hero:SetStyle{left=(x-104*scale)*1.5,top=(y-110*scale)*1.5,
+                width=312*scale,height=330*scale}
+            gate.node:absorb(pull)
+            if pull>=1 then hero:SetVisible(false) end
+            if elapsed>=.93 then
+                self.Update=nil
+                hero:SetStyle{left=384,top=(422+shift)*1.5,width=312,height=330,flipX=false}
+                hero:SetAnimation(anim.idle,true)
+                h.entering=nil
+                finishAnswer(value)
+            end
+        end
     end
     local function pause()
         if waves then
@@ -308,10 +343,12 @@ function M.new(c,req,opt)
             number:SetText(tostring(#rows))
         end
         if kind=="door" then
-            doors=put(root,UI.Panel{pointerEvents="box-none"},360,fieldH/2,720,666)
+            doors=put(gateLayer,UI.Panel{id="rift_gates",pointerEvents="box-none"},360,333,720,666)
+            doors.targets={}
             for i,map in ipairs({v.left,v.right}) do
                 local x=i==1 and 142 or 578
                 local ring=portal(doors,x,i==1,map)
+                doors.targets[map.id]={node=ring,x=x,name=map.name}
                 hit(doors,"door"..i,x,469,226,314,function() respond(map.id) end,ring)
             end
         elseif kind~="frame" then ask(kind,v) end
