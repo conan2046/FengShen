@@ -306,7 +306,8 @@ function M.update(api,ctx,dt)
         clear(s)
         s.manual=nil
     end
-    if ctx.dialogs.offlineRewardOverlay or ctx.dialogs.newPlayerGuideOverlay or
+    if ctx.pageShown=="shentong" and ctx.view.page_shentong and ctx.view.page_shentong:FindById("rune_results")
+        or ctx.dialogs.offlineRewardOverlay or ctx.dialogs.newPlayerGuideOverlay or
         require("hero_reward_ui").isOpen(root) or api.ActivityUI and api.ActivityUI.active()
         or s.age<(s.cooldown or 0) then clear(s);return end
     refresh(s,api,require("hero_gear_battle").day(),ctx.navigation)

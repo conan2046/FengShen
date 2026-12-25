@@ -44,16 +44,23 @@ function R.daily(st,day)
     local d=st.skills and st.skills.summon
     local fresh=not d or tonumber((day:gsub("-","")))>tonumber(d.date)
     return {free=fresh and 0 or tonumber(d.free),used=fresh and 0 or tonumber(d.used),
+        ad=fresh and 0 or tonumber(d.ad or 0),
         counter=d and tonumber(d.counter) or 0,total=d and tonumber(d.total) or 0}
 end
-function R.price(st,day,n)
+function R.videoAvailable(d)
+    if d.ad>=P.adTime or d.used>=P.limit or not (sdk and sdk.ShowRewardVideoAd) then return false end
+    local game=require("gameui")
+    return game.AdPolicy.enabled and game.gameShowAd~=nil
+end
+function R.price(st,day,n,video)
     local d=R.daily(st,day)
     local cost=assert(({[1]=P.single,[10]=P.ten,[100]=P.hundred})[n],"召唤次数无效")
     local free=d.free<P.free
-    local amount=free and n==1 and 0 or cost[2]
+    local amount=(video or free) and n==1 and 0 or cost[2]
     local why,missing=nil,0
-    if d.used+n>P.limit then why="今日召唤次数不足"
-    elseif free and n~=1 then why="请先用完免费召唤次数"
+    if st.skills and st.skills.summon and tonumber((day:gsub("-","")))<tonumber(st.skills.summon.date) then why="设备日期异常"
+    elseif d.used+n>P.limit then why="今日召唤次数不足"
+    elseif video and (n~=1 or d.ad>=P.adTime) then why="视频召唤次数不足或非单抽"
     elseif R.count(st,cost[1])<amount then
         missing=amount-R.count(st,cost[1])
         why="唤法符卷不足"
@@ -95,6 +102,7 @@ function R.validate(st)
     if d then
         assert(valid(d.date,10000101,99991231) and valid(d.total,1,9007199254740991) and valid(d.used,1,P.limit)
             and valid(d.free,0,math.min(P.free,d.used)) and valid(d.counter,0,P.majorAt-1)
+            and valid(d.ad or 0,0,math.min(P.adTime,d.used-d.free))
             and d.used<=d.total and d.counter<=d.total and st.random.rune,"召唤记录无效")
     end
     for _,name in ipairs({"seenActive","seenPassive"}) do
@@ -103,16 +111,14 @@ function R.validate(st)
 end
 local function draw(st,req,change)
     local n=req.count
-    local amount,why,d,item,missing=R.price(st,req.day,n)
-    assert(not why or missing>0,why)
-    local coins=missing*P.coin[2]
-    assert(req.cost==amount and (req.coins or 0)==coins,"召唤消耗已变化，请重新确认")
-    if coins>0 then
-        assert(R.count(st,P.coin[1])>=coins,"金锭不足")
-        change(st,P.coin[1],-coins)
-    end
-    if amount==0 then d.free=d.free+1
-    elseif amount>missing then change(st,item,missing-amount) end
+    local video=req.video==true
+    assert(not video or req.videoCompleted==true,"请完整观看视频")
+    local amount,why,d,item=R.price(st,req.day,n,video)
+    assert(not why,why)
+    assert(req.cost==amount and (req.coins or 0)==0,"召唤消耗已变化，请重新确认")
+    if video then d.ad=d.ad+1
+    elseif amount==0 then d.free=d.free+1
+    else change(st,item,-amount) end
     local rng=require("hero_random")(st.random.rune or st.random.gear)
     local results={}
     for i=1,n do
@@ -331,8 +337,8 @@ function R.dots(st,day)
         d.tree=d.tree or d.slots[slot]
     end
     if open then
-        local n=R.daily(st,day).free<P.free and 1 or tonumber(x.drawCount or 1)
-        d.summon=select(2,R.price(st,day,n))==nil
+        local daily=R.daily(st,day)
+        d.summon=daily.used<P.limit and (daily.free<P.free or R.videoAvailable(daily))
         for i in ipairs(S.groups) do if book.dot(st,i) then d.book=true;break end end
     end
     d.tree=d.tree or d.summon or d.book

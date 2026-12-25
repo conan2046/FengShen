@@ -330,10 +330,10 @@ local function probability(ctx)
     word(b,"获得传奇后重新计数，次日保留进度",410,384,798,48,19,gold)
 end
 
-local function purchase(ctx,n,back)
+local function purchase(ctx,n,back,missing,result)
     local st=state()
     local limit=R.buyLimit(st)
-    local count=math.min(1,limit)
+    local count=math.min(missing or 1,limit)
     local sheet,close,offset=layer(ctx,"rune_buy")
     sheet:SetStyle{backgroundColor={28,14,4,155}}
     local b=box(sheet,540,875+offset,788,516,0x492c20,22,0xc9904f,function()end)
@@ -363,27 +363,28 @@ local function purchase(ctx,n,back)
     button(b,243,437,237,"取消",close,"rune_buy_cancel")
     button(b,545,437,237,"确认购买",limit>0 and function()
         local nextCtx=save(ctx,{action="buyScroll",count=count,coins=count*P.coin[2]})
-        if nextCtx then M.summon(nextCtx,n,nil,back) end
+        if nextCtx then M.summon(nextCtx,n,result,back,true) end
     end or nil,"rune_buy_confirm")
 end
 
-local function access(ctx,n,id,back)
+local function access(ctx,n,id,back,missing,result)
     if ctx.playing then return end
     local function treasure()
         require("hero_coupon_ui").open(ctx.access,function(changed)
-            if changed then M.summon(U.show(ctx.root,ctx),n,nil,back) end
+            if changed then M.summon(U.show(ctx.root,ctx),n,result,back,true) end
         end)
     end
     if id==P.coin[1] then treasure();return end
     require("hero_item_access_ui").open(ctx.access,id,function(route)
-        if route.buy then purchase(ctx,n,back)
+        if route.buy then purchase(ctx,n,back,missing,result)
         elseif route.treasure then treasure()
         else ctx.access.go(route) end
-    end,{{name="快捷购买",action="购买符卷",buy=true},{name="藏宝阁",action="前往",treasure=true}})
+    end,{{name="快捷购买",action=missing and "还缺"..missing.."卷" or "购买符卷",buy=true},
+        {name="藏宝阁",action="前往",treasure=true}})
 end
-local function header(ctx,a,n,d,back)
+local function header(ctx,a,n,d,back,result)
     local function wallet(id,x,key)
-        local b=box(a,x,192,258,66,0x492c20,33,nil,function()access(ctx,n,id,back)end,key)
+        local b=box(a,x,192,258,66,0x492c20,33,nil,function()access(ctx,n,id,back,nil,result)end,key)
         local item=require("hero_reward_view").describe(id)
         p.put(b,require("hero_reward_ui").plainIcon(item,56),36,33,56,56)
         local balance=tostring(R.count(state(),id))
@@ -411,10 +412,24 @@ local function header(ctx,a,n,d,back)
     span("符文")
 end
 
-local function rewards(ctx,parent,rows,drawButton,skip)
+local function rewards(ctx,parent,rows,drawButton,skip,close,refresh)
     local total=#rows
-    local list=box(parent,470,703,813,710,nil,0,nil,function()end,"rune_results")
-    list:SetStyle{backgroundColor={34,26,43,171}}
+    -- 只改百连展示顺序，同品质保留抽取顺序，回执与保底不重排。
+    if total>10 then
+        local ordered={}
+        for q=#R.names,1,-1 do
+            for _,row in ipairs(rows) do
+                if row.q==q then ordered[#ordered+1]=row end
+            end
+        end
+        rows=ordered
+    end
+    local yCenter=drawButton and 703 or 530
+    local list=box(parent,470,yCenter,813,710,0x473541,12,nil,close,"rune_results")
+    local audio=require("audio")
+    local function reveal()
+        if not refresh then audio.PlaySfx(total==1 and "ui_click" or "skill_cast",.55) end
+    end
     local colors={0xa9ebff,0xeec4ff,0xffdf7b,0xffab71}
     local function show(animate)
         if ctx.playing then return end
@@ -453,17 +468,24 @@ local function rewards(ctx,parent,rows,drawButton,skip)
                 word(host,name,x,y+96,158,51,22,colors[a.q])
                 word(host,skill,x,y+141,158,47,18,0xfff6da)
             end
-            if a.fragments then word(host,"碎片 ×"..a.fragments,x,y+(total==1 and 223 or 186),total==1 and 420 or 160,52,total==1 and 24 or 18,0xffce80) end
+            if a.fragments then
+                local fy=y+(total==1 and 223 or 186)
+                M.seal(host,a.id,0,x-(total==1 and 70 or 39),fy,total==1 and 64 or 42,false)
+                word(host,"×"..a.fragments,x+26,fy,total==1 and 172 or 98,52,total==1 and 24 or 18,0xffce80)
+            end
         end
         if animate then
             ctx.playing=true
-            local cover=box(list,406.5,355,813,710,nil,0,nil,function()
+            -- 百连从入场起就让滚动区接收拖动，不用动画层拦截首个手势。
+            local cover=box(list,406.5,355,813,710,nil,0,nil,not scroll and function()
                 if ctx.finish then ctx.finish() end
-            end,"rune_cast")
+            end or nil,"rune_cast")
             local function finish()
+                if not ctx.playing then return end
                 entry.stop(ctx)
                 ctx.playing,ctx.finish=false,nil
                 cover:Destroy()
+                reveal()
             end
             ctx.finish=finish
             local destroy=list.Destroy
@@ -472,71 +494,130 @@ local function rewards(ctx,parent,rows,drawButton,skip)
                 ctx.playing,ctx.finish=false,nil
                 destroy(self)
             end
-            entry.play(ctx,parent.heading,bands,drawButton,finish)
+            audio.PlaySfx(total==1 and "skill_cast" or "attack_basic",.55)
+            runeFx.play(cover,rows,finish)
+            entry.play(ctx,parent.heading,bands,drawButton or parent.returnHint,finish)
+        else reveal() end
+    end
+    show(not skip and not refresh)
+    for _,row in ipairs(rows) do
+        if row.fragments then
+            local hint=box(parent,470,yCenter+399,856,60,nil,0,nil,nil,"rune_decompose")
+            word(hint,total>10 and "上下滑动查看，重复的非传奇符文已按激活品质转为碎片"
+                or "多余的非传奇符文已按激活品质转为同名碎片",428,30,856,60,19,muted)
+            return
         end
     end
-    show(not skip)
-    word(parent,"多余的非传奇符文按已激活品质转为同名碎片",470,1097,856,60,19,muted)
+    if total>10 then word(parent,"共 "..total.." 枚符文，上下滑动查看",470,yCenter+399,856,60,19,muted) end
 end
-local function stage(a,empty)
+local function stage(a)
     local area=box(a,470,703,813,710,0xa2dbee,0,0xba8755)
     area:SetStyle{overflow="hidden"}
     p.put(area,UI.Panel{backgroundImage=GD.cfg.assets.bg,backgroundFit="cover",pointerEvents="none"},406.5,355,813,710)
     require("hero_rune_fx").altar(area)
-    if not empty then icon(area,37,407,280,228) end
+    icon(area,37,407,280,228)
 end
-function M.summon(ctx,n,rows,back)
-    local st=state()
+function M.summon(ctx,n,result,back,refresh)
+    local st,today=state(),day()
     local prefs=st.skills or {}
     local skip=tonumber(prefs.skip)==1
     n=n or tonumber(prefs.drawCount or 1)
-    local amount,why,d,item,missing=R.price(st,day(),n)
-    if d.free<P.free and n~=1 then return M.summon(ctx,1,rows,back) end
-    local a=p.popup(ctx,"符文召唤",1560,back and function()back(ctx)end)
-    local function change(count)
-        if ctx.playing then return end
-        local nextCtx=save(ctx,{action="runeSettings",count=count or tonumber(prefs.drawCount or n),skip=skip})
-        if nextCtx then M.summon(nextCtx,count or n,nil,back) end
+    local amount,why,d,item,missing=R.price(st,today,n)
+    local compact=result and not result.paid
+    local function leave()
+        if result then M.summon(ctx,nil,nil,back)
+        elseif back then back(ctx) end
     end
-    local balance=R.count(st,item)
-    header(ctx,a,n,d,back)
-    stage(a,rows)
-    if amount>0 then
-        for i,k in ipairs({100,10}) do
-            toggle(a,192+(i-1)*272,1178,247,k==10 and "十连召唤" or "百连召唤",k==n,
-                function()change(n==k and 1 or k)end,"rune_times_"..k)
+    local a=p.popup(ctx,result and "召唤结果" or "符文召唤",compact and 1150 or 1560,leave)
+    local function ready()
+        return not ctx.playing and a.parent and UI.GetRoot():FindById("shentong_modal")==a.parent
+    end
+    local function current()
+        if not ready() then return false end
+        if today==day() then return true end
+        ctx.refresh()
+        M.summon(U.show(ctx.root,ctx),nil,nil,back)
+        ctx.tip("召唤次数已刷新，请重新选择")
+        return false
+    end
+    local function close()
+        if ready() then leave() end
+    end
+    if result then
+        a.props.onClick=close
+        a.returnHint=box(a,470,compact and 1035 or 1466,790,100,nil,nil,nil,close,"rune_result_return")
+        word(a.returnHint,"点击空白处返回",395,50,700,66,21,muted)
+        if compact then
+            rewards(ctx,a,result.rows,nil,skip,close,refresh)
+            return
+        end
+    else stage(a) end
+    header(ctx,a,n,d,back,result)
+    local function change(count,jump)
+        if not current() then return end
+        local nextCtx=save(ctx,{action="runeSettings",count=count,skip=jump})
+        if nextCtx then M.summon(nextCtx,count,result,back,true) end
+    end
+    for i,k in ipairs({100,10}) do
+        toggle(a,185,1184+(i-1)*83,245,k==10 and "十连召唤" or "百连召唤",k==n,
+            function()change(n==k and 1 or k,skip)end,"rune_times_"..k)
+    end
+    toggle(a,185,1350,245,"跳过动画",skip,function()change(n,not skip)end,"rune_skip")
+    if amount==0 then
+        word(a,(P.free-d.free).." / "..P.free,470,1220,298,64,26,why and red or ink)
+    else
+        local have=R.count(st,item)
+        local cost=p.put(a,UI.Row{id="rune_cost",alignItems="center",justifyContent="center",
+            pointerEvents="none"},470,1220,342,72)
+        cost:AddChild(require("hero_reward_ui").plainIcon(require("hero_reward_view").describe(item),54))
+        cost:AddChild(UI.Label{text="  "..GD.fmtNum(have).." / "..amount,fontSize=22,fontWeight="bold",
+            fontColor=require("hero_detail_ui").amountColor(amount,have),whiteSpace="nowrap"})
+        if d.free<P.free then
+            word(a,"单抽免费 "..(P.free-d.free).."/"..P.free,470,1153,320,50,19,muted)
         end
     end
-    toggle(a,744,1178,254,"跳过动画",skip,function()
-        if ctx.playing then ctx.finish();return end
-        skip=not skip
-        change()
-    end,"rune_skip")
-    if amount==0 then
-        word(a,"免费次数　"..(P.free-d.free).." / "..P.free,470,1263,810,68,23,why and red or ink)
-    else
-        require("hero_detail_ui").cost(a,item,amount,balance,470/1.5,842,420,42)
-    end
-    local function draw(coins)
-        local nextCtx,res=save(ctx,{action="summon",day=day(),count=n,cost=amount,coins=coins})
-        if nextCtx then M.summon(nextCtx,n,res.results,back) end
+    local function draw(video)
+        local nextCtx,res=save(ctx,{action="summon",day=day(),count=video and 1 or n,
+            cost=video and 0 or amount,video=video,videoCompleted=video})
+        if nextCtx then
+            M.summon(nextCtx,n,{rows=res.results,paid=not video and amount>0},back)
+        end
     end
     local function call()
-        if ctx.playing then ctx.finish();return end
-        if missing>0 then
-            local coins=missing*P.coin[2]
-            if coins>R.count(state(),P.coin[1]) then
-                ctx.confirm("金锭不足","补齐 "..missing.." 卷需要 "..coins.." 金锭。","获取金锭",function()access(ctx,n,P.coin[1],back)end)
-            else
-                ctx.confirm("补足唤法符卷","还差 "..missing.." 卷，需 "..coins.." 金锭。\n是否补齐并召唤 "..n.." 次？",
-                    "确认召唤",function()draw(coins)end)
-            end
+        if not current() then return end
+        if missing>0 then access(ctx,n,item,back,missing,result)
         elseif why then ctx.tip(why)
-        else draw(0) end
+        else draw(false) end
     end
-    local b=button(a,470,1370,306,amount==0 and "免费召唤" or n==1 and "召唤" or n==10 and "十连召唤" or "百连召唤",call,"rune_draw")
-    if not why then dot(b,187,7) end
-    word(a,"今日还可召唤 "..(P.limit-d.used).." 次　仅得本门符文",470,1482,842,58,20,muted)
-    if rows then rewards(ctx,a,rows,b,skip) end
+    local name=amount==0 and "免费召唤" or n==1 and "召唤" or n==10 and "十连召唤" or "百连召唤"
+    local b=button(a,470,1318,286,name,call,"rune_draw")
+    if not why then dot(b,178,7,"rune_draw_dot") end
+    if result then
+        rewards(ctx,a,result.rows,b,skip,close,refresh)
+        return
+    end
+    if R.videoAvailable(d) then
+        local function watch()
+            if not current() then return end
+            local _,reason=R.price(state(),today,1,true)
+            if reason then ctx.tip(reason);return end
+            ctx.playing=true
+            local pending=true
+            require("gameui").gameShowAd(function(ok)
+                if not pending then return end
+                pending=false
+                ctx.playing=false
+                if not ready() then return end
+                if not ok then ctx.tip("视频未完整播放，未消耗召唤次数");return end
+                draw(true)
+            end,"rune_summon")
+        end
+        local video=box(a,773,1280,200,206,nil,0,nil,watch,"rune_video")
+        require("hero_entry_icons").video(video,100/1.5,70/1.5,74)
+        dot(video,97,19,"rune_video_dot")
+        word(video,"免费"..(P.adTime-d.ad).."/"..P.adTime,100,166,200,60,22,ink)
+    end
+    word(a,"今日还可召唤 "..(P.limit-d.used).." 次",470,1434,842,52,20,muted)
+    word(a,"仅召唤本门符文",470,1488,842,52,20,muted)
 end
 return M
