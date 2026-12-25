@@ -282,7 +282,6 @@ local function challenge(st,req,v,change)
         end
         credit(r,events)
     end
-    if req.autoPlan then Auto.recycle(ns,receipt,req.autoPlan,change) end
     if plan.checkAfterSalvage then
         Auto.salvage(ns,receipt,req.autoPlan,change)
         require("hero_spirit").checkBag(ns)

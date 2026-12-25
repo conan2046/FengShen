@@ -4,8 +4,6 @@ local D=require("hero_dialog")
 local A=require("hero_rift_auto")
 local rule=require("hero_rift_config").season[1]
 local Skin=require("hero_rift_skin")
-local grades={"稀有以下","传奇","套装","远古传奇","远古套装","太古传奇","太古套装","先祖","先祖套装"}
-local markGrades={"普通","精良","稀有","传奇","神话"}
 local green,brown,edge="#237044","#88441F","#C79961"
 local function word(p,s,x,y,w,n,color)
     return D.word(p,s,x,y,w,46,n or 30,color or D.ink)
@@ -24,7 +22,7 @@ return function(c,ui,selected,count,gifts)
     local draft=A.settings(c.st,v,selected,count,c.gifts)
     local menu
     local function draw()
-        local h=v.normal and 992 or 1092
+        local h=992
         local p=ui.modal("自动托管",h)
         local function line(y) D.rect(p,323,y,542,1,"#D4B088") end
         local function info(id,x,y,title,s)
@@ -128,39 +126,31 @@ return function(c,ui,selected,count,gifts)
         end
         set(draft.budget//draft.unit)
         D.rect(p,323,586+(h-735)/2,568,h-735,"#F3E2C9",nil,9)
-        local function filters(marks,y)
-            local key=marks and "markGrades" or "qualities"
-            local levels=marks and rule.autoMarkLevels or rule.autoPowerLevels
-            local labels=marks and markGrades or grades
-            check(marks and "recycleMarks" or "decompose",marks and "铭印自动分解" or "器灵自动分解",72,y)
-            info(key,310,y,"自动分解",{"只分解本局新掉落中勾选的品质，保留原背包。","选中高档会同时勾选已解锁的低档，可单独取消。"})
-            local cols=marks and 5 or 3
-            local pitch=marks and 106 or 172
-            for i=1,A.tiers(v,marks) do
-                local x=323+((i-1)%cols-(cols-1)/2)*pitch
-                local cy=y+53+((i-1)//cols)*51
-                local bit=1<<(i-1)
-                local chosen=draft[key]&bit~=0
-                local open=A.unlocked(v,marks,i)
-                local w=pitch-9
-                D.rect(p,x,cy,w,43,not open and "#D4C4B0" or chosen and "#D5E9BB" or "#FFF4DB",
-                    not open and "#B19779" or chosen and green or edge,14)
-                local sx=x-w/2+21
-                if open then
-                    D.rect(p,sx,cy,20,20,"#735036",nil,6)
-                    if chosen then Skin.glyph(p,45,sx,cy,26) end
-                else Skin.glyph(p,35,sx,cy,21) end
-                word(p,labels[i],x+13,cy,w-35,marks and 22 or 25,
-                    not open and "#795F46" or chosen and green or brown)
-                ui.tap(p,"auto_"..(marks and "mark" or "quality")..(i-1),x,cy,w,49,function()
-                    if not open then ui.notify("秘境达到第 "..levels[i].." 层解锁");return end
-                    draft[key]=chosen and (draft[key] & ~bit) or (draft[key] | (2*bit-1))
-                    draw()
-                end)
-            end
+        check("decompose","器灵自动分解",72,620)
+        info("qualities",310,620,"器灵自动分解",{"只分解本局新掉落中勾选的器灵，铭印全部保留。","选中高档会同时勾选已解锁的低档，可单独取消。"})
+        local cols,pitch=3,172
+        for i=1,A.tiers(v) do
+            local x=323+((i-1)%cols-(cols-1)/2)*pitch
+            local cy=620+53+((i-1)//cols)*51
+            local bit=1<<(i-1)
+            local chosen=draft.qualities&bit~=0
+            local open=A.unlocked(v,i)
+            local w=pitch-9
+            D.rect(p,x,cy,w,43,not open and "#D4C4B0" or chosen and "#D5E9BB" or "#FFF4DB",
+                not open and "#B19779" or chosen and green or edge,14)
+            local sx=x-w/2+21
+            if open then
+                D.rect(p,sx,cy,20,20,"#735036",nil,6)
+                if chosen then Skin.glyph(p,45,sx,cy,26) end
+            else Skin.glyph(p,35,sx,cy,21) end
+            word(p,A.qualityName(i),x+13,cy,w-35,25,
+                not open and "#795F46" or chosen and green or brown)
+            ui.tap(p,"auto_quality"..(i-1),x,cy,w,49,function()
+                if not open then ui.notify("秘境达到第 "..rule.autoPowerLevels[i].." 层解锁");return end
+                draft.qualities=chosen and (draft.qualities & ~bit) or (draft.qualities | (2*bit-1))
+                draw()
+            end)
         end
-        filters(false,620)
-        if not v.normal then filters(true,828) end
         local clock=word(p,"",323,h-115,500,22,green)
         ui.countdown(clock,function(n)
             clock:SetText(n==0 and "自动挑战已到期" or string.format("激活剩余  %02d:%02d:%02d",n//3600,n//60%60,n%60))
