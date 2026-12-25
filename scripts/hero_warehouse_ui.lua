@@ -108,7 +108,8 @@ compose=function(c,id)
         if c.dialog==owner then hideRecipe(c);c.product=nil end
     end
     local h=406+#rows*138
-    local p=D.card(owner,360,640,600,h,c.opt,"compose_card")
+    local p=D.card(owner,c.opt.sw/3,c.center,600,h,c.opt,"compose_card")
+    c.recipeCard=p
     skin.heading(p,"道具详情","compose_close",close)
     local info=View.describe(id)
     D.reward(c.opt.root,p,{itemId=id,count=balance(id)},99,126,104,
@@ -144,17 +145,21 @@ end
 showGrid=function(c,recipes)
     c.compose=recipes
     if c.panel then c.panel:Destroy() end
-    local frame=D.put(c.veil,UI.Panel{},360,670,649,1023)
-    local p=D.card(frame,324.5,481.5,649,963,c.opt,"warehouse_card")
+    -- 保持基准屏上下留白，标题、格子和页签不随高度缩放。
+    local cardH=c.opt.sh/1.5-c.top-c.bottom-60
+    local listH=cardH-64-45
+    local listY=64+listH/2
+    local frame=D.put(c.veil,UI.Panel{},c.opt.sw/3,c.top+(cardH+60)/2,649,cardH+60)
+    local p=D.card(frame,324.5,cardH/2,649,cardH,c.opt,"warehouse_card")
     c.panel=frame
     skin.heading(p,"仓库","warehouse_close",M.close)
-    D.rect(p,324.5,491,587,854,{89,53,23,35})
+    D.rect(p,324.5,listY,587,listH,{89,53,23,35})
     local rows=Bag.list(state(),recipes)
-    local scroll=D.put(p,UI.ScrollView{id="warehouse_list",scrollY=true,showScrollbar=false},324.5,491,587,854)
+    local scroll=D.put(p,UI.ScrollView{id="warehouse_list",scrollY=true,showScrollbar=false},324.5,listY,587,listH)
     c.opt.setupScroll(scroll)
-    local body=UI.Panel{width=880,height=(math.ceil(#rows/5)*115+14)*1.5,flexShrink=0,pointerEvents="box-none"}
+    local body=UI.Panel{width=880,height=math.max(listH,math.ceil(#rows/5)*115+14)*1.5,flexShrink=0,pointerEvents="box-none"}
     scroll:AddChild(body)
-    if #rows==0 then D.word(p,"暂无道具",324,490,520,50,27) end
+    if #rows==0 then D.word(p,"暂无道具",324.5,listY,520,50,27) end
     for i,item in ipairs(rows) do
         local icon=D.reward(c.opt.root,body,{itemId=item.id,count=item.count},
             64+(i-1)%5*115,64+(i-1)//5*115,102,function()
@@ -163,20 +168,43 @@ showGrid=function(c,recipes)
             end,"warehouse_item_"..item.id)
         if item.red then dot(icon,96,6,"warehouse_ready_"..item.id) end
     end
-    D.button(frame,"warehouse_items","道具",397,985,recipes,function()
+    D.button(frame,"warehouse_items","道具",397,cardH+22,recipes,function()
         if c.compose then showGrid(c,false) end
     end,true)
-    D.button(frame,"warehouse_recipes","合成",534,985,not recipes,function()
+    D.button(frame,"warehouse_recipes","合成",534,cardH+22,not recipes,function()
         if not c.compose then showGrid(c,true) end
     end,true)
-    if Bag.red(state()) then dot(frame,590,964,"warehouse_recipes_red") end
+    if Bag.red(state()) then dot(frame,590,cardH+1,"warehouse_recipes_red") end
 end
 
 function M.open(opt,onClose,refresh)
     if current then return end
-    local c={opt=opt,onClose=onClose,refresh=refresh}
+    local c={opt=setmetatable({},{__index=opt}),onClose=onClose,refresh=refresh}
     current=c
     c.veil=curtain(c,"warehouse_modal",420,171)
-    showGrid(c,false)
+    local watch=require("gameui_layout").watchViewport(function(w,h,area)
+        local top=math.max(area.sysTopInset,area.menuBottomInset)/1.5
+        local bottom=area.bottomInset/1.5
+        local center=(h/1.5+top-bottom)/2
+        top,bottom=math.max(158.5,top+32),math.max(98.5,bottom)
+        if c.top==top and c.bottom==bottom and c.center==center and c.opt.sw==w and c.opt.sh==h then return end
+        c.top,c.bottom,c.center=top,bottom,center
+        c.opt.sw,c.opt.sh=w,h
+        c.veil:SetStyle{width=w,height=h}
+        if c.dialog then
+            c.dialog:SetStyle{width=w,height=h}
+            local box=c.recipeCard
+            box:SetStyle{left=(w-box.props.width)/2,top=center*1.5-box.props.height/2}
+        end
+        showGrid(c,c.compose or false)
+    end,true)
+    watch(true)
+    local elapsed=0
+    function c.veil:Update(dt)
+        if current~=c then return end
+        elapsed=elapsed+dt
+        watch(elapsed>=.5)
+        if elapsed>=.5 then elapsed=0 end
+    end
 end
 return M

@@ -21,6 +21,10 @@ function M.menu(st)
 end
 
 function M.create(p,opt,st,leave,text,actions)
+    local height=p.props.height/1.5
+    local extra=height-1280
+    local listH=606+extra
+    local actionY=height-176
     local keys=R.balance(st,keyId)
     local function tap(host,id,x,y,w,h,fn,face)
         local node=put(host,UI.Panel{id="abyss_"..id,onClick=fn},x,y,w,h)
@@ -32,11 +36,16 @@ function M.create(p,opt,st,leave,text,actions)
     local function info()
         opt.notify("逐层挑战，限时内击败首领即可通关。胜利后扣除密钥，战败、超时或退出不扣。")
     end
+    require("ui_atlas_images").prefetch({"hero_camp"})
     local function sky(host,width,top)
-        return put(host,UI.Panel{backgroundImage=require("data").assets.bg,backgroundFit="contain",pointerEvents="none"},
-            width/2,top+width/2,width,width)
+        local h=width*1516/720
+        return put(host,UI.Panel{backgroundImage="atlas:hero_camp:islands",backgroundFit="contain",pointerEvents="none"},
+            width/2,top+h/2,width,h)
     end
-    S.gate(p,0)
+    -- 中段复用秘境柱框，短屏裁掉多余部分，底部台阶单独贴边。
+    local gate=put(p,UI.Panel{overflow="hidden",pointerEvents="none"},360,(979+extra)/2,720,979+extra)
+    S.gate(gate,math.max(0,extra))
+    S.part(p,"steps",360,height-42.5,720,85)
     S.part(p,"gate",360,391)
     rect(p,360,133,720,266,{12,33,55,255})
     rect(p,360,43,720,86,{17,45,68,255})
@@ -137,7 +146,7 @@ function M.create(p,opt,st,leave,text,actions)
     local function selectChapter(number,locate)
         if not cfg.chapters[number] then return end
         if content then content:Destroy() end
-        content=put(p,UI.Panel{pointerEvents="box-none"},360,640,720,1280)
+        content=put(p,UI.Panel{pointerEvents="box-none"},360,height/2,720,height)
         local host=content
         chapter=cfg.chapters[number]
         local count=#chapter.levels
@@ -156,7 +165,7 @@ function M.create(p,opt,st,leave,text,actions)
             end,face)
         end
         text(host,"第 "..number.." / "..#cfg.chapters.." 章",604,323,187,22,gold)
-        local list,sc=actions.scroll(host,319,674,559,606,111*count+14)
+        local list,sc=actions.scroll(host,319,371+listH/2,559,listH,111*count+14)
         sc.id="abyss_levels"
         for i,id in ipairs(chapter.levels) do
             local row=cfg.floors[id]
@@ -178,36 +187,36 @@ function M.create(p,opt,st,leave,text,actions)
             end)
         end
         if locate then
-            sc:SetScrollDirect(0,math.max(0,math.min(111*count+14-606,(home.level-1)*111-222))*1.5)
+            sc:SetScrollDirect(0,math.max(0,math.min(111*count+14-listH,(home.level-1)*111-222))*1.5)
         end
         local row=number==home.chapter and home or cfg.floors[chapter.levels[1]]
         local lock=Abyss.locked(row,passed,actions.age)
         local enabled=current==row and not lock
         local hint=not current and "归墟深渊已全部通关" or lock or
             (enabled and "限时 "..row.seconds.." 秒   ·   胜利后扣除密钥" or "本章已通关")
-        rect(host,360,1008,720,58,{13,30,50,250})
-        text(host,hint,360,1008,665,23,gold)
-        S.plate(host,"normal",128,1104,167,67)
-        text(host,"当前层",128,1104,145,23)
-        tap(host,"locate",128,1104,174,80,function()selectChapter(home.chapter,true)end)
-        local button=S.face(host,400,1104,302,99)
+        rect(host,360,actionY-96,720,58,{13,30,50,250})
+        text(host,hint,360,actionY-96,665,23,gold)
+        S.plate(host,"normal",128,actionY,167,67)
+        text(host,"当前层",128,actionY,145,23)
+        tap(host,"locate",128,actionY,174,80,function()selectChapter(home.chapter,true)end)
+        local button=S.face(host,400,actionY,302,99)
         S.plate(button,enabled and "gold" or "locked",151,49,302,99)
         local amount=require("hero_detail_ui").amount(row.cost,keys)
         D.icon(button,keyId,85,31,32)
         D.word(button,amount,174,31,135,34,21,keys>=row.cost and D.white or "#FFA28A","#48240C")
         text(button,"挑战深渊",151,68,245,27)
-        tap(host,"challenge",400,1104,302,99,function()
+        tap(host,"challenge",400,actionY,302,99,function()
             if enabled then showChallenge(row) else opt.notify(hint) end
         end,button)
     end
     selectChapter(home.chapter,true)
-    S.part(p,"sill",360,1184,720,29)
-    require("hero_fullscreen").back(p,opt,"abyss_back",leave,actions.backY)
+    S.part(p,"sill",360,height-96,720,29)
+    require("hero_fullscreen").back(p,opt,"abyss_back",leave,height-46)
     for i,lab in ipairs({"无尽深渊","归墟深渊","贪婪深渊"}) do
         local x=404+(i-1)*119
-        local icon=S.glyph(p,({12,13,38})[i],x,1229,49,i~=2 and {153,163,183,255} or nil)
-        if i~=2 then tap(p,"tab_"..i,x,1238,112,82,closed(lab),icon) end
-        text(p,lab,x,1265,112,19,i==2 and gold or grey)
+        local icon=S.glyph(p,({12,13,38})[i],x,height-51,49,i~=2 and {153,163,183,255} or nil)
+        if i~=2 then tap(p,"tab_"..i,x,height-42,112,82,closed(lab),icon) end
+        text(p,lab,x,height-15,112,19,i==2 and gold or grey)
     end
 end
 return M

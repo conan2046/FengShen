@@ -443,7 +443,7 @@ local function abyss(c,content)
     end
     require("hero_abyss_ui").create(content,c.opt,c.st,leave,text,{
         rank=ranking,modal=modal,dismiss=dismiss,scroll=scroll,start=start,
-        age=c.v.age,backY=1234+c.extra/2})
+        age=c.v.age})
 end
 local function watchVideo(c,entry,slot)
     local v=c.v
@@ -1289,7 +1289,16 @@ draw=function(page,reason)
         local top=c.centerY-contentH/2
         if top>0 then rect(c.root,w/2,top/2,720,top+1,{10,25,47,255},nil,0) end
     end
-    local content=put(c.root,UI.Panel{pointerEvents="box-none"},w/2,c.centerY,720,contentH)
+    local centerY=c.centerY
+    if page=="abyss" then
+        -- 返回键和页签必须在同一个可命中的父框内，避让胶囊及手势条。
+        local area=require("gameui_layout")
+        local top=math.max(c.opt.topInset or 0,area.menuBottomInset,area.sysTopInset)/1.5
+        local bottom=math.max(c.opt.bottomInset or 0,area.bottomInset)/1.5
+        contentH=h-top-bottom
+        centerY=top+contentH/2
+    end
+    local content=put(c.root,UI.Panel{pointerEvents="box-none"},w/2,centerY,720,contentH)
     local fn=({main=main,vault=vault,hunt=hunt,exchange=exchange,marks=markBag,abyss=abyss})[page]
     fn(c,content,reason)
     if active and page=="main" then resume(c,active) end
