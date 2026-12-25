@@ -155,7 +155,7 @@ function M.roll(st,plan,grant,preview)
     for _,g in ipairs(result) do
         if cfg.marks[g.itemId] and not g.markIds then marks.grant(st,g,stream) end
     end
-    if #ids>0 then require("hero_spirit").checkBag(st) end
+    if #ids>0 and not plan.checkAfterSalvage then require("hero_spirit").checkBag(st) end
     return result,ids
 end
 return M

@@ -260,48 +260,12 @@ local nav={
     {"town","主城","town",87,66,60},
 }
 
-local function scrollPaper(bar)
-    require("hero_realm_skin").ornament(bar,360,160/3,720,320/3,function(path,box,c)
-        -- 卷边与云头左右镜像，纸面中间留给图案和文字。
-        box(0,0,720,2.4,0,0x754326)
-        box(0,2.4,720,4,0,0xeac38b)
-        box(0,5,720,2,0,0xfff9de)
-        box(0,101,720,1,0,0xdcb581)
-        box(0,103,720,4,0,0xeec88e)
-        for i=1,4 do
-            local x=i*144
-            path({x,25,x,46},nil,0xdcb784,1.3)
-            path({x,50,x+3,54,x,58,x-3,54},0xc39258)
-            path({x,62,x,82},nil,0xdcb784,1.3)
-        end
-        for side=0,1 do
-            nvgSave(c)
-            if side==1 then nvgTranslate(c,720,0);nvgScale(c,-1,1) end
-            box(-4,3,14,101,5,0xd49751,0x84502e,1.6)
-            box(2,5,4,96,2,0xffdf97)
-            for _,y in ipairs({6,92}) do
-                box(-3,y,15,9,2,0xc4603a,0x85432b,1.6)
-                box(0,y+2,10,1.5,0,0xffc483)
-            end
-            nvgBeginPath(c)
-            nvgMoveTo(c,10,73)
-            nvgBezierTo(c,37,74,21,50,46,51)
-            nvgBezierTo(c,37,47,31,49,28,51)
-            nvgBezierTo(c,37,30,10,27,10,45)
-            nvgBezierTo(c,9,54,23,56,22,46)
-            nvgBezierTo(c,22,42,16,42,16,47)
-            nvgStrokeColor(c,nvgRGBA(198,144,84,255));nvgStrokeWidth(c,2.3);nvgStroke(c)
-            nvgBeginPath(c);nvgMoveTo(c,11,65)
-            nvgBezierTo(c,22,66,20,56,28,56)
-            nvgStrokeColor(c,nvgRGBA(225,174,106,255));nvgStrokeWidth(c,2.6);nvgStroke(c)
-            nvgRestore(c)
-        end
-    end,"home_scroll_paper")
-end
-
 function M.navigation(bar,go,feedback,dotImage)
     local tabs={}
-    scrollPaper(bar)
+    -- 五个入口共用底框，固定云纹与下沿，中段适应安全区。
+    bar.atlasSliceScale=1.5
+    bar:SetStyle{backgroundImage="atlas:common:image__dt_bg_01",backgroundFit="sliced",
+        backgroundSlice={72,96,14,96},backgroundColor="#89B5EE"}
     local marker=require("hero_realm_skin").ornament(bar,72,88,116,24,function(path)
         for _,d in ipairs({-1,1}) do
             local x=58+d*38

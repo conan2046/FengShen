@@ -1,7 +1,7 @@
 -- 由 gen_hero_rift.py 从 R-器灵秘境_HeroRift.xlsx 导出，禁止手改。
 local config={}
 config.season={
-[1]={id=1,durationDays=9999,ticket=2000001,adAmount=2,adLimit=2,normalTicket=116,normalAdAmount=2,silver=279,gold=280,bossChance=500,bossLimit=5,guarantee={20,40},cloudKey="tower_ra_rift_s1",powerKey="tower_rank_power_rift_s1",costs={1,3,5,10,20},levels={0,25},revives=2},
+[1]={id=1,durationDays=9999,ticket=2000001,adAmount=2,adLimit=2,normalTicket=116,normalAdAmount=2,silver=279,gold=280,bossChance=500,bossLimit=5,guarantee={20,40},cloudKey="tower_ra_rift_s1",powerKey="tower_rank_power_rift_s1",costs={1,3,5,10,20},levels={0,25},revives=2,autoHours=24,autoPowerLevels={0,20,30,40,100,150,150,237,237},autoMarkLevels={14,36,141,201,237}},
 }
 config.tasks={
 [1206]={id=1206,kind=28,target=1,reward=92,automatic=1},
@@ -5412,7 +5412,7 @@ add(15,199315,4,12)
 config.resonance=rows
 end
 config.cards={
-[1]={id=1,season=0,perks={0,1,2,3,4,22,23,34,8,35,9,10,11,37},ticketTiers=0},
+[1]={id=1,season=0,perks={0,1,2,3,4,23,34,8,35,9,10,11,37},ticketTiers=0},
 [2]={id=2,season=0,perks={0,2,4,5,6,7,24,33},ticketTiers=3},
 [3]={id=3,season=0,perks={8,35,9,10,11},ticketTiers=0},
 [4]={id=4,season=0,perks={},ticketTiers=0},

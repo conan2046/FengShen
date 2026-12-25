@@ -8,7 +8,7 @@ from hero_workbook import ROOT, compact_rows, generate, require
 BOOK = ROOT / "Luban/Datas/func/R-器灵秘境_HeroRift.xlsx"
 OUT = ROOT / "scripts/hero_rift_config.lua"
 SCHEMA = {
-    "赛季":"id durationDays ticket adAmount adLimit normalTicket normalAdAmount silver gold bossChance bossLimit guarantee cloudKey powerKey costs levels revives",
+    "赛季":"id durationDays ticket adAmount adLimit normalTicket normalAdAmount silver gold bossChance bossLimit guarantee cloudKey powerKey costs levels revives autoHours autoPowerLevels autoMarkLevels",
     "首件":"id kind target reward automatic",
     "楼层":"id season level name condition fight powerLevel boss groups day rank preview souls tip route monsterDrops",
     "赐福":"id level group season",
@@ -44,7 +44,7 @@ SCHEMA = {
     "单机满词条":"id firstFloor chanceBp",
     "狩猎图鉴":"id cardId themeId teamId huntId star",
 }
-ARRAYS = set(("groups goal route monsterDrops guarantee maps soulsByType waves pool costs levels materials "
+ARRAYS = set(("groups goal route monsterDrops guarantee maps soulsByType waves pool costs levels autoPowerLevels autoMarkLevels materials "
               "machines monsterIds specials maxEntry activities unlock recycle attrs cost elements primary secondary values score "
               "perks starts ends limited packs rates vipPacks vipRates tiers buffs mods params actions mobScale bossScale mobAttrs bossAttrs").split())
 TEXT = set("name nameCN definitionCN title story client cloudKey powerKey tip".split())
@@ -68,7 +68,9 @@ def snapshot(resources):
     tables={k:[] for k in SCHEMA}
     tables["赛季"]=[[season[0],9999,season[5][0],season[5][2],glob["RiftAdTicketCount"],glob["RiftTicketId"],glob["RiftAdTicket"][0]["count"],
         279,280,glob["RiftHuntBossProbability"],glob["RiftHuntBossCountLimit"],glob["RiftHuntBossGuarantee"],
-        "tower_ra_rift_s1","tower_rank_power_rift_s1",glob["RiftTicketShifter"],glob["RiftTicketNeedLevel"],glob["RiftAdResurrectionTimes"]]]
+        "tower_ra_rift_s1","tower_rank_power_rift_s1",glob["RiftTicketShifter"],glob["RiftTicketNeedLevel"],glob["RiftAdResurrectionTimes"],24,
+        [v["level"] for v in sorted(glob["TheNunberOflayersDarkDropsQualities"],key=lambda v:v["DarkDropsQualities"])],
+        [v["level"] for v in sorted(glob["TheNunberOflayersEngrvaingDropsQualities"],key=lambda v:v["EngrvaingDropsQualities"])]]]
     for key in (1206,1207):
         r=tasks[key]
         tables["首件"].append([key,*r[4][0],r[7][0],r[14]])
@@ -141,7 +143,8 @@ def snapshot(resources):
     tables["铭印等级"]=[r[:9] for r in rows("seasonErodeMarkLvUp")]
     tables["铭印词条"]=[r[:3] for r in rows("seasonErodeMarkEntry")]
     tables["元素共鸣"]=[r[:4] for r in rows("seasonErodeMarkElementEffect")]
-    tables["特权卡"]=[[r[0],r[12],[p[0] for p in r[8]],sum(p[1] for p in r[8] if p[0]==7)] for r in rows("privilegeCard") if r[12] in (0,1)]
+    # 自动挑战原特权 22 已独立为观看广告激活，不随月卡发放。
+    tables["特权卡"]=[[r[0],r[12],[p[0] for p in r[8] if p[0]!=22],sum(p[1] for p in r[8] if p[0]==7)] for r in rows("privilegeCard") if r[12] in (0,1)]
     treasures={r[0]:r[4] for r in rows("timeDropAct")}
     tables["活动掉落"]=[[r[0],r[2],r[10],r[7],r[8],treasures[r[10]] if r[2]==24 else []]
                     for r in rows("activityTable") if r[1] and r[2] in (24,38)]
@@ -335,6 +338,9 @@ def natural_perfect(tables):
 def render(tables):
     require(len(tables["楼层"])==1040 and len(tables["宝库"])==264 and len(tables["猎物"])==18,"秘境数据不全")
     require(tables["赛季"][0][1]>0,"赛季持续天数无效")
+    require(tables["赛季"][0][-3]>0,"自动挑战有效小时数无效")
+    for levels,n in zip(tables["赛季"][0][-2:],(9,5)):
+        require(len(levels)==n and levels==sorted(levels) and levels[0]>=0,"自动分解层数配置无效")
     require(len({r[0] for r in tables["狩猎图鉴"]})==len(tables["狩猎图鉴"])==162,"狩猎绘章映射有误")
     def val(v):
         if isinstance(v,list):

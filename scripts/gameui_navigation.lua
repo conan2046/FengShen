@@ -57,7 +57,7 @@ return function(M, ctx)
             refreshAuto=M.RefreshHeroHome,
             playWorldVideo=ctx.speed.gameShowAd,
             bindPressFeedback=ctx.common.bindPressFeedback,
-            playRiftVideo=function(done) ctx.speed.gameShowAd(done,"rift_ticket") end,
+            playRiftVideo=function(done,entry) ctx.speed.gameShowAd(done,entry or "rift_ticket") end,
             go=function(route)
                 if route.page=="bag" then
                     if ctx.pageShown=="bag" then M.EquipmentUI.RefreshBag()

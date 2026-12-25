@@ -158,7 +158,8 @@ function M.new(c,req,opt)
     end
     local pauseBtn=control(267,"normal","暂停")
     local speedBtn,speed=control(453,"gold","×2")
-    rect(footer,360,574,720,80,{244,219,177,255})
+    local navY=(534+614)/2
+    rect(footer,360,navY,720,80,{244,219,177,255})
     if bottom>0 then rect(root,360,height-bottom/2,720,bottom,{244,219,177,255}) end
     rect(footer,360,534,720,2,copper)
     local doors,rows,dropCount=nil,{},-1
@@ -185,10 +186,33 @@ function M.new(c,req,opt)
         action(p,"rift_leave","保留离开",215,306,true,opt.leave)
         action(p,"rift_quit","放弃本局",431,306,true,opt.abandon)
     end
+    if req.autoPlan then
+        local stop=Skin.face(footer,584,navY,196,64)
+        Skin.plate(stop,"normal",98,32,190,60)
+        txt(stop,"停止自动",98,32,161,23)
+        local count=caption(footer,"自动挑战中  ·  剩余 "..(req.autoPlan.budget//req.count).." 局",297,navY,350,22)
+        local hitArea=put(footer,UI.Panel{id="rift_auto_stop",onClick=function()
+            if not req.autoPlan or c.mask or not c.fighting then return end
+            local p=opt.modal("停止自动挑战",298)
+            D.word(p,"停止后由你接手本局，剩余激活时间保留",323,120,580,56,27,D.ink)
+            action(p,"rift_auto_keep","继续自动",215,215,true,opt.dismiss)
+            action(p,"rift_auto_manual","停止自动",431,215,false,function()
+                h.stopAuto()
+                opt.dismiss()
+            end)
+        end},584,navY,196,74)
+        Skin.press(c.opt,hitArea,stop)
+        function h.stopAuto()
+            req.autoPlan=nil
+            count:SetVisible(false)
+            hitArea:SetVisible(false)
+            stop:SetVisible(false)
+        end
+    end
     hit(footer,"pause",267,434,157,72,pause,pauseBtn)
     require("hero_fullscreen").back(cover,c.opt,"rift_battle_back",function()
         if h.view and c.fighting and not c.mask then pause() end
-    end,c.height-c.bottom-46)
+    end,fieldH+navY)
     hit(footer,"speed",453,434,157,72,function()
         h.speed=3-h.speed
         speed:SetText(h.speed==2 and "×1" or "×2")
@@ -293,6 +317,7 @@ function M.new(c,req,opt)
         elseif kind~="frame" then ask(kind,v) end
         setSpeed()
     end
+    h.respond=respond
     h.setSpeed=setSpeed
     return h
 end
