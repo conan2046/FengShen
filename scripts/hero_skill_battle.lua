@@ -1,4 +1,4 @@
--- 新主线只在飞剑齐射时选一次招。使用战斗秒表，装配、刷新面板均不重置能量或冷却。
+-- 新主线只在飞剑齐射时选一次招。使用战斗秒表，装配、刷新面板均不重置灵韵或冷却。
 local S=require("hero_skill")
 local A=require("hero_attributes")
 local D=require("hero_damage")
@@ -718,7 +718,7 @@ function M.impact(core,cast,target)
             M.impact(core,{s=side,owner=x,panel=a,v=extra,q=4,wave=core.wave,route=route,echo=true},target)
         end
         if id==1040 then
-            -- 多重施法沿用原始耗能和技能快照
+            -- 多重施法沿用原始灵韵消耗和技能快照
             local initial=x.spirit.buffs[16031]
             local count=initial and initial.stop>t and initial.n or 0
             for i=1,Proc.copies(x,t) do

@@ -161,7 +161,7 @@ function M.detail(root,id,anchor,afterClose,powerUid,markUid)
         if mark and mark.id==id then
             local score=0
             for _,e in ipairs(mark.entries) do score=score+e.score end
-            item.description="评分 "..score.."   ·   "..mark.level.."级\n秘境能量 +"..marks.level(mark).attrs[1][2]..
+            item.description="评分 "..score.."   ·   "..mark.level.."级\n秘境灵韵 +"..marks.level(mark).attrs[1][2]..
                 "\n洞府 -> 铭印  或  器灵秘境 -> 说明 -> 铭印背包"
         end
     end

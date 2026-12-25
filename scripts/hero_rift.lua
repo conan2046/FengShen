@@ -160,7 +160,7 @@ function M.view(st,day,normalMode,now)
     elseif not nextFloor then reason="秘境已全部通关"
     elseif nextFloor.condition>0 and nextFloor.condition>base+cleared then reason="请先通关前置层"
     elseif age<nextFloor.day then reason="第"..nextFloor.day.."天开放"
-    elseif rank<nextFloor.rank then reason="需要赛季能量"..nextFloor.rank.."级" end
+    elseif rank<nextFloor.rank then reason="需要秘境灵韵"..nextFloor.rank.."级" end
     local tiers=require("hero_rift_loot").perks(st,(now or os.time()*1000)//1000).ticketTiers or 0
     for _,level in ipairs(rule.levels) do if cleared>=level then tiers=tiers+1 end end
     return {r=r,normal=normal,guide=guide,rank=rank,energy=energy,base=base,cleared=cleared,age=age,reason=reason,

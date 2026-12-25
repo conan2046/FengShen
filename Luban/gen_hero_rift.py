@@ -3,7 +3,7 @@ import gzip
 import json
 import re
 from functools import lru_cache
-from hero_workbook import ROOT, compact_rows, generate, require
+from hero_workbook import ROOT, compact_rows, generate, require, battle_text
 
 BOOK = ROOT / "Luban/Datas/func/R-器灵秘境_HeroRift.xlsx"
 OUT = ROOT / "scripts/hero_rift_config.lua"
@@ -231,7 +231,7 @@ def snapshot(resources):
                 for t,u,s,res,arg in b[21]:
                     require(not any(u[:3]+s[:3]) and not res,k)
                     attrs.append([t,u[3],s[3],arg])
-        tables["赛季被动"].append([r[0],desc,r[6],attrs])
+        tables["赛季被动"].append([r[0],battle_text(desc),r[6],attrs])
     # 仅带入 S1 职业 2 的增益与数值动作。对联动属性保留其基准和单位。
     actions={r[0]:r for r in war["gSkillEffect"]["data"]}
     bullets={r[0]:r for r in war["gBullet"]["data"]}

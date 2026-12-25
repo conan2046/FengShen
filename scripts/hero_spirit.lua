@@ -25,7 +25,7 @@ end
 
 function M.description(row)
     local typeName=require("hero_gear_view_config").slots[M.slots[row.slot]].suffix
-    if row.season then typeName=typeName.." · 秘境能量 +"..row.power end
+    if row.season then typeName=typeName.." · 秘境灵韵 +"..row.power end
     local t=cfg.sets[row.suit]
     if t then return typeName.." · "..t.nameCN.."套装\n"..M.suitText(row.suit) end
     return typeName.." · 器灵"..(row.effect>0 and "\n"..cfg.passives[row.effect].definitionCN or "")

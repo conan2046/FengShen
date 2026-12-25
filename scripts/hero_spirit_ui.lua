@@ -160,7 +160,7 @@ function M.preview(opt,parent,st,id,level,w,h)
   local amount=require("hero_special").base(a[2],level,Q.level(st,row.slot))
   add(def.nameCN.."   "..value(amount,true),26,ink)
  end
- add("秘境能量  +"..row.power,24,brown)
+ add("秘境灵韵  +"..row.power,24,brown)
  add("随机属性",26,brown)
  for j=1,#spec.groups do add("随机词缀  "..j.."    ·    获得时揭晓",22,muted) end
  local suit=sets[row.suit]
@@ -225,14 +225,21 @@ local function info(title,text)
  for i,line in ipairs(rows) do word(body,line,264,i*35-10,width,34,size,ink,nil,"left") end
 end
 local suitText=Q.suitText
-local function bookItem(v)
+-- 未获得的器灵在图鉴与归墟奖励中共用同一张只读卡，不依赖器灵主界面会话。
+function M.bookPreview(opt,parent,id,w,screenH,onClose)
  local special=require("hero_special")
- local row,source=cfg.items[v.id],special.power(v.id)
- -- 图鉴在原列表上层预览，不取实例、不生成词条，也不重建滚动列表。
- local layer
- c.bookDetail=function() layer:Destroy();c.bookDetail=nil end
- layer=put(c.dialog,UI.Panel{id="spirit_book_detail",backgroundColor={15,8,10,165},
-  onClick=c.bookDetail},360,640,720,1280)
+ local row,source=cfg.items[id],special.power(id)
+ local v={id=id,type=row.slot,quality=row.quality}
+ local veil
+ local function close()
+  if not veil then return end
+  veil:Destroy()
+  veil=nil
+  if onClose then onClose() end
+ end
+ veil=put(parent,UI.Panel{id="spirit_book_detail",backgroundColor={15,8,10,165},
+  onClick=close},w/2,screenH/2,w,screenH)
+ local layer=put(veil,UI.Panel{pointerEvents="box-none"},w/2,screenH/2,720,1280)
  local rules=cfg.rules[1]
  local lv,strength=row.season and rules.seasonBookLevel or rules.bookLevel,rules.bookStrength
  local suit=sets[row.suit]
@@ -242,11 +249,11 @@ local function bookItem(v)
  local n=#source.base+(row.season and 1 or 0)
  local content=113+36*n+42*#source.groups+(#description>0 and 46+#description*31 or 0)
  local h=math.min(1010,193+content)
- local panel=D.card(layer,360,630,388,h,c.opt,"spirit_book_card")
+ local panel=D.card(layer,360,630,388,h,opt,"spirit_book_card")
  gear(panel,194,17,v,118,true)
  word(panel,V.palette[v.quality].name.."  "..row.nameCN,194,101,348,42,27,suit and active or brown)
  heading(panel,142,"附加属性",388)
- local body=scroller(panel,c.opt,194,157+(h-180)/2,366,h-180,math.max(h-180,content))
+ local body=scroller(panel,opt,194,157+(h-180)/2,366,h-180,math.max(h-180,content))
  rect(body,183,34,322,42,{241,223,187,255},{203,160,99,235},8)
  word(body,"物品等级  "..lv,111,34,162,38,22,brown)
  word(body,"强化  +"..strength,263,34,135,38,21,brown)
@@ -260,7 +267,7 @@ local function bookItem(v)
   local a=attr.definition(base[1])
   attribute(a.nameCN,value(special.base(base[2],lv,strength),true))
  end
- if row.season then attribute("秘境能量","+"..row.power) end
+ if row.season then attribute("秘境灵韵","+"..row.power) end
  heading(body,y+3,"属性",366)
  y=y+45
  for i=1,#source.groups do
@@ -275,6 +282,11 @@ local function bookItem(v)
  local via=row.quality==11 and "贪婪深渊（暂未开放）" or row.season and "蚀梦秘境获取" or "普通秘境获取"
  word(layer,via,360,665+h/2,450,40,22,gold,"#311807")
  word(layer,"点击空白处关闭",360,1225,410,48,24,white,"#311807")
+ return close
+end
+local function bookItem(v)
+ local owner=c
+ owner.bookDetail=M.bookPreview(owner.opt,owner.dialog,v.id,720,1280,function() owner.bookDetail=nil end)
 end
 book=function(suits)
  local veil=screen()
@@ -420,7 +432,7 @@ details=function(selected)
     endY=endY+23*#descs[i]+7
    end
   elseif row.season or row.effect>0 then
-   descs=lines((row.season and ("秘境能量 +"..row.power.."\n") or "")..
+   descs=lines((row.season and ("秘境灵韵 +"..row.power.."\n") or "")..
        (row.effect>0 and cfg.passives[row.effect].definitionCN or ""),10)
    endY=y+43+27*#descs
   end

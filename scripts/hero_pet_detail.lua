@@ -189,7 +189,7 @@ local function skillHint(v,k)
     if k==2 then
         hint=hint..("  %d次%g%%"):format(skill.hits,skill.multiplier/100)
             ..(skill.element=="Ele" and "元素" or "物理").."伤害"
-        if skill.gain>0 then hint=hint.."，回能"..skill.gain end
+        if skill.gain>0 then hint=hint.."，恢复灵韵"..skill.gain end
     else
         hint=hint.."  "..G.skillText(skill,args)
     end

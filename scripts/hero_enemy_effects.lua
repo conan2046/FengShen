@@ -1,11 +1,11 @@
--- 对手状态只属于当前战斗实体。只对有能量模板的角色执行回能与扣费。
+-- 对手状态只属于当前战斗实体。只对有灵韵模板的角色执行恢复灵韵与扣费。
 local cfg=require("hero_rune_config")
 local A=require("hero_attributes")
 local round=require("hero_math").round
 local F=require("hero_rune_battle")
 local M={}
 
--- 封神本地怪物编号与 role 编号不通用。模板仅显式引用回能规则，不替换攻防面板。
+-- 封神本地怪物编号与 role 编号不通用。模板仅显式引用恢复灵韵规则，不替换攻防面板。
 function M.bind(m,template)
     local id=template and template.heroRoleId
     m.energyPanel=cfg.energyRoles[id] and A.role(id) or nil

@@ -134,7 +134,7 @@ local function details(ctx,s)
     local card=popup(ctx,C.groups[s.slot].name.."神通",820)
     tile(card,s.icon,153,215,150)
     word(card,s.name,560,178,588,60,32,red,"left")
-    local cost=s.fee>0 and "消耗 "..s.fee.." 点能量" or s.restore>0 and "恢复 "..s.restore.." 点能量" or ""
+    local cost=s.fee>0 and "消耗 "..s.fee.." 点灵韵" or s.restore>0 and "恢复 "..s.restore.." 点灵韵" or ""
     word(card,"冷却 "..(s.cd//1000).." 秒　"..cost,568,247,604,56,22,ink,"left")
     local text=require("hero_skill_text")
     text.draw(word,card,text.layout(s.desc,796,21,true),72,367,796,21)

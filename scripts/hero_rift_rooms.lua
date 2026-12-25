@@ -39,7 +39,7 @@ local function restore(core,e,bp)
     end
 end
 
--- 相同祭坛刷新时长，保持本局基础面板不变。泉的恢复走战斗能量上限。
+-- 相同祭坛刷新时长，保持本局基础面板不变。泉的恢复走战斗灵韵上限。
 local function activate(view,e)
     local core=view.core
     local values=core.run.riftPanel.values
