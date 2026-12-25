@@ -202,11 +202,21 @@ local function totalsText(sums)
  return table.concat(a,"    ")
 end
 local function info(title,text)
- local a=lines(text,22)
- local h=math.min(910,155+#a*35)
+ local width,size=516,22
+ local face=require("urhox-libs/UI/Core/Theme").FontFace("sans","normal")
+ local wrap=require("hero_skill_text").layout
+ local rows={}
+ for paragraph in (text.."\n"):gmatch("(.-)\n") do
+  for _,line in ipairs(wrap(paragraph,width*1.5,size,true,face)) do
+   local parts={}
+   for _,span in ipairs(line) do parts[#parts+1]=span.text end
+   rows[#rows+1]=table.concat(parts)
+  end
+ end
+ local h=math.min(910,155+#rows*35)
  local panel=modal(title,h)
- local body=scroller(panel,c.opt,303,h/2+15,528,h-108,math.max(h-108,#a*35+14))
- for i,line in ipairs(a) do word(body,line,264,i*35-10,506,34,22,ink,nil,"left") end
+ local body=scroller(panel,c.opt,303,h/2+15,528,h-108,math.max(h-108,#rows*35+14))
+ for i,line in ipairs(rows) do word(body,line,264,i*35-10,width,34,size,ink,nil,"left") end
 end
 local suitText=Q.suitText
 local function bookItem(v)
@@ -770,19 +780,21 @@ local function bagPanel(bagp,lower)
  end
  rect(bagp,360,94,614,1,{170,131,94,136})
  if #shown==0 then
-  word(bagp,fusion and "暂无可合成器灵，前往秘境获取" or "暂无器灵，可前往秘境获取",302,265,310,48,23,muted)
-  word(bagp,"立即前往",511,265,110,48,23,active)
-  rect(bagp,511,280,94,2,active)
-  tap(bagp,"go_rift",511,265,116,62,function()
+  local empty=group(bagp)
+  word(empty,fusion and "暂无可合成器灵，前往秘境获取" or "暂无器灵，可前往秘境获取",302,265,310,48,23,muted)
+  word(empty,"立即前往",511,265,110,48,23,active)
+  rect(empty,511,280,94,2,active)
+  tap(empty,"go_rift",511,265,116,62,function()
    local rift=require("hero_rift")
    if not rift.unlocked(c.st) then c.opt.notify((rift.lockHint(c.st)));return end
    local game=require("gameui")
    game.OpenHeroDestination("rift")
    if require("hero_rift_ui").active() then M.close() end
   end)
-  return
+  return function(delta) empty:SetStyle{top=delta/2} end
  end
- local grid,list=scroller(bagp,c.opt,360,275,636,345,math.max(345,math.ceil(#shown/5)*115))
+ local content=math.ceil(#shown/5)*115
+ local grid,list=scroller(bagp,c.opt,360,275,636,345,math.max(345,content),"spirit_bag_list")
  for i,v in ipairs(shown) do
   local x,y=68+125*((i-1)%5),58+115*((i-1)//5)
   local frame=gear(grid,x,y,v,96)
@@ -808,43 +820,33 @@ local function bagPanel(bagp,lower)
    draw()
   end)
  end
- if c.offset and c.oldFilter==filter then list:SetScrollDirect(0,c.offset) end
+ local offset=c.oldFilter==filter and c.offset or 0
  c.oldFilter=filter
+ return function(delta)
+  local height=345*1.5+delta
+  list:SetStyle{height=height}
+  grid:SetStyle{height=math.max(height,content*1.5)}
+  local top=offset or select(2,list:GetScroll())
+  list:SetScrollDirect(0,math.max(0,math.min(top,content*1.5-height)))
+  offset=nil
+ end
 end
 
--- 上方日轮与页脚保持原尺寸。延展中间云层，让石台跟随人物脚底。
-local function terrace(self,vg,handle,iw,ih,l,edges,radius,tint,opacity)
- local slices=require("evolution_image_slices")
- local sx,dx={0,0,iw,iw},{l.x,l.x,l.x+l.w,l.x+l.w}
- local y=l.y+self.platformShift
- local cut=y+600*1.5
- slices.Draw(vg,handle,iw,ih,sx,{0,220,380,600},dx,
-  {l.y,math.min(l.y+330,y+570),y+570,cut},tint,opacity)
- local bottom=l.y+l.h
- slices.Draw(vg,handle,iw,ih,sx,{600,608,ih,ih},dx,
-  {cut,math.max(cut,bottom-168),bottom,bottom},tint,opacity)
-end
-
-local function layout(root)
- local header,body,footer=group(root),group(root),group(root)
- local bands={group(body),group(body),group(body),group(body),group(body)}
+-- 上半页沿用 720×1280 坐标。高度差只分配给背包，底栏避开安全区。
+local function layout(root,body,footer,plate,bagp,fitBag)
  local watch=require("gameui_layout").watchViewport(function(w,h,area)
   local safe=h-area.bottomInset
-  if c.width==w and c.height==h and c.safeHeight==safe and root.platformShift then return end
+  if c.width==w and c.height==h and c.safeHeight==safe and root.fitted then return end
   c.width,c.height,c.safeHeight=w,h,safe
   local left=(w-1080)/2
   local delta=safe-1920
-  local extra=math.max(0,delta)
-  local scale=math.max(.1,math.min(1,(safe-2*141)/(1920-2*141)))
-  root.platformShift=extra/2+(scale-1)*(460-94)*1.5
   root:SetStyle{width=w,height=h}
-  if root.fusionShade then
-   root.fusionShade:SetStyle{height=h/scale,top=691*1.5-h/scale}
-  end
-  header:SetStyle{left=left}
+  body:SetStyle{left=left,height=safe}
   footer:SetStyle{left=left,top=delta}
-  body:SetStyle{left=left,top=math.min(0,delta)/2,scale=scale}
-  for i,ratio in ipairs({0,.2,.5,.8,1}) do bands[i]:SetStyle{top=extra*ratio} end
+  plate:SetStyle{height=470*1.5+delta}
+  bagp:SetStyle{height=478*1.5+delta}
+  fitBag(delta)
+  root.fitted=true
   if c.overlay then fitDialog() end
  end,true)
  watch(true)
@@ -855,8 +857,6 @@ local function layout(root)
   watch(elapsed>=.5)
   if elapsed>=.5 then elapsed=0 end
  end
- root.RenderSlicedImage=terrace
- return header,bands,footer
 end
 
 draw=function()
@@ -868,16 +868,14 @@ draw=function()
  local worn,opt=c.worn,c.opt
  c.counts=Q.effects(worn)
  c.count=0
- local root=page.mount(put(opt.root,UI.Panel{id="spirit_main",zIndex=9800,
+ c.root=page.mount(put(opt.root,UI.Panel{id="spirit_main",zIndex=9800,
   onClick=function()end},360,640,720,1280))
- c.root=root
- local header,bands,footer=layout(root)
- local center=bands[3]
- page.title(header,"spirit")
- page.action(header,659,42,"说明",39)
- page.action(header,562,42,"图鉴",38)
+ local root,footer=group(c.root),group(c.root)
+ page.title(root,"spirit")
+ page.action(root,659,42,"说明",39)
+ page.action(root,562,42,"图鉴",38)
  local sp=GD.cfg.monsters.spine
- local hero=put(center,UI.Spine{src=sp.player,animation=sp.animPlayer.idle,loop=true,objectFit="contain",pma=false,pointerEvents="none"},346,334,248,272)
+ local hero=put(root,UI.Spine{src=sp.player,animation=sp.animPlayer.idle,loop=true,objectFit="contain",pma=false,pointerEvents="none"},346,334,248,272)
  local bounds=require("spine_bounds")[sp.player]
  function hero:Render(nvg)
   local inst=self.spineInstance_
@@ -889,37 +887,35 @@ draw=function()
   nvgSpineRender(nvg,inst)
  end
  local left,right=197,523
- local pos={{right,149,1},{left,149,1},{78,222,2},{78,337,3},{78,452,4},{642,452,4},
-  {642,337,3},{642,222,2},{360,138,1},{left,540,5},{360,563,5},{right,540,5}}
+ local pos={{right,149},{left,149},{78,222},{78,337},{78,452},{642,452},
+  {642,337},{642,222},{360,138},{left,540},{360,563},{right,540}}
 
- tap(header,"help",659,51,92,88,function()
+ tap(root,"help",659,51,92,88,function()
   info("器灵说明","同一部位只能装配一件器灵，替换后原件回到背包。\n评分按同一角色卸下该部位后，单件基础和词条带来的战力增量计算。套装与特殊效果另计。\n点击等级可强化部位，快速强化优先提升低级部位。锁定后无法分解。\n洗炼消耗材料重新抽取所选位置的词条。")
  end)
  local total=0
  for i,a in ipairs(pos)do
-  local parent=bands[a[3]]
   local s=i>=10 and 81 or 86
   local v=worn[i]
   total=total+Q.level(st,i)
   if v and cfg.items[v.id] then
-   gear(parent,a[1],a[2],v,s)
+   gear(root,a[1],a[2],v,s)
    c.count=c.count+1
   else
-   local tile=put(parent,UI.Panel(art.frame(slots[i],0)),a[1],a[2],s,s)
+   local tile=put(root,UI.Panel(art.frame(slots[i],0)),a[1],a[2],s,s)
    word(tile,v and "神通" or V.slots[slots[i]].suffix,s/2,s/2,s-12,37,21,ink)
   end
-  tap(parent,"slot_"..i,a[1],a[2],s,s,function()
+  tap(root,"slot_"..i,a[1],a[2],s,s,function()
    if v and cfg.items[v.id]then details(v.uid)
    else c.filter=i;c.selected=nil;draw() end
   end)
  end
- tap(header,"book",562,51,94,88,function()book(false)end)
- root=bands[5]
+ tap(root,"book",562,51,94,88,function()book(false)end)
  action(root,102,639,125,"详细属性",false)
  tap(root,"stats",102,639,125,54,stats)
- page.plate(center,360,493,124,38,"#2A594F","#343B30")
- page.text(center,(total//12).." 级",360,493,110,37,21,white)
- tap(center,"levels",360,493,128,48,slotsMenu)
+ page.plate(root,360,493,124,38,"#2A594F","#343B30")
+ page.text(root,(total//12).." 级",360,493,110,37,21,white)
+ tap(root,"levels",360,493,128,48,slotsMenu)
  local groups={}
  for id in pairs(c.counts) do groups[#groups+1]=id end
  table.sort(groups)
@@ -937,16 +933,18 @@ draw=function()
  end
  action(root,618,639,125,"快速强化",true)
  tap(root,"quick",618,639,125,54,function()upgrade()end)
- page.plate(root,360,932,672,470,"#FFF7EA","#9C805F")
- local bagp=put(root,UI.Panel{pointerEvents="box-none"},360,930,720,478)
+ local plate=page.plate(root,360,932,672,470,"#FFF7EA","#9C805F")
+ local bagp=put(root,UI.Panel{id="spirit_bag",pointerEvents="box-none"},360,930,720,478)
  if c.fusion then
-  c.root.fusionShade=put(root,UI.Panel{backgroundColor={24,16,9,142},onClick=function()end},360,691-c.height/3,720,c.height/1.5)
+  put(root,UI.Panel{backgroundColor={24,16,9,142},onClick=function()end},360,345.5,720,691)
   put(footer,UI.Panel{backgroundColor={24,16,9,142},onClick=function()end},360,1230,720,100)
-  bagPanel(bagp,root)
+ end
+ local fitBag=bagPanel(bagp,root)
+ layout(c.root,root,footer,plate,bagp,fitBag)
+ if c.fusion then
   page.back(footer,opt,"spirit_back",cancelFusion)
   return
  end
- bagPanel(bagp,root)
  page.back(footer,opt,"spirit_back",M.close)
  page.tab(footer,288,1234,"洗炼",false)
  page.tab(footer,450,1234,"器灵",true)
