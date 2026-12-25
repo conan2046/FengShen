@@ -252,6 +252,21 @@ function M.validate(bag)
     assert(not pending,"待选器灵缺失")
 end
 
+function M.salvage(st,ids,change)
+    local bag=assert(st.powers,"尚未获得器灵")
+    if st.gear then require("hero_duobao").track(st) end
+    local totals,selected=M.materials(st,ids)
+    local keep={}
+    for _,v in ipairs(bag.list)do if not selected[v.uid] then keep[#keep+1]=v end end
+    bag.list=keep
+    local rewards={}
+    for id,n in pairs(totals)do
+        change(st,id,n)
+        rewards[#rewards+1]={itemId=id,count=n}
+    end
+    return rewards
+end
+
 function M.apply(st,req,change)
     local reason=M.lockHint(st)
     if reason then error(reason,0) end
@@ -260,16 +275,7 @@ function M.apply(st,req,change)
     local action=req.action
     local result={action=action}
     if action=="salvage" then
-        if st.gear then require("hero_duobao").track(st) end
-        local totals,selected=M.materials(st,req.ids)
-        local keep={}
-        for _,v in ipairs(bag.list)do if not selected[v.uid] then keep[#keep+1]=v end end
-        bag.list=keep
-        result.rewards={}
-        for id,n in pairs(totals)do
-            change(st,id,n)
-            result.rewards[#result.rewards+1]={itemId=id,count=n}
-        end
+        result.rewards=M.salvage(st,req.ids,change)
     elseif action=="upgrade" then
         local levels,steps,cost,reason=M.plan(st,req.slot)
         assert(steps>0,reason)

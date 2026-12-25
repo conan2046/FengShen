@@ -21,9 +21,10 @@ local function render(self,nvg)
 end
 function M.attach(host,item,size,x,y)
     if item.spineBox~=1 then return end
-    local center=size/2
+    local half=size*.75
     local node=UI.Spine{animation="animation",loop=true,pma=false,pointerEvents="none",
-        position="absolute",left=((x or center)-size/2)*1.5,top=((y or center)-size/2)*1.5,
+        position="absolute",left=x and x*1.5 or "50%",top=y and y*1.5 or "50%",
+        marginLeft=-half,marginTop=-half,
         width=size*1.5,height=size*1.5}
     -- 由 UI.Spine 持续更新，格子销毁时统一释放，数量层独立绘制。
     node.Render=render

@@ -189,10 +189,12 @@ local function hunt(st,r,groups)
     st.random.hunt=rng.state
     if #groups>0 then return target end
 end
-local function challenge(st,req,v)
+local Auto=require("hero_rift_auto")
+local function challenge(st,req,v,change)
     local r=v.r
     local floor=assert(cfg.floors[req.floor],"当前无可挑战楼层")
-    local replay=v.normal and floor.season==0 and floor.level<=v.cleared
+    local replay=floor.id==v.base+floor.level and floor.level<=v.cleared
+        and (v.normal or v.r.active or req.autoPlan and req.autoPlan.level==1 and v.age<=rule.durationDays)
     assert(replay or not v.reason,v.reason)
     assert(replay or req.floor==v.nextFloor.id,"当前楼层已变化")
     local count=req.count or 1
@@ -241,7 +243,7 @@ local function challenge(st,req,v)
     local function meet()
         encounter=R.restore(st)
         local trial=encounter.gear.rift
-        trial.cleared=floor.level
+        trial.cleared=math.max(trial.cleared,floor.level)
         return hunt(encounter,trial,groups)
     end
     local report
@@ -251,12 +253,13 @@ local function challenge(st,req,v)
     costs[#costs+1]={itemId=v.ticket,count=count}
     if v.normal then r.normal=math.max(floor.level,r.normal)
     else
-        r.cleared=floor.level
+        r.cleared=math.max(r.cleared,floor.level)
         local trial=encounter.gear.rift
         r.encounters,r.misses,r.pity=trial.encounters,trial.misses,trial.pity
         st.random.hunt=encounter.random.hunt
     end
     plan.path=report.drops
+    plan.checkAfterSalvage=req.autoPlan and req.autoPlan.decompose==1 and req.autoPlan.qualities~=0
     local ns,receipt=R.reward(st,st.sequence.reward+1,plan)
     if ns.relic then require("hero_relic").credit(ns,6) end
     receipt.kills,receipt.souls,receipt.doors=#events.kills,events.souls,#events.doors
@@ -278,6 +281,11 @@ local function challenge(st,req,v)
             end
         end
         credit(r,events)
+    end
+    if req.autoPlan then Auto.recycle(ns,receipt,req.autoPlan,change) end
+    if plan.checkAfterSalvage then
+        Auto.salvage(ns,receipt,req.autoPlan,change)
+        require("hero_spirit").checkBag(ns)
     end
     receipt.floor=floor.level
     receipt.season=floor.season
@@ -328,14 +336,30 @@ local function vault(st,req,v)
     return st,result
 end
 
+M.autoRemaining=Auto.remaining
+
 function M.apply(st,req,change)
     if not M.unlocked(st) then error(M.lockHint(st),0) end
     local v=M.view(st,req.day,req.normal,req.now)
     local r=v.r
     local op=req.op
     if op=="abandon" then r.active=nil;return st,{} end
-    if op=="challenge" then return challenge(st,req,v) end
+    if op=="challenge" then
+        if req.autoPlan then
+            local expected,msg=Auto.prepare(st,v,req.autoPlan,req.now)
+            assert(expected,msg)
+            assert(expected.floor==req.floor and expected.count==req.count,"自动挑战设置已变化")
+        end
+        return challenge(st,req,v,change)
+    end
     assert(not r.active,"请先完成或放弃本局")
+    if op=="autoPlan" then return Auto.save(st,v,req) end
+    if op=="unlockAuto" then
+        assert(req.videoCompleted==true,"请先完整观看广告")
+        assert(M.autoRemaining(r,req.now)==0,"自动挑战已激活")
+        r.autoUntil=req.now+rule.autoHours*3600000
+        return st,{autoUntil=r.autoUntil}
+    end
     if op=="ticket" then
         assert(req.videoCompleted==true,"请先完整观看广告")
         assert(v.normal or v.age<=rule.durationDays,"本期秘境已结束")
@@ -344,7 +368,9 @@ function M.apply(st,req,change)
         r.extra=r.extra+1
         return st,{grants={{itemId=v.ticket,count=v.adAmount}}}
     end
-    assert(not v.guide,"请先完成秘境引导任务")
+    if op~="open" and op~="claim" and op~="hunt" and op~="exchange" and op~="quest" then
+        assert(not v.guide,"请先完成秘境引导任务")
+    end
     assert(v.age<=rule.durationDays,"本期秘境已结束")
     if op=="wearMark" or op=="upgradeMark" or op=="recycleMark" then
         local state,result=Marks.apply(st,req,change)

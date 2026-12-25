@@ -129,6 +129,8 @@ local function heading(p,name,scene,help)
     text(p,name,360,39,290,35)
     tap(p,"help",44,39,72,72,function()list(name,help)end,roundButton(p,44,39,43,false,"?",24))
 end
+local Auto=require("hero_rift_auto")
+local runAuto
 local function commit(req)
     local c=current
     if c.busy then return end
@@ -162,10 +164,17 @@ local function commit(req)
     if req.op=="challenge" then c.selected=nil;c.gifts=nil end
     if req.op=="exchange" then c.loot=nil;c.key=nil end
     if req.op=="claim" then c.choice,c.second=nil,nil end
-    if receipt.season==0 and c.v.guide then M.close() else draw(c.page,req.op) end
+    if receipt.season==0 and c.v.guide and not req.autoPlan then M.close() else draw(c.page,req.op) end
     if receipt.hunted then c.opt.notify("狩猎成功 · "..cfg.hunts[receipt.hunted].name,"success") end
     if req.op=="challenge" then
-        Reward.enqueueRiftVictory(c.opt.root,receipt,c.opt.setupScroll)
+        local nextRun
+        if req.autoPlan and current==c and Auto.advance(req) then
+            local root=c.root
+            nextRun=function()
+                if current==c and c.root==root and not c.busy and not c.mask then runAuto(c,req.autoPlan) end
+            end
+        end
+        Reward.enqueueRiftVictory(c.opt.root,receipt,c.opt.setupScroll,nextRun)
     elseif receipt.grants and req.op=="exchange" then
         c.busy=true
         local wait=put(c.root,UI.Panel{pointerEvents="none"},0,0,1,1)
@@ -196,12 +205,25 @@ local function challenge(c,req)
     local hud=require("hero_rift_combat_ui").new(c,req,{modal=modal,dismiss=dismiss,scroll=scroll,
         glyph=glyph,leave=leave,abandon=function() abandon(c) end})
     c.hud=hud
-    req.play=function(kind,v) return journal:play(kind,v,coroutine.yield) end
+    local function show(kind,v)
+        if req.autoPlan and (kind=="dead" or kind=="altar" or kind=="chest") then return 1 end
+        return coroutine.yield(kind,v)
+    end
+    req.play=function(kind,v) return journal:play(kind,v,show) end
+    local waiting=0
     local thread=coroutine.create(function() commit(req) end)
     c.busy=true
     local budget=0
     function hud.root:Update(dt)
         if current~=c or c.hud~=hud or not c.fighting then self.Update=nil;return end
+        if req.autoPlan and Auto.remaining(c.v.r,B.now())==0 then
+            hud.stopAuto()
+            notify("自动挑战已到期，已切换手动操作")
+        end
+        if req.autoPlan and not c.mask and hud.prompt=="door" and hud.answer==nil then
+            waiting=waiting+dt
+            if waiting>=2 then hud.respond(Auto.door(hud.view,req.autoPlan.road)) end
+        else waiting=0 end
         if c.mask or hud.prompt and hud.answer==nil then hud.setSpeed();return end
         budget=math.min(.2,budget+dt*hud.speed)
         if hud.view and hud.answer==nil and budget<1/30 then hud.setSpeed();return end
@@ -226,6 +248,11 @@ local function challenge(c,req)
         if kind~="frame" and kind~="loading" then hud.prompt=kind end
         hud:refresh(kind,v)
     end
+end
+runAuto=function(c,plan)
+    local req,msg=Auto.prepare(c.st,c.v,plan,B.now())
+    if not req then notify(msg);return end
+    challenge(c,req)
 end
 local function resume(c,a)
     local p=modal("未完成的挑战",340,M.close)
@@ -411,9 +438,9 @@ local function abyss(c,content)
         rank=ranking,modal=modal,dismiss=dismiss,scroll=scroll,start=start,
         age=c.v.age,backY=1234+c.extra/2})
 end
-local function watchTicket(c)
+local function watchVideo(c,unlock)
     local v=c.v
-    if v.extra<1 then notify("今日免费钥匙已领完");return end
+    if not unlock and v.extra<1 then notify("今日免费钥匙已领完");return end
     if not c.opt.playRiftVideo then notify("广告暂不可用");return end
     local finished=false
     c.busy=true
@@ -422,9 +449,22 @@ local function watchTicket(c)
         finished=true
         if current~=c or c.v~=v then return end
         c.busy=false
-        if ok~=true then notify("广告未完整播放，未领取钥匙");return end
-        commit{op="ticket",videoCompleted=true,used=v.r.extra,adDay=v.r.day,ticket=v.ticket}
-    end)
+        if ok~=true then
+            notify(unlock and "广告未完整播放，未激活自动挑战" or "广告未完整播放，未领取钥匙")
+            return
+        end
+        if unlock then
+            commit{op="unlockAuto",videoCompleted=true}
+            if current==c and Auto.remaining(c.v.r,B.now())>0 then
+                notify("已开启 "..rule.autoHours.." 小时自动挑战","success")
+            end
+        else
+            commit{op="ticket",videoCompleted=true,used=v.r.extra,adDay=v.r.day,ticket=v.ticket}
+        end
+    end,unlock and "rift_auto" or "rift_ticket")
+end
+local function watchTicket(c)
+    watchVideo(c,false)
 end
 local function ticketSources(c)
     local v=c.v
@@ -433,11 +473,11 @@ local function ticketSources(c)
         elseif c.opt.go then M.close();c.opt.go(route,id) end
     end,{{name="器灵秘境",action=v.extra>0 and "观看广告领"..v.adAmount.."把" or "今日已领完",video=v.extra>0,page="riftTicket"}})
 end
-local function giftPanel(c,rows,floor,count)
+local function giftPanel(c,rows,floor,count,plan,backToPlan)
     local height=425+#rows*116
-    local panel=modal("放入赐福",height)
+    local panel=modal("放入赐福",height,backToPlan)
     local draft,total={},0
-    for k,n in pairs(c.gifts or {}) do draft[k]=n;total=total+n end
+    for k,n in pairs(plan and plan.gifts or c.gifts or {}) do draft[k]=n;total=total+n end
     rect(panel,323,162,570,185,{247,230,198,211},{214,173,116,190},6)
     for _,x in ipairs({153,493}) do rect(panel,x,100,116,2,{194,141,73,182}) end
     text(panel,"额外获得",323,100,196,22,rust,true)
@@ -505,6 +545,7 @@ local function giftPanel(c,rows,floor,count)
         end
     end
     action(panel,"rift_gifts_ok","放入",323,height-68,false,function()
+        if plan then plan.gifts=draft;plan.useGifts=1;backToPlan();return end
         c.gifts=next(draft) and draft or nil
         draw("main")
     end)
@@ -621,10 +662,10 @@ main=function(c,p)
     text(p,selected.powerLevel.."级  "..floorTip(selected),492,452,395,20,gold)
     tap(p,"overview",360,452,716,60,function()overview(v)end,info)
     floorList(c,p,chosen,nextLevel,limit)
-    side(p,"rank","排行榜",635,536,guarded(ranking))
-    local chest=side(p,"vault","宏伟宝库",635,650,guarded(function()draw("vault")end),true)
+    side(p,"rank","排行榜",635,536,ranking)
+    local chest=side(p,"vault","宏伟宝库",635,650,function()draw("vault")end,true)
     badge(chest,121,60,40,51)
-    local huntBtn=side(p,"hunt","狩猎",635,763,guarded(function()draw("hunt","enter")end),true)
+    local huntBtn=side(p,"hunt","狩猎",635,763,function()draw("hunt","enter")end,true)
     glyph(huntBtn,13,60,40,46)
     -- 台阶及其上的按钮、点击区共用同一个纵向位移。
     p=put(p,UI.Panel{id="rift_footer",pointerEvents="box-none"},360,640+extra,720,1280)
@@ -712,9 +753,43 @@ main=function(c,p)
     back(p)
     side(p,"ticket","免费钥匙",630,1042,function()watchTicket(c)end,false,true)
     text(p,v.extra.."/"..rule.adLimit,630,1106,65,17,gold)
-    local auto=side(p,"auto","自动挑战",630,1194,function()notify("自动挑战需要月卡特权")end,true)
+    local function remaining() return Auto.remaining(v.r,B.now()) end
+    -- 只在读秒变化时更新。切后台回来直接按到期时刻校准。
+    local function countdown(label,render)
+        local nextTick=0
+        local function update()
+            local elapsed=time:GetElapsedTime()
+            if elapsed<nextTick then return end
+            local now=B.now()
+            local n=Auto.remaining(v.r,now)
+            render(n)
+            if n==0 then label.Update=nil;return end
+            nextTick=elapsed+((v.r.autoUntil-now-1)%1000+1)/1000
+        end
+        label.Update=update
+        update()
+    end
+    local function start(plan)
+        dismiss()
+        local ok,msg=B.change{action="rift",op="autoPlan",settings=plan,normal=v.normal}
+        if not ok then notify(tostring(msg):gsub("^.-:%d+: ",""));return end
+        draw("main")
+        runAuto(c,plan)
+    end
+    local auto=side(p,"auto","自动挑战",630,1189,function()
+        if remaining()>0 and v.amount<1 then ticketSources(c);return end
+        require("hero_rift_auto_ui")(c,{modal=modal,action=action,dismiss=dismiss,notify=notify,
+            tap=tap,remaining=remaining,countdown=countdown,start=start,gifts=giftPanel,
+            activate=function()dismiss();watchVideo(c,true)end},selected,count,gifts)
+    end,true)
     put(auto,require("hero_icon")("actions",1,67),60,40,44,44)
-    glyph(auto,35,81,57,26)
+    local lock=glyph(auto,35,81,57,26)
+    local timeLeft=text(p,"24:00:00",630,1252,144,15,gold)
+    countdown(timeLeft,function(n)
+        lock:SetVisible(n==0)
+        timeLeft:SetVisible(n>0)
+        if n>0 then timeLeft:SetText(string.format("%02d:%02d:%02d",n//3600,n//60%60,n%60)) end
+    end)
 end
 
 ranking=function()

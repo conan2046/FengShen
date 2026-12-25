@@ -51,7 +51,7 @@ local fx=require("hero_item_fx")
 M.plainIcon=itemIcon
 function M.itemIcon(row,size,frameSize)
     local widget=itemIcon(row,size)
-    fx.attach(widget,row,frameSize or size/1.5,size/3,size/3)
+    fx.attach(widget,row,frameSize or size/1.5)
     return widget
 end
 local function cell(row,index,inspect)
@@ -147,12 +147,17 @@ local function display(root,queue)
     else
         overlay=render(root,page.rows,page.preview,advance,inspect,page.more,page.heading)
     end
+    if page.nextRun then overlay.actionHint:SetText("即将继续挑战，点击空白处停止") end
     if page.autoClose then
         local elapsed=0
         function overlay:Update(dt)
             if detail then elapsed=0;return end
             elapsed=elapsed+dt
-            if elapsed>=2 then advance() end
+            if elapsed>=2 then
+                self.Update=nil
+                advance()
+                if page.nextRun and not queue[1] then page.nextRun() end
+            end
         end
     end
 end
@@ -168,9 +173,10 @@ local function push(root,page)
     if #queue==1 then display(root,queue) end
 end
 
-function M.enqueueRiftVictory(root,receipt,setupScroll)
+function M.enqueueRiftVictory(root,receipt,setupScroll,nextRun)
     if receipt.failed or receipt.duplicate then return end
-    push(root,{victory=true,rows=View.riftRows(receipt),setupScroll=setupScroll})
+    push(root,{victory=true,rows=View.riftRows(receipt),setupScroll=setupScroll,
+        autoClose=nextRun~=nil,nextRun=nextRun})
 end
 
 function M.enqueue(root,ok,receipt,preview,heading)
