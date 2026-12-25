@@ -283,18 +283,26 @@ book=function(suits)
  local panel=D.card(win,324.5,481.5,649,963,opt)
  skin.heading(panel,"器灵图鉴","bookClose",dismiss,opt.bindPressFeedback)
  local groups,groupIds={},{}
+ local have,total=0,0
  for id,row in pairs(cfg.items) do
   local k=row.suit
   if (k>0)==suits and row.hidden~=1 then
-
+   total=total+1
+   if owned[id] then have=have+1 end
    local key=suits and k or row.quality
    if not groups[key] then groups[key]={};groupIds[#groupIds+1]=key end
    local g=groups[key]
    g[#g+1]={id=id,type=row.slot,quality=row.quality}
   end
  end
- table.sort(groupIds,function(a,b)if suits then return a<b end return a>b end)
- local len=14
+ table.sort(groupIds,function(a,b)
+  if suits then return a<b end
+  -- 图鉴首组为仙品，其余按品质降序。
+  if a==7 or b==7 then return a==7 and b~=7 end
+  return a>b
+ end)
+ local step,titleH=104,52
+ local len=12
  for _,k in ipairs(groupIds) do
   local g=groups[k]
   table.sort(g,function(a,b)
@@ -302,7 +310,7 @@ book=function(suits)
    if a.type~=b.type then return a.type<b.type end
    return a.id<b.id
   end)
-  len=len+78+math.ceil(#g/5)*129
+  len=len+titleH+math.ceil(#g/5)*step
  end
 
  rect(panel,324.5,490,589,854,{89,53,23,28},nil,10)
@@ -312,16 +320,13 @@ book=function(suits)
  for _,k in ipairs(groupIds)do
   local g=groups[k]
   local name=suits and sets[k].nameCN.."套装" or V.palette[k].name.."器灵"
-  local n=0
-  for _,v in ipairs(g)do if owned[v.id] then n=n+1 end end
-  heading(body,y+34,name.."  "..n.."/"..#g,587)
-  if suits then local mark=rect(body,194,y+34,32,32,{255,238,193,255},ink,16);glyph(mark,sets[k].glyph,15,15,28) end
-  y=y+72
+  heading(body,y+titleH/2,name,587)
+  if suits then local mark=rect(body,194,y+titleH/2,32,32,{255,238,193,255},ink,16);glyph(mark,sets[k].glyph,15,15,28) end
+  y=y+titleH
   for i=1,#g,5 do
    rows[#rows+1]={y=y,items=g,first=i}
-   y=y+129
+   y=y+step
   end
-  y=y+6
  end
  -- 分组标题和内容高度固定，图标只保留视口上下各一行缓冲。
  local last
@@ -330,15 +335,15 @@ book=function(suits)
   if last and math.abs(top-last)<50 then return end
   last=top
   for _,row in ipairs(rows)do
-   if row.y+129>=top-129 and row.y<=top+854+129 then
+   if row.y+step>=top-step and row.y<=top+854+step then
     if not row.node then
-     local p=put(body,UI.Panel{pointerEvents="box-none"},293.5,row.y+64.5,587,129)
+     local p=put(body,UI.Panel{pointerEvents="box-none"},293.5,row.y+step/2,587,step)
      row.node=p
      for j=row.first,math.min(row.first+4,#row.items)do
-      local x,v=61.5+116*(j-row.first),row.items[j]
-      local frame=gear(p,x,58,v,106,true,not owned[v.id])
-      tap(p,"book_"..v.id,x,58,106,106,function()bookItem(v)end)
-      if owned[v.id] then glyph(frame,45,92,13,29) end
+      local x,v=293.5+step*(j-row.first-2),row.items[j]
+      local frame=gear(p,x,step/2,v,96,true,not owned[v.id])
+      tap(p,"book_"..v.id,x,step/2,100,100,function()bookItem(v)end)
+      if owned[v.id] then glyph(frame,45,82,13,28) end
      end
     end
    elseif row.node then row.node:Destroy();row.node=nil end
@@ -346,6 +351,7 @@ book=function(suits)
  end
  scroll.props.onScroll=showRows
  showRows(nil,nil,0)
+ word(win,"已拥有  "..have.."/"..total,165,985,252,40,22,white,"#311807")
  D.button(win,"suits","套装",397,985,not suits,function()book(true)end,true)
  D.button(win,"spirits","器灵",534,985,suits,function()book(false)end,true)
 end
@@ -389,7 +395,7 @@ details=function(selected)
  local opt=c.opt
  local prev=c.worn[v.type]
  if prev and not cfg.items[prev.id] then
-  c.opt.notify("请先在神通中卸下原赛季器灵");return
+  c.opt.notify("请先在神通中卸下该部位的器灵");return
  end
  local compare=prev and prev~=v
  local veil=screen()
@@ -667,7 +673,7 @@ local function fusionPanel(p,shown)
    end
   end
   local candidates=byLevel[level] or {}
-  if #candidates+#ids<max then c.opt.notify("当前筛选下同级先祖器灵不足五件");return end
+  if #candidates+#ids<max then c.opt.notify("当前筛选下可合成的同级器灵不足五件");return end
   local perfect=require("hero_special").perfectCount
   table.sort(candidates,function(a,b)
    local x,y=perfect(a),perfect(b)
@@ -685,7 +691,7 @@ local function fusionPanel(p,shown)
  heading(card,36,"器灵合成",688)
  D.symbol(card,"info",451,36,30)
  tap(card,"fusion_help",451,36,65,58,function()
-  info("器灵合成说明","蚀梦秘境开放后，可消耗五件相同等级的蚀梦先祖器灵，合成一件同等级先祖器灵。\n先祖包含"..V.palette[9].name.."散件和"..V.palette[10].name.."套装件。已装配、锁定或洗炼过的器灵不可放入。\n五件同款必得该款，五件同部位必得该部位，其他组合随机。新词条重新生成。\n一键放入只从当前筛选中选择，优先较低等级和满词条较少的器灵。点击已放入的器灵可取回。")
+  info("器灵合成说明","蚀梦开启后，五件同级器灵合为一件，等级不变。\n仅限"..V.palette[9].name.."散件和"..V.palette[10].name.."套装件。已装配、锁定或洗炼过的器灵不可放入。\n五件同款必得该款，五件同部位必得该部位。其他组合随机，词条重新生成。\n一键放入只从当前筛选中选择，优先较低等级和满词条较少的器灵。点击已放入的器灵可取回。")
  end)
  local cx=344
  if id then
@@ -708,10 +714,10 @@ local function fusionPanel(p,shown)
   else
    put(card,UI.Panel(art.frame("weapon",0)),x,239,84,84)
    D.symbol(card,"plus",x,239,42)
-   tap(card,"put_"..i,x,239,90,90,function()c.opt.notify("点击下方背包中的同级先祖器灵放入")end)
+   tap(card,"put_"..i,x,239,90,90,function()c.opt.notify("点击下方背包中的同级器灵放入")end)
   end
  end
- local desc=ready and ("消耗五件，获得 "..level.."级"..target) or ("请选择五件同级先祖器灵  "..#ids.."/"..max)
+ local desc=ready and ("消耗五件，获得 "..level.."级"..target) or ("请选择五件同级器灵  "..#ids.."/"..max)
  word(card,desc,cx,308,590,39,23,brown)
  action(card,220,359,178,"一键放入",false)
  tap(card,"fill",220,359,178,54,fill)
@@ -879,8 +885,9 @@ draw=function()
   onClick=function()end},360,640,720,1280))
  local root,footer=group(c.root),group(c.root)
  page.title(root,"spirit")
- page.action(root,659,42,"说明",39)
- page.action(root,562,42,"图鉴",38)
+ local bookX,helpX=204,301
+ page.action(root,helpX,42,"说明",39)
+ page.action(root,bookX,42,"图鉴",38)
  local sp=GD.cfg.monsters.spine
  local hero=put(root,UI.Spine{src=sp.player,animation=sp.animPlayer.idle,loop=true,objectFit="contain",pma=false,pointerEvents="none"},346,334,248,272)
  local bounds=require("spine_bounds")[sp.player]
@@ -897,7 +904,7 @@ draw=function()
  local pos={{right,149},{left,149},{78,222},{78,337},{78,452},{642,452},
   {642,337},{642,222},{360,138},{left,540},{360,563},{right,540}}
 
- tap(root,"help",659,51,92,88,function()
+ tap(root,"help",helpX,51,92,88,function()
   info("器灵说明","同一部位只能装配一件器灵，替换后原件回到背包。\n评分按同一角色卸下该部位后，单件基础和词条带来的战力增量计算。套装与特殊效果另计。\n点击等级可强化部位，快速强化优先提升低级部位。锁定后无法分解。\n洗炼消耗材料重新抽取所选位置的词条。")
  end)
  local total=0
@@ -917,7 +924,7 @@ draw=function()
    else c.filter=i;c.selected=nil;draw() end
   end)
  end
- tap(root,"book",562,51,94,88,function()book(false)end)
+ tap(root,"book",bookX,51,94,88,function()book(false)end)
  action(root,102,639,125,"详细属性",false)
  tap(root,"stats",102,639,125,54,stats)
  page.plate(root,360,493,124,38,"#2A594F","#343B30")

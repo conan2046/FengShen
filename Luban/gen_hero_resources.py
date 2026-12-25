@@ -33,9 +33,16 @@ def snapshot(resources):
                 for r in base[table]["data"] + patch.get(table, [])}
 
     names = merged("languageText")
+    from hero_spirit_names import spirit_name
+    spirits = {r[0]: r for r in base["tGEquipPower"]["data"] + patch.get("tGEquipPower", [])
+               if r[2] == 2 and r[17] in (0, 1)}
     items = []
     for item in merged("tItem").values():
         item["nameCN"] = names.get(item["name"], {}).get("cn", "")
+        if item["id"] in spirits:
+            row = spirits[item["id"]]
+            require(item["type"] == 9, item["id"])
+            item["nameCN"] = spirit_name(row, names[row[1]]["cn"])
         items.append([item[k] for k in SCHEMA["物品"].split()])
     manual = [[r[k] for k in ("ID", "level", "extrapercent", "limit", "itemextrapercent",
                                 "itemlimit", "upgradecost")] for r in merged("expExtra").values()]
