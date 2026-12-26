@@ -1,6 +1,14 @@
 -- 阵内余额不占用背包物品编号。读档、红点与界面都按同一锚点投影，只有事务推进锚点。
 local C=require("hero_juling_config")
 local M={cfg=C}
+local F=require("hero_farm")
+local legacyLimits={}
+for i,row in ipairs(C.levels) do
+    local limits={}
+    local costs=i==#C.levels and C.levels[i-1].cost or row.cost
+    for j,v in ipairs(costs) do limits[j]=v*C.limit end
+    legacyLimits[i]=limits
+end
 local mats={"wood","herb","iron"}
 local roots={"jin","mu","shui","huo","tu"}
 local function integer(n,lo,hi)
@@ -13,8 +21,10 @@ function M.validate(s)
     integer(s.qi,0,r.cap)
     integer(s.cycle,0,r.ticks-1)
     for _,key in ipairs(roots) do integer(s[key],0,s.level) end
-    local last=C.levels[math.min(s.level,#C.levels-1)]
-    for i,key in ipairs(mats) do integer(s[key],0,last.cost[i]*C.limit) end
+    local limits=legacyLimits[s.level]
+    if s.farmAt then return F.check(s,integer,limits) end
+    assert(not (s.workers or s.food or s.field1),"灵田缺少结算时间")
+    for i,key in ipairs(mats) do integer(s[key],0,limits[i]) end
 end
 
 function M.attributes(s)
@@ -41,9 +51,9 @@ end
 function M.ready(s,now)
     if not s or tonumber(s.level)==#C.levels then return false end
     local row=C.levels[tonumber(s.level)]
-    local n=elapsed(s,now)
+    local v=M.view(s,now)
     for i,cost in ipairs(row.cost) do
-        if balance(s,row,i,n)<cost then return false end
+        if v[mats[i]]<cost then return false end
     end
     return true
 end
@@ -54,9 +64,13 @@ function M.view(s,now)
     for key,value in pairs(s) do v[key]=tonumber(value) end
     local row=C.levels[v.level]
     local n=elapsed(v,now)
-    for i,key in ipairs(mats) do v[key]=balance(s,row,i,n) end
+    if v.farmAt then
+        F.advance(v,now)
+    else
+        for i,key in ipairs(mats) do v[key]=balance(s,row,i,n) end
+    end
     v.qi=math.min(row.cap,v.qi+math.min(n,row.cap)*row.rate)
-    v.cycle=(v.cycle+n)%row.ticks
+    v.cycle=v.farmAt and 0 or (v.cycle+n)%row.ticks
     v.at=v.at+n*C.tick
     return v
 end
@@ -70,24 +84,32 @@ function M.apply(g,req)
         assert(not old,"聚灵阵已开启")
         g.juling={level=1,at=now,qi=C.initialQi,cycle=0,wood=0,herb=0,iron=0,
             jin=0,mu=0,shui=0,huo=0,tu=0}
+        F.init(g.juling,now)
     else
         assert(old and old.level==req.level,"聚灵阵等级已变化")
         local v=M.view(old,now)
-        if req.op=="array" then
+        if req.op=="migrate" then
+            assert(not v.farmAt,"灵田已开启")
+            v.cycle=0
+            F.init(v,math.max(now,v.at))
+        elseif req.op=="array" then
             assert(C.levels[v.level+1],"聚灵阵已满级")
             assert(M.ready(v,now),"升级材料不足")
             for i,key in ipairs(mats) do v[key]=v[key]-C.levels[v.level].cost[i] end
             v.level,v.cycle=v.level+1,0
             -- 新等级开始完整周期，满仓期间不追补。
             v.at=math.max(now,v.at)
-        else
-            assert(req.op=="root" and roots[req.index],"无效的灵根")
+        elseif req.op=="root" then
+            assert(roots[req.index],"无效的灵根")
             local key=roots[req.index]
             assert(v[key]==req.rank,"灵根等阶已变化")
             assert(v[key]<v.level,"请先提升聚灵阵等级")
             local cost=C.ranks[v[key]].cost
             assert(cost>0 and v.qi>=cost,"灵气不足")
             v.qi,v[key]=v.qi-cost,v[key]+1
+        else
+            assert(v.farmAt,"请先开启灵田")
+            F.apply(v,req)
         end
         g.juling=v
     end

@@ -1,4 +1,4 @@
--- 五行聚灵阵。只有开阵和升级走存档事务，页面只投影当前时刻的库存。
+-- 五行聚灵阵和灵田共用库存与存档事务。
 local UI=require("urhox-libs/UI")
 local GD=require("gamedata")
 local Battle=require("hero_gear_battle")
@@ -45,13 +45,15 @@ end
 local active
 function M.open(opt,closed)
     if active then return end
-    if not state() then
-        local ok=Battle.change{action="juling",op="start"}
+    if not state() or not state().farmAt then
+        local ok=Battle.change{action="juling",op=state() and "migrate" or "start",
+            level=state() and tonumber(state().level)}
         if not ok then closed();opt.notify("开阵保存失败，请重试");return end
     end
-    local p=put(opt.root,UI.Panel{id="juling_main",zIndex=9800,overflow="hidden",onClick=function()end,
-        backgroundImage=M.bg,backgroundFit="cover",backgroundColor="#142037"},360,640,720,1280)
-    active=p
+    local screen=put(opt.root,UI.Panel{id="juling_main",zIndex=9800,overflow="hidden",onClick=function()end,
+        backgroundColor="#142037"},360,640,720,1280)
+    local p=put(screen,UI.Panel{backgroundImage=M.bg,backgroundFit="cover"},360,640,720,1280)
+    active=screen
     require("hero_realm_skin").titlePlate(p,"五行聚灵阵",360,75,266,44)
     art(p,"df_ys_44",360,478,536,536)
     local press=require("hero_juling_fx")(p,points)
@@ -68,7 +70,7 @@ function M.open(opt,closed)
     end
     local refresh
     local function submit(index)
-        if busy or mask or active~=p then return end
+        if busy or mask or active~=screen then return end
         local at=now()
         refresh(at)
         local req={action="juling",op=index and "root" or "array",level=view.level,index=index}
@@ -79,7 +81,7 @@ function M.open(opt,closed)
             local missing=C.ranks[req.rank].cost-view.qi
             if missing>0 then message("还需 "..missing.." 点灵气");return end
         elseif not J.ready(state(),at) then
-            message(view.level==#C.levels and "聚灵阵已满级" or "升级材料不足，阵内会自动积累")
+            message(view.level==#C.levels and "聚灵阵已满级" or "材料不足，请前往右下角的灵田")
             return
         end
         busy=true
@@ -116,7 +118,7 @@ function M.open(opt,closed)
         materials[i]=label(bar,"",x+21,25,164,19)
         button(bar,"material_"..i,x,25,204,50,function()
             local row=C.levels[view.level]
-            message(name.."  "..J.material(view,i).."/"..row.cost[i].."   储存上限 "..row.cost[i]*C.limit)
+            message(name.."  "..J.material(view,i).."/"..row.cost[i].."   灵田 · "..require("hero_farm").names[i+1].."产出")
         end)
     end
     local up=button(p,"upgrade",360,1138,183,72,function()submit()end)
@@ -180,13 +182,11 @@ function M.open(opt,closed)
         mask=put(p,UI.Panel{id="juling_info",backgroundColor={5,12,29,191},onClick=dismiss},360,640,720,1280)
         local panel=D.card(mask,360,636,626,590,opt,"juling_help_card")
         require("hero_realm_skin").heading(panel,"聚灵阵说明","juling_close",dismiss,opt.bindPressFeedback)
-        local row=C.levels[view.level]
         local lines={
             "消耗灵气提升灵根，等阶受阵法等级限制。",
             "每"..C.tick.."秒聚气，离线有效，储满暂停。",
-            "升阵所需的木材、灵草、玄铁自动积累。",
-            view.level==#C.levels and "阵法已满级，停止积累材料。" or
-                "每"..(row.ticks*C.tick).."秒产一套材料，最多存"..C.limit.."套。",
+            "升阵所需的木材、灵草、玄铁由灵田产出。",
+            "点右下角的灵田可分配仆役、升级设施。",
             "点材料可查数量。灵根每阶加成",
         }
         for i,v in ipairs(C.roots) do
@@ -198,12 +198,34 @@ function M.open(opt,closed)
     end
     art(p,"phb_btn_01",57,75,48,48)
     button(p,"help",57,75,84,84,help)
-    require("hero_fullscreen").back(p,opt,"juling_back",function()
-        if active~=p or mask then return end
-        active=nil
-        p:Destroy()
-        closed()
-    end,1230,65,102,97)
+    local fullScreen=require("hero_fullscreen")
+    local farm
+    local function navigate(parent,isFarm)
+        fullScreen.back(parent,opt,isFarm and "farm_back" or "juling_back",function()
+            if active~=screen or mask or (farm and farm.blocked()) then return end
+            active=nil
+            screen:Destroy()
+            closed()
+        end,1230,65,102,97)
+        for i,name in ipairs({"聚灵阵","灵田"}) do
+            local x=470+(i-1)*158
+            local selected=(i==2)==isFarm
+            fullScreen.tab(parent,x,1230,name,selected)
+            if not selected then
+                button(parent,i==2 and "tab_farm" or "tab_array",x,1230,150,76,function()
+                    if active~=screen or mask or (farm and farm.blocked()) then return end
+                    if not farm then
+                        farm=require("hero_farm_ui")(screen,opt,state,now,art,label,show)
+                        navigate(farm.node,true)
+                    end
+                    p:SetVisible(i==1)
+                    farm.node:SetVisible(i==2)
+                    if i==1 then refresh(now()) else farm.refresh(now()) end
+                end)
+            end
+        end
+    end
+    navigate(p,false)
     function p:Update(dt)
         local at=now()
         if stamp~=at then refresh(at) end
