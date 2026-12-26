@@ -167,15 +167,17 @@ local function exchange(v)
         require("hero_detail_ui").cost(payment,deal.cost,math.max(1,n)*deal.price,have,250,29,492,54)
         total:SetText(n==0 and "可兑换数量不足" or "获得"..v.material.." ×"..GD.fmtNum(n))
     end
-    for _,a in ipairs({{"minus",105,"-",function()set(n-1)end},{"plus",330,"+",function()set(n+1)end},
+    for _,a in ipairs({{"minus",105,nil,function()set(n-1)end},{"plus",330,nil,function()set(n+1)end},
         {"fill",456,"补足本级",function()
             if gap==0 then v.opt.notify("本级"..v.material.."已足够");return end
             set(gap)
             if cap<gap then v.opt.notify("天工神心不足，已选可兑数量") end
         end}}) do
         local w=a[1]=="fill" and 154 or 61
-        page.plate(p,a[2],244,w,57,"#FFE4AB","#96673C")
-        txt(p,a[3],a[2],244,w,53,23,ink)
+        if a[1]=="fill" then
+            page.plate(p,a[2],244,w,57,"#FFE4AB","#96673C")
+            txt(p,a[3],a[2],244,w,53,23,ink)
+        else D.symbol(p,a[1],a[2],244,50) end
         tap(p,a[1],a[2],244,w,61,a[4])
     end
     set(n)

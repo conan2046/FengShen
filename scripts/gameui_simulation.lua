@@ -164,10 +164,9 @@ return function(M, ctx)
             api.battleTestLayer = math.max(1, api.battleTestLayer + delta)
             M.RefreshBattleTest()
         end
-        local function layerButton(label, delta)
-            local button = UI.Panel { width = 48, height = 46, borderRadius = 12, backgroundColor = ctx.common.rgba(ctx.common.colors.blue),
-                justifyContent = "center", alignItems = "center" }
-            button:AddChild(UI.Label { text = label, fontSize = 28, fontColor = ctx.common.colors.white, fontWeight = "bold" })
+        local function layerButton(delta)
+            local button = UI.Panel { width = 48, height = 46 }
+            require("hero_dialog").symbol(button,delta<0 and "minus" or "plus",16,23/1.5,28)
             button.props.onClick = function() applyLayerDelta(delta) end
             return button
         end
@@ -175,8 +174,8 @@ return function(M, ctx)
             justifyContent = "center", alignItems = "center" }
         applyLayer:AddChild(UI.Label { text = "确定", fontSize = 18, fontColor = ctx.common.colors.white, fontWeight = "bold" })
         applyLayer.props.onClick = function() layerValue.props.onSubmit(layerValue, layerValue:GetValue()) end
-        layerRow:AddChild(layerButton("-", -1)); layerRow:AddChild(layerValue); layerRow:AddChild(layerUnit)
-        layerRow:AddChild(applyLayer); layerRow:AddChild(layerButton("+", 1))
+        layerRow:AddChild(layerButton(-1)); layerRow:AddChild(layerValue); layerRow:AddChild(layerUnit)
+        layerRow:AddChild(applyLayer); layerRow:AddChild(layerButton(1))
         page:AddChild(layerRow)
 
         local attrPanel = UI.Panel { height = 158, flexDirection = "column", gap = 5, padding = 7,
@@ -286,6 +285,13 @@ return function(M, ctx)
         local content = UI.Panel { flexDirection = "column", gap = 4, paddingBottom = 10 }
         content:AddChild(UI.Label { text = "属性分配（每次10点）", height = 30, fontSize = 18, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
         ctx.view.battleTestCustomAttrLabels = {}
+        local function attrButton(id, delta)
+            local button = UI.Panel { width = 60, height = 40, paddingLeft = 32, justifyContent = "center", alignItems = "center",
+                onClick = function() M.ChangeBattleTestAttr(id, delta) end }
+            require("hero_dialog").symbol(button,delta<0 and "minus" or "plus",11,20/1.5,21)
+            button:AddChild(UI.Label { text = tostring(math.abs(delta)), fontSize = 17, fontColor = ctx.common.colors.ink, pointerEvents = "none" })
+            return button
+        end
         local function editButton(text, callback)
             local button = UI.Panel { width = 60, height = 40, backgroundColor = ctx.common.rgba(ctx.common.colors.blue), borderRadius = 8,
                 justifyContent = "center", alignItems = "center" }
@@ -296,10 +302,10 @@ return function(M, ctx)
         for _, attr in ipairs(GD.attrList) do
             local row = UI.Row { height = 44, alignItems = "center", gap = 8 }
             row:AddChild(UI.Label { text = attr.name, width = 190, fontSize = 17, fontColor = ctx.common.colors.ink })
-            row:AddChild(editButton("-10", function() M.ChangeBattleTestAttr(attr.id, -10) end))
+            row:AddChild(attrButton(attr.id, -10))
             local value = UI.Label { text = "0", width = 100, textAlign = "center", fontSize = 18, fontColor = ctx.common.colors.ink }
             ctx.view.battleTestCustomAttrLabels[attr.id] = value
-            row:AddChild(value); row:AddChild(editButton("+10", function() M.ChangeBattleTestAttr(attr.id, 10) end))
+            row:AddChild(value); row:AddChild(attrButton(attr.id, 10))
             content:AddChild(row)
         end
         content:AddChild(UI.Label { text = "技能槽（点击左右切换）", height = 32, fontSize = 18, fontColor = ctx.common.colors.ink, fontWeight = "bold" })

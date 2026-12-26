@@ -163,7 +163,7 @@ local function passiveIcon(host,x,y,size,s,locked,selected,remind)
     box(host,x,y,size-18,size-18,locked and 0xd6c1a4 or 0x99cfc1,(size-18)/2,0xa4835c)
     if locked then icon(host,35,x,y,size*.6)
     elseif s then icon(host,s.icon,x,y,size*.79)
-    else word(host,"+",x,y-3,size-15,84,39) end
+    else require("hero_dialog").symbol(host,"plus",x/1.5,y/1.5,size*.34) end
     if remind then
         -- 取圆周右上 45°，从神通布局坐标换到 diamond 使用的 720 宽坐标。
         local offset=size/2/math.sqrt(2)
@@ -369,11 +369,13 @@ local function peak(ctx)
     for k,n in pairs(v.points) do draft[k]=n end
     word(p,"悟道等级　"..v.level,280,ctx.top+226,440,77,26,0x82411b,"left")
     local remain=word(p,"",741,ctx.top+226,548,77,26,0x82411b,"right")
-    local height=1141+ctx.extra
+    local actionY=ctx.bottom-274
+    local top=ctx.top+278
+    local height=actionY-104-top
     -- 保留每行图标和触控间距，初始视口按整行展示。
     local visible=math.min(#C.points,math.max(1,math.floor(height/152)))
     local rowH=math.floor(height/visible)
-    local scroll=scrollArea(p,"wudao_rows",540,ctx.top+849+ctx.extra/2,958,rowH*visible,ctx.access)
+    local scroll=scrollArea(p,"wudao_rows",540,top+rowH*visible/2,958,rowH*visible,ctx.access)
     local left=v.left
     local cells={}
     local save,refresh
@@ -391,23 +393,23 @@ local function peak(ctx)
             left=left-delta
             refresh()
         end
-        local function round(x,delta,sign)
-            local b=box(row,x,cy,88,100,nil,0,nil,function()adjust(delta)end,"wudao_"..i.."_"..(delta==1 and "plus" or "minus"))
-            local bg=box(b,44,50,66,66,0xbd6731,33,0x624126)
-            word(b,sign,44,46,75,78,35,white)
-            return bg
+        local function round(x,delta)
+            local kind=delta==1 and "plus" or "minus"
+            local b=box(row,x,cy,88,100,nil,0,nil,function()adjust(delta)end,"wudao_"..i.."_"..kind)
+            local face=require("hero_dialog").symbol(b,kind,44/1.5,50/1.5,44)
+            if ctx.bindPressFeedback then ctx.bindPressFeedback(b,face) end
+            return face
         end
-        local minus,plus=round(659,-1,"-"),round(879,1,"+")
+        local minus,plus=round(659,-1),round(879,1)
         cells[i]=function()
             local n=draft[key] or 0
             setQuantity(n..(r.limit>0 and "/"..r.limit or ""))
             attr:SetText(r.name.." +"..S.value(r,n))
-            minus:SetStyle{backgroundColor=color(n>0 and 0xbd6731 or 0xa39e96)}
-            plus:SetStyle{backgroundColor=color(left>0 and (r.limit==0 or n<r.limit) and 0xbd6731 or 0xa39e96)}
+            minus:SetStyle{opacity=n>0 and 1 or .4}
+            plus:SetStyle{opacity=left>0 and (r.limit==0 or n<r.limit) and 1 or .4}
             return n~=(v.points[key] or 0)
         end
     end
-    local actionY=ctx.bottom-236
     save=button(p,540,actionY,280,"确认加点",function()
         if ctx.dirty then commit(ctx,{action="points",points=draft}) end
     end,"wudao_confirm")
@@ -420,7 +422,7 @@ local function peak(ctx)
         save.caption:SetStyle{fontColor=color(fg)}
     end
     refresh()
-    local reset=box(p,964,actionY,130,140,nil,0,nil,function()
+    local reset=box(p,964,actionY-8,130,140,nil,0,nil,function()
         if not ctx.dirty and left==v.total then ctx.tip("尚未分配悟道点");return end
         ctx.confirm("重置悟道","重置后返还全部悟道点，是否继续？","重置",function()commit(ctx,{action="points",points={}})end)
     end,"wudao_reset")

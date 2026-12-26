@@ -296,10 +296,12 @@ local function pot(v,flash)
         txt(p,"每枚 "..r.value.." 经验",202,y+19,172,37,18,active and jade or gray)
         if active then
             quantities[i]=require("hero_detail_ui").quantity(p,380,y,60,52,21)
-            for j,a in ipairs({{"minus",319,"-"},{"plus",441,"+"},{"max",510,"最大"}}) do
+            for j,a in ipairs({{"minus",319},{"plus",441},{"max",510,"最大"}}) do
                 local w=j==3 and 71 or 51
-                P.plate(p,a[2],y,w,52,"#FFE3A0","#97653A")
-                txt(p,a[3],a[2],y,w,45,20,ink)
+                if j==3 then
+                    P.plate(p,a[2],y,w,52,"#FFE3A0","#97653A")
+                    txt(p,a[3],a[2],y,w,45,20,ink)
+                else D.symbol(p,a[1],a[2],y,46) end
                 tap(p,"pot_"..a[1]..i,a[2],y,w,58,function()
                     local low,high=0,math.min(have,9999)
                     if j<3 then high=math.max(0,math.min(high,q[i]+(j==1 and -1 or 1))) end

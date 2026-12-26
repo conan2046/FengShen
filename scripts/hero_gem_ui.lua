@@ -204,7 +204,7 @@ local function refreshStage(c)
             badge(b,id,87,70,85)
             socketCaption(p,x,G.effect(id),"#71331B")
         elseif opened then
-            text(b,"+",87,73,74,78,46,"#965F31")
+            D.symbol(b,"plus",87,75,46)
             socketCaption(p,x,"待镶嵌",ink)
         else
             F.glyph(b,35,87,75,54)
@@ -233,7 +233,7 @@ local function row(c,list,st,s,i)
         local opened=G.unlocked(st,s,pos)
         image(r,not opened and "slot_locked" or id>0 and "slot_filled" or "slot_empty",x,52,68)
         if id>0 then badge(r,id,x,49,51)
-        elseif opened then text(r,"+",x,51,61,59,32,"#996738")
+        elseif opened then D.symbol(r,"plus",x,52,32)
         else
             F.glyph(r,35,x,57,29)
             if pos==1 or G.unlocked(st,s,pos-1) then text(r,s.holes[pos].."",x,36,61,25,15,light,ink) end

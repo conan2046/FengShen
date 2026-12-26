@@ -80,9 +80,7 @@ local function material(c,p,row,index,minimum)
     local function button(v)
         local b=D.put(p,UI.Panel{id=key..(v<0 and "_minus" or "_plus"),
             onClick=function() choose(row.n+v) end},352+v*176,y+24,48,47)
-        skin.confirm(b)
-        b:GetChildren()[1]:SetStyle{left=0,top=0,width=72,height=70.5}
-        D.word(b,v<0 and "-" or "+",24,23,44,43,33,D.white,"#45201A")
+        D.symbol(b,v<0 and "minus" or "plus",24,23.5,44)
         return b
     end
     minus,plus=button(-1),button(1)

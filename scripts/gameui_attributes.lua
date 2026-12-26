@@ -96,8 +96,9 @@ return function(M, ctx)
             attachAttrHold(plus, a.id, 1)
             ctx.common.bindPressFeedback(plus)
             row:AddChild(plus)
-            local plus10 = UI.Panel { width = 84, height = 46, borderRadius = 23, backgroundColor = ctx.common.rgba({ 90, 105, 120 }), justifyContent = "center", alignItems = "center" }
-            local plus10Label = UI.Label { text = GD.TXT("btn_plus10"), fontSize = 22, fontColor = ctx.common.colors.white }
+            local plus10 = UI.Panel { width = 84, height = 46, paddingLeft = 39, justifyContent = "center", alignItems = "center" }
+            require("hero_dialog").symbol(plus10,"plus",14,23/1.5,26)
+            local plus10Label = UI.Label { text = "10", fontSize = 22, fontColor = ctx.common.colors.ink, pointerEvents = "none" }
             plus10:AddChild(plus10Label)
             plus10.props.onClick = function() M.ChangeAttr(a.id, attrBulkStep()) end
             attachAttrHold(plus10, a.id, 10)
@@ -197,7 +198,7 @@ return function(M, ctx)
                     row.bulk:SetVisible(showBulk and not realtimeEquipment)
                     if showBulk then
                         row.bulk:SetStyle({ width = step >= 10000 and 128 or step >= 1000 and 112 or step >= 100 and 96 or 84 })
-                        row.bulkLabel:SetText("+" .. step)
+                        row.bulkLabel:SetText(tostring(step))
                     end
                 end
             end

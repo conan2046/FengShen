@@ -59,10 +59,11 @@ local function roundButton(p,x,y,size,blue,label,n)
     local mid=size/2
     if label=="?" or label=="i" then
         D.symbol(face,label=="?" and "help" or "info",mid,mid,size)
+    elseif label=="+" or label=="-" then
+        D.symbol(face,label=="+" and "plus" or "minus",mid,mid,size)
     else
         medal(face,mid,mid,blue,size)
-        if label=="+" then D.symbol(face,"plus",mid,mid,size*.63)
-        else text(face,label,mid,mid,size,n) end
+        text(face,label,mid,mid,size,n)
     end
     return face
 end
@@ -776,8 +777,13 @@ main=function(c,p)
             glyph(face,35,40,30,29)
             text(face,g.level.."层",40,60,63,15)
         else
-            medal(face,64,60,false,27)
-            slots[#slots+1]={frame=frame,label=text(face,n>0 and n or "+",64,60,24,16,gold)}
+            local badge=Skin.face(face,64,60,27,27)
+            medal(badge,13.5,13.5,false,27)
+            text(badge,n,13.5,13.5,24,16,gold)
+            local plus=D.symbol(face,"plus",64,60,27)
+            badge:SetVisible(n>0)
+            plus:SetVisible(n==0)
+            slots[#slots+1]={frame=frame,badge=badge,plus=plus}
         end
         tap(p,"gift"..i,x,1054,79,80,function()giftPanel(c,gifts,selected,count)end,face)
     end
@@ -809,7 +815,8 @@ main=function(c,p)
             c.gifts=nil
             for _,slot in ipairs(slots) do
                 slot.frame:SetStyle{borderColor=emptyBorder}
-                slot.label:SetText("+")
+                slot.badge:SetVisible(false)
+                slot.plus:SetVisible(true)
             end
         end
         setMultiplier(count.."倍掉落")
@@ -1270,7 +1277,7 @@ exchange=function(c,p,reason)
         local face=Skin.face(p,x,926+sockets,98,98)
         part(face,"socket",49,49,98,98)
         if id then D.icon(face,id,49,47,68);text(face,R.balance(c.st,id).." / 1",49,82,80,16)
-        else text(face,"+",49,47,96,49) end
+        else D.symbol(face,"plus",49,49,43) end
         tap(p,"socket"..i,x,926+sockets,112,116,function()choose(i==2)end,face)
     end
     local ready=c.loot and c.key

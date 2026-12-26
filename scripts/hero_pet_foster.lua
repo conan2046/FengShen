@@ -122,7 +122,7 @@ local function star(c,p)
         txt(p,"天赋提升 ×"..gain,519,635,169,42,20,brown)
     else
         plate(p,223,744,404,182,"#FCF1DF","#C5A278")
-        txt(p,"+",223,714,100,86,62,brown)
+        D.symbol(p,"plus",223,714,56)
         txt(p,"放入同名灵宠，获得或提升天赋",223,791,390,38,20,brown)
     end
     txt(p,"升",223,631,85,40,26,brown)

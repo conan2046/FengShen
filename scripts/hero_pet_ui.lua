@@ -295,8 +295,7 @@ local function recruit(c)
         balance:SetText(s)
     end
     updateBalance(view.jade)
-    circle(p,215,147+c.top,34,jade,"#5D4729")
-    D.symbol(p,"plus",215,147+c.top,22)
+    D.symbol(p,"plus",215,147+c.top,34)
     tap(p,"jade",215,147+c.top,52,56,function()c.opt.notify("集齐灵宠图鉴组合可获得引魂玉")end)
     for i,r in ipairs(record.offers) do
         local s=P.items[tonumber(r.item)]
@@ -361,7 +360,7 @@ local function recruit(c)
     local wish=P.items[tonumber(record.wish)]
     local wishColor=wish and petPalette(wish)
     plate(p,133,wishY,83,83,wishColor and wishColor.fill or "#F6E6CC",wishColor and wishColor.edge or "#93734A")
-    if wish then actor(p,wish,133,wishY,math.min(74,72*wish.w/wish.h)) else text(p,"+",133,wishY-4,70,62,38,brown) end
+    if wish then actor(p,wish,133,wishY,math.min(74,72*wish.w/wish.h)) else D.symbol(p,"plus",133,wishY,38) end
     text(p,wish and ("接下来 "..info.wishLeft.." 只神话灵宠中") or "点击选择心仪灵宠",366,wishY-22,368,43,23)
     text(p,wish and ("必出「"..wish.name.."」") or ("每 "..P.cfg.pool.limit.." 只神话灵宠必出心愿"),366,wishY+22,378,40,22,wish and "#AC3923" or brown)
     tap(p,"wish",294,wishY,464,105,function()

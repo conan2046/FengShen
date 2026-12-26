@@ -217,14 +217,23 @@ function M.Refresh()
     local material=image('Panel_Materials_Default',674,305,{id='evolution_material_panel',position='absolute',left=0,top=258})
     M.right:AddChild(material)
     place(material,label('已放入技能书',22),15,13,410,39)
-    local add=button('evolution_add','+ 添加',function()if not full and not max then M.OpenPicker()end end,88,'Add',39,18)
-    add:SetDisabled(full or max);place(material,add,571,13)
+    local add=UI.Panel{id='evolution_add',width=88,height=39,opacity=(full or max) and .45 or 1,
+        onClick=function()if not full and not max then M.OpenPicker()end end}
+    local face=require("hero_dialog").symbol(add,"plus",13,13,24)
+    place(add,label("添加",18,ink),43,8,44,25):SetStyle{pointerEvents="none"}
+    if not full and not max then M.options.bindPressFeedback(add,face) end
+    place(material,add,571,13)
     local materialScroll=UI.ScrollView{id='evolution_materials',position='absolute',left=15,right=15,top=52,bottom=42,
         scrollY=true,scrollX=false,showScrollbar=false};material:AddChild(materialScroll)
     M.options.setupScroll(materialScroll)
     if #items==0 then
         local empty=UI.Panel{width=644,height=211,justifyContent='center',alignItems='center',gap=6}
-        empty:AddChild(label(max and'满'or full and'升'or'+',max and 36 or full and 36 or 32,{155,136,60,255}))
+        if max or full then empty:AddChild(label(max and'满'or'升',36,{155,136,60,255}))
+        else
+            local pick=UI.Panel{width=48,height=48,pointerEvents="none"}
+            empty:AddChild(pick)
+            require("hero_dialog").symbol(pick,"plus",16,16,30)
+        end
         empty:AddChild(label(max and'技能已满级'or full and'经验已满，可以进化'or'添加多余技能书，积累进化经验',17,muted))
         if full or max then empty:AddChild(label(max and'感谢一路培养，当前技能已达Lv.20'or('点击下方「进化」，升至Lv.'..(p.level+1)),17,muted))end
         materialScroll:AddChild(empty)
