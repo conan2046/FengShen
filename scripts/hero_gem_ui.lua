@@ -249,10 +249,7 @@ draw=function(c)
     local h=c.h-c.top-c.bottom
     local p=put(c.root,UI.Panel{pointerEvents="box-none"},360,c.top+h/2,720,h)
     c.page,c.stage,c.highlights=p,nil,{}
-    text(p,"宝石",73,48,110,57,37)
-    F.plate(p,135,48,19,32,"#AF3622","#AF3622")
-    text(p,"封",135,41,17,15,11,light)
-    text(p,"神",135,54,17,15,11,light)
+    F.title(p,"gem")
     for i,label in ipairs({"总属性","说明"}) do
         local b=hot(p,"info_"..i,62,139+(i-1)*95,95,90,function() overview(c,i==2) end)
         rect(b,48,34,52,52,"#FFF1D6","#805539",40)

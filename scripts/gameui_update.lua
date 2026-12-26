@@ -313,6 +313,10 @@ return function(M, ctx)
                 end})
         end
         local buffNow = os.time()
+        if ctx.view.julingAt~=buffNow then
+            ctx.view.julingAt=buffNow
+            M.CheckJulingDot()
+        end
         if ctx.view.adBuffLastUpdate ~= buffNow then
             ctx.view.adBuffLastUpdate = buffNow
             M.RefreshAdBuffIcons()

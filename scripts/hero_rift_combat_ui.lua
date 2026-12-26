@@ -91,12 +91,7 @@ function M.new(c,req,opt)
     end
     local top=waves and c.combatTop or M.safeTop(c)
     local function smallBanner(s)
-        local line=waves and top>0 and 28 or 92
-        for _,i in ipairs({-1,1}) do
-            rect(root,360+i*(141+line/2),top+33,line,1,copper)
-            mount(root,360+i*141,top+33,14,14,function(path) path({0,7,7,1,14,7,7,13},0xffd479)end)
-        end
-        caption(root,s,360,top+33,265,29)
+        require("hero_realm_skin").titlePlate(root,s,360,top+33,324,31,48)
     end
     local floor=cfg.floors[req.floor]
     local glyph=opt.glyph

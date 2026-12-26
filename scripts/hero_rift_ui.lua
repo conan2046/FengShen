@@ -125,10 +125,7 @@ end
 local function heading(p,name,scene,help)
     if scene then part(p,scene,360,259) end
     rect(p,360,39,720,78,{10,25,47,205},nil,0)
-    for _,side in ipairs({-1,1}) do
-        rect(p,360+side*170,39,96,2,{255,214,122,180})
-    end
-    text(p,name,360,39,290,35)
+    require("hero_realm_skin").titlePlate(p,name,360,39)
     tap(p,"help",44,39,72,72,function()list(name,help)end,roundButton(p,44,39,43,false,"?",24))
 end
 local Auto=require("hero_rift_auto")

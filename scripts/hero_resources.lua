@@ -172,6 +172,7 @@ function M.restore(state)
         require("hero_main_task").validate(state.gear)
         if state.gear.gems or state.gear.gemCycle then require("hero_gems").validate(state) end
         if state.gear.wing then require("hero_wing").validate(state) end
+        if state.gear.juling then require("hero_juling").validate(state.gear.juling) end
         if state.gear.profile then require("hero_profile").validate(state.gear) end
         if state.gear.pasture then require("hero_pasture").validate(state.gear.pasture) end
         if state.gear.invasion then require("hero_invasion").validate(state.gear.invasion) end
@@ -522,6 +523,8 @@ function M.gear(state,seq,req,petState)
     end
     if op=="duobao" then
         return draft,require("hero_duobao").apply(draft,req,change)
+    elseif op=="juling" then
+        return draft,require("hero_juling").apply(g,req)
     elseif op=="gem" then
         return draft,require("hero_gems").apply(draft,req,change)
     elseif op=="rift" then

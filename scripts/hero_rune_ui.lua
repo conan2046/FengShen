@@ -327,7 +327,7 @@ local function probability(ctx)
     require("hero_realm_skin").ornament(sheet,592,229+offset/1.5,28,17,function(path)
         path({0,17,14,1,28,17},0x492c20,0xc9904f,2)
     end)
-    word(b,"召唤概率",410,46,500,62,26,cream)
+    require("hero_realm_skin").titlePlate(b,"召唤概率",410/1.5,46/1.5,222,26,39)
     local colors={0x80c9ff,0xe3a6ff,0xffda64,0xff9655}
     local fills={0x327ab6,0x8547ab,0xb4841e,0xcc5922}
     for i,n in ipairs(P.odds) do
@@ -349,7 +349,7 @@ local function purchase(ctx,n,back,missing,result)
     sheet:SetStyle{backgroundColor={28,14,4,155}}
     local b=box(sheet,540,875+offset,788,516,0x492c20,22,0xc9904f,function()end)
     require("hero_realm_skin").closeButton(b,"rune_buy_close",close,ctx.bindPressFeedback)
-    word(b,"购买唤法符卷",394,63,690,78,29,gold)
+    require("hero_realm_skin").titlePlate(b,"购买唤法符卷",394/1.5,42,266,29,46)
     word(b,"每卷 "..P.coin[2].." 金锭　已有 "..R.count(st,P.single[1]).." 卷",394,145,744,64,22,cream)
     local setQuantity=require("hero_detail_ui").quantity(b,338/1.5,235/1.5,118,74/1.5,25,true)
     require("hero_dialog").icon(b,P.coin[1],150,332/1.5,42)

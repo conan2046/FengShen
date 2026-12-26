@@ -109,8 +109,7 @@ end
 function M.show(v,p)
     local total=0
     for _,f in pairs(v.p.friends) do total=total+f.level end
-    W.image(p,"title",360,153,401,58)
-    W.text(p,"总好感等级  "..total,360,151,383,25,W.paper)
+    require("hero_realm_skin").titlePlate(p,"总好感等级  "..total,360,153,356,32)
     W.text(p,"赠礼提升好感，领取仙师回礼",360,212,510,20,W.paper,W.ink)
     local pages=(#v.order+8)//9
     for i=1,9 do

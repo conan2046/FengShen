@@ -86,7 +86,7 @@ local function quick(info,confirm)
     local box=UI.Panel{width=642*unit,height=425*unit,backgroundImage="image/fengshen_ui/panel_sliced.png",
         backgroundFit="sliced",backgroundSlice={90,112,90,112},onClick=function() end}
     box.RenderSlicedImage=opt.renderSlices
-    place(box,text("加速",500,70,40),481,69,500,70)
+    require("hero_realm_skin").titlePlate(box,"加速",321,46,214,38,52)
     require("hero_realm_skin").closeButton(box,"hero_world_quick_close",close,info.opt.bindPressFeedback)
     local tile=UI.Panel{onClick=info.sources,alignItems="center",justifyContent="center",backgroundColor={104,62,135,255},
         borderColor={175,109,206,255},borderWidth=5,borderRadius=15}

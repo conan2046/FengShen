@@ -201,4 +201,9 @@ def render(tables):
 
 
 if __name__ == "__main__":
+    from home_atlases import arrange, MAX_SIDE
+    path = ROOT / "assets/image/ui_atlases/hero_spirit.json"
+    art = json.loads(path.read_text("utf-8"))
+    require(art == arrange(path, art["frames"], art["meta"], MAX_SIDE),
+            "器灵图集排版已过期，请用 Luban/home_atlases.py --apply 重排")
     generate(BOOK, OUT, SCHEMA, ARRAYS, {"nameCN", "definitionCN", "art"}, snapshot, render)

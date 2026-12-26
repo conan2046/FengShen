@@ -104,7 +104,8 @@ local function popup(ctx,title,h,back,attributes)
         return card
     end
     local card=paper(ctx.modal,540,center,940,h)
-    card.heading=word(card,title,470,80,740,72,34)
+    card.heading=require("hero_realm_skin").titlePlate(card,title,470/1.5,80/1.5,
+        math.max(266,math.min(440,70+32*utf8.len(title))),34,51)
     require("hero_realm_skin").closeButton(card,"shentong_close",dismiss,ctx.bindPressFeedback)
     return card
 end

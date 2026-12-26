@@ -286,8 +286,7 @@ local function action(p,id,x,y,title,isGold,fn)
 end
 
 local function header(p,y)
-    Realm.ribbon(Skin.face(p,360,y+27,350,54),350)
-    label(p,"天魔入侵",360,y,255,33,D.white,"#371228")
+    Realm.titlePlate(p,"天魔入侵",360,y)
     local info=Skin.face(p,62,y,48,50)
     D.symbol(info,"help",24,25,48)
     tap(p,"help",62,y,72,72,help,info)
