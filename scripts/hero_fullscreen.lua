@@ -29,6 +29,49 @@ function M.mount(root,background)
     return root
 end
 
+-- 背景和遮罩占满窗口。内容以 720 宽居中，先扣掉原生菜单和安全区，
+-- 再把剩余高度交给页面分配。只有达不到该页最小高度时才等比缩小。
+function M.watchPage(layer,minHeight,layout)
+    layer:SetStyle{position="absolute",left=0,top=0,overflow="hidden"}
+    local content=UI.Panel{position="absolute",width=1080,pointerEvents="box-none"}
+    layer:AddChild(content)
+    local width,height,inset,foot
+    local watch=require("gameui_layout").watchViewport(function(w,h,area)
+        local top,bottom=math.max(area.sysTopInset,area.menuBottomInset),area.bottomInset
+        if width==w and height==h and inset==top and foot==bottom then return end
+        width,height,inset,foot=w,h,top,bottom
+        local usable=math.max(1,h-top-bottom)
+        local size=math.max(minHeight*1.5,usable)
+        layer:SetStyle{width=w,height=h}
+        content:SetStyle{left=(w-1080)/2,top=top+(usable-size)/2,height=size,scale=usable/size}
+        layout(content,size/1.5,area)
+    end,true)
+    watch(true)
+    local elapsed=0
+    function layer:Update(dt)
+        elapsed=elapsed+dt
+        watch(elapsed>=.5)
+        if elapsed>=.5 then elapsed=0 end
+    end
+    return content
+end
+
+-- 弹窗仍用本地 720 坐标，遮罩独立于页内缩放，改变窗口大小时不重建弹窗。
+function M.centerPage(layer)
+    local center=UI.Panel{position="absolute",left=0,width=1080,height=1920,pointerEvents="box-none"}
+    local content=M.watchPage(layer,1160,function(_,h)
+        center:SetStyle{top=(h-1280)*.75}
+    end)
+    content:AddChild(center)
+    return center
+end
+
+function M.pageMask(layer,id,color,dismiss)
+    local mask=UI.Panel{id=id,backgroundColor=color,onClick=dismiss,zIndex=10}
+    layer:AddChild(mask)
+    return mask,M.centerPage(mask)
+end
+
 -- 无角色展示的页面只取云山和页脚。沿用原图中段纸色，云雾在石台上沿前淡出。
 function M.mountMist(root)
     M.mount(root)

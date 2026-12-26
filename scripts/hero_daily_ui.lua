@@ -133,7 +133,7 @@ local function buyWeekly(p,st,owner,period)
             return true
         end
         modal.props.onClick=close
-        local c=S.titledCard(modal,360,628,536,342,nil,"解锁进阶赏赐","weekly_cancel",close,62)
+        local c=S.titledCard(require("hero_fullscreen").centerPage(modal),360,628,536,342,nil,"解锁进阶赏赐","weekly_cancel",close,62)
         opt.bindPressFeedback(c:FindById("weekly_cancel"),nil,1.05)
         word(c,"消耗 "..price.." 张广告券，解锁本周进阶赏赐？",268,105,465,44,25)
         word(c,"可补领本周已达档位，周一零点重置。",268,156,462,40,22)
@@ -249,7 +249,7 @@ show=function(index,fromTab)
     local labels={"每日功课","每周赏赐","封神之路"}
     if Tasks.open(st,Tasks.rift) then labels[4]="秘境挑战" end
     if not labels[index] then index=1;tab=index end
-    local p=S.titledCard(curtain,360,628,610,932,nil,labels[index],"daily_close",M.close,62)
+    local p=S.titledCard(require("hero_fullscreen").centerPage(curtain),360,628,610,932,nil,labels[index],"daily_close",M.close,62)
     if index==1 then daily(p,st,owner)
     elseif index==2 then weekly(p,st,owner)
     else

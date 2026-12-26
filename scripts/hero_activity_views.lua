@@ -32,8 +32,9 @@ local function window(title,w,h,id,close,layer)
     local host=UI.Panel{id=id,position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
         backgroundColor={3,3,7,194},zIndex=layer,onClick=close}
     opt.root:AddChild(host)
-    if id=="attendance" then return host,art.attendance(host,w,h,close) end
-    local panel=S.titledCard(host,360,644,w,h,nil,title,id.."_close",close,62)
+    local center=require("hero_fullscreen").centerPage(host)
+    if id=="attendance" then return host,art.attendance(center,w,h,close) end
+    local panel=S.titledCard(center,360,644,w,h,nil,title,id.."_close",close,62)
     return host,panel
 end
 

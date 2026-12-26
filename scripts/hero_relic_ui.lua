@@ -65,8 +65,9 @@ local function dismiss()
 end
 local function modal(title,h)
     dismiss()
-    c.mask=put(c.root,UI.Panel{id="relic_mask",backgroundColor={8,23,44,166},onClick=dismiss},360,640,720,1280)
-    local p=put(c.mask,UI.Panel{onClick=function()end},360,640,606,h)
+    local center
+    c.mask,center=F.pageMask(c.layer,"relic_mask",{8,23,44,166},dismiss)
+    local p=put(center,UI.Panel{onClick=function()end},360,640,606,h)
     S.frame(p,title,"relic_close",dismiss,nil,c.opt.bindPressFeedback)
     return p
 end
@@ -78,6 +79,7 @@ local function scroll(p,id,x,y,w,h,length)
     return body
 end
 local function list(rows,y,h,step,bind)
+    h=h+c.extra
     local grid=UI.VirtualList{id="relic_list",width=1014,height=h*1.5,itemHeight=step*1.5,data=rows,
         createItem=function()return UI.Panel{width=1014,height=step*1.5,pointerEvents="box-none"}end,
         bindItem=function(cell,row)
@@ -85,7 +87,7 @@ local function list(rows,y,h,step,bind)
             cell.box=put(cell,UI.Panel{pointerEvents="box-none"},338,step/2,676,step)
             bind(cell.box,row)
         end,showScrollbar=false,poolBuffer=1}
-    put(c.root,grid,360,y,676,h)
+    put(c.root,grid,360,y+c.extra/2,676,h)
     local sc=grid.scrollView_
     c.opt.setupScroll(sc)
     sc:SetScrollDirect(0,math.min(c.offset[c.tab] or 0,math.max(0,#rows*step-h)*1.5))
@@ -93,6 +95,7 @@ local function list(rows,y,h,step,bind)
     return sc
 end
 local function show(tab,offset)
+    dismiss()
     if c.sc then c.offset[c.tab]=select(2,c.sc:GetScroll());c.sc=nil end
     if offset then c.offset[tab]=offset end
     if tab~=2 then c.result=nil end
@@ -262,8 +265,9 @@ detail=function(v,tab,maximum)
     if v.maxLevel==1 then tab="star" end
     local mode=not owned and "compose" or tab
     dismiss()
-    c.mask=put(c.root,UI.Panel{id="relic_mask",backgroundColor={8,23,44,194},onClick=dismiss},360,640,720,1280)
-    local p=S.card(c.mask,360,706,642,568,"relic_detail","qc_bg_02")
+    local center
+    c.mask,center=F.pageMask(c.layer,"relic_mask",{8,23,44,194},dismiss)
+    local p=S.card(center,360,706,642,568,"relic_detail","qc_bg_02")
     local t=v.passive
     local preview={level=maximum and v.maxLevel or math.max(1,a.level),star=maximum and v.maxStar or a.star,
         hits=maximum and t[1]==0 and t[3] or a.hits}
@@ -273,7 +277,7 @@ detail=function(v,tab,maximum)
     end
     qualityTitle(p,v,preview,not owned)
     -- 关闭热区下沿为面板内 17，预览按钮上沿为 20。
-    local top=put(c.mask,UI.Panel{pointerEvents="box-none"},649,410,102,78)
+    local top=put(center,UI.Panel{pointerEvents="box-none"},649,410,102,78)
     S.panelClose(top,"relic_close",dismiss,c.opt.bindPressFeedback)
     if C.stories[v.story] then
         button(p,"related",79,42,116,44,"典故预览",false,function()show(3,(v.story-1)*342*1.5)end)
@@ -360,8 +364,9 @@ local function collectible(p,v,x,y,w,id)
 end
 local function album()
     local p=c.root
-    S.art(p,"qc_bg_02",360,626,698,930)
-    S.art(p,"jb_bg_01",360,626,676,906)
+    local y=626+c.extra/2
+    S.art(p,"qc_bg_02",360,y,698,930+c.extra)
+    S.art(p,"jb_bg_01",360,y,676,906+c.extra)
     local rows,counts={},{}
     for _,g in ipairs({3,4,2,1}) do
         local stats={owned=0,stars=0}
@@ -377,8 +382,8 @@ local function album()
         end
     end
     if #rows==0 then
-        text(p,"暂无符合条件的灵宝",360,535,510,50,26,ink)
-        button(p,"empty",360,630,185,62,"去寻宝",true,function()show(2)end)
+        text(p,"暂无符合条件的灵宝",360,y-91,510,50,26,ink)
+        button(p,"empty",360,y+4,185,62,"去寻宝",true,function()show(2)end)
     else
         local sc=list(rows,626,906,222,function(cell,row)
             for i,v in ipairs(row) do collectible(cell,v,92+(i-1)*164,78,148,"item_") end
@@ -401,8 +406,8 @@ local function album()
     end
     for i,s in ipairs({"全部","可合成","可升星","可升级"}) do
         local x=114+(i-1)*164
-        button(p,"filter_"..i,x,1136,148,51,s,i==c.filter,function()c.filter=i;show(1,0)end)
-        if c.flags[i] then dot(p,x+65,1114) end
+        button(p,"filter_"..i,x,1136+c.extra,148,51,s,i==c.filter,function()c.filter=i;show(1,0)end)
+        if c.flags[i] then dot(p,x+65,1114+c.extra) end
     end
 end
 storyInfo=function(s)
@@ -417,7 +422,7 @@ local function stories()
     local owned=0
     for _ in pairs(c.x.stories) do owned=owned+1 end
     header(c.root,"已点亮  "..owned.." / "..#C.stories,126)
-    S.art(c.root,"jb_bg_01",360,671,696,1038)
+    S.art(c.root,"jb_bg_01",360,671+c.extra/2,696,1038+c.extra)
     list(C.stories,671,1026,342,function(p,s)
         local n,can,count,need=Q.story(c.x,s)
         S.art(p,"qc_bg_02",338,171,674,326)
@@ -519,7 +524,8 @@ local function seekCost(p,need)
     return c.hammers>=need
 end
 local function seek()
-    local p,x=c.root,c.x
+    local p=put(c.root,UI.Panel{pointerEvents="box-none"},360,640+c.extra/2,720,1280)
+    local x=c.x
     S.art(p,"qc_bg_02",360,908,676,533)
     put(p,UI.Panel{backgroundImage="image/ui_bg/seek.jpg",backgroundFit="fill",pointerEvents="none",borderRadius=16},360,361.5,676,507)
     local heading,bands
@@ -581,16 +587,17 @@ local function leave()
     local ctx=c
     entry.stop(ctx)
     c=nil
-    ctx.root:Destroy()
+    ctx.layer:Destroy()
     if ctx.close then ctx.close() end
 end
 render=function()
     entry.stop(c)
-    if c.root then c.root:Destroy();c.mask=nil end
+    if c.root then c.root:Destroy() end
     c.st=Save.read(GD.main)
     c.x,c.left,c.hammers=Q.view(c.st,day())
     c.flags=Q.dots(c.x)
-    local p=F.mount(put(c.opt.root,UI.Panel{id="relic_main",zIndex=9800,onClick=function()end},360,640,720,1280),"js_bg_01")
+    local h=1280+c.extra
+    local p=put(c.content,UI.Panel{pointerEvents="box-none"},360,h/2,720,h)
     c.root=p
     skin.titlePlate(p,"封神灵宝 · "..tabs[c.tab],167,48,310,34,51)
     rect(p,560,42,50,50,"#E1F6FF","#5989B8",39)
@@ -601,18 +608,26 @@ render=function()
     tap(p,"stats",560,51,92,93,c.tab==2 and rates or stats)
     tap(p,"help",659,51,83,93,help)
     if c.tab==1 then album() elseif c.tab==2 then seek() else stories() end
-    F.back(p,c.opt,"relic_back",leave)
+    local navY=h-46
+    F.back(p,c.opt,"relic_back",leave,navY)
     local dots={c.flags.album,c.left>0 or c.hammers>0,c.flags.story}
     for i,s in ipairs(tabs) do
         local x=F.tabX(i,#tabs)
-        F.bottomTab(p,x,1234,s,c.tab==i)
-        if dots[i] then dot(p,x+57,1210) end
-        tap(p,"tab_"..i,x,1234,152,72,function()if i~=c.tab then show(i) end end)
+        F.bottomTab(p,x,navY,s,c.tab==i)
+        if dots[i] then dot(p,x+57,navY-24) end
+        tap(p,"tab_"..i,x,navY,152,72,function()if i~=c.tab then show(i) end end)
     end
 end
 function M.open(opt,close)
     if c or not Q.open(GD.main.heroResources) then return end
     c={tab=1,filter=1,offset={},opt=opt,close=close}
-    render()
+    local layer=F.mount(UI.Panel{id="relic_main",zIndex=9800,onClick=function()end},"js_bg_01")
+    c.layer=layer
+    opt.root:AddChild(layer)
+    F.watchPage(layer,1280,function(content,h)
+        if c.sc then c.offset[c.tab]=select(2,c.sc:GetScroll());c.sc=nil end
+        c.content,c.extra=content,h-1280
+        render()
+    end)
 end
 return M

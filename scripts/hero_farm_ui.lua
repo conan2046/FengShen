@@ -16,12 +16,14 @@ local function timeText(sec)
     if sec>=60 then return (sec//60).."分"..(sec%60).."秒" end
     return sec.."秒"
 end
-return function(root,opt,state,now,art,label,show)
-    local p=put(root,UI.Panel{id="farm_main",backgroundImage="image/ui_bg/lingtian.jpg",
-        backgroundFit="cover",backgroundColor="#254566"},360,640,720,1280)
+return function(root,opt,state,now,art,label,show,screen)
+    local p=UI.Panel{id="farm_main",position="absolute",left=0,top=0,width="100%",height="100%"}
+    root:AddChild(p)
+    local footer=UI.Panel{position="absolute",bottom=0,left=0,width=1080,height=1920,pointerEvents="box-none"}
+    p:AddChild(footer)
     local view,stamp,mask,flashAt,refresh
-    local function hit(id,x,y,w,h,fn,visual)
-        local b=put(p,UI.Panel{id="farm_"..id,onClick=function()
+    local function hit(id,x,y,w,h,fn,visual,parent)
+        local b=put(parent or p,UI.Panel{id="farm_"..id,onClick=function()
             if not mask then refresh(now());fn() end
         end},x,y,w,h)
         if opt.bindPressFeedback then opt.bindPressFeedback(b,visual) end
@@ -35,10 +37,10 @@ return function(root,opt,state,now,art,label,show)
         end
         show(t,s,c)
     end
-    local function ink(s,x,y,w,size,color,left)
+    local function ink(parent,s,x,y,w,size,color,left)
         local t=D.label(s,size,color or "#365D80")
         if left then t:SetStyle{textAlign="left"} end
-        return put(p,t,x,y,w,38)
+        return put(parent,t,x,y,w,38)
     end
     skin.titlePlate(p,"灵田",360,75,200,36,44)
     art(p,"icon_104",108,141,58,58)
@@ -52,7 +54,7 @@ return function(root,opt,state,now,art,label,show)
     art(clip,"df_jdt_02",274,16,548,32)
     local clock=label(p,"",360,198,280,16)
     local dot
-    local notice=label(p,"",360,1171,665,17,gold)
+    local notice=label(footer,"",360,1171,665,17,gold)
     local function message(s)
         flashAt=now()
         show(notice,s,"#FFE59B")
@@ -70,8 +72,9 @@ return function(root,opt,state,now,art,label,show)
         if mask then mask:Destroy();mask=nil end
     end
     local function dialog(title,w,h)
-        mask=put(p,UI.Panel{id="farm_modal",backgroundColor={5,12,29,180},onClick=dismiss},360,640,720,1280)
-        local panel=S.card(mask,360,640,w,h,"farm_card")
+        local host
+        mask,host=require("hero_fullscreen").pageMask(screen,"farm_modal",{5,12,29,180},dismiss)
+        local panel=S.card(host,360,640,w,h,"farm_card")
         S.heading(panel,title,"farm_close",dismiss,opt.bindPressFeedback)
         return panel
     end
@@ -148,36 +151,36 @@ return function(root,opt,state,now,art,label,show)
         submit{op="assign",index=i,delta=d,count=n}
     end
     local rows={}
-    -- 四行互不覆盖。先放共用底板，再放功能图标和文字，减少换图集。
+    -- 行内控件使用相对坐标，屏幕高度变化只调整行间距。
     for i=1,4 do
-        local y=344+(i-1)*226
-        rows[i]={y=y}
-        local row=rows[i]
-        art(p,"df_ys_30",360,y,696,211)
-        art(p,"df_ys_29",360,y+67,650,42)
-        art(p,"icon_"..(104+i),102,y-29,106,106)
-        row.wood=art(p,"icon_106",522,y+20,30,30)
-        local set,minus,plus=require("hero_detail_ui").stepper(p,476,632,y+67,26)
+        local box=put(p,UI.Panel{pointerEvents="box-none"},360,107,720,214)
+        local row={box=box}
+        rows[i]=row
+        art(box,"df_ys_30",360,107,696,211)
+        art(box,"df_ys_29",360,174,650,42)
+        art(box,"icon_"..(104+i),102,78,106,106)
+        row.wood=art(box,"icon_106",522,127,30,30)
+        local set,minus,plus=require("hero_detail_ui").stepper(box,476,632,174,26)
         row.setMen=set
         for _,d in ipairs({-1,1}) do
             local kind=d<0 and "minus" or "plus"
-            hit(kind.."_"..i,554+78*d,y+67,62,62,function()assign(i,d)end,d<0 and minus or plus)
+            hit(kind.."_"..i,554+78*d,174,62,62,function()assign(i,d)end,d<0 and minus or plus,box)
         end
-    end
-    for i,row in ipairs(rows) do
-        local up=hit("up_"..i,565,row.y-22,133,64,function()p.offer(i)end)
+        local up=hit("up_"..i,565,85,133,64,function()p.offer(i)end,nil,box)
         S.actionFace(up,66.5,32,130,56,false)
         row.up=put(up,D.label("升级",30,"#A35B21"),66.5,30,110,46)
-        row.bar=progress(p,309,row.y+10,278,34)
+        row.bar=progress(box,309,117,278,34)
+        row.name=ink(box,"",291,38,240,31,"#284E74",true)
+        row.rate=ink(box,"",291,75,240,26,nil,true)
+        row.cost=ink(box,"",587,127,99,24)
+        row.status=ink(box,"",558,41,211,29,mint)
+        row.count=label(box,"",309,117,270,17)
+        row.info=label(box,"",246,174,375,16)
     end
-    for _,row in ipairs(rows) do
-        local y=row.y
-        row.name=ink("",291,y-69,240,31,"#284E74",true)
-        row.rate=ink("",291,y-32,240,26,nil,true)
-        row.cost=ink("",587,y+20,99,24)
-        row.status=ink("",558,y-66,211,29,mint)
-        row.count=label(p,"",309,y+10,270,17)
-        row.info=label(p,"",246,y+67,375,16)
+    local function layout(extra)
+        for i,row in ipairs(rows) do
+            row.box:SetStyle{top=(237+(i-1)*226+extra*i/5)*1.5}
+        end
     end
     refresh=function(at)
         view,stamp=J.view(state(),at),at
@@ -188,7 +191,7 @@ return function(root,opt,state,now,art,label,show)
         show(total,"已派遣 "..(view.workers-F.idle(view)).." / "..view.workers)
         show(clock,remain.." 秒后结算")
         clip:SetStyle{width=548*1.5*math.min(1,math.max(0,remain/C.tick))}
-        if not dot then dot=art(p,"common_redpoint",535,1206,30,30) end
+        if not dot then dot=art(footer,"common_redpoint",535,1206,30,30) end
         dot:SetVisible(J.ready(state(),at))
         for i,r in ipairs(rows) do
             local lv,n,stock=view["field"..i],view["men"..i],view[F.keys[i]]
@@ -240,5 +243,5 @@ return function(root,opt,state,now,art,label,show)
         local at=now()
         if at~=stamp then refresh(at) end
     end
-    return {node=p,refresh=refresh,blocked=function()return mask~=nil end}
+    return {node=p,footer=footer,bg="image/ui_bg/lingtian.jpg",layout=layout,refresh=refresh,blocked=function()return mask~=nil end}
 end
