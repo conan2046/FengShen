@@ -17,7 +17,8 @@ end
 local function selection(p,x,y,w,h)
     return put(p,require("ui_atlas_images").selectionFrame(),x,y,w,h or w)
 end
-local symbols={help="jb_ys_05",info="jb_ys_09"}
+-- 已有孔位或品质框时只画加号，货币和步进按钮仍用蓝色圆底。
+local symbols={help="jb_ys_05",info="jb_ys_09",slotPlus="js_ys_01"}
 local function symbol(p,kind,x,y,size)
     if kind=="plus" or kind=="minus" then
         local assets=require("gamedata").cfg.assets

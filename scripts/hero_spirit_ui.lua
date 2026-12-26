@@ -738,7 +738,7 @@ local function fusionPanel(p,shown)
    tap(card,"take_"..i,x,239,90,90,function()table.remove(ids,i);draw()end)
   else
    put(card,UI.Panel(art.frame("weapon",0)),x,239,84,84)
-   D.symbol(card,"plus",x,239,42)
+   D.symbol(card,"slotPlus",x,239,38)
    tap(card,"put_"..i,x,239,90,90,function()c.opt.notify("点击下方背包中的同级器灵放入")end)
   end
  end

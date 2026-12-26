@@ -115,7 +115,7 @@ return function(c,ui,selected,count,gifts)
                 Skin.glyph(p,35,x,510,32)
                 word(p,g.level.."层",x,546,85,20,brown)
             else
-                D.symbol(p,"plus",x,516,27)
+                D.symbol(p,"slotPlus",x,516,27)
                 amounts[tostring(g.id)]=D.word(p,"0",x+5,549,67,31,21,D.white,"#502E15","right")
             end
             ui.tap(p,"auto_gift"..i,x,521,98,96,function()

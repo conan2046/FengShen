@@ -1274,7 +1274,7 @@ exchange=function(c,p,reason)
         local face=Skin.face(p,x,926+sockets,98,98)
         part(face,"socket",49,49,98,98)
         if id then D.icon(face,id,49,47,68);text(face,R.balance(c.st,id).." / 1",49,82,80,16)
-        else D.symbol(face,"plus",49,49,43) end
+        else D.symbol(face,"slotPlus",49,49,38) end
         tap(p,"socket"..i,x,926+sockets,112,116,function()choose(i==2)end,face)
     end
     local ready=c.loot and c.key
