@@ -154,15 +154,30 @@ local function slotHint(st,need,gate)
     end
     return gate.."级解锁"
 end
+-- hero_skills.png 的 144px 帧中，可见轮廓的包围盒中心和最远半径。
+-- 斜向尖角也须落在圆框内，不能直接按方形图宽等比铺满。
+local passiveBounds={
+    [16]={66.5,70.5,77.8}, [17]={72,66.5,65.7}, [18]={63.5,67,76.2},
+    [19]={74,72,73.9}, [20]={72,65.5,67.1}, [21]={72.5,70,65.3},
+    [22]={72.5,71,61}, [23]={72,72,66.1}, [24]={70,71.5,74.3},
+}
 local function passiveIcon(host,x,y,size,s,locked,selected,remind)
     if selected then
         box(host,x,y,size+15,size+15,0xffb431,(size+15)/2,0xa33914)
         box(host,x,y,size+7,size+7,0xffed92,(size+7)/2)
     end
     box(host,x,y,size,size,0xf6dbac,size/2,0x775439)
-    box(host,x,y,size-18,size-18,locked and 0xd6c1a4 or 0x99cfc1,(size-18)/2,0xa4835c)
+    local inner=size*.91
+    box(host,x,y,inner,inner,locked and 0xd6c1a4 or 0x99cfc1,inner/2)
     if locked then icon(host,35,x,y,size*.6)
-    elseif s then icon(host,s.icon,x,y,size*.79)
+    elseif s then
+        local bounds=passiveBounds[s.icon]
+        if bounds then
+            local scale=size*.428/bounds[3]
+            icon(host,s.icon,x+(72-bounds[1])*scale,y+(72-bounds[2])*scale,144*scale)
+        else
+            icon(host,s.icon,x,y,size*.87)
+        end
     else require("hero_dialog").symbol(host,"plus",x/1.5,y/1.5,size*.34) end
     if remind then
         -- 取圆周右上 45°，从神通布局坐标换到 diamond 使用的 720 宽坐标。
@@ -247,8 +262,8 @@ local function picker(ctx,slot,resume)
             local unread=not visited[tostring(s.id)] and Rune.unread(st,s)
             passiveIcon(cell,99,77,123,s,locked,active,unread)
             if taken then
-                local status=word(cell,"已装配",99,79,160,59,22,0xe2ff9d)
-                status:SetStyle{textStroke={width=3,color=color(0x304721)}}
+                box(cell,99,126,94,32,0x396047,12)
+                word(cell,"已装配",99,126,94,32,20,0xfff3d1)
             end
             word(cell,locked and s.level.."级解锁" or s.name,99,165,197,48,21,
                 active and red or locked and muted or ink)
