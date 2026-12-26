@@ -119,7 +119,7 @@ local function slot(v,p,i,s)
         art(p,"lock",x,696,47,50)
         text(p,rule.grid[i].."级",x,774,106,19,W.gold)
     else
-        if not s.book then D.symbol(p,"plus",x,700,38) end
+        if not s.book then D.symbol(p,"slotPlus",x,700,38) end
         if s.book and (s.book.read>=s.book.need or s.energy>=5) or not s.book and v.data.candles>0 then W.dot(p,x+44,656) end
         rect(p,x,774,109,30,"#F6E2BE","#B88F5F",12)
         D.icon(p,183,x-36,774,24)

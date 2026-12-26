@@ -217,7 +217,7 @@ function M.team(v)
             text(p,Y.name(b),x-13,y+103,176,19)
             D.put(p,require("hero_icon")("actions",1,42),x+87,y+103,28,28)
         else
-            D.symbol(p,"plus",x,y-26,70)
+            D.symbol(p,"slotPlus",x,y-26,38)
             if d.pending+d.combined>occupied then W.dot(p,x+29,y-54) end
         end
         rect(p,x,y+65,184,32,locked and "#685B4E" or "#245F54",W.ink,11)

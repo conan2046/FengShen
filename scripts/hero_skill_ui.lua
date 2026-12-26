@@ -175,7 +175,7 @@ local function passiveIcon(host,x,y,size,s,locked,selected,remind)
         else
             icon(host,s.icon,x,y,size*.87)
         end
-    else require("hero_dialog").symbol(host,"plus",x/1.5,y/1.5,size*.34) end
+    else require("hero_dialog").symbol(host,"slotPlus",x/1.5,y/1.5,math.min(38,size*.34)) end
     -- 描边压住图案尖端，青底与描边共用同一圆周。
     box(host,x,y,size,size,nil,size/2,0x775439)
     if remind then
