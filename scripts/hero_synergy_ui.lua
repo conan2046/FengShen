@@ -109,6 +109,49 @@ local function tabs(o,st,group,select)
         if B.dot(st,i) then p.dot(b,105,8) end
     end
 end
+-- 光效随宿主绘制，虚拟列表换行无需再创建计时器。
+local function glow(c,x,y,r,alpha,hot)
+    nvgBeginPath(c)
+    nvgCircle(c,x,y,r)
+    nvgFillPaint(c,nvgRadialGradient(c,x,y,2,r,
+        nvgRGBA(255,hot and 244 or 153,hot and 156 or 16,math.floor(alpha)),nvgRGBA(255,131,14,0)))
+    nvgFill(c)
+end
+local function star(path,x,y,r)
+    local a=r*.24
+    path({x-r,y,x-a,y-a,x,y-r*1.35,x+a,y-a,x+r,y,x+a,y+a,x,y+r*1.35,x-a,y+a},0xfffac5)
+end
+local function shine(path,c,x,y,f)
+    local light=math.sin(math.pi*f)^2
+    nvgSave(c)
+    nvgTranslate(c,x,y)
+    nvgScale(c,1,.73)
+    glow(c,0,0,68+15*light,165+90*light)
+    glow(c,0,0,41+12*light,80+80*light,true)
+    for i=-1,1,2 do
+        local u=(f+i*.25)%1
+        star(path,(26+13*u)*i,-i*(24+16*u),9*math.sin(math.pi*u))
+    end
+    nvgRestore(c)
+end
+local function rowFlash(path,c,w,h,t)
+    local f=t/(29/30)
+    if f>=1 then return end
+    nvgSave(c)
+    nvgIntersectScissor(c,0,0,w,h)
+    nvgGlobalAlpha(c,1-f)
+    local x=-100+(w+260)*math.min(1,f*1.6)
+    nvgBeginPath(c)
+    nvgRect(c,0,0,w,h)
+    nvgFillPaint(c,nvgLinearGradient(c,x-152,0,x,40,nvgRGBA(255,228,109,25),nvgRGBA(255,180,34,180)))
+    nvgFill(c)
+    path({x,0,x+65,0,x-12,h,x-77,h},0xfff9c8)
+    for i=1,16 do
+        local y=(i*49)%101+38-f*65
+        star(path,(i-.5)*w/16,y,(6+5*math.sin(i+f*9)))
+    end
+    nvgRestore(c)
+end
 local function rewards(o,ctx,spec,level,claimed,claim,previous,offset)
     local started=time:GetElapsedTime()
     p.scrollFrame(o,470,1106,874,458)
@@ -119,21 +162,21 @@ local function rewards(o,ctx,spec,level,claimed,claim,previous,offset)
             local fill=cell.taken and 0xffe5aa or cell.ready and 0xffedc9 or 0xfff3de
             rect(0,0,w,h,0,fill)
             if cell.ready then
-                local pulse=(1+math.sin(time:GetElapsedTime()*5))*.5
+                local phase=(time:GetElapsedTime()/.9)%1
+                local pulse=math.sin(math.pi*phase)^2
                 nvgSave(c)
                 nvgGlobalAlpha(c,.5+.5*pulse)
                 rect(9,8,w-18,h-16,6,nil,0xffbc39,12)
                 rect(9,8,w-18,h-16,6,nil,0xb76a16,5)
                 rect(9,8,w-18,h-16,6,nil,0xfff590,3)
+                local sx=35+(w-70)*phase
+                star(path,sx,9,12*pulse)
+                star(path,w-sx,h-9,12*pulse)
                 nvgRestore(c)
-            elseif previous and cell.taken and cell.rank>previous then
-                local f=(time:GetElapsedTime()-started)/.65
-                if f<1 then
-                    nvgBeginPath(c)
-                    nvgRect(c,0,0,w,h)
-                    nvgFillColor(c,nvgRGBA(255,193,70,math.floor(185*(1-f))))
-                    nvgFill(c)
-                end
+                shine(path,c,769,74,phase)
+            elseif cell.taken then
+                if previous and cell.rank>previous then rowFlash(path,c,w,h,time:GetElapsedTime()-started) end
+                rect(704,46,130,58,12,0xffefc4,0xc99451,2)
             end
             path({192,26,192,h-26},nil,0xe2c393,1.5)
             if cell.rank<#spec.levels and not cell.ready then path({16,h-1,w-16,h-1},nil,0xdcb985,1.5) end
@@ -141,7 +184,8 @@ local function rewards(o,ctx,spec,level,claimed,claim,previous,offset)
         cell.rankLabel=word(cell,"",96,50,150,69,31,0x97501e)
         word(cell,"共鸣",96,100,146,56,19,0x94653b):SetStyle{fontWeight="normal"}
         cell.lines={word(cell,"",442,48,442,60,22),word(cell,"",442,98,442,60,22)}
-        cell.stateLabel=caption(cell,"",769,74,178,65,25,0xfff49b,0xad580e)
+        cell.stateLabel=caption(cell,"激活",769,74,178,65,27,0xfff9b2,0x9e4509)
+        cell.stamp=word(cell,"已激活",769,74,156,65,22,0x376444)
         cell.props.onClick=function()if cell.ready then claim() end end
         return cell
     end
@@ -151,7 +195,8 @@ local function rewards(o,ctx,spec,level,claimed,claim,previous,offset)
         cell.ready=i>claimed and i<=level
         cell.rankLabel:SetText(tostring(i))
         cell.rankLabel:SetStyle{fontColor=p.color(cell.taken and 0x426a44 or cell.ready and 0xb44410 or 0x896e53)}
-        cell.stateLabel:SetText(cell.ready and "激活" or "")
+        cell.stateLabel:SetVisible(cell.ready)
+        cell.stamp:SetVisible(cell.taken)
         for j,label in ipairs(cell.lines) do
             local v=row.attrs[j]
             label:SetText(v and value(v[1],v[2]) or "")
@@ -212,7 +257,7 @@ end
 local function halo(host)
     draw(host,64,64,166,166,function(path,_,c)
         local t=time:GetElapsedTime()
-        local r=73+3*math.sin(t*5)
+        local r=74+4*math.sin(t*1.5*math.pi)
         nvgBeginPath(c)
         nvgCircle(c,83,83,r)
         nvgFillPaint(c,nvgRadialGradient(c,83,83,44,r,nvgRGBA(255,198,64,10),nvgRGBA(255,213,98,165)))
@@ -228,6 +273,9 @@ local function halo(host)
     end)
 end
 local function available(host)
+    draw(host,64,63,150,108,function(path,_,c)
+        shine(path,c,75,54,time:GetElapsedTime()%1.2/1.2)
+    end)
     local label=caption(host,"激活",64,63,126,70,25,0xffed88,0x8e400f)
     function label:Update(dt)
         local t=time:GetElapsedTime()%1.2
@@ -284,7 +332,10 @@ local function array(field,ctx,g,st,level,progress,need,offer)
             local b=box(field,dest[1],dest[2],127,127,nil,0,nil,function()
                 if can then offer(id,lit,total,batch) end
             end,"synergy_rune_"..id)
-            if lit and can then halo(b) end
+            if lit then
+                if can then halo(b)
+                else require("hero_rune_fx").available(b,64,64) end
+            end
             runes.slotSeal(b,st,id,64,64,false,not lit)
             if can and not lit then
                 require("hero_rune_fx").dimSeal(b,64,64,127*1.09)
@@ -301,7 +352,28 @@ local function array(field,ctx,g,st,level,progress,need,offer)
     caption(field,"所有门派同类型神通的符文共鸣加成通用",450,632,860,75,22,0xffe2a3,0x3a1c10)
 end
 -- 回执已落档，阵图上的飞光和延迟刷新只影响本次打开的窗口。
-local function flight(field,g,ids,arrive,finish)
+local function unlock(path,c,x,y,t)
+    local f=t/(17/30)
+    if f>=1 then return end
+    local spread=1-(1-f)^3
+    nvgSave(c)
+    nvgGlobalAlpha(c,1-f*f)
+    glow(c,x,y,105,230,true)
+    nvgBeginPath(c)
+    nvgCircle(c,x,y,18+73*spread)
+    nvgStrokeWidth(c,8-6*f)
+    nvgStrokeColor(c,nvgRGBA(255,238,130,235))
+    nvgStroke(c)
+    for j=1,10 do
+        local a=j*math.pi/5+.24
+        local dx,dy=math.cos(a),math.sin(a)
+        local r=(64+j%3*18)*spread
+        path({x+dx*r*.65,y+dy*r*.65,x+dx*r,y+dy*r},nil,0xffcf56,4*(1-f))
+        star(path,x+r*dx,y+r*dy,(6+j%3*3)*(1-f*f))
+    end
+    nvgRestore(c)
+end
+local function flight(field,g,ids,single,arrive,finish)
     local points={}
     for i=1,3 do
         local variants=S.cfg.active[3*(g-1)+i].variants
@@ -310,27 +382,36 @@ local function flight(field,g,ids,arrive,finish)
         end
     end
     local t=0
-    local fx=draw(field,450,345,900,690,function(_,_,c)
-        local function glow(x,y,r,alpha)
-            nvgBeginPath(c)
-            nvgCircle(c,x,y,r)
-            nvgFillPaint(c,nvgRadialGradient(c,x,y,2,r,nvgRGBA(255,249,186,alpha),nvgRGBA(255,152,28,0)))
-            nvgFill(c)
-        end
+    local fx=draw(field,450,345,900,690,function(path,_,c)
+        nvgIntersectScissor(c,0,0,900,690)
+        if single and points[1] then unlock(path,c,points[1][1],points[1][2],t) end
         if t<.3 then
             for _,point in ipairs(points) do
                 local x,y=point[1],point[2]
-                glow(x,y,92,math.floor(220*(1-t/.3)))
+                if not single then glow(c,x,y,92,220*(1-t/.3),true) end
                 for k=6,0,-1 do
                     local f=(t-k*.013)/.2
-                    if f>=0 and f<=1 then glow(x+(450-x)*f,y+(517-y)*f,34-4*k,245-k*22) end
+                    if f>=0 and f<=1 then
+                        local u,v=x+(450-x)*f,y+(517-y)*f
+                        glow(c,u,v,38-4*k,245-k*22,true)
+                        if k==0 then star(path,u,v,15) end
+                    end
                 end
             end
         elseif t<1.3 then
             local f=t-.3
-            local alpha=math.floor(255*(1-f))
-            glow(450,517,100,alpha)
-            for _,sign in ipairs({-1,1}) do glow(450+sign*210*f,517,55,alpha) end
+            nvgSave(c)
+            nvgGlobalAlpha(c,1-f)
+            glow(c,450,517,100,205,true)
+            for _,sign in ipairs({-1,1}) do
+                local x=450+sign*218*(1-(1-f)^2)
+                glow(c,x,517,68,240,true)
+                star(path,x,517,18)
+                for j=1,5 do
+                    star(path,450+sign*j*41,515-f*(46+j%3*28),9*math.sin(math.pi*f))
+                end
+            end
+            nvgRestore(c)
         end
     end)
     function fx:Update(dt)
@@ -345,20 +426,21 @@ function M.open(ctx,g,feedback)
     local spec=B.cfg[g]
     local level,progress,need,claimed=B.progress(st,g)
     local list,showLevel
+    local cooldowns=feedback and feedback.cooldowns or {}
     local function update(req)
         req.group=g
         local offset=list.scrollOffset_
         local nextCtx=require("hero_rune_ui").save(ctx,req)
         if not nextCtx then return end
-        local effect={offset=offset}
+        local effect={offset=offset,cooldowns=cooldowns}
         if req.action=="activateThrough" then
             effect.previous=claimed
         else
             effect.ids=req.batch or {[req.id]=true}
             effect.before=st
             effect.oldLevel=level
-            effect.id=req.id
-            effect.untilTime=time:GetElapsedTime()+1
+            effect.single=req.action=="lightRune"
+            cooldowns[req.id]=time:GetElapsedTime()+1
         end
         M.open(nextCtx,g,effect)
     end
@@ -368,7 +450,7 @@ function M.open(ctx,g,feedback)
     local field=box(o,470,499,900,690,nil,0,nil,function()end)
     local layer=box(field,450,345,900,690,nil,0,nil,function()end)
     local function offer(id,lit,count,batch)
-        if feedback and feedback.id==id and time:GetElapsedTime()<feedback.untilTime then return end
+        if time:GetElapsedTime()<(cooldowns[id] or 0) then return end
         if lit then update({action="convertRunes",id=id,batch=batch,total=count})
         else update({action="lightRune",id=id}) end
     end
@@ -380,7 +462,7 @@ function M.open(ctx,g,feedback)
         local _,oldProgress,oldNeed=B.progress(feedback.before,g)
         array(layer,ctx,g,feedback.before,feedback.oldLevel,oldProgress,oldNeed,function()end)
         feedback.before=nil
-        flight(field,g,feedback.ids,refresh,function()showLevel(level)end)
+        flight(field,g,feedback.ids,feedback.single,refresh,function()showLevel(level)end)
     else refresh() end
     local total=box(field,70,81,123,123,nil,0,nil,function()summary(ctx,g,false)end,"synergy_total")
     box(total,61,44,73,73,0x815032,37,0xffd991)
