@@ -4,23 +4,21 @@ local GD=require("gamedata")
 local D=require("hero_dialog")
 local T=require("hero_duobao")
 local P=require("hero_fullscreen")
+local Blue=require("hero_scroll_skin")
 local fx=require("hero_duobao_fx")
 local dot=require("hero_auto_fx").diamond
 local count=require("hero_rune").count
 local put,box,txt,C=D.put,D.rect,P.text,T.cfg
-local ink,jade,red,gray="#432D1F","#246853","#99371F","#605F5D"
+local ink,jade,red,gray="#213F61","#166658","#99371F","#605F5D"
 local function art(p,key,x,y,d,locked)
     return put(p,UI.Panel{backgroundImage="atlas:duobao:"..key,backgroundFit="contain",
         pointerEvents="none",opacity=locked and .42 or 1},x,y,d,d)
 end
 local function frame(p,x,y,w,h)
-    box(p,x,y,w,h,"#FFF7E7","#97673F",22)
-    box(p,x,y,w-12,h-12,nil,"#D9BB8B",16)
+    Blue.art(p,"qc_bg_02",x,y,w,h)
 end
 local function meter(p,x,y,w,f)
-    box(p,x,y,w,22,"#E2D2B7","#865635",15)
-    local n=(w-8)*math.min(1,f)
-    if n>0 then box(p,x+(n-w+8)/2,y,n,14,"#469887",nil,10) end
+    require("hero_progress_bar")(p,x,y,w,22,f)
 end
 local function pct(n) return string.format("%g%%",n/100) end
 local function attrs(p,x,y,w,rows,locked,after)
@@ -28,7 +26,7 @@ local function attrs(p,x,y,w,rows,locked,after)
         local a=y+43*(i-1)
         local col=locked and gray or jade
         local name=require("hero_attributes").definition(r.type).nameCN
-        if i%2==1 then box(p,x,a,w,40,locked and "#E6E3DD" or "#F2E4C9",nil,7) end
+        if i%2==1 then box(p,x,a,w,40,locked and "#DAE3EC" or "#D3EBFD",nil,7) end
         D.word(p,name,x-w*.27,a,w*.43,38,21,locked and gray or ink)
         local prev=after and after[r.type]
         if after then txt(p,prev and "+"..pct(prev) or "未解锁",x+w*.07,a,w*.26,37,20,prev and ink or gray) end
@@ -75,7 +73,7 @@ local function confirm(p,close,h,label,fn)
     D.button(p,"duobao_confirm",label,414,h-68,false,fn)
 end
 local function action(v,p,id,x,name,fn)
-    P.action(p,x,42,name,id=="all" and 38 or 39)
+    Blue.shortcut(p,x,42,name,id=="all" and "info" or "help")
     tap(p,id,x,46,93,86,fn)
 end
 local function suit(v,i)
@@ -129,7 +127,7 @@ function M.guard(v,p)
     local space=v.extra
     local scene=v.body
     local paper=put(scene,UI.Panel{pointerEvents="none"},360,427,720,720)
-    P.mount(paper)
+    P.mount(paper,"js_bg_01")
     P.title(p,"guard",0)
     action(v,p,"help",659,"说明",function()
         info(v,"护法金身",{"每件消耗同组神石，铸成后为零星。","同组都达到当前星级后方可升星。","件数解锁助战，总星数强化助战。","对战中每3秒有20%概率助战。","第15秒必定助战一次。","无相部件尚未开放。"})
@@ -144,7 +142,7 @@ function M.guard(v,p)
     for i,r in ipairs(C.suit) do
         local x=114+(i-1)*164
         local on=levels[i]>0
-        box(p,x,611,153,85,on and "#F6D797" or "#E1DFDA",on and "#986033" or "#A29F99",16)
+        Blue.art(p,on and "jb_btn_02" or "js_bg_02",x,611,153,85)
         txt(p,r.name,x,593,141,38,22,on and ink or gray)
         txt(p,on and levels[i].."级" or r.parts.."件解锁",x,628,141,36,19,on and jade or gray)
         tap(p,"suit_"..i,x,611,153,85,function()suit(v,i)end)
@@ -159,7 +157,7 @@ function M.guard(v,p)
     for i,r in ipairs(parts) do
         local x=(i-.5)*136
         local s=T.star(v.st,r.id)
-        box(grid,x,74,125,139,i==sel and "#FFDE91" or s>=0 and "#F7EED8" or "#DEDDD9",i==sel and red or "#978671",16)
+        Blue.art(grid,i==sel and "jb_btn_02" or "qc_bg_02",x,74,125,139)
         art(grid,"part"..r.id,x,57,91,s<0)
         if s<0 then P.glyph(grid,35,x,59,41) end
         txt(grid,s<0 and (r.closed==1 and "未开放" or "待铸造") or s.."星",x,120,111,40,21,s<0 and gray or jade)
@@ -207,7 +205,7 @@ function M.array(v,p)
     local space=v.extra
     local scene=v.body
     local paper=put(scene,UI.Panel{pointerEvents="none"},360,427,720,720)
-    P.mount(paper)
+    P.mount(paper,"js_bg_01")
     P.title(p,"array",0)
     action(v,p,"help",659,"说明",function()
         info(v,"太虚阵",{"累计获得赛季品质10器灵，依次点亮四象。","每件只计一次，分解后仍保留记录。","四象齐聚后可消耗太虚本源升阶。","分解品质11器灵可得太虚本源。","归墟胜场按通关与重战胜利累计。"})
@@ -219,7 +217,7 @@ function M.array(v,p)
     for i,e in ipairs(C.eyes) do
         local x,y=i%2==1 and 106 or 614,i<=2 and 205 or 401
         local active=eyes>=i
-        box(p,x,y,151,78,active and "#DEF1DC" or "#DFDEDB",active and jade or "#9D9990",18)
+        Blue.art(p,active and "jb_btn_02" or "js_bg_02",x,y,151,78)
         txt(p,e.name,x-16,y-14,92,40,23,active and jade or gray)
         P.glyph(p,active and 45 or 35,x+39,y-14,30)
         txt(p,active and "已点亮" or "收集"..e.amount.."件",x,y+18,131,33,18,active and jade or gray)
@@ -235,10 +233,10 @@ function M.array(v,p)
     put(p,D.label(on and "太虚阵 · "..rank.."阶" or "四象阵眼  "..eyes.." / 4",32,red,"#FFFADB"),360,521,470,54)
     p=api.band(v,space*.35)
     frame(p,360,704,644,278+space*.60)
-    txt(api.band(v,space*.19),eyes==0 and "青龙阵眼预览" or "阵法加成",360,600,436,42,24,eyes==0 and gray or ink)
-    attrs(p,360,644,551,T.formationAttrs(math.max(1,eyes),rank),eyes==0)
+    txt(api.band(v,space*.19),eyes==0 and "青龙阵眼预览" or "阵法加成",360,588,436,42,24,eyes==0 and gray or ink)
+    attrs(p,360,632,551,T.formationAttrs(math.max(1,eyes),rank),eyes==0)
     p=api.band(v,space*.79)
-    box(p,360,911,630,110,on and "#E6EFDC" or "#E1DFDA",on and jade or "#A09C96",18)
+    Blue.art(p,"qc_bg_02",360,911,630,110)
     P.glyph(p,on and 45 or 35,118,910,55)
     txt(p,"太虚回生",385,890,426,46,25,on and jade or gray)
     D.word(p,on and "对战阵亡时恢复"..pct(T.heal(v.st)).."生命，每场一次" or "点亮四个阵眼后解锁",389,933,460,40,21,on and ink or gray)
@@ -290,18 +288,20 @@ local function pot(v,flash)
         local have=count(v.st,r.material)
         local ready=T.maxed(v.st,i)
         local active=ready and target~=nil
-        box(p,299,y,518,94,active and "#F7EAD0" or "#E2E0DC",active and "#C4A678" or "#AFABA5",12)
+        local row=Blue.art(p,"js_bg_02",299,y,518,94)
+        if not active then row:SetStyle{imageTint={215,220,228,255}} end
         D.icon(p,r.material,87,y,53)
         balances[i]=D.word(p,active and "" or "持有 "..GD.fmtNum(have),205,y-18,174,39,20,active and jade or gray)
         txt(p,"每枚 "..r.value.." 经验",202,y+19,172,37,18,active and jade or gray)
         if active then
-            quantities[i]=require("hero_detail_ui").quantity(p,380,y,60,52,21)
-            for j,a in ipairs({{"minus",319},{"plus",441},{"max",510,"最大"}}) do
+            local minusX,plusX=319,441
+            quantities[i]=require("hero_detail_ui").stepper(p,minusX,plusX,y,21)
+            for j,a in ipairs({{"minus",minusX},{"plus",plusX},{"max",510,"最大"}}) do
                 local w=j==3 and 71 or 51
                 if j==3 then
-                    P.plate(p,a[2],y,w,52,"#FFE3A0","#97653A")
-                    txt(p,a[3],a[2],y,w,45,20,ink)
-                else D.symbol(p,a[1],a[2],y,46) end
+                    Blue.actionFace(p,a[2],y,w,52,false)
+                    Blue.actionLabel(p,a[3],a[2],y,w,45,20)
+                end
                 tap(p,"pot_"..a[1]..i,a[2],y,w,58,function()
                     local low,high=0,math.min(have,9999)
                     if j<3 then high=math.max(0,math.min(high,q[i]+(j==1 and -1 or 1))) end

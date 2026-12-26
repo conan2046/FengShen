@@ -2,6 +2,9 @@
 local UI=require("urhox-libs/UI")
 local GD=require("gamedata")
 local skin=require("hero_realm_skin")
+local S=require("hero_scroll_skin")
+local art=require("hero_activity_skin")
+local progressBar=require("hero_progress_bar")
 local D=require("hero_dialog")
 local put,word,rect,ink,white=D.put,D.word,D.rect,D.ink,D.white
 local Progress=require("hero_progress")
@@ -27,9 +30,7 @@ local function submit(kind,group,period,id,price)
 end
 
 local function bar(parent,x,y,w,pct)
-    rect(parent,x,y,w,8,{101,61,31,115},nil,5)
-    local a=math.min(1,pct)*w
-    if a>0 then rect(parent,x-(w-a)/2,y,a,7,{176,93,36,255},nil,5) end
+    progressBar(parent,x,y,w,8,pct)
 end
 local function collect(owner,group,period,id)
     if owner~=curtain or Award.isOpen(opt.root) then return end
@@ -41,7 +42,7 @@ local function collect(owner,group,period,id)
     end
 end
 local function list(p,id,y,h)
-    rect(p,305,y,560,h+6,{89,53,23,35},nil,1)
+    S.art(p,"jb_bg_01",305,y,560,h+6)
     local s=put(p,UI.ScrollView{id=id,scrollY=true,showScrollbar=false},305,y,560,h)
     opt.setupScroll(s)
     local body=UI.Panel{width=840,flexShrink=0,pointerEvents="box-none"}
@@ -51,7 +52,7 @@ end
 local function daily(p,st,owner)
     local d=st.progress.daily
     local count=tonumber(st.items[tostring(cfg.daily.pointItem)] or 0)
-    rect(p,305,150,560,147,{89,53,23,42},nil,1)
+    art.card(p,305,150,560,147)
     icon(p,126,86,135,79)
     local cap=cfg.goals[6105].target
     word(p,math.min(cap,count).."/"..cap,86,189,102,33,23)
@@ -65,7 +66,7 @@ local function daily(p,st,owner)
         local b=D.reward(opt.root,p,Drops.fixed(g.rewards)[1],x,132,63,active and function()collect(owner,6)end,"daily_milestone_"..i)
         if active then F.diamond(b,59,3) end
         if earned then Parts.icon(p,45,x*1.5,132*1.5,60) end
-        rect(p,x,183,44,26,count>=g.target and {147,70,32,255} or {135,104,77,255},nil,6)
+        rect(p,x,183,44,26,count>=g.target and "#AE611B" or "#396895",nil,6)
         word(p,tostring(g.target),x,183,46,26,19,white)
     end
     local rows={}
@@ -80,9 +81,9 @@ local function daily(p,st,owner)
     table.sort(rows,function(a,b) if a.rank==b.rank then return a.id<b.id end return a.rank<b.rank end)
     local body=list(p,"daily_list",526,564)
     for i,r in ipairs(rows) do
-        local row=Parts.row(body,840,165)
+        local row=art.taskRow(body,165,true)
         local active=r.rank==1
-        local col=active and {135,59,18,255} or ink
+        local col=active and "#974717" or "#23486B"
         local grant=Drops.fixed(cfg.goals[r.id].rewards)[1]
         local grantIcon=require("hero_reward_ui").itemIcon(require("hero_reward_view").describe(grant.itemId),55*1.5)
         D.put(row,grantIcon,51,43,55,55)
@@ -132,8 +133,8 @@ local function buyWeekly(p,st,owner,period)
             return true
         end
         modal.props.onClick=close
-        local c=D.card(modal,360,628,536,342,opt)
-        skin.heading(c,"解锁进阶赏赐","weekly_cancel",close,opt.bindPressFeedback)
+        local c=S.titledCard(modal,360,628,536,342,nil,"解锁进阶赏赐","weekly_cancel",close,62)
+        opt.bindPressFeedback(c:FindById("weekly_cancel"),nil,1.05)
         word(c,"消耗 "..price.." 张广告券，解锁本周进阶赏赐？",268,105,465,44,25)
         word(c,"可补领本周已达档位，周一零点重置。",268,156,462,40,22)
         word(c,"持有广告券  "..GD.fmtNum(owned),268,200,444,35,21,"#38623b")
@@ -149,26 +150,36 @@ local function buyWeekly(p,st,owner,period)
     opt.bindPressFeedback(D.button(p,"weekly_buy","解锁进阶",423,767,false,ask),nil,1.05)
 end
 
-local function weekNode(row,i,tier,score)
-    local reached=score>=tier.score
-    local nextTier=Weekly.rows[i+1]
-    local function segment(y,on)
-        rect(row,224,y,12,61,on and "#bc762d" or "#bda68d","#87603c",1)
+local weekStep=118
+local function weekTrack(body,score)
+    -- 从列表顶端到最后一档中心。首档占半行，后续每两个中心相距一行。
+    local height=(#Weekly.rows-.5)*weekStep
+    local previous,filled=0,0
+    for i,tier in ipairs(Weekly.rows) do
+        local y=(i-.5)*weekStep
+        if score<tier.score then
+            filled=filled+(y-filled)*(score-previous)/(tier.score-previous)
+            break
+        end
+        previous,filled=tier.score,y
     end
-    if i>1 then segment(29,reached) end
-    if nextTier then segment(89,score>=nextTier.score) end
-    skin.ornament(row,224,59,82,76,function(path)
-        path({41,1,81,38,41,75,1,38},reached and 0xab511c or 0xe4d2b8,0x784328,2)
-        path({41,6,75,38,41,70,7,38,41,6},nil,reached and 0xffce6c or 0xc29e73,1.6)
-    end)
-    word(row,tostring(tier.score),224,59,61,39,25,reached and white or ink)
+    progressBar(body,224,height/2,14,height,filled/height,"down")
+    for i,tier in ipairs(Weekly.rows) do
+        local y=(i-.5)*weekStep
+        local reached=score>=tier.score
+        skin.ornament(body,224,y,82,76,function(path)
+            path({41,1,81,38,41,75,1,38},reached and 0xAE581D or 0xD8EDFB,0x3F719F,2)
+            path({41,6,75,38,41,70,7,38,41,6},nil,reached and 0xFFD87A or 0x8CBADA,1.6)
+        end)
+        word(body,tostring(tier.score),224,y,61,39,25,reached and white or ink)
+    end
 end
 
 local function weekly(p,st,owner)
     local w=st.progress.weekly
     local score,claimed,period=tonumber(w.score),tonumber(w.claimed),tonumber(w.period)
     local advanced=tonumber(w.advancedClaimed)
-    rect(p,305,130,560,100,{89,53,23,42},nil,1)
+    art.card(p,305,130,560,100)
     icon(p,cfg.daily.pointItem,78,128,62)
     word(p,"本周积分  "..score,206,110,192,39,25)
     timer=word(p,timeLeft(),432,110,225,39,23)
@@ -179,12 +190,11 @@ local function weekly(p,st,owner)
     local body,scroll=list(p,"week_list",474,472)
     local function take() collect(owner,nil,period) end
     for i,tier in ipairs(Weekly.rows) do
-        local row=Parts.row(body,840,177)
+        local row=art.taskRow(body,weekStep*1.5)
         local opened=score>=tier.score
         local available=opened and claimed<i
         local extraReady=advanced and opened and advanced<i
-        local col=opened and {155,65,20,255} or {109,91,76,255}
-        weekNode(row,i,tier,score)
+        local col=opened and "#974717" or "#3E6183"
         local free,extra=Weekly.preview(st,tier)
         local b=D.reward(opt.root,row,free[1],101,46,72,available and take,"weekly_free_"..i)
         if available then F.diamond(b,68,4,"weekly_ready_"..i) end
@@ -201,8 +211,9 @@ local function weekly(p,st,owner)
             word(row,extraReady and "可领取" or opened and "已领取" or "未达成",408,99,184,30,19,col)
         end
     end
+    weekTrack(body,score)
     local through=Weekly.through(w)
-    if through>1 then scroll:SetScrollDirect(0,math.min(through-1,#Weekly.rows-4)*177) end
+    if through>1 then scroll:SetScrollDirect(0,math.min(through-1,#Weekly.rows-4)*weekStep*1.5) end
     if advanced then word(p,"本周进阶赏赐已解锁",305,767,440,48,25,"#38623b")
     else buyWeekly(p,st,owner,period) end
 end
@@ -234,12 +245,11 @@ show=function(index,fromTab)
     curtain=UI.Panel{id="daily_modal",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,zIndex=420,
         backgroundColor={3,3,7,194},onClick=M.close}
     opt.root:AddChild(curtain)
-    local p=D.card(curtain,360,628,610,932,opt)
     local st,owner=state(),curtain
     local labels={"每日功课","每周赏赐","封神之路"}
     if Tasks.open(st,Tasks.rift) then labels[4]="秘境挑战" end
     if not labels[index] then index=1;tab=index end
-    skin.heading(p,labels[index],"daily_close",M.close)
+    local p=S.titledCard(curtain,360,628,610,932,nil,labels[index],"daily_close",M.close,62)
     if index==1 then daily(p,st,owner)
     elseif index==2 then weekly(p,st,owner)
     else
@@ -255,10 +265,11 @@ show=function(index,fromTab)
     end
     local dots={todayRed(st),Weekly.ready(st),Tasks.ready(st,Tasks.story),Tasks.ready(st,Tasks.rift)}
     for i,label in ipairs(labels) do
-        local x=305+(i-(#labels+1)/2)*(#labels==4 and 138 or 182)
-        local button=D.button(p,"daily_tab_"..i,label,x,868,i~=index,function()
+        local x=515-(#labels-i)*138
+        local button=put(p,UI.Panel{id="daily_tab_"..i,onClick=function()
             if owner==curtain and i~=tab then show(i,true) end
-        end,true)
+        end},x,868,134,60)
+        S.tab(button,67,30,label,i==index,false,130,58)
         opt.bindPressFeedback(button,nil,1.06)
         -- 切页会销毁旧按钮，新选中的按钮接续松手回弹。
         if fromTab and i==index then

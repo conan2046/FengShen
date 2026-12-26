@@ -20,6 +20,8 @@ local function bottomHint(overlay,id,text)
 end
 
 local function itemIcon(row,size)
+    if row.mount then return require("ride_visual").icon(row.mount,size) end
+    if row.mark then return require("hero_marks_art")(row.id,size) end
     if row.huntCard then
         local node=UI.Panel{width=size,height=size,pointerEvents="none",flexShrink=0}
         node:AddChild(UI.Panel{position="absolute",top=size*.12,left=size*.07,width=size*.86,height=size*.78,
@@ -62,6 +64,12 @@ local function cell(row,index,inspect)
         onClick=function(anchor)inspect(row,anchor)end}
     if row.spirit then
         frame=UI.Panel{id="hero_reward_item_"..index,width=150,height=150,onClick=function(anchor)inspect(row,anchor)end}
+    elseif row.mount then
+        local style=require("hero_art").frame("helmet",row.quality)
+        style.id,style.width,style.height="hero_reward_item_"..index,150,150
+        style.alignItems,style.justifyContent="center","center"
+        style.onClick=function(anchor) inspect(row,anchor) end
+        frame=UI.Panel(style)
     end
     frame:AddChild(itemIcon(row,row.spirit and 150 or 126))
     fx.attach(frame,row,100)

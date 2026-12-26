@@ -8,6 +8,7 @@ local D=require("hero_dialog")
 local page=require("hero_fullscreen")
 local day=require("hero_gear_battle").day
 local put,rect,word=D.put,D.rect,D.word
+local Blue=require("hero_scroll_skin")
 local M={}
 local current
 
@@ -54,14 +55,21 @@ local function buy(view,row,title)
         return true
     end
     mask.props.onClick=close
-    local p=D.card(mask,view.layer.props.width/3,view.layer.props.height/3,572,438,opt,"coupon_quantity_card")
-    require("hero_realm_skin").heading(p,"确认兑换","coupon_cancel",close,opt.bindPressFeedback)
+    local p=Blue.floatingCard(mask,view.layer.props.width/3,view.layer.props.height/3,572,438,"coupon_quantity_card",
+        "确认兑换","coupon_cancel",close,opt.bindPressFeedback)
     D.reward(mask,p,item,113,120,104)
     word(p,title.." × "..item.count.." / 份",345,94,330,45,26,D.ink)
     word(p,"持有广告券 "..owned,345,145,345,40,22,"#38623b")
     local single=limit==1
     local y=single and item.itemId==2029 and 204 or 230
-    local setQuantity=require("hero_detail_ui").quantity(p,single and 286 or 228.5,y,single and 190 or 110,50,26,false,"coupon_quantity_value")
+    local minusX,plusX=104,353
+    local detail=require("hero_detail_ui")
+    local setQuantity,minus,plus
+    if single then
+        setQuantity=detail.quantity(p,286,y,190,50,26,false,"coupon_quantity_value","js_bg_02")
+    else
+        setQuantity,minus,plus=detail.stepper(p,minusX,plusX,y,26,"coupon_quantity_value")
+    end
     local total=put(p,D.label("",23,nil,nil,"coupon_total"),286,301,510,46)
     local count
     local function set(n)
@@ -76,8 +84,8 @@ local function buy(view,row,title)
     if limit>1 then
         for i,kind in ipairs({"minus","plus"}) do
             local b=put(p,UI.Panel{id="coupon_"..kind,onClick=function()set(count+(i==1 and -1 or 1))end},
-                i==1 and 104 or 353,230,122,50)
-            opt.bindPressFeedback(b,D.symbol(b,kind,61,25,46))
+                i==1 and minusX or plusX,y,122,50)
+            opt.bindPressFeedback(b,i==1 and minus or plus)
         end
         button("max","最大",490,230,true,function()set(limit)end)
     elseif item.itemId==2029 then
@@ -91,12 +99,13 @@ end
 local function card(view,line,x,row)
     local price,_,item=shop.quote(GD.main.heroResources,row.id,view.day)
     local center=view.stride/2-4
-    local p=page.plate(line,x,155,view.stride-8,302,"#FFF7EA","#9C805F")
+    local p=Blue.art(line,"qc_bg_02",x,155,view.stride-8,302)
     p:SetStyle{pointerEvents="box-none"}
     local free=row.id==shop.freeId
     local title=require("hero_reward_view").describe(item.itemId).name
     local discounted=row.before>price and not free
-    put(p,D.label(title,27),center+(discounted and 10 or 0),28,196,45)
+    Blue.art(p,"js_bg_02",center,28,view.stride-24,39)
+    put(p,D.label(title,27,"#25466B"),center+(discounted and 10 or 0),28,196,45)
     D.reward(view.layer,p,item,center,114,116,nil,"shop_item_"..row.id)
     if discounted then
         local discount=string.format("%g折",10*price/row.before)
@@ -111,10 +120,9 @@ local function card(view,line,x,row)
         axis:AddChild(text)
     end
     local detail=word(p,"",center,197,218,41,21,"#38623b")
-    local button=put(p,UI.Panel{id="coupon_offer_"..row.id,borderRadius=19,
-        borderWidth=3,borderColor="#693217"},center,257,192,57)
-    local icon=D.icon(button,C.id,57,26,47)
-    local caption=put(button,D.label("",25),94,26,182,46)
+    local button=put(p,UI.Panel{id="coupon_offer_"..row.id},center,257,192,57)
+    local icon=D.icon(button,C.id,57,57/2,47)
+    local caption=put(button,D.label("",25),94,57/2,182,46)
     view.opt.bindPressFeedback(button)
     local function selectOffer() buy(view,row,title) end
     return function()
@@ -124,7 +132,8 @@ local function card(view,line,x,row)
         local prefix=free and "每日限领" or row.period==1 and "每日限购" or "每周限购"
         detail:SetText(left and (prefix.." "..left.."/"..row.limit) or "")
         detail:SetStyle{fontColor=sold and "#93362a" or "#38623b"}
-        button:SetStyle{disabled=not enabled,backgroundColor=enabled and (free and "#aae17e" or "#ffbc52") or "#c6b69d"}
+        button:SetStyle{disabled=not enabled}
+        Blue.paint(button,false,not enabled,caption)
         button.props.onClick=enabled and selectOffer or nil
         icon:SetVisible(not free and not sold)
         caption:SetStyle{left=(free or sold) and 0 or 45}
@@ -142,12 +151,12 @@ local function layout(view,onBack,sw,sh,area)
         layer:ClearChildren()
     end
     layer:SetStyle{width=sw,height=sh}
-    page.mountMist(layer)
+    page.mount(layer,"js_bg_01")
     local top=math.max(area.sysTopInset,area.menuBottomInset)/1.5
     local bottom=(sh-area.bottomInset)/1.5
     local width=sw/1.5
     view.stride=(width-24)/3
-    -- 道具提示触发层级排序时，商品区仍须在背景的两层云雾上方。
+    -- 商品列表与顶部控件共用一层，物品提示单独覆盖。
     local host=put(layer,UI.Panel{pointerEvents="box-none",zIndex=1},sw/3,sh/3,width,sh/1.5)
     page.title(host,"treasure",top)
     page.back(host,opt,"treasure_back",function()
@@ -155,13 +164,13 @@ local function layout(view,onBack,sw,sh,area)
         M.close()
         if onBack then onBack(view.changed) end
     end,bottom-46)
-    rect(host,width-129,top+48,216,40,{40,56,55,230},"#bea478",20)
+    rect(host,width-129,top+48,216,40,{25,61,103,235},"#94C9F4",20)
     D.icon(host,C.id,width-217,top+48,50)
-    local wallet=put(host,D.label("",21,D.white,nil,"treasure_balance"),width-114,top+47,178,39)
+    local wallet=put(host,D.label("",21,D.white,nil,"treasure_balance"),width-114,top+48,178,39)
     view.remaining=shop.remaining(GD.main.heroResources)
     local y=top+88
     if view.remaining>0 then
-        word(host,"再完成 "..view.remaining.." 条主线任务后可领取和兑换",width/2,y+24,704,47,23,"#623B23")
+        word(host,"再完成 "..view.remaining.." 条主线任务后可领取和兑换",width/2,y+24,704,47,23,"#21476D")
         y=y+48
     end
     local h=bottom-92-y
@@ -192,7 +201,7 @@ end
 function M.open(opt,onBack)
     M.close()
     local layer=UI.Panel{id="treasure_shop",position="absolute",left=0,top=0,
-        backgroundColor="#FCF3E7",zIndex=170,onClick=function()end}
+        backgroundColor="#DDEEFF",zIndex=170,onClick=function()end}
     opt.root:AddChild(layer)
     local view={layer=layer,opt=opt}
     current=view

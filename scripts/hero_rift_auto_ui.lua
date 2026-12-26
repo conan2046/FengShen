@@ -71,8 +71,10 @@ return function(c,ui,selected,count,gifts)
         end
         local max=v.amount//draft.unit
         word(p,"挑战倍率",116,266,140)
-        D.rect(p,395,266,228,47,"#684833",edge,6)
-        word(p,draft.unit.." 倍掉落",395,266,210,28,D.white)
+        local detail=require("hero_detail_ui")
+        local minusX,plusX=231,561
+        local setUnit,minus,plus=detail.stepper(p,minusX,plusX,266,28)
+        setUnit(draft.unit.." 倍掉落")
         word(p,"使用钥匙",116,347,140)
         D.icon(p,v.ticket,317,329,30)
         local budget=word(p,"999999/999999",415,329,164,25,brown)
@@ -86,10 +88,9 @@ return function(c,ui,selected,count,gifts)
             for key,num in pairs(amounts) do num:SetText(tostring(draft.gifts[key] or 0)) end
         end
         for i,d in ipairs({-1,1}) do
-            local x=i==1 and 231 or 561
+            local x=i==1 and minusX or plusX
             for j,y in ipairs({266,347}) do
-                local face=Skin.face(p,x,y,52,52)
-                D.symbol(face,i==1 and "minus" or "plus",26,26,48)
+                local face=j==1 and (i==1 and minus or plus) or detail.stepKey(p,x,y,i==2)
                 ui.tap(p,"auto_"..(j==1 and "multi" or "budget")..i,x,y,66,62,function()
                     if j==1 then adjust(d);return end
                     set(draft.budget//draft.unit+d)

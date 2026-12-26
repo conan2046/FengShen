@@ -8,10 +8,12 @@ local C,P=Q.cfg,Q.rule
 local D=require("hero_dialog")
 local F=require("hero_fullscreen")
 local skin=require("hero_realm_skin")
+local S=require("hero_scroll_skin")
+local progress=require("hero_progress_bar")
 local entry=require("hero_recruit_entry")
 local fx=require("hero_recruit_fx")
 local put,text,word,rect=D.put,F.text,D.word,D.rect
-local ink,green,cream,edge="#61371F","#246558","#FFF8EB","#BF8856"
+local ink,green,white,edge="#284F70","#14685D","#FFFFFF","#94BCD6"
 local colors={"#235B88","#733690","#974010","#AE2C21"}
 local fills={"#D9EFFF","#EEE0FA","#FBD097","#FFDBCD"}
 local lines={"#85B5D9","#C297DB","#D38A42","#DC8164"}
@@ -39,13 +41,12 @@ end
 local function tap(p,id,x,y,w,h,fn)
     return put(p,UI.Panel{id="relic_"..id,onClick=fn},x,y,w,h)
 end
-local function dot(p,x,y)
-    rect(p,x,y,12,12,"#EF341E","#53160B",0):SetStyle{rotate=45}
-end
+local dot=require("hero_auto_fx").diamond
 local function button(p,id,x,y,w,h,s,on,fn)
     local b=tap(p,id,x,y,w,h,fn)
-    rect(b,w/2,h/2,w,h,on and green or "#FFF2D4",on and "#835132" or edge,11)
-    text(b,s,w/2,h/2,w-6,h,h>60 and 26 or 22,on and cream or ink)
+    local secondary=not on or id=="return"
+    S.paint(b,secondary)
+    S.actionLabel(b,s,w/2,h/2-1,w-6,h,h>60 and 26 or 22,secondary)
     return b
 end
 local function name(p,v,x,y,w)
@@ -56,20 +57,17 @@ local function name(p,v,x,y,w)
 end
 local function header(p,s,y)
     y=y or 133
-    for _,d in ipairs({-1,1})do
-        rect(p,360+d*242,y,161,1,edge)
-        rect(p,360+d*150,y,7,7,"#AF713A",nil,0):SetStyle{rotate=45}
-    end
-    word(p,s,360,y,280,40,25,ink)
+    S.art(p,"df_ys_16",360,y,396,48)
+    word(p,s,360,y,310,40,25,white,"#214A76")
 end
 local function dismiss()
     if c and c.mask then c.mask:Destroy();c.mask=nil end
 end
 local function modal(title,h)
     dismiss()
-    c.mask=put(c.root,UI.Panel{id="relic_mask",backgroundColor={15,8,10,178},onClick=dismiss},360,640,720,1280)
-    local p=D.card(c.mask,360,640,606,h,c.opt)
-    skin.heading(p,title,"relic_close",dismiss,c.opt.bindPressFeedback)
+    c.mask=put(c.root,UI.Panel{id="relic_mask",backgroundColor={8,23,44,166},onClick=dismiss},360,640,720,1280)
+    local p=put(c.mask,UI.Panel{onClick=function()end},360,640,606,h)
+    S.frame(p,title,"relic_close",dismiss,nil,c.opt.bindPressFeedback)
     return p
 end
 local function scroll(p,id,x,y,w,h,length)
@@ -132,9 +130,12 @@ local function attrs(rows,n)
 end
 local function info(title,rows)
     local h=math.min(870,153+#rows*60)
-    local body=scroll(modal(title,h),"info",303,94+(h-136)/2,524,h-136,#rows*60)
+    local panel=modal(title,h)
+    local y=94+(h-136)/2
+    S.art(panel,"jb_bg_01",303,y,550,h-114)
+    local body=scroll(panel,"info",303,y,524,h-136,#rows*60)
     for i,s in ipairs(rows) do
-        if i%2==1 then rect(body,262,i*60-30,520,56,"#F8E7CB") end
+        if i%2==1 then rect(body,262,i*60-30,520,56,"#EAF6FC",nil,6) end
         word(body,s,262,i*60-30,504,55,22,ink)
     end
 end
@@ -156,7 +157,9 @@ local function stats()
     end
     table.sort(rows,function(a,b)return a[3]<b[3]end)
     require("hero_detail_ui").attributes(c.opt,{{title="灵宝常驻加成",rows=rows,empty="合成灵宝后获得常驻加成"}},
-        function(h)return modal("属性详情",h)end)
+        function(h)return modal("属性详情",h)end,{
+            titleBackground=function(p,x,y)S.art(p,"df_ys_16",x,y,280,42)end,
+            titleColor=white,divider=edge})
 end
 local function rates()
     local groups,total=Q.pool(c.st)
@@ -196,9 +199,7 @@ local essenceArt={159,160,170,202}
 local function material(p,x,y,id,kind,have,need,v)
     local amountText,color=require("hero_detail_ui").amount(need,have)
     local w=math.max(206,74+#amountText*14)
-    skin.ornament(p,x,y,w,36,function(path)
-        path({10,1,w-10,1,w-1,18,w-10,35,10,35,1,18},0xFBE5BB,0xB37843,1.6)
-    end)
+    S.art(p,"bb_bg_01",x,y,w,40).atlasSliceScale=.8
     text(p,amountText,x,y,w-56,36,23,color)
     local anchor
     anchor=tap(p,id,x-w/2+9,y,52,52,function()
@@ -212,11 +213,8 @@ local function material(p,x,y,id,kind,have,need,v)
     if kind then D.icon(anchor,kind,26,26,48) else fragment(anchor,26,26,41) end
 end
 local function divider(p,y,label)
-    for _,d in ipairs({-1,1}) do
-        rect(p,321+161*d,y,157,1,"#DDB684")
-        rect(p,321+75*d,y,7,7,"#AC713F",nil,0):SetStyle{rotate=45}
-    end
-    text(p,label,321,y,140,40,23,"#84502A")
+    S.art(p,"df_ys_16",321,y,240,39)
+    word(p,label,321,y,140,40,23,white,"#214A76")
 end
 local function qualityTitle(p,v,a,locked)
     local q=v.grade
@@ -231,35 +229,11 @@ local function qualityTitle(p,v,a,locked)
     end)
     icon(p,v,321,iconY,iconSize*2,locked):SetStyle{opacity=1}
     -- 四个品质共用底牌，仅名称按品质着色。
-    skin.ornament(p,321,25,358,94,function(path)
-        path({1,10,357,10,348,74,179,92,10,74},0xFBE5BB,0x61371F,2.4)
-        path({7,15,351,15,343,69,179,86,15,69,7,15},nil,0xB37843,1.4)
-        path({270,40,270,68},nil,0xB37843,1.5)
-    end)
+    S.art(p,"df_ys_16",321,42,364,58)
     stars(p,321,-15,a.star,32)
     local tint=({"#79CCFF","#D493FF","#FFB439","#FF7260"})[q]
-    text(p,v.nameCN,321,32,180,46,30,tint):SetStyle{textStroke={width=3.3,color="#000000"}}
-    word(p,math.max(1,a.level).."级",449,32,66,36,22,ink)
-end
-local function previewLink(p,maximum,fn)
-    local b=tap(p,"max",562,49,122,50,fn)
-    if maximum then
-        put(b,UI.Panel{backgroundImage="image/fengshen_ui/back_jade.png",backgroundFit="contain",pointerEvents="none"},20,25,26,26)
-    else
-        skin.ornament(b,20,25,27,27,function(path,_,vg)
-            nvgLineJoin(vg,NVG_ROUND)
-            path({15,18,18,15,26,23,23,26},0xD99346,0x63371F,1.8)
-            nvgBeginPath(vg)
-            nvgCircle(vg,10.5,10.5,8.7)
-            nvgFillColor(vg,nvgRGBA(182,224,215,255))
-            nvgFill(vg)
-            nvgStrokeColor(vg,nvgRGBA(99,55,31,255))
-            nvgStrokeWidth(vg,2.4)
-            nvgStroke(vg)
-            path({5.7,10,7,7,10,5.7},nil,0xFFFFFF,2.4)
-        end)
-    end
-    text(b,maximum and "返回详情" or "满级预览",74,25,80,32,17,ink)
+    word(p,v.nameCN,321,42,180,46,30,tint,"#172C4A")
+    word(p,math.max(1,a.level).."级",449,42,66,36,22,white,"#214A76")
 end
 local function passiveText(v,a)
     local r,extra=Q.passive(v,a)
@@ -269,7 +243,7 @@ local function compare(p,y,current,nextValue)
     if not nextValue or current==nextValue then word(p,current,321,y,523,40,24,ink);return end
     word(p,current,181,y,235,40,22,ink)
     skin.ornament(p,321,y,26,20,function(path)
-        path({0,7,15,7,15,1,25,10,15,19,15,13,0,13},0xD39949,0x935526,1)
+        path({0,7,15,7,15,1,25,10,15,19,15,13,0,13},0x72B5DC,0x346899,1)
     end)
     word(p,nextValue,461,y,235,40,22,green)
 end
@@ -288,8 +262,8 @@ detail=function(v,tab,maximum)
     if v.maxLevel==1 then tab="star" end
     local mode=not owned and "compose" or tab
     dismiss()
-    c.mask=put(c.root,UI.Panel{id="relic_mask",backgroundColor={18,10,8,202},onClick=dismiss},360,640,720,1280)
-    local p=D.card(c.mask,360,706,642,568,c.opt,"relic_detail")
+    c.mask=put(c.root,UI.Panel{id="relic_mask",backgroundColor={8,23,44,194},onClick=dismiss},360,640,720,1280)
+    local p=S.card(c.mask,360,706,642,568,"relic_detail","qc_bg_02")
     local t=v.passive
     local preview={level=maximum and v.maxLevel or math.max(1,a.level),star=maximum and v.maxStar or a.star,
         hits=maximum and t[1]==0 and t[3] or a.hits}
@@ -298,13 +272,13 @@ detail=function(v,tab,maximum)
         nextValue={level=a.level+(mode=="level" and 1 or 0),star=a.star+(mode=="star" and 1 or 0),hits=a.hits}
     end
     qualityTitle(p,v,preview,not owned)
-    -- 关闭热区下沿在纸面内 17 像素，预览热区从 24 像素起。
+    -- 关闭热区下沿为面板内 17，预览按钮上沿为 20。
     local top=put(c.mask,UI.Panel{pointerEvents="box-none"},649,410,102,78)
-    skin.closeButton(top,"relic_close",dismiss,c.opt.bindPressFeedback)
+    S.panelClose(top,"relic_close",dismiss,c.opt.bindPressFeedback)
     if C.stories[v.story] then
-        button(p,"related",79,32,116,45,"典故预览",false,function()show(3,(v.story-1)*342*1.5)end)
+        button(p,"related",79,42,116,44,"典故预览",false,function()show(3,(v.story-1)*342*1.5)end)
     end
-    previewLink(p,maximum,function()detail(v,tab,not maximum)end)
+    button(p,"max",562,42,116,44,maximum and "返回详情" or "满级预览",false,function()detail(v,tab,not maximum)end)
     if maximum then
         word(p,"满级预览   "..v.maxLevel.."级   "..v.maxStar.."星",321,106,506,46,24,colors[v.grade])
     elseif owned then
@@ -316,15 +290,15 @@ detail=function(v,tab,maximum)
             end
         end
     else
-        word(p,"未合成 · 合成后生效",321,103,500,37,21,"#835A35")
+        word(p,"未合成 · 合成后生效",321,103,500,37,21,ink)
     end
     divider(p,163,"基础属性")
-    rect(p,321,228,558,88,"#F6E9D3",nil,10)
+    S.art(p,"jb_bg_01",321,228,558,88)
     for i,row in ipairs(v.attrs) do
         compare(p,208+(i-1)*39,describe(Q.attr(row,preview.star)),nextValue and describe(Q.attr(row,nextValue.star)))
     end
     divider(p,304,"被动效果")
-    rect(p,321,369,558,88,"#F6E9D3",nil,10)
+    S.art(p,"jb_bg_01",321,369,558,88)
     if t[1]==0 then
         local modes={[2]="主线首领首通",[4]="灵兽牧场",[6]="器灵秘境",[8]="封神擂台"}
         local function perHit(state)
@@ -366,23 +340,19 @@ end
 local function collectible(p,v,x,y,w,id)
     local a=Q.info(c.x,v.id)
     local can,star,level=Q.cost(c.x,v)
-    rect(p,x,y+50,93,8,"#F1E3CF",nil,18)
+    rect(p,x,y+50,93,8,"#BAD8E9",nil,18)
     icon(p,v,x,y,iconSize,a.level==0)
     if a.level>0 then
-        word(p,a.level.."级",x+39,y+46,55,25,17,cream,"#482515")
+        word(p,a.level.."级",x+39,y+46,55,25,17,white,"#21476D")
         stars(p,x,y+76,a.star,18)
     else
         if can then
-            rect(p,x,y+32,83,35,green,"#FFE1A3",23)
-            text(p,"合成",x,y+32,82,35,22,cream)
+            S.actionFace(p,x,y+32,83,35,false)
+            S.actionLabel(p,"合成",x,y+31,82,35,22,false)
         end
-        rect(p,x,y+76,116,25,can and green or "#E9D8BE",nil,10)
-        if not can and a.pieces>0 then
-            local fill=a.pieces*116/P.pieces
-            rect(p,x-58+fill/2,y+76,fill,25,"#ECBD71",nil,9)
-        end
+        progress(p,x,y+76,116,25,a.pieces/P.pieces)
         fragment(p,x-48,y+76,23)
-        text(p,a.pieces.."/"..P.pieces,x+6,y+76,92,25,18,can and cream or ink)
+        text(p,a.pieces.."/"..P.pieces,x+6,y+76,92,25,18,white)
     end
     name(p,v,x,y+113,w)
     if can or star or level then dot(p,x+w/2-13,y-49) end
@@ -390,7 +360,8 @@ local function collectible(p,v,x,y,w,id)
 end
 local function album()
     local p=c.root
-    rect(p,360,626,676,916,cream,edge,16)
+    S.art(p,"qc_bg_02",360,626,698,930)
+    S.art(p,"jb_bg_01",360,626,676,906)
     local rows,counts={},{}
     for _,g in ipairs({3,4,2,1}) do
         local stats={owned=0,stars=0}
@@ -411,7 +382,7 @@ local function album()
     else
         local sc=list(rows,626,906,222,function(cell,row)
             for i,v in ipairs(row) do collectible(cell,v,92+(i-1)*164,78,148,"item_") end
-            rect(cell,338,221,636,1,"#DBB78D")
+            if row~=rows[#rows] then rect(cell,338,221,636,1,edge) end
         end)
         local holder=put(p,UI.Panel{pointerEvents="none"},360,133,720,50)
         local last
@@ -445,22 +416,22 @@ end
 local function stories()
     local owned=0
     for _ in pairs(c.x.stories) do owned=owned+1 end
-    header(c.root,"已点亮  "..owned.." / "..#C.stories)
+    header(c.root,"已点亮  "..owned.." / "..#C.stories,126)
+    S.art(c.root,"jb_bg_01",360,671,696,1038)
     list(C.stories,671,1026,342,function(p,s)
         local n,can,count,need=Q.story(c.x,s)
-        local tone=({colors[4],green,ink})[(s.id-1)%3+1]
-        rect(p,338,171,674,326,cream,edge,15)
-        rect(p,338,34,670,47,({"#F8E8D9","#E5EEE7","#F4EAD7"})[(s.id-1)%3+1],nil,8)
-        word(p,s.nameCN,80,33,135,40,24,tone)
-        rect(p,150,32,1,24,"#C99C73")
-        word(p,s.definitionCN,354,33,388,39,19,"#644C35")
-        text(p,count.."/"..#s.members,580,33,68,42,20,tone)
-        D.symbol(p,"help",634,33,30)
+        S.art(p,"qc_bg_02",338,171,674,326)
+        S.art(p,"js_bg_02",338,35,660,44)
+        word(p,s.nameCN,80,33,135,40,24,ink)
+        rect(p,150,33,1,24,edge)
+        word(p,s.definitionCN,354,33,388,39,19,ink)
+        text(p,count.."/"..#s.members,580,33,68,42,20,green)
+        S.art(p,"phb_btn_01",634,33,30,30)
         tap(p,"story_info_"..s.id,338,33,670,48,function()storyInfo(s)end)
         for j,id in ipairs(s.members) do
             collectible(p,C.items[id],338+(j-(#s.members+1)/2)*math.min(200,636/#s.members),122,139,"member_")
         end
-        rect(p,338,264,630,1,"#DFBA91")
+        rect(p,338,264,630,1,edge)
         local label=not need and "已圆满" or need==0 and "集齐点亮" or ("全员 "..need.." 星")
         word(p,label,88,298,137,41,21,ink)
         word(p,attrs(s.attrs,need and n+1 or n),316,298,308,42,22,green)
@@ -478,11 +449,11 @@ local function rewards(p,result)
     local h=hundred and 681 or 507
     if hundred then
         put(p,UI.Panel{pointerEvents="none",backgroundGradient={type="linear",direction="to-bottom",
-            from={52,36,44,0},to={52,36,44,255}}},360,536,676,158)
-        rect(p,360,700,676,178,"#34242C",nil,12)
+            from={21,47,78,0},to={21,47,78,255}}},360,536,676,158)
+        rect(p,360,700,676,178,"#152F4E",nil,12)
     end
-    rect(p,360,108+h/2,676,h,{36,19,31,172},nil,14)
-    local heading=word(p,"寻宝所得",360,145,580,47,29,"#FFEDC4","#311E1A")
+    rect(p,360,108+h/2,676,h,{8,26,47,174},nil,14)
+    local heading=word(p,"寻宝所得",360,145,580,47,29,white,"#153452")
     local bands={}
     local function reward(host,i,y)
         local row=rows[i]
@@ -493,7 +464,7 @@ local function rewards(p,result)
         icon(host,v,x,y,size)
         local tone=({"#AAE1FF","#E4B7FF","#FFD570","#FF917E"})[v.grade]
         word(host,v.nameCN,x,y+(one and 95 or 60),one and 340 or 126,40,one and 32 or 21,tone,"#301913")
-        word(host,row.pieces>0 and ("残片 ×"..row.pieces) or ("精华 ×"..row.essence),x,y+(one and 141 or 93),180,38,one and 27 or 19,cream,"#301913")
+        word(host,row.pieces>0 and ("残片 ×"..row.pieces) or ("精华 ×"..row.essence),x,y+(one and 141 or 93),180,38,one and 27 or 19,white,"#301913")
         tap(host,"result_"..i,x,y+32,one and 252 or 129,172,function()
             if c.entry then entry.stop(c) else detail(v) end
         end)
@@ -549,7 +520,7 @@ local function seekCost(p,need)
 end
 local function seek()
     local p,x=c.root,c.x
-    rect(p,360,908,676,533,cream,edge,16)
+    S.art(p,"qc_bg_02",360,908,676,533)
     put(p,UI.Panel{backgroundImage="image/ui_bg/seek.jpg",backgroundFit="fill",pointerEvents="none",borderRadius=16},360,361.5,676,507)
     local heading,bands
     if c.result then heading,bands=rewards(p,c.result) end
@@ -562,13 +533,10 @@ local function seek()
         local n=x.total%P.guarantee
         local hint=missing and "必定集齐一件新灵宝" or ("必得 "..P.pieces.." 枚同名残片")
         word(p,"再寻宝 "..(P.guarantee-n).." 次，"..hint,360,700,620,48,25,ink)
-        local step=550/P.guarantee
-        for i=1,P.guarantee do
-            rect(p,85+(i-.5)*step,755,step-4,15,i<=n and "#DA9244" or "#EFDEBF",i<=n and "#A46528" or "#DABC8F",6)
-        end
+        progress(p,360,755,550,20,n/P.guarantee)
     end
-    for _,d in ipairs({-1,1}) do rect(p,360+d*156,804,283,1.2,"#D3A46B") end
-    rect(p,360,804,9,9,"#9F6231",nil,0):SetStyle{rotate=45}
+    for _,d in ipairs({-1,1}) do rect(p,360+d*156,804,283,1.2,edge) end
+    rect(p,360,804,9,9,"#6398C1",nil,0):SetStyle{rotate=45}
     local free=c.left>0
     local batch=free and c.left<x.count and 1 or x.count
     for i,s in ipairs({"百连寻宝","十连寻宝","跳过动画"}) do
@@ -576,11 +544,11 @@ local function seek()
         local disabled=free and i~=3 and c.left<count
         local active=i==3 and x.skip==1 or i~=3 and batch==count
         local center=91+(i-1)*209
-        rect(p,center,877,31,31,active and green or "#FFF5DD",edge,7)
+        rect(p,center,877,31,31,active and "#DAF3ED" or "#E6F3FC","#7098BC",6)
         if active then
             put(p,require("ui_atlas_images").checkmark(),center,877,31,31)
         end
-        text(p,s,center+73,877,110,44,22,disabled and "#927F70" or ink)
+        text(p,s,center+73,877,110,44,22,disabled and "#73899D" or ink)
         tap(p,"check_"..i,center+47,877,162,65,function()
             if c.entry then entry.stop(c);return end
             if disabled then c.opt.notify("免费次数不足 "..count.." 次");return end
@@ -622,19 +590,22 @@ render=function()
     c.st=Save.read(GD.main)
     c.x,c.left,c.hammers=Q.view(c.st,day())
     c.flags=Q.dots(c.x)
-    local p=F.mount(put(c.opt.root,UI.Panel{id="relic_main",zIndex=9800,onClick=function()end},360,640,720,1280))
+    local p=F.mount(put(c.opt.root,UI.Panel{id="relic_main",zIndex=9800,onClick=function()end},360,640,720,1280),"js_bg_01")
     c.root=p
     skin.titlePlate(p,"封神灵宝 · "..tabs[c.tab],167,48,310,34,51)
-    F.action(p,560,42,c.tab==2 and "寻宝概率" or "属性详情",c.tab==2 and 38 or 40)
-    F.action(p,659,42,"说明",39)
+    rect(p,560,42,50,50,"#E1F6FF","#5989B8",39)
+    F.glyph(p,c.tab==2 and 38 or 40,560,42,42)
+    S.art(p,"phb_btn_01",659,42,48,48)
+    word(p,c.tab==2 and "寻宝概率" or "属性详情",560,79,92,30,21,white,"#21476D")
+    word(p,"说明",659,79,83,30,21,white,"#21476D")
     tap(p,"stats",560,51,92,93,c.tab==2 and rates or stats)
     tap(p,"help",659,51,83,93,help)
     if c.tab==1 then album() elseif c.tab==2 then seek() else stories() end
     F.back(p,c.opt,"relic_back",leave)
     local dots={c.flags.album,c.left>0 or c.hammers>0,c.flags.story}
     for i,s in ipairs(tabs) do
-        local x=207+(i-1)*162
-        F.tab(p,x,1234,s,c.tab==i)
+        local x=F.tabX(i,#tabs)
+        F.bottomTab(p,x,1234,s,c.tab==i)
         if dots[i] then dot(p,x+57,1210) end
         tap(p,"tab_"..i,x,1234,152,72,function()if i~=c.tab then show(i) end end)
     end

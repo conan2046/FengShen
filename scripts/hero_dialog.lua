@@ -1,7 +1,6 @@
 -- 自动设置和功课窗共用同一套 720 宽逻辑坐标、按钮和文本测量。
 local UI=require("urhox-libs/UI")
 local skin=require("hero_realm_skin")
-local ornament=skin.ornament
 local ink={74,39,19,255}
 local white={255,247,210,255}
 local textInset=require("gameui_layout").TEXT_SAFE/1.5
@@ -91,19 +90,8 @@ end
 local function btn(parent,id,text,x,y,cancel,callback,compact)
     local w,h=compact and 122 or 177,compact and 50 or 66
     local item=put(parent,UI.Panel{id=id,onClick=callback},x,y,w,h)
-    if cancel then
-        ornament(item,88.5,33,177,66,function(path,box)
-            box(1,1,175,64,5,0xc99a48,0x4c3018,2.3,0xa77936)
-            box(5,5,167,55,2,nil,0xedc672,1)
-            for _,s in ipairs({10,167}) do
-                path({s,22,s,44},nil,0x805221,1.7)
-                path({s-3,14,s,10,s+3,14,s,18},0x815627)
-                path({s-3,52,s,48,s+3,52,s,56},0x815627)
-            end
-        end)
-    else skin.confirm(item) end
-    if compact then item:GetChildren()[1]:SetStyle{left=0,top=0,width=w*1.5,height=h*1.5} end
-    word(item,text,w/2,h/2,w-17,h-13,compact and 28 or 33,{255,237,210,255},cancel and "#5B3816" or "#45201A")
+    local caption=word(item,text,w/2,h/2,w-17,h-13,compact and 28 or 33)
+    require("hero_scroll_skin").paint(item,cancel,false,caption)
     return item
 end
 -- 功课、预告和签到共用同一品质格、角标数量与物品预览。
@@ -114,6 +102,7 @@ local fx=require("hero_item_fx")
 local function drawIcon(host,item,x,y,size)
     local id=item.id
     if item.mark then return put(host,require("hero_marks_art")(id,size*1.5),x,y,size,size) end
+    if item.mount then return put(host,require("ride_visual").icon(item.mount,size*1.5),x,y,size,size) end
     return put(host,tile("rewards",item.icon,size*1.5),x,y,size,size)
 end
 local function icon(host,id,x,y,size,frameSize)

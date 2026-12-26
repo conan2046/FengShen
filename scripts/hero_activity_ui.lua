@@ -17,7 +17,12 @@ local entry,menu,getOptions,observed,lastCheck
 local function state() return GD.main.heroResources end
 
 local function badge(parent,x,y,icon)
-    local base,_,center=Home.actionBadge()
+    local base,face,center=Home.actionBadge()
+    if parent~=entry then
+        base:SetStyle{backgroundColor="#396895",borderColor="#245279"}
+        face:SetStyle{backgroundColor="#9BD7FC",borderColor="#356D9D"}
+        center:SetStyle{backgroundColor="#E8F7FF",borderColor="#679FCB"}
+    end
     D.put(parent,base,x,y,68,70)
     center:AddChild(tile("rewards",icon,75))
 end
@@ -45,7 +50,9 @@ local function expand()
     local h=unlocked and 408 or 296
     -- 与遮罩共用收起操作，列表内只有各功能入口单独响应。
     local panelTop=(entry.props.top+entry.props.height)/1.5+4
-    local panel=D.card(host,638,panelTop+h/2,164,h,opt,"activity_panel",dismiss)
+    require("ui_atlas_images").prefetch({"hero_activity"})
+    local panel=D.put(host,UI.Panel{id="activity_panel",onClick=dismiss},638,panelTop+h/2,164,h)
+    require("hero_scroll_skin").art(panel,"jb_bg_01",82,h/2,164,h)
     local function action(id,name,icon,y,open)
         local function activate()
             if menu~=host then return end
@@ -54,7 +61,7 @@ local function expand()
         end
         local b=D.put(panel,UI.Panel{id=id,onClick=activate},82,y,96,102)
         badge(b,48,36,icon)
-        D.put(b,D.label(name,21,D.ink),48,86,96,26)
+        D.put(b,D.label(name,21,"#244E79"),48,86,96,26)
         return b
     end
     local preview=action("activity_preview","功能预告",78,92,function() Views.open(opt,"forecast") end)

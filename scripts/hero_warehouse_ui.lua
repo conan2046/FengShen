@@ -1,7 +1,8 @@
 -- 洞府仓库。两页复用同一格子，合成编辑期间只在窗口内保存所选份数。
 local UI=require("urhox-libs/UI")
 local D=require("hero_dialog")
-local skin=require("hero_realm_skin")
+local Skin=require("hero_scroll_skin")
+local Art=require("hero_art")
 local View=require("hero_reward_view")
 local Award=require("hero_reward_ui")
 local Access=require("hero_item_access_ui")
@@ -53,11 +54,20 @@ local function inspect(c,id)
     end,extra)
 end
 
+-- 道具、配方和材料共用征战方形品质框，保留图标、数量和原有特效。
+local function reward(root,host,row,x,y,size,click,id)
+    local cell=D.reward(root,host,row,x,y,size,click,id)
+    local style=Art.frame("helmet",require("hero_resources").item(row.itemId).quality)
+    style.borderWidth,style.borderRadius,style.backgroundColor=0,0,{0,0,0,0}
+    cell:SetStyle(style)
+    return cell
+end
+
 local function material(c,p,row,index,minimum)
     local y=312+(index-1)*138
     local key="compose_"..row.id
     D.rect(p,300,y,544,127,{97,53,12,23},nil,9)
-    D.reward(c.opt.root,p,{itemId=row.id,count=""},92,y,87,
+    reward(c.opt.root,p,{itemId=row.id,count=""},92,y,87,
         function() inspect(c,row.id) end,key.."_material")
     local amount,minus,plus,slider
     local setQuantity=require("hero_detail_ui").quantity(p,474,y-31,166,42,23)
@@ -68,8 +78,9 @@ local function material(c,p,row,index,minimum)
         local color=require("hero_detail_ui").amountColor(cost,row.have)
         amount=D.word(p,s,270,y-31,238,35,25,color,nil,"left")
         setQuantity("数量 "..row.n)
-        minus:SetStyle{opacity=row.max>0 and row.n>minimum and 1 or .52}
-        plus:SetStyle{opacity=row.n<row.max and 1 or .52}
+        local detail=require("hero_detail_ui")
+        detail.stepEnabled(minus,row.max>0 and row.n>minimum)
+        detail.stepEnabled(plus,row.n<row.max)
     end
     local function choose(n)
         if row.max==0 then return end
@@ -80,8 +91,7 @@ local function material(c,p,row,index,minimum)
     local function button(v)
         local b=D.put(p,UI.Panel{id=key..(v<0 and "_minus" or "_plus"),
             onClick=function() choose(row.n+v) end},352+v*176,y+24,48,47)
-        D.symbol(b,v<0 and "minus" or "plus",24,23.5,44)
-        return b
+        return require("hero_detail_ui").stepKey(b,24,23.5,v>0)
     end
     minus,plus=button(-1),button(1)
     if row.max>0 then
@@ -106,11 +116,10 @@ compose=function(c,id)
         if c.dialog==owner then hideRecipe(c);c.product=nil end
     end
     local h=406+#rows*138
-    local p=D.card(owner,c.opt.sw/3,c.center,600,h,c.opt,"compose_card")
+    local p=Skin.titledCard(owner,c.opt.sw/3,c.center,600,h,"compose_card","道具详情","compose_close",close,60)
     c.recipeCard=p
-    skin.heading(p,"道具详情","compose_close",close)
     local info=View.describe(id)
-    D.reward(c.opt.root,p,{itemId=id,count=balance(id)},99,126,104,
+    reward(c.opt.root,p,{itemId=id,count=balance(id)},99,126,104,
         function() inspect(c,id) end,"compose_target")
     D.word(p,info.name,336,82,328,38,31,{142,55,28,255},nil,"left")
     local desc=D.put(p,UI.ScrollView{scrollY=true,showScrollbar=false},367,148,394,96)
@@ -121,7 +130,7 @@ compose=function(c,id)
     D.word(p,"合成材料",300,220,152,38,26)
     for i,row in ipairs(rows) do material(c,p,row,i,#rows>1 and 0 or 1) end
     local busy=false
-    D.button(p,"compose_ok","合成",300,h-69,false,function()
+    local submit=Skin.action("compose_ok","合成",177,66,false,function()
         if busy or current~=c or c.dialog~=owner then return end
         local amounts,total,available=Bag.selection(rows)
         if not available then inspect(c,rows[1].id);return end
@@ -138,6 +147,14 @@ compose=function(c,id)
         c.refresh()
         if not receipt.duplicate then Award.enqueue(c.opt.root,true,receipt) end
     end)
+    D.put(p,submit,300,h-69,177,66)
+end
+
+-- 仓库沿用原页签热区。图案和字色取自修仙背包的分类按钮。
+local function tab(frame,id,name,x,y,selected,click)
+    local button=D.put(frame,UI.Panel{id=id,onClick=click},x,y,122,50)
+    Skin.art(button,selected and "js_btn_02" or "js_btn_03",61,25,122,50)
+    D.word(button,name,61,25,105,37,28,selected and "#AE691D" or "#FFFFFF",not selected and "#247DAB" or nil)
 end
 
 showGrid=function(c,recipes)
@@ -148,30 +165,33 @@ showGrid=function(c,recipes)
     local listH=cardH-64-45
     local listY=64+listH/2
     local frame=D.put(c.veil,UI.Panel{},c.opt.sw/3,c.top+(cardH+60)/2,649,cardH+60)
-    local p=D.card(frame,324.5,cardH/2,649,cardH,c.opt,"warehouse_card")
+    local p=Skin.titledCard(frame,324.5,cardH/2,649,cardH,"warehouse_card","仓库","warehouse_close",M.close)
     c.panel=frame
-    skin.heading(p,"仓库","warehouse_close",M.close)
-    D.rect(p,324.5,listY,587,listH,{89,53,23,35})
+    -- 以列表底板裁切滚动内容，原视口、五列坐标和可滚动距离不变。
+    local inset=Skin.headerHeight+4-64
+    local plate=Skin.art(p,"js_bg_02",324.5,listY+inset/2,587,listH-inset)
+    plate:SetStyle{overflow="hidden",pointerEvents="box-none"}
     local rows=Bag.list(state(),recipes)
-    local scroll=D.put(p,UI.ScrollView{id="warehouse_list",scrollY=true,showScrollbar=false},324.5,listY,587,listH)
+    local scroll=D.put(plate,UI.ScrollView{id="warehouse_list",scrollY=true,showScrollbar=false},
+        587/2,listH/2-inset,587,listH)
     c.opt.setupScroll(scroll)
     local body=UI.Panel{width=880,height=math.max(listH,math.ceil(#rows/5)*115+14)*1.5,flexShrink=0,pointerEvents="box-none"}
     scroll:AddChild(body)
     if #rows==0 then D.word(p,"暂无道具",324.5,listY,520,50,27) end
     for i,item in ipairs(rows) do
-        local icon=D.reward(c.opt.root,body,{itemId=item.id,count=item.count},
+        local icon=reward(c.opt.root,body,{itemId=item.id,count=item.count},
             64+(i-1)%5*115,64+(i-1)//5*115,102,function()
                 if current~=c or c.dialog or frame~=c.panel then return end
                 if recipes then compose(c,item.id) else inspect(c,item.id) end
             end,"warehouse_item_"..item.id)
         if item.red then dot(icon,96,6,"warehouse_ready_"..item.id) end
     end
-    D.button(frame,"warehouse_items","道具",397,cardH+22,recipes,function()
+    tab(frame,"warehouse_items","道具",397,cardH+22,not recipes,function()
         if c.compose then showGrid(c,false) end
-    end,true)
-    D.button(frame,"warehouse_recipes","合成",534,cardH+22,not recipes,function()
+    end)
+    tab(frame,"warehouse_recipes","合成",534,cardH+22,recipes,function()
         if not c.compose then showGrid(c,true) end
-    end,true)
+    end)
     if Bag.red(state()) then dot(frame,590,cardH+1,"warehouse_recipes_red") end
 end
 

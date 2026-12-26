@@ -22,7 +22,10 @@ end
 local function button(text, width, handler, id)
     local b=UI.Panel{id=id,width=width,height=54,flexShrink=0,backgroundColor={86,67,42,255},
         borderWidth=1,borderColor={190,157,99,255},justifyContent='center',alignItems='center',onClick=handler}
-    local caption=label(text,23);b._caption=caption;b:AddChild(caption); return b
+    local caption=label(text,23)
+    b:AddChild(caption)
+    if text~='×' then Detail.StyleActionButton(b,caption,text~='取消') end
+    return b
 end
 local function definition(rows, id)
     for _, row in ipairs(rows) do if row.id==id then return row end end
@@ -252,7 +255,6 @@ function M.BuildBag(options)
     local scroll=assert(instance:Find('bag_list'))
     if options.setupScroll then options.setupScroll(scroll.scrollView_) end
     local world=button('天命等级',158,function() M.World.open(options) end,'equipment_bag_world')
-    Detail.StyleActionButton(world,world._caption,true,options.renderSlices)
     header:AddChild(world)
     M.bagList=scroll;M.bagTitle=title
     M.RefreshBag()

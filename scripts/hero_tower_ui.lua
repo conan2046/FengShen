@@ -7,12 +7,12 @@ local S=require("hero_skill")
 local D=require("hero_dialog")
 local Skin=require("hero_rift_skin")
 local Realm=require("hero_realm_skin")
+local Blue=require("hero_scroll_skin")
 local Combat=require("hero_rift_combat_ui")
 local Reward=require("hero_reward_ui")
 local M={}
 local c,draw,start,openSlots,prizes,talents
 local put=D.put
-local gold={255,222,123,255}
 local green={38,108,73,255}
 local rules={
     shield={"连击破盾","每次命中削去一层护盾，破盾后伤害提高","回天剑舞可连续命中，普通飞剑也能破盾"},
@@ -38,8 +38,12 @@ local function bind(p,id,x,y,w,h,fn,face)
 end
 local function plate(p,id,title,x,y,w,h,style,fn)
     local face=Skin.face(p,x,y,w,h)
-    Skin.plate(face,style,w/2,h/2,w,h)
-    light(face,title,w/2,h/2-1,w-22,h*.4)
+    if id:match("^chapter") then
+        Blue.tab(face,w/2,h/2,title,style=="red",style=="locked",w,h)
+    else
+        local caption=text(face,title,w/2,h/2,w-16,h*.4)
+        Blue.paint(face,style=="normal",style=="locked",caption)
+    end
     if fn then bind(p,id,x,y,w,h+8,fn,face) end
 end
 local function dot(p,x,y)
@@ -52,8 +56,7 @@ local function modal(title,h)
     dismiss()
     c.mask=put(c.root,UI.Panel{id="tower_mask",backgroundColor={10,9,15,165},onClick=dismiss},
         c.width/2,c.height/2,c.width,c.height)
-    local p=D.card(c.mask,c.width/2,c.centerY,646,h,c.opt)
-    Realm.heading(p,title,"tower_cancel",dismiss,c.opt.bindPressFeedback)
+    local p=Blue.floatingCard(c.mask,c.width/2,c.centerY,646,h,nil,title,"tower_cancel",dismiss,c.opt.bindPressFeedback)
     return p
 end
 function M.active() return c~=nil end
@@ -102,7 +105,7 @@ prizes=function()
     text(p,"个人最高通关  "..v.p.cleared.." / "..#C.floors.." 层",323,77,480,26)
     for i,ch in ipairs(C.chapters) do
         local y=179+(i-1)*143
-        Skin.part(p,"paper",323,y,574,127)
+        Blue.art(p,"js_bg_02",323,y,574,127)
         text(p,ch.name.."篇",130,y-20,144,25)
         text(p,"通关第 "..ch.last.." 层",130,y+20,150,20)
         for j,row in ipairs(T.rows(ch.bonus)) do D.reward(c.opt.root,p,row,174+90*j,y,76) end
@@ -125,7 +128,7 @@ talents=function()
     for i,t in ipairs(C.talents) do
         local y=171+(i-1)*110
         local n=v.p.points[tostring(i)] or 0
-        Skin.part(p,"paper",323,y,570,97)
+        Blue.art(p,"js_bg_02",323,y,570,97)
         text(p,t.name.."  "..n.."/"..t.cap,139,y,163,25)
         local attr=({[4]="攻击",[5]="防御",[6]="生命"})[t.attr]
         text(p,attr.." +"..(n*t.gainBP/100).."%",310,y,174,24,green)
@@ -156,6 +159,7 @@ openSlots=function(draft)
     for i,group in ipairs(S.cfg.groups) do
         local y=191+(i-1)*119
         local key=tostring(i)
+        Blue.art(p,"js_bg_02",323,y,600,111)
         text(p,group.name,91,y,85,23)
         local j=0
         for _,s in ipairs(S.cfg.active) do
@@ -243,14 +247,14 @@ draw=function()
     end
     local last=v.ch.last
     local preview=f.id<=v.p.cleared and "已首通" or v.playable and "首通奖励" or "奖励预览"
-    D.rect(p,121,y+217,184,145,{35,57,61,185},nil,16)
-    light(p,preview,121,y+177,168,22,gold)
+    Blue.art(p,"jb_bg_01",121,y+217,184,145)
+    text(p,preview,121,y+177,168,22,"#244D79")
     for j,row in ipairs(T.rows(f.drops)) do
         D.reward(c.opt.root,p,row,83+76*(j-1),y+236,66,nil,"tower_reward"..j)
     end
-    D.rect(p,599,y+194,184,99,{35,57,61,185},nil,16)
-    light(p,"个人最高",599,y+174,164,21,gold)
-    light(p,v.p.cleared.." 层",599,y+212,160,25)
+    Blue.art(p,"jb_bg_01",599,y+194,184,99)
+    text(p,"个人最高",599,y+174,164,21,"#244D79")
+    text(p,v.p.cleared.." 层",599,y+212,160,25,"#99501D")
     local bottom=h-c.bottom
     local feet=math.min(bottom-335,h*.72)
     local function model(tier,spine,x,size)
@@ -262,13 +266,13 @@ draw=function()
     light(p,"金吒",159,feet+13,227,23)
     light(p,f.name,553,feet+13,244,23)
     local base=bottom-273
-    D.rect(p,360,base+(h-base)/2,720,h-base,{26,49,51,224},nil,0)
-    D.rect(p,360,base,720,3,{211,168,103,255})
+    Blue.art(p,"qc_bg_02",360,base+(h-base)/2,720,h-base)
+    Blue.art(p,"js_bg_02",360,bottom-46,692,78)
     local rule=rules[f.rule]
-    light(p,"第 "..f.id.." 层  ·  "..rule[1],360,base+37,532,28,gold)
+    text(p,"第 "..f.id.." 层  ·  "..rule[1],360,base+37,532,28,"#244D79")
     local tip=v.playable and rule[2] or v.p.cleared>=last and "本篇已通关，可在登塔礼查看篇章奖励"
         or "通关第 "..(v.first-1).." 层后开放本篇"
-    light(p,tip,360,base+78,647,22)
+    text(p,tip,360,base+78,647,22,"#324D69")
     local title=v.done and "登塔完成" or v.playable and "挑战第 "..f.id.." 层" or "返回当前层"
     plate(p,"start",title,360,base+146,281,78,v.done and "locked" or "red",not v.done and start)
     plate(p,"points","塔印 "..v.free,117,base+147,152,60,"normal",talents)
@@ -276,7 +280,7 @@ draw=function()
     if T.pending(c.st) then dot(p,666,base+121) end
     local rowY=bottom-46
     require("hero_fullscreen").back(p,c.opt,"tower_back",M.close,rowY)
-    light(p,"出战神通",162,rowY,108,21)
+    text(p,"出战神通",162,rowY,108,21,"#244D79")
     for i=1,5 do
         local x=251+64*(i-1)
         local s=S.byId[v.slots[tostring(i)]]
@@ -284,7 +288,7 @@ draw=function()
         if s then Skin.glyph(p,s.icon,x,rowY,45)
         else light(p,"空",x,rowY,50,19) end
     end
-    light(p,v.p.slots and "调整神通 >" or "跟随主线 >",621,rowY,150,21,gold)
+    text(p,v.p.slots and "调整神通 >" or "跟随主线 >",621,rowY,150,21,"#96521C")
     bind(p,"slots",400,rowY,592,75,function()openSlots()end)
     local elapsed=0
     function root:Update(dt)

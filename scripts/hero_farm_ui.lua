@@ -2,10 +2,13 @@ local UI=require("urhox-libs/UI")
 local Battle=require("hero_gear_battle")
 local D=require("hero_dialog")
 local skin=require("hero_realm_skin")
+local S=require("hero_scroll_skin")
+local Theme=require("urhox-libs/UI/Core/Theme")
+local progress=require("hero_progress_bar")
 local J=require("hero_juling")
 local F=require("hero_farm")
 local put,C=D.put,F.cfg
-local white,ice,gold,mint,red="#FFFFFF","#C0EAFF","#FFE59B","#91FFC5","#FFA38D"
+local white,ice,gold,mint,red="#FFFFFF","#546C87","#A15E1F","#257365","#AD412E"
 local function signed(v) return v>0 and "+"..v or tostring(v) end
 local function timeText(sec)
     if sec>=86400 then return (sec//86400).."天"..(sec//3600%24).."小时" end
@@ -17,37 +20,42 @@ return function(root,opt,state,now,art,label,show)
     local p=put(root,UI.Panel{id="farm_main",backgroundImage="image/ui_bg/lingtian.jpg",
         backgroundFit="cover",backgroundColor="#254566"},360,640,720,1280)
     local view,stamp,mask,flashAt,refresh
-    local function hit(id,x,y,w,h,fn)
+    local function hit(id,x,y,w,h,fn,visual)
         local b=put(p,UI.Panel{id="farm_"..id,onClick=function()
             if not mask then refresh(now());fn() end
         end},x,y,w,h)
-        if opt.bindPressFeedback then opt.bindPressFeedback(b) end
+        if opt.bindPressFeedback then opt.bindPressFeedback(b,visual) end
         return b
     end
-    local function bar(x,y,w,h)
-        put(p,UI.Panel{backgroundColor="#112F52",borderRadius=12,borderWidth=1.5,borderColor="#80B4D6",
-            pointerEvents="none"},x,y,w,h)
-        local f=put(p,UI.Panel{backgroundColor="#258CA8",borderRadius=10,pointerEvents="none"},x-w/2+3,y,1,h-4)
-        return function(r)
-            f:SetVisible(r>0)
-            f:SetStyle{width=math.max(1,(w-4)*1.5*math.min(1,r))}
+    local face=Theme.FontFace(nil,"bold")
+    local function fit(t,s,c,size,w)
+        if t.props.text~=s then
+            while size>14 and UI.MeasureTextWidth(s,Theme.FontSize(size),face)>w*1.5 do size=size-1 end
+            t:SetStyle{fontSize=size}
         end
+        show(t,s,c)
     end
-    skin.titlePlate(p,"灵田",360,75,200,44)
-    art(p,"df_ys_22",360,176,662,108)
-    art(p,"icon_104",80,168,58,58)
-    local idle=label(p,"",218,153,226,22,gold)
-    local total=label(p,"",218,194,218,19,ice)
-    local recruit=hit("hire",381,175,116,68,function()p.offer(0)end)
-    art(recruit,"hz_btn_02",58,34,116,52)
-    put(recruit,D.label("招募",35,"#905521"),58,33,108,46)
-    local clock=label(p,"",562,157,226,20)
-    local countdown=bar(563,195,192,16)
+    local function ink(s,x,y,w,size,color,left)
+        local t=D.label(s,size,color or "#365D80")
+        if left then t:SetStyle{textAlign="left"} end
+        return put(p,t,x,y,w,38)
+    end
+    skin.titlePlate(p,"灵田",360,75,200,36,44)
+    art(p,"icon_104",108,141,58,58)
+    local idle=label(p,"",220,141,190,17)
+    local total=label(p,"",408,141,205,17)
+    local recruit=hit("hire",583,141,124,68,function()p.offer(0)end)
+    S.actionFace(recruit,62,34,116,50,false)
+    put(recruit,D.label("招募",28,"#A35B21"),62,33,108,46)
+    art(p,"df_jdt_01",360,198,548,32)
+    local clip=put(p,UI.Panel{overflow="hidden",pointerEvents="none"},360,198,548,32)
+    art(clip,"df_jdt_02",274,16,548,32)
+    local clock=label(p,"",360,198,280,16)
     local dot
-    local notice=label(p,"",360,1171,665,21,gold)
+    local notice=label(p,"",360,1171,665,17,gold)
     local function message(s)
         flashAt=now()
-        show(notice,s,gold)
+        show(notice,s,"#FFE59B")
     end
     local function submit(req)
         req.action,req.level="juling",view.level
@@ -61,14 +69,15 @@ return function(root,opt,state,now,art,label,show)
     local function dismiss()
         if mask then mask:Destroy();mask=nil end
     end
-    local function dialog(title,h)
+    local function dialog(title,w,h)
         mask=put(p,UI.Panel{id="farm_modal",backgroundColor={5,12,29,180},onClick=dismiss},360,640,720,1280)
-        local panel=D.card(mask,360,640,600,h,opt,"farm_card")
-        skin.heading(panel,title,"farm_close",dismiss,opt.bindPressFeedback)
+        local panel=S.card(mask,360,640,w,h,"farm_card")
+        S.heading(panel,title,"farm_close",dismiss,opt.bindPressFeedback)
         return panel
     end
-    local function line(panel,s,y,col)
-        return put(panel,D.label(s,31,col or "#52341C"),300,y,558,42)
+    local function line(panel,s,y)
+        local w=panel.props.width/1.5
+        return put(panel,D.label(s,24,"#365D80"),w/2,y,w-40,40)
     end
     function p.offer(i)
         local hire=i==0
@@ -76,25 +85,38 @@ return function(root,opt,state,now,art,label,show)
         local lv=view["field"..i]
         local nextRow=not hire and C[i][lv+1]
         if not hire and not nextRow then message("设施已满级");return end
-        local panel=dialog(hire and "招募仆役" or "升级"..F.names[i],412)
+        local panel=dialog(hire and "招募仆役" or "升级"..F.names[i],517,518)
         local cost=hire and C.hire or F.row(view,i).cost
         local key=hire and "food" or "wood"
         local name=hire and "食物" or "木材"
-        if hire then
-            line(panel,"招募 1 名仆役，可派往任意有空位的设施",115)
-            line(panel,"闲置仆役   "..F.idle(view).." → "..(F.idle(view)+1),175,"#23645D")
-        else
-            line(panel,"储存上限   "..F.row(view,i).cap.." → "..nextRow.cap,115)
-            line(panel,"仆役上限   "..F.row(view,i).slots.." → "..nextRow.slots,175,"#23645D")
+        line(panel,hire and "招募 1 名仆役，可派往任意空闲工位" or "升级后可增加储量和仆役工位",104)
+        S.art(panel,"bb_ys_03",258,124,478,4)
+        S.art(panel,"sy_ys_01",107,298,148,41)
+        for n=0,2 do S.art(panel,"jb_ys_04",350,166+52*n,279,38) end
+        art(panel,hire and "icon_105" or "icon_106",107,210,108,108)
+        put(panel,D.label(name,28,"#FFFFFF"),107,298,130,38)
+        local function stat(y)
+            local t=D.label("",30,white,"#35587D")
+            t:SetStyle{textAlign="left"}
+            put(panel,t,352,y,244,37)
+            return function(s,c)
+                fit(t,s,c or white,24,228)
+            end
         end
-        local price=line(panel,"",245)
+        local first,second,price=stat(166),stat(218),stat(270)
+        if hire then
+            first("仆役总数 "..view.workers.." → "..(view.workers+1))
+            second("闲置仆役 "..F.idle(view).." → "..(F.idle(view)+1))
+        else
+            first("储量上限 "..F.row(view,i).cap.." → "..nextRow.cap)
+            second("仆役工位 "..F.row(view,i).slots.." → "..nextRow.slots)
+        end
         function mask.sync()
-            price:SetText(name.."   "..view[key].." / "..cost)
-            price:SetStyle{fontColor=view[key]>=cost and "#23645D" or "#B33B24"}
+            price(name.."消耗 "..view[key].." / "..cost,view[key]<cost and "#FFCEAB" or white)
         end
         mask.sync()
-        D.button(panel,"farm_cancel","取消",175,336,true,dismiss)
-        D.button(panel,"farm_confirm",hire and "招募" or "升级",425,336,false,function()
+        S.button(panel,"farm_cancel","取消",132,414,true,dismiss)
+        S.button(panel,"farm_confirm",hire and "招募" or "升级",384,414,false,function()
             if not mask then return end
             refresh(now())
             dismiss()
@@ -104,7 +126,7 @@ return function(root,opt,state,now,art,label,show)
     end
     art(p,"phb_btn_01",57,75,48,48)
     hit("help",57,75,84,84,function()
-        local panel=dialog("灵田说明",518)
+        local panel=dialog("灵田说明",600,566)
         for i,s in ipairs({
             "每 "..C.tick.." 秒结算一次，离线期间照常生产。",
             "兽场每人产 1 食物，招募 1 人消耗 "..C.hire.." 食物。",
@@ -113,7 +135,7 @@ return function(root,opt,state,now,art,label,show)
             "点减号收回仆役，再点加号派往其他设施。",
             "消耗木材升级设施，可扩大仓库、增加工位。",
             "木材、灵草和玄铁可在聚灵阵页直接使用。"
-        }) do line(panel,s,52+i*57) end
+        }) do line(panel,s,66+i*55) end
     end)
     local function assign(i,d)
         local n=view["men"..i]
@@ -126,28 +148,36 @@ return function(root,opt,state,now,art,label,show)
         submit{op="assign",index=i,delta=d,count=n}
     end
     local rows={}
+    -- 四行互不覆盖。先放共用底板，再放功能图标和文字，减少换图集。
     for i=1,4 do
-        local y=350+(i-1)*229
-        art(p,"df_ys_22",360,y,662,212)
-        art(p,"icon_"..(104+i),92,y-37,76,76)
-        local row={}
-        rows[i]=row
-        row.name=label(p,"",216,y-62,180,24,gold)
-        row.rate=label(p,"",211,y-19,174,18)
-        row.men=label(p,"",404,y-41,116,21)
+        local y=344+(i-1)*226
+        rows[i]={y=y}
+        local row=rows[i]
+        art(p,"df_ys_30",360,y,696,211)
+        art(p,"df_ys_29",360,y+67,650,42)
+        art(p,"icon_"..(104+i),102,y-29,106,106)
+        row.wood=art(p,"icon_106",522,y+20,30,30)
+        local set,minus,plus=require("hero_detail_ui").stepper(p,476,632,y+67,26)
+        row.setMen=set
         for _,d in ipairs({-1,1}) do
             local kind=d<0 and "minus" or "plus"
-            local b=hit(kind.."_"..i,404+85*d,y-41,58,72,function()assign(i,d)end)
-            D.symbol(b,kind,29,36,42)
+            hit(kind.."_"..i,554+78*d,y+67,62,62,function()assign(i,d)end,d<0 and minus or plus)
         end
-        local up=hit("up_"..i,598,y-52,133,64,function()p.offer(i)end)
-        art(up,"hz_btn_02",66.5,32,133,58)
-        row.up=put(up,D.label("升级",35,"#905521"),66.5,31,110,46)
-        row.cost=label(p,"",598,y-2,176,18)
-        row.info=label(p,"",278,y+23,448,18,ice)
-        row.bar=bar(252,y+67,382,34)
-        row.count=label(p,"",252,y+67,364,19)
-        row.status=label(p,"",564,y+67,223,18,mint)
+    end
+    for i,row in ipairs(rows) do
+        local up=hit("up_"..i,565,row.y-22,133,64,function()p.offer(i)end)
+        S.actionFace(up,66.5,32,130,56,false)
+        row.up=put(up,D.label("升级",30,"#A35B21"),66.5,30,110,46)
+        row.bar=progress(p,309,row.y+10,278,34)
+    end
+    for _,row in ipairs(rows) do
+        local y=row.y
+        row.name=ink("",291,y-69,240,31,"#284E74",true)
+        row.rate=ink("",291,y-32,240,26,nil,true)
+        row.cost=ink("",587,y+20,99,24)
+        row.status=ink("",558,y-66,211,29,mint)
+        row.count=label(p,"",309,y+10,270,17)
+        row.info=label(p,"",246,y+67,375,16)
     end
     refresh=function(at)
         view,stamp=J.view(state(),at),at
@@ -157,7 +187,7 @@ return function(root,opt,state,now,art,label,show)
         show(idle,"闲置仆役  "..F.idle(view))
         show(total,"已派遣 "..(view.workers-F.idle(view)).." / "..view.workers)
         show(clock,remain.." 秒后结算")
-        countdown((C.tick-remain)/C.tick)
+        clip:SetStyle{width=548*1.5*math.min(1,math.max(0,remain/C.tick))}
         if not dot then dot=art(p,"common_redpoint",535,1206,30,30) end
         dot:SetVisible(J.ready(state(),at))
         for i,r in ipairs(rows) do
@@ -170,14 +200,15 @@ return function(root,opt,state,now,art,label,show)
             local rate=n
             if i>1 then rate=lack and 0 or math.min(n,math.max(0,cfg.cap-stock))
             elseif full and net>0 then rate=use end
-            show(r.rate,F.goods[i].." "..signed(rate).."/"..C.tick.."秒",rate==0 and ice or white,rate>=100 and 16 or 18)
-            show(r.men,n.."/"..cfg.slots,white,cfg.slots>=1000 and 16 or 20)
+            show(r.rate,F.goods[i].." "..signed(rate).." / "..C.tick.."秒",rate==0 and ice or "#365D80",rate>=100 and 15 or 17)
+            r.setMen(n.." / "..cfg.slots)
             show(r.up,max and "满级" or "升级")
-            show(r.cost,max and "" or "木材 "..cfg.cost,view.wood<cfg.cost and red or white)
-            show(r.info,i==1 and "每轮耗粮 "..(lack and 0 or use).."   食物净产 "..signed(rate-(lack and 0 or use))
-                or "每名仆役每轮消耗 "..C.eat[i].." 食物")
+            r.wood:SetVisible(not max)
+            fit(r.cost,max and "" or tostring(cfg.cost),view.wood<cfg.cost and red or "#365D80",24,96)
+            fit(r.info,i==1 and "每轮耗粮 "..(lack and 0 or use).."   食物净产 "..signed(rate-(lack and 0 or use))
+                or "每名仆役每轮消耗 "..C.eat[i].." 食物",white,24,366)
             r.bar(stock/cfg.cap)
-            show(r.count,stock.." / "..cfg.cap)
+            fit(r.count,stock.." / "..cfg.cap,white,25,262)
             local status,col
             if net<0 then
                 local batches=stock//(-net)
@@ -198,11 +229,11 @@ return function(root,opt,state,now,art,label,show)
                     status,col="生产中",mint
                 else status,col=timeText((rounds-1)*C.tick+remain).."后储满",mint end
             end
-            show(r.status,status,col)
+            fit(r.status,status,col,24,200)
         end
         if mask and mask.sync then mask.sync() end
         if not flashAt or at-flashAt>2 then
-            show(notice,lack and "食物不足，请将仆役调往兽场" or "木材、灵草、玄铁可直接用于升级聚灵阵",lack and red or white)
+            show(notice,lack and "食物不足，请将仆役调往兽场" or "木材、灵草、玄铁可直接用于升级聚灵阵",lack and "#FFB99D" or white)
         end
     end
     function p:Update()

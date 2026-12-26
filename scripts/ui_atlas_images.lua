@@ -27,6 +27,7 @@ function M.selectionFrame()
     return UI.Panel{backgroundImage="image/item_selected.png",backgroundFit="sliced",
         backgroundSlice={12,12,12,12},pointerEvents="none"}
 end
+
 -- 进化材料底板的纯色中心有一行五个透明像素。中心只取完好的色块，边框仍取完整原图。
 local centerRegions={
     ["image/evolution/Panel_Materials_Default.png"]={32,32,16,16},
@@ -34,6 +35,30 @@ local centerRegions={
 local compressedSlices={
     ['image/Panel_Attr_RowBg_904.png']={slice={0,32,0,32}},
 }
+-- 兼容旧背包、技能树和试炼的逻辑键。新主线仍按神通配置直接裁取 8 × 8 图集。
+local skillCells={
+    shield_ice=10,sk_berserk=18,sk_blood=3,sk_breaker=6,sk_crit=11,
+    sk_execution=7,sk_flame=22,sk_gale=12,sk_god=14,sk_heal=27,
+    sk_meteor=28,sk_phoenix=24,sk_samsara=17,sk_shadow=21,sk_slash=1,
+    sk_soul=23,sk_storm=34,sk_thorns=13,sk_titan=9,sk_wind=4,
+}
+local skillFrames={}
+local function skillFrame(cell)
+    if not skillFrames[cell] then
+        local side=144
+        skillFrames[cell]={sourceSize={w=side,h=side},offset={x=0,y=0},
+            frame={x=(cell-1)%8*side,y=(cell-1)//8*side,w=side,h=side}}
+    end
+    return skillFrames[cell]
+end
+
+function M.legacyFrame(path)
+    local gem=path:match('^image/Skill_Gen_([1-6])%.png$')
+    if gem then return 'hero_gems','item_30'..gem..'001' end
+    local q=path:match('^image/ui_dikuang_icon_0([1-8])%.png$')
+    if q then return 'hero_equipment','equip_quality_'..q..'_helmet' end
+end
+
 -- 单页图集共用同一份下载清单和就绪判断，不能将帧名送入图片缓存。
 local atlasDir='image/ui_atlases/'
 function M.prefetch(groups)
@@ -84,36 +109,14 @@ function M.ready(groups)
     return true
 end
 
--- 兼容旧背包、技能树和试炼的逻辑键。新主线仍按神通配置直接裁取 8 × 8 图集。
-local skillCells={
-    shield_ice=10,sk_berserk=18,sk_blood=3,sk_breaker=6,sk_crit=11,
-    sk_execution=7,sk_flame=22,sk_gale=12,sk_god=14,sk_heal=27,
-    sk_meteor=28,sk_phoenix=24,sk_samsara=17,sk_shadow=21,sk_slash=1,
-    sk_soul=23,sk_storm=34,sk_thorns=13,sk_titan=9,sk_wind=4,
-}
-local skillFrames={}
-local function skillFrame(cell)
-    if not skillFrames[cell] then
-        local side=144
-        skillFrames[cell]={sourceSize={w=side,h=side},offset={x=0,y=0},
-            frame={x=(cell-1)%8*side,y=(cell-1)//8*side,w=side,h=side}}
-    end
-    return skillFrames[cell]
-end
-
-function M.legacyFrame(path)
-    local gem=path:match('^image/Skill_Gen_([1-6])%.png$')
-    if gem then return 'hero_gems','item_30'..gem..'001' end
-    local q=path:match('^image/ui_dikuang_icon_0([1-8])%.png$')
-    if q then return 'hero_equipment','equip_quality_'..q..'_helmet' end
-end
-
 local function resolve(path)
     if type(path)~='string' then return end
     local atlas,frame=path:match('^atlas:([%w_]+):([%w_]+)$')
     if atlas then return atlas,frame end
     local scripture=path:match('^image/hero_yuxu/([%w_]+)%.png$')
     if scripture then return 'hero_yuxu',scripture end
+    local mark=path:match('^image/hero_marks/([%w_]+)%.png$')
+    if mark then return 'hero_marks',mark end
     local gem=path:match('^image/hero_gems/([%w_]+)%.png$')
     if gem then return 'hero_gems',gem end
     local gear=path:match('^image/hero_equipment/([%w_]+)%.png$')
@@ -234,6 +237,9 @@ function M.Install(UI)
             if self.atlasSliceScale or key=="image__item_selected" then
                 -- 图集按 720 宽出图，转到 1080 设计坐标后四角仍按原像素显示。
                 local scale=self.atlasSliceScale or 1080/720
+                top,right,bottom,left=st*scale,sr*scale,sb*scale,sl*scale
+            elseif group=="hero_marks" and key=="altar" then
+                local scale=w/sw
                 top,right,bottom,left=st*scale,sr*scale,sb*scale,sl*scale
             end
             if compressed and compressed.aspect and (originalFit=='contain' or originalFit=='cover') then

@@ -198,9 +198,9 @@ function M.logs(c,p)
         text(body,string.format("%+d",v.delta),508,y-32,104,25,color)
         if v.action=="复仇" then
             local b=ui.buttonFace(body,460,y+22,163,52,"red")
-            text(b,"复仇",50,24,70,22,cream,true)
+            text(b,"复仇",50,24,70,22,"#9C5920")
             D.icon(b,require("hero_arena_config").rule.ticket,103,24,31)
-            text(b,1,127,24,30,21,cream,true)
+            text(b,1,127,24,30,21,"#9C5920")
             tap(body,"revenge"..i,460,y+22,163,52,function()ui.submit("revenge",v.uid,v.id)end,b)
         elseif v.action then text(body,v.action,460,y+21,169,21,v.action=="已复仇" and green or brown)
         else

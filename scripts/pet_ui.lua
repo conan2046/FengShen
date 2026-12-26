@@ -260,11 +260,7 @@ function M.Refresh(preserveActions)
             level:SetStyle{textAlign='center',lineHeight=1,pointerEvents='none'};put(card,level,42,102,86,32)
         end
         if M.selected==id then
-            -- 叠加内缩的同一九宫框，加粗边缘并保留原美术的圆角。
-            for inset=0,8,2 do
-                put(card,UI.Panel{backgroundImage='image/item_selected.png',backgroundFit='sliced',
-                    backgroundSlice={12,12,12,12},pointerEvents='none'},inset,inset,140-inset*2,140-inset*2)
-            end
+            put(card,require('ui_atlas_images').selectionFrame(),0,0,140,140)
         end
         if state.equipped==id then
             local active=UI.Panel{backgroundColor={48,162,29,255},borderWidth=1,borderColor={212,255,157,255},borderRadius=3,rotate=-32,
@@ -330,10 +326,10 @@ function M.Refresh(preserveActions)
     local function button(id, text, fn, highlighted)
         local b
         if highlighted then
-            b=UI.Panel{id='pet_action_'..id,width=290,height=87.5,backgroundImage='image/ui_btn_xuanzhong.png',
-                backgroundFit='fill',justifyContent='center',alignItems='center'}
-            b:AddChild(UI.Label{text=text,fontSize=28,fontWeight='bold',fontColor={255,255,255,255},
-                textStroke={width=2,color={52,33,18,255}},pointerEvents='none'})
+            b=UI.Panel{id='pet_action_'..id,width=290,height=87.5,justifyContent='center',alignItems='center'}
+            local caption=UI.Label{text=text,fontSize=28,fontWeight='bold',pointerEvents='none'}
+            b:AddChild(caption)
+            require("hero_scroll_skin").paint(b,false,false,caption)
         else
             local iconName=id=='rebirth' and 'rebirth' or (state.equipped==def.id and 'unequip' or 'equip')
             b=UI.Panel{id='pet_action_'..id,width=120,height=120,flexDirection='column',gap=0,
@@ -465,16 +461,16 @@ function M.Guide(step)
     end
     put(box,guideLabel(line,20),24,y,414,34)
     local nextButton=UI.Button{id='pet_guide_next',text=step==4 and '知道了' or '下一步',width=108,height=51,fontFamily='sans',fontSize=15,
-        backgroundColor={232,197,118,255},hoverBackgroundColor={232,197,118,255},pressedBackgroundColor={232,197,118,255},
-        backgroundGradient=false,borderWidth=2,borderColor={164,123,52,255},borderRadius=7,padding=0,boxShadow=false,
-        textColor={98,71,30,255},onClick=function()
+        padding=0,onClick=function()
             if step<4 then M.Guide(step+1) else M.CloseGuide(true) end
         end}
+    require('hero_scroll_skin').paintButton(nextButton,false)
     M.options.bindPressFeedback(nextButton);put(box,nextButton,24,157,108,51)
     local skip=UI.Button{id='pet_guide_skip',text='跳过引导',fontFamily='sans',fontSize=12.75,
         textColor={162,139,101,255},backgroundColor={0,0,0,0},hoverBackgroundColor={0,0,0,0},pressedBackgroundColor={0,0,0,0},
         backgroundGradient=false,borderWidth=0,padding=0,boxShadow=false,onClick=function()M.CloseGuide(true)end}
     M.options.bindPressFeedback(skip);put(box,skip,326,157,112,43)
+    require('hero_scroll_skin').paintButton(skip,true)
     overlay:AddChild(box);M.options.root:AddChild(overlay);M.guide=overlay
 end
 function M.OpenGuide(gm) M.CloseGuide();M.guideGM=gm==true;M.Guide(1) end

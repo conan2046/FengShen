@@ -24,7 +24,7 @@ local effect=require("hero_auto_fx").task
 
 return function(holder,go,feedback)
     local panel=UI.Panel{id="hero_task",width=364.5,height=108,borderRadius=20,
-        backgroundColor={151,85,29,35},onClick=function()go("task")end}
+        backgroundColor={47,117,168,39},onClick=function()go("task")end}
     holder:AddChild(panel)
     local token=UI.Panel{id="hero_task_reward",position="absolute",left=5.25,top=5.25,width=97.5,height=97.5,
         alignItems="center",justifyContent="center",pointerEvents="none"}
@@ -36,8 +36,8 @@ return function(holder,go,feedback)
     token:AddChild(amount)
     panel:AddChild(token)
     feedback(panel,token)
-    local title=label("title",114,19,210,34,taskSize,{72,36,15,255})
-    local progress=label("progress",114,55,205,34,taskSize,{131,57,16,255})
+    local title=label("title",114,19,210,34,taskSize,{21,54,84,255})
+    local progress=label("progress",114,55,205,34,taskSize,{34,84,127,255})
     panel:AddChild(title)
     panel:AddChild(progress)
     local ready=effect(panel,progress)

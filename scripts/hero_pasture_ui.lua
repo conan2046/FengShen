@@ -123,8 +123,9 @@ local function challenge()
 end
 local function action(p,id,title,x,y,on,fn)
     local face=Skin.face(p,x,y,177,66)
-    Skin.plate(face,on and "red" or "locked",88.5,33,177,66)
-    label(face,title,88.5,33,144,30,on and D.white or {213,210,202,255},on and "#542117" or "#464441")
+    local buttons=require("hero_scroll_skin")
+    buttons.paint(face,false,not on)
+    buttons.actionLabel(face,title,88.5,31,144,50,30,false,not on)
     tap(p,id,x,y,177,66,fn,face)
 end
 local function rewards(p,x,y,w,row,passed)

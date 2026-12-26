@@ -269,6 +269,7 @@ return function(M, ctx)
                 ctx.common.gameToast("复制失败，当前用户 ID：" .. uidText, { duration = 3, variant = 'warning' })
             end
         end
+        require("hero_scroll_skin").paintButton(copyButton,true)
         ctx.common.bindPressFeedback(copyButton)
         local audioChecks={}
         local function bindToggle(id, readValue, writeValue)
@@ -366,7 +367,9 @@ return function(M, ctx)
                 end
             end)
         end
+        require("hero_scroll_skin").paint(saveSyncModeButton, false, false, saveSyncModeButton:GetChildren()[1])
         ctx.common.bindPressFeedback(saveSyncModeButton)
+        require("hero_scroll_skin").paint(cloudSyncButton, true, false, cloudSyncButton:GetChildren()[1])
         ctx.common.bindPressFeedback(cloudSyncButton)
 
         local buildDropdown = assert(instance:Find("build_dropdown"))
@@ -409,6 +412,7 @@ return function(M, ctx)
                 saveBuild(false)
             end
         end
+        require("hero_scroll_skin").paint(saveBuildButton, false, false, saveBuildButton:GetChildren()[1])
         ctx.common.bindPressFeedback(saveBuildButton)
         ctx.view.trafficLabel = assert(instance:Find("traffic"), "设置页 UI 缺少 traffic")
         ctx.view.updateRateLabel = assert(instance:Find("update_rate"), "设置页 UI 缺少 update_rate")

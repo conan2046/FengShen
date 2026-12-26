@@ -11,12 +11,7 @@ local function text(id,value,w,h,size,color,align,stroke)
         whiteSpace="nowrap",pointerEvents="none",flexShrink=0}
 end
 local function action(id,title,w,primary,cb)
-    local b=UI.Panel{id="equipment_recommend_"..id,width=w,height=96,borderRadius=10,borderWidth=4,
-        borderColor={73,39,21,255},backgroundGradient=primary and require("hero_realm_skin").primaryGradient()
-            or {type="linear",direction="to-bottom",from={221,187,138,255},to={176,137,95,255}},
-        justifyContent="center",alignItems="center",onClick=cb}
-    b:AddChild(text(nil,title,w-8,66,31,{255,244,212,255},"center","#54291B"))
-    return b
+    return require("hero_scroll_skin").action("equipment_recommend_"..id,title,w/1.5,64,not primary,cb,31)
 end
 
 local function frame(host,key,q,h)
@@ -34,8 +29,9 @@ local function frame(host,key,q,h)
     end
     local outer=UI.Panel{id=key.."_card",width=453,height=h,backgroundColor=border,
         borderWidth=4,borderRadius=9,borderColor={66,39,32,255},alignItems="center",justifyContent="center"}
-    local paper=UI.Panel{width=433,height=h-20,borderWidth=2,borderColor={137,91,55,255},
-        backgroundColor={241,220,184,255},paddingTop=21,paddingBottom=32,alignItems="center"}
+    -- 保留装备品质外沿和流光。内卡去掉旧描边后以等量内边距保持属性起点。
+    local paper=UI.Panel{width=433,height=h-20,paddingTop=23,paddingBottom=34,alignItems="center"}
+    require("hero_scroll_skin").art(paper,"qc_bg_02",433/3,(h-20)/3,433/1.5,(h-20)/1.5)
     outer:AddChild(paper)
     host:AddChild(outer)
     return paper

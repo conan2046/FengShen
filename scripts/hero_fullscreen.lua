@@ -17,9 +17,14 @@ local function drawPaper(self,vg,handle,iw,ih,l,edges,radius,tint,opacity)
     slices.Draw(vg,handle,iw,ih,{0,a,iw-r,iw},{0,t,ih-b,ih},dx,dy,tint,opacity)
 end
 
-function M.mount(root)
-    root:SetStyle{backgroundImage="image/ui_bg/mist_terrace.jpg",
-        backgroundFit="sliced",backgroundSlice={600,16,112,16}}
+function M.mount(root,background)
+    if background=="js_bg_01" then
+        root:SetStyle{backgroundImage="image/ui_bg/js_bg_01.jpg",
+            backgroundFit="sliced",backgroundSlice={585,1,1,1}}
+    else
+        root:SetStyle{backgroundImage="image/ui_bg/mist_terrace.jpg",
+            backgroundFit="sliced",backgroundSlice={600,16,112,16}}
+    end
     root.RenderSlicedImage=drawPaper
     return root
 end
@@ -70,6 +75,14 @@ function M.back(p,opt,id,fn,y,x,w,h)
     local node=put(p,UI.Panel{id=id,onClick=fn},x or 54,y or 1234,w,h)
     local face=image(node,"atlas:common:df_btn_01",w/2,h/2,70,81)
     if opt.bindPressFeedback then opt.bindPressFeedback(node,face,1.05) end
+end
+
+-- 底栏按 720 宽坐标右排。弹窗传入自身的右边界，热区与红点使用同一个中心。
+function M.tabX(i,count,right)
+    return (right or 694)-72-(count-i)*162
+end
+function M.bottomTab(p,x,y,name,selected,locked)
+    require("hero_scroll_skin").tab(p,x,y,name,selected,locked,144,60,locked)
 end
 
 function M.tab(p,x,y,name,selected,locked)

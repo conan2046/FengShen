@@ -351,7 +351,7 @@ local function purchase(ctx,n,back,missing,result)
     require("hero_realm_skin").closeButton(b,"rune_buy_close",close,ctx.bindPressFeedback)
     require("hero_realm_skin").titlePlate(b,"购买唤法符卷",394/1.5,42,266,29,46)
     word(b,"每卷 "..P.coin[2].." 金锭　已有 "..R.count(st,P.single[1]).." 卷",394,145,744,64,22,cream)
-    local setQuantity=require("hero_detail_ui").quantity(b,338/1.5,235/1.5,118,74/1.5,25,true)
+    local setQuantity
     require("hero_dialog").icon(b,P.coin[1],150,332/1.5,42)
     local total=word(b,"",435,332,317,72,22,cream)
     local function set(v)
@@ -361,9 +361,10 @@ local function purchase(ctx,n,back,missing,result)
         total:SetText(s)
     end
     if limit>0 then
+        local minusX,plusX=190,486
+        setQuantity=require("hero_detail_ui").stepper(b,minusX/1.5,plusX/1.5,235/1.5,25)
         for i,kind in ipairs({"minus","plus"}) do
-            local step=box(b,i==1 and 190 or 486,235,88,74,nil,0,nil,function()set(count+(i==1 and -1 or 1))end,"rune_buy_"..kind)
-            require("hero_dialog").symbol(step,kind,44/1.5,37/1.5,44)
+            box(b,i==1 and minusX or plusX,235,88,74,nil,0,nil,function()set(count+(i==1 and -1 or 1))end,"rune_buy_"..kind)
         end
         button(b,617,235,134,"最大",function()set(limit)end,"rune_buy_max")
         set(count)

@@ -203,10 +203,8 @@ function M.Refresh(locate)
     if locate and latest then scroll:SetScrollDirect(0,math.max(0,math.min(math.floor((latest-1)/3)*66,rows*66-8-110))) end
     local disabled=p.activated or not latest
     local btn=UI.Button{id='atlas_action',text=p.activated and T.activated or latest and T.claim or T.unclaimed,
-        width=520,height=70,fontSize=22,fontFamily='sans',textColor={255,243,182,255},backgroundImage=art..'Button_Evolve_Normal.png',
-        disabledBackgroundImage=art..'Button_Skill_Normal.png',backgroundFit=disabled and 'sliced' or 'fill',
-        backgroundSlice={16,16,16,16},backgroundGradient=false,borderWidth=0,disabled=disabled}
-    if not disabled then ImageSlices.Attach(btn,'Button_Evolve_Normal') end
+        width=520,height=70,fontSize=22,fontFamily='sans',disabled=disabled}
+    require('hero_scroll_skin').paintButton(btn,false,disabled)
     btn.props.onClick=function()
         local ok,points
         if latest then ok,points=GD.ClaimMonsterAtlas(entry,latest) end

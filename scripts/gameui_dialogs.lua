@@ -22,9 +22,10 @@ return function(M, ctx)
         card:AddChild(UI.Label { text = title, fontSize = 36, fontColor = { 60, 45, 20, 255 }, fontWeight = "bold" })
         card:AddChild(UI.Label { text = body, fontSize = 22, fontColor = { 60, 50, 40, 255 }, textAlign = "center", whiteSpace = "normal", maxLines = 8, lineHeight = 1.5 })
         local label = GD.TXT("btn_confirm")
-        local btn = UI.Panel { width = 320, height = 66, backgroundImage = "image/ui_btn_xuanzhong.png", backgroundFit = "fill", justifyContent = "center", alignItems = "center", marginTop = 6 }
+        local btn = UI.Panel { width = 320, height = 66, justifyContent = "center", alignItems = "center", marginTop = 6 }
         local btnLabel = UI.Label { text = label, fontSize = 26, fontColor = ctx.common.colors.ink, fontWeight = "bold" }
         btn:AddChild(btnLabel)
+        require("hero_scroll_skin").paint(btn, false, false, btnLabel)
         btn.props.onClick = function() overlay:Destroy() end
         ctx.common.bindPressFeedback(btn)
         card:AddChild(btn)
@@ -76,9 +77,11 @@ return function(M, ctx)
         card:AddChild(resultBox)
         card:AddChild(UI.Label { text = "按已清层数、波数、耗时排序；达标表示达到目标层", width = 900,
             fontSize = 14, fontColor = { 100, 85, 65, 255 }, textAlign = "center" })
-        local btn = UI.Panel { width = 280, height = 58, backgroundImage = "image/ui_btn_xuanzhong.png", backgroundFit = "fill",
+        local btn = UI.Panel { width = 280, height = 58,
             justifyContent = "center", alignItems = "center" }
-        btn:AddChild(UI.Label { text = "关闭", fontSize = 23, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
+        local btnLabel = UI.Label { text = "关闭", fontSize = 23, fontColor = ctx.common.colors.ink, fontWeight = "bold" }
+        btn:AddChild(btnLabel)
+        require("hero_scroll_skin").paint(btn, true, false, btnLabel)
         btn.props.onClick = function() overlay:Destroy() end
         card:AddChild(btn)
         overlay:AddChild(card)
@@ -95,9 +98,11 @@ return function(M, ctx)
         card:AddChild(UI.Label { text = title, fontSize = 36, fontColor = { 60, 45, 20, 255 }, fontWeight = "bold" })
         card:AddChild(UI.Label { text = body, width = "100%", fontSize = 22, fontColor = { 60, 50, 40, 255 }, textAlign = "center", whiteSpace = "normal", maxLines = 10, lineHeight = 1.5 })
         local btnRow = UI.Row { gap = 20, marginTop = 6 }
-        local function mkBtn(label, cb)
-            local btn = UI.Panel { width = 270, height = 66, backgroundImage = "image/ui_btn_xuanzhong.png", backgroundFit = "fill", justifyContent = "center", alignItems = "center" }
-            btn:AddChild(UI.Label { text = label, fontSize = 26, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
+        local function mkBtn(label, cb, secondary)
+            local btn = UI.Panel { width = 270, height = 66, justifyContent = "center", alignItems = "center" }
+            local btnLabel = UI.Label { text = label, fontSize = 26, fontColor = ctx.common.colors.ink, fontWeight = "bold" }
+            btn:AddChild(btnLabel)
+            require("hero_scroll_skin").paint(btn, secondary, false, btnLabel)
             btn.props.onClick = cb
             ctx.common.bindPressFeedback(btn)
             return btn
@@ -107,7 +112,7 @@ return function(M, ctx)
             if resolved then return end
             resolved = true; overlay:Destroy()
             if options.onCancel then options.onCancel() end
-        end))
+        end, true))
         btnRow:AddChild(mkBtn(confirmLabel or GD.TXT("btn_enter"), function()
             if resolved then return end
             resolved = true; overlay:Destroy(); onConfirm()
@@ -326,9 +331,10 @@ return function(M, ctx)
         showPage(options.trialIntro and "trial" or "gameplay")
         card:AddChild(scroll)
         local close = UI.Panel { id = options.trialIntro and "trial_intro_confirm" or nil,
-            width = options.trialIntro and 360 or 260, height = 66, backgroundImage = "image/ui_btn_xuanzhong.png",
-            backgroundFit = "fill", justifyContent = "center", alignItems = "center" }
-        close:AddChild(UI.Label { text = options.trialIntro and "知道了，开始挑战" or "知道了", fontSize = 26, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
+            width = options.trialIntro and 360 or 260, height = 66, justifyContent = "center", alignItems = "center" }
+        local btnLabel = UI.Label { text = options.trialIntro and "知道了，开始挑战" or "知道了", fontSize = 26, fontColor = ctx.common.colors.ink, fontWeight = "bold" }
+        close:AddChild(btnLabel)
+        require("hero_scroll_skin").paint(close, false, false, btnLabel)
         local resolved = false
         close.props.onClick = function()
             if resolved then return end
@@ -386,11 +392,11 @@ return function(M, ctx)
         for _, option in ipairs({ { guide.manualText, false }, { guide.recommendedText, true } }) do
             local recommended = option[2]
             local button = UI.Panel { id = recommended and "new_player_recommended" or "new_player_manual",
-                width = width - 88, height = 78, backgroundImage = "image/ui_btn_xuanzhong.png",
-                -- RenderSlicedImage 按数组读取：上、右、下、左（命名字段不会生效）。
-                backgroundFit = "sliced", backgroundSlice = { 20, 60, 20, 60 },
+                width = width - 88, height = 78,
                 justifyContent = "center", alignItems = "center" }
-            button:AddChild(UI.Label { text = option[1], fontSize = 26, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
+            local btnLabel = UI.Label { text = option[1], fontSize = 26, fontColor = ctx.common.colors.ink, fontWeight = "bold" }
+            button:AddChild(btnLabel)
+            require("hero_scroll_skin").paint(button, not recommended, false, btnLabel)
             button.props.onClick = function() choose(recommended) end
             ctx.common.bindPressFeedback(button)
             card:AddChild(button)
@@ -421,9 +427,10 @@ return function(M, ctx)
         card:AddChild(offlineRewardAmountLabel)
         card:AddChild(UI.Label { text = "离线超过 3 分钟后，每分钟 1 点，最多 600 点", fontSize = 20,
             fontColor = { 92, 76, 53, 255 }, textAlign = "center" })
-        local button = UI.Panel { id = "offline_reward_claim", width = 280, height = 66, backgroundImage = "image/ui_btn_xuanzhong.png",
-            backgroundFit = "fill", justifyContent = "center", alignItems = "center" }
-        button:AddChild(UI.Label { text = "领取", fontSize = 26, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
+        local button = UI.Panel { id = "offline_reward_claim", width = 280, height = 66, justifyContent = "center", alignItems = "center" }
+        local btnLabel = UI.Label { text = "领取", fontSize = 26, fontColor = ctx.common.colors.ink, fontWeight = "bold" }
+        button:AddChild(btnLabel)
+        require("hero_scroll_skin").paint(button, false, false, btnLabel)
         local errorLabel = UI.Label { text = "", fontSize = 20, fontColor = { 180, 55, 45, 255 }, textAlign = "center" }
         local claiming = false
         button.props.onClick = function()
@@ -468,9 +475,10 @@ return function(M, ctx)
                     local row = UI.Row { width = 750, height = 58, gap = 10, alignItems = "center" }
                     row:AddChild(UI.Label { text = string.format("%s %d 个 = %d 个属性点", q.name,
                         q.exchangeCount, q.exchangePoints), width = 390, fontSize = 21, fontColor = q.rgba })
-                    local button = UI.Panel { width = 180, height = 52, backgroundImage = "image/ui_btn_xuanzhong.png",
-                        backgroundFit = "fill", justifyContent = "center", alignItems = "center" }
-                    button:AddChild(UI.Label { text = "兑换", fontSize = 22, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
+                    local button = UI.Panel { width = 180, height = 52, justifyContent = "center", alignItems = "center" }
+                    local btnLabel = UI.Label { text = "兑换", fontSize = 22, fontColor = ctx.common.colors.ink, fontWeight = "bold" }
+                    button:AddChild(btnLabel)
+                    require("hero_scroll_skin").paint(button, false, false, btnLabel)
                     button.props.onClick = function()
                         if GD.ExchangeAvailable(kind, q.id) < q.exchangeCount then
                             M.ShowWarning("可兑换数量不足", nil, nil, true); return
@@ -492,9 +500,10 @@ return function(M, ctx)
                 end
             end
         end
-        local close = UI.Panel { width = 220, height = 58, marginTop = 8, backgroundImage = "image/ui_btn_xuanzhong.png",
-            backgroundFit = "fill", justifyContent = "center", alignItems = "center" }
-        close:AddChild(UI.Label { text = "关闭", fontSize = 23, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
+        local close = UI.Panel { width = 220, height = 58, marginTop = 8, justifyContent = "center", alignItems = "center" }
+        local btnLabel = UI.Label { text = "关闭", fontSize = 23, fontColor = ctx.common.colors.ink, fontWeight = "bold" }
+        close:AddChild(btnLabel)
+        require("hero_scroll_skin").paint(close, true, false, btnLabel)
         close.props.onClick = function() overlay:Destroy() end
         ctx.common.bindPressFeedback(close)
         card:AddChild(close)

@@ -55,6 +55,7 @@ function M.describe(id)
     return {id=id,pet=item.pet,spirit=item.spirit,name=name:gsub("侍从","灵宠"):gsub("仙侍","灵宠"):gsub("暗能","器灵"):gsub("威能","器灵"),rune=item.rune,runeGrade=item.runeGrade,
         huntCard=card,description=desc:gsub("<.->",""):gsub("侍从","灵宠"):gsub("仙侍","灵宠"):gsub("祝福等级","天命等级"):gsub("世界等级","天命等级")
             :gsub("暗能","器灵"):gsub("威能","器灵"),
+        mark=item.type==25 and require("hero_marks_config").book[id] or nil,mount=item.mount,
         icon=item.icon or 15,quality=q,ordination=data.ordination,spineBox=data.spineBox,hideCount=data.hideCount,
         border=color,base=pet and pet.fill or {color[1]//2,color[2]//3,color[3]//2,255}}
 end

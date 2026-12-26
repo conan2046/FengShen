@@ -414,9 +414,9 @@ function M.apply(st,req,change)
         assert(not v.guide,"请先完成秘境引导任务")
     end
     assert(v.age<=rule.durationDays,"本期秘境已结束")
-    if op=="wearMark" or op=="upgradeMark" or op=="recycleMark" then
+    if Marks.isOp(op) then
         local state,result=Marks.apply(st,req,change)
-        if op~="recycleMark" and st.skills then st.sequence.skills=(st.sequence.skills or 0)+1 end
+        if Marks.changesStats(op) and st.skills then st.sequence.skills=(st.sequence.skills or 0)+1 end
         return state,result
     end
     if op=="open" or op=="claim" then

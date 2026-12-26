@@ -6,8 +6,8 @@ local Theme=require('urhox-libs/UI/Core/Theme')
 local FX=require('hero_yuxu_fx')
 local M={}
 local function rgb(n,a) return nvgRGBA(n>>16,(n>>8)&255,n&255,math.floor(a*255+.5)) end
-function M.attach(host,id)
-    local fx=FX.new()
+function M.attach(host,id,layer,shared)
+    local fx=shared or FX.new()
     local sheet
     local node=Skin.ornament(host,360,640,720,1280,function(_,_,vg)
         if not fx.mode then return end
@@ -44,7 +44,7 @@ function M.attach(host,id)
                 nvgFillPaint(vg,nvgImagePattern(vg,dx-f.x*scale,dy-f.y*scale,aw*scale,ah*scale,0,image,alpha))
                 nvgFill(vg);nvgRestore(vg)
             end
-        end)
+        end,layer)
     end,id or 'yuxu_fx')
     return fx,node
 end

@@ -151,8 +151,9 @@ function M.new(c,req,opt)
     end
     local function control(x,key,title)
         local face=Skin.face(footer,x,434,158,72)
-        Skin.plate(face,key,79,36,153,57)
-        return face,D.word(face,title,79,35,130,25*1.55,25*1.26,D.white,"#211725")
+        local buttons=require("hero_scroll_skin")
+        buttons.actionFace(face,79,36,153,57,key=="normal")
+        return face,buttons.actionLabel(face,title,79,35,130,42,31,key=="normal")
     end
     local pauseBtn=control(267,"normal","暂停")
     local speedBtn,speed=control(453,"gold","×2")
@@ -221,8 +222,9 @@ function M.new(c,req,opt)
     end
     if req.autoPlan then
         local stop=Skin.face(footer,584,navY,196,64)
-        Skin.plate(stop,"normal",98,32,190,60)
-        txt(stop,"停止自动",98,32,161,23)
+        local buttons=require("hero_scroll_skin")
+        buttons.actionFace(stop,98,32,190,60,true)
+        buttons.actionLabel(stop,"停止自动",98,31,161,43,28,true)
         local count=caption(footer,"自动挑战中  ·  剩余 "..(req.autoPlan.budget//req.count).." 局",297,navY,350,22)
         local hitArea=put(footer,UI.Panel{id="rift_auto_stop",onClick=function()
             if not req.autoPlan or c.mask or not c.fighting then return end
@@ -406,7 +408,7 @@ function M.runWaves(c,req,opt)
                     opt.abandon()
                     local p=opt.modal(view.reason=="超时" and "挑战超时" or "挑战失败",288)
                     D.word(p,"第 "..(view.wave or #view.rooms).." 波 · 共击败 "..view.kills.." 名守卫",323,102,550,52,30,D.ink)
-                    Skin.press(c.opt,D.button(p,opt.prefix.."_return","返回"..opt.label,323,207,false,opt.dismiss))
+                    Skin.press(c.opt,D.button(p,opt.prefix.."_return","返回"..opt.label,323,207,true,opt.dismiss))
                 else req.result=kind;opt.commit(req) end
                 return
             end

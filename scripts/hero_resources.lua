@@ -75,6 +75,16 @@ function M.item(id)
     local item=itemById(id)
     assert(item,"未知源物品")
     local art=artById[id]
+    if item.type==34 then
+        local mount=require("hero_mount").items[id]
+        if mount then
+            item=copy(item)
+            item.nameCN,item.quality,item.mount=mount.nameCN,mount.quality,mount.id
+            item.displayDesc="在洞府的马厩中激活"..mount.nameCN.."，获得永久收集属性。"
+            displayItems[id]=item
+            return item
+        end
+    end
     if item.type==7 then
         local s=require("hero_companions").items[id]
         if s then
@@ -173,6 +183,7 @@ function M.restore(state)
         if state.gear.gems or state.gear.gemCycle then require("hero_gems").validate(state) end
         if state.gear.wing then require("hero_wing").validate(state) end
         if state.gear.juling then require("hero_juling").validate(state.gear.juling) end
+        if state.gear.mount then require("hero_mount").validate(state) end
         if state.gear.profile then require("hero_profile").validate(state.gear) end
         if state.gear.pasture then require("hero_pasture").validate(state.gear.pasture) end
         if state.gear.invasion then require("hero_invasion").validate(state.gear.invasion) end
@@ -541,6 +552,9 @@ function M.gear(state,seq,req,petState)
         return draft,require("hero_library").apply(draft,req,change)
     elseif op=="profile" then
         return draft,require("hero_profile").apply(g,req)
+    elseif op=="mount" then
+        refresh(draft,req.day)
+        return draft,require("hero_mount").apply(draft,req,change)
     elseif op=="wing" then
         refresh(draft,req.day)
         return draft,require("hero_wing").apply(draft,req,change)

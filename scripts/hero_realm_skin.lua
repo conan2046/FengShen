@@ -135,11 +135,4 @@ function M.task(p,got,ready)
         corners(c,line,176,256,6,0xc9b695,0xe1cba7)
     end)
 end
-function M.confirm(p)
-    ornament(p,88.5,33,177,66,function(line,box,c)
-        box(1,1,175,64,5,M.primary.top,0x3c211b,2.4,M.primary.bottom)
-        box(5,5,167,55,2,nil,0x9acb71,1)
-        corners(c,line,177,66,4,M.primary.shadow,0xe4c47e)
-    end)
-end
 return M

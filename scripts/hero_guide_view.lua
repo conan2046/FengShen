@@ -1,4 +1,4 @@
--- 锚点提示复用物品提示底板，保持目标原点击与滚动行为。
+-- 修仙 GuideWindow 对白气泡与手势，保持目标原点击与滚动行为。
 local UI=require("urhox-libs/UI")
 local Theme=require("urhox-libs/UI/Core/Theme")
 local M={}
@@ -25,7 +25,7 @@ local function motion(layer,r,base)
     local elapsed=0
     local function sprite(id,file,w,h,px,py,duration)
         local widget=UI.Panel{id=id,position="absolute",left=cx-px*w,top=cy-py*h,width=w,height=h,
-            backgroundImage="image/guide/"..file..".png",backgroundFit="contain",pointerEvents="none"}
+            backgroundImage="image/ui_bg/guide_"..file..".png",backgroundFit="contain",pointerEvents="none"}
         layer:AddChild(widget)
         local render=widget.Render
         function widget:Render(vg)
@@ -54,9 +54,9 @@ local function motion(layer,r,base)
         end
     end
     local diameter=math.min(240,math.max(168,math.min(r.w,r.h)*1.7))
-    sprite("guide_wave_a","ring",diameter,diameter,.5,.5,.75)
-    sprite("guide_wave_b","ring",diameter,diameter,.5,.5,1)
-    sprite("guide_focus","hand",132,178.5,.26409107,.1006742)
+    sprite("guide_wave_a","square",diameter,diameter,.5,.5,.75)
+    sprite("guide_wave_b","square",diameter,diameter,.5,.5,1)
+    sprite("guide_focus","g_ys_03",138,186,.26409107,.1006742)
     function layer:Update(dt) elapsed=(elapsed+dt)%2 end
 end
 local function label(host,text,x,width,size,color)
@@ -65,18 +65,39 @@ local function label(host,text,x,width,size,color)
         verticalAlign="middle",textAlign="center",whiteSpace="nowrap",pointerEvents="none"})
 end
 function M.show(root,node,text,close)
-    local w=math.min(860,math.max(430,utf8.len(text)*31+164))
-    local panel=require("hero_item_access_ui").tipPanel(root,node,"guide_tip",w,78,22)
     local layer=UI.Panel{id="hero_guide",position="absolute",left=0,top=0,width="100%",height="100%",
         pointerEvents="box-none",zIndex=19000}
     local r=node:GetAbsoluteLayoutForHitTest()
     local base=root:GetAbsoluteLayout()
     motion(layer,r,base)
-    if r.y-base.y<118 then panel:SetStyle{top=r.y-base.y+r.h+172}
-    elseif r.y-base.y+r.h/2>base.h-176 then panel:SetStyle{top=r.y-base.y-235} end
-    label(panel,text,10,w-142,30,{255,246,219,255})
-    local skip=UI.Panel{id="guide_skip",position="absolute",right=0,top=0,width=126,height=72,onClick=close}
-    label(skip,"知道了",0,120,26,{255,200,101,255})
+    local cx,cy=r.x-base.x+r.w/2,r.y-base.y+r.h/2
+    local w=math.min(base.w-36,math.max(600,utf8.len(text)*28+190))
+    local h=135
+    local right=cx>base.w/2
+    local above=r.y-base.y>=h+36
+    local x=math.max(18,math.min(base.w-w-18,cx-(right and w-86 or 86)))
+    local y=above and r.y-base.y-h-18 or r.y-base.y+r.h+174
+    if cy>base.h-176 then y=r.y-base.y-h-186 end
+    y=math.max(18,math.min(base.h-h-18,y))
+    local panel=UI.Panel{id="guide_tip",position="absolute",left=x,top=y,width=w,height=h,pointerEvents="box-none"}
+    local bg=UI.Panel{position="absolute",left=0,top=0,width=w,height=h,pointerEvents="none",
+        backgroundImage="image/ui_bg/guide_g_ys_04.png",backgroundFit="sliced",backgroundSlice={59,37,37,117}}
+    -- 只翻转气泡，文字与跳过按钮保持正向。
+    local render=bg.Render
+    function bg:Render(vg)
+        local l=self:GetAbsoluteLayout()
+        nvgSave(vg)
+        nvgTranslate(vg,right and 2*l.x+l.w or 0,above and 2*l.y+l.h or 0)
+        nvgScale(vg,right and -1 or 1,above and -1 or 1)
+        render(self,vg)
+        nvgRestore(vg)
+    end
+    panel:AddChild(bg)
+    local top=above and 20 or 40
+    panel:AddChild(UI.Label{position="absolute",left=30,top=top,width=w-190,height=72,fontSize=28/Theme.FontSize(1),
+        text=text,fontColor={81,86,108,255},verticalAlign="middle",textAlign="left",whiteSpace="normal",pointerEvents="none"})
+    local skip=UI.Panel{id="guide_skip",position="absolute",right=25,top=top,width=126,height=72,onClick=close}
+    label(skip,"知道了",0,120,26,{37,86,140,255})
     panel:AddChild(skip)
     layer:AddChild(panel)
     root:AddChild(layer)
