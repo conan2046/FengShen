@@ -32,10 +32,10 @@ const rides = await Promise.all(points.map(async ([x,y],i)=>{
   const src='image/ride/'+stem+'.sprite.json';
   const atlas=JSON.parse(await fs.readFile(path.join(root,'assets',src),'utf8'));
   const frames=atlas.animations[0].frames.map(key=>atlas.frames[key]);
-  const {w,h}=frames[0].frame;
+  const {width,height}=atlas.meta.ride;
   const url='/ride/'+id+'.png';
   files.set(url,path.join(root,'assets/image/ride',stem+'.png'));
-  return {id,name,src,x,y,url,frames,width:id===11?200:w*1.5,height:id===11?200*h/w:h*1.5};
+  return {id,name,src,x,y,url,frames,width,height};
 }));
 function validate(data) {
   if(data?.version!==1 || !Array.isArray(data.items) || data.items.length!==rides.length) return false;
