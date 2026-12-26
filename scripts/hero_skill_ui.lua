@@ -154,31 +154,29 @@ local function slotHint(st,need,gate)
     end
     return gate.."级解锁"
 end
--- hero_skills.png 的 144px 帧中，可见轮廓的包围盒中心和最远半径。
--- 斜向尖角也须落在圆框内，不能直接按方形图宽等比铺满。
+-- hero_skills.png 每帧 144px。按轮廓中心和半径贴合圆框，给斜向尖角留出描边。
 local passiveBounds={
-    [16]={66.5,70.5,77.8}, [17]={72,66.5,65.7}, [18]={63.5,67,76.2},
-    [19]={74,72,73.9}, [20]={72,65.5,67.1}, [21]={72.5,70,65.3},
-    [22]={72.5,71,61}, [23]={72,72,66.1}, [24]={70,71.5,74.3},
+    [16]={66.5,70.5,77.8}, [17]={72,65,65}, [18]={67,63,71.5},
+    [19]={74,68,71}, [20]={72,62,65.5}, [21]={72.5,69,65},
+    [22]={72.5,71,61}, [23]={72,70,65}, [24]={69,71,73.5},
 }
 local function passiveIcon(host,x,y,size,s,locked,selected,remind)
     if selected then
         box(host,x,y,size+15,size+15,0xffb431,(size+15)/2,0xa33914)
-        box(host,x,y,size+7,size+7,0xffed92,(size+7)/2)
     end
-    box(host,x,y,size,size,0xf6dbac,size/2,0x775439)
-    local inner=size*.91
-    box(host,x,y,inner,inner,locked and 0xd6c1a4 or 0x99cfc1,inner/2)
+    box(host,x,y,size,size,locked and 0xd6c1a4 or 0x99cfc1,size/2)
     if locked then icon(host,35,x,y,size*.6)
     elseif s then
         local bounds=passiveBounds[s.icon]
         if bounds then
-            local scale=size*.428/bounds[3]
+            local scale=(size/2-1.5)/bounds[3]
             icon(host,s.icon,x+(72-bounds[1])*scale,y+(72-bounds[2])*scale,144*scale)
         else
             icon(host,s.icon,x,y,size*.87)
         end
     else require("hero_dialog").symbol(host,"plus",x/1.5,y/1.5,size*.34) end
+    -- 描边压住图案尖端，青底与描边共用同一圆周。
+    box(host,x,y,size,size,nil,size/2,0x775439)
     if remind then
         -- 取圆周右上 45°，从神通布局坐标换到 diamond 使用的 720 宽坐标。
         local offset=size/2/math.sqrt(2)
