@@ -9,6 +9,8 @@ local c
 local draw,details,book,stats,upgrade,salvage,refine
 local D,skin,art,V=require("hero_dialog"),require("hero_realm_skin"),require("hero_art"),require("hero_gear_view_config")
 local put,word,rect=D.put,D.word,D.rect
+local S=require("hero_scroll_skin")
+local progress=require("hero_progress_bar")
 local slots=Q.slots
 local white,gold,ink=D.white,{255,222,146,255},D.ink
 local function image(p,path,x,y,w,h)
@@ -22,7 +24,15 @@ local attr=require('hero_attributes')
 local entry=require('hero_config_pages')(require('hero_special_config').entries)
 
 local sets=cfg.sets
-local brown,active,muted={138,73,33,255},{30,119,76,255},{136,107,83,255}
+local brown,active,muted="#365776","#166557","#53708B"
+local function titled(p,x,y,w,h,title,id,close,opt,header)
+ local card=S.titledCard(p,x,y,w,h,nil,title,id,close,header or 60)
+ if opt.bindPressFeedback then opt.bindPressFeedback(card:FindById(id),nil,1.05) end
+ return card
+end
+local function badge(p,x,y,w,h)
+ return S.art(p,"qc_bg_02",x,y,w,h)
+end
 
 local function gear(p,x,y,v,s,book,dim)
  local slot=slots[v.type]
@@ -32,7 +42,7 @@ local function gear(p,x,y,v,s,book,dim)
  image(frame,path,s/2,s*(book and .5 or .45),s*(book and .78 or .72),s*(book and .78 or .72))
  if v.locked then glyph(frame,35,s-12,12,26) end
  if suit then
-  rect(frame,12,s-12,26,26,{255,238,193,255},ink,14)
+  rect(frame,12,s-12,26,26,"#EDF8FF","#365776",21)
   glyph(frame,suit.glyph,12,s-12,23)
  end
  if not book then
@@ -51,10 +61,9 @@ local function value(n,percent)
  return (n>=0 and "+" or "")..(percent and string.format("%g%%",n/100) or tostring(n))
 end
 local function heading(p,y,title,w)
- for _,a in ipairs({-1,1}) do
-  rect(p,w/2+a*(w/4+38),y,w/2-130,1.2,{182,139,87,185})
- end
- word(p,title,w/2,y,171,37,22,brown)
+ local width=math.min(186,w-112)
+ S.art(p,"df_ys_16",w/2,y,width,36)
+ word(p,title,w/2,y,math.min(width-18,168),34,22,"#FFFFFF","#264E76")
 end
 local function scroller(p,opt,x,y,w,h,content,id)
  local a=put(p,UI.ScrollView{id=id,scrollY=true,showScrollbar=false},x,y,w,h)
@@ -63,8 +72,8 @@ local function scroller(p,opt,x,y,w,h,content,id)
  a:AddChild(b);return b,a
 end
 local function action(p,x,y,w,label,primary)
- page.plate(p,x,y,w,46,primary and "#32665C" or "#FBEAC9",primary and "#263B32" or "#926335")
- page.text(p,label,x,y,w-6,40,21,primary and "#FFF9E7" or "#3D3026")
+ S.actionFace(p,x,y,w,46,not primary)
+ S.actionLabel(p,label,x,y-1,w-6,40,21,not primary)
 end
 
 function M.active() return c~=nil end
@@ -105,9 +114,7 @@ local function screen(back)
  return c.dialog
 end
 local function modal(title,h,back)
- local panel=D.card(screen(back),360,640,606,h,c.opt)
- skin.heading(panel,title,"spirit_close",back or dismiss,c.opt.bindPressFeedback)
- return panel
+ return titled(screen(back),360,640,606,h,title,"spirit_close",back or dismiss,c.opt)
 end
 local function commit(req,after)
  local ctx=c
@@ -147,11 +154,12 @@ function M.preview(opt,parent,st,id,level,w,h)
  local veil
  local function close() if veil then veil:Destroy();veil=nil end end
  veil=put(parent,UI.Panel{id="rift_spirit_preview",backgroundColor={8,9,17,180},onClick=close},w/2,h/2,w,h)
- local panel=D.card(veil,w/2,h/2,484,952,opt)
- skin.heading(panel,"器灵详情","rift_spirit_close",close,opt.bindPressFeedback)
+ local panel=S.card(veil,w/2,h/2,484,952,nil,"jb_bg_01")
+ skin.titlePlate(panel,"器灵详情",242,0,266,36)
+ S.closeButton(panel,"rift_spirit_close",close,opt.bindPressFeedback)
  gear(panel,242,108,{id=id,type=row.slot,quality=row.quality,level=level},108)
  word(panel,V.palette[row.quality].name.."  "..row.nameCN,242,193,418,42,30,brown)
- rect(panel,242,244,404,42,{241,223,187,255},{203,160,99,235},8)
+ badge(panel,242,244,404,42)
  word(panel,"物品等级  "..level,242,244,360,38,25)
  local rows={}
  local function add(label,n,color) rows[#rows+1]={label,n,color} end
@@ -249,12 +257,12 @@ function M.bookPreview(opt,parent,id,w,screenH,onClose)
  local n=#source.base+(row.season and 1 or 0)
  local content=113+36*n+42*#source.groups+(#description>0 and 46+#description*31 or 0)
  local h=math.min(1010,193+content)
- local panel=D.card(layer,360,630,388,h,opt,"spirit_book_card")
+ local panel=S.card(layer,360,630,388,h,"spirit_book_card","jb_bg_01")
  gear(panel,194,17,v,118,true)
  word(panel,V.palette[v.quality].name.."  "..row.nameCN,194,101,348,42,27,suit and active or brown)
  heading(panel,142,"附加属性",388)
  local body=scroller(panel,opt,194,157+(h-180)/2,366,h-180,math.max(h-180,content))
- rect(body,183,34,322,42,{241,223,187,255},{203,160,99,235},8)
+ badge(body,183,34,322,42)
  word(body,"物品等级  "..lv,111,34,162,38,22,brown)
  word(body,"强化  +"..strength,263,34,135,38,21,brown)
  local y=82
@@ -272,7 +280,7 @@ function M.bookPreview(opt,parent,id,w,screenH,onClose)
  y=y+45
  for i=1,#source.groups do
   word(body,"随机词条",183,y,260,33,21,muted)
-  if i<#source.groups then rect(body,183,y+20,284,1,{190,162,117,155}) end
+  if i<#source.groups then rect(body,183,y+20,284,1,"#A4C4DC") end
   y=y+42
  end
  if #description>0 then
@@ -292,8 +300,7 @@ book=function(suits)
  local veil=screen()
  local opt,owned=c.opt,c.owned
  local win=put(veil,UI.Panel{},360,650,649,1023)
- local panel=D.card(win,324.5,481.5,649,963,opt)
- skin.heading(panel,"器灵图鉴","bookClose",dismiss,opt.bindPressFeedback)
+ local panel=titled(win,324.5,481.5,649,963,"器灵图鉴","bookClose",dismiss,opt)
  local groups,groupIds={},{}
  local have,total=0,0
  for id,row in pairs(cfg.items) do
@@ -325,7 +332,7 @@ book=function(suits)
   len=len+titleH+math.ceil(#g/5)*step
  end
 
- rect(panel,324.5,490,589,854,{89,53,23,28},nil,10)
+ S.art(panel,"js_bg_02",324.5,490,589,854)
  local body,scroll=scroller(panel,opt,324.5,490,587,854,len,"spirit_book_list")
  local rows={}
  local y=6
@@ -333,7 +340,7 @@ book=function(suits)
   local g=groups[k]
   local name=suits and sets[k].nameCN.."套装" or V.palette[k].name.."器灵"
   heading(body,y+titleH/2,name,587)
-  if suits then local mark=rect(body,194,y+titleH/2,32,32,{255,238,193,255},ink,16);glyph(mark,sets[k].glyph,15,15,28) end
+  if suits then local mark=rect(body,181,y+titleH/2,32,32,"#EDF8FF","#365776",25);glyph(mark,sets[k].glyph,16,16,28) end
   y=y+titleH
   for i=1,#g,5 do
    rows[#rows+1]={y=y,items=g,first=i}
@@ -395,10 +402,8 @@ stats=function()
  local pairsList={}
  for i,r in ipairs(rows) do pairsList[i]={attrName(r),value(r.n,r.ratio)} end
  require("hero_detail_ui").attributes(c.opt,{{title="已装配器灵  "..c.count.." 件",rows=pairsList}},function(h)
-  local panel=D.card(screen(),360,640,606,h,c.opt)
-  skin.heading(panel,"器灵总属性","statsClose",dismiss,c.opt.bindPressFeedback)
-  return panel
- end)
+  return titled(screen(),360,640,606,h,"器灵总属性","statsClose",dismiss,c.opt)
+ end,{titleBackground=badge,titleColor=brown,divider="#A4C4DC"})
 end
 
 details=function(selected)
@@ -437,7 +442,7 @@ details=function(selected)
    endY=y+43+27*#descs
   end
   local h=math.min(candidate and 960 or 1025,endY+(candidate and 106 or 22))
-  local panel=D.card(veil,x,top+h/2,302,h,opt)
+  local panel=S.card(veil,x,top+h/2,302,h,nil,"jb_bg_01")
   gear(panel,151,15,v,111)
   word(panel,candidate and "待装配" or "已装配",54,49,68,31,19,candidate and brown or active)
   glyph(panel,35,254,36,27)
@@ -447,15 +452,15 @@ details=function(selected)
   end)
   local name=row.nameCN
   word(panel,V.palette[v.quality].name.."  "..name,151,96,264,42,27,suit and active or brown)
-  rect(panel,151,142,260,46,{85,48,29,255},{220,155,66,255},21)
+  S.art(panel,"df_ys_16",151,142,290,46)
   local points=candidate and score or equipped
   word(panel,"评分",compare and 67 or 88,141,71,34,22,white)
   word(panel,tostring(points),compare and 143 or 186,141,compare and 91 or 123,38,29,gold)
-  if compare and not candidate then word(panel,"当前",231,142,65,34,18,{237,202,156,255}) end
+  if compare and not candidate then word(panel,"当前",231,142,65,34,18,"#FFFFFF","#234975") end
   if candidate and compare then
-   word(panel,(delta>=0 and "+" or "")..delta,230,142,74,34,20,delta>=0 and {145,255,163,255} or {255,161,122,255})
+   word(panel,(delta>=0 and "+" or "")..delta,230,142,74,34,20,delta>=0 and "#B5FFD2" or "#FFD1BE","#234975")
   end
-  rect(panel,151,193,254,37,{241,223,187,255},{203,160,99,235},8)
+  badge(panel,151,193,254,37)
   word(panel,"物品等级",98,192,134,36,21)
   word(panel,tostring(v.level),221,192,70,36,23,brown)
   local function pair(y,label,num)
@@ -470,9 +475,8 @@ details=function(selected)
    assert(pct>=0 and pct<=1)
    local y=306+(i-1)*41
    pair(y,attrName(e),value(e.up,attr.definition(e.type).viewType==1))
-   rect(panel,151,y+17,242,5,{220,199,165,255})
-   if pct>0 then rect(panel,30+121*pct,y+17,242*pct,5,{194,121,34,255}) end
-   for j=1,3 do rect(panel,30+60.5*j,y+17,2,6,{255,247,227,255}) end
+   progress(panel,151,y+17,242,5,pct)
+   for j=1,3 do rect(panel,30+60.5*j,y+17,2,5,"#C2E1EF") end
   end
 
   local bottom=h-(candidate and 99 or 25)
@@ -486,7 +490,7 @@ details=function(selected)
    local n=c.counts[row.suit] or 0
    heading(body,y,"套装效果",302)
    y=y+37
-   local medallion=rect(body,58,y,32,32,{255,238,193,255},ink,16)
+   local medallion=rect(body,58,y,32,32,"#EDF8FF","#365776",25)
    glyph(medallion,suit.glyph,15,15,28)
    word(body,suit.nameCN.."套装  ("..n.."/"..suit.tiers[#suit.tiers][1]..")",166,y,204,36,22,active)
    y=y+34
@@ -500,7 +504,7 @@ details=function(selected)
     word(body,suit.nameCN..V.slots[slots[i]].suffix,159,y,131,28,19,on and active or muted,nil,"left")
     y=y+25
    end
-   rect(body,151,y-6,245,1.5,{201,162,96,255})
+   rect(body,151,y-6,245,1.5,"#A4C4DC")
    y=y+18
    for i,desc in ipairs(descs)do
     local goal=suit.tiers[i][1]
@@ -519,12 +523,12 @@ details=function(selected)
    local ret=Q.returns(c.st,v)
    if ret then
     D.button(panel,"spirit_salvage","分解",86,h-62,true,function()salvage({v.uid},function()details(v.uid)end)end,true)
-    rect(veil,x,top+h+36,290,53,{68,42,27,255},{214,160,77,255},24)
-    word(veil,"分解获得",x-88,top+h+36,92,36,20,white)
+    badge(veil,x,top+h+36,290,53)
+    word(veil,"分解获得",x-88,top+h+36,92,36,20,brown)
     for i,id in ipairs({120,121})do
      if ret[id] and ret[id]>0 then
       D.icon(veil,id,x-23+(i-1)*89,top+h+36,32)
-      word(veil,tostring(ret[id]),x+19+(i-1)*89,top+h+36,53,36,22,gold)
+      word(veil,tostring(ret[id]),x+19+(i-1)*89,top+h+36,53,36,22,active)
      end
     end
    end
@@ -602,7 +606,7 @@ local function options(title,rows)
  local list=scroller(p,c.opt,303,h/2+17,526,h-112,#rows*70+12)
  for i,r in ipairs(rows)do
   local y=i*70-31
-  if i>1 then rect(list,263,y-35,487,1.3,{185,147,101,139}) end
+  if i>1 then rect(list,263,y-35,487,1.3,"#A4C4DC") end
   word(list,r[1],263,y,490,54,23,r[3] and active or ink)
   tap(list,"option_"..i,263,y,520,66,r[2])
  end
@@ -712,9 +716,10 @@ local function fusionPanel(p,shown)
  local id,slot,level
  if ready then id,slot,level=Q.fusionTarget(c.st,all,ids) end
  local target=id and cfg.items[id].nameCN or slot and V.slots[slots[slot]].suffix or "随机部位"
- local card=D.card(p,360,484,688,410,c.opt,"spirit_fusion")
- heading(card,36,"器灵合成",688)
- D.symbol(card,"info",451,36,30)
+ local card=put(p,UI.Panel{id="spirit_fusion",onClick=function()end},360,484,688,410)
+ S.art(card,"df_ys_16",344,31,254,51)
+ word(card,"器灵合成",344,31,176,46,31,"#FFFFFF","#204E85")
+ S.art(card,"phb_btn_01",451,31,32,32)
  tap(card,"fusion_help",451,36,65,58,function()
   info("器灵合成说明","蚀梦开启后，五件同级器灵合为一件，等级不变。\n仅限"..V.palette[9].name.."散件和"..V.palette[10].name.."套装件。已装配、锁定或洗炼过的器灵不可放入。\n五件同款必得该款，五件同部位必得该部位。其他组合随机，词条重新生成。\n一键放入只从当前筛选中选择，优先较低等级和满词条较少的器灵。点击已放入的器灵可取回。")
  end)
@@ -722,11 +727,11 @@ local function fusionPanel(p,shown)
  if id then
   gear(card,cx,114,{id=id,type=slot,quality=cfg.items[id].quality},86,true)
  else
-  local box=put(card,UI.Panel(art.frame("weapon",0)),cx,114,86,86)
-  word(box,slot and target or "？",43,43,76,50,slot and 22 or 36,ink)
+  local box=S.art(card,"js_bg_02",cx,114,86,86)
+  word(box,slot and target or "？",43,43,76,50,slot and 22 or 36,brown)
  end
  local step=116
- local edge={158,119,67,200}
+ local edge="#729EC0"
  rect(card,cx,168,2,20,edge)
  rect(card,cx,178,step*(max-1),2,edge)
  for i=1,max do
@@ -737,7 +742,7 @@ local function fusionPanel(p,shown)
    gear(card,x,239,v,84)
    tap(card,"take_"..i,x,239,90,90,function()table.remove(ids,i);draw()end)
   else
-   put(card,UI.Panel(art.frame("weapon",0)),x,239,84,84)
+   S.art(card,"js_bg_02",x,239,84,84)
    D.symbol(card,"slotPlus",x,239,38)
    tap(card,"put_"..i,x,239,90,90,function()c.opt.notify("点击下方背包中的同级器灵放入")end)
   end
@@ -757,8 +762,8 @@ local function fusionPanel(p,shown)
    end,dismiss)
   end)
  else
-  page.plate(card,468,359,178,46,"#C7BCAB","#978877")
-  page.text(card,"确认合成",468,359,170,40,21,"#655B51")
+  S.actionFace(card,468,359,178,46,false,true)
+  S.actionLabel(card,"确认合成",468,358,170,40,21,false,true)
  end
 end
 local function bagPanel(bagp,lower)
@@ -793,16 +798,16 @@ local function bagPanel(bagp,lower)
    end
    if #choices>0 then options("选择品质",choices) else c.opt.notify("当前无可分解器灵")end
   end,true)
-  action(bagp,578,52,120,"分解",true)
+  action(bagp,578,52,120,"分解",false)
   tap(bagp,"batch",578,52,122,50,function()salvage(ids)end)
  else
   if fusion then
    action(bagp,105,52,108,"取消",false)
    tap(bagp,"fusion_cancel",105,52,112,54,cancelFusion)
   else
-   action(bagp,99,52,102,"分解",true)
+   action(bagp,99,52,102,"分解",false)
    tap(bagp,"batch",99,52,104,54,function()c.selected={};draw()end)
-   action(bagp,216,52,102,"合成",false)
+   action(bagp,216,52,102,"合成",true)
    tap(bagp,"fusion_open",216,52,104,54,function()
     local open,hint=Q.fusionOpen(c.st)
     if not open then c.opt.notify(hint);return end
@@ -811,12 +816,12 @@ local function bagPanel(bagp,lower)
   end
   word(bagp,"器灵背包",341,52,108,42,22)
   word(bagp,#c.bag.."/"..Q.bagCapacity,449,52,101,42,21,muted)
-  page.plate(bagp,591,52,140,46,"#F8EED9","#947751")
-  page.text(bagp,filter and V.slots[slots[filter]].suffix or "全部",577,52,93,40,21)
-  skin.ornament(bagp,629,53,15,10,function(line)line({0,1,15,1,7,9},0x473427)end)
+  S.actionFace(bagp,591,52,140,46,true)
+  S.actionLabel(bagp,filter and V.slots[slots[filter]].suffix or "全部",577,51,93,40,21,true)
+  skin.ornament(bagp,629,53,15,10,function(line)line({0,1,15,1,7,9},0x315A83)end)
   tap(bagp,"filter",591,52,140,50,chooseFilter)
  end
- rect(bagp,360,94,614,1,{170,131,94,136})
+ rect(bagp,360,94,614,1,"#8BB4CD")
  if #shown==0 then
   local empty=group(bagp)
   word(empty,fusion and "暂无可合成器灵，前往秘境获取" or "暂无器灵，可前往秘境获取",302,265,310,48,23,muted)
@@ -842,7 +847,10 @@ local function bagPanel(bagp,lower)
    if index then glyph(frame,45,82,15,30)
    elseif fusion[1] and v.level~=c.all[fusion[1]].level then frame:SetStyle{opacity=.48} end
   end
-  if selected and selected[v.uid] then glyph(frame,45,82,15,30) end
+  if selected and selected[v.uid] then
+   D.selection(frame,48,48,96)
+   glyph(frame,45,82,15,30)
+  end
   tap(grid,"bag_"..v.uid,x,y,99,99,function()
    c.offset=select(2,list:GetScroll())
    if fusion then
@@ -871,7 +879,7 @@ local function bagPanel(bagp,lower)
 end
 
 -- 上半页沿用 720×1280 坐标。高度差只分配给背包，底栏避开安全区。
-local function layout(root,body,footer,plate,bagp,fitBag)
+local function layout(root,body,footer,plate,bagp,fitBag,fusionFrame)
  local watch=require("gameui_layout").watchViewport(function(w,h,area)
   local safe=h-area.bottomInset
   if c.width==w and c.height==h and c.safeHeight==safe and root.fitted then return end
@@ -882,6 +890,7 @@ local function layout(root,body,footer,plate,bagp,fitBag)
   body:SetStyle{left=left,height=safe}
   footer:SetStyle{left=left,top=delta}
   plate:SetStyle{height=470*1.5+delta}
+  if fusionFrame then fusionFrame:SetStyle{height=901*1.5+delta} end
   bagp:SetStyle{height=478*1.5+delta}
   fitBag(delta)
   root.fitted=true
@@ -906,13 +915,20 @@ draw=function()
  local worn,opt=c.worn,c.opt
  c.counts=Q.effects(worn)
  c.count=0
- c.root=page.mount(put(opt.root,UI.Panel{id="spirit_main",zIndex=9800,
-  onClick=function()end},360,640,720,1280))
+ c.root=put(opt.root,UI.Panel{id="spirit_main",zIndex=9800,backgroundColor="#DFF0ED",
+  onClick=function()end},360,640,720,1280)
  local root,footer=group(c.root),group(c.root)
+ -- 金吒的脚底在 y=450，原图阵台中心在 y=526。只移动背景，底色延续下沿。
+ image(root,"image/ui_bg/bg_wings.jpg",360,308,720,768)
  page.title(root,"spirit")
  local bookX,helpX=204,301
- page.action(root,helpX,42,"说明",39)
- page.action(root,bookX,42,"图鉴",38)
+ local function tool(x,name,index)
+  rect(root,x,42,50,50,"#E1F6FF","#5989B8",39)
+  glyph(root,index,x,42,44)
+  word(root,name,x,78,82,30,21,"#FFFFFF","#234766")
+ end
+ tool(helpX,"说明",39)
+ tool(bookX,"图鉴",38)
  local sp=GD.cfg.monsters.spine
  local hero=put(root,UI.Spine{src=sp.player,animation=sp.animPlayer.idle,loop=true,objectFit="contain",pma=false,pointerEvents="none"},346,334,248,272)
  local bounds=require("spine_bounds")[sp.player]
@@ -952,42 +968,47 @@ draw=function()
  tap(root,"book",bookX,51,94,88,function()book(false)end)
  action(root,102,639,125,"详细属性",false)
  tap(root,"stats",102,639,125,54,stats)
- page.plate(root,360,493,124,38,"#2A594F","#343B30")
- page.text(root,(total//12).." 级",360,493,110,37,21,white)
+ S.art(root,"sy_ys_01",360,493,160,41)
+ word(root,(total//12).." 级",360,493,110,37,24,"#FFFFFF","#264E76")
  tap(root,"levels",360,493,128,48,slotsMenu)
  local groups={}
  for id in pairs(c.counts) do groups[#groups+1]=id end
  table.sort(groups)
  if #groups>0 then
-  page.plate(root,360,642,353,55,"#FFF2D8","#9C855F")
+  badge(root,360,642,353,55)
   local list=scroller(root,opt,360,642,350,54,math.ceil(#groups/3)*54)
   for i,k in ipairs(groups)do
    local x=175+((i-1)%3-(math.min(3,#groups)-1)/2)*113
    local y=27+54*((i-1)//3)
    local t=sets[k]
    glyph(list,t.glyph,x-25,y,36)
-   page.text(list,c.counts[k].."/"..t.tiers[#t.tiers][1],x+22,y,65,35,21)
+   page.text(list,c.counts[k].."/"..t.tiers[#t.tiers][1],x+22,y,65,35,21,brown)
    tap(list,"set_"..k,x,y,110,54,function()info(t.nameCN.."套装",suitText(k))end)
   end
  end
  action(root,618,639,125,"快速强化",true)
  tap(root,"quick",618,639,125,54,function()upgrade()end)
- local plate=page.plate(root,360,932,672,470,"#FFF7EA","#9C805F")
- local bagp=put(root,UI.Panel{id="spirit_bag",pointerEvents="box-none"},360,930,720,478)
+ -- 合成与选材共享一个弹窗，遮罩只放在整窗后面，背包保留原滚动区域。
+ local fusionFrame
  if c.fusion then
-  put(root,UI.Panel{backgroundColor={24,16,9,142},onClick=function()end},360,345.5,720,691)
-  put(footer,UI.Panel{backgroundColor={24,16,9,142},onClick=function()end},360,1230,720,100)
+  root:AddChild(UI.Panel{position="absolute",left=0,top=0,width="100%",height="100%",
+   backgroundColor={15,8,10,160},onClick=function()end})
+  fusionFrame=S.art(root,"hz_bg_01",360,729.5,688,901)
+  fusionFrame.atlasSliceScale=1.5*60/S.headerHeight
  end
+ local plate=S.art(root,"js_bg_02",360,932,672,470)
+ local bagp=put(root,UI.Panel{id="spirit_bag",pointerEvents="box-none"},360,930,720,478)
  local fitBag=bagPanel(bagp,root)
- layout(c.root,root,footer,plate,bagp,fitBag)
+ layout(c.root,root,footer,plate,bagp,fitBag,fusionFrame)
  if c.fusion then
   page.back(footer,opt,"spirit_back",cancelFusion)
   return
  end
  page.back(footer,opt,"spirit_back",M.close)
- page.tab(footer,288,1234,"洗炼",false)
- page.tab(footer,450,1234,"器灵",true)
- tap(footer,"refine",288,1234,154,78,function()refine()end)
+ local refineX=page.tabX(1,2)
+ page.bottomTab(footer,refineX,1234,"洗炼",false)
+ page.bottomTab(footer,page.tabX(2,2),1234,"器灵",true)
+ tap(footer,"refine",refineX,1234,154,78,function()refine()end)
 end
 
 function M.open(opt,close)

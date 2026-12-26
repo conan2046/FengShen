@@ -15,9 +15,15 @@ local function pct(n)
     return string.format("%d.%02d",n//100,n%100):gsub("0+$",""):gsub("%.$","").."%"
 end
 local function art(p,k,x,y,w,h)
+    if k=="df_ys_16" or k=="phb_btn_01" then
+        return require("hero_scroll_skin").art(p,k,x,y,w,h)
+    end
     local n=put(p,UI.Panel{backgroundImage="atlas:hero_juling:"..k,
         backgroundFit="fill",pointerEvents="none"},x,y,w,h)
-    if k=="df_ys_22" then
+    if k=="df_ys_30" then
+        n.atlasSliceScale=1.5
+        n:SetStyle{backgroundFit="sliced",backgroundSlice={0,33,0,34}}
+    elseif k=="df_ys_22" then
         n.atlasSliceScale=1.5
         n:SetStyle{backgroundFit="sliced",backgroundSlice={15,14,17,13}}
     end
@@ -122,7 +128,7 @@ function M.open(opt,closed)
         end)
     end
     local up=button(p,"upgrade",360,1138,183,72,function()submit()end)
-    art(up,"hz_btn_02",91.5,36,183,72)
+    require("hero_scroll_skin").art(up,"hz_btn_02",91.5,36,183,72)
     put(up,D.label("升级",44,"#905521"),91.5,35,143,56)
     local dot=art(p,"common_redpoint",438,1108,36,36)
     local full=label(p,"已满级",360,1124,305,28,gold)
@@ -210,7 +216,7 @@ function M.open(opt,closed)
         for i,name in ipairs({"聚灵阵","灵田"}) do
             local x=470+(i-1)*158
             local selected=(i==2)==isFarm
-            fullScreen.tab(parent,x,1230,name,selected)
+            require("hero_scroll_skin").tab(parent,x,1230,name,selected)
             if not selected then
                 button(parent,i==2 and "tab_farm" or "tab_array",x,1230,150,76,function()
                     if active~=screen or mask or (farm and farm.blocked()) then return end

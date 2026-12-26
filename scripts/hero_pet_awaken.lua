@@ -2,18 +2,15 @@ local UI=require("urhox-libs/UI")
 local G=require("hero_pet_growth")
 local D=require("hero_dialog")
 local F=require("hero_fullscreen")
-local skin=require("hero_realm_skin")
+local Skin=require("hero_scroll_skin")
 local part=require("hero_pet_detail").parts
 local txt,plate,put,glyph=F.text,F.plate,D.put,F.glyph
 local area,im,button=part.area,part.im,part.button
 local ink,brown,jade,paper,red="#402E23","#805537","#235A50","#FFF8E6","#A83C24"
 local function value(v) return ("+%g%%"):format((v or 0)/100) end
 local function section(p,y,s)
-    for _,sign in ipairs({-1,1}) do
-        D.rect(p,310+sign*188,y,174,1.1,"#BB945D")
-        put(p,UI.Panel{rotate=45,backgroundColor="#B57A34",pointerEvents="none"},310+sign*91,y,7,7)
-    end
-    txt(p,s,310,y,166,39,24,ink)
+    im(p,"atlas:hero_pets:qc_ys_18_1",310,y,205,44)
+    txt(p,s,310,y,166,39,24,paper):SetStyle{textStroke={width=2,color="#325C81"}}
 end
 local function label(p,s,x,y,w,h,size,color)
     return put(p,UI.Label{text=s,fontSize=size,fontWeight="bold",fontColor=color or ink,
@@ -21,24 +18,22 @@ local function label(p,s,x,y,w,h,size,color)
 end
 local function panel(c,title,id,h,back)
     if c.modal then c.modal:Destroy() end
+    c:setDetailVisible(false)
     local shade
     local function close()
         if c.modal~=shade then return end
         c.modal=nil
         shade:Destroy()
-        if back then back() end
+        if back then back() else c:setDetailVisible(true) end
     end
     shade=area(c.mask,"wake_shade",360,c.ctx.height/2,720,c.ctx.height,close)
     c.modal=shade
     shade:SetStyle{backgroundColor={22,20,19,175}}
-    local p=D.card(shade,360,c.center,620,h,c.ctx.opt,id)
-    plate(p,310,4,256,60,jade,"#774828")
-    plate(p,310,4,244,49,nil,"#E7C58E")
-    txt(p,title,310,4,215,49,27,paper)
-    for _,dir in ipairs({-1,1}) do
-        put(p,UI.Panel{rotate=45,backgroundColor="#E7C58E",pointerEvents="none"},310+dir*91,4,8,8)
-    end
-    if id~="wake_main" then skin.closeButton(p,"wake_close",close,c.ctx.opt.bindPressFeedback) end
+    local compact=id=="wake_choices"
+    local p=Skin.card(shade,360,c.center,620,h,id,compact and "hz_bg_01" or "jb_bg_02",compact and 0 or 42)
+    require("hero_realm_skin").titlePlate(p,title,310,4,256,27,60)
+    if id=="wake_choices" then Skin.panelClose(p,"wake_close",close,c.ctx.opt.bindPressFeedback)
+    elseif id~="wake_main" then Skin.closeButton(p,"wake_close",close,c.ctx.opt.bindPressFeedback) end
     return p,close
 end
 local function effect(v,r)
@@ -57,7 +52,7 @@ local function rowCard(c,p,r,y,preview)
     local name,desc,skill,level,slot=effect(v,r)
     local locked=r.stage>v.awake
     local h=preview and 179 or 127
-    plate(p,preview and 280 or 310,y,554,h,locked and "#FFF6E5" or "#E7F1E3","#C9AA82")
+    Skin.art(p,"qc_bg_02",preview and 280 or 310,y,554,h)
     local left=preview and 20 or 50
     local cy=preview and y+20 or y
     if preview then
@@ -65,10 +60,10 @@ local function rowCard(c,p,r,y,preview)
         label(p,lead,left,y-63,145,38,22,jade)
         txt(p,"攻击、生命、防御各 "..value(r.attrs[1][3]),280,y-63,292,36,18,brown)
         txt(p,locked and "未解锁" or "已解锁",492,y-63,105,36,18,locked and brown or jade)
-        D.rect(p,280,y-41,518,1,"#DCC398")
+        D.rect(p,280,y-41,518,1,"#A6CADD")
     end
     local x=left+40
-    plate(p,x,cy,80,82,slot==4 and "#DDECD9" or slot==3 and "#E7E5F6" or "#F7E6BF","#B38A56")
+    plate(p,x,cy,80,82,slot==4 and "#DDECD9" or slot==3 and "#E7E5F6" or "#D5EBFA","#83ABC3")
     if skill then
         glyph(p,skill.icon,x,cy-10,49)
         txt(p,(slot==4 and "光环" or "主动")..level.."级",x,cy+24,78,24,16,brown)
@@ -115,44 +110,46 @@ local function choose(c,row,ids)
     marks={}
     for i,id in ipairs(ids) do
         local x=310+(i-(#ids+1)/2)*182
-        local frame=plate(p,x,221,173,169,nil,nil)
         local check=put(p,UI.Panel{pointerEvents="none"},x,326,45,40)
         glyph(check,45,22,20,31)
         check:SetVisible(false)
-        marks[i]={frame,check}
         part.tile(p,{ids=ids,ranks={1,1,1}},i,x,221,161,156,nil,function()
             selected=id
             for j,pair in ipairs(marks) do
-                pair[1]:SetStyle{borderColor=i==j and jade or "#EEE0C9",borderWidth=i==j and 4 or 1}
+                pair[1]:SetVisible(i==j)
                 pair[2]:SetVisible(i==j)
             end
         end)
+        local frame=D.selection(p,x,221,161,156)
+        frame:SetVisible(false)
+        marks[i]={frame,check}
     end
     part.price(p,row.cost[1],row.cost[2],310,385)
     button(p,"detail_awake_ok","确认觉醒",310,454,211,function()
         if not c.modal or p.parent~=c.modal then return end
         if not selected then c:notice("请先选择一项天赋");return end
         submit(c,row,selected)
-    end)
+    end,false,true)
 end
 function show(c)
     local v=c.v
     local p,close=panel(c,"灵宠觉醒","wake_main",1006)
     local art=put(p,UI.Panel{overflow="hidden",borderRadius=16,pointerEvents="none"},310,205,574,330)
-    im(art,"image/ui_bg/mist_terrace.jpg",287,146,574,574)
-    skin.closeButton(p,"wake_close",close,c.ctx.opt.bindPressFeedback)
+    im(art,"image/ui_bg/bg_pets.jpg",287,114,574,612)
+    Skin.closeButton(p,"wake_close",close,c.ctx.opt.bindPressFeedback)
     im(p,v.s.art,310,269-v.s.h/2,v.s.w,v.s.h)
+    im(p,"atlas:hero_pets:cw_ys_04",76,92,50,50)
     glyph(p,39,76,92,43)
-    txt(p,"说明",76,130,84,30,19,brown)
+    txt(p,"说明",76,130,84,30,19,paper):SetStyle{textStroke={width=3,color="#315575"}}
     area(p,"wake_help",76,103,82,88,function()c:notice("升星后可觉醒，觉醒加成计入灵宠的角色加成")end)
-    plate(p,310,297,183,42,jade,"#A77848")
-    txt(p,v.s.name,310,297,174,40,24,paper)
+    Skin.art(p,"df_ys_16",310,297,183,42)
+    txt(p,v.s.name,310,297,174,40,24,paper):SetStyle{textStroke={width=2,color="#24496B"}}
     txt(p,v.awake>0 and ("觉醒 "..v.awake.." 阶") or "未觉醒",310,343,210,36,22,brown)
-    plate(p,519,326,106,45,"#FCEAC9","#9B7040")
+    Skin.actionFace(p,519,326,106,45,false)
     txt(p,"预览",519,326,96,43,21,ink)
     area(p,"wake_look",519,326,120,63,function()preview(c)end)
     local now=G.cfg.awake[v.s.item*100+v.awake]
-    plate(p,310,405,554,58,"#FAEFD6","#BC9466")
+    Skin.art(p,"qc_bg_02",310,405,554,58)
     txt(p,"觉醒加成",101,405,113,42,21,brown)
     for j,k in ipairs({1,3,2}) do
         local x=196+137*(j-1)
@@ -184,7 +181,7 @@ function show(c)
             end
             local ids=G.choices(v,row)
             if ids then choose(c,row,ids) else submit(c,row) end
-        end)
+        end,false,true)
     end
 end
 return show

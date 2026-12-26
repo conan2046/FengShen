@@ -55,7 +55,7 @@ function M.tipPanel(root,anchor,id,w,h,gap)
     return panel,math.max(x+24,math.min(x+w-24,cx)),above
 end
 
--- 途径窗沿用通用纸底和奖励图标。hero_dialog 的奖励格也会引用本模块，按需加载。
+-- 途径窗和只读提示共用无标题底框。hero_dialog 的奖励格也会引用本模块，按需加载。
 local function descriptionLines(description)
     local lines={}
     local face=Theme.FontFace("sans","normal")
@@ -91,8 +91,13 @@ local function content(D,opt,box,x,top,w,h,total)
 end
 
 local function itemHeader(D,opt,box,item,lines,extra)
-    local frame=D.put(box,UI.Panel{borderColor=item.border,borderWidth=item.spirit and 0 or 4,borderRadius=11,
-        backgroundColor=not item.spirit and item.base or nil,pointerEvents="none"},88,85,98,98)
+    local style={}
+    if not item.spirit then
+        style=item.quality and not item.pet and require("hero_art").frame("helmet",item.quality)
+            or {borderColor=item.border,borderWidth=4,borderRadius=11,backgroundColor=item.base}
+    end
+    style.pointerEvents="none"
+    local frame=D.put(box,UI.Panel(style),88,85,98,98)
     local center,size=item.spirit and 49 or 47,item.spirit and 98 or 84
     if item.drawIcon then
         item.drawIcon(frame,center,center,size)
@@ -139,7 +144,7 @@ local function renderItemTip(root,overlay,anchor,item)
     local extra=math.min(6,#lines-1)*32
     local w,h=548,170+extra
     local x,y=tipPosition(root,anchor,w*1.5,h*1.5,12)
-    local box=D.card(overlay,x/1.5+w/2,y/1.5+h/2,w,h,opt,"hero_item_tip_panel")
+    local box=require("hero_scroll_skin").card(overlay,x/1.5+w/2,y/1.5+h/2,w,h,"hero_item_tip_panel","qc_bg_02")
     itemHeader(D,opt,box,item,lines,extra)
     require("hero_realm_skin").closeButton(box,"hero_item_tip_close",overlay.props.onClick,opt.bindPressFeedback)
 end
@@ -227,7 +232,7 @@ function M.open(opt,id,selectRoute,extraRoutes)
     local extra=math.min(3,#lines-1)*32
     local total=math.max(1,#item.routes)*84
     local visible=math.min(total,4*84)
-    local box=D.card(overlay,opt.sw/3,opt.sh/3,548,298+extra+visible-84,opt,"hero_item_access_panel")
+    local box=require("hero_scroll_skin").card(overlay,opt.sw/3,opt.sh/3,548,298+extra+visible-84,"hero_item_access_panel","qc_bg_02")
     itemHeader(D,opt,box,item,lines,extra)
     require("hero_realm_skin").closeButton(box,"hero_item_access_close",close,opt.bindPressFeedback)
     sourceTitle(D,box,extra)

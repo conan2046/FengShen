@@ -699,6 +699,66 @@
         "w": 52,
         "h": 48
       }
+    },
+    "cw_ys_04": {
+      "frame": {
+        "x": 1375,
+        "y": 3,
+        "w": 104,
+        "h": 104
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 104,
+        "h": 104
+      },
+      "sourceSize": {
+        "w": 104,
+        "h": 104
+      }
+    },
+    "cw_ys_03": {
+      "frame": {
+        "x": 1375,
+        "y": 110,
+        "w": 78,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 78,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 78,
+        "h": 28
+      }
+    },
+    "qc_ys_18_1": {
+      "frame": {
+        "x": 1318,
+        "y": 199,
+        "w": 157,
+        "h": 34
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 157,
+        "h": 34
+      },
+      "sourceSize": {
+        "w": 157,
+        "h": 34
+      }
     }
   },
   "meta": {

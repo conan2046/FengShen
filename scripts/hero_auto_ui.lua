@@ -4,8 +4,9 @@ local tile=require("hero_icon")
 
 local skin=require("hero_realm_skin")
 local dialog=require("hero_dialog")
-local ink,white=dialog.ink,dialog.white
-local put,label,card,word,rect,btn=dialog.put,dialog.label,dialog.card,dialog.word,dialog.rect,dialog.button
+local S=require("hero_scroll_skin")
+local ink,white="#254A6A","#FFFFFF"
+local put,label,word,rect,btn=dialog.put,dialog.label,dialog.word,dialog.rect,dialog.button
 
 local cfg=require("hero_auto_config")
 local auto=require("hero_auto")
@@ -51,9 +52,9 @@ end
 
 local function logRow(data,index)
     local row=UI.Panel{id="auto_history_"..index,width=807,height=247.5,flexShrink=0,pointerEvents="none"}
-    rect(row,269,82.5,536,163,{255,244,219,40},{121,95,60,85},1)
-    rect(row,140,101,250,102,{85,56,26,31},nil,0)
-    word(row,"战力",46,22,56,33,24)
+    S.art(row,"qc_bg_02",269,82.5,536,163)
+    S.art(row,"jb_bg_01",140,101,250,102)
+    word(row,"战力",46,22,56,33,24,ink)
     local delta=tonumber(data.delta)*(tonumber(data.loss)==1 and -1 or 1)
     local rise=delta>=0
     local outline=rise and "#115B00" or "#8D0000"
@@ -61,11 +62,11 @@ local function logRow(data,index)
     value:SetStyle{textAlign="left",textStroke={width=2,color=outline}}
     put(row,value,192,22,224,34)
     if data.time then
-        word(row,os.date("%m-%d %H:%M:%S",tonumber(data.time)),416,22,210,34,20,{108,79,49,255},nil,"right")
+        word(row,os.date("%m-%d %H:%M:%S",tonumber(data.time)),416,22,210,34,20,"#46688C",nil,"right")
     end
     skin.ornament(row,269,101,33,31,function(path)
-        path({4,0,31,15,4,31,14,15},0x8d7352)
-        path({0,15,6,11,11,15,6,19},0x8d7352)
+        path({4,0,31,15,4,31,14,15},0x528FC0)
+        path({0,15,6,11,11,15,6,19},0x528FC0)
     end)
     logItem(row,65,tonumber(data.old),tonumber(data.oldLevel))
     logItem(row,332,tonumber(data.new),tonumber(data.level))
@@ -76,7 +77,7 @@ local function showHistory(p,opt,list)
     if p.history then return end
     p:SetVisible(false)
     local host=assert(curtain)
-    local history=card(host,360,638,610,956,opt)
+    local history=put(host,UI.Panel{onClick=function()end},360,638,610,956)
     p.history=history
     local function back()
         if p.history~=history then return end
@@ -84,15 +85,15 @@ local function showHistory(p,opt,list)
         history:Destroy()
         p:SetVisible(true)
     end
-    skin.heading(history,"装备日志","auto_history_close",back)
-    rect(history,305,484,562,824,{82,55,27,36},nil,1)
+    S.frame(history,"装备日志","auto_history_close",back,62)
+    S.art(history,"jb_bg_01",305,484,562,824)
     local scroll=put(history,UI.ScrollView{id="auto_history",scrollY=true,showScrollbar=false},305,484,562,820)
     if opt.setupScroll then opt.setupScroll(scroll) end
     local body=UI.Panel{width=843,alignItems="center",gap=7.5,paddingTop=12,flexShrink=0,pointerEvents="box-none"}
     for i=1,math.min(#list,cfg.logSize) do body:AddChild(logRow(list[i],i)) end
     scroll:AddChild(body)
-    if #list==0 then word(history,"暂无穿戴记录",305,466,460,48,25,{108,79,49,255}) end
-    word(history,"仅显示最近"..cfg.logSize.."条装备记录",305,916,490,46,24)
+    if #list==0 then word(history,"暂无穿戴记录",305,466,460,48,25,"#54789B") end
+    word(history,"仅显示最近"..cfg.logSize.."条装备记录",305,916,490,46,24,ink)
 end
 
 function M.open(opt)
@@ -124,17 +125,18 @@ function M.open(opt)
     curtain=UI.Panel{id="auto_modal",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,zIndex=420,
         backgroundColor={3,3,7,212},onClick=close}
     opt.root:AddChild(curtain)
-    local p=card(curtain,360,610,610,708,opt)
+    local p=S.titledCard(curtain,360,610,610,708,nil,"自动模式","auto_close",close,62)
     curtain.props.onClick=function() if not p.history then close() end end
-    skin.heading(p,"自动模式","auto_close",close)
-    rect(p,305,313,560,484,{89,53,23,42},nil,1)
-    for _,y in ipairs({155,287,462}) do rect(p,309,y,518,1.5,{111,78,44,70},nil,0) end
+    S.art(p,"qc_bg_02",305,313,560,484)
+    for _,y in ipairs({155,287,462}) do rect(p,309,y,518,1.5,"#B4D2E9",nil,0) end
     local function caption(s,x,y,w,size)
         return word(p,s,x+w/2,y,w,40,size or 26,ink,nil,"left")
     end
     -- 提示位固定在上方消耗行，不挡住勾选结果。连续点按只替换这一条。
-    local banner=put(p,UI.Panel{id="auto_unlock_hint",visible=false,zIndex=100,
-        backgroundColor={33,21,12,188},pointerEvents="none"},305,103,608,70)
+    -- 只在浮层内部按层级排序，避免底图和设置项同级重排后互相遮挡。
+    local floating=UI.Panel{position="absolute",left=0,top=0,width="100%",height="100%",pointerEvents="box-none"}
+    local banner=put(floating,UI.Panel{id="auto_unlock_hint",visible=false,zIndex=100,
+        backgroundColor={24,57,88,218},pointerEvents="none"},305,103,608,70)
     local hint=word(banner,"",304,34,578,50,25,white)
     local remaining=0
     function banner:Update(dt)
@@ -164,15 +166,15 @@ function M.open(opt)
     local function pop(x,y,w,h,id)
         hide()
         popup=UI.Panel{position="absolute",width="100%",height="100%",zIndex=80,onClick=hide}
-        p:AddChild(popup)
-        return put(popup,UI.Panel{id=id,backgroundColor={61,42,22,252},borderWidth=3,borderRadius=3,
-            borderColor={153,113,68,255},onClick=hide},x,y,w,h)
+        floating:AddChild(popup)
+        return put(popup,UI.Panel{id=id,backgroundColor="#244B70",borderWidth=2,borderRadius=9,
+            borderColor="#94C7E8",onClick=hide},x,y,w,h)
     end
     local function tip(key,y,lines)
         local height=#lines*24+24
         local pane=pop(400,y-18-height/2,400,height,"auto_tip_"..key)
         ornament(pane,337,height+3,26,17,function(path)
-            path({0,3,13,15,26,3},0x3d2a16,0x997144,2)
+            path({0,3,13,15,26,3},0x244B70,0x94C7E8,2)
         end)
         for i,line in ipairs(lines) do
             word(pane,line,199,21+(i-1)*24,370,25,20,white,nil,"left")
@@ -180,7 +182,7 @@ function M.open(opt)
     end
     local function info(key,y,lines)
         local hit=put(p,UI.Panel{id="auto_info_"..key,onClick=function()tip(key,y,lines)end},539,y,49,48)
-        dialog.symbol(hit,"info",24,24,27)
+        S.art(hit,"phb_btn_01",24,24,33,33)
     end
     local stone=require("hero_resources").item(require("hero_resources_config").rules.energyItemId)
     local function costText() return stone.nameCN.."（"..a.cost.."倍经验和掉落）" end
@@ -194,11 +196,11 @@ function M.open(opt)
         ---@type number
         local value=a[id]
         if id=="count" and enabled and a.boss==1 then value=value-used end
-        local node=put(p,UI.Panel{id="auto_"..id,backgroundColor={113,86,74,255},borderWidth=3,
-            borderColor={74,44,35,255},borderRadius=2},x,y,w,48)
-        local txt=word(node,tostring(value),w*.33,21,w*.54,39,27,{255,238,185,255})
+        local node=put(p,UI.Panel{id="auto_"..id},x,y,w,48)
+        S.art(node,"jb_btn_01",w/2,24,w,48)
+        local txt=word(node,tostring(value),w*.33,23,w*.54,39,27,white,"#2B547B")
         local arrow=ornament(node,w*.72,21,28,18,function(path)
-            path({1,2,27,2,14,16},0xdeb698,0x4e3126,2)
+            path({1,2,27,2,14,16},0xEFFAFF,0x34628B,2)
         end)
         local dot=diamond(node,w-2,2,"auto_red_"..id)
         dot:SetVisible(id=="cost" and auto.unreadCost(g))
@@ -207,7 +209,7 @@ function M.open(opt)
             local list=choices[id]
             local h=id=="cost" and 220 or #list*52
             local pane=pop(x,y+24+h/2,w,h,"auto_options")
-            pane:SetStyle{backgroundColor={103,79,68,255}}
+            pane:SetStyle{backgroundColor="#285174"}
             arrow:SetStyle{rotate=180,transformOrigin="center"}
             resetArrow=function() arrow:SetStyle{rotate=0} end
             local scroll=put(pane,UI.ScrollView{id="auto_choices",scrollY=true,showScrollbar=false},w/2-2,h/2-2,w-4,h-4)
@@ -233,8 +235,8 @@ function M.open(opt)
                 end
                 local cell=UI.Panel{id="auto_"..id.."_"..chosen,onClick=choose,width="100%",height=step*1.5,flexShrink=0}
                 body:AddChild(cell)
-                rect(cell,(w-4)/2,step-1,w-13,1.3,{163,131,108,255},nil,0)
-                word(cell,tostring(chosen),w*.33,step/2-1,w*.55,42,27,lock and {176,161,151,255} or {255,238,185,255})
+                rect(cell,(w-4)/2,step-1,w-13,1.3,"#5C88AD",nil,0)
+                word(cell,tostring(chosen),(w-4)/2,step/2,w-30,42,27,lock and "#A6BACC" or white)
                 if id=="cost" and auto.unreadCost(g,chosen) then diamond(cell,w-15,12,"auto_cost_red_"..chosen) end
             end
             scroll:AddChild(body)
@@ -254,7 +256,7 @@ function M.open(opt)
     local function check(key,txt,x,y,w)
         local hit=put(p,UI.Panel{id="auto_"..key},x+w/2-18,y,w,44)
         local dim=key=="boss" and auto.lockReason(g,key)
-        rect(hit,18,22,24,24,dim and {84,75,68,255} or {22,13,10,255},{106,67,43,255},1)
+        rect(hit,18,22,26,26,dim and "#D8E4ED" or "#FBFDFF","#6999BE",5)
         local tick=put(hit,require("ui_atlas_images").checkmark(),21,20,28,25)
         ticks[key]=tick
         tick:SetVisible(a[key]==1)
@@ -286,7 +288,7 @@ function M.open(opt)
     info("task",501,{"消耗封神石、通关、角色升级、击败","怪物或分解装备的主线任务完成后，","按任务设置自动领取奖励。"})
     local log=put(p,UI.Panel{id="auto_log"},539,244,60,70)
     put(log,tile("rewards",3,68),30,26,45,45)
-    word(log,"日志",30,55,60,24,18,white,"#5E371D")
+    word(log,"日志",30,55,60,24,18,white,"#28577F")
     local unread=diamond(log,47,9,"log_red")
     unread:SetVisible(tonumber(g.autoUnread)==1)
     log.props.onClick=function()
@@ -297,10 +299,10 @@ function M.open(opt)
         local mask=put(assert(curtain),UI.Panel{id="auto_stop_confirm",backgroundColor={0,0,0,166},zIndex=120,
             onClick=function()end},opt.sw/3,opt.sh/3,opt.sw/1.5,opt.sh/1.5)
         local cx,cy=opt.sw/3,opt.sh/3
-        local modal=card(mask,cx,cy,522,290,opt)
-        skin.heading(modal,"提示","auto_stop_close",function()mask:Destroy()end,opt.bindPressFeedback)
+        local modal=S.titledCard(mask,cx,cy,522,290,nil,"提示","auto_stop_close",function()mask:Destroy()end,56)
+        opt.bindPressFeedback(modal:FindById("auto_stop_close"),nil,1.05)
         word(modal,"确定要关闭自动模式吗？",261,88,470,50,28)
-        word(modal,"关闭后，自动换装、挑战和领奖将暂停。",261,142,482,44,23,{104,66,41,255})
+        word(modal,"关闭后，自动换装、挑战和领奖将暂停。",261,142,482,44,23,ink)
         btn(modal,"auto_stop_back","取消",145,222,true,function()mask:Destroy()end)
         btn(modal,"auto_stop_ok","确定",377,222,false,function()mask:Destroy();save(false)end)
     end
@@ -311,6 +313,7 @@ function M.open(opt)
     else btn(p,"auto_start","开始自动",305,611,false,enable) end
     word(p,"条件不足的装备将自动",284,670,247,36,22,ink,nil,"right")
     word(p,"分解",431,670,50,36,22,{144,40,29,255},nil,"left")
+    p:AddChild(floating)
 end
 
 return M

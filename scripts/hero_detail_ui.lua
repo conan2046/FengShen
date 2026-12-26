@@ -8,12 +8,8 @@ local function width(s,n)
     return math.ceil(UI.MeasureTextWidth(s,Theme.FontSize(n),Theme.FontFace("sans","normal"))/1.5)+4
 end
 
--- 只创建一次底框。增减、滑条和最大值共用同一个文字节点，不拦截旁边的触摸。
-function M.quantity(p,x,y,w,h,size,dark,id)
-    local bg=dark and "#40271D" or "#F6E6CA"
-    local edge=dark and "#C9904F" or "#B88853"
-    D.rect(p,x,y,w,h,bg,edge,math.min(11,h*.18))
-    local label=D.put(p,D.label("",size,dark and "#FFDA88" or D.ink,nil,id),x,y,w-8,h-4)
+local function quantityText(p,x,y,w,h,size,color,stroke,id)
+    local label=D.put(p,D.label("",size,color,stroke,id),x,y,w-8,h-4)
     return function(value)
         local s=tostring(value)
         local n=size
@@ -22,6 +18,32 @@ function M.quantity(p,x,y,w,h,size,dark,id)
         label:SetStyle{fontSize=n}
         label:SetText(s)
     end
+end
+
+-- 单份确认和滑条上方的独立计数不带加减键。
+function M.quantity(p,x,y,w,h,size,dark,id,background)
+    if background then
+        require("hero_scroll_skin").art(p,background,x,y,w,h)
+    elseif background~=false then
+        D.rect(p,x,y,w,h,dark and "#40271D" or "#F6E6CA",dark and "#C9904F" or "#B88853",math.min(11,h*.18))
+    end
+    return quantityText(p,x,y,w,h,size,dark and "#FFDA88" or D.ink,nil,id)
+end
+
+function M.stepKey(p,x,y,plus)
+    return require("hero_scroll_skin").art(p,plus and "df_btn_09" or "df_btn_08",x,y,46,46)
+end
+
+function M.stepEnabled(key,enabled)
+    key:SetStyle{imageTint=enabled and {255,255,255,255} or {115,144,202,255}}
+end
+
+-- 灵田同款。两端圆心与按钮中心对齐，宿主沿用原热区、按压反馈和回调。
+function M.stepper(p,left,right,y,size,id)
+    local mid=(left+right)/2
+    require("hero_scroll_skin").art(p,"dtxz_ys_04",mid,y,right-left+36,36)
+    local set=quantityText(p,mid,y,right-left-46,38,size,"#FFFFFF","#213F61",id)
+    return set,M.stepKey(p,left,y,false),M.stepKey(p,right,y,true)
 end
 
 function M.amountColor(need,have)
@@ -43,7 +65,8 @@ function M.cost(p,id,need,have,x,y,w,size,font)
 end
 
 -- 每组含标题、{名称, 数值} 列表和可选空态。按实际字宽配对，长项单独占一行。
-function M.attributes(opt,groups,makeCard)
+function M.attributes(opt,groups,makeCard,style)
+    style=style or {}
     local lines={}
     local function add(line) lines[#lines+1]=line end
     for _,g in ipairs(groups) do
@@ -80,12 +103,13 @@ function M.attributes(opt,groups,makeCard)
     for i,line in ipairs(lines) do
         local y=top+(i-.5)*52
         if line.title then
-            D.rect(body,cx,y,536,41,"#F3E4C9",nil,9)
-            D.word(body,line.title,cx,y,512,40,23,brown)
+            if style.titleBackground then style.titleBackground(body,cx,y,536,41)
+            else D.rect(body,cx,y,536,41,"#F3E4C9",nil,9) end
+            D.word(body,line.title,cx,y,512,40,23,style.titleColor or brown)
         elseif line.empty then
             D.word(body,line.empty,cx,y,520,46,22,"#79604B")
         else
-            if i>1 and lines[i-1][1] then D.rect(body,cx,y-26,516,1,"#EBD7B6") end
+            if i>1 and lines[i-1][1] then D.rect(body,cx,y-26,516,1,style.divider or "#EBD7B6") end
             for j,cell in ipairs(line) do
                 local x=cx-260+(j-1)*286
                 local w=line.wide and 520 or 234

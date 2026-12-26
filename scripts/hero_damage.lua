@@ -45,6 +45,12 @@ function M.hit(a,b,c,rng)
 end
 
 -- 原怪物基础攻防由 resolveHit 结算。只补新面板乘区，避免重复减防。
+local function scene(a,b,c)
+    local kind=c and c.attackerPvp and c.targetPvp and "pvp" or "pve"
+    local delta=A.get(a,kind.."Hurt")-A.get(b,kind.."HurtDef")
+    return delta>=0 and 1+delta/W or W/(W-delta)
+end
+
 -- 最终增减伤是双方的面板属性，普通飞剑和未装神通的角色也参与结算。
 function M.finalMultiplier(a,b,seasonFinal)
     local resist=penetrate(A.get(b,48),A.get(a,167))
@@ -69,7 +75,7 @@ function M.incoming(a,b,damage,ctx)
     if extra>0 then
         damage=damage+math.max(1,extra*(A.get(a,50)-A.get(b,100))/W)*math.max(minimum,1-A.get(b,121)/W)
     end
-    return damage*factor*final
+    return damage*factor*final*scene(a,b,ctx)
 end
 
 function M.crit(a,b,c,rng)
@@ -140,12 +146,6 @@ local function element(a,b,kind)
         end
     end
     return math.max(minimum,scale)
-end
-
-local function scene(a,b,c)
-    local kind=c.attackerPvp and c.targetPvp and "pvp" or "pve"
-    local delta=A.get(a,kind.."Hurt")-A.get(b,kind.."HurtDef")
-    return delta>=0 and 1+delta/W or W/(W-delta)
 end
 
 function M.elementalBase(a,b,elementId)

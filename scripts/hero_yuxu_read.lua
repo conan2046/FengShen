@@ -3,6 +3,7 @@ local D=require("hero_dialog")
 local Y=require("hero_yuxu")
 local W=require("hero_yuxu_widgets")
 local C,rule=Y.cfg,Y.rule
+local Blue=require("hero_scroll_skin")
 local text,tap,btn,art,rect=W.text,W.tap,W.button,W.art,D.rect
 local function levelInfo(v,quality)
     local d=v.data
@@ -40,7 +41,8 @@ local function refill(v)
     D.icon(p,rule.potionItem,150,113,56)
     text(p,"回元葫芦　持有 "..d.potions,350,113,312,22)
     local n=1
-    local setQuantity=require("hero_detail_ui").quantity(p,305,196,170,50,26)
+    local minusX,plusX=177,433
+    local setQuantity=require("hero_detail_ui").stepper(p,minusX,plusX,196,26)
     local desc=text(p,"",306,255,482,21)
     local function set(k)
         n=math.min(max,math.max(1,k))
@@ -49,8 +51,7 @@ local function refill(v)
     end
     set(1)
     for i,kind in ipairs({"minus","plus"}) do
-        local step=tap(p,kind,i==1 and 177 or 433,196,62,50,function()set(n+(i==1 and -1 or 1))end)
-        D.symbol(step,kind,31,25,46)
+        tap(p,kind,i==1 and minusX or plusX,196,62,50,function()set(n+(i==1 and -1 or 1))end)
     end
     btn(p,"max","最大",520,196,88,50,function()set(max)end,"gold")
     btn(p,"use","确认补充",306,342,186,62,function()v.commit({op="refill",slot=v.slot,uid=s.book.uid,count=n})end)
@@ -121,7 +122,7 @@ local function slot(v,p,i,s)
     else
         if not s.book then D.symbol(p,"slotPlus",x,700,38) end
         if s.book and (s.book.read>=s.book.need or s.energy>=5) or not s.book and v.data.candles>0 then W.dot(p,x+44,656) end
-        rect(p,x,774,109,30,"#F6E2BE","#B88F5F",12)
+        Blue.art(p,"js_bg_02",x,774,109,30)
         D.icon(p,183,x-36,774,24)
         local label=text(p,"",x+13,774,79,17,W.jade)
         v.timers[i]=label
@@ -138,31 +139,31 @@ return function(v)
     art(p,"hall",360,360,720,540)
     for i,title in ipairs({"宫殿等级","研读等级"}) do
         local y=153+(i-1)*117
-        rect(p,66,y,76,76,"#FFF0CB",W.ink,60)
+        rect(p,66,y,76,76,"#E8F7FF",W.ink,60)
         art(p,i==1 and "palace" or "book_c1",66,y-2,59,55)
         rect(p,66,y+33,58,24,W.jade,W.ink,11)
         text(p,(i==1 and d.q or d.lv).."级",66,y+33,54,16,W.paper)
         text(p,title,66,y+59,106,18,W.paper,W.ink)
         tap(p,"level"..i,66,y+14,108,106,function()levelInfo(v,i==1)end)
     end
-    rect(p,102,550,164,92,{62,34,16,185},"#F6CE89",16)
+    rect(p,102,550,164,92,{18,51,84,209},"#9BD2FB",16)
     W.check(p,"skip","跳过动画",46,530,d.p.skip==1,function()setting(v,"skip")end,true)
     W.check(p,"multi","一键祈愿",46,570,d.p.multi==1,function()setting(v,"multi")end,true)
     btn(p,"visit","祈愿",360,528,180,62,function()visit(v)end,"gold")
     local n=d.p.multi==1 and math.max(1,math.min(d.empty,d.candles)) or 1
-    rect(p,360,589,140,39,{71,36,14,225},"#F1C07D",21)
+    rect(p,360,589,140,39,{24,55,91,235},"#EFC578",21)
     D.icon(p,182,319,587,35)
     text(p,d.candles.." / "..n,379,588,95,20,W.paper)
     tap(p,"source",360,589,148,45,function()v.source(182)end)
     if d.empty>0 and d.candles>0 then W.dot(p,443,503) end
-    rect(p,360,629,720,3,"#805532")
+    rect(p,360,629,720,3,"#749BC6")
     -- 原画只覆盖 y90 至 y630。多出的高度留给下方详情与操作区。
     p=W.body(v,630)
     local extra=math.max(0,v.extra)
     v.fx.lower,v.feedback.lower=extra,extra
     for i,row in ipairs(d.grid) do slot(v,p,i,row) end
-    rect(p,360,994+extra/2,668,367+extra,"#FFF7E9","#A7815A",18)
-    rect(p,360,839,647,41,"#F3E0BE",nil,10)
+    Blue.art(p,"qc_bg_02",360,994+extra/2,668,367+extra)
+    Blue.art(p,"js_bg_02",360,839,647,41)
     text(p,b and Y.name(b) or "空闲研读格",360,839,590,24,W.gold)
     local lower=p
     p=D.put(lower,UI.Panel{pointerEvents="box-none"},360,640+extra*.43,720,1280)
@@ -171,9 +172,9 @@ return function(v)
             local y=844+i*48
             text(p,title,94,y,80,21)
             text(p,"+"..b.base[i],195,y,110,21,W.jade)
-            if i<3 then rect(p,151,y+24,175,1,"#DEC7A0") end
+            if i<3 then rect(p,151,y+24,175,1,"#A8CBE7") end
         end
-        rect(p,360,941,147,147,nil,"#DEC18C",112)
+        rect(p,360,941,147,147,nil,"#A8CBE7",112)
         text(p,"每次研读消耗",562,912,191,20,W.gold)
         D.icon(p,183,517,959,39)
         text(p,"精力 ×"..rule.cost,590,959,115,22,W.jade)
@@ -183,7 +184,7 @@ return function(v)
         D.symbol(p,"help",635,1042,30)
         tap(p,"tip",635,1042,52,50,function()W.info(v,"古籍研读",{"每 5 次及最后一次研读提升基础属性。","完成入库后，基础属性常驻生效。","每格精力每 5 分钟恢复 1 点。","供奉后，高级词条才会生效。"})end)
     else
-        art(p,"rules",360,923,39)
+        D.symbol(p,"info",360,923,45)
         text(p,"消耗长明烛祈愿，获得上卷或下卷",360,991,590,23)
         text(p,"长明烛可在主城藏宝阁兑换",360,1036,562,20,W.jade)
     end

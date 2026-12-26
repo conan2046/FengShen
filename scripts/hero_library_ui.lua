@@ -2,6 +2,7 @@ local UI=require("urhox-libs/UI")
 local GD=require("gamedata")
 local D=require("hero_dialog")
 local W=require("hero_library_widgets")
+local Blue=require("hero_scroll_skin")
 local B=require("hero_gear_battle")
 local Save=require("hero_resource_save")
 local F=require("hero_fullscreen")
@@ -47,7 +48,7 @@ local function timers(v)
     if energy~=v.energy then
         v.energy=energy
         v.stock:SetText(energy.." / "..R.cap)
-        v.bar:SetStyle{width=285*1.5*math.min(1,energy/R.cap)}
+        v.bar(energy/R.cap)
     end
     if left~=v.left then
         v.left=left
@@ -77,8 +78,8 @@ local function explore(v,p)
     require("hero_realm_skin").titlePlate(p,"第 "..v.p.floor.." 层书阁",360,157,282,32)
     W.button(p,"odds","概率",613,151,115,51,function()odds(v)end,"pale")
     W.text(p,b.taken==1 and "通道已开，点击前往下一层" or visible and "点击神像参悟，开启下一层" or "揭开神像所在的全部书格",360,214,440,20,W.paper,W.ink)
-    W.image(p,"shelf",360,598,648,720)
-    for i=0,6 do W.image(p,"beam",360,262+i*112,619,14) end
+    Blue.art(p,"qc_bg_02",360,598,648,720)
+    Blue.art(p,"js_bg_02",360,598,609,688)
     local function statue()
         if b.taken==1 then v.commit({op="next",attempt=4})
         elseif visible then v.shrine=true;Shrine.show(v)
@@ -94,11 +95,11 @@ local function explore(v,p)
             v.commit({op="cell",index=i,left=c.left})
         end)
         if c.left>0 then
-            W.image(tile,c.left<row.cost and "half" or "cover",59,56,108,96)
-            D.rect(tile,59,56,45,45,c.left<row.cost and "#A75C33" or "#255F59","#D5BB79",6):SetStyle{rotate=45}
+            Blue.art(tile,c.left<row.cost and "jb_btn_02" or "jb_btn_01",59,56,108,96)
+            D.rect(tile,59,56,45,45,c.left<row.cost and "#A75C33" or "#28568B","#D5BB79",6):SetStyle{rotate=45}
             W.art(tile,"fx_cloud",59,56,46,29)
         elseif not (row.kind==4 and visible) then
-            W.image(tile,"open",59,56,108,96)
+            Blue.art(tile,"js_bg_03",59,56,108,96)
             if row.kind==4 then W.art(tile,"fx_ring",59,56,82)
             elseif row.kind==0 or c.used==1 then W.art(tile,"fx_cloud",59,56,69,48):SetStyle{opacity=.5}
             elseif row.kind==3 then
@@ -136,14 +137,13 @@ local function explore(v,p)
         W.tap(p,"statue",x,y,w,h,statue)
     end
     W.text(p,v.tip or "点已揭宝物可一并收取，雷符可破除整行整列封印",360,987,661,20,W.jade)
-    W.image(p,"paper",360,1095,662,155)
+    Blue.art(p,"qc_bg_02",360,1095,662,155)
     D.icon(p,R.mirror,87,1066,61)
     W.text(p,"寻幽镜",174,1050,128,21)
     v.stock=W.text(p,"0 / "..R.cap,353,1050,151,22,W.jade)
-    D.rect(p,278,1082,289,17,"#DFCBA8","#916031",11)
-    v.bar=D.rect(p,135.5,1082,0,13,"#449A7C",nil,9)
+    v.bar=require("hero_progress_bar")(p,278,1082,289,17)
     W.tap(p,"energy",220,1063,380,77,function()video(v)end)
-    W.image(p,"jade",558,1060,178,58)
+    Blue.actionFace(p,558,1060,178,58,true)
     require("hero_entry_icons").video(p,499,1060,37)
     v.adText=W.text(p,"补充  2/2",579,1060,124,23,W.paper)
     W.tap(p,"refill",558,1060,178,58,function()video(v)end)
@@ -165,7 +165,7 @@ local function draw(v,mode,pulse)
     local page=v.page
     F.title(page,"library")
     W.text(page,v.tab==1 and "书阁探索" or "仙师结缘",360,47,261,25,W.gold)
-    W.art(page,"rules",657,34,39)
+    D.symbol(page,"help",657,34,42)
     W.text(page,"说明",657,71,80,16)
     W.tap(page,"help",657,44,96,86,function()
         W.info(v,"藏经楼",{"揭开全部神像书格即可参悟，四次后领奖。","成功提升一阶，失败保留当前档。","双层封印需揭两次，雷符可破除整行整列。","换层时自动收取已揭开的普通宝物。","首翻前可切换三倍消耗与三倍探索奖励。","每 "..(R.seconds//60).." 分钟恢复 1 枚寻幽镜，上限 "..R.cap.." 枚。","邀约仙师后可赠礼、升级并领取回礼。"})
@@ -173,23 +173,23 @@ local function draw(v,mode,pulse)
     local p=W.body(v,90)
     if v.extra>0 then p=D.put(page,UI.Panel{pointerEvents="box-none"},360,640+v.extra/2,720,1280) end
     W.art(p,"sky",360,540,720,900)
-    D.rect(page,360,90,720,2,"#915D38")
+    D.rect(page,360,90,720,2,"#91B8DE")
     if v.tab==1 then explore(v,p) else S.show(v,p) end
-    local bottom=D.put(page,UI.Panel{backgroundColor="#FCF3E7"},360,v.height-46,720,92)
-    D.rect(bottom,360,1,720,2,"#986837")
+    local bottom=D.put(page,UI.Panel{backgroundColor="#DFEFFF"},360,v.height-46,720,92)
+    D.rect(bottom,360,1,720,2,"#8FB5D7")
     F.back(bottom,v.opt,"library_back",v.back,46)
     for i,title in ipairs({"探索","仙师"}) do
-        local x=253+(i-1)*210
-        F.tab(bottom,x,45,title,v.tab==i)
-        W.tap(bottom,"library_tab"..i,x,45,172,78,function()
+        local x=F.tabX(i,2)
+        F.bottomTab(bottom,x,45,title,v.tab==i)
+        W.tap(bottom,"library_tab"..i,x,45,154,78,function()
             if i==v.tab then return end
             v.tab=i
             if i==2 then v.order=S.order(v);v.pageNo=1 end
             v.draw()
         end)
     end
-    if S.dot(v) then W.dot(bottom,543,16) end
-    if v.p.board.taken==0 and L.visible(v.p.board) then W.dot(bottom,331,16) end
+    if S.dot(v) then W.dot(bottom,F.tabX(2,2)+63,20) end
+    if v.p.board.taken==0 and L.visible(v.p.board) then W.dot(bottom,F.tabX(1,2)+63,20) end
     v.shrine=mode=="shrine"
     if v.shrine then Shrine.show(v,pulse)
     elseif mode=="friend" then S.detail(v,v.pos) end
@@ -203,8 +203,9 @@ function M.open(opt,game,back)
         local ok,r=B.change{action="library",op="open"}
         if not ok then return opt.notify("开启藏经楼失败 "..tostring(r)) end
     end
-    local layer=UI.Panel{id="library",position="absolute",left=0,top=0,zIndex=170,backgroundColor="#FCF3E7",onClick=function()end}
+    local layer=UI.Panel{id="library",position="absolute",left=0,top=0,zIndex=170,backgroundColor="#DFEFFF",onClick=function()end}
     opt.root:AddChild(layer)
+    F.mount(layer,"js_bg_01")
     local v={opt=opt,game=game,layer=layer,tab=1,elapsed=0,lock=0,slot=1}
     current=v
     v.draw=function(mode,pulse)draw(v,mode,pulse)end

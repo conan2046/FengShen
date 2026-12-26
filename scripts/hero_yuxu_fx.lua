@@ -78,7 +78,7 @@ function Fx:visit(list,skip)
     return self
 end
 -- emit(key, centerX, centerY, maxWidth, maxHeight, opacity, radians, text, RGB)
-function Fx:draw(emit)
+function Fx:draw(emit,layer)
     if not self.mode then return end
     local t,o,m=self:frame(),self.opt,self.mode
     local function put(k,x,y,w,h,a,r,s,color)
@@ -253,11 +253,13 @@ function Fx:draw(emit)
             local k=o.slots[i]
             local x,y=table.unpack(seats[i])
             local entering=m=='team' and o.fromEmpty and i==o.seat
-            if i<=3 and (k or o.unlocked and o.unlocked[i]) then
+            if layer~="front" and i<=3 and (k or o.unlocked and o.unlocked[i]) then
                 pic('ring',x,y-17,158,.34+.45*pulse(t,118),t*tau/118)
             end
-            if entering then wave(x,y-30,217,t,60) end
-            if k then book(k,x,y-(i==1 and 22 or 32),i==1 and 154 or 124,i==1 and 136 or 112,t,entering) end
+            if layer~="back" then
+                if entering then wave(x,y-30,217,t,60) end
+                if k then book(k,x,y-(i==1 and 22 or 32),i==1 and 154 or 124,i==1 and 136 or 112,t,entering) end
+            end
         end
         if boosted then
             local x,y=table.unpack(seats[o.seat])

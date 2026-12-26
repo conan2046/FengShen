@@ -20,20 +20,12 @@ local function image(name,width,height,props)
     return ImageSlices.Attach(UI.Panel(props),name)
 end
 local function button(id,text,fn,width,kind,height,size)
-    kind=kind or'Feed';local normal=ART..'Button_'..kind..'_Normal.png'
-    local states=kind=='Feed'or kind=='Evolve'or kind=='Add'
-    local color=kind=='Evolve'and{255,243,182,255}or{96,65,27,255}
     local result=UI.Button{id=id,text=text,width=width or'100%',height=height or 58,fontSize=pt(size or 24),
-        textColor=color,fontColor=color,disabledTextColor={141,130,104,255},fontFamily='sans',onClick=fn,
-        backgroundImage=normal,hoverBackgroundImage=normal,
-        pressedBackgroundImage=states and(ART..'Button_'..kind..'_Pressed.png')or normal,
-        disabledBackgroundImage=states and(ART..'Button_'..kind..'_Disabled.png')or normal,
-        letterSpacing=(kind=='Feed'or kind=='Evolve')and 12 or 0,
-        backgroundFit='fill',backgroundColor={0,0,0,0},hoverBackgroundColor={0,0,0,0},
-        pressedBackgroundColor={0,0,0,0},disabledBackgroundColor={0,0,0,0},backgroundGradient=false,
-        borderWidth=0,borderRadius=0,padding=0,boxShadow=false,hoverBoxShadow=false,pressedBoxShadow=false,flexShrink=0}
+        fontFamily='sans',onClick=fn,letterSpacing=(kind=='Feed'or kind=='Evolve')and 12 or 0,
+        padding=0,flexShrink=0}
+    require('hero_scroll_skin').paintButton(result,kind=='PickerLowQuality')
     M.options.bindPressFeedback(result)
-    return ImageSlices.Attach(result,'Button_'..kind..'_Normal')
+    return result
 end
 local function place(parent,child,x,y,width,height)
     local style={position='absolute',left=x,top=y};if width then style.width=width end;if height then style.height=height end
@@ -268,7 +260,10 @@ function M.Refresh()
         if not GD.SaveNow()then undo();toast('保存失败，材料与经验已恢复');M.Refresh();return end
         M.selected={};M.Refresh();M.options.changed();toast(full and('进化成功：Lv.'..result)or('吞噬成功，经验+'..result),'success')
     end,552.67,full and'Evolve'or'Feed',72.53,35)
-    action:SetDisabled(max or(not full and n==0));action:SetStyle{position='absolute',left=60.66,top=575};M.right:AddChild(action)
+    local disabled=max or(not full and n==0)
+    action:SetDisabled(disabled)
+    if disabled then require('hero_scroll_skin').paintButton(action,false,true) end
+    action:SetStyle{position='absolute',left=60.66,top=575};M.right:AddChild(action)
     local note=label(max and'当前等级上限 Lv.20'or full and'进化保留溢出经验，下一波生效'or'屏蔽锁定书籍 · 点击吞噬后消耗材料',16,muted)
     note:SetStyle{textAlign='center'};place(M.right,note,0,656.53,674,23.47)
     if M.options.refreshDot then M.options.refreshDot()end
@@ -404,18 +399,18 @@ function M.Guide(step)
     -- Child positions exclude the border, matching CSS border-box coordinates.
     local copy=UI.Panel{position='absolute',left=-4,top=-4,width=470,height=240,pointerEvents='none'};guideCopy(copy,entry[2]);box:AddChild(copy)
     local nextButton=UI.Button{id='evolution_guide_next',text=entry[3],width=108,height=51,fontFamily='sans',fontSize=pt(20),
-        backgroundColor={232,197,118,255},hoverBackgroundColor={232,197,118,255},pressedBackgroundColor={232,197,118,255},
-        backgroundGradient=false,borderWidth=2,borderColor={164,123,52,255},borderRadius=7,padding=0,boxShadow=false,
-        textColor={98,71,30,255},onClick=function()
+        padding=0,onClick=function()
         if step==1 then M.options.showPage('evolution');M.Guide(2)
         elseif step==2 then M.Guide(3)
         elseif step==3 then M.OpenPicker();if not M.picker then M.Guide(5)end
         elseif step==4 then if M.picker then M.picker:Destroy();M.picker=nil end;M.Refresh();M.Guide(5)
         else M.CloseGuide()end
     end}
+    require('hero_scroll_skin').paintButton(nextButton,false)
     M.options.bindPressFeedback(nextButton);place(box,nextButton,24,157)
     local skip=UI.Button{id='evolution_guide_skip',text='跳过引导',width=112,height=43,fontFamily='sans',fontSize=pt(17),
         textColor={162,139,101,255},backgroundColor={0,0,0,0},hoverBackgroundColor={0,0,0,0},pressedBackgroundColor={0,0,0,0},backgroundGradient=false,borderWidth=0,padding=0,boxShadow=false,onClick=function()M.CloseGuide()end}
+    require('hero_scroll_skin').paintButton(skip,true)
     M.options.bindPressFeedback(skip);place(box,skip,326,157)
     overlay:AddChild(box);M.options.root:AddChild(overlay);M.guide=overlay
 end

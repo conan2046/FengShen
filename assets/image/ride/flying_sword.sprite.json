@@ -17,7 +17,7 @@
         "w": 334,
         "h": 114
       },
-      "duration": 100.0
+      "duration": 100
     },
     "sword_02": {
       "frame": {
@@ -36,7 +36,7 @@
         "w": 334,
         "h": 114
       },
-      "duration": 100.0
+      "duration": 100
     },
     "sword_03": {
       "frame": {
@@ -55,7 +55,7 @@
         "w": 334,
         "h": 114
       },
-      "duration": 100.0
+      "duration": 100
     },
     "sword_04": {
       "frame": {
@@ -74,7 +74,7 @@
         "w": 334,
         "h": 114
       },
-      "duration": 100.0
+      "duration": 100
     },
     "sword_05": {
       "frame": {
@@ -93,7 +93,7 @@
         "w": 334,
         "h": 114
       },
-      "duration": 100.0
+      "duration": 100
     },
     "sword_06": {
       "frame": {
@@ -112,7 +112,7 @@
         "w": 334,
         "h": 114
       },
-      "duration": 100.0
+      "duration": 100
     },
     "sword_07": {
       "frame": {
@@ -131,7 +131,7 @@
         "w": 334,
         "h": 114
       },
-      "duration": 100.0
+      "duration": 100
     },
     "sword_08": {
       "frame": {
@@ -150,7 +150,7 @@
         "w": 334,
         "h": 114
       },
-      "duration": 100.0
+      "duration": 100
     }
   },
   "animations": [
@@ -174,8 +174,17 @@
     "image": "flying_sword.png",
     "size": {
       "w": 668,
-      "h": 456
+      "h": 580
     },
-    "app": "Legacy ImodAnim import"
+    "app": "Legacy ImodAnim import",
+    "ride": {
+      "width": 200,
+      "height": 68.26347305389221,
+      "mask": {
+        "mode": "outline",
+        "w": 139,
+        "h": 31
+      }
+    }
   }
 }

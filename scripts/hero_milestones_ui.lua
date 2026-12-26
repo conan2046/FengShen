@@ -5,7 +5,8 @@ local Tasks=require("hero_milestones")
 local parts=require("hero_skill_ui").parts
 local red=require("hero_auto_fx").diamond
 local campaign=require("hero_campaign")
-local word,rect,put=D.word,D.rect,D.put
+local word,put=D.word,D.put
+local art=require("hero_activity_skin")
 
 local function stage(n)
     local row=campaign.get(n)
@@ -48,12 +49,12 @@ return function(p,opt,st,kind,bar,act)
         if cell.task==r then return end
         cell.task=r
         cell:ClearChildren()
-        if i>1 then rect(cell,280,1,544,1,"#E5C9A8") end
+        art.achievement(cell)
         local ready=r.rank==1
-        local ink=ready and "#903B16" or D.ink
+        local ink=ready and "#98430D" or "#244B75"
         local title=story and "通关封神路 "..stage(r.target) or "通关普通秘境第 "..r.target.." 层"
         cell:SetStyle{opacity=r.rank==3 and .64 or 1}
-        word(cell,title,207,26,372,38,24,ink,nil,"left")
+        word(cell,title,207,26,372,38,24,ready and "#FFEA99" or "#FFFFFF","#224D80","left")
         word(cell,r.rank==2 and "(0/1)" or "(1/1)",486,26,103,38,23,ink,nil,"right")
         bar(cell,280,50,516,r.rank==2 and 0 or 1)
         for j,g in ipairs(Tasks.rewards(r)) do
@@ -70,7 +71,7 @@ return function(p,opt,st,kind,bar,act)
             if ready then red(button,118,4,"road_red_"..r.id) end
         end
     end
-    rect(p,305,513,560,614,{89,53,23,35},nil,1)
+    require("hero_scroll_skin").art(p,"jb_bg_01",305,513,560,614)
     local list=UI.VirtualList{id="road_list",width=840,height=step*4,itemHeight=step,itemGap=0,
         data=rows,createItem=create,bindItem=bind,showScrollbar=false,poolBuffer=1}
     put(p,list,305,513,560,608)

@@ -1,6 +1,7 @@
 local W=require("hero_library_widgets")
 local D=require("hero_dialog")
 local L=require("hero_library")
+local Blue=require("hero_scroll_skin")
 local View=require("hero_reward_view")
 local C=L.cfg
 local M={}
@@ -84,7 +85,7 @@ local function detail(v,pos)
     for i,a in ipairs(s.gifts) do
         local x=142+(i-1)*164
         local selected=i==v.slot
-        D.rect(card,x,479,146,164,selected and "#FFDB9A" or "#FFFAF1",selected and W.gold or "#DFBE8A",12)
+        Blue.art(card,selected and "jb_btn_02" or "js_bg_02",x,479,146,164)
         D.icon(card,a[1],x,451,72)
         W.text(card,View.describe(a[1]).name.." ×"..(v.st.items[tostring(a[1])] or 0),x,508,138,17)
         W.text(card,"好感 +"..a[2],x,537,130,18,W.jade)
@@ -120,13 +121,14 @@ function M.show(v,p)
         local x,y=144+(i-1)%3*216,377+(i-1)//3*291
         local f=friend(v,s)
         local ok,hint=L.canInvite(v.st,s)
-        W.image(p,"card",x,y,196,269)
-        D.rect(p,x,y-29,173,194,(f or ok) and "#F3D397" or "#DFD3BB","#B5854E",10)
+        Blue.art(p,"qc_bg_02",x,y,196,269)
+        local face=Blue.art(p,"js_bg_02",x,y-29,173,194)
+        if not (f or ok) then face:SetStyle{imageTint={200,207,217,255}} end
         W.text(p,s.name,x,y-102,164,23)
         W.art(p,"fx_ring",x,y-16,135):SetStyle{opacity=.47}
         W.art(p,book(s),x,y-13,136,132):SetStyle{opacity=(f or ok) and 1 or .55}
         if not f and not ok then W.art(p,"lock",x+48,y+36,40) end
-        D.rect(p,x,y+94,164,46,f and "#226956" or ok and "#B25A23" or "#816856",nil,9)
+        D.rect(p,x,y+94,164,46,f and "#22598C" or ok and "#A7611D" or "#586B82",nil,9)
         W.text(p,f and "好感 "..f.level.." 级" or ok and "可邀约" or hint,x,y+94,153,19,W.paper)
         if ready(v,s) then W.dot(p,x+85,y-121) end
         W.tap(p,"sage"..s.id,x,y,196,269,function()v.slot=1;detail(v,pos)end)

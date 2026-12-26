@@ -38,7 +38,6 @@ local function icon(p,i,x,y,size)
 end
 local skillRadius=17
 local function tile(p,i,x,y,size,locked,selected)
-    if selected then box(p,x,y,size+16,size+16,0xffb01d,24,0xa44917) end
     box(p,x,y,size,size,0xffefcf,skillRadius,locked and muted or ink)
     box(p,x,y,size-13,size-13,locked and 0xc9c1b7 or palette[(i-1)%15+1],12)
     local image=icon(p,i,x,y,size-20)
@@ -48,17 +47,16 @@ local function tile(p,i,x,y,size,locked,selected)
         icon(p,35,x-35,y+size/2-19,32)
         word(p,locked.."级",x+15,y+size/2-19,79,37,19,white)
     end
-    if selected then icon(p,45,x+size/2-5,y-size/2+7,49) end
-end
-local function buttonColors(selected,enabled)
-    if selected then return 0xbd4926,0x813f1e,white end
-    if enabled then return 0xf6deb2,0x813f1e,0x875531 end
-    return 0xb1a498,muted,white
+    if selected then
+        put(p,require("ui_atlas_images").selectionFrame(),x,y,size,size)
+        icon(p,45,x+size/2-5,y-size/2+7,49)
+    end
 end
 local function button(p,x,y,w,title,click,id)
-    local bg,edge,fg=buttonColors(false,click)
-    local b=box(p,x,y,w,74,bg,22,edge,click,id)
-    b.caption=word(b,title,w/2,36,w-10,66,23,fg)
+    local b=box(p,x,y,w,74,nil,0,nil,click,id)
+    b.caption=word(b,title,w/2,36,w-10,66,23)
+    local secondary=id=="passive_cancel" or id=="rune_buy_cancel" or id=="rune_remove" or title=="卸下"
+    require("hero_scroll_skin").paint(b,secondary,not click,b.caption)
     return b
 end
 local function paper(p,x,y,w,h)
@@ -399,7 +397,9 @@ local function peak(ctx)
         local key=tostring(r.id)
         tile(row,24+i,59,cy,116)
         local attr=word(row,"",353,cy,411,86,25,ink,"left")
-        local setQuantity=require("hero_detail_ui").quantity(row,769/1.5,cy/1.5,86,44,24)
+        local detail=require("hero_detail_ui")
+        local minusX,plusX=659,879
+        local setQuantity,minus,plus=detail.stepper(row,minusX/1.5,plusX/1.5,cy/1.5,24)
         local function adjust(delta)
             local n=(draft[key] or 0)+delta
             if n<0 or left<delta or r.limit>0 and n>r.limit then return end
@@ -410,17 +410,16 @@ local function peak(ctx)
         local function round(x,delta)
             local kind=delta==1 and "plus" or "minus"
             local b=box(row,x,cy,88,100,nil,0,nil,function()adjust(delta)end,"wudao_"..i.."_"..kind)
-            local face=require("hero_dialog").symbol(b,kind,44/1.5,50/1.5,44)
-            if ctx.bindPressFeedback then ctx.bindPressFeedback(b,face) end
-            return face
+            if ctx.bindPressFeedback then ctx.bindPressFeedback(b,delta<0 and minus or plus) end
         end
-        local minus,plus=round(659,-1),round(879,1)
+        round(minusX,-1)
+        round(plusX,1)
         cells[i]=function()
             local n=draft[key] or 0
             setQuantity(n..(r.limit>0 and "/"..r.limit or ""))
             attr:SetText(r.name.." +"..S.value(r,n))
-            minus:SetStyle{opacity=n>0 and 1 or .4}
-            plus:SetStyle{opacity=left>0 and (r.limit==0 or n<r.limit) and 1 or .4}
+            detail.stepEnabled(minus,n>0)
+            detail.stepEnabled(plus,left>0 and (r.limit==0 or n<r.limit))
             return n~=(v.points[key] or 0)
         end
     end
@@ -431,9 +430,7 @@ local function peak(ctx)
         ctx.dirty=false
         for _,f in ipairs(cells) do if f() then ctx.dirty=true end end
         remain:SetText("剩余悟道点　"..left.."/"..v.total)
-        local bg,edge,fg=buttonColors(false,ctx.dirty)
-        save:SetStyle{backgroundColor=color(bg),borderColor=color(edge)}
-        save.caption:SetStyle{fontColor=color(fg)}
+        require("hero_scroll_skin").paint(save,false,not ctx.dirty,save.caption)
     end
     refresh()
     local reset=box(p,964,actionY-8,130,140,nil,0,nil,function()
@@ -506,7 +503,9 @@ function M.show(root,opt,isPeak)
     page.title(root,"shentong",ctx.top/1.5)
     page.action(root,659,ctx.top/1.5+42,"说明",39)
     if not isPeak then
-        page.tab(root,507,ctx.top/1.5+50,"方案",false,false)
+        local buttons=require("hero_scroll_skin")
+        buttons.actionFace(root,507,ctx.top/1.5+50,150,56,true)
+        buttons.actionLabel(root,"方案",507,ctx.top/1.5+49,138,48,29,true)
         box(root,760.5,ctx.top+75,226,100,nil,nil,nil,function()
             require("hero_skill_plans_ui").open(ctx)
         end,"skill_plan_open")
@@ -525,8 +524,8 @@ function M.show(root,opt,isPeak)
     for i,label in ipairs({"神通","悟道"}) do
         local selected=(i==2)==(isPeak==true)
         local locked=i==2 and ctx.view.level<C.peak
-        local x=369+(i-1.5)*162
-        page.tab(root,x,y,label,selected,locked)
+        local x=page.tabX(i,2)
+        page.bottomTab(root,x,y,label,selected,locked)
         local b=box(root,x*1.5,y*1.5,231,117,nil,nil,nil,function()
             if selected then return end
             if locked then ctx.tip(C.peak.."级解锁悟道");return end

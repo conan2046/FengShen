@@ -2,8 +2,8 @@ local UI=require("urhox-libs/UI")
 local GD=require("gamedata")
 local tile=require("hero_icon")
 local view=require("hero_reward_view")
-local skin=require("hero_realm_skin")
-local ink={74,39,19,255}
+local S=require("hero_scroll_skin")
+local ink="#23486C"
 local white={255,247,210,255}
 local function put(root,o,x,y,w,h)
     o:SetStyle{position="absolute",left=(x-w/2)*1.5,top=(y-h/2)*1.5,width=w*1.5,height=h*1.5}
@@ -14,11 +14,6 @@ local function label(str,n,col,stroke)
     return UI.Label{text=str,fontSize=n,fontWeight="bold",lineHeight=1.1,fontColor=col or ink,
         whiteSpace="nowrap",textAlign="center",verticalAlign="middle",pointerEvents="none",
         textStroke=stroke and {width=1.5,color=stroke}}
-end
-local function card(parent,x,y,w,h,opt)
-    local c=put(parent,UI.Panel{onClick=function()end},x,y,w,h)
-    skin.paper(c,opt)
-    return c
 end
 local Theme=require("urhox-libs/UI/Core/Theme")
 local font="sans"
@@ -48,19 +43,24 @@ local function claimable(host)
     local edge=rect(host,88,187,84,84,{255,209,52,18},{255,233,130,255},2)
     edge:Animate{loop=true,duration=1.32,keyframes={[0]={opacity=.24},[.5]={opacity=1},[1]={opacity=.24}}}
 end
-local function badge(p,x,y,str,stage)
-    local shade=skin.badge(p,x,y,stage)
-    word(p,str,x,y,174,46,28,shade[6],shade[7])
-end
 local function compare(p,offset,a,b)
-    local function arrow(y) skin.arrow(p,offset+y) end
-    badge(p,164,offset+89,a.name,a.stage)
-    badge(p,464,offset+89,b and b.name or "已满阶",b and b.stage or 1)
-    arrow(87)
-    rect(p,314,offset+271,560,242,{89,53,23,42},nil,1)
-    skin.band(p,offset+180)
-    word(p,"等级上限 "..a.cap.."级",180,offset+180,248,41,24,{255,250,235,255},"#886440")
-    word(p,b and "等级上限 "..b.cap.."级" or "已达上限",454,offset+180,248,41,24,{255,235,164,255},"#865D2F")
+    local function badge(x,name,index)
+        put(p,UI.Panel{backgroundImage="atlas:hero_realm:dj_ys_0"..index,backgroundFit="sliced",
+            backgroundSlice={12,18,12,18},pointerEvents="none"},x,offset+91,228,58).atlasSliceScale=1.5
+        word(p,name,x,offset+91,190,46,28,"#FFFFFF",index==1 and "#214369" or "#822E2B")
+    end
+    local function arrow(y)
+        put(p,UI.Panel{backgroundImage="atlas:hero_realm:dj_ys_03",backgroundFit="contain",
+            pointerEvents="none"},314,offset+y,32,26)
+    end
+    badge(164,a.name,1)
+    badge(464,b and b.name or "已满阶",2)
+    arrow(91)
+    S.art(p,"qc_bg_02",314,offset+271,560,242)
+    S.art(p,"df_ys_16",180,offset+180,258,43)
+    S.art(p,"df_ys_16",454,offset+180,258,43)
+    word(p,"等级上限 "..a.cap.."级",180,offset+180,248,41,24,"#FFFFFF","#254D78")
+    word(p,b and "等级上限 "..b.cap.."级" or "已达上限",454,offset+180,248,41,24,"#FFECAD","#254D78")
 
     for i,key in ipairs({6,4,5}) do
         local prefix=({"生命 ","攻击 ","防御 "})[i]
@@ -117,10 +117,9 @@ function M.open(opt)
     local function success(previous,current)
         local function dismiss() if finish then finish:Destroy();finish=nil end end
         finish=layer(opt,"realm_finish",dismiss)
-        local p=card(finish,360,640,623,440,opt)
+        local p=S.titledCard(finish,360,640,623,440,nil,"晋升成功","realm_finish_close",dismiss,56)
         p.props.onClick=dismiss
         compare(p,9,previous,current)
-        skin.heading(p,"晋升成功","realm_finish_close",dismiss)
         local fx=put(p,UI.Panel{id="realm_success_fx",pointerEvents="none"},311.5,227.5,623,440)
         for i=1,12 do
             local a=i*math.pi/6
@@ -135,10 +134,10 @@ function M.open(opt)
     end
     dialog=layer(opt,"realm_view",close)
     window=dialog
-    local p=card(dialog,360,675,628,874,opt)
-    skin.heading(p,"境界晋升","realm_close",close)
+    require("ui_atlas_images").prefetch({"hero_realm"})
+    local p=S.titledCard(dialog,360,675,628,874,nil,"境界晋升","realm_close",close,56)
     compare(p,0,data.rank,data.next)
-    rect(p,314,570,560,330,{89,53,23,42},nil,1)
+    S.art(p,"jb_bg_01",314,570,560,330)
     local function submit(action,id)
         if dialog~=window or finish or rewards.isOpen(root) then return end
         local ok,result=battle.change({action=action,title=data.rank.id,task=id})
@@ -153,24 +152,13 @@ function M.open(opt)
         local got,ready=t.claimed,t.ready
         local x=314+(i-2)*188
         local node=put(p,UI.Panel{id="realm_task_"..i},x,544,176,256)
-        skin.task(node,got,ready)
-        local tint=got and {116,108,99,235} or ready and {187,121,26,239} or {121,152,70,221}
-        local fade={tint[1],tint[2],tint[3],16}
-        for _,sign in ipairs({-1,1}) do
-            local strip=rect(node,88+40*sign,31,80,46,{0,0,0,0},nil,0)
-            strip:SetStyle{backgroundGradient={type="linear",direction="to-right",
-                from=sign<0 and fade or tint,to=sign<0 and tint or fade}}
-        end
-        rect(node,88,55,161,1,{225,208,165,155})
+        S.art(node,"qc_bg_02",88,128,176,256)
+        S.art(node,ready and "jb_btn_02" or "jb_btn_01",88,30,152,42)
         word(node,got and "已领取" or ready and "可领取" or "进行中",88,30,151,41,23,
-            got and {214,212,211,255} or ready and {255,250,163,255} or {195,242,153,255},
-            got and "#6A6A6A" or ready and "#9E7E00" or "#668D3D")
-        rect(node,88,55,9,9,got and {144,132,114,255} or {196,247,161,255},tint,5)
+            ready and "#914B16" or "#FFFFFF",not ready and "#335987" or nil)
         word(node,description(t),88,80,160,31,18)
-        rect(node,88,112,150,29,{143,116,85,255},{92,63,37,255},1)
-        local fill=146*t.value/t.target
-        if fill>0 then rect(node,15+fill/2,112,fill,25,{220,174,63,255},nil,1) end
-        word(node,t.value.."/"..t.target,88,112,145,30,26,white,"#624222")
+        require("hero_progress_bar")(node,88,112,150,29,t.value/t.target)
+        word(node,t.value.."/"..t.target,88,112,145,30,26,"#FFFFFF","#153553")
         local drops=require("hero_drops").fixed(t.rewards,st.actor.profession)
         local g=drops[1]
         local reward=view.describe(g.itemId)
@@ -201,17 +189,17 @@ function M.open(opt)
     end
     if data.next then
         for i,t in ipairs(data.tasks) do task(i,t) end
-        word(p,data.canUpgrade and "已满足所有条件，可晋升" or "满足所有条件后可晋升",314,701,545,47,25,{255,246,175,255},"#99571E")
+        word(p,data.canUpgrade and "已满足所有条件，可晋升" or "满足所有条件后可晋升",314,701,545,47,25,ink)
     else
-        word(p,"已达最高境界",314,562,555,65,34,white,"#805128")
+        word(p,"已达最高境界",314,562,555,65,34,ink)
     end
     local button=put(p,UI.Panel{id="realm_upgrade",onClick=function()
         if not data.next then return end
         if not data.canUpgrade then opt.notify("请先完成并领取三个任务");return end
         submit("realmPromote")
     end},314,795,177,66)
-    skin.confirm(button)
-    word(button,data.next and "晋升" or "已满阶",88.5,33,162,56,33,{248,222,193,255},"#45201A")
+    local title=word(button,data.next and "晋升" or "已满阶",88.5,31,162,56,33,white)
+    require("hero_scroll_skin").paint(button,false,false,title)
     if data.canUpgrade then rect(button,172,5,17,17,{239,38,24,255},{85,25,10,255},9) end
     if not data.next then button:SetStyle{opacity=.55} end
 end

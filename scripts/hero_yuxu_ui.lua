@@ -59,17 +59,17 @@ local function draw(v,mode,seat)
     for _,b in pairs(v.data.p.books) do if (b.reward or 0)>0 then v.unclaimed=true;break end end
     F.title(p,"yuxu")
     W.text(p,({"古籍研读","古籍拼合","古籍供奉"})[v.tab],360,49,278,24,W.gold)
-    W.art(p,"rules",657,34,39)
+    D.symbol(p,"help",657,34,42)
     W.text(p,"说明",657,71,80,16)
     W.tap(p,"help",657,44,96,86,function()
         W.info(v,"玉虚宫",{"长明烛可在藏宝阁兑换，每次祈愿消耗 1 根。","每格精力独立恢复，每 5 分钟恢复 1 点。",
           "每 5 次和最后一次研读增长基础属性。","完成研读后入库，基础属性常驻生效。","单机版由模拟书友提供另一卷。",
           "拼合获得额外基础属性，可领取封神石。","残卷和秘卷均可供奉，取下后高级词条失效。","累计研读本数提升宫殿等级与研读等级。"})
     end)
-    D.rect(p,360,89,720,2,"#915D38")
+    D.rect(p,360,89,720,2,"#91B8DE")
     -- 同层控件依赖插入顺序。避免单个 zIndex 触发同级的不稳定排序。
     local host=UI.Panel{pointerEvents="none"}
-    v.fx=FX.attach(host,"yx_fx")
+    v.fx=FX.attach(host,"yx_fx",v.tab==3 and "front" or nil)
     v.feedback=FX.attach(host,"yx_feedback")
     pages[v.tab](v)
     D.put(v.body or p,host,360,math.max(640,h/2),720,math.max(1280,h))
@@ -109,8 +109,9 @@ end
 function M.open(opt,game,back)
     if not Y.unlocked(GD.main.heroResources) then opt.notify("玉虚宫尚未开放");return end
     M.close()
-    local layer=UI.Panel{id="yuxu",position="absolute",left=0,top=0,zIndex=170,backgroundColor="#FCF3E7",onClick=function()end}
+    local layer=UI.Panel{id="yuxu",position="absolute",left=0,top=0,zIndex=170,backgroundColor="#DDEEFF",onClick=function()end}
     opt.root:AddChild(layer)
+    F.mount(layer,"js_bg_01")
     local v={opt=opt,game=game,layer=layer,tab=1,slot=1,completed=false,elapsed=0}
     current=v
     v.alive=function()return current==v end

@@ -5,6 +5,7 @@ local UI=require("urhox-libs/UI")
 local C=Y.cfg
 local btn,text,tap,art=W.button,W.text,W.tap,W.art
 local rect=D.rect
+local Blue=require("hero_scroll_skin")
 local M={}
 local function value(b)
     local n=0
@@ -42,7 +43,7 @@ local function partner(v,b)
     text(p,"单机拼合  ·  由模拟书友提供另一卷",306,90,526,22,W.jade)
     for i,peer in ipairs(Y.partners(b)) do
         local y=181+(i-1)*151
-        if i>1 then rect(p,306,y-75,546,1,"#CCAD83") end
+        if i>1 then rect(p,306,y-75,546,1,"#A0C4E1") end
         W.grid(p,peer,93,y)
         text(p,peer.friend.." · "..Y.name(peer),300,y-39,288,20)
         description(p,peer,298,y+1,268)
@@ -89,7 +90,7 @@ end
 function M.combine(v)
     local p,d=v.page,v.data
     local rows=books(v)
-    rect(p,360,554+v.extra/2,670,875+v.extra,"#FFF7E9","#A7815A",17)
+    Blue.art(p,"qc_bg_02",360,554+v.extra/2,670,875+v.extra)
     if #rows==0 then
         art(p,"book_c1",360,425+v.extra/2,154,136)
         text(p,v.completed and (v.onlyNew and "没有新增秘卷" or "尚未拼合秘卷") or "还没有可拼合的残卷",360,565+v.extra/2,550,25)
@@ -98,13 +99,13 @@ function M.combine(v)
         local list=W.list(v,p,"collection",360,516+v.extra/2,644,786+v.extra)
         for i,b in ipairs(rows) do
             local row=W.row(list,644,157)
-            if i>1 then rect(row,322,1,610,1,"#D4B993") end
+            if i>1 then rect(row,322,1,610,1,"#A0C4E1") end
             W.grid(row,b,70,78)
             tap(row,"detail"..b.uid,252,78,495,143,function()details(v,b)end)
             local title=Y.name(b)..(b.favorite==1 and "  ·  已收藏" or "")..(Y.seatOf(d.p,b.uid) and "  ·  供奉中" or "")
             text(row,title,300,34,339,23,W.gold)
             text(row,"攻击 +"..b.base[1].."　防御 +"..b.base[2].."　生命 +"..b.base[3],300,76,346,18)
-            rect(row,301,117,332,35,"#F4E6CC",nil,10)
+            rect(row,301,117,332,35,"#CDE5FA",nil,10)
             description(row,b,301,117,325)
             local reward=b.reward or C.quality[b.q].award[2]
             if reward>0 then
@@ -123,7 +124,7 @@ function M.combine(v)
         end
     end
     p=D.put(p,UI.Panel{pointerEvents="box-none"},360,640+v.extra,720,1280)
-    rect(p,360,913,621,1,"#C8A77A")
+    rect(p,360,913,621,1,"#A0C4E1")
     local counter=v.completed and ("已拼合  "..d.combined.." / "..Y.rule.capacity) or ("待拼合  "..d.pending.." / "..Y.rule.pending)
     text(p,counter,156,951,215,21,W.jade)
     art(p,"stats",559,949,32)
@@ -173,7 +174,7 @@ local function choose(v,i,filter)
     if #rows==0 then text(card,filter and "暂无匹配典籍" or "先完成研读，即可供奉残卷",306,456,516,23) end
     for j,b in ipairs(rows) do
         local row=W.row(list,558,135)
-        if j>1 then rect(row,279,1,520,1,"#D3B58D") end
+        if j>1 then rect(row,279,1,520,1,"#A0C4E1") end
         local seat=Y.seatOf(d.p,b.uid)
         art(row,Y.icon(b),60,67,96,93)
         text(row,Y.name(b)..(b.favorite==1 and " · 收藏" or ""),264,33,284,22,W.gold)
@@ -193,6 +194,8 @@ function M.team(v)
     local p,d=v.page,v.data
     if v.extra<0 then p=W.body(v,89) end
     art(p,"sky",360,539,720,900)
+    -- 与前景书本共用同一条时间轴，先画光圈，再由莲台和加号自然遮挡。
+    require("hero_yuxu_fx_view").attach(p,"yx_seat_rings","back",v.fx)
     local pts={{360,246},{167,492},{553,492},{174,814},{546,814}}
     local slots,unlocked={},{}
     local occupied=0
@@ -204,7 +207,7 @@ function M.team(v)
         local locked=d.level<slot.unlock[2]
         unlocked[i]=not locked
         art(p,"seat",x,y+49,184,102)
-        rect(p,x,y-114,31,31,"#FFF2CC","#835528",26)
+        rect(p,x,y-114,31,31,"#DBF0FF","#6795BE",26)
         text(p,i,x,y-114,30,17,W.gold)
         local label="可供奉"
         if locked then
@@ -213,23 +216,24 @@ function M.team(v)
         elseif b then
             slots[i]=Y.icon(b)
             label="额外加成 +"..((slot.addAttr+(d.jade.seats[i] or 0))//100).."%"
-            rect(p,x,y+103,217,36,"#FFEFCE","#956136",13)
+            rect(p,x,y+103,217,36,"#DBF0FF","#6795BE",13)
             text(p,Y.name(b),x-13,y+103,176,19)
             D.put(p,require("hero_icon")("actions",1,42),x+87,y+103,28,28)
         else
             D.symbol(p,"slotPlus",x,y-26,38)
             if d.pending+d.combined>occupied then W.dot(p,x+29,y-54) end
         end
-        rect(p,x,y+65,184,32,locked and "#685B4E" or "#245F54",W.ink,11)
-        text(p,label,x,y+64,180,19,W.paper)
+        rect(p,x,y+65,184,32,locked and "#566577" or "#205181",W.ink,11)
+        text(p,label,x,y+65,180,19,W.paper)
         tap(p,"seat"..i,x,y,215,241,function()
             if locked then v.warn("角色达到 "..slot.unlock[2].." 级解锁") else choose(v,i) end
         end)
     end
     v.fx:play("team",{slots=slots,unlocked=unlocked,seat=v.enter,fromEmpty=v.enter~=nil})
     local extra=math.max(0,v.extra)
-    rect(p,360,1064+extra/2,666,201+extra,"#FFF7E9","#A7815A",17)
-    text(p,"供奉总加成   ?",360,988,347,23,W.gold)
+    Blue.art(p,"qc_bg_02",360,1064+extra/2,666,201+extra)
+    text(p,"供奉总加成",342,988,234,23,W.gold)
+    D.symbol(p,"help",432,988,30)
     local totals=Y.totals(d.p,d.jade)
     local rows={}
     local n,visible=0,math.min(6,2+math.floor(extra/65))

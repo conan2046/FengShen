@@ -121,7 +121,7 @@ return function(M, ctx)
     end
 
     function api.campOpenState()
-        return {warehouse=true,pet=M.CampPetUnlocked(),
+        return {warehouse=true,pet=M.CampPetUnlocked(),mount=M.UsesHeroGear()==true,
             juling=M.UsesHeroGear() or false,
             gem=M.UsesHeroGear() and require("hero_gems").open(GD.main.heroResources) or false,
             relic=require("hero_relic").open(GD.main.heroResources),
@@ -141,6 +141,11 @@ return function(M, ctx)
                         ctx.view.camp.select(nil)
                         M.RefreshPetRedDot()
                     end,M.RefreshPetRedDot)
+                elseif id=="mount" then
+                    require("hero_mount_ui").open(M.HeroEquipmentOptions(),function()
+                        ctx.view.camp.select(nil)
+                        M.RefreshPetRedDot()
+                    end)
                 elseif id=="juling" then
                     local J=require("hero_juling_ui")
                     local function enter()
@@ -189,11 +194,12 @@ return function(M, ctx)
         end
         ctx.view.camp.select(nil)
         ctx.view.camp.setUnlocked("pet",open.pet)
+        ctx.view.camp.setUnlocked("mount",open.mount)
         ctx.view.camp.setUnlocked("gem",open.gem)
         ctx.view.camp.setUnlocked("power",open.power)
         ctx.view.camp.setUnlocked("juling",open.juling)
-        ctx.view.camp.setUnlocked("relic",open.relic)
         ctx.view.camp.setUnlocked("mark",open.mark)
+        ctx.view.camp.setUnlocked("relic",open.relic)
         M.RefreshPetRedDot()
     end
 

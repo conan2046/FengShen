@@ -375,14 +375,16 @@ return function(M, ctx)
         local gems=M.UsesHeroGear() and require("hero_gems").red(GD.main.heroResources)
         local relic=M.UsesHeroGear() and require("hero_relic").hasDot(GD.main.heroResources)
         ctx.view.julingReady=arrayReady()
+        local mount=M.UsesHeroGear() and require("hero_mount").red(GD.main.heroResources,require("hero_gear_battle").day())
         if ctx.view.camp then
             ctx.view.camp.dots.gem:SetVisible(gems==true)
             ctx.view.camp.dots.juling:SetVisible(ctx.view.julingReady)
+            ctx.view.camp.dots.mount:SetVisible(mount==true)
             ctx.view.camp.dots.relic:SetVisible(relic==true)
             ctx.view.camp.dots.pet:SetVisible(ready and ctx.view.camp.open.pet)
             ctx.view.camp.dots.warehouse:SetVisible(warehouse==true)
         end
-        ctx.view.petRedDot:SetVisible(ready or warehouse==true or relic==true or gems==true or ctx.view.julingReady)
+        ctx.view.petRedDot:SetVisible(ready or warehouse==true or relic==true or mount==true or gems==true or ctx.view.julingReady)
     end
 
     function M.RefreshEvolutionRedDot()

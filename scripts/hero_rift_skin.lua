@@ -83,13 +83,14 @@ end
 -- 秘境和归墟共用单行挑战按钮，调用方保留各自的点击与消耗规则。
 function M.challengeFace(p,x,y,active,label,ticket,count)
     local D=require("hero_dialog")
-    local grey={150,165,183,255}
+    local ink=active and "#9C5920" or "#FFFFFF"
+    local stroke=not active and "#365F88" or nil
     local face=M.face(p,x,y,274,86)
-    M.plate(face,active and "red" or "locked",137,43,273,86)
+    require("hero_scroll_skin").paint(face,false,not active)
     local line=put(face,UI.Row{alignItems="center",justifyContent="center",gap=4,
         pointerEvents="none"},137,43,244,54)
-    local cost=D.label("×"..count,35,active and {255,211,131,255} or grey,"#412219")
-    line:AddChild(D.label(label,35,active and D.white or grey,"#412219"))
+    local cost=D.label("×"..count,35,ink,stroke)
+    line:AddChild(D.label(label,35,ink,stroke))
     line:AddChild(require("hero_reward_ui").plainIcon(require("hero_reward_view").describe(ticket),55))
     line:AddChild(cost)
     return face,cost

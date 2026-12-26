@@ -1,7 +1,8 @@
 local UI=require("urhox-libs/UI")
 local GD=require("gamedata")
 local D=require("hero_dialog")
-local skin=require("hero_realm_skin")
+local S=require("hero_scroll_skin")
+local art=require("hero_activity_skin")
 local Parts=require("hero_skill_ui").parts
 local Award=require("hero_reward_ui")
 local Access=require("hero_item_access_ui")
@@ -31,8 +32,8 @@ local function window(title,w,h,id,close,layer)
     local host=UI.Panel{id=id,position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
         backgroundColor={3,3,7,194},zIndex=layer,onClick=close}
     opt.root:AddChild(host)
-    local panel=D.card(host,360,644,w,h,opt)
-    skin.heading(panel,title,id.."_close",close)
+    if id=="attendance" then return host,art.attendance(host,w,h,close) end
+    local panel=S.titledCard(host,360,644,w,h,nil,title,id.."_close",close,62)
     return host,panel
 end
 
@@ -64,18 +65,17 @@ local function featureIcon(b,id)
             backgroundFit="contain",pointerEvents="none"},60,59,58,68)
     elseif id==88 then put(b,tile("rewards",123,120),60,59,80,80) end
 end
-local condition={147,65,21,255}
+local condition="#2D5983"
 local function forecast()
     local p
     mask,p=window("功能预告",610,622,"forecast",M.close,420)
     local owner=mask
     for i,row in ipairs(Activity.forecast(state())) do
         local cfg,ready=row.config,row.rank==1
-        local b=put(p,UI.Panel{id="forecast_row_"..row.id,backgroundColor=ready and {244,202,134,137} or {89,53,23,32},
-            borderWidth=2,borderColor=ready and {201,126,44,186} or {155,104,67,70},borderRadius=10},
-            305,135+(i-1)*130,542,120)
+        local b=put(p,UI.Panel{id="forecast_row_"..row.id},305,135+(i-1)*130,542,120)
+        art.card(b,271,60,542,120)
         featureIcon(b,row.id)
-        put(b,D.label(cfg.name,25,ink),199,31,184,38):SetStyle{textAlign="left"}
+        put(b,D.label(cfg.name,25,ready and "#A55018" or "#255486"),199,31,184,38):SetStyle{textAlign="left"}
         word(b,cfg.desc,253,77,292,46,19,ink,nil,"left")
         if row.rank==2 then
             word(b,row.first,466,44,135,32,18,condition)
@@ -131,14 +131,12 @@ local function attendance()
             elseif makeup then repair(owner,i,cycle)
             elseif not signed then opt.notify("签到时辰未到","info") end
         end
-        local fill=ready and {255,224,145,255} or makeup and {255,226,196,250} or {89,53,23,30}
-        local edge=ready and {201,116,24,255} or makeup and {181,86,39,200} or {139,93,58,103}
-        local b=put(p,UI.Panel{id="sign_day_"..i,onClick=onClick,backgroundColor=fill,borderWidth=ready and 4 or 2.5,
-            borderColor=edge,borderRadius=12},x,y,w,180)
+        local b=put(p,UI.Panel{id="sign_day_"..i,onClick=onClick},x,y,w,180)
+        art.day(b,w,wide,ready,signed)
         local cx=w/2-2
-        rect(b,cx,23,w-7,44,ready and {215,147,56,174} or {130,73,34,30},nil,8)
         local title=signed and "已签到" or "第"..i.."天"..(makeup and " · 补签" or ready and " · 可领取" or "")
-        put(b,D.label(title,22,makeup and {157,56,19,255} or ink),cx,23,w-24,38)
+        local color=(wide or ready) and "#89420D" or signed and "#82524B" or "#AA292E"
+        put(b,D.label(title,22,color,"#FFF5DF"),cx,23,w-24,38)
         if makeup or ready then diamond(b,w-13,9,"sign_red_"..i) end
         local rows=Activity.rewards(state(),row)
         for j,r in ipairs(rows) do

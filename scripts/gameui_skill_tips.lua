@@ -458,12 +458,12 @@ return function(M, ctx)
         local timer = UI.Label { id = "ad_buff_detail_remaining", text = "", fontSize = 23, fontColor = ctx.common.colors.white }
         card:AddChild(timer)
         local button = UI.Row { id = "ad_buff_detail_watch", width = 304, height = 66, gap = 8, alignSelf = "center",
-            backgroundImage = "image/ui_btn_xuanzhong.png", backgroundFit = "fill",
             justifyContent = "center", alignItems = "center" }
         local countLabel = UI.Label { id = "ad_buff_detail_watch_count", text = "", fontSize = 21, whiteSpace = "nowrap",
             fontColor = ctx.common.colors.ink, fontWeight = "bold", pointerEvents = "none" }
         button:AddChild(require("hero_entry_icons").videoIcon(28))
         button:AddChild(countLabel)
+        require("hero_scroll_skin").paint(button, false, false, countLabel)
         button.props.onClick = function()
             if ctx.speed.adInFlight or not ctx.view.adBuffDetail or ctx.view.adBuffDetail.button ~= button then return end
             if GD.session.mode ~= "main" then M.ShowWarning("请在主线使用增益", nil, nil, true); return end

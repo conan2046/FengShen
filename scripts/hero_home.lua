@@ -12,16 +12,12 @@ local function text(id,value,size,color)
         fontColor=color or ink,whiteSpace="nowrap",textAlign="center",pointerEvents="none"}
 end
 
-local function gradient(a,b)
-    return {type="linear",direction="to-bottom",from=a,to=b}
-end
-
 local function action(id,title,go)
     local b=UI.Panel{id="hero_go_"..id,height=84,flexBasis=0,flexGrow=1,alignItems="center",
-        justifyContent="center",borderRadius=19,borderWidth=3,borderColor={188,127,58,255},
-        backgroundGradient=gradient({255,245,207,255},{232,188,127,255}),onClick=function()go(id)end}
-    b:AddChild(text(nil,title,31,ink))
-    return b
+        justifyContent="center",onClick=function()go(id)end}
+    local caption=text(nil,title,31,ink)
+    b:AddChild(caption)
+    return require("hero_scroll_skin").paint(b,true,false,caption)
 end
 
 -- MIEquipList 的六列，武器共位。坐标是封神 950 宽内框中的布局，独立于装备养成配置。
@@ -49,6 +45,9 @@ function M.actionBadge()
 end
 local function badge(cell)
     local foot,face,center=M.actionBadge()
+    foot:SetStyle{backgroundColor="#396895",borderColor="#245279"}
+    face:SetStyle{backgroundColor="#9BD7FC",borderColor="#356D9D"}
+    center:SetStyle{backgroundColor="#E8F7FF",borderColor="#679FCB"}
     local icon=tile("actions",cell,70)
     center:AddChild(icon)
     return foot,cell==1 and fx.spin(foot,face,center,icon)
@@ -138,7 +137,7 @@ function M.home(page,go,feedback,legacy,summary)
         if activate then spin=activate end
         b:AddChild(visual)
         buttons[i]=b
-        labels[i]=text("hero_"..key.."_label",({"自动","进阶","天命等级"})[i],25)
+        labels[i]=text("hero_"..key.."_label",({"自动","进阶","天命等级"})[i],25,"#234C73")
         labels[i]:SetStyle{position="absolute",left=0,top=119,width=160,height=39,verticalAlign="middle"}
         b:AddChild(labels[i])
         feedback(b,visual)

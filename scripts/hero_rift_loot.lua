@@ -91,7 +91,7 @@ local function eventDrops(st,plan,perks,draw)
         end
     end
 end
-function M.monsterGroups(f,id)
+function M.monsterGroups(f,id,roles)
     if id<0 then
         for _,v in ipairs(cfg.loot[f.id].machines) do
             if v[1]==-id then return v[2] end
@@ -108,12 +108,12 @@ function M.monsterGroups(f,id)
         end
     end
     append(cfg.loot[f.id].monsterIds,id)
-    append(f.monsterDrops,cfg.monsters[id].kind)
+    append(f.monsterDrops,(roles or cfg.monsters)[id].kind)
     return groups
 end
 function M.roll(st,plan,grant,preview)
     local f,stream=plan.floor,plan.stream
-    local perks=M.perks(st,plan.power.createdAt//1000)
+    local perks=plan.baseOnly and {} or M.perks(st,plan.power.createdAt//1000)
     local result,ids={},{}
     st.random[stream]=st.random[stream] or plan.seed
     local function draw(groups,kind,split)
@@ -134,7 +134,7 @@ function M.roll(st,plan,grant,preview)
     end
     local cache={}
     for _,id in ipairs(plan.path or plan.kills) do
-        cache[id]=cache[id] or M.monsterGroups(f,id)
+        cache[id]=cache[id] or M.monsterGroups(f,id,plan.roles)
         if #cache[id]>0 then
             for _=1,plan.tickets do draw(cache[id],"monster") end
         end
@@ -149,7 +149,7 @@ function M.roll(st,plan,grant,preview)
     for _,g in ipairs(result) do
         if cfg.marks[g.itemId] then marks.grant(st,g,stream) end
     end
-    eventDrops(st,plan,perks,draw)
+    if not plan.baseOnly then eventDrops(st,plan,perks,draw) end
     if plan.gift then draw({plan.gift},"gift") end
     for _,group in ipairs(plan.gifts or {}) do draw({group},"gift") end
     for _,g in ipairs(result) do

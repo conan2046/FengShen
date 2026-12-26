@@ -108,7 +108,7 @@ function M.panel(state,preview,trace,scoring,petState,arena)
     if state.skills and state.skills.powerSlots then
         bonuses,flags=require("hero_skill").powerAttributes(state,scoring)
     end
-    if state.gear.rift and state.gear.rift.markSlots then
+    if state.gear.rift and (state.gear.rift.markSlots or state.gear.rift.masterySteps) then
         local _,attrs,skills=require("hero_rift_marks").effects(state.gear.rift)
         if next(skills) and not scoring then
             flags=flags or {}
@@ -128,6 +128,7 @@ function M.panel(state,preview,trace,scoring,petState,arena)
         relic=relic,relicLevel=relicLevel,
         wing=require("hero_wing").attributes(state,arena),
         bless=state.gear.juling and require("hero_juling").attributes(state.gear.juling),
+        Mount=require("hero_mount").attributes(state,arena),
         appearance=require("hero_profile").attributes(state.gear),
         fragment=state.gear.yuxu and require("hero_yuxu").attributes(state),
         sage=state.gear.library and require("hero_library").attributes(state),

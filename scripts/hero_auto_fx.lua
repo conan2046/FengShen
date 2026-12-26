@@ -71,9 +71,9 @@ function M.task(host,progress)
         if on==active then return end
         active,t=on,0
         effect:SetVisible(on)
-        host:SetStyle{backgroundColor=on and {66,94,110,132} or {151,85,29,35},borderRadius=on and 11 or 20}
-        progress:SetStyle{fontColor=on and {255,244,45,255} or {131,57,16,255},
-            textStroke={width=on and 1.5 or 0,color="#79532A"}}
+        host:SetStyle{backgroundColor=on and {51,105,147,114} or {47,117,168,39},borderRadius=on and 11 or 20}
+        progress:SetStyle{fontColor=on and {255,244,95,255} or {34,84,127,255},
+            textStroke={width=on and 1.5 or 0,color="#28557C"}}
     end
 end
 
@@ -97,9 +97,9 @@ function M.spin(foot,face,center,arrows)
         active,t=on,0
         shine:SetVisible(on)
         arrows:SetStyle{rotate=0}
-        center:SetStyle{backgroundColor=on and {255,223,132,255} or {255,240,201,255}}
-        face:SetStyle{borderColor=on and {124,63,21,255} or {80,42,20,255},
-            backgroundColor=on and {255,177,42,255} or {255,201,115,255}}
+        center:SetStyle{backgroundColor=on and "#FFDF84" or "#E8F7FF"}
+        face:SetStyle{borderColor=on and "#7C3F15" or "#356D9D",
+            backgroundColor=on and "#FFB12A" or "#9BD7FC"}
     end
 end
 return M

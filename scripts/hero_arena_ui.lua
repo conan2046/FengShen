@@ -85,19 +85,13 @@ local function amount(n)
 end
 local function buttonFace(p,x,y,w,h,style)
     local b=Parts.face(p,x,y,w,h)
-    local hot=style=="red"
-    Skin.ornament(b,w/2,h/2,w,h,function(_,box)
-        box(1.5,1.5,w-3,h-3,13,hot and Skin.primary.shadow or 0x99501c,0x492414,2.5)
-        box(4,4,w-8,h-11,10,hot and Skin.primary.top or 0xf7aa39,0xffca78,1.5,
-            hot and Skin.primary.bottom or 0xe38325)
-    end)
-    return b
+    return require("hero_scroll_skin").paint(b,style~="red")
 end
 local function button(p,id,t,x,y,w,h,fn,style)
     local b=buttonFace(p,x,y,w,h,style)
     local offset=id=="ranking" and 20 or 0
     if offset>0 then require("hero_entry_icons").rank(b,39,h/2-2,38) end
-    text(b,t,w/2+offset,h/2-2,w-18-offset*2,24,cream,true)
+    text(b,t,w/2+offset,h/2-2,w-18-offset*2,24,style=="red" and "#9C5920" or "#FFFFFF",style~="red")
     tap(p,id,x,y,w,h,fn,b)
 end
 local function arenaFight(c,req)

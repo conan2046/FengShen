@@ -5,6 +5,7 @@ local cfg=G.cfg
 local M={}
 local D=require("hero_dialog")
 local skin=require("hero_realm_skin")
+local Skin=require("hero_scroll_skin")
 local F=require("hero_fullscreen")
 local R=require("hero_pet_roster")
 local put,plate,txt,glyph=D.put,F.plate,F.text,F.glyph
@@ -57,11 +58,11 @@ end
 local function stage(p,v,c)
  local s=v.s
  local window=put(p,UI.Panel{overflow="hidden",borderRadius=16,pointerEvents="none"},310,220,578,390)
- im(window,"image/ui_bg/mist_terrace.jpg",289,180,578,578)
+ im(window,"image/ui_bg/bg_pets.jpg",289,152,578,617)
  im(p,s.art,310,301-s.h/2,s.w,s.h)
- plate(p,310,342,186,43,"#24584F","#A77848")
+ Skin.art(p,"df_ys_16",310,342,186,43)
  glyph(p,s.icon,248,342,31)
- txt(p,s.name,324,341,136,42,25,white)
+ txt(p,s.name,324,341,136,42,25,white):SetStyle{textStroke={width=2,color="#24496B"}}
  local span=math.min(5,v.star)*25
  txt(p,v.level.." 级",310-span/2,386,98,36,23,ink)
  M.stars(p,361,386,v.star,23,"detail_stars")
@@ -71,10 +72,10 @@ local function stage(p,v,c)
  for k=4,1,-1 do if s.skills[k]~=0 then idx[#idx+1]=k end end
  for i,k in ipairs(idx) do
   local y=232+(i-(#idx+1)/2)*83
-  plate(p,529,y,110,77,skillColors[k],"#946D42")
+  Skin.art(p,"qc_bg_02",529,y,110,77)
   local skill,level=G.skill(v,k)
   glyph(p,skill.icon,505,y-12,43)
-  plate(p,549,y-24,47,23,jade,"#9C7442")
+  put(p,UI.Panel{backgroundImage="atlas:hero_pets:cw_ys_03",backgroundFit="fill",pointerEvents="none"},549,y-24,47,23)
   txt(p,({"被动","普攻","主动","光环"})[k],549,y-24,48,24,16,white)
   txt(p,level.."级",549,y-2,44,25,16,ink)
   txt(p,skill.name,529,y+20,102,27,19,ink)
@@ -83,14 +84,14 @@ local function stage(p,v,c)
  end
  for i,k in ipairs({39,24,12})do
   local y=92+(i-1)*114
-  put(p,UI.Panel{backgroundColor="#FFF6DE",borderRadius=44,borderColor="#936840",borderWidth=2,pointerEvents="none"},77,y,50,50)
+  im(p,"atlas:hero_pets:cw_ys_04",77,y,50,50)
   glyph(p,k,77,y,40)
-  txt(p,({"说明","放逐","重置"})[i],77,y+40,78,28,19,brown)
+  txt(p,({"说明","放逐","重置"})[i],77,y+40,78,28,19,white):SetStyle{textStroke={width=3,color="#315575"}}
   area(p,"detail_action_"..i,77,y+12,80,88,function() c:action(i) end)
  end
  if c.tab~=1 then return end
- plate(p,310,468,572,105,"#F9EFD9","#BC9466")
- D.rect(p,310,468,539,1,"#DBC29F")
+ Skin.art(p,"qc_bg_02",310,468,572,105)
+ D.rect(p,310,468,539,1,"#B4CDDD")
  for i,h in ipairs({"继承比例","角色加成"})do
   local y=442+(i-1)*52
   txt(p,h,94,y,118,39,21,brown)
@@ -109,17 +110,18 @@ end
 local function price(p,id,n,x,y)
     require("hero_detail_ui").cost(p,id,n,balance(id),x,y,295,32,21)
 end
-local function button(p,id,label,x,y,w,fn,disabled)
-    plate(p,x,y,w,60,disabled and "#E9DDC9" or jade,"#795335")
-    txt(p,label,x,y,w-10,54,26,disabled and brown or white)
+local function button(p,id,label,x,y,w,fn,disabled,gold)
+    local secondary=label:match("^卸%s*下")~=nil
+    Skin.actionFace(p,x,y,w,60,secondary,disabled)
+    Skin.actionLabel(p,label,x,y-1,w-10,54,26,secondary,disabled)
     area(p,id,x,y,w,64,fn)
 end
 local colors={{"#D9EEE4","#598A72"},{"#E1E8F4","#6585A0"},{"#F0E2F1","#9C749C"},{"#F8E6C0","#B37A30"}}
 local function tile(p,v,i,x,y,w,h,ids,onChoose,compact)
     local id=(ids or v.ids)[i]
     if not G.visible(v,i) or not id then
-        plate(p,x,y,w,h,"#F2E2CB","#BA9872")
-        if not compact then txt(p,"?",x,y,w,h,math.min(36,h*.6),"#B9976C") end
+        plate(p,x,y,w,h,"#D1E5F2","#87ABC6")
+        if not compact then txt(p,"?",x,y,w,h,math.min(36,h*.6),"#789DB9") end
         return
     end
     local row=cfg.traits[id]
@@ -160,13 +162,9 @@ function Session:popup(title,h)
     local function close() self.modal:Destroy();self.modal=nil end
     self.modal=area(self.mask,"detail_shade",360,self.ctx.height/2,720,self.ctx.height,close)
     self.modal:SetStyle{backgroundColor={21,19,19,163}}
-    local p=D.card(self.modal,360,self.center,570,h,self.ctx.opt,"pet_secondary")
-    skin.closeButton(p,"secondary_close",close,self.ctx.opt.bindPressFeedback)
-    txt(p,title,285,54,370,54,29,ink)
-    for _,sign in ipairs({-1,1}) do
-        jewel(p,285+sign*119,54)
-        D.rect(p,285+sign*162,54,65,1.5,"#BA9463")
-    end
+    local p=Skin.card(self.modal,360,self.center,570,h,"pet_secondary","hz_bg_01")
+    skin.titlePlate(p,title,285,54,260,29,54)
+    Skin.panelClose(p,"secondary_close",close,self.ctx.opt.bindPressFeedback)
     return p,close
 end
 function Session:submit(req)
@@ -199,8 +197,8 @@ function Session:info(k)
     self:notice(skillHint(self.v,k))
 end
 function M.formationSkills(p,v,notify)
-    txt(p,"技能",255,549,125,28,20,brown)
-    txt(p,"天赋",483,549,260,28,20,brown)
+    txt(p,"技能",255,549,125,28,20,white):SetStyle{textStroke={width=2,color="#315575"}}
+    txt(p,"天赋",483,549,260,28,20,white):SetStyle{textStroke={width=2,color="#315575"}}
     local n=0
     for k=4,1,-1 do
         local skill,level=G.skill(v,k)
@@ -234,7 +232,7 @@ function Session:upgrade(body)
     button(body,"detail_upgrade",steps==0 and "已满级" or "升 级",310,310,186,function()
         if steps==0 then return end
         if self:submit{action="level",count=count} then self:notice("灵宠升至 "..self.v.level.." 级") end
-    end,steps==0)
+    end,steps==0,true)
     plate(body,67,310,27,27,"#F6EAD3","#916842")
     if self.batch then glyph(body,45,67,310,28) end
     txt(body,self.batch and steps>0 and ("连升"..steps.."级") or "连升10级",138,310,119,34,20,brown)
@@ -247,22 +245,25 @@ function Session:upgrade(body)
         end)
     end
 end
+function Session:setDetailVisible(visible)
+    self.panel:SetVisible(visible)
+    self.body:SetVisible(visible)
+end
 function Session:draw()
     local ctx=self.ctx
     self.mask:ClearChildren()
     self.modal=nil
-    local panel=D.card(self.mask,360,self.center-30,620,876,ctx.opt,"detail_panel")
+    local panel=Skin.card(self.mask,360,self.center-30,620,876,"detail_panel","jb_bg_02",42)
     stage(panel,self.v,self)
-    plate(panel,310,3,250,58,"#23564D","#764A29")
-    plate(panel,310,3,238,48,nil,"#E8C48C")
-    txt(panel,"灵宠详情",310,2,180,52,27,white)
-    for _,sign in ipairs({-1,1}) do jewel(panel,310+sign*87,3) end
-    skin.closeButton(panel,"detail_close",function()self:close()end,ctx.opt.bindPressFeedback)
+    skin.titlePlate(panel,"灵宠详情",310,3,250,27,58)
+    Skin.closeButton(panel,"detail_close",function()self:close()end,ctx.opt.bindPressFeedback)
     local body=put(self.mask,UI.Panel{pointerEvents="box-none"},310+50,self.center+300,620,488)
+    self.panel,self.body=panel,body
     for i,name in ipairs({"升级","升星","洗练"}) do
         local x=310+(i-2)*167
         local locked=i==3 and self.v.star<cfg.rules.washStar
-        F.tab(body,x,397,name,i==self.tab,locked)
+        Skin.art(body,i==self.tab and "jb_btn_02" or "jb_btn_01",x,397,150,i==self.tab and 58 or 56):SetStyle{opacity=locked and .64 or 1}
+        txt(body,name,x+(locked and 12 or 0),396,108,45,26,i==self.tab and "#92501B" or white):SetStyle{textStroke=i~=self.tab and {width=2,color="#315575"} or nil}
         if i==2 and self.v.canStar then
             require("hero_auto_fx").diamond(body,x+67,374,"detail_star_dot")
         end

@@ -8,12 +8,8 @@ local M = {overlay = nil}
 local WHITE = {244, 235, 214, 255}
 local GOLD = {226, 190, 125, 255}
 
-function M.StyleActionButton(button, caption, gold, renderSlices)
-    button:SetStyle{backgroundImage=gold and 'image/hz_btn_04.png' or 'image/jb_btn_03.png',
-        backgroundFit='sliced',backgroundSlice={16,20,16,20},backgroundColor={0,0,0,0},
-        borderWidth=0,borderRadius=0}
-    if renderSlices then button.RenderSlicedImage=renderSlices end
-    caption:SetStyle{fontColor={65,48,29,255},textStroke=false}
+function M.StyleActionButton(button,caption,gold)
+    require("hero_scroll_skin").paint(button,not gold,false,caption)
 end
 
 local function label(text, size, color)
@@ -142,6 +138,7 @@ function M.Open(item, options)
     local caption=find('equipment_detail_action_label_use')
     caption:SetText(options.useText or '使用')
     caption:SetStyle{fontSize=28}
+    M.StyleActionButton(action,caption,true)
     overlay.props.onClick=function() M.Close() end
     panel.props.onClick=function() end
     options.root:AddChild(overlay); M.overlay=overlay

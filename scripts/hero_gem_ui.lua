@@ -3,14 +3,14 @@ local UI=require("urhox-libs/UI")
 local Theme=require("urhox-libs/UI/Core/Theme")
 local D=require("hero_dialog")
 local F=require("hero_fullscreen")
-local skin=require("hero_realm_skin")
+local skin=require("hero_scroll_skin")
 local GD=require("gamedata")
 local Book=require("hero_gear_battle")
 local G=require("hero_gems")
 local art=require("hero_art")
 local dot=require("hero_auto_fx").diamond
 local put,word,rect=D.put,D.word,D.rect
-local ink,red,light,jade="#4B2914","#983A1D","#FFF4D8","#225E52"
+local ink,red,light,jade="#254A6A","#B94430","#FFFFFF","#137468"
 local M={}
 local active,draw,choose,merge
 local function state() return GD.main.heroResources end
@@ -20,6 +20,15 @@ end
 local function image(p,key,x,y,w,h)
     if not key:find("/",1,true) then key="image/hero_gems/"..key..".png" end
     return put(p,UI.Panel{backgroundImage=key,backgroundFit="contain",pointerEvents="none"},x,y,w,h or w)
+end
+-- 大小孔位共用相同的锁定、空孔、已镶嵌三态。
+local function socket(p,x,y,size,opened,filled)
+    if filled then
+        image(p,"kfkh_ys_04",x,y,math.floor(size*1.28+.5))
+    else
+        local frame=image(p,"common_title_2",x,y,size)
+        if not opened then frame:SetStyle{imageTint={163,177,191,255}} end
+    end
 end
 local function hot(p,id,x,y,w,h,fn)
     return put(p,UI.Panel{id="gem_"..id,onClick=fn},x,y,w,h)
@@ -33,9 +42,9 @@ local function scroll(c,p,id,x,y,w,h,content)
 end
 local function button(c,p,id,x,y,title,fn,combine)
     local b=hot(p,id,x,y,254,72,function() if fn then fn() end end)
-    image(b,"action",127,37,254,72)
+    skin.paint(b,false)
     if combine then image(b,"synthesis",55,36,54,52) end
-    text(b,title,combine and 153 or 127,36,166,46,26,light)
+    text(b,title,combine and 153 or 127,34,166,46,26,"#9C5920")
     if c.opt.bindPressFeedback then c.opt.bindPressFeedback(b) end
     return b
 end
@@ -47,10 +56,8 @@ local function modal(c,title,h)
     local function close() dismiss(c) end
     local shade=hot(c.root,"shade",360,c.h/2,720,c.h,close)
     c.modal=shade
-    shade:SetStyle{backgroundColor={26,17,11,163},zIndex=10}
-    local p=D.card(shade,360,c.h/2,640,h,c.opt,"gem_modal")
-    skin.heading(p,title,"gem_close",close,c.opt.bindPressFeedback)
-    return p
+    shade:SetStyle{backgroundColor={8,26,51,164},zIndex=10}
+    return skin.titledCard(shade,360,c.h/2,640,h,"gem_modal",title,"gem_close",close,68)
 end
 local function overview(c,help)
     if help then
@@ -64,7 +71,9 @@ local function overview(c,help)
         local totals,rows=G.totals(state()),{}
         for i,s in ipairs(G.attrs) do rows[i]={s.label,"+"..G.format(s,totals[s.attr] or 0)} end
         require("hero_detail_ui").attributes(c.opt,{{title="已镶嵌宝石加成",rows=rows}},
-            function(h)return modal(c,"宝石总属性",h)end)
+            function(h)return modal(c,"宝石总属性",h)end,
+            {titleBackground=function(p,x,y) skin.art(p,"df_ys_16",x,y,294,42) end,
+             titleColor=light,divider="#A4C4DC"})
     end
 end
 local function commit(c,req)
@@ -102,18 +111,18 @@ choose=function(c,pos)
             commit(c,{op=id and "equip" or "remove",slot=s.slot,pos=pos,previous=old,id=id})
         end
     end
-    image(p,old>0 and "slot_filled" or "slot_empty",104,128,86)
+    socket(p,104,128,86,true,old>0)
     if old>0 then
         badge(p,old,104,122,65)
         word(p,(old%1000).."级"..s.part.."宝石",291,107,251,42,24,ink,nil,"left")
         word(p,G.effect(old),291,148,251,39,22,jade,nil,"left")
         local remove=hot(p,"remove",506,128,142,65,function() submit(nil) end)
-        F.plate(remove,71,32,138,60,"#FFE2B1","#AA6138")
-        text(remove,"卸下",71,32,123,43,23)
+        skin.paint(remove,true)
+        text(remove,"卸下",71,31,123,43,23,"#FFFFFF","#365F88")
     else
         text(p,"未镶嵌宝石",262,128,222,54,26)
     end
-    rect(p,320,428,548,466,"#F1E3CE","#D6B88D",13)
+    skin.art(p,"qc_bg_02",320,428,558,474)
     local list=scroll(c,p,"candidates",320,428,538,456,#bag*114)
     local selected,choices,prompt=nil,{}
     local ready=button(c,p,"install",320,725,"镶嵌",function() if selected and selected~=old then submit(selected) end end)
@@ -135,14 +144,15 @@ choose=function(c,pos)
             arrow:SetVisible(id>old)
             ready:SetStyle{opacity=id==old and .42 or 1}
         end)
-        choices[id]=rect(row,264,52,524,102,"#FFEDBF","#C37F32",10)
+        choices[id]=skin.art(row,"bb_bg_01",264,52,524,102)
+        choices[id]:SetStyle{imageTint={255,230,161,255}}
         choices[id]:SetVisible(false)
         if i==1 and id>old then prompt=dot(row,17,16,"gem_best") end
         badge(row,id,66,48,68)
         word(row,item.level.."级"..s.part.."宝石",262,34,270,40,23,ink,nil,"left")
         word(row,G.effect(id),262,74,270,40,22,jade,nil,"left")
         word(row,"拥有 "..item.count,451,53,132,43,20,ink)
-        if i<#bag then rect(row,264,109,493,1,"#D2BA92") end
+        if i<#bag then rect(row,264,109,493,1,"#99C4E3") end
     end
 end
 
@@ -151,7 +161,7 @@ merge=function(c)
     local bag,plan=G.bag(st),G.plan(st)
     local p=modal(c,"宝石合成",900)
     local owner=c.modal
-    rect(p,320,403,576,658,"#EFE3D1","#D6BE9D",14)
+    skin.art(p,"qc_bg_02",320,405,580,654)
     local list=scroll(c,p,"bag",320,403,555,648,math.ceil(#bag/5)*108)
     for i,item in ipairs(bag) do
         local id=item.id
@@ -159,7 +169,8 @@ merge=function(c)
         local b=hot(list,"bag_"..id,55.5+(i-1)%5*111,54+(i-1)//5*108,104,102,function(cell)
             if c.modal==owner then require("hero_item_access_ui").detail(c.opt.root,id,cell) end
         end)
-        image(b,ok and "bag_ready" or "bag_normal",52,51,102,100)
+        local tile=skin.art(b,"bb_bg_01",52,51,102,100)
+        if ok then tile:SetStyle{imageTint={255,230,161,255}} end
         D.icon(b,id,46,49,65)
         text(b,item.level.."级",79,19,46,24,16,ink,light)
         text(b,item.spec.part,29,85,47,23,15,ink,light)
@@ -183,32 +194,32 @@ local function socketCaption(p,x,value,color)
     while size>10 and UI.MeasureTextWidth(value,Theme.FontSize(size),face)>196*1.5-3 do
         size=size-.5
     end
-    text(p,value,x,405,196,42,size,color)
+    text(p,value,x,405,196,42,size,color,"#214C73")
 end
 local function refreshStage(c)
     if c.stage then c.stage:Destroy() end
     local p=put(c.page,UI.Panel{id="gem_stage",pointerEvents="box-none"},360,284,720,468)
     c.stage=p
     local st,s=state(),c.selected
-    image(p,"stage",360,115,456,228)
+    image(p,"dj_ys_04",360,115,452,220)
     image(p,equipment(s),360,109,156,157)
-    image(p,"nameplate",360,216,320,46)
-    text(p,s.part,360,216,122,41,23,light)
+    skin.art(p,"df_ys_16",360,216,300,46)
+    text(p,s.part,360,216,122,41,23,light,"#214C73")
     local hint=G.suggest(st,s)
     for i=1,3 do
         local opened,id=G.unlocked(st,s,i),G.current(st,s,i)
         local x=158+202*(i-1)
         local b=hot(p,"socket_"..i,x,317,174,150,function()choose(c,i)end)
-        image(b,not opened and "socket_locked" or id>0 and "socket_filled" or "socket_empty",87,75,160,138)
+        socket(b,87,75,128,opened,id>0)
         if id>0 then
             badge(b,id,87,70,85)
-            socketCaption(p,x,G.effect(id),"#71331B")
+            socketCaption(p,x,G.effect(id),"#FFF0AE")
         elseif opened then
             D.symbol(b,"slotPlus",87,75,48)
-            socketCaption(p,x,"待镶嵌",ink)
+            socketCaption(p,x,"待镶嵌",light)
         else
             F.glyph(b,35,87,75,54)
-            if i==1 or G.unlocked(st,s,i-1) then socketCaption(p,x,s.holes[i].."级解锁","#715A47") end
+            if i==1 or G.unlocked(st,s,i-1) then socketCaption(p,x,s.holes[i].."级解锁","#E6F5FF") end
         end
         if hint==i then dot(b,136,32,"gem_slot_dot") end
     end
@@ -219,19 +230,19 @@ local function row(c,list,st,s,i)
     local r=hot(list,"row_"..s.slot,330,y,654,104,function()
         if c.selected~=s and not c.modal then c.selected=s;refreshStage(c) end
     end)
-    if i>1 then rect(r,327,0,598,1,"#D8BC98") end
-    local hl=rect(r,327,52,642,99,"#FFEDBF","#AD6026",10)
-    rect(hl,320,49,632,89,nil,"#DBA248",7)
+    if i>1 then rect(r,327,0,598,1,"#99C4E3") end
+    local hl=skin.art(r,"bb_bg_01",327,52,642,99)
+    hl:SetStyle{imageTint={255,230,161,255}}
     c.highlights[s]=hl
     image(r,equipment(s),67,52,66)
     text(r,s.part,150,52,97,44,23)
-    rect(r,212,52,1,47,"#D6B582")
+    rect(r,212,52,1,47,"#99C4E3")
     local hint=G.suggest(st,s)
     for pos=1,3 do
         local x=293+135*(pos-1)
         local id=G.current(st,s,pos)
         local opened=G.unlocked(st,s,pos)
-        image(r,not opened and "slot_locked" or id>0 and "slot_filled" or "slot_empty",x,52,68)
+        socket(r,x,52,68,opened,id>0)
         if id>0 then badge(r,id,x,49,51)
         elseif opened then D.symbol(r,"slotPlus",x,52,36)
         else
@@ -252,12 +263,16 @@ draw=function(c)
     F.title(p,"gem")
     for i,label in ipairs({"总属性","说明"}) do
         local b=hot(p,"info_"..i,62,139+(i-1)*95,95,90,function() overview(c,i==2) end)
-        rect(b,48,34,52,52,"#FFF1D6","#805539",40)
-        if i==1 then image(b,"stats",48,34,40) else F.glyph(b,39,48,34,44) end
-        text(b,label,48,72,91,30,17)
+        if i==1 then
+            image(b,"kfkh_ys_04",48,34,72)
+            image(b,"stats",48,34,36)
+        else
+            skin.art(b,"phb_btn_01",48,34,49,49)
+        end
+        text(b,label,48,72,91,30,18,light,"#214C73")
     end
     local height=h-656
-    rect(p,360,522+(height+24)/2,672,height+24,"#FFF7E9","#A7815A",17)
+    skin.art(p,"qc_bg_02",360,522+(height+24)/2,680,height+24)
     local list,sc=scroll(c,p,"slots",360,534+height/2,660,height,#G.slots*104)
     c.scroll=sc
     for i,s in ipairs(G.slots) do row(c,list,st,s,i) end
@@ -286,9 +301,9 @@ function M.open(opt,close)
     local extra=math.max(0,height-1280)
     local bottom=math.min(extra,(opt.bottomInset or 0)/1.5)
     local top=math.min(extra-bottom,(opt.topInset or 0)/1.5)
-    local root=put(opt.root,UI.Panel{id="hero_gems",zIndex=420,backgroundColor="#FAEFDF",onClick=function()end},
+    local root=put(opt.root,UI.Panel{id="hero_gems",zIndex=420,backgroundColor="#E2F3FF",onClick=function()end},
         opt.sw/3,height/2,720,height)
-    F.mount(root)
+    F.mount(root,"js_bg_01")
     local first=G.bySlot[opt.gemSlot] or G.slots[1]
     if not opt.gemSlot and tonumber(state().gear.gemTask)==0 then first=G.bySlot.gloves end
     local c={opt=opt,root=root,h=height,top=top,bottom=bottom,close=close,selected=first}

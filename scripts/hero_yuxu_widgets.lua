@@ -2,10 +2,10 @@
 local UI=require("urhox-libs/UI")
 local D=require("hero_dialog")
 local F=require("hero_fullscreen")
-local Skin=require("hero_realm_skin")
+local Blue=require("hero_scroll_skin")
 local Y=require("hero_yuxu")
 local put=D.put
-local W={jade="#1D6558",ink="#442918",red="#A44021",paper="#FFF5DA",gold="#915622"}
+local W={jade="#11645E",ink="#213F61",red="#A44021",paper="#FFFBEB",gold="#84501D"}
 function W.text(p,s,x,y,w,n,color,stroke)
     return D.word(p,tostring(s),x,y,w,n*1.8,n*1.24,color or W.ink,stroke)
 end
@@ -21,34 +21,28 @@ function W.dot(p,x,y)
 end
 function W.button(p,id,label,x,y,w,h,fn,style)
     local b=W.tap(p,id,x,y,w,h,fn)
-    local colors=style=="gold" and {"#F3C16F","#985425","#FFE6A4","#552C12"}
-        or style=="pale" and {"#F9E7C5","#A07645","#FFF7DF","#6E4323"}
-        or style=="off" and {"#D9D0C1","#8C8170","#EEE7DA","#746556"}
-        or {"#287365","#49301D","#7CB49B","#FFF5DA"}
-    D.rect(b,w/2,h/2,w,h,colors[1],colors[2],15)
-    D.rect(b,w/2,h/2,w-7,h-7,nil,colors[3],12):SetStyle{borderWidth=1.2}
-    W.text(b,label,w/2,h/2-1,w-16,math.min(26,h*.43),colors[4])
+    Blue.paint(b,style=="pale",style=="off")
+    Blue.actionLabel(b,label,w/2,h/2,w-16,h-6,math.min(26,h*.43),style=="pale",style=="off")
     return b
 end
 function W.bar(p,x,y,w,h,f)
-    D.rect(p,x,y,w,h,"#DFCEB1","#A0794C",h*.75)
-    local a=math.min(1,f)*(w-4)
-    if a>1 then D.rect(p,x-w/2+2+a/2,y,a,h-4,W.jade,nil,h*.7) end
+    require("hero_progress_bar")(p,x,y,w,h,f)
 end
 function W.check(p,id,label,x,y,on,fn,dark)
     local w=34+utf8.len(label)*21
     W.tap(p,id,x+w/2-12,y,w,39,fn)
-    D.rect(p,x,y,24,24,on and W.jade or W.paper,"#724B28",5)
+    D.rect(p,x,y,24,24,on and "#2876AB" or "#E9F7FF","#4675AB",5)
     if on then
         put(p,require("ui_atlas_images").checkmark(),x,y,24,24)
     end
     W.text(p,label,x+w/2+5,y,w-24,19,dark and W.paper or W.ink,dark and W.ink)
 end
 function W.grid(p,b,x,y,selected)
-    local color=b and ({"#B8B5A4","#89B990","#70A9CF","#A582BD","#D89C46","#D76C4F"})[math.min(6,b.q//3+1)] or "#F0DFC3"
-    D.rect(p,x,y,101,101,color,"#795538",12)
-    D.rect(p,x,y,94,94,nil,"#FFF0CE",9)
+    local color=b and ({"#B8B5A4","#89B990","#70A9CF","#A582BD","#D89C46","#D76C4F"})[math.min(6,b.q//3+1)] or nil
+    if not b then Blue.art(p,"js_bg_02",x,y,101,101) end
     if b then
+        D.rect(p,x,y,101,101,color,"#795538",12)
+        D.rect(p,x,y,94,94,nil,"#FFF0CE",9)
         W.art(p,Y.icon(b),x,y-7,79,74)
         D.rect(p,x,y+33,80,25,W.jade,nil,7)
         W.text(p,b.other and (b.plus==1 and "特殊" or "秘卷") or b.id<200 and "上卷" or "下卷",x,y+33,73,16,W.paper)
@@ -74,9 +68,8 @@ function W.dialog(v,title,height)
         if v.mask==mask then v.mask=nil;mask:Destroy() end
     end
     mask.props.onClick=close
-    local card=D.card(mask,360,v.height/2,612,height,v.opt,"yx_card")
+    local card=Blue.floatingCard(mask,360,v.height/2,612,height,"yx_card",title,"yx_close",close,v.opt.bindPressFeedback)
     if height+90>v.height then card:SetStyle{scale=v.height/(height+90)} end
-    Skin.heading(card,title,"yx_close",close,v.opt.bindPressFeedback)
     return card,close
 end
 function W.info(v,title,lines)
@@ -100,14 +93,14 @@ function W.body(v,top)
     return v.body
 end
 function W.bottom(v)
-    local p=put(v.page,UI.Panel{backgroundColor="#FCF3E7"},360,v.height-46,720,92)
-    D.rect(p,360,1,720,2,"#986837")
+    local p=put(v.page,UI.Panel{backgroundColor="#DFEFFF"},360,v.height-46,720,92)
+    D.rect(p,360,1,720,2,"#8FB5D7")
     F.back(p,v.opt,"yx_back",v.back,46)
     for i,s in ipairs({"研读","拼合","供奉"}) do
-        local x=199+174*(i-1)
-        F.tab(p,x,45,s,v.tab==i)
+        local x=F.tabX(i,3)
+        F.bottomTab(p,x,45,s,v.tab==i)
         W.tap(p,"tab"..i,x,45,160,76,function()v.switch(i)end)
     end
-    if v.data.pending>0 or v.unclaimed then W.dot(p,444,17) end
+    if v.data.pending>0 or v.unclaimed then W.dot(p,F.tabX(2,3)+63,20) end
 end
 return W

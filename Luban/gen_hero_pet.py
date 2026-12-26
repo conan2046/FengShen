@@ -96,15 +96,18 @@ def render(data):
     require(set(pets) == {i for g in books for i in g["members"]}, "图鉴未覆盖全部物种")
     sheet = json.loads(ATLAS.read_text(encoding="utf-8"))
     frames = sheet["frames"]
-    badges = {"pet_deployed", "pet_assist"}
-    require(set(frames) == {"pet_" + p["id"] for p in species} | badges, "灵宠图集帧与配置不符")
+    ui_frames = {
+        "pet_deployed": (52, 48), "pet_assist": (52, 48),
+        "cw_ys_04": (104, 104), "cw_ys_03": (78, 28), "qc_ys_18_1": (157, 34),
+    }
+    require(set(frames) == {"pet_" + p["id"] for p in species} | set(ui_frames), "灵宠图集帧与配置不符")
     with ATLAS.with_suffix(".png").open("rb") as f:
         header = f.read(24)
     w, h = struct.unpack(">II", header[16:])
     require(header[:4] == b"\x89PNG" and sheet["meta"]["size"] == dict(w=w, h=h), "灵宠图集尺寸")
-    for key in badges:
+    for key, size in ui_frames.items():
         rect = frames[key]["frame"]
-        require((rect["w"], rect["h"]) == (52, 48) and
+        require((rect["w"], rect["h"]) == size and
                 0 <= rect["x"] <= w - rect["w"] and 0 <= rect["y"] <= h - rect["h"], key)
     for p in species:
         key = "pet_" + p["id"]

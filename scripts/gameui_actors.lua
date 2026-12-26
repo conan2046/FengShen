@@ -4,6 +4,7 @@ local GD = require("gamedata")
 local A = GD.cfg.assets
 local GEO = require("gameui_layout")
 local Ride = require("ride_visual")
+local Mount = require("hero_mount")
 local W = GEO.W
 local HERO_X, HERO_W, HERO_H = GEO.HERO_X, GEO.HERO_W, GEO.HERO_H
 
@@ -136,6 +137,13 @@ return function(M, ctx)
     end
 
     function M.SyncFlyingMount(state,shieldCx,shieldFeetY,visualDt)
+        local id=Mount.riding(GD.main and GD.main.heroResources)
+        if state.ride.id~=id then
+            state.heroSword:Destroy()
+            state.ride=Ride.new(id)
+            state.heroSword=state.ride.sprite
+            state.scene:AddChild(state.heroSword)
+        end
         Ride.sync(state.ride,shieldCx,shieldFeetY,GEO.groundFront,M.heroSwordTune,visualDt)
         local riding = M.rt ~= nil and state.rtGround ~= nil
         if state.heroSpine then state.heroSpine._riding=riding end
@@ -424,6 +432,7 @@ return function(M, ctx)
         require('jinzha_sword_effect').Destroy(ctx.view.jinzhaEffect)
         ctx.view.jinzhaEffect = nil
         M.SkillEffects.Clear(ctx.view.skillEffects)
+        local oldSword=ctx.view.heroSword
         ctx.view.scene:ClearChildren()
         ctx.view.petMascot=nil
     --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
@@ -474,8 +483,9 @@ return function(M, ctx)
         local swordDebug = require('flying_sword_debug')
         M.heroSwordTune = M.heroSwordTune or swordDebug.Reset({})
         local swordTune = M.heroSwordTune
-        ctx.view.ride = Ride.new(Ride.defaultId)
+        ctx.view.ride = Ride.new(Mount.riding(GD.main and GD.main.heroResources))
         ctx.view.heroSword = ctx.view.ride.sprite
+        if oldSword then oldSword:Destroy() end
         M.SyncFlyingMount(ctx.view,HERO_X+HERO_W/2,GEO.groundFront,0)
         ctx.view.scene:AddChild(ctx.view.heroSword)
         ctx.view.scene:AddChild(ctx.view.heroNode)

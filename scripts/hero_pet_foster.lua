@@ -4,6 +4,7 @@ local GD=require("gamedata")
 local G=require("hero_pet_growth")
 local D=require("hero_dialog")
 local F=require("hero_fullscreen")
+local Skin=require("hero_scroll_skin")
 local detail=require("hero_pet_detail")
 local P=detail.parts
 local tile,area,im,button=P.tile,P.area,P.im,P.button
@@ -18,8 +19,8 @@ local function petIcon(p,v,x,y)
     detail.seatMark(p,v,x-44,y-44,true)
 end
 local function cancel(p,x,y,w,fn)
-    plate(p,x,y,w,60,"#FBE9C9","#956A3C")
-    txt(p,"取 消",x,y,w,48,25,brown)
+    Skin.actionFace(p,x,y,w,60,true)
+    txt(p,"取 消",x,y,w,48,25,"#FFFFFF"):SetStyle{textStroke={width=2,color="#315575"}}
     area(p,"pet_cancel",x,y,w,64,fn)
 end
 function M.refund(c,reset)
@@ -47,7 +48,7 @@ function M.refund(c,reset)
     cancel(p,158,h-68,179,close)
     button(p,"pet_accept","确 定",410,h-68,179,function()
         if c:submit{action=reset and "reset" or "release"} then c:notice("灵宠已"..verb.."，材料已返还") end
-    end)
+    end,false,true)
 end
 local function power()
     local state=require("hero_resource_save").read(GD.main)
@@ -58,7 +59,7 @@ local function success(c,old,change,start)
     local p,close=c:popup("升星成功",735)
     local after=power()
     im(p,v.s.art,285,182,v.s.w,v.s.h)
-    plate(p,285,306,366,49,"#F7E0AF","#B28249")
+    Skin.art(p,"qc_bg_02",285,306,366,49)
     txt(p,"战力  "..after,222,306,226,42,22,ink)
     txt(p,("%+d"):format(after-start),395,306,136,40,23,jade)
     local stars=require("hero_pet_detail").stars
@@ -66,7 +67,7 @@ local function success(c,old,change,start)
     else stars(p,194,370,old.star,22) end
     txt(p,"->",285,370,51,42,27,brown)
     stars(p,376,370,v.star,22)
-    plate(p,285,471,454,139,"#F8ECD5","#C6A577")
+    Skin.art(p,"qc_bg_02",285,471,454,139)
     for j,k in ipairs({1,3,2}) do
         local y=429+(j-1)*42
         txt(p,({"攻击","生命","防御"})[j],132,y,91,36,21,ink)
@@ -80,7 +81,7 @@ local function success(c,old,change,start)
         tile(p,v,i,x,617,101,66)
         if change[i] then txt(p,"提升",x,567,110,30,18,jade) end
     end
-    txt(p,"点击空白处返回",285,693,260,42,20,brown)
+    txt(p,"点击空白处返回",285,693,260,42,20,"#FFFFFF"):SetStyle{textStroke={width=3,color="#315575"}}
     p.props.onClick=close
 end
 local function material(c,list)
@@ -93,7 +94,7 @@ local function material(c,list)
     scroll:AddChild(body)
     for j,u in ipairs(list) do
         local y=53+(j-1)*106
-        plate(body,255,y,490,97,"#F9EFD9","#AC8E62")
+        Skin.art(body,"qc_bg_02",255,y,490,97)
         petIcon(body,u,76,y)
         txt(body,("%s  %d级  %d星  觉醒%d阶"):format(u.s.name,u.level,u.star,u.awake),309,y-17,356,36,20,ink)
         txt(body,"天赋 "..#u.ids.." 项",309,y+18,320,36,19,jade)
@@ -101,7 +102,7 @@ local function material(c,list)
     end
 end
 local function strip(p,u,y)
-    plate(p,223,y,404,182,"#F5E9D6","#C5A278")
+    Skin.art(p,"qc_bg_02",223,y,404,182)
     petIcon(p,u,76,y-9)
     txt(p,u.level.."级",76,y+53,100,32,18,brown)
     for i=1,8 do tile(p,u,i,161+(i-1)%4*73,y-39+((i-1)//4)*78,69,67) end
@@ -121,7 +122,7 @@ local function star(c,p)
         end
         txt(p,"天赋提升 ×"..gain,519,635,169,42,20,brown)
     else
-        plate(p,223,744,404,182,"#FCF1DF","#C5A278")
+        Skin.art(p,"qc_bg_02",223,744,404,182)
         D.symbol(p,"slotPlus",223,714,38)
         txt(p,"放入同名灵宠，获得或提升天赋",223,791,390,38,20,brown)
     end
@@ -145,9 +146,9 @@ local function star(c,p)
             txt(panel,("将消耗 %d 级、%d 星、觉醒 %d 阶的%s"):format(u.level,u.star,u.awake,u.s.name),285,127,525,40,22,ink)
             txt(panel,"材料无法找回，超出上限的星级不保留。",285,178,515,37,21,red)
             cancel(panel,155,258,173,close)
-            button(panel,"star_confirm","确 定",415,258,173,go)
+            button(panel,"star_confirm","确 定",415,258,173,go,false,true)
         else go() end
-    end,not u)
+    end,not u,true)
 end
 local function result(c)
     local v=c.v
@@ -159,11 +160,11 @@ local function result(c)
     end
     txt(p,"取消将保留原天赋，消耗的材料不退还",285,525,532,40,20,brown)
     cancel(p,155,587,175,function() c:submit{action="discard"} end)
-    button(p,"detail_keep","保 留",415,587,175,function() c:submit{action="keep"} end)
+    button(p,"detail_keep","保 留",415,587,175,function() c:submit{action="keep"} end,false,true)
 end
 local function wash(c,p)
     local v=c.v
-    plate(p,222,633,406,429,"#F5E9D6","#C5A278")
+    Skin.art(p,"qc_bg_02",222,633,406,429)
     txt(p,"重抽未锁定的天赋，天赋等级不变。",222,465,398,37,21,ink)
     txt(p,"洗练后可选择保留或取消。",222,505,388,37,20,brown)
     local count,total=0,0
@@ -172,7 +173,7 @@ local function wash(c,p)
         if G.visible(v,i) then
             local x,y=222+((i-1)%4-1.5)*97,(total>4 and 592 or 656)+((i-1)//4)*144
             tile(p,v,i,x,y,90,69)
-            plate(p,x,y+62,81,38,c.locks[i] and jade or "#FBE9C9","#956A3C")
+            Skin.actionFace(p,x,y+62,81,38,c.locks[i])
             txt(p,c.locks[i] and "解锁" or "锁定",x,y+62,84,34,19,c.locks[i] and "#FFF8DD" or brown)
             area(p,"detail_lock_"..i,x,y+61,93,52,function()
                 if c.locks[i] then c.locks[i]=nil
@@ -188,7 +189,7 @@ local function wash(c,p)
     button(p,"detail_wash",v.pending and "查 看" or "洗 练",516,784,158,function()
         if v.pending then return result(c) end
         c:submit{action="wash",locks=c.locks}
-    end)
+    end,false,true)
     if v.pending then result(c) end
 end
 function M.page(c,p)

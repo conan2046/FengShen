@@ -20,13 +20,13 @@ function M.show(v,pulse)
     v.mask=mask
     local p=D.put(mask,UI.Panel{id="library_shrine",onClick=function()end},360,v.height/2,720,1280)
     if v.height<1060 then p:SetStyle{scale=v.height/1060} end
-    local card=D.card(p,360,644,648,980,v.opt,"library_paper")
-    require("hero_realm_skin").heading(card,"神像参悟","yx_shrine_close",function()mask.props.onClick()end,v.opt.bindPressFeedback)
+    local Blue=require("hero_scroll_skin")
+    Blue.floatingCard(p,360,644,648,980,"library_paper","神像参悟","yx_shrine_close",function()mask.props.onClick()end,v.opt.bindPressFeedback)
     require("hero_library_fx")(p,lv,v.p.skip==0,pulse and v.p.skip==0)
-    art(p,"strip",360,691,600,119)
-    D.rect(p,360,697,376,9,"#73492C","#512E20",5)
+    Blue.art(p,"js_bg_02",360,691,600,119)
+    D.rect(p,360,697,376,9,"#456F9D","#224873",5)
     D.rect(p,360,621,247,54,colors[lv],"#FFDA8B",17)
-    text(p,names[lv].." · "..lv.."阶",360,619,163,26,"#FFF2BE")
+    text(p,names[lv].." · "..lv.."阶",360,621,163,26,"#FFF2BE")
     local function close()
         v.shrine=false
         v.mask=nil
@@ -40,7 +40,7 @@ function M.show(v,pulse)
         local x=186+(i-1)*116
         local active=i==n+1
         art(p,tries[i]==1 and "yes" or tries[i]==0 and "no" or active and "ready" or "wait",x,697,84)
-        if not tries[i] then text(p,({"一","二","三","四"})[i],x,696,45,21,active and "#62381A" or "#EBCCA3") end
+        if not tries[i] then text(p,({"一","二","三","四"})[i],x,697,45,21,active and "#62381A" or "#EBCCA3") end
     end
     local status="每次成功，神像提升一阶"
     if last==1 then
@@ -67,10 +67,10 @@ function M.show(v,pulse)
         D.rect(p,428,975,2,23,"#D7B77E")
         text(p,"剩余 "..(4-n).." 次",513,975,136,21)
     end
-    art(p,"gold",360,1050,330,79)
+    Blue.actionFace(p,360,1050,330,79,false)
     W.cloud(p,128,1052,110,60)
     W.cloud(p,592,1052,110,60,true)
-    text(p,done and "领取奖励" or "参悟一次",360,1048,243,31,"#5A2A0F")
+    text(p,done and "领取奖励" or "参悟一次",360,1050,243,31,"#5A2A0F")
     W.tap(p,"shrine_action",360,1050,336,90,function()
         if v.lock>0 or v.mask~=mask then return end
         v.lock=.5

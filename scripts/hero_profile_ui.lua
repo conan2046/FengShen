@@ -99,8 +99,9 @@ info=function(c)
     Art.avatar(p,136,128,142,v.mask.wear,v.frame.wear)
     if v.title.wear>0 then Art.title(p,136,207,174,v.title.wear) end
     if v.red then dot(p,193,78,"info_new") end
-    plate(p,136,251,149,39,"#FFE1A3","#A8692C")
-    text(p,"个性化设置",136,251,137,37,21,ink)
+    local buttons=require("hero_scroll_skin")
+    buttons.actionFace(p,136,251,149,39,true)
+    buttons.actionLabel(p,"个性化设置",136,250,137,37,21,true)
     hot(p,"customize",136,163,194,224,function() wardrobe(c,"mask") end)
     D.word(p,nick and nick.props.text or "新手封神助手",408,91,320,50,32,ink)
     text(p,actor.level.."级",408,138,292,38,22,brown)
@@ -109,8 +110,8 @@ info=function(c)
     local known=uid and tostring(uid)~="0" and uid~=""
     D.word(p,known and ("ID  "..tostring(uid)) or "本地角色",known and 373 or 408,235,264,36,23,brown)
     if known then
-        plate(p,550,235,76,38,"#FFE1A3","#A8692C")
-        text(p,"复制",550,235,72,36,19,ink)
+        buttons.actionFace(p,550,235,76,38,true)
+        buttons.actionLabel(p,"复制",550,234,72,36,19,true)
         hot(p,"copy",550,235,80,46,c.opt.copyId)
     end
     text(p,"个人设置",318,303,185,37,24,brown)
@@ -158,8 +159,7 @@ local function grid(c,p,v,k,chosen,offset)
         local owned=id==0 or row.cleared<=tonumber(GD.main.heroResources.gear.cleared)
         local selected=id==chosen
         local cw,ch=w-8,h-8
-        plate(body,x,y,cw,ch,selected and "#FFF3BD" or "#FFF6E2",selected and "#E97723" or "#D7B88F")
-            :SetStyle{borderWidth=selected and 5 or 2}
+        plate(body,x,y,cw,ch,"#FFF6E2","#D7B88F"):SetStyle{borderWidth=2}
         if k=="title" then
             if id==0 then text(body,defaults[k],x,y,212,40,23,brown)
             else Art.title(body,x,y,216,id) end
@@ -177,6 +177,7 @@ local function grid(c,p,v,k,chosen,offset)
         elseif id>0 and v[k].unread & (1<<(id-1))~=0 then
             dot(body,x+cw/2-9,y-ch/2+9,"profile_new_"..id)
         end
+        if selected then D.selection(body,x,y,cw,ch) end
         hot(body,"item_"..id,x,y,cw,ch,function()
             if current~=c or c.kind~=k or c.list~=list then return end
             if owned and id>0 and v[k].unread & (1<<(id-1))~=0 and not commit(c,"read",k,id) then return end
@@ -220,8 +221,8 @@ wardrobe=function(c,k,chosen,offset)
         if commit(c,"wear",k,id) then wardrobe(c,k,id,scroll) end
     end,disabled)
     for i,key in ipairs(P.kinds) do
-        local x=360+(i-2)*164
-        F.tab(c.root,x,1134,names[key],key==k)
+        local x=F.tabX(i,#P.kinds,670)
+        F.bottomTab(c.root,x,1134,names[key],key==k)
         if v[key].unread~=0 then dot(c.root,x+65,1112,"profile_tab_new_"..key) end
         hot(c.root,"tab_"..key,x,1134,152,62,function()
             if current==c and c.kind~=key then wardrobe(c,key) end

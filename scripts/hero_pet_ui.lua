@@ -11,6 +11,7 @@ local dot=require("hero_auto_fx").diamond
 local iconBatch=require("ui_nav_atlas_batch")
 local put,plate,text,glyph=D.put,page.plate,page.text,page.glyph
 local white,ink,brown,jade="#FFF9E7","#3D3026","#725039","#2A695F"
+local Skin=require("hero_scroll_skin")
 local M={}
 function M.leave(c)
     effects.stop(c)
@@ -30,16 +31,16 @@ local function circle(p,x,y,size,fill,edge)
         borderRadius=size,pointerEvents="none"},x,y,size,size)
 end
 local function badge(p,x,y,name,main)
-    plate(p,x,y,main and 122 or 113,37,main and "#28584F" or "#F6E5C9",main and "#34372A" or "#886842")
-    text(p,name,x,y,107,34,20,main and white or ink)
+    Skin.art(p,main and "jb_btn_02" or "jb_btn_01",x,y,main and 122 or 113,37)
+    text(p,name,x,y,107,34,20,main and "#864419" or white):SetStyle{textStroke=not main and {width=2,color="#31587B"} or nil}
 end
-local function section(p,y,title,halfWidth)
-    local len=(halfWidth or 310)-114
-    for _,d in ipairs({-1,1}) do
-        D.rect(p,360+(114+len/2)*d,y,len,1.2,{176,144,95,170})
-        put(p,UI.Panel{rotate=45,backgroundColor="#AA7941",pointerEvents="none"},360+101*d,y,6,6)
-    end
-    text(p,title,360,y,192,36,23)
+local function section(p,y,title)
+    put(p,UI.Panel{backgroundImage="atlas:hero_pets:qc_ys_18_1",backgroundFit="fill",pointerEvents="none"},360,y,205,39)
+    text(p,title,360,y,192,36,23,white):SetStyle{textStroke={width=2,color="#325C81"}}
+end
+local function action(p,x,y,w,h,label,size,enabled)
+    Skin.actionFace(p,x,y,w,h,not enabled,not enabled)
+    Skin.actionLabel(p,label,x,y-1,w-8,h-4,size,not enabled,not enabled)
 end
 local function scroll(p,opt,id,x,y,w,h,len)
     local list=put(p,UI.ScrollView{id=id,showScrollbar=false,scrollY=true},x,y,w,h)
@@ -76,7 +77,6 @@ local function card(p,v,x,y,accent,batch,click)
     tap(p,"card_"..v.uid,x,y,148,205,click)
 end
 local function mini(p,v,x,y,chosen)
-    if chosen then plate(p,x,y,98,98,"#FFE5AC","#BC6C22"):SetStyle{borderWidth=4.5} end
     local palette=petPalette(v.s)
     plate(p,x,y,88,88,palette.fill,palette.edge)
     local starred=v.star>0
@@ -84,7 +84,10 @@ local function mini(p,v,x,y,chosen)
     if starred then require("hero_pet_detail").stars(p,x-14,y+30,v.star,9) end
     text(p,v.level.."级",x+(starred and 25 or 19),y+30,49,26,starred and 14 or 16,white):SetStyle{textStroke={width=2,color=ink}}
     require("hero_pet_detail").seatMark(p,v,x-44,y-44,true)
-    if chosen then glyph(p,45,x+30,y-31,31) end
+    if chosen then
+        D.selection(p,x,y,88)
+        glyph(p,45,x+30,y-31,31)
+    end
 end
 
 local slotX={360,119,601}
@@ -132,12 +135,12 @@ local function choose(c,slot,pick,offset)
     -- 主战名称下沿约 543，面板从 554 开始。遮罩仍覆盖整个屏幕。
     local mask=put(overlay,UI.Panel{pointerEvents="box-none"},360,c.height/2+35,720,c.height)
     tap(mask,"chooser",360,814+extra/2,628,590+extra,function()end)
-    plate(mask,360,814+extra/2,628,590+extra,"#FFF6E6","#9C805F")
+    Skin.art(mask,"hz_bg_01",360,814+extra/2,628,590+extra)
     mini(mask,v,119,628)
     require("hero_pet_detail").formationSkills(mask,v,c.opt.notify)
     text(mask,roster.focus(v.s).."    收集加成  三维 +"..("%g%%"):format(v.bonus[1]/100),360,716,568,30,17,jade)
-    plate(mask,360,877+extra/2,574,274+extra,"#F3E5CF","#BF9B70")
-    section(mask,765,"可选灵宠",265)
+    Skin.art(mask,"bb_bg_01",360,877+extra/2,574,274+extra)
+    section(mask,765,"可选灵宠")
     local body,list=scroll(mask,c.opt,"choices",360,894+extra/2,560,220+extra,math.ceil(#view.all/5)*110)
     for i,item in ipairs(view.all) do
         local x,y=66+107*((i-1)%5),55+110*((i-1)//5)
@@ -147,8 +150,7 @@ local function choose(c,slot,pick,offset)
         end)
     end
     if offset then list:SetScrollDirect(0,offset) end
-    plate(mask,360,1059+extra,195,58,old==v and "#E1D9C5" or "#EBC078","#6E502E")
-    text(mask,old==v and "已上阵" or old and "替换" or "上阵",360,1059+extra,180,48,24)
+    action(mask,360,1059+extra,195,58,old==v and "已上阵" or old and "替换" or "上阵",24,old~=v)
     tap(mask,"confirm",360,1059+extra,195,66,function()
         if old==v or c.busy then return end
         c.busy=true
@@ -159,7 +161,7 @@ local function choose(c,slot,pick,offset)
         c.refresh()
     end)
     local bar=put(mask,UI.Panel{pointerEvents="box-none"},360,559,628,80)
-    require("hero_realm_skin").closeButton(bar,"pet_chooser_close",dismiss,c.opt.bindPressFeedback)
+    Skin.panelClose(bar,"pet_chooser_close",dismiss,c.opt.bindPressFeedback)
     text(mask,"点击空白处返回",360,c.bottom-115,270,40,21,white)
 end
 
@@ -178,10 +180,9 @@ local function home(c)
             else choose(c,i) end
         end)
     end
-    plate(p,360,591,650,57,"#F9EFD9","#987958")
-    plate(p,360,591,642,49,nil,"#CEB589"):SetStyle{borderWidth=1.5}
+    Skin.art(p,"qc_bg_02",360,591,650,57)
     text(p,"收集加成",119,591,119,34,21)
-    D.rect(p,188,591,1,26,"#B79869")
+    D.rect(p,188,591,1,26,"#83A8BF")
     for i,name in ipairs({"攻击","生命","防御"}) do
         local x=233+150*(i-1)
         text(p,name,x,591,59,33,19,brown)
@@ -215,7 +216,7 @@ local function home(c)
     c.list=list
 end
 
-local function tabX(i) return 369+(i-2)*162 end
+local function tabX(i) return page.tabX(i,3) end
 local function syncTabDots(c)
     local function markTab(i,active)
         local node=c.tabDots[i]
@@ -281,7 +282,7 @@ local function recruit(c)
     local heading=put(p,UI.Panel{id="pet_heading",pointerEvents="box-none"},90,48+c.top,180,96)
     page.title(heading,"pet")
     local cards,offers={},{}
-    plate(p,137,147+c.top,203,43,"#FFF3DC","#826749")
+    Skin.art(p,"qc_bg_02",137,147+c.top,203,43)
     D.icon(p,106,57,147+c.top,38)
     local balance=text(p,"",134,147+c.top,120,38,22)
     local function updateBalance(value)
@@ -295,7 +296,7 @@ local function recruit(c)
         balance:SetText(s)
     end
     updateBalance(view.jade)
-    D.symbol(p,"plus",215,147+c.top,34)
+    D.symbol(p,"slotPlus",215,147+c.top,34)
     tap(p,"jade",215,147+c.top,52,56,function()c.opt.notify("集齐灵宠图鉴组合可获得引魂玉")end)
     for i,r in ipairs(record.offers) do
         local s=P.items[tonumber(r.item)]
@@ -307,7 +308,7 @@ local function recruit(c)
         effects.mount(c,p,i,s.q,c.flash)
         local portrait=actor(p,s,x,208-w*s.h/s.w/2,w,sold)
         local palette=petPalette(s)
-        plate(p,x,266,146,41,palette.fill,palette.edge)
+        Skin.art(p,"qc_bg_02",x,266,146,41)
         text(p,s.name,x,266,140,36,21,palette.ink)
         local owned=view.best[s.id]~=nil
         local status=text(p,owned and "已获得" or "未获得",x,318,135,40,19,owned and brown or "#A33826")
@@ -317,9 +318,9 @@ local function recruit(c)
         local buy=put(p,UI.Panel{pointerEvents="box-none"},x,381,170,62)
         local function showPrice(bought)
             buy:ClearChildren()
-            plate(buy,85,31,160,56,bought and "#E1D9C5" or "#FBEAC9","#947758")
-            if bought then text(buy,"已招募",85,31,144,42,21,brown)
+            if bought then action(buy,85,31,160,56,"已招募",21,false)
             else
+                Skin.actionFace(buy,85,31,160,56,false)
                 jadeAmount(buy,85,31,s.price[2])
                 tap(buy,"buy_"..i,85,31,170,62,function()
                     if not sold then trade(c,{action="buy",slot=i,id=s.item,round=round}) end
@@ -356,10 +357,11 @@ local function recruit(c)
     c.flash=nil
     local wishY=823+(c.bottom-1280)*.5
     section(p,wishY-100,"心愿灵宠")
-    plate(p,360,wishY,628,127,"#F9F1E1","#9C805F")
+    Skin.art(p,"qc_bg_02",360,wishY,628,127)
     local wish=P.items[tonumber(record.wish)]
     local wishColor=wish and petPalette(wish)
-    plate(p,133,wishY,83,83,wishColor and wishColor.fill or "#F6E6CC",wishColor and wishColor.edge or "#93734A")
+    if wishColor then plate(p,133,wishY,83,83,wishColor.fill,wishColor.edge)
+    else Skin.art(p,"js_bg_02",133,wishY,83,83) end
     if wish then actor(p,wish,133,wishY,math.min(74,72*wish.w/wish.h)) else D.symbol(p,"slotPlus",133,wishY,38) end
     text(p,wish and ("接下来 "..info.wishLeft.." 只神话灵宠中") or "点击选择心仪灵宠",366,wishY-22,368,43,23)
     text(p,wish and ("必出「"..wish.name.."」") or ("每 "..P.cfg.pool.limit.." 只神话灵宠必出心愿"),366,wishY+22,378,40,22,wish and "#AC3923" or brown)
@@ -369,10 +371,10 @@ local function recruit(c)
         c.mask=overlay
         overlay:SetStyle{backgroundColor={24,28,27,161}}
         local mask=put(overlay,UI.Panel{pointerEvents="box-none"},360,(c.top+c.bottom)/2,720,1280)
-        plate(mask,360,640,648,412,"#FFF7EA","#987958")
-        section(mask,486,"选择心愿")
+        Skin.art(mask,"hz_bg_01",360,640,648,412)
+        text(mask,"选择心愿",360,468,270,54,34,white):SetStyle{textStroke={width=3,color="#315575"}}
         local bar=put(mask,UI.Panel{pointerEvents="box-none"},360,474,648,80)
-        require("hero_realm_skin").closeButton(bar,"pet_wish_cancel",overlay.props.onClick,c.opt.bindPressFeedback)
+        Skin.panelClose(bar,"pet_wish_cancel",overlay.props.onClick,c.opt.bindPressFeedback)
         for i,s in ipairs(P.wishes) do
             local x,y=138+148*((i-1)%4),566+143*((i-1)//4)
             actor(mask,s,x,y,math.min(104,85*s.w/s.h))
@@ -381,9 +383,9 @@ local function recruit(c)
                 trade(c,{action="wish",id=s==wish and 0 or s.item})
             end)
         end
-        text(mask,"再次点击已选灵宠可取消心愿",360,811,500,32,18,brown)
+        text(mask,"再次点击已选灵宠可取消心愿",360,811,500,32,18,"#325C81")
     end)
-    D.symbol(p,"help",596,wishY,44)
+    Skin.art(p,"phb_btn_01",596,wishY,44,44)
     tap(p,"wish_info",596,wishY,64,70,function()c.opt.notify("设置心愿后，最多出现 "..P.cfg.pool.limit.." 只神话灵宠必出心愿，命中后重新计数")end)
     local cost=P.cfg.pool.refresh
     local button=put(p,UI.Panel{id="pet_refresh_group",pointerEvents="box-none"},360,c.bottom-231,630,176)
@@ -391,12 +393,11 @@ local function recruit(c)
     local empty=info.left<=0
     text(button,("今日免费 %d/%d"):format(info.left,P.cfg.pool.ads),left,22,265,40,21,empty and brown or jade)
     jadeAmount(button,right,22,cost[2])
-    plate(button,left,83,246,66,empty and "#E4DCCD" or "#F6D499","#946B3A")
+    Skin.actionFace(button,left,83,246,66,true,empty)
     if not empty then require("hero_rift_skin").video(button,left-74,83,42) end
-    text(button,empty and "今日已用完" or "免费刷新",left+(empty and 0 or 24),83,181,53,24,empty and brown or ink)
+    text(button,empty and "今日已用完" or "免费刷新",left+(empty and 0 or 24),83,181,53,24,white):SetStyle{textStroke={width=2,color="#325C81"}}
     tap(button,"video",left,83,246,72,function()watch(c,round)end)
-    plate(button,right,83,246,66,jade,"#56472F")
-    text(button,"刷新",right,83,190,55,26,white)
+    action(button,right,83,246,66,"刷新",26,true)
     tap(button,"refresh",right,83,246,72,function()trade(c,{action="refresh",round=round})end)
     local pity=info.privileged and ("再刷新 "..info.remaining.." 次内必出神话灵宠")
         or ("激活终身特权后，刷新 "..P.cfg.pool.pity.." 次内必出神话灵宠")
@@ -422,11 +423,15 @@ local function bookEditor(c,b,p,list,y)
         c.refresh()
     end
     local function button(id,x,dy,w,label,fn,enabled)
-        plate(p,x,y+dy,w,49,enabled and jade or "#FBEAC9","#987958")
-        text(p,label,x,y+dy,w-5,38,20,enabled and white or ink)
+        if enabled==nil then
+            Skin.actionFace(p,x,y+dy,w,49,true)
+            text(p,label,x,y+dy,w-5,38,20,white):SetStyle{textStroke={width=2,color="#325C81"}}
+        else
+            action(p,x,y+dy,w,49,label,20,enabled)
+        end
         tap(p,"book_"..id,x,y+dy,w,55,fn)
     end
-    plate(p,323,y+166,608,327,"#F5E8D5","#BB9B6F")
+    Skin.art(p,"jb_bg_01",323,y+166,608,327)
     text(p,("组合总星级 %d/%d　消耗%d品灵宠 %d/%d"):format(b.stars,row[1],row[2],#ids,row[3]),
         323,y+30,590,40,21,b.stars>=row[1] and jade or "#A33826")
     text(p,("下一级　攻防生各 +%s　最终增伤 +%s　最终减伤 +%s"):format(
@@ -495,7 +500,7 @@ local function book(c)
     local view=c.view
     local first,last=105+c.top,c.bottom-295
     local center=(first+last)/2
-    plate(c.root,360,center,662,last-first,"#FFF7EA","#9C805F")
+    Skin.art(c.root,"js_bg_02",360,center,662,last-first)
     local extra=c.upgrade and 338 or 0
     local height,length=last-first-28,#view.books*bookStep+extra
     local p,list=scroll(c.root,c.opt,"pet_book_list",360,center,646,height,length)
@@ -503,7 +508,7 @@ local function book(c)
     for i,b in ipairs(bookRows(c)) do
         local g=b.g
         local n,y=#g.members,25+bookStep*(i-1)+(c.upgrade and c.upgrade.index<i and extra or 0)
-        plate(p,323,y+109,608,239,i%2==1 and "#F1E6D9" or "#E3E9DE","#BEAF93")
+        Skin.art(p,"bb_bg_01",323,y+109,608,239)
         local batch=petRow(p,list,646,y+113,n)
         for k,id in ipairs(g.members) do
             local x=323+(k-(n+1)/2)*605/n
@@ -530,9 +535,8 @@ local function book(c)
             end
         end
         local active=b.ready or b.canUpgrade
-        plate(p,538,y+283,145,46,active and jade or "#FBEAC9","#926335")
         local label=expanded and "取消" or b.claimed and (b.next and "升级" or "已满级") or b.ready and "领取" or "未集齐"
-        text(p,label,538,y+283,130,36,21,active and white or ink)
+        action(p,538,y+283,145,46,label,21,active or expanded)
         if b.claimed and b.next then
             if b.canUpgrade then dot(p,604,y+263) end
             tap(p,"upgrade_"..g.id,538,y+283,156,64,function()
@@ -554,7 +558,7 @@ local function book(c)
     c.bookOffset=math.max(0,math.min(c.bookOffset or 0,(length-height)*1.5))
     list:SetScrollDirect(0,c.bookOffset)
     section(c.root,c.bottom-264,"图鉴总属性")
-    plate(c.root,360,c.bottom-175,650,133,"#F9EFD9","#987958")
+    Skin.art(c.root,"qc_bg_02",360,c.bottom-175,650,133)
     local attrs=roster.bookAttributes(view.record)
     for i,label in ipairs({"攻击","防御","生命","最终增伤","最终减伤"}) do
         local x=i<=3 and 360+(i-2)*208 or 360+(i-4.5)*300
@@ -575,8 +579,17 @@ function M.show(c)
     p:ClearChildren()
     c.mask=nil
     local tab=c.tab or 1
+    if tab==3 then
+        page.mount(put(p,UI.Panel{pointerEvents="none"},360,c.height/2,720,c.height),"js_bg_01")
+    else
+        local bg=put(p,UI.Panel{backgroundColor="#E0EFED",overflow="hidden",pointerEvents="none"},360,c.height/2,720,c.height)
+        put(bg,UI.Panel{backgroundImage="image/ui_bg/bg_pets.jpg",backgroundFit="contain",pointerEvents="none"},360,tab==1 and 302 or 318,720,768)
+        if tab==1 then Skin.art(bg,"js_bg_02",360,(632+c.bottom-88)/2,700,c.bottom-88-632) end
+    end
     if tab~=2 then page.title(p,"pet",c.top) end
-    page.action(p,c.helpX,c.top+42,"说明",39)
+    put(p,UI.Panel{backgroundImage="atlas:hero_pets:cw_ys_04",backgroundFit="contain",pointerEvents="none"},c.helpX,c.top+42,50,50)
+    glyph(p,39,c.helpX,c.top+42,44)
+    text(p,"说明",c.helpX,c.top+78,82,30,17,white):SetStyle{textStroke={width=2,color="#274863"}}
     tap(p,"help",c.helpX,c.top+51,84,88,function()
         c.opt.notify(({"主战宠物出击，助战天赋加在主战宠物身上","点击价格招募，刷新会替换全部候选","集齐组合领奖，再升级图鉴获得属性加成"})[tab])
     end)
@@ -584,7 +597,7 @@ function M.show(c)
     page.back(p,c.opt,"pet_back",c.opt.back,tabY)
     for i,name in ipairs({"灵宠","招募","图鉴"}) do
         local x=tabX(i)
-        page.tab(p,x,tabY,name,i==tab)
+        page.bottomTab(p,x,tabY,name,i==tab)
         tap(p,"tab_"..i,x,tabY,154,78,function()
             if c.adRequest then return end
             if i==2 and not c.view.record then trade(c,{action="open"},2);return end

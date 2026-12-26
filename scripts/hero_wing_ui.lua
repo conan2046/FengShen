@@ -197,7 +197,6 @@ local function wardrobe(c,p)
     c.list=list
     for i,o in ipairs(W.sets) do
         local x,y=58.5+108*((i-1)%5),50+118*((i-1)//5)
-        if c.chosen==i then F.plate(body,x,y,94,94,"#FFF8C4","#F8B132"):SetStyle{borderWidth=5} end
         wingIcon(body,o,x,y)
         if i>v.count then
             rect(body,x,y,79,79,{0,0,0,148},nil,8)
@@ -206,6 +205,7 @@ local function wardrobe(c,p)
             rect(body,x-15,y-29,49,20,"#226740",nil,5)
             text(body,"已佩戴",x-15,y-29,48,22,14,"#FFF5D6")
         end
+        if c.chosen==i then D.selection(body,x,y,85) end
         text(body,o.nameCN,x,y+56,102,26,18,ink)
         if v.unread & (1<<(i-1))~=0 then dot(body,x+38,y-38,"wing_new_"..i) end
         hot(body,"set_"..i,x,y+12,105,111,function()
@@ -233,9 +233,9 @@ render=function(c)
     c.name:SetText(W.sets[id].nameCN)
     if c.skins then wardrobe(c,c.content) else train(c,c.content) end
     for i,title in ipairs({"外观","养成"}) do
-        local x=317.5+(i==1 and -83.5 or 83.5)
+        local x=F.tabX(i,2,628)
         local skins=i==1
-        F.tab(c.tabs,x,34,title,c.skins==skins)
+        F.bottomTab(c.tabs,x,34,title,c.skins==skins)
         if (skins and c.v.unread~=0) or (not skins and c.v.ready) then
             dot(c.tabs,x+69,9,skins and "wing_new_dot" or "wing_upgrade_dot")
         end

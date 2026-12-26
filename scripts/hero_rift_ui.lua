@@ -17,7 +17,7 @@ local put,rect,part=D.put,D.rect,Skin.part
 local white,gold,dark,ink=D.white,{255,211,131,255},{13,28,48,255},D.ink
 local rust,green,grey={144,59,26,255},{38,122,75,255},{150,165,183,255}
 local M={}
-local current,draw,main,vault,hunt,exchange,ranking
+local current,draw,main,vault,hunt,exchange,ranking,markBag
 local function text(p,s,x,y,w,n,color,plain,align)
     return D.word(p,tostring(s),x,y,w,n*1.55,n*1.26,color or white,not plain and "#211725" or nil,align)
 end
@@ -74,8 +74,8 @@ end
 local function notify(s,kind) current.opt.notify(s,kind) end
 local function button(p,id,s,x,y,w,h,on,fn)
     local face=Skin.face(p,x,y,w,h)
-    Skin.plate(face,on and "red" or "locked",w/2,h/2,w,h)
-    local label=text(face,s,w/2,h/2,w-26,h>70 and 29 or 22,on and white or grey)
+    local label=text(face,s,w/2,h/2-2,w-26,h>70 and 29 or 22,white,true)
+    require("hero_scroll_skin").paint(face,false,not on,label)
     tap(p,id,x,y,w,h,fn,face)
     return label
 end
@@ -100,7 +100,7 @@ local function list(title,rows,onClose)
         local y=33+(i-1)*67
         if i>1 then rect(grid,286,y-33,530,1,{165,104,48,100}) end
         local label=text(grid,r[1],286,y,540,20,r[3] or ink,true)
-        if r[2] then tap(grid,r[4] or "option"..i,286,y,564,66,function()dismiss();r[2]()end,label) end
+        if r[2] then tap(grid,"option"..i,286,y,564,66,function()dismiss();r[2]()end,label) end
     end
 end
 function M.active() return current~=nil end
@@ -130,7 +130,7 @@ local function heading(p,name,scene,help)
 end
 local Auto=require("hero_rift_auto")
 local runAuto
-local function commit(req)
+local function commit(req,onSaved)
     local c=current
     if c.busy then return end
     c.busy=true
@@ -142,11 +142,17 @@ local function commit(req)
         c.fighting,c.hud=nil,nil
         if not ok or receipt.failed or receipt.duplicate then draw("main") end
     end
+    local markChange=Marks.isOp(req.op)
+    if markChange then
+        if ok and not receipt.duplicate then
+            if onSaved then onSaved() end
+            if Marks.changesStats(req.op) and c.opt.onMarksChanged then c.opt.onMarksChanged() end
+        end
+        draw(c.page)
+        if c.page=="main" then markBag(c) end
+    end
     if not ok then notify(tostring(receipt):gsub("^.-:%d+: ",""));return end
     if receipt.duplicate then return end
-    if c.opt.onMarksChanged and (req.op=="wearMark" or req.op=="upgradeMark") then
-        c.opt.onMarksChanged()
-    end
     c.game.RefreshTasks()
     c.game.RefreshHeroHome()
     if receipt.season==1 then GD.UploadRank("rift") end
@@ -163,7 +169,9 @@ local function commit(req)
     if req.op=="challenge" then c.selected=nil;c.gifts=nil end
     if req.op=="exchange" then c.loot=nil;c.key=nil end
     if req.op=="claim" then c.choice,c.second=nil,nil end
-    if receipt.season==0 and c.v.guide and not req.autoPlan then M.close() else draw(c.page,req.op) end
+    if not markChange then
+        if receipt.season==0 and c.v.guide and not req.autoPlan then M.close() else draw(c.page,req.op) end
+    end
     if receipt.vaultSlot then notify("已解锁本周第"..receipt.vaultSlot.."项宝阁任务","success") end
     if receipt.hunted then c.opt.notify("狩猎成功 · "..cfg.hunts[receipt.hunted].name,"success") end
     if req.op=="challenge" then
@@ -335,62 +343,32 @@ local function inventory(c)
     if #rows==0 then rows[1]={"尚未获得秘境器灵"} end
     list("秘境器灵",rows)
 end
-local function markBag(c)
+markBag=function(c,content)
     if Q.seasonOpen(c.st,B.day()) then require("hero_config_pack").prefetch("abyss") end
-    local r=c.v.r
-    local rows={}
-    local function inspect(m)
-        local def,level=cfg.marks[m.id],Marks.level(m)
-        local worn=(r.markSlots or {})[tostring(def.slot)] or 0
-        local function act(op)
-            commit{op=op,uid=m.uid,previous=m.level,worn=worn}
-        end
-        local unlock=cfg.capacity[1].unlock[def.slot+1]
-        local score=0
-        for _,v in ipairs(m.entries) do score=score+v.score end
-        local details={{"第 "..(def.slot+1).." 槽    "..m.level.." 级    秘境灵韵 +"..level.attrs[1][2].."    评分 "..score}}
-        for _,v in ipairs(m.entries) do
-            local a=cfg.entries[v.id].values[1]
-            local range=#a[2]>0 and a[2] or a[3]
-            local value=range[1]+((range[2]-range[1])*v.ratio+5000)//10000
-            local attr=require("hero_attributes").definition(a[1])
-            local amount=(#a[3]>0 or attr.viewType==1) and string.format("%g%%",value/100) or tostring(value)
-            details[#details+1]={attr.nameCN.." +"..amount.."    评分 "..v.score}
-        end
-        details[#details+1]={r.cleared<unlock and "通关"..unlock.."层后解锁" or worn==m.uid and "卸下" or worn>0 and "替换" or "装配",
-            r.cleared>=unlock and function()act("wearMark")end or nil,rust}
-        local nextLevel=cfg.markLevels[level.id+1]
-        if nextLevel and nextLevel.levelGroup==level.levelGroup then
-            local id,n=table.unpack(level.cost)
-            details[#details+1]={"升级    "..View.describe(id).name.."   "..R.balance(c.st,id).." / "..n,
-                function()act("upgradeMark")end,green}
-        else details[#details+1]={"已满级"} end
-        if worn~=m.uid then
-            local id,n=table.unpack(def.recycle)
-            details[#details+1]={"分解获得 "..View.describe(id).name.." × "..n,function()
-                list("分解铭印",{{"确认分解 "..View.describe(m.id).name.."？"},{"获得 "..View.describe(id).name.." × "..n},
-                    {"确认分解",function()act("recycleMark")end,rust}},function()inspect(m)end)
-            end,rust}
-        end
-        list(View.describe(m.id).name,details,function()markBag(c)end)
+    if c.page~="marks" then
+        c.markFrom=c.page
+        draw("marks")
+        return
     end
-    for i=#(r.marks or {}),1,-1 do
-        local m=r.marks[i]
-        local on=Marks.equipped(r,m)
-        rows[#rows+1]={(on and "已装配    " or "")..View.describe(m.id).name.."    "..m.level.."级    #" ..m.uid,
-            function()inspect(m)end,on and green or ink}
-    end
-    if #rows==0 then rows[1]={"尚未获得铭印"} end
-    table.insert(rows,1,{"前往归墟深渊",function()
-        local open,hint=Q.seasonOpen(c.st,B.day())
-        if not open then markBag(c);notify(hint);return end
-        require("page_loading").config(c.opt.root,"归墟深渊","abyss",function()
-            if current~=c then return end
-            c.abyssFrom=c.page
-            draw("abyss")
-        end)
-    end,rust,"mark_abyss"})
-    list("铭印背包  "..#(r.marks or {}).."/"..Marks.capacity,rows,c.page=="marks" and M.close or nil)
+    c.markUI=c.markUI or {}
+    local root=c.root
+    local function valid() return current==c and c.root==root and not c.busy end
+    require("hero_marks_ui").open(c,content,{
+        valid=valid,scroll=scroll,tap=tap,notify=notify,
+        refresh=function() if valid() then draw("marks") end end,
+        commit=function(req,done) if valid() then commit(req,done) end end,
+        abyss=function()
+            require("page_loading").config(c.opt.root,"归墟深渊","abyss",function()
+                if not valid() then return end
+                c.abyssFrom="marks"
+                draw("abyss")
+            end)
+        end,
+        back=function()
+            if not valid() then return end
+            if c.markFrom then draw(c.markFrom) else M.close() end
+        end,
+    })
 end
 local spiritSource="挑战器灵秘境和归墟深渊可获得器灵、铭印。"
 local spiritGain="仅已装配的秘境器灵和铭印计入秘境灵韵。"
@@ -550,16 +528,17 @@ local function giftPanel(c,rows,floor,count,plan,backToPlan)
             rect(panel,477,y,226,39,{186,81,31,28})
             text(panel,(target and target.name or g.level.."层").."起可用",477,y,211,19,rust,true)
         else
-            local setQuantity=require("hero_detail_ui").quantity(panel,429,y,56,44,24)
+            local minusX,plusX=372,486
+            local setQuantity,minus,plus=require("hero_detail_ui").stepper(panel,minusX,plusX,y,24)
             setQuantity(draft[key] or 0)
             for j,label in ipairs({"-","+","最大"}) do
-                local x=({372,486,563})[j]
+                local x=({minusX,plusX,563})[j]
                 local face
                 if j==3 then
                     face=Skin.face(panel,x,y,76,44)
                     rect(face,38,22,76,44,{140,74,35,255})
                     text(face,label,38,22,60,17)
-                else face=roundButton(panel,x,y,45,j==1,label,24) end
+                else face=j==1 and minus or plus end
                 tap(panel,"adjust"..i.."_"..j,x,y,j==3 and 78 or 58,68,function()
                     local n=draft[key] or 0
                     local delta=j==1 and -1 or j==2 and 1 or math.min(held-n,count-total)
@@ -723,7 +702,7 @@ main=function(c,p)
         {spiritSummary(v)}, {spiritSource}, {spiritGain}, {spiritUpgrade},
         {"部分秘境楼层需达到指定的秘境灵韵等级。"},
         {"查看已获得的秘境器灵",function()inventory(c)end,rust},
-        {"铭印背包    "..#(v.r.marks or {}).." / "..Marks.capacity,guarded(function()markBag(c)end),rust}})
+        {"铭印背包    "..#(v.r.marks or {}).." / "..Marks.limit(v.r),guarded(function()markBag(c)end),rust}})
     part(p,"ticket",88,112,144,42)
     local key=Skin.face(p,63,111,104,54)
     D.icon(key,v.ticket,28,27,37)
@@ -785,15 +764,15 @@ main=function(c,p)
         tap(p,"gift"..i,x,1054,79,80,function()giftPanel(c,gifts,selected,count)end,face)
     end
     local active=(not v.reason and chosen==nextLevel) or (v.normal and chosen<=v.cleared)
-    local setMultiplier=require("hero_detail_ui").quantity(p,360,1125,186,44,25,true)
+    local detail=require("hero_detail_ui")
+    local minusX,plusX=230,490
+    local setMultiplier,minus,plus=detail.stepper(p,minusX,plusX,1125,25)
     setMultiplier(count.."倍掉落")
     local label=active and "挑战" or chosen<nextLevel and "已通关" or "未开放"
     local startBtn,cost=Skin.challengeFace(p,360,1207,active,label,v.ticket,count)
-    local minus=roundButton(p,230,1125,43,true,"-",25)
-    local plus=roundButton(p,490,1125,43,false,"+",25)
     local function refreshTiers()
-        minus:SetStyle{opacity=tier==1 and .6 or 1}
-        plus:SetStyle{opacity=tier>=v.tiers and .6 or 1}
+        detail.stepEnabled(minus,tier>1)
+        detail.stepEnabled(plus,tier<v.tiers)
     end
     local function adjust(delta)
         local target=tier+delta
@@ -821,8 +800,8 @@ main=function(c,p)
         refreshTiers()
     end
     refreshTiers()
-    tap(p,"multi1",230,1125,61,55,function()adjust(-1)end,minus)
-    tap(p,"multi2",490,1125,61,55,function()adjust(1)end,plus)
+    tap(p,"multi1",minusX,1125,61,55,function()adjust(-1)end,minus)
+    tap(p,"multi2",plusX,1125,61,55,function()adjust(1)end,plus)
     tap(p,"challenge",360,1207,273,86,function()
         if not active then
             if chosen~=nextLevel then c.selected=nil;c.gifts=nil;draw("main");notify("已定位当前挑战层")
@@ -1070,7 +1049,10 @@ vault=function(c,p,reason)
             text(p,d.name,x+38,y-18,213,20,ink,true)
             text(p,d.spirit and cell.level.." 级" or "自选匣",x+38,y+20,183,19,rust,true)
             if reason=="open" then FX.flash(p,x,y,i,d.quality==4 and "purple") end
-            if (w.claimed or c.choice)==i or (w.second or c.second)==i then glyph(p,45,x+131,y+30,40) end
+            if (w.claimed or c.choice)==i or (w.second or c.second)==i then
+                D.selection(p,x-107,y,68)
+                glyph(p,45,x+131,y+30,40)
+            end
             tap(p,"choice"..i,x,y,325,120,function(node)
                 if w.claimed or not double and c.choice==i then
                     if d.spirit then spiritPreview(c,cell.reward,cell.level) else Access.detail(c.opt.root,cell.reward,node) end
@@ -1299,7 +1281,7 @@ draw=function(page,reason)
     c.v=Q.view(c.st,B.day(),page=="main" and c.normal)
     local w,h=c.width,c.height
     c.root=put(c.opt.root,UI.Panel{id="rift_"..page.."_page",zIndex=580,onClick=function()end,
-        backgroundColor=page=="marks" and {0,0,0,0} or (page=="main" or page=="abyss") and {14,32,59,255} or {55,34,29,255}},w/2,h/2,w,h)
+        backgroundColor=page=="marks" and {251,241,224,255} or (page=="main" or page=="abyss") and {14,32,59,255} or {55,34,29,255}},w/2,h/2,w,h)
     if page=="abyss" then
         -- 归墟和多宝殿共用窗口尺寸监听。弹窗和战斗结束后再重排选层页。
         local host,content=c.root,nil
@@ -1322,7 +1304,7 @@ draw=function(page,reason)
         end
         return
     end
-    local contentH=1280+(page=="main" and c.extra or 0)
+    local contentH=page=="marks" and c.markHeight or 1280+(page=="main" and c.extra or 0)
     if page=="vault" or page=="hunt" or page=="exchange" then
         contentH=1280+c.extra
         local top=c.centerY-contentH/2
@@ -1355,6 +1337,7 @@ function M.open(opt,game,page)
     current={opt=opt,game=game,width=w,height=h,bottom=bottom,extra=spare-top-bottom,centerY=(top+h-bottom)/2}
     -- 未完成的挑战由 draw 优先恢复原模式，不能用任务跳转覆盖。
     current.normal=opt.normalRift
+    current.markHeight=math.max(1080,h-top-bottom)
     draw(page or "main")
 end
 function M.menu(game,feedback)

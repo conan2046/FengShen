@@ -1,0 +1,1011 @@
+{
+  "frames": {
+    "tree": {
+      "frame": {
+        "x": 2,
+        "y": 2,
+        "w": 474,
+        "h": 583
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 474,
+        "h": 583
+      },
+      "sourceSize": {
+        "w": 474,
+        "h": 583
+      }
+    },
+    "altar": {
+      "frame": {
+        "x": 480,
+        "y": 2,
+        "w": 371,
+        "h": 402
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 371,
+        "h": 402
+      },
+      "sourceSize": {
+        "w": 371,
+        "h": 402
+      },
+      "slice": {
+        "border": [
+          186,
+          155,
+          208,
+          155
+        ],
+        "order": [
+          "top",
+          "right",
+          "bottom",
+          "left"
+        ],
+        "targetSize": [
+          371,
+          486
+        ],
+        "axis": "y"
+      }
+    },
+    "sun_seat": {
+      "frame": {
+        "x": 480,
+        "y": 408,
+        "w": 214,
+        "h": 219
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 214,
+        "h": 219
+      },
+      "sourceSize": {
+        "w": 214,
+        "h": 219
+      }
+    },
+    "mark_1": {
+      "frame": {
+        "x": 855,
+        "y": 2,
+        "w": 82,
+        "h": 108
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 82,
+        "h": 108
+      },
+      "sourceSize": {
+        "w": 82,
+        "h": 108
+      }
+    },
+    "mark_0": {
+      "frame": {
+        "x": 855,
+        "y": 114,
+        "w": 67,
+        "h": 88
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 67,
+        "h": 88
+      },
+      "sourceSize": {
+        "w": 67,
+        "h": 88
+      }
+    },
+    "mark_4": {
+      "frame": {
+        "x": 855,
+        "y": 206,
+        "w": 48,
+        "h": 84
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 84
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 84
+      }
+    },
+    "mark_7": {
+      "frame": {
+        "x": 907,
+        "y": 206,
+        "w": 49,
+        "h": 84
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 49,
+        "h": 84
+      },
+      "sourceSize": {
+        "w": 49,
+        "h": 84
+      }
+    },
+    "mark_9": {
+      "frame": {
+        "x": 855,
+        "y": 294,
+        "w": 70,
+        "h": 84
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 70,
+        "h": 84
+      },
+      "sourceSize": {
+        "w": 70,
+        "h": 84
+      }
+    },
+    "mark_15": {
+      "frame": {
+        "x": 855,
+        "y": 382,
+        "w": 73,
+        "h": 84
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 73,
+        "h": 84
+      },
+      "sourceSize": {
+        "w": 73,
+        "h": 84
+      }
+    },
+    "mark_2": {
+      "frame": {
+        "x": 698,
+        "y": 408,
+        "w": 58,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 58,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 58,
+        "h": 76
+      }
+    },
+    "mark_3": {
+      "frame": {
+        "x": 760,
+        "y": 408,
+        "w": 58,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 58,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 58,
+        "h": 76
+      }
+    },
+    "mark_5": {
+      "frame": {
+        "x": 822,
+        "y": 470,
+        "w": 44,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 44,
+        "h": 76
+      }
+    },
+    "mark_6": {
+      "frame": {
+        "x": 870,
+        "y": 470,
+        "w": 45,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 45,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 45,
+        "h": 76
+      }
+    },
+    "mark_8": {
+      "frame": {
+        "x": 698,
+        "y": 488,
+        "w": 63,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 63,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 63,
+        "h": 76
+      }
+    },
+    "mark_10": {
+      "frame": {
+        "x": 765,
+        "y": 550,
+        "w": 63,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 63,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 63,
+        "h": 76
+      }
+    },
+    "mark_11": {
+      "frame": {
+        "x": 832,
+        "y": 550,
+        "w": 63,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 63,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 63,
+        "h": 76
+      }
+    },
+    "mark_12": {
+      "frame": {
+        "x": 2,
+        "y": 589,
+        "w": 65,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 65,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 65,
+        "h": 76
+      }
+    },
+    "mark_13": {
+      "frame": {
+        "x": 71,
+        "y": 589,
+        "w": 65,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 65,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 65,
+        "h": 76
+      }
+    },
+    "mark_14": {
+      "frame": {
+        "x": 140,
+        "y": 589,
+        "w": 66,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 66,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 66,
+        "h": 76
+      }
+    },
+    "mark_16": {
+      "frame": {
+        "x": 899,
+        "y": 550,
+        "w": 56,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 56,
+        "h": 76
+      }
+    },
+    "mark_17": {
+      "frame": {
+        "x": 698,
+        "y": 568,
+        "w": 56,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 56,
+        "h": 76
+      }
+    },
+    "mark_18": {
+      "frame": {
+        "x": 210,
+        "y": 589,
+        "w": 56,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 56,
+        "h": 76
+      }
+    },
+    "mark_19": {
+      "frame": {
+        "x": 270,
+        "y": 589,
+        "w": 56,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 56,
+        "h": 76
+      }
+    },
+    "mark_20": {
+      "frame": {
+        "x": 330,
+        "y": 589,
+        "w": 56,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 56,
+        "h": 76
+      }
+    },
+    "mark_21": {
+      "frame": {
+        "x": 390,
+        "y": 589,
+        "w": 56,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 56,
+        "h": 76
+      }
+    },
+    "mark_22": {
+      "frame": {
+        "x": 758,
+        "y": 630,
+        "w": 56,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 56,
+        "h": 76
+      }
+    },
+    "mark_23": {
+      "frame": {
+        "x": 818,
+        "y": 630,
+        "w": 56,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 56,
+        "h": 76
+      }
+    },
+    "mark_24": {
+      "frame": {
+        "x": 878,
+        "y": 630,
+        "w": 56,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 56,
+        "h": 76
+      }
+    },
+    "mark_25": {
+      "frame": {
+        "x": 450,
+        "y": 631,
+        "w": 56,
+        "h": 76
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 56,
+        "h": 76
+      },
+      "sourceSize": {
+        "w": 56,
+        "h": 76
+      }
+    },
+    "mark_26": {
+      "frame": {
+        "x": 510,
+        "y": 631,
+        "w": 44,
+        "h": 57
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 44,
+        "h": 57
+      }
+    },
+    "mark_27": {
+      "frame": {
+        "x": 558,
+        "y": 631,
+        "w": 44,
+        "h": 57
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 44,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 44,
+        "h": 57
+      }
+    },
+    "mark_28": {
+      "frame": {
+        "x": 606,
+        "y": 631,
+        "w": 45,
+        "h": 57
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 45,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 45,
+        "h": 57
+      }
+    },
+    "mark_29": {
+      "frame": {
+        "x": 655,
+        "y": 648,
+        "w": 45,
+        "h": 57
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 45,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 45,
+        "h": 57
+      }
+    },
+    "mark_30": {
+      "frame": {
+        "x": 704,
+        "y": 648,
+        "w": 45,
+        "h": 57
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 45,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 45,
+        "h": 57
+      }
+    },
+    "mark_31": {
+      "frame": {
+        "x": 2,
+        "y": 669,
+        "w": 48,
+        "h": 57
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 57
+      }
+    },
+    "mark_32": {
+      "frame": {
+        "x": 54,
+        "y": 669,
+        "w": 48,
+        "h": 57
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 57
+      }
+    },
+    "mark_33": {
+      "frame": {
+        "x": 106,
+        "y": 669,
+        "w": 48,
+        "h": 57
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 57
+      }
+    },
+    "mark_34": {
+      "frame": {
+        "x": 158,
+        "y": 669,
+        "w": 48,
+        "h": 57
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 48,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 48,
+        "h": 57
+      }
+    },
+    "mark_35": {
+      "frame": {
+        "x": 210,
+        "y": 669,
+        "w": 49,
+        "h": 57
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 49,
+        "h": 57
+      },
+      "sourceSize": {
+        "w": 49,
+        "h": 57
+      }
+    },
+    "empty": {
+      "frame": {
+        "x": 263,
+        "y": 669,
+        "w": 54,
+        "h": 54
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 54,
+        "h": 54
+      },
+      "sourceSize": {
+        "w": 54,
+        "h": 54
+      }
+    },
+    "swap_sand": {
+      "frame": {
+        "x": 321,
+        "y": 669,
+        "w": 37,
+        "h": 43
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 37,
+        "h": 43
+      },
+      "sourceSize": {
+        "w": 37,
+        "h": 43
+      }
+    },
+    "element_0": {
+      "frame": {
+        "x": 362,
+        "y": 669,
+        "w": 42,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 42
+      },
+      "sourceSize": {
+        "w": 42,
+        "h": 42
+      }
+    },
+    "element_1": {
+      "frame": {
+        "x": 510,
+        "y": 692,
+        "w": 42,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 42
+      },
+      "sourceSize": {
+        "w": 42,
+        "h": 42
+      }
+    },
+    "element_2": {
+      "frame": {
+        "x": 556,
+        "y": 692,
+        "w": 42,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 42
+      },
+      "sourceSize": {
+        "w": 42,
+        "h": 42
+      }
+    },
+    "element_3": {
+      "frame": {
+        "x": 602,
+        "y": 692,
+        "w": 42,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 42
+      },
+      "sourceSize": {
+        "w": 42,
+        "h": 42
+      }
+    },
+    "element_4": {
+      "frame": {
+        "x": 648,
+        "y": 709,
+        "w": 42,
+        "h": 42
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 42,
+        "h": 42
+      },
+      "sourceSize": {
+        "w": 42,
+        "h": 42
+      }
+    },
+    "fusion_stone": {
+      "frame": {
+        "x": 694,
+        "y": 709,
+        "w": 43,
+        "h": 35
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 43,
+        "h": 35
+      },
+      "sourceSize": {
+        "w": 43,
+        "h": 35
+      }
+    },
+    "title_mark": {
+      "frame": {
+        "x": 741,
+        "y": 710,
+        "w": 88,
+        "h": 34
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 88,
+        "h": 34
+      },
+      "sourceSize": {
+        "w": 88,
+        "h": 34
+      }
+    },
+    "filter": {
+      "frame": {
+        "x": 408,
+        "y": 669,
+        "w": 28,
+        "h": 28
+      },
+      "rotated": false,
+      "trimmed": false,
+      "spriteSourceSize": {
+        "x": 0,
+        "y": 0,
+        "w": 28,
+        "h": 28
+      },
+      "sourceSize": {
+        "w": 28,
+        "h": 28
+      }
+    }
+  },
+  "meta": {
+    "image": "hero_marks.png",
+    "size": {
+      "w": 960,
+      "h": 753
+    },
+    "scale": "1"
+  }
+}

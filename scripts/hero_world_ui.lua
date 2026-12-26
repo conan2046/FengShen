@@ -1,5 +1,6 @@
 -- 征战和行囊共用同一份升级状态。计时以存档中的绝对到期时间为准。
 local UI=require("urhox-libs/UI")
+local Theme=require("urhox-libs/UI/Core/Theme")
 local GD=require("gamedata")
 local battle=require("hero_gear_battle")
 local config=require("hero_world_config")
@@ -11,7 +12,8 @@ local M={}
 local dialog
 local pendingVideo
 local palette=require("hero_gear_view_config").palette
-local ink={83,44,22,255}
+local S=require("hero_scroll_skin")
+local ink="#23486C"
 local white={255,249,223,255}
 local view=require("hero_world_view_config")
 local access=require("hero_item_access_ui")
@@ -25,11 +27,24 @@ local timeY,stockY=496*unit,539*unit
 local btnW,btnH=177*unit,66*unit
 local leftX,rightX=center-130*unit,center+130*unit
 local buttonY=panelH-91*unit
+local materialY=buttonY-58*unit
 
 local function text(str,w,h,size,color,stroke,align)
     return UI.Label{width=w,height=h,text=str,fontSize=size,fontWeight="bold",lineHeight=1.05,
         fontColor=color or ink,verticalAlign="middle",textAlign=align or "center",whiteSpace="nowrap",
         textStroke=stroke and {width=2,color=stroke},pointerEvents="none"}
+end
+-- 按粗体的实测宽度排版，短数字紧邻图标，长余额保留完整数值。
+local function fit(label,value,maxWidth,size)
+    if label.props.text==value then return end
+    local face=Theme.FontFace(nil,"bold")
+    local function measure()
+        return math.ceil(UI.MeasureTextWidth(value,Theme.FontSize(size),face))+6
+    end
+    local w=measure()
+    while w>maxWidth and size>14 do size=size-1;w=measure() end
+    label:SetStyle{fontSize=size,width=math.min(w,maxWidth),flexShrink=0}
+    label:SetText(value)
 end
 local function percent(n)
     return string.format(n%100==0 and "%.0f%%" or "%.2f%%",n/100)
@@ -53,14 +68,15 @@ end
 
 local function action(parent,id,title,x,y,callback,video)
     local button=UI.Row{id="hero_world_"..id,justifyContent="center",alignItems="center",
-        gap=7,borderWidth=3,borderRadius=9,borderColor={88,43,22,255},
-        backgroundGradient=video and {type="linear",direction="to-bottom",
-            from={225,174,88,255},to={171,105,43,255}} or require("hero_realm_skin").primaryGradient(),onClick=callback}
+        gap=7,onClick=callback}
     if video then
         button:AddChild(require("hero_entry_icons").videoIcon(31))
     end
-    button:AddChild(text(title,video and 144 or 220,68,video and 28 or 32,white,"#5A2A15"))
-    return place(parent,button,x,y,btnW,btnH)
+    local caption=text("",nil,68,32,white,"#5A2A15")
+    fit(caption,title,btnW-24-(video and (31*unit+7) or 0),video and 30 or 32)
+    button:AddChild(caption)
+    place(parent,button,x,y,btnW,btnH)
+    return require("hero_scroll_skin").paint(button,video,false,caption)
 end
 
 local function scrollIcon(side,frameSide)
@@ -83,34 +99,32 @@ local function quick(info,confirm)
     end
     layer=UI.Panel{id="hero_world_quick",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
         zIndex=420,backgroundColor={15,9,4,134},justifyContent="center",alignItems="center",onClick=close}
-    local box=UI.Panel{width=642*unit,height=425*unit,backgroundImage="image/fengshen_ui/panel_sliced.png",
-        backgroundFit="sliced",backgroundSlice={90,112,90,112},onClick=function() end}
-    box.RenderSlicedImage=opt.renderSlices
-    require("hero_realm_skin").titlePlate(box,"加速",321,46,214,38,52)
-    require("hero_realm_skin").closeButton(box,"hero_world_quick_close",close,info.opt.bindPressFeedback)
+    local box=UI.Panel{width=642*unit,height=425*unit,onClick=function()end}
+    S.frame(box,"加速","hero_world_quick_close",close,58,info.opt.bindPressFeedback)
     local tile=UI.Panel{onClick=info.sources,alignItems="center",justifyContent="center",backgroundColor={104,62,135,255},
         borderColor={175,109,206,255},borderWidth=5,borderRadius=15}
     local frameSide=132
     tile:AddChild(scrollIcon(112,frameSide))
     place(box,tile,481,191,frameSide,frameSide)
-    local track=UI.Panel{backgroundColor={114,64,28,42},borderRadius=12,alignItems="center",justifyContent="center"}
-    local amount=text("",260,56,45)
-    track:AddChild(amount)
-    place(box,track,481,347,332,56)
-    local function step(id,cx,delta,image)
+    local minusX,plusX=318,646
+    local setAmount=require("hero_detail_ui").stepper(box,minusX/unit,plusX/unit,347/unit,30)
+    local owned=text("",nil,44,22)
+    local ownedLine=UI.Row{alignItems="center",justifyContent="center"}
+    ownedLine:AddChild(owned)
+    place(box,ownedLine,481,284,800,44)
+    fit(owned,resources.item(config.itemId).nameCN.."  持有 "..info.balance,790,22)
+    local function step(id,cx,delta)
         local button=UI.Panel{id="hero_world_"..id,onClick=function()
             if dialog==info and info.quick==layer then
                 info.count=math.max(0,info.count+delta)
                 info.refresh()
             end
         end}
-        local side=delta<0 and 82 or 66
-        place(button,UI.Panel{backgroundImage=image,backgroundFit="contain",pointerEvents="none"},33,35,side,side)
         place(box,button,cx,347,44*unit,47*unit)
     end
-    step("minus",318,-1,GD.cfg.assets.ui_btn_minus)
-    step("plus",646,1,GD.cfg.assets.ui_btn_plus)
-    local times=UI.Row{justifyContent="center",alignItems="center",backgroundColor={123,73,32,34},borderRadius=9}
+    step("minus",minusX,-1)
+    step("plus",plusX,1)
+    local times=UI.Row{justifyContent="center",alignItems="center",backgroundColor="#CBE5F5",borderRadius=9}
     local now=text("",nil,58,25,ink)
     local reduced=text("",nil,58,25,{48,133,64,255})
     times:AddChild(now)
@@ -123,9 +137,9 @@ local function quick(info,confirm)
     info.count=math.min(info.need,info.balance)
     function info.updateQuick()
         info.count=math.min(info.count,info.need,info.balance)
-        amount:SetText(info.count.."/"..info.need)
-        now:SetText("升级时间 "..formatTime(info.left))
-        reduced:SetText("（"..formatTime(info.count*config.seconds).."）")
+        setAmount(info.count.."/"..info.need)
+        fit(now,"升级时间 "..formatTime(info.left),437,25)
+        fit(reduced,"（减"..formatTime(info.count*config.seconds).."）",365,25)
     end
     info.refresh()
     layer:AddChild(box)
@@ -163,13 +177,12 @@ local function build(opt,info,close,upgrade)
     local box=UI.Panel{id="hero_world_panel",width=panelW,height=panelH,paddingTop=62*unit,
         alignItems="center",onClick=function() end}
     local skin=require("hero_realm_skin")
-    skin.paper(box,opt)
-    skin.heading(box,"天命等级","hero_world_close",close,opt.bindPressFeedback)
+    S.frame(box,"天命等级","hero_world_close",close,54,opt.bindPressFeedback)
     local currentX,nextX=166*unit,421*unit
     local bar=UI.Panel{id="hero_world_columns",width=rowW,height=40*unit}
     skin.ornament(bar,253,20,506,40,function(path)
-        path({0,0,284,0,297,20,284,40,0,40},0xe4d2ba)
-        path({293,0,506,0,506,40,293,40,306,20},0xf0dfc8)
+        path({0,0,284,0,297,20,284,40,0,40},0xB0D7F1)
+        path({293,0,506,0,506,40,293,40,306,20},0xC8E5F6)
     end)
     place(bar,text("当前等级  "..info.level,nil,56,27),currentX,20*unit,340,56)
     place(bar,text(info.next and ("下一等级  "..(info.level+1)) or "已满级",nil,56,27),nextX,20*unit,245,56)
@@ -191,25 +204,26 @@ local function build(opt,info,close,upgrade)
     end
     box:AddChild(list)
     local strip=UI.Row{id="hero_world_time",justifyContent="center",alignItems="center",
-        borderRadius=6,backgroundColor={117,72,39,18}}
+        borderRadius=6,backgroundColor="#C4E1F2"}
     local running=info.endsAt~=nil
     place(box,strip,center,timeY,359*unit,44*unit)
     if not info.next then
-        strip:AddChild(text("已满级",410,48,28,white,"#754219"))
+        strip:AddChild(text("已满级",410,48,28,ink))
     elseif running then
-        local timer=text("",520,54,25,{255,246,154,255},"#754219")
+        local timer=text("",520,54,25,ink)
         strip:AddChild(timer)
-        local stock=UI.Panel{id="hero_world_stock",onClick=info.sources}
-        -- 图集含透明边，图标按原尺寸居中，点击区保持 146×30。
-        place(stock,scrollIcon(40*unit),33,22.5,40*unit,40*unit)
-        local balance=place(stock,text("",148,45,21,ink),142,22.5,148,45)
-        place(box,stock,rightX,stockY,146*unit,30*unit)
-        local reduce=action(box,"reduce","减"..view.reduceMinutes.."分钟",leftX,buttonY,function() playVideo(info) end,true)
+        local stock=UI.Row{id="hero_world_stock",onClick=info.sources,alignItems="center",justifyContent="center",gap=3}
+        stock:AddChild(scrollIcon(34*unit))
+        local balance=text("",nil,48,23,ink)
+        stock:AddChild(balance)
+        place(box,stock,rightX,materialY,248*unit,42*unit)
+        local reduce=action(box,"reduce","减少时间",leftX,buttonY,function() playVideo(info) end,true)
         local dot=UI.Panel{position="absolute",top=-13,right=-11,width=21,height=21,
             rotate=45,transformOrigin="center",backgroundColor={235,24,19,255},borderWidth=3,
             borderColor={70,25,8,255},pointerEvents="none"}
         reduce:AddChild(dot)
-        local charge=place(box,text("",336,39,22,{50,123,44,255}),leftX,buttonY+56*unit,336,39)
+        local recovery=place(box,text("",336,44,22,ink),leftX,materialY,336,44)
+        local charge=place(box,text("",336,43,22,{50,123,44,255}),leftX,buttonY+55*unit,336,43)
         action(box,"speed","加速",rightX,buttonY,function()
             if pendingVideo then return end
             if info.balance==0 then info.sources() else quick(info,upgrade) end
@@ -218,8 +232,8 @@ local function build(opt,info,close,upgrade)
             local now=battle.now()
             local remaining,nextAt=gear.worldCharges(info.gear,now)
             local seconds=math.max(0,(nextAt-now+999)//1000)
-            local countdown=seconds>0 and string.format("  %02d:%02d:%02d恢复",seconds//3600,seconds//60%60,seconds%60) or ""
-            charge:SetText(pendingVideo and "等待播放结果" or ("充能 "..remaining.."/"..view.limit..countdown))
+            recovery:SetText(seconds>0 and string.format("%02d:%02d:%02d 恢复",seconds//3600,seconds//60%60,seconds%60) or "")
+            charge:SetText(pendingVideo and "等待播放结果" or ("充能上限 "..remaining.."/"..view.limit))
             local available=remaining>0 and not pendingVideo
             reduce:SetStyle{opacity=available and 1 or .55}
             dot:SetVisible(available)
@@ -227,18 +241,16 @@ local function build(opt,info,close,upgrade)
             info.need=(info.left+config.seconds-1)//config.seconds
             timer:SetText("升级中 "..formatTime(info.left>=3600 and info.left//60*60 or info.left))
             balance:SetStyle{fontColor=info.balance<info.need and {194,38,27,255} or ink}
-            local s=GD.fmtNum(info.balance).." / "..GD.fmtNum(info.need)
-            balance:SetText(s)
+            fit(balance,GD.fmtNum(info.balance).." / "..GD.fmtNum(info.need),stock.props.width-34*unit-3,23)
             if info.updateQuick then info.updateQuick() end
         end
         info.refresh()
     else
-        strip:AddChild(text("升级时间 "..formatTime(info.duration),520,54,24,{255,246,154,255},"#754219"))
-        local track=UI.Panel{borderRadius=6,backgroundColor={97,57,33,255},alignItems="center",justifyContent="center",onClick=info.sources}
-        track:AddChild(UI.Panel{position="absolute",left=3,top=3,borderRadius=4,width=569*math.min(1,info.balance/info.need),
-            height=30,backgroundColor={237,173,55,255},pointerEvents="none"})
+        strip:AddChild(text("升级时间 "..formatTime(info.duration),520,54,24,ink))
+        local track=UI.Panel{alignItems="center",justifyContent="center",onClick=info.sources}
+        require("hero_progress_bar")(track,191.5,12,383,24,info.balance/info.need)
         local amount=info.balance.." / "..info.need
-        track:AddChild(text(amount,555,39,23,white,"#4a2b13"))
+        track:AddChild(text(amount,555,39,23,"#FFFFFF","#123353"))
         place(box,track,435,stockY,383*unit,24*unit)
         local crystal=UI.Panel{id="hero_world_stock",alignItems="center",justifyContent="center",onClick=info.sources}
         crystal:AddChild(require("hero_reward_ui").plainIcon(require("hero_reward_view").describe(info.material),55))

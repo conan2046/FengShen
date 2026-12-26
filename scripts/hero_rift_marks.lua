@@ -8,6 +8,21 @@ for _,row in pairs(cfg.markLevels) do
     levels[row.levelGroup][row.level]=row
 end
 local M={capacity=cap.marks}
+local extra=require("hero_marks_config")
+local rule=extra.rule[1]
+local buffs={}
+for _,row in pairs(extra.buffs) do
+    buffs[row.group]=buffs[row.group] or {}
+    buffs[row.group][row.level]=row
+end
+function M.limit(r)
+    return extra.capacity[r.markBagTier or 1].capacity
+end
+local function record(r,m)
+    r.markBook=r.markBook or {}
+    local key=tostring(m.id)
+    r.markBook[key]=r.markBook[key] or 1
+end
 function M.level(m)
     return assert(levels[cfg.marks[m.id].levelGroup][m.level],"铭印等级无效")
 end
@@ -43,15 +58,19 @@ local function add(r,id,rng)
     local m={uid=r.serial,id=id,level=0,elements={},entries={}}
     roll(m,rng)
     r.marks[#r.marks+1]=m
+    record(r,m)
     return m.uid
 end
 function M.grant(st,g,stream)
     local r=st.gear.rift
     r.marks=r.marks or {}
-    assert(#r.marks+g.count<=cap.marks,"铭印背包已满，请先分解")
+    assert(#r.marks+g.count<=M.limit(r),"铭印背包已满，请先分解")
     local rng=random(st.random[stream])
     g.markIds={}
-    for i=1,g.count do g.markIds[i]=add(r,g.itemId,rng) end
+    for i=1,g.count do
+        g.markIds[i]=add(r,g.itemId,rng)
+        r.marks[#r.marks].unread=1
+    end
     st.random[stream]=rng.state
 end
 function M.restore(st)
@@ -73,10 +92,20 @@ function M.restore(st)
             st.random.mark=rng.state
         end
     end
+    assert(extra.capacity[r.markBagTier or 1],"铭印容量档位无效")
+    for key,v in pairs(r.markBook or {}) do
+        assert(extra.book[tonumber(key)] and (v==1 or v==2),"铭印图鉴无效")
+    end
+    for key,v in pairs(r.markBuffs or {}) do
+        local group=buffs[tonumber(key)]
+        assert(group and group[v] and group[v].limit<=(r.masterySteps or 0)//5,"铭印技能无效")
+    end
     local seen={}
     for _,m in ipairs(r.marks) do
         assert(m.uid>0 and m.uid<=r.serial and not seen[m.uid] and cfg.marks[m.id],"铭印实例无效")
         M.level(m)
+        record(r,m)
+        assert(not m.locked or m.locked==1,"铭印锁定状态无效")
         seen[m.uid]=cfg.marks[m.id].slot
         local attrs={}
         for _,v in ipairs(m.entries) do
@@ -96,6 +125,60 @@ end
 function M.find(r,uid)
     for i,m in ipairs(r.marks or {}) do if m.uid==uid then return m,i end end
 end
+function M.buff(r,group,nextLevel)
+    local lv=(r.markBuffs or {})[tostring(group)] or 0
+    return buffs[group][lv+(nextLevel and 1 or 0)]
+end
+function M.masteryOpen(st)
+    return require("hero_main_task").claimed(st,rule.task)
+end
+function M.masteryPlan(r,balance)
+    local start=r.masterySteps or 0
+    local steps,total=start,0
+    repeat
+        local row=extra.mastery[steps%5+1]
+        local level=steps//5+1
+        local cost=(row.quadratic*level*level+999)//1000+row.linear*level+row.base
+        if total+cost>balance and steps>start then break end
+        total=total+cost
+        steps=steps+1
+    until r.quickMastery~=1 or total>=balance
+    return steps,total
+end
+function M.masteryAttrs(r)
+    local steps,attrs=r.masterySteps or 0,{}
+    for i,row in ipairs(extra.mastery) do
+        local level=steps//5+(i<=steps%5 and 1 or 0)
+        if level>0 then attrs[#attrs+1]={type=row.stat,up=0,scale=row.scale*level} end
+        local buff=M.buff(r,i)
+        if buff then
+            for _,a in ipairs(buff.attrs) do
+                attrs[#attrs+1]={type=a[1],up=a[2],scale=a[3],res=a[4],arg=a[5]}
+            end
+        end
+    end
+    return attrs
+end
+function M.full(m)
+    return not levels[cfg.marks[m.id].levelGroup][m.level+1]
+end
+function M.upgradePlan(m,quick)
+    local list=levels[cfg.marks[m.id].levelGroup]
+    local lv,total=m.level,0
+    while list[lv+1] do
+        total=total+list[lv].cost[2]
+        lv=lv+1
+        if not quick or #list[lv].elements>0 then break end
+    end
+    return lv,total
+end
+function M.entry(v,a)
+    local function value(range)
+        if #range==0 then return 0 end
+        return range[1]+((range[2]-range[1])*v.ratio+5000)//10000
+    end
+    return {type=a[1],up=value(a[2]),scale=value(a[3]),arg=a[5]}
+end
 function M.effects(r)
     local attrs,skills,count,energy={},{},{},0
     for _,m in ipairs(r.marks or {}) do
@@ -109,11 +192,7 @@ function M.effects(r)
             end
             for _,v in ipairs(m.entries) do
                 for _,a in ipairs(cfg.entries[v.id].values) do
-                    local function value(range)
-                        if #range==0 then return 0 end
-                        return range[1]+((range[2]-range[1])*v.ratio+5000)//10000
-                    end
-                    attrs[#attrs+1]={type=a[1],up=value(a[2]),scale=value(a[3]),arg=a[5]}
+                    attrs[#attrs+1]=M.entry(v,a)
                 end
             end
         end
@@ -126,33 +205,109 @@ function M.effects(r)
             attrs[#attrs+1]={type=v[1],up=v[2],scale=v[3],arg=v[4]}
         end
     end
-    return energy,attrs,skills
+    for _,a in ipairs(M.masteryAttrs(r)) do attrs[#attrs+1]=a end
+    return energy,attrs,skills,count
+end
+local ops={wearMark=1,upgradeMark=1,recycleMark=0,lockMark=0,batchMark=0,expandMark=0,readMark=0,
+    claimMark=0,quickMark=0,quickMastery=0,upgradeMastery=1,learnMastery=1}
+function M.isOp(op) return ops[op]~=nil end
+function M.changesStats(op) return ops[op]==1 end
+function M.recycle(r,selected)
+    local ids,total,count={},0,0
+    for _,row in ipairs(selected) do
+        assert(not ids[row.uid],"重复选择铭印")
+        ids[row.uid]=row.previous
+    end
+    for _,m in ipairs(r.marks) do
+        if ids[m.uid] then
+            assert(ids[m.uid]==m.level,"铭印已变化")
+            assert(not m.locked and not M.equipped(r,m),"锁定或装配中的铭印不可分解")
+            local cost=cfg.marks[m.id].recycle
+            assert(cost[1]==rule.material,"分解道具不一致")
+            total,count=total+cost[2],count+1
+        end
+    end
+    assert(count>0 and count==#selected,"请重新选择铭印")
+    return total,ids
 end
 function M.apply(st,req,change)
     local r=st.gear.rift
-    local m,i=M.find(r,req.uid)
+    local op=req.op
+    if op=="quickMark" or op=="quickMastery" then
+        assert((r[op] or 0)==req.previous,"设置已变化")
+        r[op]=1-req.previous
+        return st,{}
+    elseif op=="expandMark" then
+        local tier=r.markBagTier or 1
+        local row=extra.capacity[tier+1]
+        assert(row and tier==req.previous,"容量已变化")
+        assert((st.items[tostring(row.item)] or 0)>=row.cost,"金锭不足")
+        change(st,row.item,-row.cost)
+        r.markBagTier=tier+1
+        return st,{}
+    elseif op=="claimMark" then
+        local key=tostring(req.id)
+        assert(r.markBook and r.markBook[key]==1,"暂无可领图鉴奖励")
+        local id,n=table.unpack(extra.book[req.id].reward)
+        change(st,id,n)
+        r.markBook[key]=2
+        return st,{grants={{itemId=id,count=n}}}
+    elseif op=="upgradeMastery" or op=="learnMastery" then
+        assert(M.masteryOpen(st),"请先完成主线任务开启铭印专精")
+        local steps=r.masterySteps or 0
+        if op=="upgradeMastery" then
+            local balance=st.items[tostring(rule.exp)] or 0
+            local target,cost=M.masteryPlan(r,balance)
+            assert(req.previous==steps and req.target==target,"专精进度已变化")
+            assert(balance>=cost,"熟练度不足")
+            change(st,rule.exp,-cost)
+            r.masterySteps=target
+        else
+            local row=M.buff(r,req.group,true)
+            assert(row and req.id==row.id and steps//5>=row.limit,"铭印专精等级不足")
+            r.markBuffs=r.markBuffs or {}
+            r.markBuffs[tostring(req.group)]=row.level
+        end
+        return st,{}
+    elseif op=="batchMark" or op=="recycleMark" then
+        local total,ids=M.recycle(r,op=="batchMark" and req.selected or {req})
+        assert(not req.total or total==req.total,"返还数量已变化")
+        local keep={}
+        for _,m in ipairs(r.marks) do if not ids[m.uid] then keep[#keep+1]=m end end
+        r.marks=keep
+        change(st,rule.material,total)
+        return st,{grants={{itemId=rule.material,count=total}}}
+    end
+    local m=M.find(r,req.uid)
     assert(m and m.level==req.previous,"铭印已变化")
     local def=cfg.marks[m.id]
     local slot=tostring(def.slot)
-    if req.op=="wearMark" then
+    if op=="readMark" then
+        m.unread=nil
+    elseif op=="lockMark" then
+        assert((m.locked or 0)==req.lock,"锁定状态已变化")
+        m.locked=not m.locked and 1 or nil
+    elseif req.op=="wearMark" then
         assert(r.cleared>=cap.unlock[def.slot+1],"槽位尚未开放")
         r.markSlots=r.markSlots or {}
         assert((r.markSlots[slot] or 0)==req.worn,"已装备铭印发生变化")
         if r.markSlots[slot]==m.uid then r.markSlots[slot]=nil else r.markSlots[slot]=m.uid end
     elseif req.op=="upgradeMark" then
         assert(levels[def.levelGroup][m.level+1],"铭印已满级")
-        local cost=M.level(m).cost
-        change(st,cost[1],-cost[2])
+        local target,total=M.upgradePlan(m,req.target and r.quickMark==1)
+        assert(not req.target or req.target==target,"强化目标已变化")
+        local id=M.level(m).cost[1]
+        assert((st.items[tostring(id)] or 0)>=total,"甘露不足")
+        change(st,id,-total)
+        if def.quality>=rule.quality and id==rule.material then
+            change(st,rule.exp,total//rule.unit*rule.gain)
+        end
         local rng=random(st.random.mark or st.random.riftSeason or st.random.gear)
-        m.level=m.level+1
-        roll(m,rng)
+        while m.level<target do
+            m.level=m.level+1
+            roll(m,rng)
+        end
         st.random.mark=rng.state
-    elseif req.op=="recycleMark" then
-        assert(not M.equipped(r,m),"请先卸下铭印")
-        local cost=def.recycle
-        table.remove(r.marks,i)
-        change(st,cost[1],cost[2])
-        return st,{grants={{itemId=cost[1],count=cost[2]}}}
     else error("铭印操作无效") end
     return st,{}
 end
