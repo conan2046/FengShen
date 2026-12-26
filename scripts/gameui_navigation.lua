@@ -151,7 +151,7 @@ return function(M, ctx)
                             M.RefreshHeroHome()
                         end)
                     end
-                    if not Loading.wait(ctx.view.root,"五行聚灵阵",{"hero_juling"},enter,{J.bg}) then enter() end
+                    if not Loading.wait(ctx.view.root,"五行聚灵阵",{"hero_juling"},enter,{J.bg,"image/ui_bg/lingtian.jpg"}) then enter() end
                 elseif id=="power" then
                     M.SpiritUI=require("hero_spirit_ui")
                     M.SpiritUI.open(M.HeroEquipmentOptions(),function()
