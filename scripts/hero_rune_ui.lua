@@ -155,12 +155,23 @@ local function upgradeWindow(ctx,s,id,q,lv,asc,back,act)
     local upgrade
     if nextLevel then
         local have,need=R.count(st,id),nextLevel.cost
-        local bar=box(a,260,826,306,58,0xeddabb,13,0xac764b,inspect(ctx,id),"rune_cost_"..id)
-        local w=math.min(1,have/need)*300
-        if w>0 then box(bar,w/2,26,w,52,0xe8b361,10) end
-        M.seal(bar,id,0,36,26,62,false)
+        local bar=box(a,260,826,306,58,nil,0,nil,inspect(ctx,id),"rune_cost_"..id)
+        local fill=math.min(1,have/need)
+        require("hero_realm_skin").ornament(bar,102,29/1.5,204,58/1.5,function(_,rect,c)
+            -- 同一条圆角轨道裁切填充，最后描边，避免边框与子控件原点错位。
+            local h=58/1.5-2
+            rect(1,1,202,h,8,0xeddabb)
+            if fill>0 then
+                nvgSave(c)
+                nvgIntersectScissor(c,0,0,2+200*fill,h+2)
+                rect(1,1,202,h,8,0xe8b361)
+                nvgRestore(c)
+            end
+            rect(1,1,202,h,8,nil,0xac764b,2)
+        end)
+        M.seal(bar,id,0,36,29,62,false)
         local label="碎片 "..GD.fmtNum(have).." / "..need
-        word(bar,label,181,26,224,54,#label>17 and 19 or 22)
+        word(bar,label,181,29,224,54,#label>17 and 19 or 22)
         if have>=need then upgrade=function()act("upgrade")end end
     end
     local b=button(a,260,927,306,nextLevel and "升级" or "已满级",upgrade,"rune_level")
@@ -350,8 +361,10 @@ local function purchase(ctx,n,back,missing,result)
         total:SetText(s)
     end
     if limit>0 then
-        button(b,190,235,88,"-",function()set(count-1)end,"rune_buy_minus")
-        button(b,486,235,88,"+",function()set(count+1)end,"rune_buy_plus")
+        for i,kind in ipairs({"minus","plus"}) do
+            local step=box(b,i==1 and 190 or 486,235,88,74,nil,0,nil,function()set(count+(i==1 and -1 or 1))end,"rune_buy_"..kind)
+            require("hero_dialog").symbol(step,kind,44/1.5,37/1.5,44)
+        end
         button(b,617,235,134,"最大",function()set(limit)end,"rune_buy_max")
         set(count)
     else

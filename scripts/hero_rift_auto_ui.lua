@@ -89,8 +89,7 @@ return function(c,ui,selected,count,gifts)
             local x=i==1 and 231 or 561
             for j,y in ipairs({266,347}) do
                 local face=Skin.face(p,x,y,52,52)
-                Skin.part(face,i==1 and "jade" or "cinnabar",26,26,48,49)
-                if i==1 then word(face,"−",26,25,40,36,D.white) else D.symbol(face,"plus",26,26,27) end
+                D.symbol(face,i==1 and "minus" or "plus",26,26,48)
                 ui.tap(p,"auto_"..(j==1 and "multi" or "budget")..i,x,y,66,62,function()
                     if j==1 then adjust(d);return end
                     set(draft.budget//draft.unit+d)

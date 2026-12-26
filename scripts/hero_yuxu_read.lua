@@ -48,8 +48,10 @@ local function refill(v)
         desc:SetText("消耗 "..n.." 个　精力 "..s.energy.." -> "..(s.energy+n))
     end
     set(1)
-    btn(p,"minus","-",177,196,62,50,function()set(n-1)end,"pale")
-    btn(p,"plus","+",433,196,62,50,function()set(n+1)end,"pale")
+    for i,kind in ipairs({"minus","plus"}) do
+        local step=tap(p,kind,i==1 and 177 or 433,196,62,50,function()set(n+(i==1 and -1 or 1))end)
+        D.symbol(step,kind,31,25,46)
+    end
     btn(p,"max","最大",520,196,88,50,function()set(max)end,"gold")
     btn(p,"use","确认补充",306,342,186,62,function()v.commit({op="refill",slot=v.slot,uid=s.book.uid,count=n})end)
 end
@@ -117,7 +119,7 @@ local function slot(v,p,i,s)
         art(p,"lock",x,696,47,50)
         text(p,rule.grid[i].."级",x,774,106,19,W.gold)
     else
-        if not s.book then text(p,"+",x,700,86,39,W.gold) end
+        if not s.book then D.symbol(p,"plus",x,700,38) end
         if s.book and (s.book.read>=s.book.need or s.energy>=5) or not s.book and v.data.candles>0 then W.dot(p,x+44,656) end
         rect(p,x,774,109,30,"#F6E2BE","#B88F5F",12)
         D.icon(p,183,x-36,774,24)
@@ -193,8 +195,11 @@ return function(v)
         local x=i==1 and 526 or 630
         if i==1 then D.icon(p,184,x,1110,46)
         else require("hero_entry_icons").video(p,x,1110,46) end
-        rect(p,x+22,1127,46,23,W.jade,W.ink,10)
-        text(p,i==1 and "+" or d.free.."/"..rule.freeLimit,x+22,1127,42,15,W.paper)
+        if i==1 then D.symbol(p,"plus",x+22,1127,25)
+        else
+            rect(p,x+22,1127,46,23,W.jade,W.ink,10)
+            text(p,d.free.."/"..rule.freeLimit,x+22,1127,42,15,W.paper)
+        end
         text(p,title,x,1157,100,17)
         tap(p,"energy"..i,x,1122,98,96,function()if i==1 then refill(v) else video(v) end end)
     end

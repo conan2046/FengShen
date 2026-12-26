@@ -17,8 +17,15 @@ end
 local function selection(p,x,y,w,h)
     return put(p,require("ui_atlas_images").selectionFrame(),x,y,w,h or w)
 end
-local symbols={help="jb_ys_05",info="jb_ys_09",plus="dtxz_ys_05"}
+local symbols={help="jb_ys_05",info="jb_ys_09"}
 local function symbol(p,kind,x,y,size)
+    if kind=="plus" or kind=="minus" then
+        local assets=require("gamedata").cfg.assets
+        -- 减号原帧有透明边距，沿用世界等级页的实显比例。热区由宿主控制。
+        local side=kind=="minus" and size*82/66 or size
+        return put(p,UI.Panel{backgroundImage=kind=="minus" and assets.ui_btn_minus or assets.ui_btn_plus,
+            backgroundFit="contain",pointerEvents="none"},x,y,side,side)
+    end
     return put(p,UI.Panel{backgroundImage="atlas:common:image__"..symbols[kind],
         backgroundFit="contain",pointerEvents="none"},x,y,size,size)
 end

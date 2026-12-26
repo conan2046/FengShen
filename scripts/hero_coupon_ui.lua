@@ -74,8 +74,11 @@ local function buy(view,row,title)
         opt.bindPressFeedback(b)
     end
     if limit>1 then
-        button("minus","-",104,230,true,function()set(count-1)end)
-        button("plus","+",353,230,true,function()set(count+1)end)
+        for i,kind in ipairs({"minus","plus"}) do
+            local b=put(p,UI.Panel{id="coupon_"..kind,onClick=function()set(count+(i==1 and -1 or 1))end},
+                i==1 and 104 or 353,230,122,50)
+            opt.bindPressFeedback(b,D.symbol(b,kind,61,25,46))
+        end
         button("max","最大",490,230,true,function()set(limit)end)
     elseif item.itemId==2029 then
         word(p,"仅发放称号道具，暂未开放佩戴",286,256,506,38,22,"#993a24")
