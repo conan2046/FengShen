@@ -127,6 +127,7 @@ function M.panel(state,preview,trace,scoring,petState,arena)
         sqFragment=jade,sqTemple=pot,godEquip=parts,Sanctuary=array,
         relic=relic,relicLevel=relicLevel,
         wing=require("hero_wing").attributes(state,arena),
+        bless=state.gear.juling and require("hero_juling").attributes(state.gear.juling),
         appearance=require("hero_profile").attributes(state.gear),
         fragment=state.gear.yuxu and require("hero_yuxu").attributes(state),
         sage=state.gear.library and require("hero_library").attributes(state),

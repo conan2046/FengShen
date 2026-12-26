@@ -57,19 +57,34 @@ local function corners(ctx,path,w,h,d,shade,accent)
         nvgRestore(ctx)
     end
 end
--- 征战功能窗统一使用世界等级的九宫底板和自动模式的标题带。
+-- 征战功能窗共用九宫纸面与浅蓝标题。
 function M.paper(p,opt)
     p:SetStyle{backgroundImage="image/fengshen_ui/panel_sliced.png",
         backgroundFit="sliced",backgroundSlice={90,112,90,112}}
     p.RenderSlicedImage=opt.renderSlices
 end
+-- 与五行聚灵阵同源。窄页眉缩短中段，长标题只延长中段，左右纹样保持比例。
+function M.titlePlate(p,txt,x,y,w,font,h)
+    h=h or 57
+    w=w or 266
+    local plate=UI.Panel{position="absolute",left=(x-w/2)*1.5,top=(y-h/2)*1.5,
+        width=w*1.5,height=h*1.5,pointerEvents="none",backgroundImage="atlas:common:df_ys_23",
+        backgroundFit="sliced",backgroundSlice={7,34,8,34}}
+    plate.atlasSliceScale=1.5*h/54
+    p:AddChild(plate)
+    local pad=math.floor(h*.53)
+    local size=font or 40
+    local Theme=require("urhox-libs/UI/Core/Theme")
+    local face=Theme.FontFace(nil,"bold")
+    while size>18 and UI.MeasureTextWidth(txt,Theme.FontSize(size),face)>(w-2*pad)*1.5 do size=size-1 end
+    plate:AddChild(UI.Label{position="absolute",left=0,top=-1,width=w*1.5,height=h*1.5,
+        text=txt,fontSize=size,fontWeight="bold",fontColor="#355677",lineHeight=1.1,
+        whiteSpace="nowrap",textAlign="center",verticalAlign="middle",pointerEvents="none"})
+    return plate
+end
 function M.heading(p,txt,id,close,press)
-    local width=p.props.width
-    M.ribbon(p,width/1.5)
-    p:AddChild(UI.Label{position="absolute",left=width/2-180,top=-37.5,width=360,height=78,
-        text=txt,fontSize=34,fontWeight="bold",fontColor={255,247,210,255},
-        textStroke={width=2.8,color="#371228"},lineHeight=1.1,whiteSpace="nowrap",
-        textAlign="center",verticalAlign="middle",pointerEvents="none"})
+    local width=p.props.width/1.5
+    M.titlePlate(p,txt,width/2,0,math.min(width-144,math.max(266,70+32*utf8.len(txt))),36)
     M.closeButton(p,id,close,press)
 end
 function M.closeButton(p,id,close,press)
@@ -82,26 +97,6 @@ function M.closeButton(p,id,close,press)
         backgroundImage="image/xmfs_btn_08.png",backgroundFit="contain",pointerEvents="none"})
     p:AddChild(b)
     if press then press(b,nil,1.05) end
-end
-function M.ribbon(p,w)
-    ornament(p,w/2,0,350,54,function(line,box,c)
-        for i=1,2 do
-            nvgSave(c)
-            if i==2 then nvgTranslate(c,350,0);nvgScale(c,-1,1) end
-            line({1,26,15,19,30,2,53,4,53,49,30,52,15,34},0x8e633b,0x291916,2)
-            line({9,26,30,8,33,15,21,26,33,39,29,45},0xdcaf69,0x512b19,1.4)
-            nvgRestore(c)
-        end
-        line({19,27,39,2,311,2,331,27,311,52,39,52},0xaf7c49,0x26161d,2.2)
-        line({25,27,41,6,309,6,325,27,309,48,41,48},0x612046,0x351222,2)
-        line({28,27,43,8,307,8,322,27,307,44,43,44},0x862451)
-        line({43,8,91,8,65,21,27,27},0xb4436e)
-        line({307,8,259,8,285,21,323,27},0xb4436e)
-        line({43,45,81,28,103,45},0x511537)
-        line({307,45,269,28,247,45},0x511537)
-        line({47,10,303,10},nil,0xd16788,1)
-        for _,x in ipairs({64,286}) do line({x-7,27,x,18,x+7,27,x,36},0xcb9559,0x4f2031,1.6) end
-    end)
 end
 ---@type table<number,table>
 local badges={

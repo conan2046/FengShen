@@ -1,5 +1,13 @@
 # 游戏配置打表流程
 
+## 器灵和装备扩展图集
+
+运行页 hero_spirit 与 hero_equipment_extra 单边最多 2048，帧四周各留 2 像素。首页与原画母版维持原有规格。旧排版重排时先确保 PNG 和 JSON 对应，执行 `py -3 Luban/home_atlases.py --apply`，再用 `py -3 Luban/home_atlases.py --check` 校验。工具核对逐帧像素，禁止缩放。重新生成装备时先导表，再按母版 TSV 重建和分页，最后校验。
+
+## 五行聚灵阵
+
+正式源表 [R-五行聚灵阵_HeroJuling.xlsx](Datas/func/R-五行聚灵阵_HeroJuling.xlsx)。在工程根执行 `py -3 Luban/gen_hero_juling.py --apply` 和 `py -3 Luban/gen_hero_juling.py --check`。五行表 perLevel 为每阶增加的万分点，阵法表 ticks 为产出一套材料的结算次数。灵根表 level 为当前等级，qi 为升级至下一级的消耗。首次导入或对照使用含 game_julingzhen.json、game_linggen.json 的修仙导出目录，日常导表不依赖该目录。
+
 ## 羽翼
 
 正式数据源为 [R-羽翼_HeroWing.xlsx](Datas/func/R-羽翼_HeroWing.xlsx)。在工程根执行 `py -3 Luban/gen_hero_wing.py --apply`，再执行 `py -3 Luban/gen_hero_wing.py --check`。核对首次导入的基表和补丁可在检查时加 `--compare E:/yx-local/creator-client/assets/resources`。日常导表无需参考工程。导出 27 套名录和按阶延迟读取的 21 个分片。阶内等级仅展示，存档主键为累计等级。满级行不消耗材料。表中 arenaUp 和 arenaDown 均为万分点，仅供擂台结算。

@@ -1,0 +1,223 @@
+-- 五行聚灵阵。只有开阵和升级走存档事务，页面只投影当前时刻的库存。
+local UI=require("urhox-libs/UI")
+local GD=require("gamedata")
+local Battle=require("hero_gear_battle")
+local D=require("hero_dialog")
+local J=require("hero_juling")
+local C,put=J.cfg,D.put
+local M={bg="image/ui_bg/juling.jpg"}
+local points={{360,235,"df_ys_37"},{612,480,"df_ys_38"},{540,716,"df_ys_39"},
+    {180,716,"df_ys_40"},{108,480,"df_ys_41"}}
+local white,red,gold="#FFFFFF","#FF8974","#FFE599"
+local function now() return Battle.now()//1000 end
+local function state() return GD.main.heroResources.gear.juling end
+local function pct(n)
+    return string.format("%d.%02d",n//100,n%100):gsub("0+$",""):gsub("%.$","").."%"
+end
+local function art(p,k,x,y,w,h)
+    local n=put(p,UI.Panel{backgroundImage="atlas:hero_juling:"..k,
+        backgroundFit="fill",pointerEvents="none"},x,y,w,h)
+    if k=="df_ys_22" then
+        n.atlasSliceScale=1.5
+        n:SetStyle{backgroundFit="sliced",backgroundSlice={15,14,17,13}}
+    end
+    return n
+end
+local function label(p,s,x,y,w,sz,color,id)
+    return put(p,D.label(s,math.floor(sz*1.5),color or white,"#16395A",id),x,y,w,sz+12)
+end
+local function button(p,id,x,y,w,h,fn)
+    return put(p,UI.Panel{id="juling_"..id,onClick=fn},x,y,w,h)
+end
+local function amount(n)
+    if n<1000000 then return tostring(n) end
+    return string.format("%g万",n//1000/10)
+end
+local function show(n,s,color,sz)
+    if sz then
+        local font=math.floor(sz*1.5)
+        if n.props.fontSize~=font then n:SetStyle{fontSize=font} end
+    end
+    if n.props.text~=s then n:SetText(s) end
+    if color and n.props.fontColor~=color then n:SetStyle{fontColor=color} end
+end
+
+local active
+function M.open(opt,closed)
+    if active then return end
+    if not state() then
+        local ok=Battle.change{action="juling",op="start"}
+        if not ok then closed();opt.notify("开阵保存失败，请重试");return end
+    end
+    local p=put(opt.root,UI.Panel{id="juling_main",zIndex=9800,overflow="hidden",onClick=function()end,
+        backgroundImage=M.bg,backgroundFit="cover",backgroundColor="#142037"},360,640,720,1280)
+    active=p
+    require("hero_realm_skin").titlePlate(p,"五行聚灵阵",360,75,266,44)
+    art(p,"df_ys_44",360,478,536,536)
+    local press=require("hero_juling_fx")(p,points)
+    art(p,"df_ys_16",360,478,282,40)
+    local center=label(p,"",360,478,265,28,white,"juling_qi")
+    local gain=label(p,"",360,434,165,23,"#C1FBFF")
+    local tip=label(p,"",360,873,676,23,gold)
+    local nodes,materials={},{}
+    local view,stamp,mask,tipTime,gainTime,busy
+    local function message(s)
+        tipTime=0
+        show(tip,s)
+        tip:SetStyle{opacity=1}
+    end
+    local refresh
+    local function submit(index)
+        if busy or mask or active~=p then return end
+        local at=now()
+        refresh(at)
+        local req={action="juling",op=index and "root" or "array",level=view.level,index=index}
+        if index then
+            req.rank=J.rank(view,index)
+            if req.rank==#C.levels then message("灵根已满级");return end
+            if req.rank>=view.level then message("灵根已达上限，请先升级聚灵阵");return end
+            local missing=C.ranks[req.rank].cost-view.qi
+            if missing>0 then message("还需 "..missing.." 点灵气");return end
+        elseif not J.ready(state(),at) then
+            message(view.level==#C.levels and "聚灵阵已满级" or "升级材料不足，阵内会自动积累")
+            return
+        end
+        busy=true
+        local ok,result=Battle.change(req)
+        busy=false
+        if not ok then message("升级未保存，请重试");return end
+        refresh(now())
+        if result.duplicate then message("进度已更新");return end
+        if index then
+            local r=C.roots[index]
+            message(r.element.."灵根提升  "..r.name.."+"..pct(r.step))
+        else message("聚灵阵提升至 "..view.level.." 级") end
+    end
+    for i,pos in ipairs(points) do
+        local x,y=pos[1],pos[2]
+        art(p,"df_ys_"..(31+i),x,y-69,110,31)
+        art(p,"df_ys_31",x,y+79,210,60)
+        nodes[i]={rank=label(p,"",x,y-69,106,19,"#FFF8DD"),
+            effect=label(p,"",x,y+65,207,19),cost=label(p,"",x,y+92,205,19)}
+        local b=button(p,"root_"..i,x,y,104,104,function()submit(i)end)
+        local function release() press(nil) end
+        b:SetStyle{onPointerDown=function()press(i)end,onPointerLeave=release,onPointerCancel=release,onPointerUp=release}
+    end
+    art(p,"df_ys_22",360,1054,662,254)
+    art(p,"df_ys_16",360,953,282,40)
+    local level=label(p,"",360,953,260,27)
+    local ceiling=label(p,"",360,993,540,22)
+    local production=label(p,"",193,1031,308,21)
+    local capacity=label(p,"",515,1031,338,20)
+    local bar=put(p,UI.Panel{},360,1078,642,50)
+    for i,name in ipairs({"木材","灵草","玄铁"}) do
+        local x=106+(i-1)*215
+        art(bar,"icon_"..(105+i),x-82,25,39,39)
+        materials[i]=label(bar,"",x+21,25,164,19)
+        button(bar,"material_"..i,x,25,204,50,function()
+            local row=C.levels[view.level]
+            message(name.."  "..J.material(view,i).."/"..row.cost[i].."   储存上限 "..row.cost[i]*C.limit)
+        end)
+    end
+    local up=button(p,"upgrade",360,1138,183,72,function()submit()end)
+    art(up,"hz_btn_02",91.5,36,183,72)
+    put(up,D.label("升级",44,"#905521"),91.5,35,143,56)
+    local dot=art(p,"common_redpoint",438,1108,36,36)
+    local full=label(p,"已满级",360,1124,305,28,gold)
+    if opt.bindPressFeedback then opt.bindPressFeedback(up) end
+    local dotTime=0
+    function dot:Update(dt)
+        dotTime=(dotTime+dt)%3
+        self:SetStyle{translateY=-6*math.sin(dotTime*math.pi*2/3)}
+    end
+    refresh=function(at)
+        local last=view
+        view,stamp=J.view(state(),at),at
+        local lv,qi=view.level,view.qi
+        local row=C.levels[lv]
+        local max=lv==#C.levels
+        if last and qi>last.qi then
+            show(gain,"+"..(qi-last.qi))
+            gainTime=0
+            gain:SetStyle{opacity=1}
+        end
+        show(center,"灵气 "..qi)
+        for i,spec in ipairs(C.roots) do
+            local n=nodes[i]
+            local rank=J.rank(view,i)
+            local data=C.ranks[rank]
+            show(n.rank,data.title)
+            show(n.effect,spec.name.."+"..pct(rank*spec.step))
+            local large=data.cost>=1000000
+            local price=(large and "需灵气 " or "所需灵气 ")..data.cost
+            show(n.cost,data.cost==0 and "已满级" or price,qi<data.cost and red or white,large and 16 or 18)
+        end
+        show(level,lv.."级聚灵阵")
+        show(ceiling,"灵根等级上限  "..C.ranks[lv].title)
+        show(production,"每"..C.tick.."秒产生"..row.rate.."点灵气",nil,row.rate>=1000 and 18 or 21)
+        local large=row.cap>=1000000
+        show(capacity,(large and "储存 " or "储存上限 ")..qi.."/"..row.cap,qi>=row.cap and red or white,
+            large and 16 or row.cap>=10000 and 18 or 20)
+        bar:SetVisible(not max)
+        up:SetVisible(not max)
+        full:SetVisible(max)
+        dot:SetVisible(J.ready(state(),at))
+        if not max then
+            for i,n in ipairs(materials) do
+                local have,cost=J.material(view,i),row.cost[i]
+                local value=amount(have)
+                if have>=1000000 and cost>=1000000 then value=value:gsub("万$","") end
+                local s=value.."/"..amount(cost)
+                show(n,s,have<cost and red or white,utf8.len(s)>11 and 14 or utf8.len(s)>9 and 16 or 19)
+            end
+        end
+    end
+    local function help()
+        if mask then return end
+        local function dismiss()
+            if mask then mask:Destroy();mask=nil end
+        end
+        mask=put(p,UI.Panel{id="juling_info",backgroundColor={5,12,29,191},onClick=dismiss},360,640,720,1280)
+        local panel=D.card(mask,360,636,626,590,opt,"juling_help_card")
+        require("hero_realm_skin").heading(panel,"聚灵阵说明","juling_close",dismiss,opt.bindPressFeedback)
+        local row=C.levels[view.level]
+        local lines={
+            "消耗灵气提升灵根，等阶受阵法等级限制。",
+            "每"..C.tick.."秒聚气，离线有效，储满暂停。",
+            "升阵所需的木材、灵草、玄铁自动积累。",
+            view.level==#C.levels and "阵法已满级，停止积累材料。" or
+                "每"..(row.ticks*C.tick).."秒产一套材料，最多存"..C.limit.."套。",
+            "点材料可查数量。灵根每阶加成",
+        }
+        for i,v in ipairs(C.roots) do
+            lines[#lines+1]=v.element.."灵根   "..v.name.." +"..pct(v.step)
+        end
+        for i,s in ipairs(lines) do
+            put(panel,D.label(s,i>5 and 33 or 29,i>5 and "#23645D" or "#52341C"),313,45+48*i,584,43)
+        end
+    end
+    art(p,"phb_btn_01",57,75,48,48)
+    button(p,"help",57,75,84,84,help)
+    require("hero_fullscreen").back(p,opt,"juling_back",function()
+        if active~=p or mask then return end
+        active=nil
+        p:Destroy()
+        closed()
+    end,1230,65,102,97)
+    function p:Update(dt)
+        local at=now()
+        if stamp~=at then refresh(at) end
+        if gainTime then
+            gainTime=gainTime+dt
+            gain:SetStyle{opacity=math.min(1,math.max(0,2-gainTime))}
+            if gainTime>=2 then gainTime=nil end
+        end
+        if tipTime then
+            tipTime=tipTime+dt
+            tip:SetStyle{translateY=-12*tipTime,opacity=math.min(1,math.max(0,3-tipTime)*3)}
+            if tipTime>=3 then tipTime=nil end
+        end
+    end
+    refresh(now())
+end
+return M

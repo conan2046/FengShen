@@ -624,9 +624,7 @@ render=function()
     c.flags=Q.dots(c.x)
     local p=F.mount(put(c.opt.root,UI.Panel{id="relic_main",zIndex=9800,onClick=function()end},360,640,720,1280))
     c.root=p
-    word(p,"封神灵宝",116,48,190,59,44,"#412618")
-    rect(p,227,49,19,33,"#BD3420",nil,4)
-    for i=1,2 do text(p,tabs[c.tab]:sub(i*3-2,i*3),227,29+i*13,18,16,12,cream) end
+    skin.titlePlate(p,"封神灵宝 · "..tabs[c.tab],167,48,310,34,51)
     F.action(p,560,42,c.tab==2 and "寻宝概率" or "属性详情",c.tab==2 and 38 or 40)
     F.action(p,659,42,"说明",39)
     tap(p,"stats",560,51,92,93,c.tab==2 and rates or stats)

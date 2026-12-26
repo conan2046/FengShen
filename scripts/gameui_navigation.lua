@@ -122,6 +122,7 @@ return function(M, ctx)
 
     function api.campOpenState()
         return {warehouse=true,pet=M.CampPetUnlocked(),
+            juling=M.UsesHeroGear() or false,
             gem=M.UsesHeroGear() and require("hero_gems").open(GD.main.heroResources) or false,
             relic=require("hero_relic").open(GD.main.heroResources),
             mark=require("hero_rift").seasonOpen(GD.main.heroResources,require("hero_gear_battle").day()),
@@ -140,6 +141,17 @@ return function(M, ctx)
                         ctx.view.camp.select(nil)
                         M.RefreshPetRedDot()
                     end,M.RefreshPetRedDot)
+                elseif id=="juling" then
+                    local J=require("hero_juling_ui")
+                    local function enter()
+                        if ctx.pageShown~="camp" or not M.UsesHeroGear() then return end
+                        J.open(M.HeroEquipmentOptions(),function()
+                            ctx.view.camp.select(nil)
+                            M.RefreshPetRedDot()
+                            M.RefreshHeroHome()
+                        end)
+                    end
+                    if not Loading.wait(ctx.view.root,"五行聚灵阵",{"hero_juling"},enter,{J.bg}) then enter() end
                 elseif id=="power" then
                     M.SpiritUI=require("hero_spirit_ui")
                     M.SpiritUI.open(M.HeroEquipmentOptions(),function()
@@ -179,6 +191,7 @@ return function(M, ctx)
         ctx.view.camp.setUnlocked("pet",open.pet)
         ctx.view.camp.setUnlocked("gem",open.gem)
         ctx.view.camp.setUnlocked("power",open.power)
+        ctx.view.camp.setUnlocked("juling",open.juling)
         ctx.view.camp.setUnlocked("relic",open.relic)
         ctx.view.camp.setUnlocked("mark",open.mark)
         M.RefreshPetRedDot()

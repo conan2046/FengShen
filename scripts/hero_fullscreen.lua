@@ -3,18 +3,8 @@ local UI=require("urhox-libs/UI")
 local put=require("hero_dialog").put
 local slices=require("evolution_image_slices")
 local M={}
-local titles={
-    pet={"image/fengshen_ui/title_pet.png",83},
-    spirit={"image/fengshen_ui/title_spirit.png",89},
-    shentong={"image/fengshen_ui/title_shentong.png",84},
-    treasure={nil,108,"藏宝阁"},
-    duobao={nil,108,"多宝殿"},
-    yuxu={nil,108,"玉虚宫"},
-    library={nil,108,"藏经楼"},
-    kaitian={nil,144,"神器修炼"},
-    guard={nil,144,"护法金身"},
-    array={nil,108,"太虚阵"},
-}
+local titles={pet="灵宠",spirit="器灵",shentong="神通",treasure="藏宝阁",duobao="多宝殿",
+    yuxu="玉虚宫",library="藏经楼",kaitian="神器修炼",guard="护法金身",array="太虚阵",gem="宝石",mount="坐骑"}
 local function image(p,path,x,y,w,h)
     return put(p,UI.Panel{backgroundImage=path,backgroundFit="contain",pointerEvents="none"},x,y,w,h)
 end
@@ -57,17 +47,9 @@ function M.plate(p,x,y,w,h,bg,edge)
 end
 
 function M.title(p,key,top)
-    local f=titles[key]
-    local y=(top or 0)+48
-    if f[1] then
-        image(p,f[1],31+f[2]/2,y,f[2],32)
-    else
-        M.text(p,f[3],31+f[2]/2,y,f[2],48,34,"#40270f")
-    end
-    local x=46+f[2]
-    M.plate(p,x,y,17,30,"#A93829","#A93829")
-    M.text(p,"封",x,y-7,17,15,11,"#FFF6DC")
-    M.text(p,"神",x,y+6,17,15,11,"#FFF6DC")
+    local name=titles[key]
+    local width=78+32*utf8.len(name)
+    return require("hero_realm_skin").titlePlate(p,name,11+width/2,(top or 0)+48,width,34,51)
 end
 
 function M.glyph(p,index,x,y,size)
@@ -83,9 +65,10 @@ function M.action(p,x,y,name,index)
     M.text(p,name,x,y+36,82,30,17)
 end
 
-function M.back(p,opt,id,fn,y)
-    local node=put(p,UI.Panel{id=id,onClick=fn},54,y or 1234,84,78)
-    local face=image(node,"image/fengshen_ui/back_jade.png",42,39,64,66)
+function M.back(p,opt,id,fn,y,x,w,h)
+    w,h=w or 84,h or 78
+    local node=put(p,UI.Panel{id=id,onClick=fn},x or 54,y or 1234,w,h)
+    local face=image(node,"atlas:common:df_btn_01",w/2,h/2,70,81)
     if opt.bindPressFeedback then opt.bindPressFeedback(node,face,1.05) end
 end
 

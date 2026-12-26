@@ -46,9 +46,7 @@ function M.create(p,opt,st,leave,text,actions)
         slices.Draw(vg,handle,iw,ih,{0,0,iw,iw},{0,upper,ih-lower,ih},
             {l.x,l.x,l.x+l.w,l.x+l.w},{l.y,l.y+upper*k,last-lower*k,last},tint,opacity)
     end
-    local title=S.face(p,360,70,350,54)
-    H.ribbon(title,350)
-    text(p,"归墟深渊",360,41,244,32)
+    H.titlePlate(p,"归墟深渊",360,43)
     local help=D.symbol(p,"help",27,43,40)
     tap(p,"help",27,43,54,68,actions.help,help)
     local passed,current=Abyss.passed(st),Abyss.current(st)

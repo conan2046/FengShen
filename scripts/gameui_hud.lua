@@ -351,6 +351,16 @@ return function(M, ctx)
         if ctx.view.skillGemBagRedDot then ctx.view.skillGemBagRedDot:SetVisible(newSkillGem == true) end
     end
 
+    local function arrayReady()
+        local s=M.UsesHeroGear() and GD.main.heroResources.gear.juling
+        return s and require("hero_juling").ready(s,require("hero_gear_battle").now()//1000) or false
+    end
+
+    -- 材料按时到账时不必等待战斗掉落或再次进洞府。
+    function M.CheckJulingDot()
+        if ctx.view.petRedDot and ctx.view.julingReady~=arrayReady() then M.RefreshPetRedDot() end
+    end
+
     function M.RefreshPetRedDot()
         if not ctx.view.petRedDot then return end
         local state=M.PetUI.testState or (GD.main and GD.main.pets)
@@ -364,13 +374,15 @@ return function(M, ctx)
         local warehouse=M.UsesHeroGear() and require("hero_warehouse").red(GD.main.heroResources)
         local gems=M.UsesHeroGear() and require("hero_gems").red(GD.main.heroResources)
         local relic=M.UsesHeroGear() and require("hero_relic").hasDot(GD.main.heroResources)
+        ctx.view.julingReady=arrayReady()
         if ctx.view.camp then
             ctx.view.camp.dots.gem:SetVisible(gems==true)
+            ctx.view.camp.dots.juling:SetVisible(ctx.view.julingReady)
             ctx.view.camp.dots.relic:SetVisible(relic==true)
             ctx.view.camp.dots.pet:SetVisible(ready and ctx.view.camp.open.pet)
             ctx.view.camp.dots.warehouse:SetVisible(warehouse==true)
         end
-        ctx.view.petRedDot:SetVisible(ready or warehouse==true or relic==true or gems==true)
+        ctx.view.petRedDot:SetVisible(ready or warehouse==true or relic==true or gems==true or ctx.view.julingReady)
     end
 
     function M.RefreshEvolutionRedDot()
