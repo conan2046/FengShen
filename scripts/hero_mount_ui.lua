@@ -104,7 +104,6 @@ local function mountName(p,id,x,y,w,size,locked)
     end
     caption(p,v.nameCN,x,y,w,41,size,q.fill,q.outline)
 end
-local stableHeight=550
 local function slot(c,p,x,y,id)
     local v=mounts[id]
     local b=qualityFrame(p,id,x,y,140,164)
@@ -116,7 +115,7 @@ local function slot(c,p,x,y,id)
         visible=true
     end
     local function updateIcon(top)
-        local show=y+82>top and y-82<top+stableHeight
+        local show=y+82>top and y-82<top+c.stableHeight
         if show==visible then return end
         if show then return loadIcon end
         destroyContents(icon)
@@ -171,10 +170,9 @@ local function popup(c,name,h)
     local function close()
         if c.modal then c.modal:Destroy() c.modal=nil end
     end
-    local shade=hot(c.root,'shade',360,640,720,1280,close)
+    local shade,center=F.pageMask(c.root,'mount_shade',{21,19,19,163},close)
     c.modal=shade
-    shade:SetStyle{backgroundColor={21,19,19,163}}
-    local p=D.card(shade,360,640,610,h,c.opt,'mount_modal')
+    local p=D.card(center,360,640,610,h,c.opt,'mount_modal')
     S.closeButton(p,'mount_close',close,c.opt.bindPressFeedback)
     title(p,305,57,name)
     return p
@@ -354,6 +352,8 @@ local function bagpage(c,p)
     local selectLook=top(c,preview,true)
     selectLook(c.selected)
     ribbon(p,360,579,310,'选择坐骑')
+    local stableHeight=c.height-730
+    c.stableHeight=stableHeight
     local listY=622+stableHeight/2
     Skin.art(p,'js_bg_02',360,listY,684,stableHeight+24)
     local list=put(p,UI.ScrollView{id='mount_list',scrollY=true,showScrollbar=false},360,listY,638,stableHeight)
@@ -396,7 +396,7 @@ local function bagpage(c,p)
             loadIcon()
         end
     end
-    list:SetScrollDirect(0,c.offset or 0)
+    list:SetScrollDirect(0,math.min(c.offset or 0,math.max(0,view.props.height-stableHeight*1.5)))
     -- 首次构建时直接接手旧页面的纹理。
     for _,loadIcon in ipairs(pending) do loadIcon() end
     pending={}
@@ -517,17 +517,20 @@ local function equip(c,p)
         Skin.art(button,selected and 'js_btn_02' or 'js_btn_03',63.5,30,126,55)
         caption(button,parts[i] or '全部',63.5,28,106,45,27,selected and '#AE691D' or '#FFFFFF',not selected and '#247DAB' or nil)
     end
-    Skin.art(p,'js_bg_02',360,909,686,385)
-    txt(p,'骑装  '..total..' / '..Mount.trinketCapacity,151,1145,262,50,26,blue)
-    local dis=Skin.art(p,'hz_btn_01',601,1146,174,66)
+    local listH=c.height-895
+    local listY=716.5+listH/2
+    local actionsY=c.height-134
+    Skin.art(p,'js_bg_02',360,listY,686,listH)
+    txt(p,'骑装  '..total..' / '..Mount.trinketCapacity,151,actionsY,262,50,26,blue)
+    local dis=Skin.art(p,'hz_btn_01',601,actionsY,174,66)
     dis:SetStyle{opacity=.54}
-    txt(p,'分 解',601,1144,135,46,26,'#5981A4')
-    hot(p,'decompose',601,1146,174,66,function() c.opt.notify('骑装分解暂未开放') end)
+    txt(p,'分 解',601,actionsY,135,46,26,'#5981A4')
+    hot(p,'decompose',601,actionsY,174,66,function() c.opt.notify('骑装分解暂未开放') end)
     if #rows==0 then
-        txt(p,total==0 and '暂无骑装' or '暂无该部位骑装',360,909,490,46,24,blue)
+        txt(p,total==0 and '暂无骑装' or '暂无该部位骑装',360,listY,490,46,24,blue)
         return
     end
-    local list=put(p,UI.ScrollView{id='mount_equipment',scrollY=true,showScrollbar=false},360,909,668,369)
+    local list=put(p,UI.ScrollView{id='mount_equipment',scrollY=true,showScrollbar=false},360,listY,668,listH-16)
     c.opt.setupScroll(list)
     local view=UI.Panel{width=668*1.5,height=(math.ceil(#rows/6)*110+12)*1.5,flexShrink=0,pointerEvents='box-none'}
     list:AddChild(view)
@@ -556,29 +559,33 @@ function render(c)
     -- 整页、弹窗和领奖遮罩分层，避免遮罩排序改变同层文字和底板的绘制顺序。
     -- 先让新页面接手可见图集，避免乘骑或升星时释放后立即重载整屏纹理。
     local previous=c.body
-    local p=put(c.root,UI.Panel{pointerEvents='box-none'},360,640,720,1280)
+    local h=c.height
+    local p=put(c.content,UI.Panel{pointerEvents='box-none'},360,h/2,720,h)
     c.body=p
     c.st=GD.main.heroResources
     c.v=Mount.view(c.st)
     c.open,c.hint=Mount.open(c.st,Book.day())
     local page=c.page
-    if page=='forge' then forge(p)
+    if page=='forge' then
+        local scene=put(p,UI.Panel{pointerEvents='box-none'},360,h/2,720,1280)
+        scene:SetStyle{scale=math.min(1,h/1280)}
+        forge(scene)
     elseif page=='bag' then bagpage(c,p)
     else equip(c,p) end
     if previous then previous:Destroy() end
     S.titlePlate(p,page=='bag' and '马厩' or page=='forge' and '骑装合成' or '坐骑',360,50,214,35,53)
     Skin.art(p,'phb_btn_01',54,49,46,46)
     hot(p,'help',54,49,89,85,function() details(c,true) end)
-    put(p,UI.Panel{pointerEvents='none',backgroundGradient={type='linear',direction='to-bottom',from={162,214,246,0},to={136,196,241,225}}},360,1224,720,112)
+    local navY=h-46
     F.back(p,c.opt,'mount_back',function()
         c.closed=true
         c.root:Destroy()
         c.onClose()
-    end,1234)
+    end,navY)
     for i,t in ipairs({{'forge','骑装合成'},{'equip','坐骑'},{'bag','马厩'}}) do
         local x=F.tabX(i,3)
-        F.bottomTab(p,x,1234,t[2],page==t[1],t[1]=='forge')
-        hot(p,'tab_'..t[1],x,1234,160,76,function()
+        F.bottomTab(p,x,navY,t[2],page==t[1],t[1]=='forge')
+        hot(p,'tab_'..t[1],x,navY,160,76,function()
             if c.page~=t[1] then c.page=t[1] render(c) end
         end)
         if c.open then
@@ -586,7 +593,7 @@ function render(c)
             if t[1]=='bag' then
                 for item in pairs(Mount.items) do if Mount.ready(c.st,c.v,item) then ready=true break end end
             end
-            if ready then dot(p,x+67,1208,'mount_dot_'..t[1]) end
+            if ready then dot(p,x+67,navY-26,'mount_dot_'..t[1]) end
         end
     end
 end
@@ -594,10 +601,19 @@ end
 local M={}
 function M.open(opt,onClose)
     local st=GD.main.heroResources
-    local p=put(opt.root,UI.Panel{id='mount_screen',zIndex=420,backgroundColor='#E0F2FF',onClick=noop},360,640,720,1280)
+    local p=UI.Panel{id='mount_screen',zIndex=420,backgroundColor='#E0F2FF',onClick=noop}
+    opt.root:AddChild(p)
     F.mount(p,'js_bg_01')
     local c={opt=opt,root=p,onClose=onClose,page='equip',selected=Mount.riding(st),food=1601}
     for id=1601,1603 do if Mount.count(st,id)>0 then c.food=id break end end
-    render(c)
+    -- 渐变延伸到安全区和宽屏两侧，只有可点击的页签需要内收。
+    local fade=UI.Panel{position='absolute',left=0,bottom=0,width='100%',pointerEvents='none',
+        backgroundGradient={type='linear',direction='to-bottom',from={162,214,246,0},to={136,196,241,225}}}
+    p:AddChild(fade)
+    F.watchPage(p,1040,function(content,h,area)
+        fade:SetStyle{height=112*1.5+area.bottomInset}
+        c.content,c.height=content,h
+        render(c)
+    end)
 end
 return M

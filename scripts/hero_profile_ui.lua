@@ -35,7 +35,7 @@ function M.close()
     local c=current
     current=nil
     unmount(c)
-    c.root:Destroy()
+    c.mask:Destroy()
     for _,k in ipairs({"music","sfx"}) do Audio.PreviewVolume(k,Audio.Volume(k)) end
 end
 local function back()
@@ -234,8 +234,8 @@ function M.open(opt)
     if current then return end
     local root=UI.Panel{id="profile_overlay",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
         zIndex=170,backgroundColor={3,3,7,184},onClick=back}
-    current={root=root,opt=opt}
     opt.root:AddChild(root)
+    current={mask=root,root=F.centerPage(root),opt=opt}
     info(current)
 end
 return M

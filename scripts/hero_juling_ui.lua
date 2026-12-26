@@ -56,11 +56,23 @@ function M.open(opt,closed)
             level=state() and tonumber(state().level)}
         if not ok then closed();opt.notify("开阵保存失败，请重试");return end
     end
-    local screen=put(opt.root,UI.Panel{id="juling_main",zIndex=9800,overflow="hidden",onClick=function()end,
-        backgroundColor="#142037"},360,640,720,1280)
-    local p=put(screen,UI.Panel{backgroundImage=M.bg,backgroundFit="cover"},360,640,720,1280)
+    local fullScreen=require("hero_fullscreen")
+    local screen=UI.Panel{id="juling_main",zIndex=9800,onClick=function()end,
+        backgroundColor="#142037",backgroundImage=M.bg,backgroundFit="cover"}
+    opt.root:AddChild(screen)
+    local content,extra,farm
+    local page=UI.Panel{position="absolute",left=0,top=0,width="100%",height="100%"}
+    local p=put(page,UI.Panel{pointerEvents="box-none"},360,480,720,960)
+    local lower=UI.Panel{position="absolute",bottom=0,left=0,width=1080,height=1920,pointerEvents="box-none"}
+    page:AddChild(lower)
+    fullScreen.watchPage(screen,1280,function(host,h)
+        content,extra=host,h-1280
+        p:SetStyle{top=extra*.75}
+        if farm then farm.layout(extra) end
+    end)
+    content:AddChild(page)
     active=screen
-    require("hero_realm_skin").titlePlate(p,"五行聚灵阵",360,75,266,44)
+    require("hero_realm_skin").titlePlate(page,"五行聚灵阵",360,75,266,44)
     art(p,"df_ys_44",360,478,536,536)
     local press=require("hero_juling_fx")(p,points)
     art(p,"df_ys_16",360,478,282,40)
@@ -111,13 +123,13 @@ function M.open(opt,closed)
         local function release() press(nil) end
         b:SetStyle{onPointerDown=function()press(i)end,onPointerLeave=release,onPointerCancel=release,onPointerUp=release}
     end
-    art(p,"df_ys_22",360,1054,662,254)
-    art(p,"df_ys_16",360,953,282,40)
-    local level=label(p,"",360,953,260,27)
-    local ceiling=label(p,"",360,993,540,22)
-    local production=label(p,"",193,1031,308,21)
-    local capacity=label(p,"",515,1031,338,20)
-    local bar=put(p,UI.Panel{},360,1078,642,50)
+    art(lower,"df_ys_22",360,1054,662,254)
+    art(lower,"df_ys_16",360,953,282,40)
+    local level=label(lower,"",360,953,260,27)
+    local ceiling=label(lower,"",360,993,540,22)
+    local production=label(lower,"",193,1031,308,21)
+    local capacity=label(lower,"",515,1031,338,20)
+    local bar=put(lower,UI.Panel{},360,1078,642,50)
     for i,name in ipairs({"木材","灵草","玄铁"}) do
         local x=106+(i-1)*215
         art(bar,"icon_"..(105+i),x-82,25,39,39)
@@ -127,11 +139,11 @@ function M.open(opt,closed)
             message(name.."  "..J.material(view,i).."/"..row.cost[i].."   灵田 · "..require("hero_farm").names[i+1].."产出")
         end)
     end
-    local up=button(p,"upgrade",360,1138,183,72,function()submit()end)
+    local up=button(lower,"upgrade",360,1138,183,72,function()submit()end)
     require("hero_scroll_skin").art(up,"hz_btn_02",91.5,36,183,72)
     put(up,D.label("升级",44,"#905521"),91.5,35,143,56)
-    local dot=art(p,"common_redpoint",438,1108,36,36)
-    local full=label(p,"已满级",360,1124,305,28,gold)
+    local dot=art(lower,"common_redpoint",438,1108,36,36)
+    local full=label(lower,"已满级",360,1124,305,28,gold)
     if opt.bindPressFeedback then opt.bindPressFeedback(up) end
     local dotTime=0
     function dot:Update(dt)
@@ -185,8 +197,9 @@ function M.open(opt,closed)
         local function dismiss()
             if mask then mask:Destroy();mask=nil end
         end
-        mask=put(p,UI.Panel{id="juling_info",backgroundColor={5,12,29,191},onClick=dismiss},360,640,720,1280)
-        local panel=D.card(mask,360,636,626,590,opt,"juling_help_card")
+        local host
+        mask,host=fullScreen.pageMask(screen,"juling_info",{5,12,29,191},dismiss)
+        local panel=D.card(host,360,636,626,590,opt,"juling_help_card")
         require("hero_realm_skin").heading(panel,"聚灵阵说明","juling_close",dismiss,opt.bindPressFeedback)
         local lines={
             "消耗灵气提升灵根，等阶受阵法等级限制。",
@@ -202,10 +215,8 @@ function M.open(opt,closed)
             put(panel,D.label(s,i>5 and 33 or 29,i>5 and "#23645D" or "#52341C"),313,45+48*i,584,43)
         end
     end
-    art(p,"phb_btn_01",57,75,48,48)
-    button(p,"help",57,75,84,84,help)
-    local fullScreen=require("hero_fullscreen")
-    local farm
+    art(page,"phb_btn_01",57,75,48,48)
+    button(page,"help",57,75,84,84,help)
     local function navigate(parent,isFarm)
         fullScreen.back(parent,opt,isFarm and "farm_back" or "juling_back",function()
             if active~=screen or mask or (farm and farm.blocked()) then return end
@@ -221,17 +232,19 @@ function M.open(opt,closed)
                 button(parent,i==2 and "tab_farm" or "tab_array",x,1230,150,76,function()
                     if active~=screen or mask or (farm and farm.blocked()) then return end
                     if not farm then
-                        farm=require("hero_farm_ui")(screen,opt,state,now,art,label,show)
-                        navigate(farm.node,true)
+                        farm=require("hero_farm_ui")(content,opt,state,now,art,label,show,screen)
+                        farm.layout(extra)
+                        navigate(farm.footer,true)
                     end
-                    p:SetVisible(i==1)
+                    page:SetVisible(i==1)
+                    screen:SetStyle{backgroundImage=i==1 and M.bg or farm.bg}
                     farm.node:SetVisible(i==2)
                     if i==1 then refresh(now()) else farm.refresh(now()) end
                 end)
             end
         end
     end
-    navigate(p,false)
+    navigate(lower,false)
     function p:Update(dt)
         local at=now()
         if stamp~=at then refresh(at) end

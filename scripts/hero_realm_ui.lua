@@ -117,7 +117,7 @@ function M.open(opt)
     local function success(previous,current)
         local function dismiss() if finish then finish:Destroy();finish=nil end end
         finish=layer(opt,"realm_finish",dismiss)
-        local p=S.titledCard(finish,360,640,623,440,nil,"晋升成功","realm_finish_close",dismiss,56)
+        local p=S.titledCard(require("hero_fullscreen").centerPage(finish),360,640,623,440,nil,"晋升成功","realm_finish_close",dismiss,56)
         p.props.onClick=dismiss
         compare(p,9,previous,current)
         local fx=put(p,UI.Panel{id="realm_success_fx",pointerEvents="none"},311.5,227.5,623,440)
@@ -135,7 +135,7 @@ function M.open(opt)
     dialog=layer(opt,"realm_view",close)
     window=dialog
     require("ui_atlas_images").prefetch({"hero_realm"})
-    local p=S.titledCard(dialog,360,675,628,874,nil,"境界晋升","realm_close",close,56)
+    local p=S.titledCard(require("hero_fullscreen").centerPage(dialog),360,675,628,874,nil,"境界晋升","realm_close",close,56)
     compare(p,0,data.rank,data.next)
     S.art(p,"jb_bg_01",314,570,560,330)
     local function submit(action,id)

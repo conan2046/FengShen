@@ -39,12 +39,12 @@ local function overlay(c)
         c.popup:Destroy()
         c.popup=nil
     end
-    local m=put(c.mask,UI.Panel{backgroundColor={23,11,7,125},onClick=dismiss,zIndex=15},360,640,720,1280)
-    c.popup=m
-    return m,dismiss
+    local m
+    c.popup,m=F.pageMask(c.mask,"wing_overlay",{23,11,7,125},dismiss)
+    return c.popup,dismiss,m
 end
 local function totals(c)
-    local m,dismiss=overlay(c)
+    local m,dismiss,center=overlay(c)
     if not m then return end
     local v=c.v
     local r=v.row
@@ -57,7 +57,7 @@ local function totals(c)
             {"合计增伤",rate(v.up)},{"合计减伤",rate(v.down)}}},
     }
     require("hero_detail_ui").attributes(c.opt,groups,function(h)
-        local p=D.card(m,360,640,606,h,c.opt,"wing_popup")
+        local p=D.card(center,360,640,606,h,c.opt,"wing_popup")
         Skin.heading(p,"羽翼总加成","wing_confirm",dismiss,c.opt.bindPressFeedback)
         return p
     end)
@@ -127,10 +127,10 @@ local function wingIcon(p,s,x,y)
     put(p,require("hero_icon")("wings",s.id,118.5),x,y,79,79)
 end
 local function advanceDetails(c,v,nextRow)
-    local m,dismiss=overlay(c)
+    local m,dismiss,center=overlay(c)
     if not m then return end
     local r=v.row
-    local p=D.card(m,360,695,620,876,c.opt,"wing_advance")
+    local p=D.card(center,360,695,620,876,c.opt,"wing_advance")
     Skin.heading(p,"进阶详情","wing_cancel",dismiss,c.opt.bindPressFeedback)
     text(p,r.stage.." 阶 "..r.level.." 级",310,64,400,42,26,"#91491D")
     Parts.divider(p,"擂台属性加成",112)
@@ -260,7 +260,8 @@ function M.open(opt)
         zIndex=420,backgroundColor={3,3,7,193},onClick=M.close}
     c.mask=mask
     opt.root:AddChild(mask)
-    local p=D.card(mask,360,644,635,906,opt,"wing_window")
+    local center=F.centerPage(mask)
+    local p=D.card(center,360,644,635,906,opt,"wing_window")
     Skin.heading(p,"羽翼","wing_close",M.close,opt.bindPressFeedback)
     local stage=put(p,UI.Panel{borderRadius=16,overflow="hidden"},317.5,220,563,300)
     Parts.im(stage,"image/ui_bg/mist_terrace.jpg",281.5,147,563,563)
@@ -276,7 +277,7 @@ function M.open(opt)
     hot(stage,"total",522,49,76,90,function()totals(c) end)
     c.content=put(p,UI.Panel{pointerEvents="box-none"},317.5,632,635,524)
     -- 页签在纸面外，挂到整屏遮罩，确保命中测试不被纸面边界截断。
-    c.tabs=put(mask,UI.Panel{pointerEvents="box-none"},360,1144,635,68)
+    c.tabs=put(center,UI.Panel{pointerEvents="box-none"},360,1144,635,68)
     render(c)
 end
 return M
