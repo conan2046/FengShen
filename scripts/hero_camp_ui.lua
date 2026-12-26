@@ -2,7 +2,7 @@
 local UI=require("urhox-libs/UI")
 local M={}
 local art="atlas:hero_camp:"
-M.atlases={"hero_camp","hero_gems","hero_juling_gate"}
+M.atlases={"hero_camp","hero_gems"}
 
 -- 720×1280 坐标。三态同尺寸同锚点，透明留白和选框已包含在尺寸内。
 -- 牌匾居中贴在建筑下沿。热区与建筑分开，跟随同一张地图滚动。
@@ -15,7 +15,7 @@ local entries={
     building("warehouse","仓库",51,434,256,173),
     building("gem","宝石",424,516,256,173),
     building("pet","灵宠",97,853,185,151),
-    building("juling","五行聚灵阵",500,842,218,253),
+    building("juling","五行聚灵阵",508,903,208,192),
     building("mark","铭印",91,1179,147,166),
     building("relic","封神灵宝",462,1280,190,191),
 }
@@ -118,7 +118,7 @@ function M.create(unlocked,onOpen,onLocked,bindPressFeedback,enableMousePanScrol
     return require("hero_building_map")({
         prefix="camp",title="洞府",art=art,entries=entries,dots={warehouse=true,pet=true,relic=true,gem=true,juling=true},
         height=sh,signScale=0.6,
-        overrides={gem="atlas:hero_gems:camp_",juling="atlas:hero_juling_gate:"},
+        overrides={gem="atlas:hero_gems:camp_"},
         scene=function(camp) return scene(camp,enableMousePanScroll,sh,tabsTop) end,
     },unlocked,onOpen,onLocked,bindPressFeedback)
 end
