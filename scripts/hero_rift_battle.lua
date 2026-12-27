@@ -27,12 +27,14 @@ local function mark(s,id,t,n)
     local r=C[id]
     s.buffs[id]={n=math.min(r.stacks,active(s,id,t)+(n or 1)),stop=r.ms==0 and math.huge or t+r.ms/1000}
 end
-local function ready(x,k,t,key)
+local function ready(x,k,t,key,throwPanel)
     local s=has(x)
     if not s or not s.flags[k] then return false end
     local row=C[k]
     key=key or k
-    if (s.cd[key] or 0)>t or row.odds<10000 and x.random()*10000>=row.odds then return false end
+    if (s.cd[key] or 0)>t then return false end
+    local odds=throwPanel and A.throwChance(throwPanel,row.odds) or row.odds
+    if odds<10000 and x.random()*10000>=odds then return false end
     if row.cd>0 then s.cd[key]=t+row.cd/1000 end
     return true
 end
@@ -215,7 +217,7 @@ function M.hit(core,x,m,a,cast,c,ultimate)
         require("hero_spirit_attacks").damage(core,x,m,a,E[10112200].actions[1][3][4],"EleIce","冻伤")
         require("hero_skill_battle").stun(core,x,a,m,C[1011221].params[1]/1000)
     end
-    if ready(x,1010310,t) then
+    if ready(x,1010310,t,nil,a) then
         local center=core.realtimePosition and core.realtimePosition.distance or 0
         for _,v in ipairs(core.monsters)do
             if v.alive and v.rt and v.rt.wx>=center and v.rt.wx<=center+C[1010310].params[1] then
@@ -257,7 +259,7 @@ function M.evade(core,x,t,block,a)
     if not s then return end
     if s.flags[1010620] then mark(s,1010621,t) end
     if block and ready(x,1010320,t) then mark(s,1010321,t) end
-    if ready(x,1010520,t,block and "block" or "dodge") then
+    if ready(x,1010520,t,block and "block" or "dodge",a) then
         local center=core.realtimePosition and core.realtimePosition.distance or 0
         for _,v in ipairs(core.monsters)do
             if v.alive and v.rt and math.abs(v.rt.wx-center)<=C[1010520].params[1] then
@@ -325,16 +327,6 @@ function M.tick(core,x,a,broken)
         end)
     end
     if p.hp<=0 then return end
-    if s.flags[1016110] then
-        s.regen=s.regen or t+1
-        if t>=s.regen then
-            s.regen=s.regen+1
-            local n=active(s,1016111,t)
-            if n>0 and not x.spirit.regen then
-                core:healPlayer(H.treatment(M.panel(core,x,a),p.maxHp*C[1016111].mods[1][2]*n/10000))
-            end
-        end
-    end
     if s.flags[1010510] and p.hp*10000<p.maxHp*C[1010510].params[1] and ready(x,1010510,t) then
         s.buffs[1010510]={n=C[1010510].params[2],stop=t+C[1010510].params[3]/1000}
     end
@@ -380,7 +372,7 @@ function M.heal(core,x,a,b,action,kind,id)
     a=P.delta(a,attr,C[key].params[1]*missing,attr==114 and id or nil)
     local convert=id==1050 and (key==1011420 or p.hp==p.maxHp)
     local absorbed=core.abyss and (core.abyss.absorb or 0)>0
-    local n=H.actionHeal({panel=a,hp=(convert or absorbed) and 0 or p.hp,absorbs={}},{panel=b},action,math.floor(core.time*1000),kind,id)
+    local n=H.actionHeal({panel=a,hp=(convert or absorbed) and 0 or p.hp,maxHp=p.maxHp,absorbs={}},{panel=b},action,math.floor(core.time*1000),kind,id)
     if not convert then return n end
     if n>0 then
         local list=x.spirit.shields
@@ -455,8 +447,8 @@ function M.impact(core,x,cast,u,target)
     local a=cast.panel
     if s.marks then Marks.impact(core,x,s,cast,u,target) end
     if u==2 then
-        if ready(x,1010120,core.time) then area(core,x,a,1010120,10101210,"Phy","远古之灵") end
-        if ready(x,1011430,core.time) then area(core,x,a,1011430,10114310,"Phy","远古之灵") end
+        if ready(x,1010120,core.time,nil,a) then area(core,x,a,1010120,10101210,"Phy","远古之灵") end
+        if ready(x,1011430,core.time,nil,a) then area(core,x,a,1011430,10114310,"Phy","远古之灵") end
         if s.flags[1011340] then s.slash=true end
     elseif u==1 and s.slash and s.flags[1011340] then
         s.slash=nil

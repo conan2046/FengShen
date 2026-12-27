@@ -42,6 +42,11 @@ function M.get(panel, key, arg)
     return values and values[def.atrType] or 0
 end
 
+-- 仅供 gSkillBuff / 符文中 mode=Throw 的概率过滤器使用，幸运修正另判。
+function M.throwChance(panel,base)
+    return (base+M.get(panel,88))*(1+M.get(panel,123)/mathx.W)
+end
+
 function M.mergeValue(current, item, def)
     local rule = def.rule
     local factor = mathx.round(1 + item.scale / mathx.W, rule[5])

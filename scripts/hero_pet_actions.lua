@@ -1,12 +1,14 @@
 -- 灵宠动作使用独立随机流。临时状态跟随参战实例，不写回常驻面板。
 local A=require("hero_attributes")
+local H=require("hero_health")
 local Battle=require("hero_pet_battle")
 local Pet=require("realtime_pet")
 local M={}
 local function roll(core,rate) return core.activePetRng:float()<rate end
 local function heal(p,amount)
-    if p.effects then amount=amount*(1+(p.effects.healing or 0)) end
-    if p.alive then p.hp=math.min(p.maxHp,p.hp+math.floor(amount+.5)) end
+    if p.alive then
+        p.hp=math.min(p.maxHp,p.hp+H.treatment(p.panel,amount,p.effects and p.effects.healing))
+    end
 end
 local function energy(p,n)
     p.energy=math.min(p.energyCap,p.energy+n*(1+A.get(p.panel,95)/10000+(p.effects and p.effects.charge or 0)))
@@ -15,8 +17,11 @@ local function ownerEnergy(core,n)
     local art=core.heroGear.art
     if art then art.energy=math.min(A.get(core.heroGear.petOwner,94),art.energy+n) end
 end
-local function shield(p,amount,untilTime)
-    p.petShield={amount=math.floor(amount),expiresAt=untilTime}
+local function shield(p,amount,untilTime,caster)
+    local value=H.shield((caster or p).panel,amount,10000,0,0,0)
+    if value<=0 then return end
+    p.petShield={amount=value,expiresAt=untilTime}
+    return p.petShield
 end
 local function protect(unit,n,t)
     unit.petProtection={count=n,expiresAt=t+10}
@@ -62,7 +67,7 @@ local function strike(core,p,m,scale,skill,element,name)
         if t<(m.petVulnerableTo or 0) then hit.dmg=math.floor(hit.dmg*(1+.01*m.petVulnerable)) end
         if t<(m.petBrand or 0) then hit.dmg=math.floor(hit.dmg*1.2) end
         if e.commanders then hit.dmg=math.floor(hit.dmg*(1+e.commanders*.3)) end
-        core:applyDamage(m,hit.dmg,name or p.def.name,true,nil,hit.crit)
+        core:applyDamage(m,hit.dmg,name or p.def.name,true,nil,hit.crit,core.arena and hit or nil)
         local rate=p.passive[1]
         if id==6021 and hit.extra then
             e.stacks=e.stacks+1
@@ -195,7 +200,7 @@ local function cast(core,p,m)
         if id==60191 and second then e.restore=t+duration end
     elseif id==60201 then
         heal(p,p.maxHp*first)
-        core:healPlayer(math.floor(player.maxHp*first),nil,"pet_heal")
+        core:healPlayer(H.treatment(p.panel,player.maxHp*first),nil,"pet_heal")
         ownerEnergy(core,first*A.get(core.heroGear.petOwner,94))
         if second then
             e.healing,e.charge,e.blessTo=second,args[3],t+6
@@ -213,8 +218,8 @@ local function cast(core,p,m)
         player.petGuard,player.petGuardTo=first,e.attach
     elseif id==60311 then
         heal(p,p.maxHp*first)
-        shield(player,player.maxHp*second,t+8)
-        player.petShield.guard=.4
+        local s=shield(player,player.maxHp*second,t+8,p)
+        if s then s.guard=.4 end
         e.leap=t+a.castMs/1000
     elseif id==60341 then
         local layers=args[3] or 2
@@ -231,7 +236,7 @@ local function cast(core,p,m)
         end
         if id==60281 then
             shield(p,p.maxHp*second,t+6)
-            shield(player,player.maxHp*second,t+6)
+            shield(player,player.maxHp*second,t+6,p)
         end
     end
     core:emit("onActivePet","skill",p,m)
@@ -284,7 +289,9 @@ function M.update(core,p,dt,m)
         return
     end
     if t<(e.restore or 0) and p.args[2] then energy(p,p.args[2]*dt);ownerEnergy(core,p.args[2]*dt) end
-    if e.regen and t<e.guardTo then heal(p,p.maxHp*e.regen*dt) end
+    local bonus=e.regen and t<e.guardTo and e.regen*10000 or 0
+    local amount=H.regenAmount(p,math.floor(t*1000+.5),p.panel,bonus,e.healing)
+    if amount>0 then p.hp=math.min(p.maxHp,p.hp+amount) end
     if id==6015 then energy(p,3*dt) end
     if id==6020 then e.frenzy=(1-p.hp/p.maxHp)*100*p.passive[1] end
     local haste=1+A.get(p.panel,42)/10000+(e.frenzy or 0)+(e.accel or 0)+commanders*.1
@@ -337,11 +344,7 @@ function M.receive(core,p,m,hit)
     if t<(e.guardTo or 0) then dmg=dmg*(1-e.guard) end
     while e.blessings[1] and e.blessings[1]<=t do table.remove(e.blessings,1) end
     if #e.blessings>0 and dmg>p.maxHp*.1 then table.remove(e.blessings,1);dmg=dmg*.1 end
-    if p.petShield and t<p.petShield.expiresAt then
-        local absorbed=math.min(p.petShield.amount,dmg)
-        p.petShield.amount,dmg=p.petShield.amount-absorbed,dmg-absorbed
-        if p.petShield.amount<=0 then p.petShield=nil end
-    end
+    dmg=H.takePetShield(p,t,dmg)
     if dmg>=p.hp and id==6031 and t>=(e.rescue or 0) and roll(core,p.args[3] or .25) then
         e.rescue=t+30
         p.energy=0

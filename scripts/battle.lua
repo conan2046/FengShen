@@ -1399,14 +1399,8 @@ function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical,
                 if shield.amount <= 0 then table.remove(gemShields, i) end
             end
         end
-        local petShield=self.player.petShield
-        if petShield then
-            if (self.time or 0)>=petShield.expiresAt then self.player.petShield=nil
-            elseif dmg>0 then
-                local absorbed=math.min(dmg,petShield.amount)
-                petShield.amount,dmg=petShield.amount-absorbed,dmg-absorbed
-                if petShield.amount<=0 then self.player.petShield=nil end
-            end
+        if self.player.petShield then
+            dmg=require("hero_health").takePetShield(self.player,self.time or 0,dmg)
         end
         -- 护盾
         local ice=self.player.iceShield

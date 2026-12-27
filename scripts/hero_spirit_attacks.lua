@@ -29,12 +29,10 @@ local function damage(core,x,m,a,n,element,label,usage)
     c.usage=usage
     c.critical=usage==2 or D.crit(a,b,c,x.random)
     if core.riftAffixes and core.riftAffixes.block(m,c) then return end
-    if core.arena then
-        c.pvpMode,c.attackerPvp,c.targetPvp=true,true,true
-        c.attacker,c.target=core.player,m
-    end
+    if core.arena then D.arena(c,core.player,m) end
     Mastery.before(x,m,a,c)
     local r=D.direct(P.target(x,m,core.time,a),b,c,x.random)
+    if core.arena then c.blocked=r.blocked end
     core:applyDamage(m,r.totalHurt,label,true,nil,c.critical,c)
     Mastery.after(core,x,m,a,c)
 end

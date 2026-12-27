@@ -53,7 +53,7 @@ end
 function M.check(id,s,panel,rng)
     local rule=C.checks[id]
     local rate=rule.chance
-    if rule.mode==1 then rate=(rate+A.get(panel,88))*(1+A.get(panel,123)/10000) end
+    if rule.mode==1 then rate=A.throwChance(panel,rate) end
     if rule.lucky==1 then
         local usage=groups[s.slot].quality
         rate=rate*(1+(A.get(panel,134)+A.get(panel,135,usage)+A.get(panel,136,s.id))/10000)
