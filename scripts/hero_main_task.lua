@@ -7,6 +7,14 @@ local titles={[2]="角色达到%d级",[5]="通关第%d关",[7]="消耗%d个封�
 local function row(g)
     return lookup(tonumber(g.taskIndex) or 1)
 end
+-- 仅在本次成功领取前置任务时排入。旧档即使停在相同游标，也不回填已错过的教学。
+local lessons,after=pages.lessons,{}
+for id,r in pairs(lessons) do after[r.after]=id end
+titles[1],titles[4],titles[11]="累计获得%d灵晶","进阶至筑基Ⅰ","穿戴%d件蓝装或更好"
+titles[27]="参与%d次封神擂台"
+titles[17],titles[18]="羽翼投入%d份材料","羽翼累计投入%d份材料"
+titles[12],titles[13]="上阵%d只灵宠","招募%d只灵宠"
+titles[14],titles[15]="灵宠升级%d次","灵宠升星%d次"
 
 -- 主线游标指向当前待领奖任务。按累计条数开放的功能共用此口径。
 function M.remaining(st,target)
@@ -15,10 +23,11 @@ function M.remaining(st,target)
 end
 
 -- 旧存档使用压缩后的任务序号。独立补做首件链，不移动原任务游标和累计量。
-local stageTasks={}
+local stageTasks,anchors={},{}
 local gems=require("hero_gem_config")
 for i=1,M.last do
     local r=lookup(i)
+    if after[r[1]] then anchors[r[1]]=i end
     if r[2]==5 then stageTasks[r[1]]=i end
     if r[1]==gems.task then break end
 end
@@ -27,6 +36,7 @@ titles[10]="完成%d次灵兽牧场"
 titles[28],titles[29]="参与%d次器灵秘境","装配%d件器灵"
 titles[30]="镶嵌%d颗装备宝石"
 local function bridge(g)
+    if g.lessonId then return lessons[tonumber(g.lessonId)] end
     local i=tonumber(g.taskIndex) or 1
     -- 只给本版领取 1061 的角色插入任务，停在 1063 的老档保留原进度。
     if i==pastureIndex+1 and tonumber(g.pastureTask)==0 then return {1062,10,1,7,1} end
@@ -43,6 +53,7 @@ end
 -- 迁移时会跳过尚未接入的任务。只认已领取的源任务 ID，不用数量推断。
 function M.claimed(st,id)
     if not st or not st.gear then return false end
+    if lessons[id] then return tonumber((st.gear.lessonClaims or {})[tostring(id)])==1 end
     if id==gems.tutorial then return tonumber(st.gear.gemTask)==1 end
     if id==1062 then return tonumber(st.gear.pastureTask)==1 end
     if id==1206 or id==1207 then return (tonumber(st.gear.riftTask) or 0)>=id-1205 end
@@ -60,18 +71,83 @@ function M.validate(g)
     assert(not g.riftTask or g.riftTask==1 or g.riftTask==2,"秘境任务进度无效")
     local i,n=g.taskIndex or 1,g.taskAmount or 0
     assert(math.tointeger(i) and i>=1 and i<=M.last+1,"主线任务序号无效")
+    for key,done in pairs(g.lessonClaims or {}) do
+        assert(lessons[tonumber(key)] and done==1,"教学任务领取记录无效")
+    end
+    if g.lessonId then
+        local t=assert(lessons[g.lessonId],"未知教学任务")
+        local prev=t.after
+        while lessons[prev] do
+            assert(g.lessonClaims and g.lessonClaims[tostring(prev)]==1,"教学任务前置未领取")
+            prev=lessons[prev].after
+        end
+        local anchor=lookup(i-1)
+        assert(anchor and anchor[1]==prev and not (g.lessonClaims and g.lessonClaims[tostring(g.lessonId)]),"教学任务顺序无效")
+        local amount=g.lessonAmount or 0
+        assert(math.tointeger(amount) and amount>=0 and amount<=t[3],"教学任务进度无效")
+    else assert(not g.lessonAmount,"缺少教学任务") end
+    if g.taskCrystals then
+        assert(math.tointeger(g.taskCrystals) and g.taskCrystals>=0 and g.taskCrystals<=lessons[1008][3],"灵晶累计无效")
+    end
     local r=row(g)
     assert(math.tointeger(n) and n>=0 and (n==0 or r and r[2]>=7 and n<=r[3]),"主线任务进度无效")
 end
 
 function M.record(g,kind,value)
     if not g or value==0 then return end
+    if kind==1 then
+        if (g.taskIndex or 1)<=anchors[1007] or g.lessonId==1008 then
+            g.taskCrystals=math.min(lessons[1008][3],(g.taskCrystals or 0)+value)
+        end
+        return
+    end
+    if g.lessonId then
+        local t=lessons[g.lessonId]
+        if t[2]==kind then g.lessonAmount=math.min(t[3],(g.lessonAmount or 0)+value) end
+        return
+    end
     if bridge(g) then return end
     local r=row(g)
     if r and r[2]==kind then g.taskAmount=math.min(r[3],(g.taskAmount or 0)+value) end
 end
 
-local function progress(st,r)
+local function worn(g,r)
+    local gear=require("hero_gear")
+    local count=0
+    for _,item in pairs(g.worn) do
+        if gear.item(tonumber(item.configId)).quality>=r.quality then count=count+1 end
+    end
+    return math.min(count,r[3])
+end
+
+function M.equipped(g)
+    if g.lessonId==1030 then g.lessonAmount=math.max(g.lessonAmount or 0,worn(g,lessons[1030])) end
+end
+
+local function progress(st,r,pets)
+    local g=st.gear
+    if r[2]==1 then
+        local crystal=require("hero_resources_config").rules.crystalItemId
+        return math.min(r[3],math.max(tonumber(g.taskCrystals) or 0,tonumber(st.items[tostring(crystal)]) or 0))
+    end
+    if r[2]==4 then return tonumber(st.actor.title)>=r[3] and 1 or 0 end
+    if r[2]==11 then return math.max(tonumber(g.lessonAmount) or 0,worn(g,r)) end
+    if r[2]==12 then
+        local view=require("hero_pet_roster").read(pets,st)
+        return next(view.slots) and 1 or 0
+    end
+    if r[2]==18 then
+        -- 每阶已完成的投入加当前祝福值，兼容没有累计字段的旧档。
+        local w,W=g.wing or {},require("hero_wing")
+        local n=tonumber(w.bless) or 0
+        for id=1,(tonumber(w.id) or 1)-1 do
+            n=n+W.level(id).cost
+            if n>=r[3] then break end
+        end
+        return math.min(n,r[3])
+    end
+    if r[2]==17 and g.wing and tonumber(g.wing.id)==require("hero_wing").last then return r[3] end
+    if lessons[r[1]] then return tonumber(g.lessonAmount) or 0 end
     if r[2]==30 then return math.min(r[3],require("hero_gems").equipped(st)) end
     if r[2]==10 then return st.gear.pasture and tonumber(st.gear.pasture.passed)>0 and 1 or 0 end
     if r[2]==28 then return math.min(r[3],tonumber(st.gear.riftAttempts) or 0) end
@@ -85,8 +161,8 @@ local function progress(st,r)
     return tonumber(st.gear.taskAmount) or 0
 end
 
-local function complete(st,r)
-    return progress(st,r)==(r[2]==5 and 1 or r[3])
+local function total(r)
+    return (r[2]==5 or r[2]==4) and 1 or r[3]
 end
 
 -- 仅供尚未开放的历练入口使用。已过关也可能停在前面的主线任务。
@@ -98,11 +174,14 @@ function M.stageHint(st,id)
     local left=M.remaining(st,index)
     -- 1062 独立于旧档游标。尚未领过 1061 的角色也会接到它。
     local cursor=tonumber(g.taskIndex) or 1
+    for id,pos in pairs(anchors) do
+        if index>pos and (cursor<=pos or tonumber(g.lessonId)==after[id]) then left=left+1 end
+    end
     if index>pastureIndex and (cursor<=pastureIndex or tonumber(g.pastureTask)==0) then
         left=left+1
     end
     if index>trigger then left=left+math.max(0,2-(tonumber(g.riftTask) or 0)) end
-    if not complete(st,target) then
+    if progress(st,target)<total(target) then
         return "还差 "..left.." 条主线任务，需通关"..stage,"通关"..stage
     end
     if left>1 then
@@ -116,7 +195,7 @@ local function canAuto(g,r)
 end
 
 local rewards={}
-function M.visible(st)
+function M.visible(st,pets)
     local r=bridge(st.gear) or row(st.gear)
     if not r then return {} end
     local key=st.actor.profession.."/"..r[4]
@@ -130,14 +209,15 @@ function M.visible(st)
         description=string.format(titles[r[2]],r[3]),reward=grant.count,rewardIcon=view.icon,rewardItemId=grant.itemId,
         rewardQuality=view.quality,autoTask=r[5]==1,guideKind=r[2],
         guideId=require("hero_guide_routes").task(r[1],r[2])}
-    return {{task=task,current=progress(st,r),total=r[2]==5 and 1 or r[3],complete=complete(st,r)}}
+    local count=progress(st,r,pets)
+    return {{task=task,current=count,total=total(r),complete=count==total(r)}}
 end
 
-function M.claim(draft,req)
+function M.claim(draft,req,pets)
     local g=draft.gear
     local extra=bridge(g)
     local r=assert(extra or row(g),"主线任务已全部完成")
-    assert(req.id==r[1] and complete(draft,r),"主线任务已变化或未完成")
+    assert(req.id==r[1] and progress(draft,r,pets)==total(r),"主线任务已变化或未完成")
     if req.automatic then assert(canAuto(g,r),"本任务不能自动领取") end
     local plan={mode="fixed",day=req.day,ids={r[4]},accepts=function()return true end}
     if r[1]==1206 then
@@ -145,7 +225,13 @@ function M.claim(draft,req)
         plan.power={level=require("hero_rift_config").floors[1].powerLevel,createdAt=req.now}
     end
     local nextState,receipt=require("hero_resources").reward(draft,draft.sequence.reward+1,plan)
-    if r[1]==gems.tutorial then
+    local nextGear=nextState.gear
+    if lessons[r[1]] then
+        nextGear.lessonClaims=nextGear.lessonClaims or {}
+        nextGear.lessonClaims[tostring(r[1])]=1
+        nextGear.lessonId,nextGear.lessonAmount=nil,nil
+        if r[1]==1008 then nextGear.taskCrystals=nil end
+    elseif r[1]==gems.tutorial then
         nextState.gear.gemTask=1
     elseif r[1]==1062 then
         nextState.gear.pastureTask=1
@@ -156,6 +242,23 @@ function M.claim(draft,req)
         if r[1]==1061 then nextState.gear.pastureTask=0 end
         if r[1]==gems.task then nextState.gear.gemTask=0 end
         nextState.gear.taskAmount=nil
+    end
+    local id=after[r[1]]
+    if id and not M.claimed(nextState,id) then
+        nextGear.lessonId=id
+        -- 旧档可能已花掉 1003 的固定灵晶奖励。仅用可核实的已领奖数量保底，不再次发奖。
+        if id==1008 and (nextGear.taskCrystals or 0)<lessons[id][3] then
+            local crystal=require("hero_resources_config").rules.crystalItemId
+            local guaranteed=0
+            for i=1,nextGear.taskIndex-1 do
+                local grants=require("hero_drops").fixed({lookup(i)[4]},tonumber(nextState.actor.profession))
+                for _,grant in ipairs(grants) do
+                    if grant.itemId==crystal then guaranteed=guaranteed+grant.count end
+                end
+            end
+            nextGear.taskCrystals=math.min(lessons[id][3],math.max(nextGear.taskCrystals or 0,guaranteed))
+        end
+        M.equipped(nextGear)
     end
     receipt.autoClose=req.automatic==true
     return nextState,receipt

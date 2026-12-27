@@ -39,4 +39,17 @@ return {
 {first=36865,last=37888,module="hero_main_task_rows_37"},
 {first=37889,last=38912,module="hero_main_task_rows_38"},
 {first=38913,last=39712,module="hero_main_task_rows_39"},
+lessons={
+[1008]={1008,1,500,8,1,after=1007,guide=1,quality=0},
+[1016]={1016,4,2,8,1,after=1015,guide=2,quality=0},
+[1030]={1030,11,2,7,1,after=1029,guide=1,quality=2},
+[1052]={1052,27,1,7,1,after=1051,guide=10,quality=0},
+[1057]={1057,17,1,7,1,after=1061,guide=6,quality=0},
+[1666]={1666,17,3,8,0,after=108500,guide=6,quality=0},
+[1667]={1667,18,20,7,0,after=1666,guide=6,quality=0},
+[1668]={1668,12,1,21,0,after=1667,guide=7,quality=0},
+[1669]={1669,13,1,23,0,after=1668,guide=7,quality=0},
+[1670]={1670,14,1,20,0,after=1669,guide=7,quality=0},
+[1671]={1671,15,1,8,0,after=1670,guide=7,quality=0},
+},
 }

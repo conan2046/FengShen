@@ -21,6 +21,7 @@ function M.snapshot(st,pet,day,navigation)
     local n=num(g.taskIndex or 1)-1
     local level,title=num(a.level),num(a.title)
     local stage=num(g.cleared)+1
+    local lesson=num(g.lessonId)
     local w=num(g.world)
     local skill=require("hero_skill_config")
     local tasks=require("hero_main_task")
@@ -34,6 +35,8 @@ function M.snapshot(st,pet,day,navigation)
         [150]=level>=skill.level,
         [160]=require("hero_pasture").unlocked(st),
         [180]=pet and level>=require("hero_pet_roster").unlock[1],
+        [1670]=pet and lesson==1670 and num(g.lessonAmount)==0,
+        [1671]=pet and lesson==1671 and num(g.lessonAmount)==0,
         [210]=require("hero_rune").open(st),
         [220]=require("hero_arena").unlocked(st),
         [230]=require("hero_wing").open(st),

@@ -43,6 +43,65 @@ function M.OnShown()
     M.Refresh()
     if M.guideStep==1 then M.Guide(2) end
 end
+
+-- 主线教学只返回当前界面的真实目标。选择、消耗和二次确认仍由玩家操作。
+function M.GuideAction(id,picked)
+    local c=M.roster
+    if not c or not c.view or M.inTraining or M.testState or c.busy then return end
+    if c.entry then return nil,nil,true end
+    local view=c.view
+    local growth=require("hero_pet_growth")
+    local function levelReady(v)
+        local item,cost,count=growth.cost(v,1)
+        return count>0 and not v.pending and (tonumber(GD.main.heroResources.items[tostring(item)]) or 0)>=cost
+    end
+    if c.mask then
+        if id==1668 and c.mask.id=="pet_dismiss" then
+            if picked then return "pet_confirm","确认将这只灵宠上阵" end
+            return "pet_pick_*","选择要上阵的灵宠"
+        end
+        local d=c.mask.petDetail
+        if not d or id<1670 then return end
+        if d.modal then
+            if id~=1671 then return end
+            if d.modal:FindById("star_confirm") then
+                return "star_confirm","材料会永久消耗，核对后再确认"
+            end
+            return "material_*","选择未上阵的同名灵宠作为材料"
+        end
+        if id==1670 then
+            if d.tab~=1 then return "detail_tab_1","切回升级页" end
+            if levelReady(d.v) then return "detail_upgrade","核对精魄消耗，给灵宠升级" end
+            return "detail_close","无法升级，请换一只灵宠"
+        end
+        if not d.v.canStar then return "detail_close","返回选择有同名材料的灵宠" end
+        if d.tab~=2 then return "detail_tab_2","切换到升星页" end
+        if not d.material then return "detail_material","点此选择同名材料" end
+        return "detail_star","升星会消耗所选灵宠，请核对"
+    end
+    local recruit=id==1669 or #view.all==0 or id==1671 and not view.canStar
+    if recruit then
+        if c.tab~=2 then
+            return "pet_tab_2",id==1671 and "缺少可用同名材料，可前往招募" or "进入灵宠招募"
+        end
+        local pool=require("hero_companions")
+        for i,offer in ipairs(view.record and view.record.offers or {}) do
+            local species=pool.items[tonumber(offer.item)]
+            if tonumber(offer.bought)==0 and view.jade>=species.price[2]
+                and (id~=1671 or view.best[species.id]) then
+                return "pet_buy_"..i,"核对引魂玉消耗，点击价格招募"
+            end
+        end
+        return
+    end
+    if c.tab~=1 then return "pet_tab_1","返回灵宠列表" end
+    if id==1668 then return "pet_slot_1","点选主战位，安排灵宠出战" end
+    for _,v in ipairs(view.all) do
+        if id==1670 and levelReady(v) or id==1671 and v.canStar then
+            return "pet_card_"..v.uid,id==1670 and "点开灵宠详情，准备升级" or "点开有同名材料的灵宠",false,c.list
+        end
+    end
+end
 function M.BeginTest()
     M.testState=Pets.NewState()
     Pets.ActivateByLayer(M.testState,850)

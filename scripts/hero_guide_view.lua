@@ -72,7 +72,9 @@ local function label(host,text,x,width,size,color)
         fontSize=size/Theme.FontSize(1),fontWeight="bold",text=text,fontColor=color,
         verticalAlign="middle",textAlign="center",whiteSpace="nowrap",pointerEvents="none"})
 end
-local function layout(r,base,text,move)
+-- 这些按钮正上方是消耗数量、材料详情或不可撤回的确认说明。
+local costAbove={detail_upgrade=true,detail_star=true,star_confirm=true,wing_train=true,wing_confirm=true}
+local function layout(r,base,text,move,key)
     local cx,cy=r.x-base.x+r.w/2,r.y-base.y+r.h/2
     local flipped=cy>base.h-176
     move(r,base.w,cx,cy,flipped)
@@ -80,7 +82,8 @@ local function layout(r,base,text,move)
     local w=math.min(base.w-36,math.max(flipped and 516 or 600,utf8.len(text)*28+190))
     local h=135
     local right=cx>base.w/2
-    local above=r.y-base.y>=h+36
+    local below=costAbove[key] and cy+math.max(120,r.h/2+18)+h+18<=base.h
+    local above=not below and r.y-base.y>=h+36
     local x=math.max(18,math.min(base.w-w-18,cx-(right and w-86 or 86)))
     -- 气泡与手腕同侧时从指尖留出手势空间，避免再叠加半个按钮高度。
     local distance=r.h/2+18
@@ -117,7 +120,7 @@ function M.show(root,node,text,close)
     layer:AddChild(panel)
     local function place(r,base)
         local x,y,w,h
-        x,y,w,h,right,above=layout(r,base,text,move)
+        x,y,w,h,right,above=layout(r,base,text,move,node.id)
         local top=above and 20 or 40
         panel:SetStyle{left=x,top=y,width=w,height=h}
         message:SetStyle{top=top,width=w-190}

@@ -282,6 +282,7 @@ function M.show(ctx,v)
     local c=setmetatable({ctx=ctx,v=v,center=(ctx.top+ctx.bottom)/2,tab=1,locks={},
         extra=require("hero_pet_foster")},Session)
     c.mask=area(ctx.root,"detail_mask",360,ctx.height/2,720,ctx.height,function()c:close()end)
+    c.mask.petDetail=c
     ctx.mask=c.mask
     c.mask:SetStyle{backgroundColor={21,22,25,179}}
     c:draw()
