@@ -330,6 +330,11 @@ function M.StartBattlePage()
     ctx.settings.fpsEnabled = GD.main and GD.main.showFps == true or false
     ctx.settings.fpsTimer = 0
     if ctx.view.fpsLabel then ctx.view.fpsLabel:SetVisible(ctx.settings.fpsEnabled) end
+    -- Web 加载配置和首页时堆快速增长，首次交战容易连续触发大回收。
+    -- 在加载结束、战斗更新开始前重新建立分代基线，缩小短命对象的回收批次。
+    if GetPlatform and GetPlatform()=="Web" and collectgarbage then
+        pcall(collectgarbage,"generational",8,100)
+    end
     return ctx.battle
 end
 
