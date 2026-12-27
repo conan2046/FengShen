@@ -146,6 +146,8 @@ function M.prepare(main,kind,sequence,...)
         nextState,receipt=R.compose(current,sequence,...)
     elseif kind=="activity" then
         nextState,receipt=R.activity(current,sequence,...)
+    elseif kind=="adCoupon" then
+        nextState,receipt=R.adCoupon(current,sequence)
     elseif kind=="couponShop" then
         nextState,receipt=R.couponShop(current,sequence,...)
     elseif kind=="companions" then

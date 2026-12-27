@@ -199,7 +199,10 @@ local function commit(req,onSaved)
             c.busy=false
             Reward.enqueue(c.opt.root,true,receipt)
         end
-    elseif receipt.grants then Reward.enqueue(c.opt.root,true,receipt) end
+    elseif receipt.grants then
+        if req.op=="ticket" and onSaved then onSaved(receipt) end
+        Reward.enqueue(c.opt.root,true,receipt)
+    end
 end
 local function abandon(c)
     local ok,msg=B.change{action="rift",op="abandon"}
@@ -494,7 +497,7 @@ local function watchVideo(c,entry,slot)
     if not c.opt.playRiftVideo then notify("广告暂不可用");return end
     local finished=false
     c.busy=true
-    c.opt.playRiftVideo(function(ok)
+    c.opt.playRiftVideo(function(ok,_,appendCoupon)
         if finished then return end
         finished=true
         if current~=c or c.v~=v then return end
@@ -512,7 +515,7 @@ local function watchVideo(c,entry,slot)
                 notify("已开启 "..rule.autoHours.." 小时自动挑战","success")
             end
         else
-            commit{op="ticket",videoCompleted=true,used=v.r.extra,adDay=v.r.day,ticket=v.ticket}
+            commit({op="ticket",videoCompleted=true,used=v.r.extra,adDay=v.r.day,ticket=v.ticket},appendCoupon)
         end
     end,entry)
 end

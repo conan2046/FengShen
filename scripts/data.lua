@@ -77,6 +77,7 @@ local Data = {
             castFallbackSec = 6000,
             deathRetryDelaySec = 30000,
             adWatchdogSec = 60,
+            adCouponPerWatch = 1,
             speedExpiryCheckSec = 10000,
             skillSlotUnlockLayers = {
                 1,
@@ -979,7 +980,7 @@ local Data = {
             crazy_spinning = "命运转动中...",
             crazy_result = "恭喜获得 %d 属性点！",
             crazy_continue = "继续冒险",
-            ad_wait_timeout = "广告结果仍在确认，已恢复操作；确认成功后自动发放奖励",
+            ad_wait_timeout = "未收到广告结果，请稍后重试",
         },
         assets = {
             bg = "image/ui_bg/mist_terrace.jpg",

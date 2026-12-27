@@ -22,12 +22,12 @@ local function video(v)
     if left<=0 then return v.warn("今天已领完") end
     local done=false
     v.busy=true
-    v.game.gameShowAd(function(ok)
+    v.game.gameShowAd(function(ok,_,appendCoupon)
         if done or not v.alive() then return end
         done=true
         v.busy=false
         if ok~=true then return v.warn("视频未完整播放，未发放回元葫芦") end
-        v.commit({op="video",remaining=left,videoCompleted=true})
+        v.commit({op="video",remaining=left,videoCompleted=true},appendCoupon)
     end,"yuxu_energy")
 end
 local function refill(v)

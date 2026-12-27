@@ -31,12 +31,12 @@ local function video(v)
         if v.busy then return end
         local done=false
         v.busy=true
-        v.game.gameShowAd(function(ok)
+        v.game.gameShowAd(function(ok,_,appendCoupon)
             if done or current~=v then return end
             v.busy=false
             done=true
             if ok~=true then return v.warn("视频未完整播放，未发放寻幽镜") end
-            v.commit({op="video",completed=true,remaining=left,adDay=day})
+            v.commit({op="video",completed=true,remaining=left,adDay=day},nil,appendCoupon)
         end,"library_energy")
     end,"gold",true)
 end
@@ -215,7 +215,7 @@ function M.open(opt,game,back)
         M.close()
         back(v.changed)
     end
-    v.commit=function(req,mode)
+    v.commit=function(req,mode,onSaved)
         if current~=v or v.busy then return end
         v.busy=true
         req.action,req.floor="library",v.p.floor
@@ -229,6 +229,7 @@ function M.open(opt,game,back)
         v.tip,v.flip=r.tip,req.index
         if req.op=="multi" then v.tip=v.p.mult==1 and "每次消耗 3 枚，当前层奖励三倍" or "已切回单次探索" end
         draw(v,mode,r.success)
+        if onSaved then onSaved(r) end
         if r.grants then require("hero_reward_ui").enqueue(opt.root,true,r,false,"领取成功") end
     end
     local watch=require("gameui_layout").watchViewport(function(w,h,area)
