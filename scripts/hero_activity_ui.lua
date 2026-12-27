@@ -47,7 +47,7 @@ local function expand()
     menu=host
     opt.root:AddChild(host)
     local unlocked=Progress.unlocked(st)
-    local h=unlocked and 408 or 296
+    local h=unlocked and 520 or 408
     -- 与遮罩共用收起操作，列表内只有各功能入口单独响应。
     local panelTop=(entry.props.top+entry.props.height)/1.5+4
     require("ui_atlas_images").prefetch({"hero_activity"})
@@ -66,13 +66,16 @@ local function expand()
     end
     local preview=action("activity_preview","功能预告",78,92,function() Views.open(opt,"forecast") end)
     local sign=action("activity_sign","签到",158,204,function() Views.open(opt,"attendance") end)
+    local manual=action("activity_manual","封神秘典",52,316,function() Views.open(opt,"manual") end)
+    host.manualRed=diamond(manual,78,9,"activity_manual_red")
+    host.manualRed:SetVisible(Activity.manualReady(st.manual))
     local canPreview,canSign=Activity.red(st)
     host.previewRed=diamond(preview,78,9,"activity_preview_red")
     host.signRed=diamond(sign,78,9,"activity_sign_red")
     host.previewRed:SetVisible(canPreview)
     host.signRed:SetVisible(canSign)
     if unlocked then
-        local task=action("activity_task","功课",pointIcon,316,Daily.open)
+        local task=action("activity_task","功课",pointIcon,428,Daily.open)
         host.taskRed=diamond(task,78,9,"activity_task_red")
         host.taskRed:SetVisible(Daily.ready(st))
     end
@@ -101,10 +104,12 @@ local function refreshBadges()
     local unlocked=Progress.unlocked(st)
     local red=unlocked and Daily.ready(st) or false
     local preview,sign=Activity.red(st)
-    entry.red:SetVisible(red or preview or sign)
+    local manual=Activity.manualReady(st.manual)
+    entry.red:SetVisible(red or preview or sign or manual)
     if menu then
         menu.previewRed:SetVisible(preview)
         menu.signRed:SetVisible(sign)
+        menu.manualRed:SetVisible(manual)
         if (menu.taskRed~=nil)~=unlocked then dismiss();expand()
         elseif menu.taskRed then menu.taskRed:SetVisible(red) end
     end
@@ -125,6 +130,7 @@ function M.tick(visible,defer)
     end
     if Progress.unlocked(state()) then Daily.tick() end
     if observed==state() then return end
+    Views.refreshManual()
     if not entry:IsVisible() then entry:SetVisible(true) end
     -- 显隐、跨日结算与打开中的菜单保持即时，战斗中的入口红点单独刷新。
     if not M.active() and defer and defer("activity",refreshBadges) then return end

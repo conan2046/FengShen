@@ -292,6 +292,12 @@ function M.PrepareLayer()
     M.ActivityUI=require("hero_activity_ui")
     M.ActivityUI.bind(rootPanel,function()
         local opt=M.HeroEquipmentOptions()
+        -- 先按旧的秘典等级处理已排队的施法和击杀。
+        opt.flushBattle=function()
+            local core=ctx.battle
+            return not core or not core.heroGear or #core.heroGear.queue==0
+                or require("hero_gear_battle").flush(core)
+        end
         opt.goTask=function(route,title)
             if route=="campaign" then M.ShowPage("battle")
             elseif route=="normalRift" then M.OpenHeroDestination("rift","normal")

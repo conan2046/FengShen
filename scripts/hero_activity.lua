@@ -2,6 +2,7 @@
 local features=require("hero_forecast_config")
 local sign=require("hero_attendance_config")
 local skill=require("hero_skill_config")
+local resources=require("hero_resources_config")
 local progress=require("hero_progress")
 local drops=require("hero_drops")
 local date=require("hero_weekly").dayIndex
@@ -86,6 +87,26 @@ function M.red(st)
     return false,hasSign
 end
 
+function M.manualReady(m)
+    local level=tonumber(m.level)
+    return level>0 and level<#resources.manual and tonumber(m.spent)>=resources.manual[level].need
+end
+
+-- 两次观看各自落盘。升级只检查实际累计消耗，不能跳档或再次扣封神石。
+local function manualApply(m,req)
+    if req.kind=="manualVideo" then
+        local goal=resources.activationVideoCount
+        local count=m.videoCount or 0
+        assert(m.level==0 and count<goal and req.expectedCount==count,"秘典观看进度已变化")
+        m.videoCount=count+1
+        if m.videoCount==goal then m.level=1 end
+    else
+        assert(req.target==m.level+1 and M.manualReady(m),"秘典尚未达到升级条件")
+        m.level=req.target
+    end
+    return {level=m.level,videoCount=m.videoCount}
+end
+
 function M.apply(st,req,change,balance)
     assert(progress.activityUnlocked(st),"活动尚未开放")
     local n=date(req.day)
@@ -102,6 +123,9 @@ function M.apply(st,req,change,balance)
         return {}
     end
     assert(a and n==a.last,"活动日期已变化，请重新打开")
+    if req.kind=="manualVideo" or req.kind=="manualUpgrade" then
+        return manualApply(st.manual,req)
+    end
     local grants
     if req.kind=="forecast" then
         local row=assert(features[req.id],"未知预告")
