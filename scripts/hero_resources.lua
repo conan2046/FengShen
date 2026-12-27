@@ -648,7 +648,7 @@ function M.gear(state,seq,req,petState,owner)
     elseif op=="gem" then
         return draft,require("hero_gems").apply(draft,req,change)
     elseif op=="rift" then
-        return require("hero_rift").apply(draft,req,change)
+        return require("hero_rift").apply(draft,req,change,petState)
     elseif op=="pasture" then
         return require("hero_pasture").apply(draft,req)
     elseif op=="invasion" then

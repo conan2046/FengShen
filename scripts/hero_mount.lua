@@ -81,6 +81,9 @@ function M.attributes(st,arena)
     if m.trinkets and next(m.slots or {}) then
         return a,require("hero_trinket").attributes(m,arena,a)
     end
+    if v.riding>0 and require("hero_trinket_config").mounts[v.riding] then
+        return a,require("hero_trinket").attributes({riding=v.riding,slots={}},arena,a)
+    end
     return a
 end
 

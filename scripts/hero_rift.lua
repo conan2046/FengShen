@@ -219,7 +219,7 @@ local function hunt(st,r,groups)
     if #groups>0 then return target end
 end
 local Auto=require("hero_rift_auto")
-local function challenge(st,req,v,change)
+local function challenge(st,req,v,change,pets)
     local r=v.r
     local floor=assert(cfg.floors[req.floor],"当前无可挑战楼层")
     local replay=floor.id==v.base+floor.level and floor.level<=v.cleared
@@ -255,6 +255,7 @@ local function challenge(st,req,v,change)
     r.active=nil
     local actor=active and active.actor or st
     if active then
+        pets=require("hero_rift_journey").pets(active.party)
         for k,n in pairs(active.gifts or {}) do assert(amounts[k]==n,"已保存的赐福有变化") end
         for k,n in pairs(req.gifts or {}) do assert(active.gifts and active.gifts[k]==n,"已保存的赐福有变化") end
         assert(req.play and active.floor==floor.id and active.count==count and active.gift==req.gift
@@ -277,7 +278,7 @@ local function challenge(st,req,v,change)
     end
     local report
     events.kills,events.doors,events.souls,report=require("hero_rift_rooms").run(
-        actor,floor,seed,req.progress,req.play,not v.normal and meet,bag,nil,active and not active.affixVersion)
+        actor,floor,seed,req.progress,req.play,not v.normal and meet,bag,nil,active and not active.affixVersion,pets)
     if not events.kills then return st,{failed=true,report=report} end
     costs[#costs+1]={itemId=v.ticket,count=count}
     if v.normal then r.normal=math.max(floor.level,r.normal)
@@ -368,7 +369,7 @@ end
 
 M.autoRemaining=Auto.remaining
 
-function M.apply(st,req,change)
+function M.apply(st,req,change,pets)
     if not M.unlocked(st) then error(M.lockHint(st),0) end
     local v=M.view(st,req.day,req.normal,req.now)
     local r=v.r
@@ -384,7 +385,7 @@ function M.apply(st,req,change)
             assert(expected,msg)
             assert(expected.floor==req.floor and expected.count==req.count,"自动挑战设置已变化")
         end
-        return challenge(st,req,v,change)
+        return challenge(st,req,v,change,pets)
     end
     assert(not r.active,"请先完成或放弃本局")
     if op=="riftShop" or op=="ancientGift" then

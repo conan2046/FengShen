@@ -55,9 +55,14 @@ local function gear(p,x,y,v,s,book,dim)
  return frame
 end
 local function attrName(e)
+ if e.type==145 then return require("hero_spirit_mastery").name(e.arg) end
  local a=attr.definition(e.type)
  local sk=skill.byId[e.arg]
  return sk and sk.name.."·"..a.nameCN:gsub("技能","") or a.nameCN
+end
+local function percent(e)
+ if e.type==145 then return require("hero_spirit_mastery").percent(e.arg) end
+ return e.type~=129 and attr.definition(e.type).viewType==1
 end
 local function value(n,percent)
  return (n>=0 and "+" or "")..(percent and string.format("%g%%",n/100) or tostring(n))
@@ -396,7 +401,7 @@ stats=function()
   for _,e in ipairs(v.attributes)do add(e[1],0,e[2],true)end
   for i=1,Forge.available(v) do
    local e=Forge.entry(v,i)
-   if e.up~=0 then add(e.type,e.arg,e.up,attr.definition(e.type).viewType==1)end
+   if e.up~=0 then add(e.type,e.arg,e.up,percent(e))end
    if e.scale~=0 then add(e.type,e.arg,e.scale,true)end
   end
   end
@@ -405,7 +410,7 @@ stats=function()
  for _,v in pairs(c.worn) do Forge.addForge(extra,v) end
  Forge.addTraining(extra,c.st.powers,c.worn)
  for _,e in ipairs(extra) do
-  if (e.up or 0)~=0 then add(e.type,e.arg or 0,e.up,e.type~=129 and attr.definition(e.type).viewType==1) end
+  if (e.up or 0)~=0 then add(e.type,e.arg or 0,e.up,percent(e)) end
   if (e.scale or 0)~=0 then add(e.type,e.arg or 0,e.scale,true) end
  end
  table.sort(rows,function(a,b)
@@ -491,7 +496,7 @@ details=function(selected)
    local pct=range[2]>range[1] and (v.randomAttributes[i].up-range[1])/(range[2]-range[1]) or 1
    assert(pct>=0 and pct<=1)
    local y=306+(i-1)*41
-   pair(y,attrName(e),value(e.up,attr.definition(e.type).viewType==1))
+   pair(y,attrName(e),value(e.up,percent(e)))
    progress(panel,151,y+17,242,5,pct)
    for j=1,3 do rect(panel,30+60.5*j,y+17,2,5,"#C2E1EF") end
   end
@@ -636,7 +641,7 @@ local function chooseFilter()
  options("选择部位",entries)
 end
 local function desc(e)
- return attrName(e).." "..value(e.up,e.type~=129 and attr.definition(e.type).viewType==1)
+ return attrName(e).." "..value(e.up,percent(e))
 end
 refine=function(v)
  local pending=c.st.powers and c.st.powers.pending

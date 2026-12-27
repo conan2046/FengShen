@@ -121,22 +121,26 @@ local function arenaFight(c,req)
             text(p,(i==1 and "我方 · " or "敌方 · ")..party[i].name,x,350,278,25,col)
             text(p,("总伤害  %.0f"):format(side.total),x,395,280,24,ink)
             if #side.rows==0 then text(p,"未施放技能",x,490,260,23,brown) end
+            local pitch=math.min(106,math.floor(648/math.max(1,#side.rows)))
+            local icon=math.min(68,pitch-12)
             for j,row in ipairs(side.rows) do
-                local y=483+(j-1)*106
+                local y=430+(j-.5)*pitch
                 local skill=require("hero_skill").byId[row.id]
                 local rate=side.total>0 and row.damage/side.total or 0
-                rect(p,x,y,282,98,{250,231,196,255},{213,167,106,255},9)
+                rect(p,x,y,282,pitch-4,{250,231,196,255},{213,167,106,255},9)
                 if skill then
-                    Parts.glyph(p,40+({1,2,3,4,1})[skill.slot],x-96,y,68)
-                    Parts.glyph(p,skill.icon,x-96,y,52)
+                    Parts.glyph(p,40+({1,2,3,4,1})[skill.slot],x-96,y,icon)
+                    Parts.glyph(p,skill.icon,x-96,y,icon*52/68)
                 else
-                    put(p,tile("home",9,125),x-96,y,64,64)
+                    put(p,tile("home",9,125),x-96,y,icon*.94,icon*.94)
                 end
-                text(p,skill and skill.name or row.id==161000 and "坐骑入场" or row.id==161010 and "坐骑助战" or "降魔一击",x+36,y-24,178,23,ink,false,"left")
-                text(p,("%.0f"):format(row.damage),x+2,y+6,111,21,col,false,"left")
-                text(p,("%.1f%%"):format(rate*100),x+90,y+6,75,18,brown,false,"right")
-                rect(p,x+37,y+29,180,9,{214,191,152,255},nil,4)
-                if rate>0 then rect(p,x-53+90*rate,y+29,180*rate,9,col,nil,4) end
+                local compact=pitch<90
+                text(p,skill and skill.name or row.id==6000 and "灵宠" or row.id==161000 and "坐骑入场" or row.id==161010 and "坐骑助战" or "降魔一击",x+36,y-(compact and 16 or 24),178,23,ink,false,"left")
+                text(p,("%.0f"):format(row.damage),x+2,y+7,111,21,col,false,"left")
+                text(p,("%.1f%%"):format(rate*100),x+90,y+7,75,18,brown,false,"right")
+                local bar=y+(compact and 24 or 29)
+                rect(p,x+37,bar,180,7,{214,191,152,255},nil,3)
+                if rate>0 then rect(p,x-53+90*rate,bar,180*rate,7,col,nil,3) end
             end
         end
     end

@@ -11,13 +11,15 @@ local Spirit=require("hero_spirit_battle")
 local Proc=require("hero_spirit_proc")
 local Attack=require("hero_spirit_attacks")
 local Rift=require("hero_rift_battle")
+local Mastery=require("hero_spirit_mastery")
+local Timing=require("hero_timing")
 local Rules=require("hero_spirit_proc_config")
 local M={}
 local summon
 local function overlay(a,extra)
     local values=setmetatable({},{__index=a.values})
     for k,v in pairs(extra) do values[k]=A.get(a,k)+v end
-    return {values=values,scopes=a.scopes}
+    return setmetatable({values=values},{__index=a})
 end
 local function energy(x,a,n)
     local before=x.energy
@@ -163,6 +165,10 @@ function M.onKill(core)
     local x=M.sync(core)
     if not x then return end
     if x.pass[1000] then recover(core,.2) end
+    if x.spirit and x.spirit.flags.mastery then
+        local a=require("hero_gear_battle").panel(core)
+        if Mastery.roll(x,a,1196) then energy(x,a,A.get(a,94)*.5) end
+    end
     courage(x,core.time)
     if Proc.ready(x,15230,core.time) then
         summon(core,x,S.byId[1130],Spirit.panel(core,x,require("hero_gear_battle").panel(core)),0,false,true)
@@ -197,10 +203,12 @@ function M.slowFactor(core,unit,moving)
     local chill=not moving and core.time<(unit.chillTo or 0)
     local hinder=not moving and core.time<(unit.spiritSlow or 0)
     local aura=not moving and unit==core.player and core.riftSlow
-    if core.time>=untilTime and not chill and not hinder and not aura then return 1 end
+    local stacks=not moving and core.time<(unit.masteryChillTo or 0) and unit.masteryChill or 0
+    if core.time>=untilTime and not chill and not hinder and not aura and stacks==0 then return 1 end
     if unit==core.player and core.heroGear and core.heroGear.art and Proc.immune(core.heroGear.art,core.time) then return 1 end
     local slow=core.time<untilTime and (moving and (unit.moveSlow or 0) or (unit.slow or 0)) or 0
     if aura then slow=slow+aura end
+    slow=slow+stacks*.05
     if chill then slow=slow+.15 end
     if hinder then slow=slow+Rules[16531].mods[1][2]/10000 end
     local player=unit==core.player
@@ -211,13 +219,33 @@ function M.slowFactor(core,unit,moving)
     return math.max(0,1-slow*math.max(0,1-resist))
 end
 
-function M.rate(core)
+-- 擂台已走完整的直接伤害公式。把防守方临时闪避和格挡放在那次判定之前。
+function M.defensePanel(core,base)
+    local x,t=M.sync(core),core.time
+    local a=Spirit.panel(core,x,base)
+    local dodge=t<x.step and x.pass[1003] or 0
+    local rate,boost=0,0
+    if t<x.rage and x.rageRune==1141 then
+        dodge=dodge+x.surge*(x.rageMax and .025 or .012)
+        rate=x.surge*(x.rageMax and .05 or .025)
+    end
+    if t<x.blockTo then rate=rate+x.blockRate;boost=boost+x.blockPower end
+    if t<x.guard then rate=rate+.05;boost=boost+.20 end
+    if rate==0 and dodge==0 then return a end
+    return overlay(a,{[8]=dodge*10000,[72]=rate*10000,[73]=boost*10000})
+end
+
+local function scopedSpeed(a,s)
+    if not s then return 0 end
+    return A.get(a,25,s.id)+A.get(a,16,s.id)+A.get(a,34,S.cfg.groups[s.slot].quality)
+end
+function M.rate(core,skillId)
     local x=M.sync(core)
     if not x then return 1 end
     local a=Spirit.panel(core,x,require("hero_gear_battle").panel(core))
-    local base=active(x,1)
+    local base=S.byId[skillId or x.lastSkill] or active(x,1)
     local t=core.time
-    return (1+(A.get(a,42)+(base and A.get(a,25,base.id) or 0))/10000+(t<x.wind and x.windCount*x.windRate or 0)
+    return (1+(A.get(a,42)+scopedSpeed(a,base))/10000+(t<x.wind and x.windCount*x.windRate or 0)
         +(t<x.haste and .5 or 0)+(t<x.boost and .3 or 0)
         +(t<(core.player.petHasteTo or 0) and core.player.petHaste or 0)
         +(core.player.petCommand or 0)*.1)*M.slowFactor(core,core.player,false)
@@ -240,9 +268,8 @@ function M.begin(core)
         if x.spirit and x.spirit.season and usage==2 then fee=math.max(0,fee+A.get(a,40,usage)) end
         if s and (x.untilTime[s.id] or 0)<=t and fee<=x.energy then
             local v,q=tier and tier.rune or 0,tier and tier.grade or 0
-            local cdReduction=A.get(a,44)
-            if x.spirit then cdReduction=cdReduction+A.get(a,24,s.id)+A.get(a,33,usage) end
-            local cd=spec.cd/1000*(1-math.min(.6,cdReduction/10000))
+            x.lastSkill=s.id
+            local cd=Timing.cooldown(a,{id=s.id,group=s.id,usage=usage,cd=spec.cd})/1000
             if i==5 then cd=cd*(1-(x.pass[1006] or 0)) end
             x.duration[s.id],x.untilTime[s.id]=cd,t+cd
             local bonus=A.get(a,95)/10000+(t<x.restore and .2 or 0)-(core.riftDrain or 0)
@@ -293,7 +320,8 @@ function M.begin(core)
                 a=Proc.snapshot(x,Spirit.panel(core,x,require("hero_gear_battle").panel(core)),usage,spent)
                 a=Rift.snapshot(x,a,s.id,usage,spent)
             end
-            return {s=s,panel=Spirit.castPanel(x,s.id,a),owner=x,wave=core.wave,v=v,q=q,proc=triggered,route=route}
+            return {s=s,panel=Spirit.castPanel(x,s.id,a),owner=x,wave=core.wave,v=v,q=q,proc=triggered,route=route,
+                speed=math.max(.1,1+scopedSpeed(a,s)/13333)}
         end
     end
 end
@@ -314,6 +342,14 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
     local t=core.time
     local c={level=1,skill=s.id,group=s.id,usage=S.cfg.groups[s.slot].quality,
         scale={scale},kind=kind or "HurtSkill",element=element or "Phy",critType="critSkillDef"}
+    if core.arena then
+        c.pvpMode,c.attackerPvp,c.targetPvp=true,true,true
+        c.attacker,c.target,c.ally=core.player,m,ally~=nil
+        if c.usage==1 and not ally and c.kind=="HurtSkill" then
+            c.front=core:frontTarget()
+            if c.front then b=c.front.panel;c.targetPartner=c.front.spec~=nil end
+        end
+    end
     local v,q=cast and cast.v or 0,cast and cast.q or 0
     local spec=eid and R.cfg.damage[eid]
     if spec then
@@ -360,7 +396,10 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
         if t<x.spin then a=overlay(a,{[75]=3000}) end
     end
     if core.riftAffixes and core.riftAffixes.block(m,c) then return nil end
+    if not ally and c.kind=="HurtSkill" then Mastery.before(x,m,a,c) end
+    if cast then cast.element=c.element end
     local result=(c.kind=="HurtDot" and D.dot or D.direct)(a,b,c,x.random)
+    if core.arena then c.blocked=result.blocked end
     if not ally and t<x.rage and x.rageRune==1142 and c.kind=="HurtSkill" then
         x.surge=math.min(10,x.surge+(c.critical and 2 or 1))
     end
@@ -382,6 +421,10 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
         end
     end
     core:applyDamage(m,result.totalHurt,v~=0 and R.name(v) or s.name,true,nil,c.critical,c)
+    if c.front then return nil end
+    if not ally and not cast and eid~=411 and c.kind=="HurtSkill" then
+        Mastery.after(core,x,m,a,c)
+    end
     -- 反伤已由 thorns 结算含荆棘减免在内的乘区，不再走普通攻击或触发二次反弹。
     if c.kind=="HurtSkill" and m.heroPanel and A.get(b,74)>0 and result.totalHurt>0 then
         local back=D.thorns(b,a,{},x.random)
@@ -499,10 +542,29 @@ local function tornado(core,x,cast,m)
         end)
     end
 end
+local function stun(core,x,a,m,base)
+    local t=core.time
+    local art=m.art
+    local random=x and x.random or function() return core.activePetRng:float() end
+    if not m.alive or t<(m.immune or 0) or art and (t<(art.immune or 0) or t<(art.stunResist or 0))
+        or not Timing.stunAllowed(a,m.heroPanel,random)
+        or m.riftAffix and not m.riftAffix.control(m,t) then return false end
+    if art and art.spirit then
+        Proc.control(m.core,art)
+        if Rift.control(m.core,art) then return false end
+    end
+    local duration=Timing.stunSeconds(m,t,base,a)
+    if duration<=0 then return false end
+    m.heroStun=math.max(m.heroStun or 0,t+duration)
+    if x then Mastery.control(x,t) end
+    if x and x.spirit and x.spirit.flags[1993110] then Rift.marks.controlled(m,t) end
+    return true
+end
+M.stun=stun
 local function frost(core,x,cast,m)
     m.frost,m.frostTo=0,0
     secondary(core,x,cast,m,411)
-    if m.alive and (m.immune or 0)<=core.time and x.random()<=.2 and (not m.riftAffix or m.riftAffix.control(m,core.time)) then m.heroStun=core.time+1.5 end
+    if m.alive and (m.immune or 0)<=core.time and x.random()<=.2 then stun(core,x,cast.panel,m,1.5) end
 end
 local function strike(core,x,cast,m,scale,eid)
     local v,q,s,t=cast.v,cast.q,cast.s,core.time
@@ -534,6 +596,7 @@ local function strike(core,x,cast,m,scale,eid)
         m.frost=m.frost+1
         if m.frost>=6 then frost(core,x,m.frostCast,m) end
     end
+    if not x.parent then Mastery.after(core,x,m,cast.panel,{critical=crit,element=cast.element or "Phy"},cast) end
     if v==0 or q<2 then return true end
     if v==1011 and cast.proc then
         if m.tier~="boss" and (not m.riftAffix or m.riftAffix.control(m,t,"air")) then m.heroStun=math.max(m.heroStun or 0,t+.25) end
@@ -582,7 +645,7 @@ local function strike(core,x,cast,m,scale,eid)
         if max and bleeding then m.corrupt=t+6 end
     elseif v==1082 and heavy then
         if max and m.alive then secondary(core,x,cast,m,108241) end
-        if m.tier~="boss" and (not m.riftAffix or m.riftAffix.control(m,t)) then m.heroStun=math.max(m.heroStun or 0,t+.2) end
+        if m.tier~="boss" then stun(core,x,cast.panel,m,.2) end
         m.slowTo,m.slow,m.weaken=t+5,.3,t+5
     elseif v==1102 then
         vuln(m,t,max and 20 or 10)
@@ -827,11 +890,11 @@ function M.impact(core,cast,target)
             elseif id==1100 then center=origin end
             for _,m in ipairs(core.monsters) do
                 if near(m,center,radius) and strike(core,x,cast,m,scale,eid) then
-                    if id==1100 and (not m.riftAffix or m.riftAffix.control(m,core.time)) then
-                        m.heroStun=core.time+1+(v==1101 and special and (max and 1 or .5) or 0)
-                        if x.spirit and x.spirit.flags[1993110] then Rift.marks.controlled(m,core.time) end
+                    if id==1100 then stun(core,x,a,m,1+(v==1101 and special and (max and 1 or .5) or 0)) end
+                    if id==1070 and m.rt and m.tier~="boss" and not core.arena
+                        and (not m.riftAffix or m.riftAffix.control(m,core.time,"push")) then
+                        m.rt.wx=m.rt.wx+Timing.pushDistance(m.heroPanel,math.max(115,center+radius-m.rt.wx))
                     end
-                    if id==1070 and m.rt and m.tier~="boss" and (not m.riftAffix or m.riftAffix.control(m,core.time,"push")) then m.rt.wx=math.max(m.rt.wx+115,center+radius) end
                 end
             end
             if v==1041 and special then
@@ -873,7 +936,7 @@ function M.impact(core,cast,target)
             elseif id==1070 then delay=i*.2
             elseif id==1080 then delay=motion.travel/1000
             else delay=(i-1)*(id==1150 and .1 or .2) end
-            if delay==0 then pulse(i) else later(x,cast,t+delay,function()pulse(i)end) end
+            if delay==0 then pulse(i) else later(x,cast,t+delay/(cast.speed or 1),function()pulse(i)end) end
         end
     end
 end
@@ -939,7 +1002,8 @@ function M.receive(core,m,dmg,ctx)
         -- 无神通记录时，resolveHit 已判命中、基础防御与暴击，仅补最终倍率。
         if not core.heroGear or not core.heroGear.main then return dmg end
         local panel=require("hero_gear_battle").panel(core)
-        return math.floor(dmg*D.finalMultiplier(enemy(m,core),panel))
+        local attacker=enemy(m,core)
+        return math.floor(dmg*D.finalMultiplier(attacker,panel)*D.basicMultiplier(attacker,panel,ctx and ctx.basicTid))
     end
     local t,p=core.time,core.player
     if t<x.leap then return 0 end
@@ -970,7 +1034,7 @@ function M.receive(core,m,dmg,ctx)
         if ctx then ctx.dodged=true end
         return 0
     end
-    if ctx and ctx.kind=="HurtSkill" and m.heroPanel and A.get(source,50)>0
+    if ctx and not ctx.resolved and ctx.kind=="HurtSkill" and m.heroPanel and A.get(source,50)>0
         and x.random()*10000<=A.get(source,49)-A.get(a,130) then
         ctx.additionalBase=dmg
     end
@@ -978,15 +1042,16 @@ function M.receive(core,m,dmg,ctx)
         local rate=ctx.critMultiplier or A.get(source,70)/10000
         if rate>0 then dmg=dmg*math.max(0,rate+Rules[18612].mods[2][2]/10000)/rate end
     end
-    dmg=D.incoming(source,a,dmg,ctx)
+    if not (ctx and ctx.resolved) then dmg=D.incoming(source,a,dmg,ctx) end
     if A.get(a,158)>0 and x.random(0,10000)<A.get(a,158) then
         dmg=math.floor(dmg*5000/(5000+A.get(a,159))+.5)
     end
     if x.spirit then Attack.receive(core,x,m,ctx,a) end
     if t<x.blockTo then rate=rate+x.blockRate;boost=boost+x.blockPower end
     if t<x.guard then rate=rate+.05;boost=boost+.20 end
-    if rate>0 and x.random()<rate then
-        dmg=math.max(0,dmg-A.get(a,5)*2*boost)
+    local resolved=ctx and ctx.resolved
+    if resolved and ctx.blocked or not resolved and rate>0 and x.random()<rate then
+        if not resolved then dmg=math.max(0,dmg-A.get(a,5)*2*boost) end
         if x.spirit then Proc.block(core,x,a);Attack.knives(core,x,a,"block") end
         Rift.evade(core,x,t,true,a)
     end
@@ -1013,7 +1078,7 @@ function M.receive(core,m,dmg,ctx)
         endShield(core,x,t)
     end
     if x.pass[1005] and x.random()<x.pass[1005] then x.energy=math.min(A.get(a,94),x.energy+5) end
-    if m.alive and A.get(a,74)>0 then
+    if not (ctx and ctx.resolved) and m.alive and A.get(a,74)>0 then
         local hit=D.thorns(a,source,{},x.random)
         if hit and hit.main<0 then
             core:applyDamage(m,-hit.main,"荆棘",true)

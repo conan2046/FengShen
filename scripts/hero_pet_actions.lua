@@ -158,11 +158,11 @@ local function cast(core,p,m)
                 if id==60141 then slow(u,second,t+5)
                 elseif id==60161 and h.crit and second then vulnerable(u,second,t)
                 elseif id==60181 then
-                    u.heroStun=t+1
+                    require("hero_skill_battle").stun(core,nil,p.panel,u,1)
                     if second then heal(p,p.maxHp*second*(h.crit and 2 or 1)) end
                 elseif id==60231 then
                     if second then u.petEnergyDown,u.petEnergyTo=second,t+5 end
-                    if roll(core,.4) then u.heroStun=t+2 end
+                    if roll(core,.4) then require("hero_skill_battle").stun(core,nil,p.panel,u,2) end
                 elseif id==60241 then
                     if u.alive then u.petBrand=t+5 else summon(core,p,false) end
                 elseif id==60251 then
@@ -172,13 +172,13 @@ local function cast(core,p,m)
                     u.petBreakStacks=math.min(5,1+(t<(u.petBreakTo or 0) and u.petBreakStacks or 0))
                     u.petBreak,u.petBreakTo=second*10000*u.petBreakStacks,t+5
                 elseif id==60291 then
-                    u.heroStun=t+2
+                    require("hero_skill_battle").stun(core,nil,p.panel,u,2)
                     strike(core,p,u,second,true,"Ele",a.name)
                     if args[3] then e.critTo=t+5 end
                 end
             end
         end
-        if id==60331 and u.energy then u.energy=math.max(0,u.energy-40) end
+        if id==60331 and u.energy then Battle.drain(u,40) end
     end
     if id==60101 or id==60171 then
         e.guard,e.guardTo=first,t+6

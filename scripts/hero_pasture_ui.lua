@@ -118,7 +118,7 @@ local function challenge()
         prefix="pasture",label="牧场",title="灵兽牧场 · "..v.level.id.."层",
         modal=modal,dismiss=dismiss,abandon=draw,fail=fail,commit=commit,
         valid=function()return c==owner and c.v==v end,
-        fight=function(play)return Q.fight(owner.st,v,play)end,
+        fight=function(play)return Q.fight(owner.st,v,play,GD.main.pets)end,
     })
 end
 local function action(p,id,title,x,y,on,fn)

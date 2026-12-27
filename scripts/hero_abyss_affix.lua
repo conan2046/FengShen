@@ -149,7 +149,12 @@ local function trial(a,t)
         elseif elapsed>=p[1] then
             a.done="未打断"
             a.lossAt,a.loss=t+p[6],p[4]
-            core.abyssStun=(t+p[3])/1000
+            local timing=require("hero_timing")
+            local art=core.heroGear and core.heroGear.art
+            if not (art and ((art.immune or 0)>core.time or (art.stunResist or 0)>core.time))
+                and timing.stunAllowed(a.boss.heroPanel,core.run.riftPanel,function()return core.rng:float()end) then
+                core.abyssStun=t/1000+timing.stunSeconds(core.player,t/1000,p[3]/1000,a.boss.heroPanel)
+            end
             a.absorb=core.player.maxHp*(p[5]/10000)
         end
     elseif id==70202 and not a.target.alive then

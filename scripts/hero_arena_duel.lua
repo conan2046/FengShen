@@ -1,18 +1,31 @@
--- 隔离对局。只处理面板和已实现神通的直接效果，不调用主线场景和主线击杀入口。
+-- 双方各有独立的战斗实例。复用神通结算，不触发主线掉落和写档。
 local Gear=require("hero_gear")
 local Skill=require("hero_skill")
 local Attr=require("hero_attributes")
 local Health=require("hero_health")
-local Damage=require("hero_damage")
+local Art=require("hero_skill_battle")
+local Rune=require("hero_rune")
 local Random=require("hero_random")
 local Power=require("hero_power")
 local rule=require("hero_arena_config").rule
 local Hall=require("hero_duobao")
 local support=Hall.cfg.pvp[1]
 local Ride=require("hero_trinket_battle")
+local Pets=require("hero_pet_battle")
+local PetSystem=require("realtime_pet_system")
+local Roster=require("hero_pet_roster")
 local M={}
-function M.capture(st)
-    local panel=Gear.panel(st,nil,nil,nil,nil,true)
+-- 常驻三维和光环已计入面板。只带上阵实例的出手参数，不公开完整背包和培养账本。
+local function formation(team)
+    if not team or not next(team.slots) then return end
+    local out={slots={},traits=team.traits,enemy=team.enemy,drain=team.drain,banner=team.banner}
+    for i,v in pairs(team.slots) do
+        out.slots[i]={uid=v.uid,slot=i,species=v.s.id,level=v.level,step=v.step,aura=v.aura}
+    end
+    return out
+end
+function M.capture(st,pets)
+    local panel=Gear.panel(st,nil,nil,nil,pets,true)
     local bar={}
     for i,id in pairs(st.skills and st.skills.active or {}) do
         local s=Skill.byId[tonumber(id)]
@@ -20,7 +33,18 @@ function M.capture(st)
     end
     bar[1]=bar[1] or Skill.cfg.active[1].id
     local _,_,lv=Hall.suit(st)
-    return {bar=bar,trinket=panel.trinket,panel={values=panel.values,scopes=panel.scopes},power=Power.calculate(panel),
+    local skills={passive={},chosen={},runes={},artifact=Skill.artifact(st)}
+    for slot,id in pairs(st.skills and st.skills.passive or {}) do skills.passive[tostring(slot)]=tonumber(id) end
+    for _,id in pairs(bar) do
+        local rune=Rune.equipped(st,id)
+        if rune then
+            skills.chosen[tostring(id)]=rune
+            skills.runes[tostring(rune)]={q=Rune.info(st,rune)}
+        end
+    end
+    return {bar=bar,skills=skills,level=st.actor.level,trinket=panel.trinket,
+        panel={values=panel.values,scopes=panel.scopes,spirits=panel.spirits,base=panel.base,
+            formation=formation(panel.formation)},power=Power.calculate(panel),
         aid={hit=lv[1],cut=lv[2],extra=lv[3],early=lv[4],heal=Hall.heal(st)}}
 end
 
@@ -28,51 +52,41 @@ end
 local function mapKeys(values,convert)
     local result={}
     for k,v in pairs(values) do
-        result[assert(convert(k))]=type(v)=="table" and mapKeys(v,convert) or v
+        result[convert(k) or k]=type(v)=="table" and mapKeys(v,convert) or v
     end
     return result
 end
 function M.pack(snapshot)
-    return {trinket=snapshot.trinket,power=snapshot.power,aid=snapshot.aid,bar=mapKeys(snapshot.bar,tostring),panel={
-        values=mapKeys(snapshot.panel.values,tostring),scopes=mapKeys(snapshot.panel.scopes,tostring)}}
+    return {trinket=snapshot.trinket,power=snapshot.power,aid=snapshot.aid,bar=mapKeys(snapshot.bar,tostring),
+        skills=snapshot.skills,level=snapshot.level,panel=mapKeys(snapshot.panel,tostring)}
 end
+
 local function unit(snapshot,camp,rng)
-    local trinket=snapshot.trinket
+    local panel=mapKeys(snapshot.panel,tonumber)
+    local team=panel.formation
+    if team then
+        for _,v in pairs(team.slots) do v.s=assert(Roster.byId[v.species]) end
+        team.main=team.slots[1]
+    end
+    panel.trinket=snapshot.trinket
+    panel.base=panel.base or {atk=Attr.get(panel,4),def=Attr.get(panel,5),hpMax=Attr.get(panel,6)}
+    local u=Health.new(panel)
+    u.base,u.maxHp,u.alive,u.rt=panel,u.hp,true,{wx=84}
+    u.horse=Ride.new(panel,0,rng)
+    u.rideAt=u.horse and u.horse.nextAt or math.huge
     local aid=snapshot.aid or {}
-    if snapshot.bar["1"] then
-        snapshot={power=snapshot.power,bar=mapKeys(snapshot.bar,tonumber),panel={
-            values=mapKeys(snapshot.panel.values,tonumber),scopes=mapKeys(snapshot.panel.scopes,tonumber)}}
-    end
-    local u=Health.new(snapshot.panel)
-    u.rideAt=math.huge
-    if trinket then
-        u.panel=setmetatable({trinket=trinket},{__index=u.panel})
-        u.base=u.panel
-        u.horse=Ride.new(u.panel,0,rng)
-        u.rideAt=u.horse.nextAt
-    end
     u.aid,u.revive=aid,tonumber(aid.heal) or 0
     u.aidAt=(tonumber(aid.hit) or 0)>0 and support.interval or math.huge
-    u.camp,u.fightPower,u.isLive=camp,snapshot.power,true
-    u.maxHp,u.energy,u.bar,u.cd=u.hp,0,snapshot.bar,{}
-    u.nextAt,u.guard,u.rally=0,0,0
+    u.camp,u.fightPower,u.energy,u.cd=camp,snapshot.power,0,{}
+    u.nextAt,u.heroPanel=0,panel
+    local skills={active=mapKeys(snapshot.bar,tostring),passive={}}
+    for k,v in pairs(snapshot.skills or {}) do skills[k]=v end
+    local st={skills=skills,actor={level=snapshot.level or 1},sequence={skills=1},gear={}}
+    u.core={player=u,heroGear={main={heroResources=st},queue={}},time=0,wave=1,arena=true,
+        run={riftPanel=panel},rng={float=function() return rng() end}}
     return u
 end
 
-local function cast(u,t)
-    for _,slot in ipairs({5,3,4,2,1}) do
-        local s=Skill.byId[u.bar[slot]]
-        if s and (s.ratios[1] or s.id==1090 or s.id==1110)
-            and u.energy>=s.fee and (u.cd[s.id] or 0)<=t then
-            u.energy=math.min(Attr.get(u.panel,94),u.energy+s.restore-s.fee)
-            u.cd[s.id]=t+s.cd
-            local rate=1+(Attr.get(u.panel,42)+Attr.get(u.panel,25,u.bar[1]))/10000
-            u.nextAt=t+math.max(1,math.floor(Skill.cfg.actions[s.id].duration/math.max(0.1,rate)))
-            return s
-        end
-    end
-    error("擂台基础神通不可用")
-end
 local function revive(v,ev)
     if v.hp<=0 and v.revive>0 then
         v.hp=math.max(1,math.floor(v.maxHp*v.revive/10000+.5))
@@ -93,12 +107,13 @@ local function assist(u,v,t,rng,events)
         v.maxHp=math.max(1,v.maxHp-cut)
         -- 在对局自己的面板上扣上限，防守快照和主线面板保持原值。
         local base=v.base or v.panel
-        local new={values=setmetatable({[6]=math.max(1,Attr.get(base,6)-cut)},{__index=base.values}),scopes=base.scopes}
+        local new=setmetatable({values=setmetatable({[6]=math.max(1,Attr.get(base,6)-cut)},{__index=base.values})},{__index=base})
         if v.horse then
             v.maxHp=new.values[6]
             v.base=new
             v.panel=Ride.syncHealth(v.horse,v,new,Ride.panel(v.horse,new,t))
-        else v.panel=new end
+        else v.base,v.panel=new end
+        v.core.run.riftPanel,v.heroPanel=v.base,v.panel
         v.hp=math.min(v.hp,v.maxHp)
         ev.maxHp=v.maxHp
     end
@@ -119,42 +134,98 @@ local function mountStrike(u,v,t,events)
     events[#events+1]=event
     u.panel=Ride.syncHealth(horse,u,u.base,Ride.panel(horse,u.base,t))
 end
-local function strike(u,v,t,rng,events)
-    local s=cast(u,t)
-    local ev={time=t,side=u.camp,skill=s.id,damage=0,hits={}}
-    events[#events+1]=ev
-    if s.id==1090 then
-        u.shields={Health.shield(u.panel,u.maxHp,3000,0,0,0)}
-        ev.shield=u.shields[1]
-        u.guard=t+6000
-        return
-    elseif s.id==1110 then
-        u.rally=t+8000
-        return
-    end
-    local hits=s.id==1050 and 6 or 1
-    local c={skill=s.id,group=s.id,usage=Skill.cfg.groups[s.slot].quality,level=1,
-        attacker=u,target=v,pvpMode=true,attackerPvp=true,targetPvp=true,
-        hitType="dodge",critType="critSkillDef",kind="HurtSkill",element="Phy",
-        scale={s.ratios[1]/hits},hurtAdd=t<u.rally and 1.2 or 1}
-    if u.horse then c.hurtAdd=c.hurtAdd*Ride.factor(u.horse,true,t) end
-    if v.horse then c.hurtReduce=Ride.factor(v.horse,false,t) end
-    for i=1,hits do
-        if Damage.hit(u.panel,v.panel,c,rng) then
-            c.critical=Damage.crit(u.panel,v.panel,c,rng)
-            local hit=Damage.direct(u.panel,v.panel,c,rng)
-            local result=Health.apply(v,hit,t)
-            local heal=Health.vamp(u,v,result,rng)
-            ev.hits[i]={lost=result.lost,critical=c.critical,heal=heal,hp=v.hp}
-            if u.horse then Ride.record(u.horse,v,t,result.lost) end
-            ev.damage=ev.damage+result.lost
-            revive(v,ev)
-            if v.hp<=0 then break end
-        else
-            ev.hits[i]={miss=true}
+-- 战报只记实际扣血。持续伤害、召唤物和延时多段各自记时，不再触发一次主动施法。
+local function event(core,id,extra)
+    local e={time=core.ms,side=core.player.camp,skill=id,damage=0,hits={},assist=extra}
+    core.events[#core.events+1]=e
+    return e
+end
+local function bind(u,v,events,rng)
+    local core=u.core
+    core.monsters,core.events,core.ms={v},events,0
+    function core:emit(kind,value)
+        if kind=="onShield" and self.cast then self.cast.shield=value end
+        if kind=="onUnitDodge" and self.cast then
+            local hits=self.cast.hits
+            hits[#hits+1]={miss=true}
         end
     end
-    ev.remaining=v.hp
+    function core:healPlayer(amount)
+        if u.hp<=0 then return 0 end
+        local n=Health.heal(u,amount)
+        if self.cast then self.cast.heal=(self.cast.heal or 0)+n end
+        return n
+    end
+    -- 先确定承伤者再算攻防。不能拿主角的防御或闪避代替前排单位。
+    function core:frontTarget()
+        local pet=v.core.heroGear.petUnit
+        if PetSystem.ShouldTarget(v.core,pet) then return pet end
+        for _,ally in ipairs(v.art.allies or {}) do
+            if ally.alive and self.time<ally.untilTime then return ally end
+        end
+    end
+    function core:applyDamage(target,n,name,outgoing,source,crit,ctx)
+        if target.hp<=0 or n<=0 then return 0 end
+        local attacker=target==u and v or u
+        local id=self.petAttack and 6000 or ctx and ctx.skill or self.lastId or 1010
+        if ctx and ctx.ally then id=1130 end
+        local ev=target==v and self.cast or nil
+        if not ev or ev.skill~=id then ev=event(attacker.core,id,true) end
+        local now=self.ms
+        if outgoing and name~="荆棘" then
+            -- 直接伤害已经算过命中、暴击、格挡与防御。此处只吸收动态减伤和护盾。
+            local front=ctx and ctx.front
+            if front and front.spec then
+                target.core.petAttack=true
+                require("hero_pet_actions").receive(target.core,front,u,{dmg=n,crit=crit})
+                target.core.petAttack=nil
+                ev.petTarget=true
+                return 0
+            elseif front then
+                local block=math.min(n,front.barrier)
+                front.barrier=front.barrier-block
+                front.hp=math.max(0,front.hp-n+block)
+                front.alive=front.hp>0
+                ev.intercept=true
+                return 0
+            end
+            if u.horse then n=n*Ride.factor(u.horse,true,now) end
+            if target.horse then n=n*Ride.factor(target.horse,false,now) end
+            n=Art.receive(target.core,u,n,{resolved=true,trueHit=true,kind=ctx and ctx.kind,crit=crit,
+                blocked=ctx and ctx.blocked})
+        end
+        if n<=0 then return 0 end
+        local result=Health.apply(target,{main=-n,additional=0},now)
+        local heal=outgoing and Health.vamp(attacker,target,result,rng) or 0
+        ev.damage=ev.damage+result.lost
+        ev.hits[#ev.hits+1]={lost=result.lost,hp=target.hp,critical=crit,heal=heal}
+        if attacker.horse then Ride.record(attacker.horse,target,now,result.lost) end
+        revive(target,ev)
+        target.alive=target.hp>0
+        if not target.alive then Art.onKill(attacker.core) end
+        return result.lost
+    end
+    u.art=Art.sync(core)
+    if u.base.formation then Pets.sync(core,nil) end
+end
+
+local function strike(u,v,t)
+    local core,x=u.core,u.art
+    if (u.heroStun or 0)>core.time and (x.immune or 0)<=core.time then
+        u.nextAt=math.ceil(u.heroStun*1000)
+        return
+    end
+    local cast=Art.begin(core)
+    if not cast then u.nextAt=t+50;return end
+    local id=cast.s.id
+    core.cast,core.lastId=event(core,id,false),id
+    local speed=math.max(.1,Art.rate(core,id))
+    u.nextAt=t+math.max(1,math.floor(Skill.cfg.actions[id].duration/speed))
+    Art.impact(core,cast,v)
+    u.heroPanel=Art.defensePanel(core,u.panel)
+    core.cast=nil
+    u.energy=x.energy
+    for key,untilTime in pairs(x.untilTime) do u.cd[key]=untilTime*1000 end
 end
 
 -- 按阵营独立累计，使用实际扣血，保留释放过的零伤害技能。
@@ -188,28 +259,58 @@ function M.run(left,right,seed,step)
         return stream:nextInt(0xffffffff)/0xffffffff
     end
     local a,b=unit(left,1,rng),unit(right,2,rng)
+    for _,u in ipairs({a,b}) do
+        local petSeed=(seed ~ (0x78A49C5D+u.camp)) & 0xffffffff
+        local stream=Random(petSeed==0 and 1 or petSeed)
+        u.core.activePetRng={float=function() return stream:nextInt(1000000)/1000000 end}
+    end
     local events,first,limit,t={},stream:nextInt(2)==0,rule.seconds*1000,0
+    bind(a,b,events,rng)
+    bind(b,a,events,rng)
+    local pair={a,b}
+    local tick=50
     if step then step(0,a,b,events) end
     while a.hp>0 and b.hp>0 do
-        t=math.min(a.nextAt,b.nextAt,a.aidAt,b.aidAt,a.rideAt,b.rideAt,limit)
+        t=math.min(a.nextAt,b.nextAt,a.aidAt,b.aidAt,a.rideAt,b.rideAt,tick,limit)
         if t>=limit then break end
-        for _,u in ipairs({a,b}) do
-            if u.guard>0 and t>=u.guard then u.shields={};u.guard=0 end
-            if u.horse then u.panel=Ride.syncHealth(u.horse,u,u.base,Ride.panel(u.horse,u.base,t)) end
+        local count=#events
+        for _,u in ipairs(pair) do
+            u.core.time,u.core.ms=t/1000,t
+            if u.horse then
+                u.panel=Ride.syncHealth(u.horse,u,u.base,Ride.panel(u.horse,u.base,t))
+                u.core.heroGear.horse=u.horse
+            end
+            u.heroPanel=Art.defensePanel(u.core,u.panel)
             Health.regen(u,t)
+        end
+        if tick==t then
+            tick=tick+50
+            for _,u in ipairs(pair) do
+                if a.hp<=0 or b.hp<=0 then break end
+                Art.tick(u.core)
+                if u.base.formation and a.hp>0 and b.hp>0 then
+                    local core=u.core
+                    local pet=Pets.sync(core,core.heroGear.petUnit)
+                    Pets.tick(core,.05)
+                    core.petAttack=true
+                    PetSystem.Update(core,pet,.05,core.monsters[1])
+                    core.petAttack=nil
+                end
+                u.energy=u.art.energy
+            end
         end
         local x,y=a,b
         if a.nextAt==t and b.nextAt==t then
             if not first then x,y=b,a end
             first=not first
         elseif a.nextAt>b.nextAt then x,y=b,a end
-        if x.rideAt==t then mountStrike(x,y,t,events) end
-        if y.hp>0 and y.rideAt==t then mountStrike(y,x,t,events) end
+        if x.hp>0 and y.hp>0 and x.rideAt==t then mountStrike(x,y,t,events) end
+        if x.hp>0 and y.hp>0 and y.rideAt==t then mountStrike(y,x,t,events) end
         if x.hp>0 and y.hp>0 and x.aidAt==t then assist(x,y,t,rng,events) end
         if x.hp>0 and y.hp>0 and y.aidAt==t then assist(y,x,t,rng,events) end
-        if x.hp>0 and y.hp>0 and x.nextAt==t then strike(x,y,t,rng,events) end
-        if x.hp>0 and y.hp>0 and y.nextAt==t then strike(y,x,t,rng,events) end
-        if step then step(t,a,b,events) end
+        if x.hp>0 and y.hp>0 and x.nextAt==t then strike(x,y,t) end
+        if x.hp>0 and y.hp>0 and y.nextAt==t then strike(y,x,t) end
+        if step and (#events>count or t%100==0) then step(t,a,b,events) end
     end
     return {won=a.hp>0 and (b.hp<=0 or a.hp/a.maxHp>b.hp/b.maxHp),
         elapsed=t,attackerHp=a.hp,defenderHp=b.hp,events=events}
@@ -238,7 +339,7 @@ function M.field(st,seed,rival,play)
             if v.miss then core:emit("onUnitDodge",target)
             elseif v.lost>0 then
                 target.hp=v.hp
-                local name=skill and skill.name or e.skill==161000 and "坐骑入场" or e.mount and "坐骑助战" or "降魔一击"
+                local name=skill and skill.name or e.skill==6000 and "灵宠" or e.skill==161000 and "坐骑入场" or e.mount and "坐骑助战" or "降魔一击"
                 if left then
                     if e.skill==1150 then core:emit("onRuneImpact",12,m) end
                     core:emit("onMonsterHurt",m,v.lost,name,v.critical)
@@ -291,7 +392,7 @@ function M.field(st,seed,rival,play)
             local e=events[i]
             if not e.assist then
                 core:emit("onUnitAttackStart",e.side==1 and p or m)
-                if #e.hits>0 then
+                if #e.hits>0 or e.skill==1050 or e.skill==1070 then
                     local volley=Swords.Begin(rt.swords)
                     if e.side==2 then volley.mirrorX=span end
                 end

@@ -64,8 +64,8 @@ local function tick(view)
         end
     end
 end
-function M.newField(st,panel,seed)
-    local run={riftPanel=panel or require("hero_gear").panel(st),mode="main",layer=1,bestLayer=1,bestWave=1,
+function M.newField(st,panel,seed,pets)
+    local run={riftPanel=panel or require("hero_gear").panel(st,nil,nil,nil,pets),mode="main",layer=1,bestLayer=1,bestWave=1,
         startWave=1,alloc={},bag={},equip={},locked={},dex={},free=0,kills=0,simSeed=seed}
     local data=setmetatable({WithCombatSaveBatch=function(_,fn)return fn()end,
         CandidateMonsterSkill=false,monstersById=false},{__index=Data})
@@ -75,6 +75,7 @@ function M.newField(st,panel,seed)
     local main=require("hero_resource_save").stage({},st)
     function rt:beginStage()
         core.heroGear={main=main,queue={}}
+        self.activePet=require("hero_pet_battle").sync(core,nil)
         self._waveCount=1
     end
     function rt:finishWave()
@@ -87,10 +88,10 @@ function M.newField(st,panel,seed)
     rt:Begin()
     return core,rt
 end
-function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy)
+function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets)
     local row=activity and {mobTime=activity.seconds,mobScale=activity.scale,bossScale=activity.scale,
         mobAttrs=activity.attrs or {},bossAttrs=activity.attrs or {}} or assert(cfg.rooms[floor.id])
-    local core,rt=M.newField(st,activity and activity.panel,seed)
+    local core,rt=M.newField(st,activity and activity.panel,seed,pets or activity and activity.pets)
     if not activity and not legacy then require("hero_rift_affix").install(core,floor,seed) end
     local report={rooms={},kills=0,souls=0,drops={},revived=0,frames=0}
     local view={core=core,rt=rt,report=report,floor=floor,effects={},bag=bag}

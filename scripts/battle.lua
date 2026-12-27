@@ -360,7 +360,13 @@ function Battle:applyPlayerControl(buffId, duration, source)
         self:emit("onBattleEvent", "player_resisted_control", {buffId = buffId, source = source})
         return false
     end
-    local resist = self.data.controlResistRate(self:playerStats().controlResist or 0)
+    local stats=self:playerStats()
+    if buff.type==buffTypes.stun and stats.heroPanel and not require("hero_timing").stunAllowed(
+        type(source)=="table" and source.heroPanel,stats.heroPanel,function() return self.rng:float() end) then
+        self:emit("onBattleEvent", "player_resisted_control", {buffId = buffId, source = source})
+        return false
+    end
+    local resist = self.data.controlResistRate(stats.controlResist or 0)
     if resist > 0 and self.rng:float() < resist then
         self:emit("onBattleEvent", "player_resisted_control", {buffId = buffId, source = source})
         return false

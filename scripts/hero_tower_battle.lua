@@ -1,6 +1,5 @@
 -- 在独立房间的实际命中、眩晕和创伤状态上判定。每局重新建立计时器。
 local C=require("hero_tower_config")
-local pets=require("hero_pet_battle")
 return function(st,petState,v)
     local f=v.f
     local panel=require("hero_gear").panel(st,nil,nil,nil,petState)
@@ -19,7 +18,6 @@ return function(st,petState,v)
     local due,casting,exposed,feedback
     function a.setup(view)
         local core,r=view.core,view.report
-        view.rt.activePet=pets.sync(core,nil)
         r.shields,r.interrupts,r.heals,r.prevented,r.heavy,r.broken= f.shields,0,0,0,0,0
         r.status=f.shields>0 and "护盾 ×"..f.shields or "守将接近"
         local damage=core.applyDamage
@@ -43,7 +41,6 @@ return function(st,petState,v)
     function a.tick(view)
         local core,r=view.core,view.report
         local t,m=core.time,core.monsters[1]
-        pets.tick(core,1/30)
         if not m.alive or r.shields>0 then return end
         if exposed and t<exposed then
             r.status=(feedback or "破盾").." · 易伤 "..math.ceil(exposed-t).."秒"

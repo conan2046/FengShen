@@ -154,12 +154,14 @@ function M:knockback(target, damage)
     if target.__isPlayer then
         if target.hp <= 0 then return end
         self.distance = math.max(0, (self.actorOrigin or self.distance) + RULES.heroScreenMin,
-            self.distance - RULES.hitKnockback.player)
+            self.distance - require("hero_timing").pushDistance(self.core.heroGear and
+                require("hero_gear_battle").panel(self.core),RULES.hitKnockback.player))
     elseif target.rt and target.alive and target.hp > 0 then
         if self.skillSwordKnockback and target.tier=='boss' then return end
         if target.riftAffix and (target.riftAffix.immune or self.skillSwordKnockback
             and not target.riftAffix.control(target,self.core.time,"push")) then return end
-        target.rt.wx = target.rt.wx + (self.skillSwordKnockback or RULES.hitKnockback.monster)
+        target.rt.wx = target.rt.wx + require("hero_timing").pushDistance(target.heroPanel,
+            self.skillSwordKnockback or RULES.hitKnockback.monster)
         target.rt.engaged = false
     else
         return
@@ -394,7 +396,7 @@ function M:strike(attacker, target, attackerIsPlayer, isComboAttack)
         local volley=Swords.Begin(self.swords)
         if core.heroGear and not isComboAttack then volley.art=HeroSkills.begin(core) end
         volley.isComboAttack=isComboAttack==true
-        return
+        return volley.art
     end
     if not attackerIsPlayer and PetSystem.ShouldTarget(core,self.activePet) then
         core:emit('onUnitAttackStart',attacker)
@@ -414,9 +416,16 @@ function M:strike(attacker, target, attackerIsPlayer, isComboAttack)
         defStats = core:playerStats()
     end
     local heroDefense=not attackerIsPlayer and HeroSkills.sync(core)
+    local critDef=0
+    if not attackerIsPlayer and core.heroGear and defStats.heroPanel then
+        local panel=require("hero_gear_battle").panel(core)
+        if heroDefense then panel=require("hero_spirit_battle").panel(core,heroDefense,panel) end
+        critDef=require("hero_attributes").get(panel,69)/10000
+    end
     local res = core:resolveHit(atkStats, defStats, core.layer, nil,
-        { canCrit = true,trueHit=not not heroDefense }, core.rng, attackerIsPlayer)
+        { canCrit = true,trueHit=not not heroDefense,critRateBonus=-critDef }, core.rng, attackerIsPlayer)
     if not res.dodged and (heroDefense or (not attackerIsPlayer and core.heroGear and defStats.heroPanel)) then
+        if not attackerIsPlayer and not core.run.riftPanel then res.basicTid=attacker.tid end
         res.dmg=HeroSkills.receive(core,attacker,res.dmg,res)
     end
     if res.dodged then
@@ -739,7 +748,7 @@ end
 function M:updateStep(dt)
     local core = self.core
     if core.heroGear then
-        if core.heroGear.main and not core.run.riftPanel then
+        if core.heroGear.main and (not core.run.riftPanel or core.heroGear.petOwner) then
             local companions=require("hero_pet_battle")
             self.activePet=companions.sync(core,self.activePet)
             if self.state=="combat" then companions.tick(core,dt) end
@@ -821,7 +830,9 @@ end
 function M:updateAdvance(dt)
     local core = self.core
     if not self.casting then
-        local step = heroWalkFor(core.player and core:playerStats().spd) * heroMoveMultiplier(core) * dt
+        local stats=core.player and core:playerStats()
+        local step = heroWalkFor(stats and stats.spd) * heroMoveMultiplier(core)
+            * require("hero_timing").walkFactor(stats and stats.heroPanel) * dt
         self.distance = self.distance + step
         -- 空场推进只增加关卡里程，角色保持当前屏幕位置。
         self.actorOrigin = self:screenOrigin() + step
@@ -898,9 +909,9 @@ function M:updateCombat(dt)
                     if trel <= RULES.swordAttack.range then
                         self.playerAtkTimer = self.playerAtkTimer - dt
                         if self.playerAtkTimer <= 0 then
+                            local cast=self:strike(ps, target, true)
                             self.playerAtkTimer = RULES.playerAtkBaseSec / playerAtkRate(core:playerStats().spd)
-                                / HeroSkills.rate(core)
-                            self:strike(ps, target, true)
+                                / math.max(.1,HeroSkills.rate(core,cast and cast.s.id))
                         end
                     end
                 end
