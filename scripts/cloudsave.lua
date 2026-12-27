@@ -11,6 +11,7 @@ local identityInitialized = false
 local currentUserId = nil
 local isGM = false
 local syncBlocked = false
+local combatSync
 
 -- 仅 Maker 本地窗口的桌面平台 + -skip_login 启用 GM。
 local function isLocalPreview()
@@ -110,7 +111,7 @@ submit = function(request)
     if not called then finish(false, err) end
 end
 
-function M.Push(reason, callback)
+local function push(reason,callback,saved)
     if syncBlocked then
         if callback then pcall(callback,false,"云存档尚未确认，请重新进入游戏") end
         return false
@@ -119,11 +120,12 @@ function M.Push(reason, callback)
         if callback then pcall(callback,false,"本地测试档不上传云端") end
         return false
     end
-    if not GD.SaveNow() then
+    if not saved and not GD.SaveNow() then
         print('[cloudsave] 本地保存失败，取消云存档推送')
         if callback then pcall(callback, false, '本地存档保存失败') end
         return false
     end
+    combatSync=nil
     local request = {
         reason = reason == "manual" and "manual" or "auto",
         snapshot = GD.BuildCloudSaveSnapshot(),
@@ -142,7 +144,28 @@ function M.Push(reason, callback)
     return true
 end
 
+function M.Push(reason,callback)
+    return push(reason,callback,false)
+end
+
+function M.RequestCombatSync()
+    if GD.previewProfile or syncBlocked then return end
+    if GetPlatform and GetPlatform()=="Web" then combatSync=GD.main
+    else M.Push("auto") end
+end
+
+function M.FinishFrame(dt,phase,work)
+    if combatSync~=GD.main then combatSync=nil end
+    if GD.StepCombatSave(dt,phase,work,combatSync~=nil) then M.Push("auto") end
+end
+
+-- 切后台与退出回调已同步保存成功，使用刚落盘的状态，避免再次写盘。
+function M.FlushSavedCombat()
+    if combatSync and combatSync==GD.main then return push("auto",nil,true) end
+end
+
 function M.Reconcile(callback)
+    combatSync=nil
     syncBlocked=false
     if GD.previewProfile then
         if callback then callback("preview") end

@@ -11,13 +11,6 @@ return function(M, ctx)
     local api = {}
     ctx.settings = api
 
-    -- 设置页「数据统计」的采样状态。字节累计的唯一真源是 GD.main.dailyTraffic，
-    -- 这里只保存两次刷屏之间的速率读数。
-    local telemetry = {
-        sampleTimer = 0,
-        inRate = 0, outRate = 0, connected = false,
-    }
-
     -- 帧率悬浮显示：每 0.5 秒刷新一次数字（每帧刷会让读数抖动到没法看）
     api.fpsEnabled = false
     api.fpsTimer = 0
@@ -679,36 +672,20 @@ return function(M, ctx)
         if not ctx.view.trafficLabel or not ctx.view.updateRateLabel then return end
         ctx.view.trafficLabel:SetText("今日累计流量：" .. formatBytes(GD.TodayTrafficBytes())
             .. "（资源下载 + 云存档上行）")
-        if telemetry.connected then
-            ctx.view.updateRateLabel:SetText(string.format("数据更新频率：收 %.1f / 发 %.1f 包/秒；界面采样 1 次/秒",
-                telemetry.inRate or 0, telemetry.outRate or 0))
+        -- 主线设置列表和旧设置页都在打开时调用，关页后不再轮询连接或刷新文字。
+        local conn
+        if network then pcall(function() conn = network:GetServerConnection() end) end
+        if conn then
+            local inRate,outRate=0,0
+            pcall(function() inRate = math.max(0, conn:GetPacketsInPerSec() or 0) end)
+            pcall(function() outRate = math.max(0, conn:GetPacketsOutPerSec() or 0) end)
+            ctx.view.updateRateLabel:SetText(string.format("打开设置时收 %.1f / 发 %.1f 包/秒",inRate,outRate))
         else
-            ctx.view.updateRateLabel:SetText("数据更新频率：纯单机，无游戏服连接；界面采样 1 次/秒")
+            ctx.view.updateRateLabel:SetText("纯单机，无游戏服连接")
         end
         if ctx.view.adWatchLabel then
             ctx.view.adWatchLabel:SetText("激励视频观看（完成/请求）：" .. ctx.speed.adWatchStatsText())
         end
     end
 
-    function api.updateTelemetry(dt)
-        -- 连接速率：单机模式下 GetServerConnection() 返回 nil，这一整段都会跳过。
-        local conn
-        if network then pcall(function() conn = network:GetServerConnection() end) end
-        telemetry.connected = conn ~= nil
-        if conn then
-            local inBytes, outBytes, inRate, outRate = 0, 0, 0, 0
-            pcall(function() inBytes = math.max(0, conn:GetBytesInPerSec() or 0) end)
-            pcall(function() outBytes = math.max(0, conn:GetBytesOutPerSec() or 0) end)
-            pcall(function() inRate = math.max(0, conn:GetPacketsInPerSec() or 0) end)
-            pcall(function() outRate = math.max(0, conn:GetPacketsOutPerSec() or 0) end)
-            GD.AddTrafficBytes((inBytes + outBytes) * math.max(0, dt))
-            telemetry.inRate, telemetry.outRate = inRate, outRate
-        end
-        telemetry.sampleTimer = telemetry.sampleTimer + math.max(0, dt)
-        if telemetry.sampleTimer >= 1 then
-            telemetry.sampleTimer = telemetry.sampleTimer % 1
-            api.refreshTelemetryLabels()
-            GD.FlushTraffic()
-        end
-    end
 end

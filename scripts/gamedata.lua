@@ -128,6 +128,8 @@ local SkillTree = require('skill_tree_rules')
 M.SkillTree = SkillTree
 local DAY_TZ_OFFSET = 8 * 3600
 local mainSaveBlocked
+local combatFile
+local combatWrite={} -- 仅内部战斗事务可选分帧归档，其他 SaveNow 调用仍要求主档完成。
 
 --- 当前 UTC+8 自然日序号；用于每日统计和每日广告计数。
 function M.DayIndexUTC8()
@@ -137,7 +139,7 @@ end
 -- ---------------------------------------------------------------------------
 -- 存档 JSON 读写（沙箱路径；配置不走文件）
 -- ---------------------------------------------------------------------------
-local function writeJSON(path, t)
+local function writeJSON(path, t, mode)
     if path == SAVE_MAIN and mainSaveBlocked then
         print("[gamedata] 主存档只读: " .. mainSaveBlocked)
         return false
@@ -145,7 +147,17 @@ local function writeJSON(path, t)
     local ok, s = pcall(cjson.encode, t)
     if not ok then print("[gamedata] 存档编码失败: " .. tostring(s)) return false end
     if path == SAVE_MAIN then
-        local saved, reason, mustBlock = SafeSave.Write(path,s,fileSystem,File,FILE_READ,FILE_WRITE)
+        local saved,reason,mustBlock
+        if combatFile and mode==combatWrite and t.heroResources and t.heroResources.gear then
+            saved,reason,mustBlock=SafeSave.Checkpoint(combatFile,s)
+            combatFile.wrote=true
+        else
+            saved=true
+            if combatFile and combatFile.pending then
+                saved,reason,mustBlock=SafeSave.Flush(combatFile)
+            end
+            if saved then saved,reason,mustBlock=SafeSave.Write(path,s,fileSystem,File,FILE_READ,FILE_WRITE) end
+        end
         if not saved then
             print('[gamedata] 主存档保存失败: '..tostring(reason))
             if mustBlock then mainSaveBlocked = reason end
@@ -176,20 +188,20 @@ end
 -- 游戏逻辑不依赖这些计数，纯供设置页展示，且每次读取都重建自「当日已存字节」，
 -- 因此存档缺失 dailyTraffic 字段时按 0 处理即可，无需迁移。
 -- ---------------------------------------------------------------------------
-local trafficDirty = false
 -- M.main 由 LoadSaves() 建立，而最早的下载（UI.Init 加载字体）发生在它之前，
--- 这段字节先攒在这里，等存档就绪后并入当日累计。
-local pendingTrafficBytes = 0
+-- 下载和云上传只做内存计数。打开设置或已有保存时才合并，不单独请求写盘。
+local pendingTrafficBytes,pendingTrafficDay = 0,nil
 
 local function foldPendingTraffic()
     if pendingTrafficBytes <= 0 or not M.main then return end
     local today = M.DayIndexUTC8()
+    local bytes=pendingTrafficBytes
+    pendingTrafficBytes=0
+    if today~=pendingTrafficDay then return end
     if (M.main.dailyTraffic or {}).day ~= today then
         M.main.dailyTraffic = { day = today, bytes = 0 }
     end
-    M.main.dailyTraffic.bytes = (M.main.dailyTraffic.bytes or 0) + pendingTrafficBytes
-    pendingTrafficBytes = 0
-    trafficDirty = true
+    M.main.dailyTraffic.bytes = (M.main.dailyTraffic.bytes or 0) + bytes
 end
 
 --- 把一段真实发生的网络流量并入今日累计（跨自然日自动归零）。
@@ -197,8 +209,9 @@ end
 function M.AddTrafficBytes(n)
     n = tonumber(n)
     if not n or n <= 0 then return end
+    local today=M.DayIndexUTC8()
+    if today~=pendingTrafficDay then pendingTrafficBytes,pendingTrafficDay=0,today end
     pendingTrafficBytes = pendingTrafficBytes + n
-    foldPendingTraffic()
 end
 
 --- 今日累计网络流量（字节）
@@ -208,12 +221,6 @@ function M.TodayTrafficBytes()
     local rec = M.main and M.main.dailyTraffic
     if not rec or rec.day ~= M.DayIndexUTC8() then return 0 end
     return math.max(0, tonumber(rec.bytes) or 0)
-end
-
---- 仅当流量计数有变化时写盘，避免每帧触发存档 IO。
-function M.FlushTraffic()
-    if not trafficDirty or not M.main then return false end
-    return M.SaveNow()
 end
 
 local function hexToRGBA(hex)
@@ -786,8 +793,24 @@ function M.LoadSaves(isGM)
     if isGM ~= nil then defaultAutoRecordOn = isGM == true end
     local loaded = readJSON(SAVE_MAIN)
     mainSaveBlocked = nil
+    combatFile=nil
     if fileSystem:FileExists(SAVE_MAIN) and type(loaded) ~= 'table' then
         mainSaveBlocked = '主存档读取或解码失败，禁止覆盖'
+    end
+    if not mainSaveBlocked and GetPlatform and GetPlatform()=="Web" then
+        combatFile=SafeSave.CombatFile(SAVE_MAIN,fileSystem,File,FILE_READ,FILE_WRITE)
+        local recovered
+        local ok,reason=SafeSave.Recover(combatFile,function(text)
+            local decoded,data=pcall(cjson.decode,text)
+            if not decoded or type(data)~="table" or not loaded or type(data.heroResources)~="table"
+                or not data.heroResources.gear or not tonumber(data.savedAt)
+                or tonumber(data.savedAt)<(tonumber(loaded.savedAt) or 0)
+                or not checkResourceSection(data) or not Equipment.NewState(data.equipmentState) then return false end
+            recovered=data
+            return true
+        end)
+        if not ok then mainSaveBlocked=reason
+        elseif recovered then loaded=recovered end
     end
     local d = type(loaded) == 'table' and loaded or {}
     local resourceOk, resourceError = checkResourceSection(d)
@@ -1305,6 +1328,7 @@ end
 local combatSaveBatch, combatSaveRetry
 
 local function prepareMainSave()
+    foldPendingTraffic()
     if M.main and M.session.mode == "main" and M.session.run then
         M.TaskVisible()
     end
@@ -1315,23 +1339,57 @@ local function prepareMainSave()
     syncMainRunProgress()
 end
 
-function M.SaveNow()
+function M.SaveNow(mode)
     if mainSaveBlocked then return false end
     local perfStarted=SkillPerf.Begin()
     prepareMainSave()
-    local success = writeJSON(SAVE_MAIN, mainSaveData())
+    local success = writeJSON(SAVE_MAIN, mainSaveData(),mode)
     -- 即时保存仍返回真实结果；云推送/需回滚的操作也可在结算中强制落盘。
     if success then
-        -- 主档已含本次流量。写失败则留给下一个统计周期重试。
-        trafficDirty = false
         if combatSaveBatch and combatSaveBatch.main == M.main then combatSaveBatch.pending = false end
         if combatSaveRetry == M.main then combatSaveRetry = nil end
     end
     return SkillPerf.Finish("save",perfStarted,success)
 end
 
+-- 波间空场优先，每帧只做备份、替换、自动云同步中的一步。连续写入不重置等待时间。
+function M.StepCombatSave(dt,phase,work,cloudDue)
+    local job=combatFile
+    if not job then return cloudDue end
+    local wrote=job.wrote
+    job.wrote=nil
+    if mainSaveBlocked then return false end
+    if not job.pending and not cloudDue then
+        job.age,job.wait,job.retry=0,0,0
+        return false
+    end
+    local elapsed=math.max(0,dt or 0)
+    job.age=(job.age or 0)+elapsed
+    local gap=phase=="advance" or phase=="bossReady" or phase=="stageClear" or not phase
+    job.wait=gap and (job.wait or 0)+1 or 0
+    job.retry=math.max(0,(job.retry or 0)-elapsed)
+    if job.retry>0 then return false end
+    -- 刚击杀、刚处理装备或上一帧过慢都让一让。连续低帧时不无限等待。
+    if wrote then return false end
+    if job.age<6 then
+        if not gap and job.age<4 then return false end
+        if work>0.008 or (elapsed>0.033 and job.wait<6) then return false end
+    end
+    if job.pending then
+        local ok,reason,block=SafeSave.Step(job)
+        if not ok then
+            if block then mainSaveBlocked=reason end
+            job.retry=1
+            print("[gamedata] 战斗归档未完成: "..tostring(reason))
+        end
+        return false
+    end
+    job.age,job.wait=0,0
+    return cloudDue
+end
+
 -- 仅处理已初始化的源资源段。严禁在此将旧资产视为源物品或自动创建空账。
-local function commitHeroResources(prepare, ...)
+local function commitHeroResources(prepare, mode, ...)
     if mainSaveBlocked then return false, mainSaveBlocked end
     local st = M.main
     if not st or st.heroResources == nil then return false, "战斗资源尚未迁入" end
@@ -1341,22 +1399,22 @@ local function commitHeroResources(prepare, ...)
     if receipt.duplicate or section==st.heroResources then return true, receipt end
     local previous, savedAt, last = st.heroResources, st.saveUpdatedAt, st.lastActivityAt
     st.heroResources = section
-    local called, success = pcall(M.SaveNow)
+    local called, success = pcall(M.SaveNow,mode)
     if called and success then return true, receipt end
     st.heroResources, st.saveUpdatedAt, st.lastActivityAt = previous, savedAt, last
     return false, mainSaveBlocked or "战斗资源保存失败"
 end
 
 function M.ChangeHeroResources(kind, sequence, ...)
-    return commitHeroResources(require("hero_resource_save").prepare,kind,sequence,...)
+    return commitHeroResources(require("hero_resource_save").prepare,nil,kind,sequence,...)
 end
 
 function M.CommitCombatResources(queue,runId)
-    return commitHeroResources(require("hero_resource_save").prepareCombat,queue,runId)
+    return commitHeroResources(require("hero_resource_save").prepareCombat,combatWrite,queue,runId)
 end
 
 function M.CommitHeroDrops(ids,now,day,before)
-    return commitHeroResources(require("hero_resource_save").prepareDrops,ids,now,day,before)
+    return commitHeroResources(require("hero_resource_save").prepareDrops,combatWrite,ids,now,day,before)
 end
 
 -- BOSS 的技能点属于玩家主档；只接受当前正式主线或试炼会话，排除战斗模拟副本。
@@ -1514,7 +1572,7 @@ function M.WithCombatSaveBatch(run, action, ...)
     -- 嵌套施法/击杀共用外层边界；即使回调报错也先保存已实际入账的奖励。
     if batch.pending and batch.main == M.main then
         combatSaveRetry = batch.main
-        M.SaveNow() -- 失败保留重试标记，下一次实际会话结算再尝试。
+        M.SaveNow(combatWrite) -- 失败保留重试标记，下一次实际会话结算再尝试。
     end
     if not results[1] then error(results[2], 0) end
     return table.unpack(results, 2, results.n)

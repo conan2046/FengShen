@@ -218,7 +218,6 @@ return function(M, ctx)
         else M.equipmentMeditationElapsed = 0 end
         ctx.attributes.attrHoldTick(dt)    -- 属性 +/- 按钮长按连发
         ctx.settings.updateFps(dt)
-        ctx.settings.updateTelemetry(dt)
         ctx.feedback.updateCombatFeedback(dt)
         if not ctx.battle then M.ShieldEffect.Update(ctx.view.shieldEffect, nil); return end
     --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
@@ -282,6 +281,7 @@ return function(M, ctx)
 
     M.LuaTween=require("LuaTween")
     function M.Update(dt)
+        local frameStart=time:GetElapsedTime()
         M.LuaTween.Update(dt)
         ConfigPack.update()
         M.WarmNextMonsters()
@@ -329,7 +329,7 @@ return function(M, ctx)
         local pending = M.frameRefreshPending
         M.frameRefreshPending = nil
         -- 按击杀或按波同步时，等本帧掉落结算后再同步最终快照。
-        if pending.combatSync and pending.combatSync == GD.main then CloudSave.Push("auto") end
+        if pending.combatSync and pending.combatSync == GD.main then CloudSave.RequestCombatSync() end
         -- 同帧只提交最终显示；奖励、配装、被动和技能状态已在原回调即时更新。
         if pending.equip then M.RefreshEquip() end
         if pending.bag then M.RefreshBag() end
@@ -343,5 +343,6 @@ return function(M, ctx)
         require("hero_guide").update(M,ctx,dt)
         M.TrackCombatPower()
         if M.powerBanner then M.CombatPowerBanner.Update(M.powerBanner,dt) end
+        CloudSave.FinishFrame(dt,M.rt and M.rt.state,time:GetElapsedTime()-frameStart)
     end
 end
