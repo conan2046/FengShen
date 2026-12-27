@@ -45,9 +45,13 @@ return function(M, ctx)
         return false
     end
 
+    local function refreshSlots()
+        ctx.view.refreshHome(require("hero_gear_view").state(),true)
+    end
     function M.RefreshHeroHome()
         local state=GD.main and GD.main.equipmentState
         if ctx.view.refreshHome and state and ctx.pageShown=="battle" then
+            if M.DeferBattleView("slots",refreshSlots) then return end
             ctx.view.refreshHome(M.UsesHeroGear() and require("hero_gear_view").state() or state)
         end
     end

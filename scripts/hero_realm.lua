@@ -32,7 +32,7 @@ end
 local function amount(st,t)
     if t.kind==2 then return st.actor.level end
     if t.kind==3 then return st.gear.world end
-    if t.kind==5 then return st.gear.cleared>=t.stage and 1 or 0 end
+    if t.kind==5 then return tonumber(st.gear.cleared)>=t.stage and 1 or 0 end
     return st.realm and st.realm[t.kind==7 and "spent" or "kills"] or 0
 end
 
@@ -61,15 +61,16 @@ function M.record(st,kind,count)
 end
 
 function M.view(st)
-    local id=st.actor.title
+    -- 战斗提醒直接读取十进制存档字段，避免为三个目标解码整份背包。
+    local id=tonumber(st.actor.title)
     local data={rank=ranks[id],next=ranks[id+1],tasks={}}
     if not data.next then return data end
-    local mask=st.realm and st.realm.claimed or 0
+    local mask=tonumber(st.realm and st.realm.claimed) or 0
     data.canUpgrade=mask==7
     data.remind=data.canUpgrade
     for i,key in ipairs(source[id].goals) do
         local t=tasks[key]
-        local n=math.min(t.target,amount(st,t))
+        local n=math.min(t.target,tonumber(amount(st,t)))
         local got=mask&t.bit~=0
         local ready=not got and n>=t.target
         data.tasks[i]={id=key,kind=t.kind,target=t.target,stage=t.stage,value=n,claimed=got,ready=ready,

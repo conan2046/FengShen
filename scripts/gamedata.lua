@@ -147,6 +147,10 @@ local function writeJSON(path, t, mode)
     local ok, s = pcall(cjson.encode, t)
     if not ok then print("[gamedata] 存档编码失败: " .. tostring(s)) return false end
     if path == SAVE_MAIN then
+        if combatFile then
+            combatFile.confirmed=nil
+            combatFile.viewBusy=true
+        end
         local saved,reason,mustBlock
         if combatFile and mode==combatWrite and t.heroResources and t.heroResources.gear then
             saved,reason,mustBlock=SafeSave.Checkpoint(combatFile,s)
@@ -1329,7 +1333,8 @@ local combatSaveBatch, combatSaveRetry
 
 local function prepareMainSave()
     foldPendingTraffic()
-    if M.main and M.session.mode == "main" and M.session.run then
+    -- 旧任务需要同步计数。即时主线的进度已在资源事务内记录，visible 只构造显示数据。
+    if M.main and M.session.mode == "main" and M.session.run and not M.UsesHeroMainTask() then
         M.TaskVisible()
     end
     M.main.saveUpdatedAt = math.max(os.time(), M.main.saveUpdatedAt or 0)
@@ -1352,14 +1357,31 @@ function M.SaveNow(mode)
     return SkillPerf.Finish("save",perfStarted,success)
 end
 
+-- 帧尾准备候选装备时避开战斗写盘帧。判断用未乘游戏倍速的真实时间。
+function M.CanPrepareDrop(dt,work)
+    return combatFile and not mainSaveBlocked and not combatFile.viewBusy
+        and dt<=0.033 and work<=0.005 and (combatFile.age or 0)<4
+end
+
+-- 波间的前两个空闲帧留给备份与主档替换。临近兜底时限也优先归档。
+function M.CanRefreshBattleView(phase)
+    local job=combatFile
+    if not job or mainSaveBlocked then return true end
+    if job.viewBusy then return false end
+    if (job.retry or 0)>0.10 then return true end
+    if (job.age or 0)>=4 then return false end
+    return not job.pending or phase=="combat" or (job.wait or 0)>=2
+end
+
 -- 波间空场优先，每帧只做备份、替换、自动云同步中的一步。连续写入不重置等待时间。
-function M.StepCombatSave(dt,phase,work,cloudDue)
+function M.StepCombatSave(dt,phase,work,cloudDue,reserved)
     local job=combatFile
     if not job then return cloudDue end
     local wrote=job.wrote
-    job.wrote=nil
+    job.wrote,job.viewBusy=nil,nil
     if mainSaveBlocked then return false end
     if not job.pending and not cloudDue then
+        job.confirmed=nil
         job.age,job.wait,job.retry=0,0,0
         return false
     end
@@ -1372,19 +1394,31 @@ function M.StepCombatSave(dt,phase,work,cloudDue)
     -- 刚击杀、刚处理装备或上一帧过慢都让一让。连续低帧时不无限等待。
     if wrote then return false end
     if job.age<6 then
+        if reserved then return false end
         if not gap and job.age<4 then return false end
         if work>0.008 or (elapsed>0.033 and job.wait<6) then return false end
     end
     if job.pending then
+        local text=job.pending
         local ok,reason,block=SafeSave.Step(job)
         if not ok then
             if block then mainSaveBlocked=reason end
             job.retry=1
             print("[gamedata] 战斗归档未完成: "..tostring(reason))
+        elseif cloudDue and not job.pending then
+            -- 本帧已替换主档并读回校验，下一帧核对当前状态后再发云档。
+            job.confirmed=text
         end
         return false
     end
     job.age,job.wait=0,0
+    if cloudDue and job.confirmed then
+        local confirmed=job.confirmed
+        job.confirmed=nil
+        local ok,text=pcall(cjson.encode,mainSaveData())
+        -- 只在逐字节相同时复用落盘结果。期间若有新变化仍走原同步保存路径。
+        return true,ok and text==confirmed
+    end
     return cloudDue
 end
 
@@ -1413,8 +1447,8 @@ function M.CommitCombatResources(queue,runId)
     return commitHeroResources(require("hero_resource_save").prepareCombat,combatWrite,queue,runId)
 end
 
-function M.CommitHeroDrops(ids,now,day,before)
-    return commitHeroResources(require("hero_resource_save").prepareDrops,combatWrite,ids,now,day,before)
+function M.CommitHeroDrops(ids,now,day,before,preview)
+    return commitHeroResources(require("hero_resource_save").prepareDrops,combatWrite,ids,now,day,before,preview)
 end
 
 -- BOSS 的技能点属于玩家主档；只接受当前正式主线或试炼会话，排除战斗模拟副本。

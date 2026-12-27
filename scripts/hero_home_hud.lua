@@ -66,7 +66,6 @@ local function wallet(root,go,bindPressFeedback)
     local rules=require("hero_resources_config").rules
     local ids={require("hero_rune_config").pool.coin[1],rules.crystalItemId,rules.energyItemId}
     local ornament=require("hero_realm_skin").ornament
-    local empty
     for i,id in ipairs(ids) do
         local x=105+(i-1)*145
         local stone=id==rules.energyItemId
@@ -74,6 +73,7 @@ local function wallet(root,go,bindPressFeedback)
         box(root,x+10,61,131,27,{46,57,59,238},14)
         local b
         b=box(root,x,54,105,42,nil,nil,nil,"home_money_"..id,function()
+            local empty=stone and tonumber(Resources.balance(GD.main.heroResources,id))==0
             go(stone and (empty and "treasure" or "currency_tip") or "currency",id,b)
         end)
         -- 顶栏只取道具原图，奖励和背包仍按配置播放框特效。
@@ -88,8 +88,7 @@ local function wallet(root,go,bindPressFeedback)
     end
     return function(state)
         for id,w in pairs(fields) do
-            local amount=Resources.balance(state,id)
-            if id==rules.energyItemId then empty=amount==0 end
+            local amount=tonumber(Resources.balance(state,id))
             set(w,GD.fmtNum(amount),16)
         end
     end
@@ -139,23 +138,26 @@ function M.build(stage,page,go,bindPressFeedback)
         rect(7,6,12,12,6,nil,0xFFFFFF,2.5)
         path({17,16,24,23},nil,0xFFFFFF,3)
     end)
-    local previous
+    local previous,previousSection
     local function sync()
         local section=GD.main and GD.main.heroResources
         if not profile:IsVisible() or not section or not section.gear then return end
         -- 换阵可以只更新主档 pets。复用战斗面板缓存的失效条件。
         local panel=require("hero_gear_battle").panel()
-        if panel==previous then return end
+        if panel==previous and section==previousSection then return end
         refreshPortrait(section.gear)
-        local state=require("hero_resource_save").read(GD.main)
-        local actor=state.actor
+        local a=section.actor
+        local actor={profession=tonumber(a.profession),title=tonumber(a.title),
+            level=tonumber(a.level),experience=tonumber(a.experience)}
         local _,_,limit=require("hero_origin").check(actor)
         local title=require("hero_realm_config").titles[actor.title].name
         set(level,tostring(actor.level),16)
         set(rank,actor.level.."级 · "..title,22)
         experience(actor.experience/math.max(1,limit))
         set(xp,actor.experience.." / "..limit,16)
-        balance(state)
+        balance(section)
+        previousSection=section
+        if panel==previous then return end
         powerBar:SetPower(require("hero_power").calculate(panel))
         for key,w in pairs(values) do set(w,GD.fmtNum(Attr.get(panel,key)),18) end
         previous=panel

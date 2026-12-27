@@ -15,6 +15,8 @@ local glyphs={
 local size=1.3
 
 local function installBatch(holder)
+    -- Web 首次提交离屏字形网格会阻塞渲染。直接用下方同一组图集字形，保留布局与动画。
+    if GetPlatform and GetPlatform()=="Web" then return end
     if holder.textBatch_ then return end
     local batch=TextBatch.New(holder,{sheet='common',pad=0,blendGlyphs=true})
     if not batch then return end

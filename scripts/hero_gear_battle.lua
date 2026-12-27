@@ -6,6 +6,7 @@ local campaign=require("hero_campaign")
 local auto=require("hero_auto")
 local M={}
 local lastSection,lastPanel,epoch,lastPets,lastFormation,lastEquipped
+local preview
 local function clock()
     local now=math.floor(time:GetElapsedTime()*1000)
     epoch=epoch or os.time()*1000-now
@@ -47,12 +48,13 @@ local function cached(section,pets)
         and (not pets or lastFormation==pets.formation and lastEquipped==pets.equipped)
 end
 
--- 仅对白名单战斗事务续用面板。穿戴、升级、首通奖励和其他养成仍按快照失效。
-local function retainPanel(previous)
+-- 只复用对应快照的面板，成功穿戴时才切换到已算出的候选属性。
+local function retainPanel(previous,equippedPanel)
     local current=GD.main.heroResources
     if cached(previous,GD.main.pets) and previous.actor.level==current.actor.level
         and previous.actor.title==current.actor.title and previous.gear.world==current.gear.world then
         lastSection=current
+        if equippedPanel then lastPanel=equippedPanel end
     end
 end
 
@@ -61,6 +63,7 @@ function M.panel(core)
     local section=GD.main.heroResources
     local pets=GD.main.pets
     if not cached(section,pets) then
+        preview=nil
         lastPanel=gear.panel(save.read(GD.main),nil,nil,nil,pets)
         lastPets,lastFormation,lastEquipped=pets,pets and pets.formation,pets and pets.equipped
         lastSection=section
@@ -89,14 +92,35 @@ function M.equipmentChanged(core,action)
     core:applyPassives()
 end
 
+-- 空闲帧只计算首件候选面板，不推进随机数、队列、计时或穿戴。结算时再按实际设置决定动作。
+function M.prepareDrop()
+    local st=GD.main
+    local section=st and st.heroResources
+    local g=section and section.gear
+    local item=g and g.pending and g.pending[1]
+    if not item or not auto.enabled(g) or not cached(section,st.pets) then return false end
+    local id=tonumber(item.id)
+    if preview and preview.base==lastPanel and preview.id==id then return false end
+    -- 预计算不可阻断正式更新。失败后仍由原有事务校验并回滚。
+    local ok,panel=pcall(function()
+        local state=save.read(st)
+        return gear.panel(state,state.gear.pending[1],nil,nil,st.pets)
+    end)
+    preview={base=lastPanel,id=id,panel=ok and panel or nil}
+    return true
+end
+
 function M.resolveDrops(ids,core)
     local previous=GD.main.heroResources
     local before=cached(previous,GD.main.pets) and require("hero_power").calculate(lastPanel) or nil
     local now,day=clock()
-    local ok,result=GD.CommitHeroDrops(ids,now,day,before)
+    local panel=before and preview and preview.base==lastPanel and preview.id==ids[1] and preview.panel
+    local ok,result=GD.CommitHeroDrops(ids,now,day,before,panel)
     if ok then
-        if result.equipped then M.equipmentChanged(core,result.equipped)
-        else retainPanel(previous) end
+        preview=nil
+        retainPanel(previous,result.equippedPanel)
+        result.equippedPanel=nil
+        if result.equipped then M.equipmentChanged(core,result.equipped) end
     end
     return ok,result
 end
