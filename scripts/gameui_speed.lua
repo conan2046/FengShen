@@ -19,11 +19,10 @@ return function(M, ctx)
         notice = "因平台调整，广告无法观看，将直接给与奖励！希望给个五星好评"}
 
     api.adInFlight = false  -- 激励视频请求进行中（防连点）
-    local adWatchT = 0        -- 前台剩余秒数；请求另存墙钟截止时间，覆盖熄屏暂停。
     api.pendingSpeedIndex = nil
     api.pendingAdAction = nil   -- 技能宝箱或增益
     local adRequestSerial = 0
-    local activeAdRequest = nil  -- 每次请求独立保留奖励快照；超时结束本次请求，不发奖。
+    local activeAdRequest = nil  -- 每次请求独立保留账号、奖励来源和回调。
 
     -- ============================================================================
     -- 战斗加速（X1/X2/X3 单槽循环）+ 激励视频（解锁 X3，60 分钟）
@@ -136,12 +135,24 @@ return function(M, ctx)
     end
     local gameAdFinish   -- 前向声明（广告 watchdog 会调用它）
     function M.CheckAdWatchdog(dt)
-        if not api.adInFlight or not activeAdRequest then return end
-        adWatchT = adWatchT - math.max(0, dt or 0)
-        if adWatchT > 0 and os.time() < activeAdRequest.expiresAt then return end
         local request = activeAdRequest
+        if not request then return end
+        -- 主循环在后台暂停。回前台只开始等结果，绝不把停留在广告页的时间算成回调超时。
+        if dt == nil then
+            request.returnWait = GD.cfg.global.adWatchdogSec
+            return
+        end
+        if not request.returnWait then
+            -- 有些宿主覆盖游戏时仍在跑帧，没有前后台事件。等游戏重新收到操作才允许超时。
+            request.elapsed = request.elapsed + math.max(0, dt)
+            if request.elapsed > 1 and input and (input:GetNumTouches() > 0 or input:GetMouseButtonPress(MOUSEB_LEFT)) then
+                request.returnWait = math.max(3, GD.cfg.global.adWatchdogSec - request.elapsed)
+            end
+            return
+        end
+        request.returnWait = request.returnWait - math.max(0, dt)
+        if request.returnWait > 0 then return end
         request.timedOut = true
-        -- 与正常回调共用一次性结算，迟到回调不能发奖或清掉新请求。
         gameAdFinish({ success = false, msg = "ad response timeout" }, request)
     end
     -- X3 时长到期 → 自动恢复最高常规倍率（当前为 X2，每秒检查，Update 驱动）
@@ -195,89 +206,86 @@ return function(M, ctx)
         return #granted > 0
     end
 
-
-    -- 广告成功发奖：按 pending 来源分支（X3 时长 / 随机技能书），并计入每日次数
-    gameAdFinish = function(result, request)
-        if not request or request.finished then return end
-        request.finished = true
-        -- 旧请求回调不能清掉新请求的等待、奖励来源或广告静音状态。
-        if activeAdRequest == request then
-            activeAdRequest = nil
-            api.adInFlight = false
-            adWatchT = -1
-            api.pendingSpeedIndex, api.pendingAdAction = nil, nil
-            Audio.SetAdMuted(false)
+    local function grantLocalReward(request)
+        local granted = false
+        if request.speedIndex then
+            local index = request.speedIndex
+            local rule = assert(SPEED_RULES[index], "加速档位不存在: " .. tostring(index))
+            local durationSec = speedDurationSec(rule)
+            local base = math.max(os.time(), GD.main.speed3End or 0)
+            GD.main.speed3End = base + durationSec
+            -- 若等待时已切到极限，奖励仍属于主线，不覆盖极限当前倍速。
+            api.gameSetSpeed(index, false, true)
+            if rule.grantedText then
+                M.ShowTips(GD.TXT(rule.grantedText, api.speedMultiplierText(rule), math.floor(durationSec / 60)), nil, nil, true)
+            end
+            GD.AdConsumeDaily()   -- 沿用入口的每日次数
+            granted = true
+        elseif request.action then
+            local kind = request.action
+            local buffKind = kind:match("^buff_(.+)$")
+            if buffKind then
+                granted = GD.AdBuffGrant(buffKind)
+                M.ShowTips(granted and "增益时间增加60分钟" or "增益保存失败，请重试", nil, nil, true)
+            else
+                granted = kind == "skill" and grantAdSkillBook()
+            end
+            if granted and not buffKind then
+                GD.AdChestConsumeDaily(kind)
+            elseif not granted then
+                print("[ad] 宝箱奖励发放失败，未计次: " .. tostring(kind))
+            end
         end
-        print("[ad] 请求结算 #" .. request.serial .. " success=" .. tostring(result and result.success == true)
-            .. " delayed=" .. tostring(request.timedOut == true) .. " msg=" .. tostring(result and result.msg))
-        local ok = result and result.success == true
-        -- 世界等级只认本次完整播放，不能进入倍速的免广告或不可用补发分支。
-        if request.worldResult then
-            local expired = request.timedOut or os.time() >= request.expiresAt
-            request.worldResult(ok and not expired, expired and "广告响应超时，未扣充能" or "广告未完成，未扣充能")
+        if request.bypass and granted then M.ShowModal("温馨提示", M.AdPolicy.notice, "continue") end
+    end
+
+    -- 单独记账，页面关闭、倒计时结束等情况不会吞掉已完整观看的券。
+    local function grantCoupon()
+        local resources = GD.main and GD.main.heroResources
+        if not resources then return end
+        local seq = tonumber(resources.sequence.adCoupon or 0) + 1
+        local saved, receipt = GD.ChangeHeroResources("adCoupon", seq)
+        if saved and not receipt.duplicate then return receipt end
+        print("[ad] 广告券入账失败: " .. tostring(receipt))
+        M.ShowWarning("广告券保存失败，请检查存储空间", nil, nil, true)
+    end
+
+    gameAdFinish = function(result, request)
+        if not request or request.finished or activeAdRequest ~= request then return end
+        request.finished = true
+        activeAdRequest = nil
+        api.adInFlight = false
+        api.pendingSpeedIndex, api.pendingAdAction = nil, nil
+        Audio.SetAdMuted(false)
+
+        local ok = type(result) == "table" and result.success == true
+        local msg = type(result) == "table" and tostring(result.msg or "") or ""
+        print("[ad] 请求结算 #" .. request.serial .. " success=" .. tostring(ok) .. " msg=" .. msg)
+        if not request.bypass and request.account ~= GD.main then return end
+        if not ok then
+            local closed = msg:find("manual close", 1, true) or msg:find("跳过", 1, true)
+                or msg:find("关闭", 1, true) or msg:find("未完成", 1, true) or msg:find("skip", 1, true)
+            local reason = GD.TXT(request.timedOut and "ad_wait_timeout" or closed and "ad_close_no_reward" or "ad_fail")
+            if request.worldResult then request.worldResult(false, reason)
+            else M.ShowTips(reason, nil, nil, true) end
             return
         end
-        if not ok then
-            if request.action and request.action:match("^buff_") then
-                M.ShowTips(GD.TXT("ad_fail"), nil, nil, true)
-                return
-            end
-            if request.timedOut then
-                -- 无回调超时只解锁并恢复声音，不走广告不可用的补发奖励策略。
-                M.ShowTips(GD.TXT("ad_wait_timeout"), nil, nil, true)
-                return
-            end
-            local msg = tostring(result and result.msg or "")
-            local playedButIncomplete = msg:find("manual close", 1, true)
-                or msg:find("跳过", 1, true) or msg:find("关闭", 1, true)
-                or msg:find("未完成", 1, true) or msg:find("skip", 1, true)
-            if playedButIncomplete then
-                -- 广告已展示但玩家提前关闭：通道正常，不发奖、不弹补发提示
-                print("[ad] 玩家未完整观看，不发奖: " .. msg)
-                M.ShowTips(GD.TXT("ad_close_no_reward"), nil, nil, true)
-                return
-            end
-            -- 广告未拉起/加载失败/平台不支持：视为不可用，直接补发奖励并提示
-            print("[ad] 广告不可用，直接发放奖励: " .. msg)
-            request.bypass = true
-            ok = true
+
+        local coupon
+        if not request.bypass then
+            coupon = grantCoupon()
+            if request.entry then GD.AdWatchRecordComplete(request.entry) end
         end
-        if ok then
-            if request.entry and not request.bypass then GD.AdWatchRecordComplete(request.entry) end
-            local granted = false
-            if request.speedIndex then
-                local index = request.speedIndex
-                local rule = assert(SPEED_RULES[index], "加速档位不存在: " .. tostring(index))
-                local durationSec = speedDurationSec(rule)
-                local base = math.max(os.time(), GD.main.speed3End or 0)
-                GD.main.speed3End = base + durationSec
-                -- 若超时后已切到极限，奖励仍属于主线，不覆盖极限当前倍速。
-                api.gameSetSpeed(index, false, true)
-                if rule.grantedText then
-                    M.ShowTips(GD.TXT(rule.grantedText, api.speedMultiplierText(rule), math.floor(durationSec / 60)), nil, nil, true)
-                end
-                GD.AdConsumeDaily()   -- 完整观看成功 → 计入当日广告次数
-                granted = true
-            elseif request.action then
-                local kind = request.action
-                local buffKind = kind:match("^buff_(.+)$")
-                if buffKind then
-                    granted = GD.AdBuffGrant(buffKind)
-                    M.ShowTips(granted and "增益时间增加60分钟" or "增益保存失败，请重试", nil, nil, true)
-                else
-                    granted = kind == "skill" and grantAdSkillBook()
-                end
-                if granted and not buffKind then
-                    GD.AdChestConsumeDaily(kind)
-                elseif not granted then
-                    print("[ad] 宝箱奖励发放失败，未计次: " .. tostring(kind))
-                end
-            end
-            if request.bypass and granted then M.ShowModal("温馨提示", M.AdPolicy.notice, "continue") end
-        else
-            print("[ad] 广告未完成: " .. tostring(result and result.msg))
-            M.ShowTips(GD.TXT("ad_fail"), nil, nil, true)
+        -- 有通用领奖窗时合入同一张回执，其余入口使用独立到账提示。
+        local shown = false
+        local function appendCoupon(receipt)
+            if not coupon or shown or not receipt.grants then return end
+            table.insert(receipt.grants, coupon)
+            shown = true
         end
+        if request.worldResult then request.worldResult(true, nil, appendCoupon)
+        else grantLocalReward(request) end
+        if coupon and not shown then M.ShowTips("额外获得广告券 ×" .. coupon.count, nil, nil, true) end
     end
 
     function M.OnSpeedBtn()
@@ -315,7 +323,8 @@ return function(M, ctx)
         end
         api.gameSetSpeed(nx)
     end
-    -- 激励视频请求：防连点；无回调超时后结束请求、恢复操作。
+    -- 所有新视频入口调用 gameShowAd(done, 入口名)，无需登记或自行发券。
+    -- done(ok, reason, appendCoupon) 可在原奖励保存成功后用 appendCoupon(receipt) 合并领奖展示。
     function api.gameShowAd(worldResult,rewardEntry)
         if api.adInFlight then
             if worldResult then worldResult(false, "已有广告正在播放") end
@@ -354,17 +363,16 @@ return function(M, ctx)
             M.ShowWarning(GD.TXT("tip_feature_locked"), nil, nil, true) return
         end
         api.adInFlight = true
-        adWatchT = GD.cfg.global.adWatchdogSec
         adRequestSerial = adRequestSerial + 1
         local requestSerial = adRequestSerial
         local adEntry = worldResult and (rewardEntry or "world") or api.pendingSpeedIndex and "speed" or (api.pendingAdAction == "skill" and "chest_skill" or api.pendingAdAction)
         local request = {serial = requestSerial, speedIndex = api.pendingSpeedIndex, action = api.pendingAdAction, entry = adEntry,
-            expiresAt = os.time() + adWatchT, worldResult = worldResult}
+            account = GD.main, elapsed = 0, worldResult = worldResult}
         activeAdRequest = request
         GD.AdWatchRecordRequest(adEntry)
         Audio.SetAdMuted(true)
         -- 部分预览端可能同步回调，先等 SDK 确认接受，再结算第一条结果。
-        local waiting, immediate = worldResult ~= nil, nil
+        local waiting, immediate = true, nil
         local called, accepted = pcall(function()
             return sdk:ShowRewardVideoAd(function(result)
                 if waiting then
@@ -380,7 +388,7 @@ return function(M, ctx)
             gameAdFinish({ success = false, msg = "request failed" }, request)
             return
         end
-        if accepted == false or (worldResult and accepted ~= true) then
+        if accepted ~= true then
             gameAdFinish({ success = false, msg = "not accepted" }, request)
         elseif immediate then
             gameAdFinish(immediate, request)

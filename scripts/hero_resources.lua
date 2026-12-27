@@ -41,7 +41,7 @@ local itemById=require("hero_config_pages")(config.pages)
 local artById=require("hero_item_art_config")
 local displayItems={}
 local coupon=require("hero_coupon_config")
-displayItems[coupon.id]={nameCN="广告券",quality=4,type=2,icon=201,displayDesc="可在藏宝阁中兑换道具。"}
+displayItems[coupon.id]={nameCN="广告券",quality=4,type=2,icon=201,displayDesc="完整观看激励视频可获得，可在藏宝阁兑换道具或解锁每周进阶赏赐。"}
 -- 已下架的职业道具只保留旧档原始余额，不能参与新发奖或消费。
 function M.retiredItem(id)
     local ranges=config.retired
@@ -230,6 +230,7 @@ local function validate(state)
     for _,k in ipairs({"lastSkillAt","expPool","crystalPool","earnedXp"}) do checked(state[k]) end
     for _,k in ipairs({"cast","batch","recycle"}) do checked(state.sequence[k]) end
     checked(state.sequence.reward)
+    if state.sequence.adCoupon~=nil then checked(state.sequence.adCoupon) end
     if state.sequence.compose~=nil then checked(state.sequence.compose) end
     for stream,seed in pairs(state.random) do
         assert(type(stream)=="string" and stream~="" and checked(seed)>0 and seed<=0xffffffff)
@@ -331,6 +332,15 @@ function M.activity(state,seq,request)
     validDay(request.day)
     assert(request.day==require("hero_gear_battle").day(),"日期已变更，请重新打开活动")
     return draft,require("hero_activity").apply(draft,request,change,M.balance)
+end
+
+-- 按完整观看入账，与藏宝阁消费、各入口自身的领取次数分别计序。
+function M.adCoupon(state,seq)
+    local draft=begin(state,"adCoupon",seq)
+    if not draft then return state,{duplicate=true} end
+    local count=checked(require("data").global.adCouponPerWatch)
+    change(draft,coupon.id,count)
+    return draft,{itemId=coupon.id,count=count}
 end
 
 function M.couponShop(state,seq,request)
