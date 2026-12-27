@@ -71,7 +71,8 @@ end
 function M.powers(st)
     local list={}
     for _,p in ipairs(st.powers and st.powers.list or {}) do
-        for _,v in ipairs(p.randomAttributes) do
+        for i=1,require("hero_forge").available(p) do
+            local v=require("hero_forge").entry(p,i)
             local s=M.byId[tonumber(v.arg)]
             if tonumber(v.type)==147 and s and not s.slot then
                 local slot=tostring(p.type)

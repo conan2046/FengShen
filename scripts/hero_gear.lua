@@ -110,7 +110,7 @@ end
 function M.panel(state,preview,trace,scoring,petState,arena,context)
     local rows=equipmentRows(state.gear.worn,preview)
     local bonuses,flags
-    if state.skills and state.skills.powerSlots then
+    if state.skills and state.skills.powerSlots or state.powers and state.powers.training then
         bonuses,flags=require("hero_skill").powerAttributes(state,scoring)
     end
     if state.gear.rift and (state.gear.rift.markSlots or state.gear.rift.masterySteps) then

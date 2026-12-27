@@ -102,13 +102,17 @@ function M.attributes(st,scoring)
                 flags.ordinary=true
                 for _,a in ipairs(v.attributes)do rows[#rows+1]={type=a[1],scale=a[2]} end
             end
-            for j,e in ipairs(v.randomAttributes)do
+            local forge=require("hero_forge")
+            forge.addForge(rows,v)
+            for j=1,forge.available(v) do
+                local e=forge.entry(v,j)
                 if ordinary and M.level(st,i)>=cfg.rules[1].condition[j] or not ordinary and e.type==147 then
                     rows[#rows+1]=e
                 end
             end
         end
     end
+    if st.powers and st.powers.training then require("hero_forge").addTraining(rows,st.powers,worn) end
     if not scoring then
         local _,pass=M.effects(worn)
         for id in pairs(pass) do
@@ -159,24 +163,37 @@ function M.score(st,v)
 end
 
 function M.price(v)
+    if v.forge then return end
     local rule=cfg.prices[v.quality]
     if not rule or cfg.items[v.id].limit==0 then return end
     return rule.prices[math.min(#rule.prices,(v.refreshNum or 0)+1)]
 end
 
+local function refinedCost(v)
+    local prices=cfg.prices[v.quality].prices
+    local n,total=v.refreshNum,0
+    for i=1,math.min(#prices,n) do total=total+prices[i] end
+    return total+math.max(0,n-#prices)*prices[#prices]
+end
+-- 旧版洗炼每次成功付费才会增加 refreshNum。只追溯仍在库、能还原花费的实例。
+function M.restoreTraining(bag)
+    if bag.proficiency~=nil then return end
+    bag.proficiency=0
+    for _,v in ipairs(bag.list) do
+        if v.refreshNum then require("hero_forge").credit(bag,121,refinedCost(v)) end
+    end
+end
+
 function M.returns(st,v)
     local row=cfg.items[v.id]
     local pending=st.powers.pending
-    if not row or #row.materials==0 or v.locked or pending and pending.uid==v.uid
+    if not row or #row.materials==0 or v.locked or v.forge or pending and pending.uid==v.uid
         or (st.skills and st.skills.powerSlots or {})[tostring(v.type)]==v.uid then return end
     local sums={}
     for _,m in ipairs(row.materials)do sums[m[1]]=(sums[m[1]] or 0)+m[2] end
     if v.refreshNum then
         local rule=cfg.prices[v.quality]
-        local n,total=v.refreshNum,0
-        for i=1,math.min(#rule.prices,n) do total=total+rule.prices[i] end
-        total=total+math.max(0,n-#rule.prices)*rule.prices[#rule.prices]
-        sums[rule.item]=(sums[rule.item] or 0)+total*cfg.rules[1].refund//10000
+        sums[rule.item]=(sums[rule.item] or 0)+refinedCost(v)*cfg.rules[1].refund//10000
     end
     return sums
 end
@@ -222,6 +239,7 @@ function M.plan(st,slot)
 end
 
 function M.validate(bag)
+    require("hero_forge").validate(bag)
     for k,l in pairs(bag.levels or {})do
         local slot=tonumber(k)
         assert(slot and math.tointeger(slot) and slot>=1 and slot<=12 and tostring(slot)==k and cfg.levels[l],"器灵强化等级无效")
@@ -234,7 +252,7 @@ function M.validate(bag)
             if e.refreshable then assert(e.refreshable==1);count=count+1 end
         end
         if v.refreshNum or count>0 then
-            assert(cfg.items[v.id] and M.price(v) and count>0 and count<=cfg.items[v.id].limit
+            assert(cfg.items[v.id] and cfg.prices[v.quality] and (count>0 or require("hero_forge").sealed(v.id)>0) and count<=cfg.items[v.id].limit
                 and v.refreshNum and v.refreshNum>=count and v.refreshNum<=0xffffffff,"洗炼次数无效")
         end
         if pending and pending.uid==v.uid then
@@ -249,6 +267,7 @@ end
 
 function M.salvage(st,ids,change)
     local bag=assert(st.powers,"尚未获得器灵")
+    M.restoreTraining(bag)
     if st.gear then require("hero_duobao").track(st) end
     local totals,selected=M.materials(st,ids)
     local keep={}
@@ -270,7 +289,7 @@ local function ancestor(row)
     return row and row.season==1 and row.hidden~=1 and fusionQualities[row.quality]
 end
 function M.canFuse(st,v)
-    if not v or not ancestor(cfg.items[v.id]) or v.locked or v.refreshNum then return false end
+    if not v or not ancestor(cfg.items[v.id]) or v.locked or v.refreshNum or v.forge then return false end
     local pending=st.powers.pending
     return (not pending or pending.uid~=v.uid)
         and (st.skills and st.skills.powerSlots or {})[tostring(v.type)]~=v.uid
@@ -327,7 +346,10 @@ function M.apply(st,req,change)
     local bag=assert(st.powers,"尚未获得器灵")
     local action=req.action
     local result={action=action}
-    if action=="salvage" then
+    local forging=action=="forge" or action=="forgeUp" or action=="resetForge" or action=="train" or action=="expertise"
+    if forging then
+        require("hero_forge").apply(st,req,change,all,result)
+    elseif action=="salvage" then
         result.rewards=M.salvage(st,req.ids,change)
     elseif action=="fuse" then
         result.uid=fuse(st,all,req.ids)
@@ -352,6 +374,11 @@ function M.apply(st,req,change)
             v.locked=not v.locked and 1 or nil
         elseif action=="equip" then
             local prev=worn[v.type]
+            if v.quality==11 and not (prev and prev.quality==11) then
+                local n=0
+                for _,item in pairs(worn) do if item.quality==11 then n=n+1 end end
+                assert(n<2,"永恒器灵最多装配两件")
+            end
             assert((prev and prev.uid or 0)==req.previous and prev~=v,"装配已变化")
             st.skills=st.skills or {active={},passive={},points={}}
             local x=st.skills
@@ -359,6 +386,8 @@ function M.apply(st,req,change)
             x.powerSlots[tostring(v.type)]=v.uid
         elseif action=="roll" then
             assert(not bag.pending,"请先处理待选词条")
+            assert(not v.forge,"请先重置铸造")
+            assert(req.index<=require("hero_forge").available(v),"该词条尚未解锁")
             local price=assert(M.price(v),"该品质不可洗炼")
             local e=assert(v.randomAttributes[req.index],"请选择词条")
             local n=0
@@ -366,6 +395,7 @@ function M.apply(st,req,change)
             assert(e.refreshable or n<row.limit,"洗炼位置已达上限")
             assert(price==req.cost and (st.items["121"] or 0)>=price,"洗炼材料不足或价格已变化")
             change(st,121,-price)
+            require("hero_forge").credit(bag,121,price)
             local item,seed=special.reroll(v.id,req.index,st.random.spirit or st.random.gear)
             st.random.spirit=seed
             v.refreshNum=(v.refreshNum or 0)+1
@@ -381,7 +411,7 @@ function M.apply(st,req,change)
             bag.pending=nil
         else error("未知器灵操作") end
     end
-    if st.skills and (action=="equip" or action=="upgrade" or action=="choose") then
+    if st.skills and (forging or action=="equip" or action=="upgrade" or action=="choose") then
         st.sequence.skills=(st.sequence.skills or 0)+1
     end
     require("hero_resources").restore(st)

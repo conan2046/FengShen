@@ -2,6 +2,8 @@
 local UI=require("urhox-libs/UI")
 local GD=require("gamedata")
 local Q=require("hero_spirit")
+local Forge=require("hero_forge")
+local function day() return require("hero_gear_battle").day() end
 local cfg=Q.cfg
 local save=require("hero_resource_save")
 local M={}
@@ -120,6 +122,7 @@ local function commit(req,after)
  local ctx=c
  if not ctx or ctx.busy then return end
  ctx.busy=true
+ req.day=day()
  local ok,result=GD.ChangeHeroResources("spirit",(ctx.st.sequence.spirit or 0)+1,req)
  ctx.busy=false
  if not ok then ctx.opt.notify((tostring(result):gsub("^.-:%d+: ","")));return end
@@ -168,9 +171,12 @@ function M.preview(opt,parent,st,id,level,w,h)
   local amount=require("hero_special").base(a[2],level,Q.level(st,row.slot))
   add(def.nameCN.."   "..value(amount,true),26,ink)
  end
- add("秘境灵韵  +"..row.power,24,brown)
+ if row.season then add("秘境灵韵  +"..row.power,24,brown) end
  add("随机属性",26,brown)
- for j=1,#spec.groups do add("随机词缀  "..j.."    ·    获得时揭晓",22,muted) end
+ for j=1,#spec.groups do
+  local locked=j>#spec.groups-Forge.sealed(id)
+  add("随机词缀  "..j.."    ·    "..(locked and "铸造 +"..((j-4)*3).." 解锁" or "获得时揭晓"),22,muted)
+ end
  local suit=sets[row.suit]
  if suit then
   local n=counts[row.suit] or 0
@@ -279,7 +285,8 @@ function M.bookPreview(opt,parent,id,w,screenH,onClose)
  heading(body,y+3,"属性",366)
  y=y+45
  for i=1,#source.groups do
-  word(body,"随机词条",183,y,260,33,21,muted)
+  local locked=i>#source.groups-Forge.sealed(id)
+  word(body,locked and "随机词条  ·  铸造 +"..((i-4)*3).." 解锁" or "随机词条",183,y,260,33,21,muted)
   if i<#source.groups then rect(body,183,y+20,284,1,"#A4C4DC") end
   y=y+42
  end
@@ -387,11 +394,19 @@ stats=function()
  for _,v in pairs(c.worn)do
   if cfg.items[v.id] then
   for _,e in ipairs(v.attributes)do add(e[1],0,e[2],true)end
-  for _,e in ipairs(v.randomAttributes)do
+  for i=1,Forge.available(v) do
+   local e=Forge.entry(v,i)
    if e.up~=0 then add(e.type,e.arg,e.up,attr.definition(e.type).viewType==1)end
    if e.scale~=0 then add(e.type,e.arg,e.scale,true)end
   end
   end
+ end
+ local extra={}
+ for _,v in pairs(c.worn) do Forge.addForge(extra,v) end
+ Forge.addTraining(extra,c.st.powers,c.worn)
+ for _,e in ipairs(extra) do
+  if (e.up or 0)~=0 then add(e.type,e.arg or 0,e.up,e.type~=129 and attr.definition(e.type).viewType==1) end
+  if (e.scale or 0)~=0 then add(e.type,e.arg or 0,e.scale,true) end
  end
  table.sort(rows,function(a,b)
   if (a.arg==0)~=(b.arg==0) then return a.arg==0 end
@@ -424,7 +439,8 @@ details=function(selected)
   local row=cfg.items[v.id]
   local suit=sets[row.suit]
   local top=132
-  local y=306+#v.randomAttributes*41+8
+  local visible=Forge.available(v)
+  local y=306+visible*41+8
   local parts,descs={},{}
   local endY=y-12
   if suit then
@@ -437,7 +453,7 @@ details=function(selected)
     endY=endY+23*#descs[i]+7
    end
   elseif row.season or row.effect>0 then
-   descs=lines((row.season and ("秘境灵韵 +"..row.power.."\n") or "")..
+   descs=lines((row.season and ("秘境灵韵 +"..(row.power+Forge.energy(v)).."\n") or "")..
        (row.effect>0 and cfg.passives[row.effect].definitionCN or ""),10)
    endY=y+43+27*#descs
   end
@@ -468,10 +484,11 @@ details=function(selected)
    word(panel,num,230,y,84,30,20,brown,nil,"right")
   end
   pair(235,attr.definition(v.attributes[1][1]).nameCN,value(v.attributes[1][2],true))
-  heading(panel,272,"属性",302)
-  for i,e in ipairs(v.randomAttributes)do
+  heading(panel,272,v.forge and "铸造 +"..v.forge.level or "属性",302)
+  for i=1,visible do
+   local e=Forge.entry(v,i)
    local range=entry(e.entryId).effect[2]
-   local pct=range[2]>range[1] and (e.up-range[1])/(range[2]-range[1]) or 1
+   local pct=range[2]>range[1] and (v.randomAttributes[i].up-range[1])/(range[2]-range[1]) or 1
    assert(pct>=0 and pct<=1)
    local y=306+(i-1)*41
    pair(y,attrName(e),value(e.up,attr.definition(e.type).viewType==1))
@@ -619,7 +636,7 @@ local function chooseFilter()
  options("选择部位",entries)
 end
 local function desc(e)
- return attrName(e).." "..value(e.up,attr.definition(e.type).viewType==1)
+ return attrName(e).." "..value(e.up,e.type~=129 and attr.definition(e.type).viewType==1)
 end
 refine=function(v)
  local pending=c.st.powers and c.st.powers.pending
@@ -654,7 +671,8 @@ refine=function(v)
  local row=cfg.items[v.id]
  local n=0
  for _,e in ipairs(v.randomAttributes)do if e.refreshable then n=n+1 end end
- for i,e in ipairs(v.randomAttributes)do
+ for i=1,Forge.available(v) do
+  local e=v.randomAttributes[i]
   entries[i]={desc(e)..(e.refreshable and "    已洗炼" or ""),function()
    if n>=row.limit and not e.refreshable then c.opt.notify("洗炼位置已达上限");return end
    local price=Q.price(v)
@@ -664,6 +682,148 @@ refine=function(v)
   end,e.refreshable}
  end
  options("洗炼  "..n.."/"..row.limit,entries)
+end
+
+local function forgePage(v,stone)
+ local F=Forge.cfg
+ if not v then
+  local rows={}
+  local function append(item,mark)
+   if not item or not F.items[item.id] then return end
+   local row=cfg.items[item.id]
+   rows[#rows+1]={mark.." · "..(row.season and "蚀梦" or "普通").."  "..row.nameCN.."  "..item.level.."级"..
+    (item.forge and "  +"..item.forge.level or ""),function()forgePage(item)end,item.forge~=nil}
+  end
+  for i=1,12 do append(c.worn[i],"装配") end
+  for _,item in ipairs(c.bag) do append(item,"背包") end
+  if #rows==0 then info("器灵铸造","仅限太古及以上器灵，可从普通秘境第121层起获取。");return end
+  options("选择铸造器灵",rows)
+  return
+ end
+ local row,f=F.items[v.id],v.forge
+ local p=modal("器灵铸造",912)
+ local level=f and f.level or 0
+ local sealed=row.sealed>0
+ local function back()forgePage(v,stone)end
+ local function done(result)
+  forgePage(c.all[v.uid])
+  local msg=result.index and ("第 "..result.index.." 条属性已强化") or result.refund and ("返还百炼铁 ×"..result.refund) or "铸造成功"
+  c.opt.notify(msg,"success")
+ end
+ local function held(id)return c.st.items[tostring(id)] or 0 end
+ local function spend(id,n,y)
+  require("hero_detail_ui").cost(p,id,n,held(id),303,y,486,40,23)
+ end
+ gear(p,106,139,v,102)
+ word(p,cfg.items[v.id].nameCN.."  ·  "..(sealed and "蚀梦" or "普通"),321,114,280,44,26,ink)
+ word(p,f and ("铸造 +"..level.."   上限 +"..Forge.maxLevel(v)) or "尚未铸造",314,161,279,40,24,active)
+ D.button(p,"forge_pick","换一件",503,139,true,function()forgePage()end,true)
+ for i=1,5 do
+  local x=89+(i-1)*107
+  local on=level>=i*3
+  local unlocked=f and i<=f.count
+  local mod=F.slots[row.slots[i]].mods[1]
+  rect(p,x,255,99,87,on and "#C3ECD9" or "#DFEDF5",on and "#529877" or "#A1BCD0",10)
+  word(p,"+"..i*3,x,236,93,33,22,on and active or brown)
+  word(p,on and attr.definition(mod[1]).nameCN or unlocked and "待激活" or "未开启",x,273,94,30,19,on and active or muted)
+ end
+ local mods={}
+ Forge.addForge(mods,v)
+ local body=scroller(p,c.opt,303,412,520,184,math.max(184,(#mods+Forge.available(v))*35+18),"forge_stats")
+ local y=21
+ local function line(s,color)
+  word(body,s,260,y,498,33,22,color);y=y+35
+ end
+ for _,a in ipairs(mods) do line("铸造  "..desc(a),active) end
+ for i=1,Forge.available(v) do
+  local n=f and f.stars[tostring(i)]
+  line(desc(Forge.entry(v,i))..(n and "   "..n.."星" or ""),n and active or ink)
+ end
+ rect(p,303,514,526,1,"#A4C4DC")
+ word(p,sealed and "+3、+6 开启新词条，+9、+12、+15 随机升星" or "初铸和每激活一格，随机强化一条原属性",303,540,545,35,21,brown)
+ stone=stone or (f and f.stone) or row.stones[1][1]
+ local need
+ for i,m in ipairs(row.stones) do
+  local id=m[1]
+  local x=303+(i-(#row.stones+1)/2)*172
+  local chosen=id==stone
+  if chosen then need=m[2] end
+  rect(p,x,613,160,98,chosen and "#CCF1DD" or "#DFEDF5",chosen and "#529877" or "#A1BCD0",10)
+  D.icon(p,id,x-47,594,44)
+  word(p,require("hero_resources").item(id).nameCN,x+22,594,100,33,21,ink)
+  local range=F.stones[id]
+  word(p,v.goldFive and id==240 and "固定 5 格" or range.low.." 至 "..range.high.." 格",x,636,140,31,20,chosen and active or muted)
+  tap(p,"stone_"..id,x,613,159,98,function()forgePage(v,id)end)
+ end
+ spend(stone,need,697)
+ local cost=Forge.nextCost(v)
+ if cost then spend(242,cost,750)
+ else word(p,f and "已达到当前格数上限" or "铸造后可用百炼铁升级",303,750,495,42,22,muted) end
+ local refund=f and Forge.refund(v) or 0
+ local warning="返还百炼铁 ×"..refund.."，铸石不返。\n"..(sealed and "第5、6条和铸造效果会清除。" or "铸造效果和升星会清除。")
+ D.button(p,"forge_cast",f and "重铸" or "铸造",128,836,false,function()
+  if f and stone<f.stone then c.opt.notify("不能使用更低品质铸石");return end
+  if held(stone)<need then c.opt.notify("铸石不足");return end
+  local function cast()commit({action="forge",uid=v.uid,level=level,stone=stone},done)end
+  if f then confirm("确认重铸",warning,cast,back,{id=stone,need=need,have=held(stone)}) else cast() end
+ end,true)
+ D.button(p,"forge_upgrade","升级",303,836,not cost,function()
+  if not cost then c.opt.notify(f and "当前格数已达上限" or "请先铸造");return end
+  commit({action="forgeUp",uid=v.uid,level=level,cost=cost},done)
+ end,true)
+ D.button(p,"forge_reset","重置",478,836,true,function()
+  if not f then c.opt.notify("尚未铸造");return end
+  confirm("确认重置",warning,function()commit({action="resetForge",uid=v.uid,level=level},done)end,back)
+ end,true)
+end
+
+local function trainPage(quick)
+ local bag=c.st.powers or {}
+ local steps=bag.training or 0
+ local total=steps//12
+ local part=steps%12+1
+ if quick==nil then quick=bag.quickTrain==1 end
+ local target,cost=Forge.masteryPlan(bag,quick)
+ local p=modal("器灵专精",936)
+ local function again()trainPage(quick)end
+ word(p,"专精 "..total.." 级    ·    本轮 "..(steps%12).." / 12",303,101,524,46,28,active)
+ for i,row in ipairs(Forge.cfg.parts) do
+  local x,y=102+(i-1)%4*134,173+(i-1)//4*64
+  rect(p,x,y,124,53,i==part and "#CCF1DD" or "#DFEDF5",i==part and "#529877" or "#A1BCD0",8)
+  word(p,V.slots[slots[i]].suffix.." "..Forge.partLevel(steps,i),x,y,117,42,21,i==part and active or ink)
+ end
+ local nextRow=Forge.cfg.parts[part]
+ word(p,"下一级  "..V.slots[slots[part]].suffix.." · "..attr.definition(nextRow.stat).nameCN..value(nextRow.scale,true),303,362,532,41,23,brown)
+ word(p,"熟练度  "..(bag.proficiency or 0).." / "..cost,303,406,522,40,24,(bag.proficiency or 0)>=cost and active or "#983D28")
+ D.button(p,"train_quick",quick and "已选快速" or "快速",131,467,not quick,function()trainPage(not quick)end,true)
+ D.button(p,"train_up","提升"..(target-steps).."次",304,467,false,function()
+  if (bag.proficiency or 0)<cost then c.opt.notify("熟练度不足");return end
+  commit({action="train",target=target,cost=cost,quick=quick},again)
+ end)
+ D.button(p,"train_help","说明",478,467,true,function()
+  local a=modal("专精说明",460,again)
+  for i,s in ipairs({"每轮依次提升十二个部位，总专精升一级。","洗炼每消耗 1 份器灵精华获得 10 点。","清波、紫晶、赤金每颗分别获得","5、100、2000 点熟练度。","每实际损耗 1 个百炼铁获得 1 点。","免费操作与可返还材料不计入。","达到等级后，点击对应技能激活或升级。"}) do
+   word(a,s,303,80+i*44,546,41,23,ink)
+  end
+ end,true)
+ heading(p,544,"专精技能",606)
+ local titles={"器灵基础属性","物理、元素伤害","物理、元素抗性","命中与闪避","最终伤害与减伤"}
+ for i=1,5 do
+  local cur,nextRow=Forge.buff(bag,i),Forge.buff(bag,i,1)
+  local row=cur or nextRow
+  local y=604+(i-1)*67
+  local can=nextRow and total>=nextRow.limit
+  if i>1 then rect(p,303,y-34,510,1,"#A4C4DC") end
+  local function amount(b)return b and value(i==1 and b.mastery or b.mods[1][2],true) or "0%" end
+  word(p,row.nameCN.." "..(cur and cur.level or 0).."级",142,y,185,45,22,ink)
+  word(p,titles[i],315,y-15,194,29,19,brown)
+  word(p,amount(cur)..(nextRow and " → "..amount(nextRow) or ""),315,y+14,194,28,19,active)
+  if can then
+   D.button(p,"train_skill_"..i,cur and "升级" or "激活",491,y,false,function()
+    commit({action="expertise",group=i,level=nextRow.level},again)
+   end,true)
+  else word(p,nextRow and "专精"..nextRow.limit.."级" or "已满级",491,y,139,42,21,muted) end
+ end
 end
 
 local function slotsMenu()
@@ -1005,10 +1165,25 @@ draw=function()
   return
  end
  page.back(footer,opt,"spirit_back",M.close)
- local refineX=page.tabX(1,2)
- page.bottomTab(footer,refineX,1234,"洗炼",false)
- page.bottomTab(footer,page.tabX(2,2),1234,"器灵",true)
- tap(footer,"refine",refineX,1234,154,78,function()refine()end)
+ for i,label in ipairs({"器灵","洗炼","铸造","专精"}) do
+  local x=177+(i-1)*150
+  local hint=i>=3 and Forge.hint(st,day(),i==4)
+  page.bottomTab(footer,x,1234,label,i==1,hint~=nil and hint~=false)
+  if i>1 then
+   tap(footer,({"","refine","forge","train"})[i],x,1234,148,78,function()
+    if hint then opt.notify(hint);return end
+    if i==2 then refine() elseif i==3 then forgePage() else trainPage() end
+   end)
+  end
+  if i==4 and not hint and st.powers then
+   for groupId=1,5 do
+    local nextRow=Forge.buff(st.powers,groupId,1)
+    if nextRow and nextRow.limit<=(st.powers.training or 0)//12 then
+     require("hero_auto_fx").diamond(footer,x+60,1209,"spirit_skill_ready");break
+    end
+   end
+  end
+ end
 end
 
 function M.open(opt,close)

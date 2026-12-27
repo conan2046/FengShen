@@ -151,7 +151,9 @@ function M.view(st,day,normalMode,now)
     local rank,energy=1,Marks.effects(r)
     local slots=st.skills and st.skills.powerSlots or {}
     for _,p in ipairs(st.powers and st.powers.list or {}) do
-        if slots[tostring(p.type)]==p.uid and cfg.spirits[p.id] then energy=energy+cfg.spirits[p.id].power end
+        if slots[tostring(p.type)]==p.uid and cfg.spirits[p.id] then
+            energy=energy+cfg.spirits[p.id].power+require("hero_forge").energy(p)
+        end
     end
     for k,v in ipairs(cfg.energy) do if v.required<=energy then rank=math.max(k,rank) end end
     local reason
@@ -374,6 +376,9 @@ function M.apply(st,req,change)
         return challenge(st,req,v,change)
     end
     assert(not r.active,"请先完成或放弃本局")
+    if op=="riftShop" or op=="ancientGift" then
+        return st,require("hero_forge").shop(st,req,change)
+    end
     if op=="autoPlan" then return Auto.save(st,v,req) end
     if op=="keyBox" then
         assert(v.age<=rule.durationDays,"本期秘境已结束")
