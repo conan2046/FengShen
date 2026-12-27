@@ -33,7 +33,9 @@ def snapshot(resources):
         require(all(int(x)==x for x in r[14:18]), "倍率与战力需整数")
         # 封神牧场挑战时限取参考 warTime 的两倍，源表 seconds 直接存最终秒数。
         seconds = r[7] * 2
-        levels.append([i,r[4],str(int(r[17])),r[5],r[6],seconds,[str(int(v)) for v in r[14:17]],r[10][0]])
+        # 单机后百层只压缩进场等级，保留对应原层的战力、倍率及奖励。
+        level = r[4] if i <= 100 else 1048 + ((i - 100) * 996 + 50) // 100
+        levels.append([i,level,str(int(r[17])),r[5],r[6],seconds,[str(int(v)) for v in r[14:17]],r[10][0]])
     groups = [[r[1],r[0],r[2],r[3]] for r in rows("warMonsterGroup") if r[0] in (1001,1012)]
     roles, props = table("role"), table("gRoleProp")
     ids = sorted({i for g in groups for spawn in g[3] for i in spawn[3][::3]})

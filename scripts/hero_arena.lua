@@ -270,6 +270,10 @@ function M.localSession(opt)
             resources,result=R.reward(st,st.sequence.reward+1,{day=cal.day,mode="fixed",
                 ids={battle.won and band.win or band.lose},costs={{itemId=rule.ticket,count=count}},
                 accepts=function(id) return id==rule.refreshItem or id==108 end})
+            -- 主动挑战和复仇共用结算草稿，随奖励和战报一起保存。守擂不计。
+            if battle.won then
+                resources.gear.arenaWins=(resources.gear.arenaWins or 0)+1
+            end
             if resources.relic then require("hero_relic").credit(resources,8) end
             result.battle=battle
             result.delta=draft.score-record.score
@@ -335,7 +339,12 @@ function M.mainSession(gd,name)
     local function persist(nextState,expected)
         if gd.main~=main or main.heroResources~=section or main.heroArena~=record
             or (record and record.revision or 0)~=expected then return false end
-        local nextSection=nextState.resources==st and section or save.stage(main,nextState.resources).heroResources
+        -- 首次写入也可能只是守擂，先把旧档胜场固化，避免新战报挤掉旧记录。
+        local imported=section.gear.arenaWins==nil and st.gear.arenaWins~=nil
+        local nextSection=section
+        if nextState.resources~=st or imported then
+            nextSection=save.stage(main,nextState.resources).heroResources
+        end
         local savedAt,last=main.saveUpdatedAt,main.lastActivityAt
         main.heroResources,main.heroArena=nextSection,nextState.record
         local ok,written=pcall(gd.SaveNow)

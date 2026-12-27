@@ -28,7 +28,21 @@ function M.read(main)
     local section=main.heroResources
     if section==nil then return nil,"legacy" end
     assert(type(section)=="table" and (section.version=="1" or section.version=="2"),"战斗资源版本无效")
-    return R.restoreDecoded(convert(section,false))
+    local state=convert(section,false)
+    local g,arena=state.gear,main.heroArena
+    -- 旧档仅在解码副本中补算仍可核实的主动胜场。随下一次资源写入固化，含零胜。
+    if g and g.arenaWins==nil and arena and arena.logs then
+        local seen={}
+        g.arenaWins=0
+        for _,row in ipairs(arena.logs) do
+            local id=tonumber(row.id)
+            if id and not seen[id] and row.won==true and row.defending==false and not row.skipped then
+                seen[id]=true
+                g.arenaWins=g.arenaWins+1
+            end
+        end
+    end
+    return R.restoreDecoded(state)
 end
 
 -- 只读试转。保留不可直接兑换的所有原字段，试算用独立副本，拒绝覆盖已有资源段。

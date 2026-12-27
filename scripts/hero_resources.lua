@@ -178,6 +178,7 @@ local function validate(state)
     end
     if state.gear then
         require("hero_gear").validate(state)
+        if state.gear.arenaWins~=nil then checked(state.gear.arenaWins) end
         if state.gear.duobao then require("hero_duobao").validate(state) end
         require("hero_main_task").validate(state.gear)
         if state.gear.gems or state.gear.gemCycle then require("hero_gems").validate(state) end

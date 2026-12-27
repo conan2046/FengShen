@@ -28,6 +28,11 @@ def snapshot(folder):
     base, patch = read("base")["lib"], read("patch")["data"]
     def rows(key):
         return {r[0]:r for r in base[key]["data"]+patch.get(key,[])}.values()
+    def unlock(row):
+        if row[0] == 6:
+            require(row[8] == [40,6], "龙吉公主原始矿工条件变化")
+            return [40,16]  # 封神改用灵田总仆役数，初始 10 人，再招募 6 人。
+        return row[8]
     g={**base["tGlobalConfig"]["data"],**patch.get("tGlobalConfig",{})}
     require(g["LibraryArea"]=={"row":6,"list":5},"棋盘尺寸")
     rule=[1,1,40,g["LibrarySpiritPointItemId"],g["LibrarySpiritPointMax"],g["LibrarySpiritPointRecoverTime"],
@@ -35,7 +40,7 @@ def snapshot(folder):
     sizes={1:[1,1],4:[2,2],6:[2,3]}
     return {"规则":[rule],"书格":[[*r[:3],*r[4:6]] for r in rows("tSearchLibrary")],
         "神像":[[*r[:2],*sizes[r[4]],*r[5:7]] for r in rows("tStatueGrid")],
-        "仙师":[[r[0],NAMES[r[0]-1],r[3],r[8],*r[11:15],r[16]] for r in rows("tNpcList") if not r[10]],
+        "仙师":[[r[0],NAMES[r[0]-1],r[3],unlock(r),*r[11:15],r[16]] for r in rows("tNpcList") if not r[10]],
         "好感":[r for r in rows("tNpcLevel") if r[0]]}
 
 def lua(v):

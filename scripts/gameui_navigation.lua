@@ -130,6 +130,21 @@ return function(M, ctx)
                 and require("hero_spirit").open(GD.main.heroResources)}
     end
 
+    local function openJuling(farm)
+        local J=require("hero_juling_ui")
+        local page=ctx.pageShown
+        local function enter()
+            if ctx.pageShown~=page or not M.UsesHeroGear() then return end
+            J.open(M.HeroEquipmentOptions(),function()
+                if ctx.view.camp then ctx.view.camp.select(nil) end
+                M.RefreshPetRedDot()
+                M.RefreshHeroHome()
+            end,farm)
+        end
+        if not Loading.wait(ctx.view.root,farm and "灵田" or "五行聚灵阵",{"hero_juling"},enter,
+            {J.bg,"image/ui_bg/lingtian.jpg"}) then enter() end
+    end
+
     function M.ShowCamp()
         local open=api.campOpenState()
         if not ctx.view.camp then
@@ -147,16 +162,7 @@ return function(M, ctx)
                         M.RefreshPetRedDot()
                     end)
                 elseif id=="juling" then
-                    local J=require("hero_juling_ui")
-                    local function enter()
-                        if ctx.pageShown~="camp" or not M.UsesHeroGear() then return end
-                        J.open(M.HeroEquipmentOptions(),function()
-                            ctx.view.camp.select(nil)
-                            M.RefreshPetRedDot()
-                            M.RefreshHeroHome()
-                        end)
-                    end
-                    if not Loading.wait(ctx.view.root,"五行聚灵阵",{"hero_juling"},enter,{J.bg,"image/ui_bg/lingtian.jpg"}) then enter() end
+                    openJuling(false)
                 elseif id=="power" then
                     M.SpiritUI=require("hero_spirit_ui")
                     M.SpiritUI.open(M.HeroEquipmentOptions(),function()
@@ -323,6 +329,8 @@ return function(M, ctx)
             end
             M.RiftUI=require("hero_tower_ui")
             M.RiftUI.open(opt,M)
+        elseif id=="farm" and M.UsesHeroGear() then
+            openJuling(true)
         elseif id=="arena" and M.UsesHeroGear() then
             if not active then M.ShowWarning("请在主线实时战斗中使用");return end
             if M.RiftUI and M.RiftUI.active() then return end

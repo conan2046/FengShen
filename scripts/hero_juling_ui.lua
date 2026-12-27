@@ -49,7 +49,7 @@ local function show(n,s,color,sz)
 end
 
 local active
-function M.open(opt,closed)
+function M.open(opt,closed,openFarm)
     if active then return end
     if not state() or not state().farmAt then
         local ok=Battle.change{action="juling",op=state() and "migrate" or "start",
@@ -217,6 +217,7 @@ function M.open(opt,closed)
     end
     art(page,"phb_btn_01",57,75,48,48)
     button(page,"help",57,75,84,84,help)
+    local selectTab
     local function navigate(parent,isFarm)
         fullScreen.back(parent,opt,isFarm and "farm_back" or "juling_back",function()
             if active~=screen or mask or (farm and farm.blocked()) then return end
@@ -231,18 +232,21 @@ function M.open(opt,closed)
             if not selected then
                 button(parent,i==2 and "tab_farm" or "tab_array",x,1230,150,76,function()
                     if active~=screen or mask or (farm and farm.blocked()) then return end
-                    if not farm then
-                        farm=require("hero_farm_ui")(content,opt,state,now,art,label,show,screen)
-                        farm.layout(extra)
-                        navigate(farm.footer,true)
-                    end
-                    page:SetVisible(i==1)
-                    screen:SetStyle{backgroundImage=i==1 and M.bg or farm.bg}
-                    farm.node:SetVisible(i==2)
-                    if i==1 then refresh(now()) else farm.refresh(now()) end
+                    selectTab(i)
                 end)
             end
         end
+    end
+    selectTab=function(i)
+        if not farm then
+            farm=require("hero_farm_ui")(content,opt,state,now,art,label,show,screen)
+            farm.layout(extra)
+            navigate(farm.footer,true)
+        end
+        page:SetVisible(i==1)
+        screen:SetStyle{backgroundImage=i==1 and M.bg or farm.bg}
+        farm.node:SetVisible(i==2)
+        if i==1 then refresh(now()) else farm.refresh(now()) end
     end
     navigate(lower,false)
     function p:Update(dt)
@@ -259,6 +263,6 @@ function M.open(opt,closed)
             if tipTime>=3 then tipTime=nil end
         end
     end
-    refresh(now())
+    if openFarm then selectTab(2) else refresh(now()) end
 end
 return M
