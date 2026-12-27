@@ -327,6 +327,26 @@ return function(M, ctx)
         refreshTown()
     end
 
+    -- 秘境选层整页覆盖原舞台。仅 SetVisible(false) 仍会让 UI.Update 遍历后台滚动列表。
+    local function parkRiftBackground(opt)
+        local root,stage=opt.root,ctx.view.stage
+        if not stage or stage.parent~=root then return end
+        for index,child in ipairs(root.children) do
+            if child==stage then
+                local onClose=opt.onClose
+                opt.onClose=function()
+                    opt.onClose=onClose
+                    if ctx.view.root==root and ctx.view.stage==stage and not stage.parent then
+                        root:InsertChild(stage,index)
+                    end
+                    if onClose then onClose() end
+                end
+                root:RemoveChild(stage)
+                return
+            end
+        end
+    end
+
     function M.OpenHeroDestination(id,key,anchor)
         if id=="adventure" and M.UsesHeroGear() and Loading.wait(ctx.view.root,"历练",
             {"hero_camp","monster_icon","hero_skills"},function() M.OpenHeroDestination(id,key,anchor) end) then return end
@@ -398,7 +418,9 @@ return function(M, ctx)
                 opt.onClose=function() if ctx.view.camp then ctx.view.camp.select(nil) end end
             end
             if id=="rift" and key=="normal" then opt.normalRift=true end
+            local openingRift=id=="rift" and not M.RiftUI.active()
             M.RiftUI.open(opt,M,(id=="marks" or id=="abyss") and id or nil)
+            if openingRift and M.RiftUI.active() then parkRiftBackground(opt) end
         elseif (id=="palace" or id=="library") and M.UsesHeroGear() then
             local page=id=="library" and require("hero_library_ui") or require("hero_yuxu_ui")
             page.open(M.HeroEquipmentOptions(),M,function(changed)
