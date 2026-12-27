@@ -281,7 +281,7 @@ local function resume(c,a)
 end
 local function guarded(fn)
     return function()
-        if current.v.guide then notify("请先完成主线器灵秘境任务");return end
+        if current.v.seasonHint then notify(current.v.seasonHint);return end
         fn()
     end
 end
@@ -749,22 +749,21 @@ main=function(c,p)
         {"局内背包通关后入账，可暂停并保留进度离开。"},
         {"战败、超时或中途退出不消耗钥匙和赐福。"},
         {"参与普通秘境后，回征战领取首件器灵。"},
-        {"领取首件器灵后，点右上角切换秘境。"},
-        {"点钥匙也可切换，点加号查看来源。"},
-        {"通关普通秘境第"..require("hero_forge").rule.floor.."层后可在商店兑换。"},
+        {"普通秘境通关"..Q.seasonFloor.."层，开启蚀梦和商店。"},
+        {"开启后点右上角或钥匙切换秘境。"},
+        {"点钥匙旁的加号查看来源。"},
         {spiritSummary(v)}, {spiritSource}, {spiritGain}, {spiritUpgrade},
         {"部分秘境楼层需达到指定的秘境灵韵等级。"},
         {"查看已获得的秘境器灵",function()inventory(c)end,rust},
         {"铭印背包    "..#(v.r.marks or {}).." / "..Marks.limit(v.r),guarded(function()markBag(c)end),rust}})
     local function switchMode()
-        if v.guide then
-            notify((c.st.gear.riftAttempts or 0)>0 and "回征战领取首件器灵后开启蚀梦秘境" or "先参与普通秘境，再回征战领首件器灵")
-            return
-        end
+        if v.seasonHint then notify(v.seasonHint);return end
         c.normal,c.selected,c.gifts,c.count=not v.normal,nil,nil,1
         draw("main")
     end
-    button(p,"switch_mode","前往"..target,604,39,196,54,not v.guide,switchMode)
+    if not v.seasonHint then
+        button(p,"switch_mode","前往"..target,604,39,196,54,true,switchMode)
+    end
     part(p,"ticket",88,112,144,42)
     local key=Skin.face(p,63,111,104,54)
     D.icon(key,v.ticket,28,27,37)
@@ -786,9 +785,9 @@ main=function(c,p)
     tap(p,"overview",360,452,716,60,function()overview(v)end,info)
     floorList(c,p,chosen,nextLevel,limit)
     side(p,"rank","排行榜",635,536,ranking)
-    local chest=side(p,"vault","乾坤宝阁",635,650,function()draw("vault")end,true)
+    local chest=side(p,"vault","乾坤宝阁",635,650,guarded(function()draw("vault")end),true)
     badge(chest,121,60,40,51)
-    local huntBtn=side(p,"hunt","狩猎",635,763,function()draw("hunt","enter")end,true)
+    local huntBtn=side(p,"hunt","狩猎",635,763,guarded(function()draw("hunt","enter")end),true)
     glyph(huntBtn,13,60,40,46)
     if v.normal then side(p,"shop","秘境商店",635,876,function()shop(c)end) end
     -- 台阶及其上的按钮、点击区共用同一个纵向位移。
@@ -1341,6 +1340,8 @@ draw=function(page,reason)
     local active=c.st.gear.rift and c.st.gear.rift.active
     if active then c.normal=cfg.floors[active.floor].season==0 end
     c.v=Q.view(c.st,B.day(),page=="main" and c.normal)
+    -- 首通开放层后留在普通页，防止自动续战换门、改扣另一种钥匙。
+    if page=="main" then c.normal=c.v.normal end
     local w,h=c.width,c.height
     c.root=put(c.opt.root,UI.Panel{id="rift_"..page.."_page",zIndex=580,onClick=function()end,
         backgroundColor=page=="marks" and {251,241,224,255} or (page=="main" or page=="abyss") and {14,32,59,255} or {55,34,29,255}},w/2,h/2,w,h)
