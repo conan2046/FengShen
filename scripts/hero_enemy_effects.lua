@@ -14,12 +14,19 @@ local function energySpec(m)
     local p=m.energyPanel or m.heroPanel
     return p and cfg.energyRoles[p.roleId],p
 end
+function M.energyPenalty(m,t)
+    local penalty=0
+    if t<(m.energyDownTo or 0) then penalty=penalty+m.energyDown end
+    if t<(m.petEnergyTo or 0) then penalty=penalty+m.petEnergyDown*10000 end
+    if t<(m.shoutTo or 0) then penalty=penalty-require("hero_spirit_proc_config")[18612].mods[1][2] end
+    return penalty
+end
 function M.restore(m,t)
     local skill,p=energySpec(m)
     if not skill then return end
     local cap=A.get(p,94)
     if cap<=0 then return end
-    local rate=A.get(p,95)+A.get(p,19,skill.skill)
+    local rate=A.get(p,95)+A.get(p,19,skill.skill)-M.energyPenalty(m,t)
     local flat=A.get(p,97)+A.get(p,21,skill.skill)
     if skill.groupId>0 then
         rate=rate+A.get(p,28,skill.groupId)
@@ -29,9 +36,6 @@ function M.restore(m,t)
         rate=rate+A.get(p,37,m.basicUsage)
         flat=flat+A.get(p,39,m.basicUsage)
     end
-    if t<(m.energyDownTo or 0) then rate=rate-m.energyDown end
-    if t<(m.petEnergyTo or 0) then rate=rate-m.petEnergyDown*10000 end
-    if t<(m.shoutTo or 0) then rate=rate+require("hero_spirit_proc_config")[18612].mods[1][2] end
     local before=m.energy or 0
     m.energy=math.min(cap,before+math.max(0,round(skill.restore*(1+rate/10000)+flat)))
     return m.energy-before

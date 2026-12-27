@@ -67,7 +67,8 @@ local function balance(panel,tier)
     if tier<0 or tier>=1005 then return end
     local v=panel.values
     if tier<6 then
-        v[60]=(v[60] or 0)+(5-tier)*1000
+        panel.arenaDamage=(5-tier)*1000
+        v[60]=(v[60] or 0)+panel.arenaDamage
     else
         local old=v[128] or 0
         v[128]=old+(tier-5)*1000
@@ -93,6 +94,7 @@ local function advanceBalance(u,t)
     end
     u.balanceStacks=stacks
     u.base.arenaBalance=u.base.arenaBalance+healing
+    u.base.arenaDamage=(u.base.arenaDamage or 0)+up
     local function grant(panel)
         local v=panel.values
         v[60]=(v[60] or 0)+up
@@ -186,7 +188,7 @@ local function event(core,id,extra)
 end
 local function bind(u,v,events,rng)
     local core=u.core
-    core.monsters,core.events,core.ms={v},events,0
+    core.monsters,core.events,core.ms,core.opponent={v},events,0,v.core
     function core:emit(kind,value)
         if kind=="onShield" and self.cast then self.cast.shield=value end
         if kind=="onUnitDodge" then
@@ -244,9 +246,10 @@ local function bind(u,v,events,rng)
         end
         if n<=0 then return 0 end
         local result=Health.apply(target,{main=-n,additional=0},now)
-        local heal=outgoing and Health.vamp(attacker,target,result,rng) or 0
+        local sourceUnit=ctx and ctx.petSource or attacker
+        local heal=outgoing and sourceUnit.hp>0 and Health.vamp(sourceUnit,target,result,rng) or 0
         ev.damage=ev.damage+result.lost
-        ev.hits[#ev.hits+1]={lost=result.lost,hp=target.hp,critical=crit,heal=heal}
+        ev.hits[#ev.hits+1]={lost=result.lost,hp=target.hp,critical=crit,heal=sourceUnit==attacker and heal or 0}
         if attacker.horse then Ride.record(attacker.horse,target,now,result.lost) end
         revive(target,ev)
         target.alive=target.hp>0
