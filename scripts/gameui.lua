@@ -127,9 +127,13 @@ require("gameui_dialogs")(M, ctx)
 require("gameui_session")(M, ctx)
 require("gameui_update")(M, ctx)
 
+local function refreshPanels()
+    M.RefreshAttr(); M.RefreshEquip(); M.RefreshBag(); M.RefreshGemBag()
+end
+
 function M.RefreshAll()
     M.RefreshHeroHome()
-    M.RefreshTop(); M.RefreshAttr(); M.RefreshEquip(); M.RefreshBag(); M.RefreshGemBag(); M.RefreshTasks()
+    M.RefreshTop(); refreshPanels(); M.RefreshTasks()
     if ctx.pageShown == "rank" then M.RefreshRank() end
 end
 
@@ -141,6 +145,14 @@ function M.SaveCheck() if GD.session.mode == "main" then GD.RequestCombatSave(GD
 function M.Build(rootPanel)
     rootPanel:AddChild(M.PrepareLayer())
     return M.StartBattlePage()
+end
+
+local function tuneCollector()
+    -- 放在战斗更新前的独立加载帧，避免堆初始化与首次绘制叠加。
+    local platform=GetPlatform and GetPlatform()
+    if (platform=="Web" or platform=="Windows") and collectgarbage then
+        pcall(collectgarbage,"generational",8,100)
+    end
 end
 
 function M.PrepareLayer()
@@ -326,23 +338,33 @@ function M.PrepareLayer()
     -- 预建初始场景以并行请求人物贴图。显示页面后 main 才订阅战斗 Update。
     M.NewBattle()
     M.InitScene(); ctx.actors.rebuildMonsters()
+    -- 征战页仍未挂载。ShowPage 已同步首页与任务，避免再走一次 RefreshAll。
+    require("page_loading").beforeEnter(UI.GetRoot(),{
+        function() M.ShowPage("battle",nil,true) end,
+        M.RefreshTop,
+        refreshPanels,
+        function()
+            tuneCollector()
+            rootPanel.homePrepared=true
+        end,
+    })
     return rootPanel
 end
 
 function M.StartBattlePage()
-    M.ShowPage("battle")
-    M.RefreshAll()
+    if not ctx.view.root.homePrepared then
+        -- 无加载页的直接构建、无头运行仍同步初始化。
+        M.ShowPage("battle")
+        M.RefreshTop()
+        refreshPanels()
+        tuneCollector()
+    end
+    ctx.view.root.homePrepared=nil
     if not M.ShowNewPlayerGuide() then M.ShowOfflineReward() end
     -- 恢复帧率悬浮开关（写回 GD.main 无变化，这里只同步 UI 可见性）
     ctx.settings.fpsEnabled = GD.main and GD.main.showFps == true or false
     ctx.settings.fpsTimer = 0
     if ctx.view.fpsLabel then ctx.view.fpsLabel:SetVisible(ctx.settings.fpsEnabled) end
-    -- Windows 预览和 Web 在配置及首页加载后统一缩小回收批次，
-    -- 避免切进秘境、打开商店后累计大量短命对象再集中回收。
-    local platform=GetPlatform and GetPlatform()
-    if (platform=="Web" or platform=="Windows") and collectgarbage then
-        pcall(collectgarbage,"generational",8,100)
-    end
     return ctx.battle
 end
 

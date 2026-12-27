@@ -654,7 +654,7 @@ function M.TestScenarioCount()
     return #curatedBuilds() * #PROFILES * #BUILD_POINT_BUDGETS
 end
 
-function M.GetTestScenario(index)
+local function testScenarioParts(index)
     local builds = curatedBuilds()
     local perBuild = #PROFILES * #BUILD_POINT_BUDGETS
     local total = #builds * perBuild
@@ -663,9 +663,17 @@ function M.GetTestScenario(index)
     local rem = (index - 1) % perBuild
     local profileIndex = math.floor(rem / #BUILD_POINT_BUDGETS) + 1
     local budgetIndex = (rem % #BUILD_POINT_BUDGETS) + 1
-    local build = builds[buildIndex]
-    local profile = PROFILES[profileIndex]
-    local pointBudget = BUILD_POINT_BUDGETS[budgetIndex]
+    return builds[buildIndex], PROFILES[profileIndex], BUILD_POINT_BUDGETS[budgetIndex]
+end
+
+-- 列表只读名称、档位和预算。逐点分配只在查看或运行具体方案时执行。
+function M.GetTestScenarioInfo(index)
+    local build, profile, pointBudget = testScenarioParts(index)
+    return { buildName = build.id, profile = profile.id, pointBudget = pointBudget }
+end
+
+function M.GetTestScenario(index)
+    local build, profile, pointBudget = testScenarioParts(index)
     local prof = buildProfile(build, profile)
     local run = makeRun(prof, build.skills, 530000 + index)
     -- 按构筑权重把预算点数全部投入（与模拟器 autoSpend 相同的确定性算法）
