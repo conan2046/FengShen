@@ -4,6 +4,7 @@ local GD=require("gamedata")
 local Events=require("hero_guide_events")
 local Routes=require("hero_guide_routes")
 local View=require("hero_guide_view")
+local Loading=require("page_loading")
 local M={}
 local session
 function M.active()
@@ -13,21 +14,24 @@ local function clear(s)
     if not s or not s.layer then return end
     s.node:OffEvent("click",s.click)
     if s.layer.parent then s.layer:Destroy() end
-    s.node,s.layer,s.click,s.id=nil,nil,nil,nil
+    s.node,s.layer,s.click,s.id,s.place=nil,nil,nil,nil,nil
 end
 local function newSession(root,main)
     clear(session)
     session={root=root,main=main,elapsed=0,sleep={},age=0}
     return session
 end
-local function visible(node)
-    if not node or not node.props.onClick or node.props.disabled or node.props.enabled==false
-        or node.props.pointerEvents=="none" or (node.props.opacity or 1)<.5 then return end
+local function mounted(root,node)
     local p=node
     while p do
-        if not p:IsVisible() or p.props.pointerEvents=="none" then return end
+        if not p:IsVisible() or p.props.pointerEvents=="none" or (p.props.opacity or 1)<.5 then return end
+        if p==root then return node end
         p=p.parent
     end
+end
+local function visible(node)
+    if not node or not node.props.onClick or node.props.disabled or node.props.enabled==false
+        or not mounted(session.root,node) then return end
     local r=node:GetAbsoluteLayoutForHitTest()
     if r.w<=0 or r.h<=0 then return end
     local hit=UI.FindWidgetAt(r.x+r.w/2,r.y+r.h/2)
@@ -51,9 +55,12 @@ local function find(root,key)
 end
 -- 当前角色独立保存。正数为下一操作在路线中的位置。负数区分完成、略过、升级前就开放。
 local DONE,DISMISSED,OLD=-1,-2,-3
+local manualLifetime=18
 local function record(s,id,value)
     if s.manual and id==s.manual.id then
-        if value<0 then s.manual=nil else s.manual.step=value end
+        if value<0 then s.manual=nil else
+            s.manual.step,s.manual.missing,s.manual.expires=value,nil,s.age+manualLifetime
+        end
         if Routes.manual[id] or (tonumber(s.main.heroGuide[tostring(id)]) or 1)<0 then return end
     end
     local store,key=s.main.heroGuide,tostring(id)
@@ -72,19 +79,46 @@ local function record(s,id,value)
 end
 local function acknowledge(s,id,status)
     clear(s)
+    s.follow=nil
     record(s,id,status)
     s.cooldown=s.age+.65
 end
+-- 以入口对应的实际宿主判断切页结果，后续步骤只在该宿主下查找。
+local pages={tab_skill="shentong",tab_town="town",tab_camp="camp",camp_icon_pet="pet"}
+local panels={tab_adventure="adventure_panel",adventure_arena="arena_root",
+    adventure_pasture="pasture_page",adventure_rift="rift_main_page",
+    camp_icon_relic="relic_main",camp_icon_gem="hero_gems",camp_icon_power="spirit_main",
+    camp_icon_mark="rift_marks_page",camp_icon_mount="mount_screen",
+    town_icon_library="library",town_icon_palace="yuxu",town_icon_tower="tower_page",town_icon_relic="duobao",
+    hero_world="hero_world_overlay",hero_auto="auto_modal",hero_slot_wing="wing_mask"}
+local function destination(s,ctx,key)
+    local page=pages[key]
+    if page then
+        if ctx.pageShown==page then return mounted(s.root,ctx.view["page_"..page]) end
+    elseif panels[key] then
+        return mounted(s.root,s.root:FindById(panels[key]))
+    end
+end
+local function hostFor(s,ctx,row,i)
+    for j=i-2,1,-2 do
+        local key=row[j]
+        if pages[key] or panels[key] then return destination(s,ctx,key) end
+    end
+    return s.root
+end
+local function changed(a,b)
+    return a.x~=b.x or a.y~=b.y or a.w~=b.w or a.h~=b.h
+end
 local function attach(s,id,row,i,node,r,line)
-    if s.node==node and s.id==id and s.i==i and s.line==line
-        and math.abs(s.x-r.x)<1 and math.abs(s.y-r.y)<1 and s.w==r.w and s.h==r.h then return end
+    if s.node==node and s.id==id and s.i==i and s.line==line then return end
     clear(s)
-    s.node,s.id,s.i,s.line,s.x,s.y,s.w,s.h=node,id,i,line,r.x,r.y,r.w,r.h
+    s.node,s.id,s.i,s.line=node,id,i,line
+    s.bounds,s.base=r,s.root:GetAbsoluteLayout()
     s.since=s.age
     local function dismiss()
         if session==s and s.id==id and s.node==node then acknowledge(s,id,DISMISSED) end
     end
-    s.layer=View.show(s.root,node,line,dismiss)
+    s.layer,s.place=View.show(s.root,node,line,dismiss)
     s.click=function()
         if node.id=="camp_jump" then return end
         if s.main~=GD.main or s.id~=id or s.clicked then return end
@@ -109,10 +143,7 @@ local function resolveClick(s,ctx)
     if key=="rift_back" and not s.root:FindById("rift_main_page") then return end
     if key=="shentong_back" and ctx.pageShown=="shentong" then return end
     if key=="hero_task" and e.id==109 and (tonumber(st.gear.taskIndex) or 1)==1 then return end
-    if key=="tab_skill" and ctx.pageShown~="shentong" then return end
-    if key=="tab_town" and ctx.pageShown~="town" then return end
-    if key=="tab_camp" and ctx.pageShown~="camp" then return end
-    if key=="tab_adventure" and not s.root:FindById("adventure_panel") then return end
+    if (pages[key] or panels[key]) and not destination(s,ctx,key) then return end
     if key=="equipment_recommend_confirm" or key=="hero_world_upgrade" or key=="gem_install"
         or key=="rune_activate" or key=="rune_bind" or key=="spirit_equip" or key=="yx_invite"
         or key=="duobao_upgrade" or key=="yx_visit" or key=="wing_train" then
@@ -123,6 +154,7 @@ local function resolveClick(s,ctx)
         acknowledge(s,e.id,DONE)
     else
         record(s,e.id,e.i+2)
+        if not e.manual then s.follow=e.id end
         s.cooldown=s.age+.16
     end
 end
@@ -154,7 +186,8 @@ function M.request(id,row,start)
     if not row then return false end
     if not Routes.manual[id] and not s.flags[id] then return false end
     clear(s)
-    s.manual={id=id,row=row,step=start or 1,expires=s.age+18}
+    s.follow=nil
+    s.manual={id=id,row=row,step=start or 1,expires=s.age+manualLifetime}
     return true
 end
 local direct={[1062]=160,[1206]=250,[1207]=270,[1238]=280}
@@ -216,6 +249,23 @@ local function eligible(s,id,ctx,api)
     end
     return true
 end
+-- 长屏没有翻页按钮。仅当建筑落点越过滚动视口且箭头指向它时才提示翻页。
+local function campJump(host,key)
+    local scroll=mounted(host,host:FindById("camp_scroll"))
+    if not scroll then return end
+    local jump,r=find(host,"camp_jump")
+    if not jump then return end
+    local arrow=jump:FindById("camp_arrow")
+    local icon=mounted(scroll,scroll:FindById(key))
+    if not icon or not arrow or not arrow:IsVisible() then return end
+    local view=scroll:GetAbsoluteLayoutForHitTest()
+    local target=icon:GetAbsoluteLayoutForHitTest()
+    if view.h<=0 or target.w<=0 or target.h<=0 then return end
+    local y=target.y+target.h/2
+    local up=arrow.props.rotate==180
+    if not up and y>=view.y+view.h then return jump,r,"向下查看洞府建筑" end
+    if up and y<view.y then return jump,r,"向上查看洞府建筑" end
+end
 local function locate(s,id,row,i,ctx)
     local st=s.st
     local key=row[i]
@@ -225,8 +275,8 @@ local function locate(s,id,row,i,ctx)
     if (key=="hero_task" or key=="battle_skill_slot_*" or key=="hero_boss_entry"
         or key=="hero_world" or key=="hero_auto" or key=="hero_advance" or key=="hero_slot_wing")
         and ctx.pageShown~="battle" then return end
-    if key=="tab_camp" and ctx.pageShown=="camp" or key=="tab_town" and ctx.pageShown=="town"
-        or key=="tab_skill" and ctx.pageShown=="shentong" then return end
+    local host=hostFor(s,ctx,row,i)
+    if not host or destination(s,ctx,key) then return end
     if key=="hero_world_upgrade" then
         local price=require("hero_gear_config").worlds[tonumber(st.gear.world)].cost
         if st.gear.endsAt or (tonumber(st.items[tostring(price[1])]) or 0)<price[2] then return end
@@ -251,20 +301,25 @@ local function locate(s,id,row,i,ctx)
         local item,bounds=equipment(list)
         return item,bounds,line
     end
-    local node,r=find(s.root,key)
+    local node,r=find(host,key)
     if not node and key:sub(1,10)=="camp_icon_" and ctx.pageShown=="camp" then
-        local target=s.root:FindById(key)
-        if target and target:GetAbsoluteLayoutForHitTest().y>s.root:GetAbsoluteLayout().h*.8 then
-            node,r=find(s.root,"camp_jump")
-            line="向下查看洞府建筑"
-        end
+        return campJump(host,key)
     end
     if not node then return end
     return node,r,line
 end
 local function present(s,id,row,step,ctx)
-    if id==348 and step>=5 and s.root:FindById("yuxu") then
+    -- 重看或读档时可能已经在目标页。只移动提示，不代点或写入进度。
+    while step+2<=#row and destination(s,ctx,row[step]) do step=step+2 end
+    local palace=id==348 and step>=5 and destination(s,ctx,"town_icon_palace")
+    if palace then
         local key=require("hero_yuxu_ui").guideAction()
+        -- 祈愿结果按钮在动画开始时就挂载，等它真正可操作再继续。
+        if not key and mounted(s.root,palace:FindById("yx_goto")) then
+            clear(s)
+            if s.manual then s.manual.expires=s.age+manualLifetime end
+            return true
+        end
         if not key then return end
         step=key=="yx_read" and 9 or key=="yx_goto" and 7 or 5
     end
@@ -286,6 +341,17 @@ local function present(s,id,row,step,ctx)
         end
     end
 end
+local function automatic(s,id,ctx,api)
+    local step=tonumber(s.main.heroGuide[tostring(id)]) or 1
+    local row=Routes.routes[id]
+    -- 旧档停在首领弹窗的第二步时，改由现有入口接续。
+    if step==3 and row[1]=="hero_boss_entry" then step=1 end
+    if step<=0 or step%2~=1 or step>#row or not s.flags[id]
+        or s.age<(s.sleep[id] or 0) or not eligible(s,id,ctx,api) then return end
+    if id==115 and s.st.gear.endsAt then step=5 end
+    if id==150 and tonumber(s.st.skills and s.st.skills.active and s.st.skills.active["2"])==1050 then step=7 end
+    return present(s,id,row,step,ctx)
+end
 function M.update(api,ctx,dt)
     local s=session
     local root=ctx.view.root
@@ -296,6 +362,25 @@ function M.update(api,ctx,dt)
     end
     if not s or s.root~=root or s.main~=GD.main or s.store and s.store~=GD.main.heroGuide then
         s=newSession(root,GD.main)
+    end
+    -- 点击早于页面回调。等待期间撤掉旧手势，保留点击并暂停计时，结束后再核实去向。
+    if Loading.active(root) or not ctx.pageShown or not mounted(root,ctx.view["page_"..ctx.pageShown]) then
+        clear(s)
+        return
+    end
+    if s.node and not mounted(root,s.node) then clear(s) end
+    -- 滚动和重排不等下一轮路线扫描。沿用原节点和动画，移出可点区域时撤下提示。
+    if s.node and not s.clicked then
+        local r,base=s.node:GetAbsoluteLayoutForHitTest(),root:GetAbsoluteLayout()
+        if changed(s.bounds,r) or changed(s.base,base) then
+            if visible(s.node) then
+                s.bounds,s.base=r,base
+                s.place(r,base)
+            else
+                clear(s)
+                s.elapsed=s.age
+            end
+        end
     end
     s.age=s.age+dt
     if not s.clicked and s.age<s.elapsed then return end
@@ -322,18 +407,14 @@ function M.update(api,ctx,dt)
             s.manual=nil
         end
     end
-    local store=s.main.heroGuide
+    -- 切页后先续刚点过的链；目标不可用时让出队列，进度仍由存档保留。
+    local follow=s.follow
+    if follow then
+        if automatic(s,follow,ctx,api) then return end
+        s.follow=nil
+    end
     for _,id in ipairs(Routes.order) do
-        local step=tonumber(store[tostring(id)]) or 1
-        -- 旧档停在首领弹窗的第二步时，改由现有入口接续。
-        if step==3 and Routes.routes[id][1]=="hero_boss_entry" then step=1 end
-        if step>0 and step%2==1 and step<=#Routes.routes[id] and s.flags[id]
-            and s.age>=(s.sleep[id] or 0) and eligible(s,id,ctx,api) then
-            local row=Routes.routes[id]
-            if id==115 and s.st.gear.endsAt then step=5 end
-            if id==150 and tonumber(s.st.skills and s.st.skills.active and s.st.skills.active["2"])==1050 then step=7 end
-            if present(s,id,row,step,ctx) then return end
-        end
+        if id~=follow and automatic(s,id,ctx,api) then return end
     end
     clear(s)
 end

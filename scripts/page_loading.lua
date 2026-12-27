@@ -1,8 +1,12 @@
 -- 只等当前入口的可见资源。网络回调只记状态，纹理检查及切页都在 UI 更新中完成。
 local UI=require("urhox-libs/UI")
-local images=require("ui_atlas_images")
 local M={}
 local active
+
+-- 只查询当前宿主的遮罩。重试仍在等待，取消和成功进入都会先解除遮罩。
+function M.active(root)
+    return active~=nil and active.parent==root
+end
 
 local function button(cover,id,text,cancel,action)
     local host=UI.Panel{width=183,height=75}
@@ -37,6 +41,7 @@ end
 function M.wait(root,title,groups,enter,extra,pack)
     M.cancel()
     if engine and engine.IsHeadless and engine:IsHeadless() then return false end
+    local images=require("ui_atlas_images")
     local files={}
     for _,name in ipairs(groups) do
         local path="image/ui_atlases/"..name..".png"

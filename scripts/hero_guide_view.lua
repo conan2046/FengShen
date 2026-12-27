@@ -18,12 +18,11 @@ function M.pose(t)
     local alpha=t<=1.25 and move or curve((t-1.25)/.75,1,0,1)
     return 29-22.804995*move,50-46.62789*move,z/120,alpha
 end
-local function motion(layer,r,width,cx,cy,flipped)
-    local turn=flipped and math.pi or 0
-    local reflect=(not flipped and cx>width-138) or (flipped and cx<138)
+local function motion(layer)
+    local turn,reflect
     local elapsed=0
-    local function sprite(id,file,w,h,px,py,duration)
-        local widget=UI.Panel{id=id,position="absolute",left=cx-px*w,top=cy-py*h,width=w,height=h,
+    local function sprite(id,file,px,py,duration)
+        local widget=UI.Panel{id=id,position="absolute",
             backgroundImage="image/ui_bg/guide_"..file..".png",backgroundFit="contain",pointerEvents="none"}
         layer:AddChild(widget)
         local render=widget.Render
@@ -38,7 +37,7 @@ local function motion(layer,r,width,cx,cy,flipped)
                 dx,dy=5.83,3.09
             else dx,dy,z,a=M.pose(t) end
             local l=self:GetAbsoluteLayout()
-            local x,y=l.x+px*w,l.y+py*h
+            local x,y=l.x+px*l.w,l.y+py*l.h
             nvgSave(vg)
             nvgGlobalAlpha(vg,a)
             nvgTranslate(vg,x,y)
@@ -51,26 +50,32 @@ local function motion(layer,r,width,cx,cy,flipped)
             render(self,vg)
             nvgRestore(vg)
         end
+        return function(cx,cy,w,h)
+            widget:SetStyle{left=cx-px*w,top=cy-py*h,width=w,height=h}
+        end
     end
-    local diameter=math.min(240,math.max(168,math.min(r.w,r.h)*1.7))
-    sprite("guide_wave_a","square",diameter,diameter,.5,.5,.75)
-    sprite("guide_wave_b","square",diameter,diameter,.5,.5,1)
-    sprite("guide_focus","g_ys_03",138,186,.26409107,.1006742)
+    local waveA=sprite("guide_wave_a","square",.5,.5,.75)
+    local waveB=sprite("guide_wave_b","square",.5,.5,1)
+    local hand=sprite("guide_focus","g_ys_03",.26409107,.1006742)
     function layer:Update(dt) elapsed=(elapsed+dt)%2 end
+    return function(r,width,cx,cy,flipped)
+        turn=flipped and math.pi or 0
+        reflect=(not flipped and cx>width-138) or (flipped and cx<138)
+        local diameter=math.min(240,math.max(168,math.min(r.w,r.h)*1.7))
+        waveA(cx,cy,diameter,diameter)
+        waveB(cx,cy,diameter,diameter)
+        hand(cx,cy,138,186)
+    end
 end
 local function label(host,text,x,width,size,color)
     host:AddChild(UI.Label{position="absolute",left=x,top=0,width=width,height=72,
         fontSize=size/Theme.FontSize(1),fontWeight="bold",text=text,fontColor=color,
         verticalAlign="middle",textAlign="center",whiteSpace="nowrap",pointerEvents="none"})
 end
-function M.show(root,node,text,close)
-    local layer=UI.Panel{id="hero_guide",position="absolute",left=0,top=0,width="100%",height="100%",
-        pointerEvents="box-none",zIndex=19000}
-    local r=node:GetAbsoluteLayoutForHitTest()
-    local base=root:GetAbsoluteLayout()
+local function layout(r,base,text,move)
     local cx,cy=r.x-base.x+r.w/2,r.y-base.y+r.h/2
     local flipped=cy>base.h-176
-    motion(layer,r,base.w,cx,cy,flipped)
+    move(r,base.w,cx,cy,flipped)
     -- 底栏短提示收窄，洞府上方给相邻的自动按钮留出空间。
     local w=math.min(base.w-36,math.max(flipped and 516 or 600,utf8.len(text)*28+190))
     local h=135
@@ -82,8 +87,15 @@ function M.show(root,node,text,close)
     if flipped==above then distance=math.max(distance,120) end
     local y=above and cy-h-distance or cy+distance
     y=math.max(18,math.min(base.h-h-18,y))
-    local panel=UI.Panel{id="guide_tip",position="absolute",left=x,top=y,width=w,height=h,pointerEvents="box-none"}
-    local bg=UI.Panel{position="absolute",left=0,top=0,width=w,height=h,pointerEvents="none",
+    return x,y,w,h,right,above
+end
+function M.show(root,node,text,close)
+    local layer=UI.Panel{id="hero_guide",position="absolute",left=0,top=0,width="100%",height="100%",
+        pointerEvents="box-none",zIndex=19000}
+    local move=motion(layer)
+    local right,above
+    local panel=UI.Panel{id="guide_tip",position="absolute",pointerEvents="box-none"}
+    local bg=UI.Panel{position="absolute",left=0,top=0,width="100%",height="100%",pointerEvents="none",
         backgroundImage="image/ui_bg/guide_g_ys_04.png",backgroundFit="sliced",backgroundSlice={59,37,37,117}}
     -- 只翻转气泡，文字与跳过按钮保持正向。
     local render=bg.Render
@@ -96,14 +108,23 @@ function M.show(root,node,text,close)
         nvgRestore(vg)
     end
     panel:AddChild(bg)
-    local top=above and 20 or 40
-    panel:AddChild(UI.Label{position="absolute",left=30,top=top,width=w-190,height=72,fontSize=28/Theme.FontSize(1),
-        text=text,fontColor={81,86,108,255},verticalAlign="middle",textAlign="left",whiteSpace="normal",pointerEvents="none"})
-    local skip=UI.Panel{id="guide_skip",position="absolute",right=25,top=top,width=126,height=72,onClick=close}
+    local message=UI.Label{position="absolute",left=30,height=72,fontSize=28/Theme.FontSize(1),
+        text=text,fontColor={81,86,108,255},verticalAlign="middle",textAlign="left",whiteSpace="normal",pointerEvents="none"}
+    panel:AddChild(message)
+    local skip=UI.Panel{id="guide_skip",position="absolute",right=25,width=126,height=72,onClick=close}
     label(skip,"知道了",0,120,26,{37,86,140,255})
     panel:AddChild(skip)
     layer:AddChild(panel)
+    local function place(r,base)
+        local x,y,w,h
+        x,y,w,h,right,above=layout(r,base,text,move)
+        local top=above and 20 or 40
+        panel:SetStyle{left=x,top=y,width=w,height=h}
+        message:SetStyle{top=top,width=w-190}
+        skip:SetStyle{top=top}
+    end
+    place(node:GetAbsoluteLayoutForHitTest(),root:GetAbsoluteLayout())
     root:AddChild(layer)
-    return layer
+    return layer,place
 end
 return M
