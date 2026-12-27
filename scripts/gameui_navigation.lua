@@ -16,6 +16,41 @@ return function(M, ctx)
 
     ctx.pageShown = "attr"
 
+    -- UI.Update 也递归更新不可见控件。战斗期间仅暂离相互独立的整页，
+    -- 不销毁实例，不摘除可随时弹出的属性层、提示层或任何战斗控件。
+    local parked
+    local function parkPages(battle)
+        local view=ctx.view
+        local stage=view.stage
+        if not stage or not GetPlatform or GetPlatform()~="Web" then return end
+        if parked and parked.stage~=stage then parked=nil end
+        if not battle then
+            if parked then
+                for i=#parked,1,-1 do
+                    local entry=parked[i]
+                    if not entry.page.parent then stage:InsertChild(entry.page,entry.index) end
+                end
+                parked=nil
+            end
+            return
+        end
+        if parked then return end
+        parked={stage=stage}
+        local pages={}
+        for _,id in ipairs({"skill","skill_tree","pet","evolution","monster_atlas","rank",
+            "battle_test","battle_test_scenarios","battle_test_custom","auto_push_settings"}) do
+            local page=view["page_"..id]
+            if page then pages[page]=true end
+        end
+        for i=#stage.children,1,-1 do
+            local page=stage.children[i]
+            if pages[page] and not page:IsVisible() then
+                parked[#parked+1]={index=i,page=page}
+                stage:RemoveChild(page)
+            end
+        end
+    end
+
     -- ============================================================================
     -- 底部页签
     -- ============================================================================
@@ -666,6 +701,7 @@ return function(M, ctx)
         end
         if ctx.pageShown=="pet" and id~="pet" then M.PetUI.StopEntry() end
         if ctx.pageShown=="town" and id~="town" then placeTownTabs(0,GEO) end
+        if id~="battle" then parkPages(false) end
         ctx.pageShown = id
         if ctx.view.tabBar then ctx.view.tabBar:SetVisible(id~="pet") end
         if ctx.view.page_camp then
@@ -712,6 +748,7 @@ return function(M, ctx)
                 ctx.view["page_" .. pid]:SetVisible(pid == id or (pid=='skill_tree' and id=='gem'))
             end
         end
+        if id=="battle" then parkPages(true) end
         M.RefreshHeroPanel()
         M.SkillTreeUI.SetTreeContentVisible(id=='skill_tree')
         M.RefreshSkillGemAccess()

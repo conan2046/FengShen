@@ -8,6 +8,62 @@ local W = GEO.W
 local HERO_X, HERO_W, HERO_H = GEO.HERO_X, GEO.HERO_W, GEO.HERO_H
 
 return function(M, ctx)
+    -- Web 的同一次绘制中，角色、图集、标签会反复查询相同的父级坐标。
+    -- 只缓存本次舞台遍历的普通父节点，不缓存子控件的返回表或点击区域。
+    local web=GetPlatform and GetPlatform()=="Web"
+    local pass,rendering=0,false
+    local function offset(p)
+        if not p then return 0,0 end
+        if p.fixedOffset_ then return p.fixedOffset_[1],p.fixedOffset_[2],true end
+        if p.renderOffsetX_ then return p.renderOffsetX_,p.renderOffsetY_ or 0,true end
+        local pos=rawget(p,"_battleOffset")
+        if pos and pos.pass==pass then return pos.x,pos.y end
+        local x,y,dynamic=offset(p.parent)
+        local l=p:GetLayout()
+        x,y=x+l.x,y+l.y
+        if not dynamic then
+            -- 记录跟着控件释放。每次绘制只更新三个数，避免为每层父节点每帧新建表。
+            if not pos then pos={};rawset(p,"_battleOffset",pos) end
+            pos.pass,pos.x,pos.y=pass,x,y
+        end
+        return x,y,dynamic
+    end
+    -- Widget 首次查找方法后会在实例上缓存函数，需在创建控件前安装稳定的入口。
+    if web and Widget and Widget.GetAbsoluteLayout then
+        local original=Widget.GetAbsoluteLayout
+        function Widget:GetAbsoluteLayout()
+            if not rendering or self.absoluteLayout or self.fixedOffset_ or self.renderOffsetX_ then
+                return original(self)
+            end
+            local x,y=offset(self.parent)
+            local l=self:GetLayout()
+            l.x,l.y=x+l.x,y+l.y
+            return l
+        end
+    end
+    function ctx.bindBattleStage(stage)
+        if not web then return end
+        local draw,check=stage.CustomRenderChildren,stage.CheckOverflow
+        local function playing()
+            return ctx.pageShown=="battle" and M.rt and GD.session.mode=="main" and not ctx.battleTestActive
+        end
+        if check then
+            function stage:CheckOverflow(recursive)
+                -- 布局溢出警告是开发诊断，正式交战时不逐帧扫描整个舞台。
+                if not playing() then return check(self,recursive) end
+            end
+        end
+        if not draw or not Widget or not Widget.GetAbsoluteLayout then return end
+        function stage:CustomRenderChildren(nvg,render)
+            if not playing() then return draw(self,nvg,render) end
+            local previous=rendering
+            pass,rendering=pass+1,true
+            local ok,err=pcall(draw,self,nvg,render)
+            rendering=previous
+            if not ok then error(err,0) end
+        end
+    end
+
     -- 怪物布局（战斗场景局部坐标，场景 1080x560，地面基线约 y=500）
     -- 修复：脚底对齐地面基线（不再被底边裁切）；前后两排分开站位（不再互相压住显得残缺）
     function M.monsterLayout(i, count, tier)
