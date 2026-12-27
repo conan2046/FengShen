@@ -348,6 +348,10 @@ def natural_perfect(tables):
     data=read_book(special.BOOK,special.SCHEMA,{"base","groups","entries","effect","fragment"},{"file","sha256"})
     groups=dict(data["词条组"])
     entries=dict(data["词条"])
+    # 铸造才开启的组不参与初次掉落的满值校准。
+    import gen_hero_forge as forge
+    forging=read_book(forge.BOOK,forge.SCHEMA,forge.ARRAYS,{"nameCN"})
+    sealed={row[0]:row[3] for row in forging["器灵"]}
     rules={k:(level,rate) for k,level,rate in tables["单机满词条"]}
     require(rules and all(0<rate<=10000 for _,rate in rules.values()),"满词条概率超出范围")
     eligible=set()
@@ -376,7 +380,8 @@ def natural_perfect(tables):
     result={}
     for key,job,_,quality,_,keys,season,_ in data["威能"]:
         if job==2 and season==1 and quality in eligible:
-            n=1-miss(tuple(keys),frozenset())
+            initial=keys[:len(keys)-sealed.get(key,0)]
+            n=1-miss(tuple(initial),frozenset())
             require(n<=min(v[1] for v in rules.values())/10000,f"器灵 {key} 自然满值概率高于目标")
             result[key]=n
     return result

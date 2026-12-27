@@ -150,6 +150,56 @@ compose=function(c,id)
     D.put(p,submit,300,h-69,177,66)
 end
 
+local function ancientGift(c)
+    local F=require("hero_forge")
+    local Q=require("hero_spirit")
+    local stock=balance(F.rule.box)
+    local owner=curtain(c,"ancient_gift",440,168)
+    c.dialog=owner
+    local function close() if c.dialog==owner then hideRecipe(c) end end
+    local h=math.min(960,c.opt.sh/1.5-94)
+    local p=Skin.titledCard(owner,c.opt.sw/3,c.center,624,h,"gift_card","太古自选匣","gift_close",close,60)
+    c.recipeCard=p
+    D.word(p,"选择 50 级器灵 · 词条随机     持有 "..stock.." 匣",312,102,560,45,24,D.ink)
+    local scroll=D.put(p,UI.ScrollView{id="gift_list",scrollY=true,showScrollbar=false},312,h/2-26,556,h-320)
+    c.opt.setupScroll(scroll)
+    local body=UI.Panel{width=556*1.5,height=math.ceil(#F.pool/4)*138*1.5,flexShrink=0,pointerEvents="box-none"}
+    scroll:AddChild(body)
+    local id,n,box=nil,1,nil
+    local function footer()
+        if box then box:Destroy() end
+        box=D.put(p,UI.Panel{},312,h-106,584,166)
+        D.word(box,id and ("已选  "..Q.cfg.items[id].nameCN.."  × "..n) or "请点选一件器灵",292,22,554,42,25,D.ink)
+        D.button(box,"gift_minus","减少",84,86,true,function()n=math.max(n-1,1);footer()end,true)
+        D.button(box,"gift_plus","增加",224,86,true,function()n=math.min(stock,n+1);footer()end,true)
+        D.button(box,"gift_max","全部",84,140,true,function()n=math.min(stock,Q.bagCapacity);footer()end,true)
+        D.button(box,"gift_open","开匣",454,102,false,function()
+            if not id then c.opt.notify("请先选择器灵");return end
+            if c.dialog~=owner then return end
+            local ok,receipt=require("hero_gear_battle").change{action="rift",op="ancientGift",item=id,count=n}
+            if not ok then c.opt.notify(tostring(receipt):gsub("^.-:%d+: ",""));return end
+            close();showGrid(c,false);c.refresh()
+            if not receipt.duplicate then Award.enqueue(c.opt.root,true,receipt) end
+        end)
+    end
+    local highlight
+    for i,key in ipairs(F.pool) do
+        local row=Q.cfg.items[key]
+        local x,y=70+(i-1)%4*138,56+(i-1)//4*138
+        local slot=Q.slots[row.slot]
+        local cell=D.put(body,UI.Panel(Art.frame(slot,row.quality)),x,y,96,96)
+        D.put(cell,UI.Panel{backgroundImage=Art.icon(slot,row.art),backgroundFit="contain",pointerEvents="none"},48,48,78,78)
+        D.word(body,row.nameCN,x,y+66,136,34,math.min(20,122/utf8.len(row.nameCN)),D.ink)
+        D.put(body,UI.Panel{id="gift_item_"..key,onClick=function()
+            id=key
+            if highlight then highlight:Destroy() end
+            highlight=D.word(cell,"已选",48,77,90,32,21,"#FFFFFF","#236146")
+            footer()
+        end},x,y+11,134,132)
+    end
+    footer()
+end
+
 -- 仓库沿用原页签热区。图案和字色取自修仙背包的分类按钮。
 local function tab(frame,id,name,x,y,selected,click)
     local button=D.put(frame,UI.Panel{id=id,onClick=click},x,y,122,50)
@@ -182,7 +232,9 @@ showGrid=function(c,recipes)
         local icon=reward(c.opt.root,body,{itemId=item.id,count=item.count},
             64+(i-1)%5*115,64+(i-1)//5*115,102,function()
                 if current~=c or c.dialog or frame~=c.panel then return end
-                if recipes then compose(c,item.id) else inspect(c,item.id) end
+                if recipes then compose(c,item.id)
+                elseif item.id==462 then ancientGift(c)
+                else inspect(c,item.id) end
             end,"warehouse_item_"..item.id)
         if item.red then dot(icon,96,6,"warehouse_ready_"..item.id) end
     end

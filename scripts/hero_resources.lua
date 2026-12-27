@@ -118,6 +118,9 @@ function M.item(id)
     if art then
         item=copy(item)
         item.nameCN,item.icon,item.displayDesc=art.nameCN,art.icon,art.desc
+        if id==248 then item.displayDesc="普通秘境通关第121层后，可在秘境商店兑换太古器灵。"
+        elseif id==249 then item.nameCN,item.displayDesc="随机太古器灵","随机获得一件普通秘境太古器灵。"
+        elseif id==462 then item.displayDesc="在洞府仓库选取一件普通秘境太古器灵，词条随机。" end
         if item.displayDesc then
             if id==360 then item.displayDesc=item.displayDesc:gsub("绝境幽冥","归墟深渊") end
             item.displayDesc=item.displayDesc:gsub("幽冥秘境","器灵秘境")
@@ -242,6 +245,9 @@ local function validate(state)
 end
 
 local function normalize(restored,hasLegacy)
+    if restored.powers and restored.powers.proficiency==nil then
+        require("hero_spirit").restoreTraining(restored.powers)
+    end
     if restored.gear and restored.gear.rift then require("hero_rift_marks").restore(restored) end
     if restored.gear then
         require("hero_auto").restore(restored.gear)
@@ -469,10 +475,10 @@ end
 
 -- 局内背包只在副本上按击杀和开箱顺序重放，连器灵生成消耗的随机数也保持一致。
 -- 由器灵秘境的 gear 事务调用，已校验的自选物品沿用正式入包、独立随机流和容量检查。
-function M.grantKeySpirit(draft,id,level,createdAt)
-    local stream="riftKeyBox"
+function M.grantKeySpirit(draft,id,level,createdAt,stream,count)
+    stream=stream or "riftKeyBox"
     draft.random[stream]=draft.random[stream] or draft.random.gear
-    local row={itemId=id,count=1,level=level,kind="power"}
+    local row={itemId=id,count=count or 1,level=level,kind="power"}
     local ids={}
     grantPower(draft,row,{stream=stream,power={level=level,createdAt=createdAt}},draft.actor.profession,ids)
     require("hero_spirit").checkBag(draft)

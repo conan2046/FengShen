@@ -285,11 +285,56 @@ end
 local function side(p,id,title,x,y,fn,blue,video)
     local face=Skin.face(p,x,y+14,120,108)
     if id=="rank" then require("hero_entry_icons").rank(face,60,40,62)
+    elseif id=="shop" then D.icon(face,248,60,40,58)
     elseif video then Skin.video(face,60,40,60)
     else medal(face,60,40,blue,62) end
     text(face,title,60,83,115,19)
     tap(p,id,x,y+12,102,93,fn,face)
     return face
+end
+local function shop(c)
+    local F=require("hero_forge")
+    local r=c.v.r
+    if r.normal<F.rule.floor then notify("通关普通秘境第"..F.rule.floor.."层开放商店");return end
+    local p=modal("秘境商店",724)
+    local balance=R.balance(c.st,F.rule.token)
+    D.icon(p,F.rule.token,202,105,45)
+    D.word(p,"太古精华  "..balance,359,106,254,45,26,ink)
+    D.button(p,"rift_shop_source","来源",536,104,true,function()
+        list("太古精华",{{"普通秘境第 121 层起，击败守关首领可获得。"},{"投入多把钥匙时，每把单独结算。"}},function()shop(c)end)
+    end,true)
+    for i,id in ipairs({5001,5002,5003}) do
+        local v=F.cfg.shop[id]
+        local left=v.limit-((r.current.purchases or {})[tostring(id)] or 0)
+        local sold=v.limit>0 and left<=0
+        local y=211+(i-1)*156
+        if i>1 then rect(p,323,y-78,556,1.5,"#A4C4DC") end
+        local gift=v.reward==F.rule.box
+        local name=gift and "太古自选匣" or (v.before>v.price and "特惠随机器灵" or "随机太古器灵")
+        icon(p,v.reward,98,y,85)
+        local function show()
+            local confirm=modal(name,404,function()shop(c)end)
+            icon(confirm,v.reward,323,123,82)
+            D.word(confirm,gift and "自选 1 件 50 级器灵，款式可选，词条随机" or "从 83 件普通太古器灵中随机获得 1 件 · 50 级",323,205,590,44,23,ink)
+            D.word(confirm,gift and "兑换后前往洞府仓库开匣" or "兑换后直接放入器灵背包",323,245,570,39,22,rust)
+            D.word(confirm,"太古精华  "..balance.." / "..v.price,323,285,568,38,22,balance>=v.price and green or rust)
+            action(confirm,"rift_buy","兑换",323,345,false,function()
+                if sold then notify("本周已售罄");return end
+                if balance<v.price then notify("太古精华不足");return end
+                commit{op="riftShop",offer=id,week=r.current.index,price=v.price}
+            end)
+        end
+        tap(p,"offer_"..id,98,y,96,96,show)
+        D.word(p,name,276,y-35,230,42,26,ink,nil,"left")
+        D.word(p,v.limit==0 and "不限次数" or "本周剩余  "..left.." / "..v.limit,276,y+5,230,37,22,green,nil,"left")
+        D.word(p,v.before>v.price and "原价 "..v.before or gift and "仓库开匣" or "直接入包",276,y+42,230,33,20,rust,nil,"left")
+        D.icon(p,F.rule.token,444,y-27,36)
+        D.word(p,v.price,529,y-27,128,38,25,ink)
+        action(p,"rift_offer_buy_"..id,sold and "售罄" or "兑换",505,y+31,sold,function()
+            if sold then notify("本周已售罄") else show() end
+        end,true)
+    end
+    D.word(p,"每周一刷新限购次数",323,652,560,40,23,ink)
 end
 local function floorTip(f)
     if f.tip:find("满属性词条",1,true) then
@@ -729,6 +774,7 @@ main=function(c,p)
     badge(chest,121,60,40,51)
     local huntBtn=side(p,"hunt","狩猎",635,763,function()draw("hunt","enter")end,true)
     glyph(huntBtn,13,60,40,46)
+    if v.normal then side(p,"shop","秘境商店",635,876,function()shop(c)end) end
     -- 台阶及其上的按钮、点击区共用同一个纵向位移。
     p=put(p,UI.Panel{id="rift_footer",pointerEvents="box-none"},360,640+extra,720,1280)
     text(p,"赐福",360,998,114,23,gold)

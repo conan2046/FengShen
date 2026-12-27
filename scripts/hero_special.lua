@@ -120,7 +120,9 @@ function M.generate(id,level,slotLevel,uid,createdAt,seed,floor)
         createdAt=integer(createdAt,1),attributes={},randomAttributes={}}
     local rng,seen=random(seed),{}
     for i,v in ipairs(row.base) do power.attributes[i]={v[1],M.base(v[2],level,slotLevel)} end
+    local sealed=row.season==1 and require("hero_forge").sealed(id) or 0
     for i,key in ipairs(row.groups) do
+        if i>#row.groups-sealed then break end
         local item=draw(key,seen,rng,row.season)
         power.randomAttributes[i],seen[item.type]=item,true
         local scope=scoped(entry(item.entryId).effect)
@@ -133,6 +135,17 @@ end
 local function array(t,size)
     assert(type(t)=="table" and #t==size,"器灵数组不完整")
     for i in pairs(t) do assert(integer(i,1)<=size,"器灵数组键无效") end
+end
+
+function M.unseal(piece,index,rng)
+    if piece.randomAttributes[index] then return end -- 老件保留原洗炼值
+    local seen={}
+    for _,item in ipairs(piece.randomAttributes) do
+        seen[item.type]=true
+        local key=scoped(entry(item.entryId).effect)
+        if key then seen[key]=true end
+    end
+    piece.randomAttributes[index]=draw(M.power(piece.id).groups[index],seen,rng,1)
 end
 
 function M.reroll(id,index,seed)
@@ -172,9 +185,15 @@ function M.validate(bag,job)
             array(value,2)
             assert(value[1]==v[1] and integer(value[2],1)<=0xffffffff)
         end
-        array(p.randomAttributes,#row.groups)
+        local size=#p.randomAttributes
+        if size~=#row.groups then
+            assert(row.season==1 and require("hero_forge").sealed(p.id)>0
+                and size==require("hero_forge").available(p),"蚀梦器灵解锁数量异常")
+        end
+        array(p.randomAttributes,size)
         local types={}
         for i,k in ipairs(row.groups) do
+            if i>size then break end
             local v=p.randomAttributes[i]
             M.checkEntry(k,v)
             if not v.refreshable then
