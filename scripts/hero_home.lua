@@ -150,7 +150,19 @@ function M.home(page,go,feedback,legacy,summary)
     end
     page:AddChild(strip)
     local compact
-    local function refresh(state)
+    local function indicator(key,source)
+        local active=source and source.gear
+        local auto=require("hero_auto")
+        if key=="auto" then
+            spin(active and auto.enabled(active) or false)
+            dots[1]:SetVisible(active and auto.remind(active) or false)
+        elseif key=="realm" then
+            dots[2]:SetVisible(active and require("hero_realm").view(source).remind or false)
+        elseif key=="world" then
+            dots[3]:SetVisible(active and auto.worldReady(source) or false)
+        end
+    end
+    local function refresh(state,slotsOnly)
         local active=state.source and state.source.gear
         local modern=not not active
         refreshWing(active and state.source)
@@ -172,11 +184,11 @@ function M.home(page,go,feedback,legacy,summary)
         end
         worldButton:SetStyle{opacity=state.source and state.source.gear and 1 or 0.74}
         realmButton:SetStyle{opacity=active and 1 or 0.74}
-        local auto=require("hero_auto")
-        spin(active and auto.enabled(active) or false)
-        dots[1]:SetVisible(active and auto.remind(active) or false)
-        dots[2]:SetVisible(active and require("hero_realm").view(state.source).remind or false)
-        dots[3]:SetVisible(active and auto.worldReady(state.source) or false)
+        if not slotsOnly then
+            indicator("auto",state.source)
+            indicator("realm",state.source)
+            indicator("world",state.source)
+        end
         local worn={}
         for _,item in ipairs(state.items) do
             if state.equipped[item.slot]==item.id then worn[item.slot]=item end
@@ -195,7 +207,7 @@ function M.home(page,go,feedback,legacy,summary)
             end
         end
     end
-    return refresh,slots,updateTask
+    return refresh,slots,updateTask,indicator
 end
 
 local menus={

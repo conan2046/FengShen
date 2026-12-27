@@ -285,7 +285,8 @@ function M.PrepareLayer()
     local summary=UI.Panel{id="home_summary",position="absolute",left=0,top=50,width=W,
         height=ctx.height-GEO.pageTop-50,backgroundColor={255,245,221,255},pointerEvents="box-none"}
     ctx.view.homeProfile,ctx.view.syncHome=require("hero_home_hud").build(stage,summary,M.OpenHeroDestination,ctx.common.bindPressFeedback)
-    ctx.view.refreshHome,ctx.view.homeSlots,ctx.view.updateHomeTask=HeroHome.home(ctx.view.page_battle,M.OpenHeroDestination,ctx.common.bindPressFeedback,legacy,summary)
+    ctx.view.refreshHome,ctx.view.homeSlots,ctx.view.updateHomeTask,ctx.view.homeIndicator=
+        HeroHome.home(ctx.view.page_battle,M.OpenHeroDestination,ctx.common.bindPressFeedback,legacy,summary)
     stage:AddChild(ctx.view.page_battle)
     M.ActivityUI=require("hero_activity_ui")
     M.ActivityUI.bind(rootPanel,function()

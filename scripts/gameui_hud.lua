@@ -334,9 +334,18 @@ return function(M, ctx)
     -- 刷新
     -- ============================================================================
     function M.RefreshSkillRedDot()
+        M.RefreshPetRedDot()
+        if M.DeferBattleView("skill",M.RefreshSkillDots) then
+            M.DeferBattleView("exchange",M.RefreshExchangeEntry)
+            M.DeferBattleView("evolution",M.RefreshEvolutionRedDot)
+            return
+        end
         M.RefreshExchangeEntry()
         M.RefreshEvolutionRedDot()
-        M.RefreshPetRedDot()
+        M.RefreshSkillDots()
+    end
+
+    function M.RefreshSkillDots()
         local newSkillGem = not ctx.battleTestActive and GD.SkillGemUnlocked(GD.session.run)
             and GD.session.run.gemBagUnread == true
         if ctx.view.skillRedDot then
@@ -358,11 +367,12 @@ return function(M, ctx)
 
     -- 材料按时到账时不必等待战斗掉落或再次进洞府。
     function M.CheckJulingDot()
-        if ctx.view.petRedDot and ctx.view.julingReady~=arrayReady() then M.RefreshPetRedDot() end
+        if ctx.view.petRedDot and ctx.view.julingReady~=arrayReady() then
+            if not M.DeferBattleView("juling",M.RefreshCampDot) then M.RefreshPetRedDot() end
+        end
     end
 
-    function M.RefreshPetRedDot()
-        if not ctx.view.petRedDot then return end
+    local function petReady()
         local state=M.PetUI.testState or (GD.main and GD.main.pets)
         local ready=false
         if not ctx.battleTestActive and GD.session.mode=='main' and state then
@@ -371,20 +381,47 @@ return function(M, ctx)
             local cost=pet and pet.owned and M.Pets.UpgradeCost(pet.level)
             if cost and state.essence>=cost then ready=true end
         end
-        local warehouse=M.UsesHeroGear() and require("hero_warehouse").red(GD.main.heroResources)
-        local gems=M.UsesHeroGear() and require("hero_gems").red(GD.main.heroResources)
-        local relic=M.UsesHeroGear() and require("hero_relic").hasDot(GD.main.heroResources)
-        ctx.view.julingReady=arrayReady()
-        local mount=M.UsesHeroGear() and require("hero_mount").red(GD.main.heroResources,require("hero_gear_battle").day())
+        return ready
+    end
+
+    local campChecks={
+        pet=petReady,juling=arrayReady,
+        warehouse=function(st) return st and require("hero_warehouse").red(st) end,
+        gem=function(st) return st and require("hero_gems").red(st) end,
+        relic=function(st) return st and require("hero_relic").hasDot(st) end,
+        mount=function(st) return st and require("hero_mount").red(st,require("hero_gear_battle").day()) end,
+    }
+    local campKeys={"pet","gem","juling","mount","relic","warehouse"}
+    local campState={}
+    local function updateDot(key)
+        local on=campChecks[key](M.UsesHeroGear() and GD.main.heroResources)==true
+        campState[key]=on
+        if key=="juling" then ctx.view.julingReady=on end
         if ctx.view.camp then
-            ctx.view.camp.dots.gem:SetVisible(gems==true)
-            ctx.view.camp.dots.juling:SetVisible(ctx.view.julingReady)
-            ctx.view.camp.dots.mount:SetVisible(mount==true)
-            ctx.view.camp.dots.relic:SetVisible(relic==true)
-            ctx.view.camp.dots.pet:SetVisible(ready and ctx.view.camp.open.pet)
-            ctx.view.camp.dots.warehouse:SetVisible(warehouse==true)
+            ctx.view.camp.dots[key]:SetVisible(on and (key~="pet" or ctx.view.camp.open.pet))
         end
-        ctx.view.petRedDot:SetVisible(ready or warehouse==true or relic==true or mount==true or gems==true or ctx.view.julingReady)
+    end
+    local function aggregate()
+        for _,key in ipairs(campKeys) do
+            if campState[key] then ctx.view.petRedDot:SetVisible(true); return end
+        end
+        ctx.view.petRedDot:SetVisible(false)
+    end
+    function M.RefreshCampDot(key)
+        if not ctx.view.petRedDot then return end
+        updateDot(key)
+        aggregate()
+    end
+    function M.RefreshPetRedDot()
+        if not ctx.view.petRedDot then return end
+        if M.CollectingBattleView() then
+            for _,key in ipairs(campKeys) do M.DeferBattleView(key,M.RefreshCampDot) end
+            return
+        end
+        for _,key in ipairs(campKeys) do
+            updateDot(key)
+        end
+        aggregate()
     end
 
     function M.RefreshEvolutionRedDot()
@@ -415,20 +452,19 @@ return function(M, ctx)
         return M.RefreshTopImmediate()
     end
 
-    function M.RefreshTopImmediate()
-        if ctx.view.roomProgress then ctx.view.roomProgress:sync(M.rt) end
+    function M.RefreshTopImmediate(periodic)
+        if not periodic and ctx.view.roomProgress then ctx.view.roomProgress:sync(M.rt) end
     --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
         local run = ((battleTestActive or arenaTestActive) and battle and battle.run) or GD.session.run
     ]====]
         local run = (ctx.battleTestActive and ctx.battle and ctx.battle.run) or GD.session.run
         if not run or not ctx.battle then return end
-        M.RefreshSkillRedDot()
+        if not periodic then M.RefreshSkillRedDot() end
     --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
         local showHelp = not battleTestActive and not arenaTestActive and GD.session.mode == "main"
     ]====]
-        M.RefreshFpsLayout()
+        if not periodic then M.RefreshFpsLayout() end
         local displayLayer = run.layer
-        local stats = GD.computeFinals(run.alloc, ctx.battle.playerBuff)
         -- 本层总波数 = Layer.waveIds 数组长度（同一层内固定，不读全局常量）
         local waveCount = assert((ctx.battle.heroGear and ctx.battle:theme() or ctx.battle.data.resolveLayer(run.mode, displayLayer)).waveCount, "Layer 缺少 waveIds")
         local displayWave = ctx.battle.wave
@@ -440,15 +476,17 @@ return function(M, ctx)
         R.waveFill:SetStyle({ width = arenaTestActive and 396 or math.max(6, math.floor(396 * displayWave / waveCount)) })
     ]====]
         local title = string.format("第%d关  %d/%d波", displayLayer, displayWave, waveCount)
-        ctx.view.waveLabel:SetText(title)
         local titleSize = M.IsCutoutScreenLayout() and 24 or 27
+        if periodic and ctx.view.waveLabel.props.text==title and ctx.view.measuredTitleSize==titleSize then return end
+        ctx.view.waveLabel:SetText(title)
         local textWidth = UI.MeasureTextWidth(title, Theme.FontSize(titleSize), Theme.FontFace(nil, "bold"))
         if textWidth > 0 then
+            ctx.view.measuredTitleSize=titleSize
             local titleWidth = math.max(320, math.min(W - 40, math.ceil(textWidth) + 205))
             if ctx.view.waveBlock.props.width ~= titleWidth then
                 ctx.view.waveBlock:SetStyle({width=titleWidth, left=math.floor((W-titleWidth)/2)})
                 M.RefreshFpsLayout()
-                if ctx.view.taskRows then M.RefreshTasks() end
+                if not periodic and ctx.view.taskRows then M.RefreshTasks() end
             end
         end
     end
@@ -468,14 +506,32 @@ return function(M, ctx)
         return menuBottom
     end
 
+    local function updateTask()
+        local row=ctx.view.taskRows and ctx.view.taskRows[1]
+        if ctx.view.updateHomeTask then
+            ctx.view.displayedTask=row and row.item
+            ctx.view.updateHomeTask(ctx.view.displayedTask)
+        end
+    end
     function M.RefreshTasks()
         if not ctx.view.taskRows then return end
-        local menuBottom = M.NativeMenuBottom()
     --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
         local visible = GD.session.mode == "main" and not battleTestActive and not arenaTestActive and GD.TaskVisible() or {}
     ]====]
         local visible = GD.session.mode == "main" and not ctx.battleTestActive and GD.TaskVisible() or {}
+        -- 自动领奖仍按原时钟读取最新任务。战斗中跳过隐藏的旧任务栏布局。
+        if ctx.view.updateHomeTask and M.CollectingBattleView() then
+            for i,row in ipairs(ctx.view.taskRows) do row.item=visible[i] end
+            local prev,item=ctx.view.displayedTask,visible[1]
+            if prev~=item and (not prev or not item or prev.task.code~=item.task.code
+                or prev.current~=item.current or prev.total~=item.total or prev.complete~=item.complete) then
+                M.DeferBattleView("task",updateTask)
+            end
+            return
+        end
+        local menuBottom = M.NativeMenuBottom()
         if ctx.pageShown=="battle" and ctx.view.updateHomeTask then
+            ctx.view.displayedTask=visible[1]
             ctx.view.updateHomeTask(visible[1])
             if M.UsesHeroGear() and ctx.view.lastRealmSection~=GD.main.heroResources then
                 ctx.view.lastRealmSection=GD.main.heroResources

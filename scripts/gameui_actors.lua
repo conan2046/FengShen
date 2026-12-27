@@ -184,7 +184,7 @@ return function(M, ctx)
         ctx.view.monsterWarmup = nil
     end
 
-    function M.WarmNextMonsters()
+    function M.WarmNextMonsters(scheduled)
         if not M.rt or not ctx.battle or not ctx.view.scene or not ctx.battle.run or ctx.battle.run.mode ~= 'main' then
             if ctx.view.monsterWarmup then M.ClearMonsterWarmup() end
             return
@@ -196,6 +196,10 @@ return function(M, ctx)
             return
         end
         local warm = ctx.view.monsterWarmup
+        -- 只在还有骨骼要建时占用队列。执行时重读波次，过期请求不会创建上一波的实例。
+        if warm and warm.battle==ctx.battle and warm.layer==ctx.battle.layer and warm.wave==nextWave
+            and not warm.pending[warm.index] then return end
+        if not scheduled and M.DeferBattleView("warm",M.WarmNextMonsters) then return end
         if not warm or warm.battle ~= ctx.battle or warm.layer ~= ctx.battle.layer or warm.wave ~= nextWave then
             M.ClearMonsterWarmup()
             warm = {battle=ctx.battle, layer=ctx.battle.layer, wave=nextWave, ready={}, pending={}, index=1}

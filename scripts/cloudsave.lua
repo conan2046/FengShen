@@ -154,9 +154,10 @@ function M.RequestCombatSync()
     else M.Push("auto") end
 end
 
-function M.FinishFrame(dt,phase,work)
+function M.FinishFrame(dt,phase,work,reserved)
     if combatSync~=GD.main then combatSync=nil end
-    if GD.StepCombatSave(dt,phase,work,combatSync~=nil) then M.Push("auto") end
+    local due,saved=GD.StepCombatSave(dt,phase,work,combatSync~=nil,reserved)
+    if due then push("auto",nil,saved) end
 end
 
 -- 切后台与退出回调已同步保存成功，使用刚落盘的状态，避免再次写盘。

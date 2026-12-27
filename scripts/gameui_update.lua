@@ -9,6 +9,70 @@ local CloudSave = require("cloudsave")
 
 return function(M, ctx)
     local taskRefreshTimer = 0
+    local web=GetPlatform and GetPlatform()=="Web"
+    local pendingHome
+    -- 仅收集战斗自动刷新。回调执行时读最新状态，队列不持有旧装备、奖励或存档快照。
+    local queue,collecting
+    local function inBattle()
+        return web and M.rt and ctx.pageShown=="battle" and M.UsesHeroGear()
+            and ctx.battle and ctx.battle.heroGear and not ctx.battle.run.riftPanel
+    end
+    function M.CollectingBattleView()
+        return collecting and ctx.pageShown=="battle" and queue.main==GD.main and queue.battle==ctx.battle
+    end
+    function M.DeferBattleView(key,refresh)
+        if not M.CollectingBattleView() then return false end
+        if not queue.jobs[key] then queue[#queue+1]=key end
+        queue.jobs[key]=refresh
+        return true
+    end
+    local function indicator(key)
+        ctx.view.homeIndicator(key,GD.main.heroResources)
+    end
+    local function collectChanges(now)
+        local section,pets=GD.main.heroResources,GD.main.pets
+        local changed=queue.section~=section or queue.pets~=pets
+            or queue.formation~=(pets and pets.formation) or queue.equipped~=(pets and pets.equipped)
+        if changed or queue.layer~=ctx.battle.layer then
+            queue.section,queue.pets,queue.layer=section,pets,ctx.battle.layer
+            queue.formation,queue.equipped=pets and pets.formation,pets and pets.equipped
+            M.DeferBattleView("power",M.TrackCombatPower)
+            if ctx.view.compactHome and ctx.view.syncHome then M.DeferBattleView("profile",ctx.view.syncHome) end
+            if ctx.view.homeIndicator then
+                M.DeferBattleView("world",indicator)
+                M.DeferBattleView("realm",indicator)
+                M.DeferBattleView("auto",indicator)
+            end
+            M.RefreshSkillRedDot()
+        end
+        if queue.second~=now then
+            queue.second=now
+            local day=GD.DayIndexUTC8()
+            if queue.day and queue.day~=day then M.RefreshSkillRedDot() end
+            queue.day=day
+            -- 倒计时可以在没有任何资源写入时到点。
+            if section.gear.endsAt and ctx.view.homeIndicator then M.DeferBattleView("world",indicator) end
+            M.CheckJulingDot()
+        end
+    end
+    local function refreshOne(dt,phase,start)
+        if #queue==0 or not GD.CanRefreshBattleView(phase) then return false end
+        if dt>0.033 or time:GetElapsedTime()-start>0.005 then
+            queue.wait=queue.wait+dt
+            -- 低帧设备仍要赶在刷怪前完成预热，避免到点集中创建剩余骨骼。
+            if queue.wait<(queue.jobs.warm and 0.05 or 0.10) then return false end
+        end
+        queue.wait=0
+        local key=table.remove(queue,1)
+        local refresh=queue.jobs[key]
+        queue.jobs[key]=nil
+        -- 背包等旧界面会间接要求更新红点，同样排到后续帧。
+        collecting=true
+        local ok,err=xpcall(refresh,debug.traceback,key)
+        collecting=false
+        if not ok then error(err,0) end
+        return true
+    end
 
     function M.CanShowDrops()
         if ctx.pageShown~="battle" or HeroHome.menuActive() then return false end
@@ -88,7 +152,6 @@ return function(M, ctx)
             end
         end
         M.SkillEffects.WarmTick(ctx.view.skillEffects,dt,ctx.pageShown~="battle")
-        M.SkillPerf.Frame(dt)
         M.UpdateHitStops(dt)
         M.UpdateMonsterDeaths(dt)
         M.SkillEffects.Update(ctx.view.skillEffects,dt,M.skillEffectDemo and 1 or ctx.gameSpeed)
@@ -112,7 +175,8 @@ return function(M, ctx)
             or require("hero_library_ui").active()
         if M.ActivityUI then
             M.ActivityUI.tick(ctx.pageShown=="battle" and M.UsesHeroGear() and not ctx.dialogs.newPlayerGuideOverlay
-                and not ctx.dialogs.offlineRewardOverlay and not (M.ProfileUI and M.ProfileUI.active()) and not shopOpen)
+                and not ctx.dialogs.offlineRewardOverlay and not (M.ProfileUI and M.ProfileUI.active()) and not shopOpen,
+                M.DeferBattleView)
         end
         if (M.RiftUI and M.RiftUI.active()) or (M.WarehouseUI and M.WarehouseUI.active()) or (M.SpiritUI and M.SpiritUI.active()) or ctx.dialogs.newPlayerGuideOverlay or ctx.dialogs.offlineRewardOverlay
             or (M.ActivityUI and M.ActivityUI.active()) or (M.EquipmentUI and M.EquipmentUI.ComparingDrop())
@@ -281,10 +345,13 @@ return function(M, ctx)
 
     M.LuaTween=require("LuaTween")
     function M.Update(dt)
+        -- 从更新入口切帧，避免把下一帧的自动穿戴保存计入上一帧的群杀。
+        M.SkillPerf.Frame(dt)
         local frameStart=time:GetElapsedTime()
+        local equipped=false
         M.LuaTween.Update(dt)
         ConfigPack.update()
-        M.WarmNextMonsters()
+        if not inBattle() then M.WarmNextMonsters() end
         local world=M.EquipmentUI and M.EquipmentUI.World
         if world and world.active() then world.tick() end
         if M.RealmUI and M.RealmUI.active() then M.RealmUI.tick() end
@@ -303,7 +370,12 @@ return function(M, ctx)
                 changed=function(action,item,origin,automatic)
                     if action~='dismantle' and ctx.battle and ctx.battle.player then
                         if not hero then require("hero_gear_battle").equipmentChanged(ctx.battle,action) end
-                        M.RefreshHeroHome()
+                        if web and hero and automatic then
+                            equipped=true
+                            pendingHome=GD.main
+                        else
+                            M.RefreshHeroHome()
+                        end
                         ctx.view.pendingEquipmentFlights=ctx.view.pendingEquipmentFlights or {}
                         ctx.view.pendingEquipmentFlights[#ctx.view.pendingEquipmentFlights+1]={
                             x=origin and origin.x or ctx.width/2+(action=='replaceDrop' and 350 or 115),
@@ -315,7 +387,7 @@ return function(M, ctx)
                 end})
         end
         local buffNow = os.time()
-        if ctx.view.julingAt~=buffNow then
+        if not inBattle() and ctx.view.julingAt~=buffNow then
             ctx.view.julingAt=buffNow
             M.CheckJulingDot()
         end
@@ -324,25 +396,60 @@ return function(M, ctx)
             M.RefreshAdBuffIcons()
         end
         if M.frameRefreshPending then return M.UpdateImmediate(dt) end
+        if inBattle() then
+            if not queue or queue.battle~=ctx.battle or queue.main~=GD.main or queue.root~=ctx.view.root then
+                queue={battle=ctx.battle,main=GD.main,root=ctx.view.root,jobs={},wait=0}
+            end
+        else
+            queue=nil
+        end
+        collecting=queue~=nil
         M.frameRefreshPending = {}
         local ok, err = xpcall(M.UpdateImmediate, debug.traceback, dt)
         local pending = M.frameRefreshPending
         M.frameRefreshPending = nil
+        if not ok then collecting=false; error(err,0) end
+        if queue and (not inBattle() or queue.battle~=ctx.battle or queue.main~=GD.main or queue.root~=ctx.view.root) then
+            collecting=false
+            queue=nil
+        end
         -- 按击杀或按波同步时，等本帧掉落结算后再同步最终快照。
         if pending.combatSync and pending.combatSync == GD.main then CloudSave.RequestCombatSync() end
         -- 同帧只提交最终显示；奖励、配装、被动和技能状态已在原回调即时更新。
-        if pending.equip then M.RefreshEquip() end
-        if pending.bag then M.RefreshBag() end
-        if pending.gemBag then M.RefreshGemBag() end
-        if pending.autoStats then ctx.settings.refreshAutoStatsHud() end
-        if pending.attr then M.RefreshAttr() end
-        if pending.top then M.RefreshTop() end
-        if not ok then error(err, 0) end
+        if pending.equip and not M.DeferBattleView("equip",M.RefreshEquip) then M.RefreshEquip() end
+        if pending.bag and not M.DeferBattleView("bag",M.RefreshBag) then M.RefreshBag() end
+        if pending.gemBag and not M.DeferBattleView("gemBag",M.RefreshGemBag) then M.RefreshGemBag() end
+        if pending.autoStats and not M.DeferBattleView("autoStats",ctx.settings.refreshAutoStatsHud) then ctx.settings.refreshAutoStatsHud() end
+        if pending.attr and not M.DeferBattleView("attr",M.RefreshAttr) then M.RefreshAttr() end
+        if pending.top then
+            if queue then M.RefreshTopImmediate(true) else M.RefreshTop() end
+        end
         if ctx.view.roomProgress then ctx.view.roomProgress:sync(M.rt) end
-        if ctx.view.compactHome and ctx.view.syncHome then ctx.view.syncHome() end
+        if not queue and ctx.view.compactHome and ctx.view.syncHome then ctx.view.syncHome() end
         require("hero_guide").update(M,ctx,dt)
-        M.TrackCombatPower()
+        -- 穿戴与被动已即时生效。连续自动穿戴结束后再用最新状态刷新装备格和战力横幅。
+        local reserved=false
+        if not equipped then
+            if pendingHome then
+                if pendingHome==GD.main then M.RefreshHeroHome() end
+                pendingHome=nil
+                reserved=not queue
+            end
+            if not queue then M.TrackCombatPower() end
+        end
+        if queue then
+            collectChanges(buffNow)
+            M.WarmNextMonsters()
+        end
+        collecting=false
         if M.powerBanner then M.CombatPowerBanner.Update(M.powerBanner,dt) end
-        CloudSave.FinishFrame(dt,M.rt and M.rt.state,time:GetElapsedTime()-frameStart)
+        local phase=M.rt and M.rt.state
+        if not reserved and phase=="combat" and ctx.battle and ctx.battle.heroGear
+            and not ctx.battleTestActive and GD.session.mode=="main"
+            and GD.CanPrepareDrop(dt,time:GetElapsedTime()-frameStart) then
+            reserved=require("hero_gear_battle").prepareDrop()
+        end
+        if queue and not equipped and not reserved then reserved=refreshOne(dt,phase,frameStart) end
+        CloudSave.FinishFrame(dt,phase,time:GetElapsedTime()-frameStart,reserved)
     end
 end

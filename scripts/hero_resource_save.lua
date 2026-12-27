@@ -93,9 +93,9 @@ function M.prepareCombat(main,queue,runId)
     return convert(state,true),receipts
 end
 
-function M.prepareDrops(main,ids,now,day,before)
+function M.prepareDrops(main,ids,now,day,before,preview)
     local draft=assert(M.read(main))
-    local result=R.resolveDrops(draft,ids,now,day,main.pets,before)
+    local result=R.resolveDrops(draft,ids,now,day,main.pets,before,preview)
     if #result.actions==0 then
         if result.manual then result.manual.state=draft end
         return main.heroResources,result

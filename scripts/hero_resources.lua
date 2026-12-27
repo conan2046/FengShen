@@ -543,7 +543,7 @@ end
 
 -- 自动处理只接收实例编号，界面坐标不进入事务。每件仍有独立序号、任务与回收结算。
 -- 只合并相邻分解，穿戴改变面板后先返回，下一轮按新装备继续比对。
-function M.resolveDrops(draft,ids,now,day,pets,before)
+function M.resolveDrops(draft,ids,now,day,pets,before,preview)
     local gear,auto=require("hero_gear"),require("hero_auto")
     local g=draft.gear
     local result={consumed=0,actions={}}
@@ -553,7 +553,7 @@ function M.resolveDrops(draft,ids,now,day,pets,before)
     for i,id in ipairs(ids) do
         local item=pending[id]
         if item then
-            local c=gear.compare(draft,id,pets,before)
+            local c,panel=gear.compare(draft,id,pets,before,i==1 and preview or nil)
             local action=auto.decision(g,c.new,c.worn,c.delta)
             if not action then
                 result.manual={id=id,delta=c.delta}
@@ -568,6 +568,8 @@ function M.resolveDrops(draft,ids,now,day,pets,before)
             table.insert(result.actions,{index=i,action=action,item=item})
             if action~="dismantle" then
                 result.equipped=action
+                -- 仅回传给战斗层，存档不包含面板。成功穿戴后无需再合成一次同样的属性。
+                result.equippedPanel=panel
                 result.consumed=i
                 break
             end

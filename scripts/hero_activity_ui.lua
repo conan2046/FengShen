@@ -94,7 +94,23 @@ function M.bind(root,options,menuBottomInset)
     entry:SetVisible(false)
 end
 
-function M.tick(visible)
+local function refreshBadges()
+    local st=state()
+    if observed==st or not entry or not entry:IsVisible() then return end
+    observed=st
+    local unlocked=Progress.unlocked(st)
+    local red=unlocked and Daily.ready(st) or false
+    local preview,sign=Activity.red(st)
+    entry.red:SetVisible(red or preview or sign)
+    if menu then
+        menu.previewRed:SetVisible(preview)
+        menu.signRed:SetVisible(sign)
+        if (menu.taskRed~=nil)~=unlocked then dismiss();expand()
+        elseif menu.taskRed then menu.taskRed:SetVisible(red) end
+    end
+end
+
+function M.tick(visible,defer)
     if not entry then return end
     if not visible or not Progress.activityUnlocked(state()) then
         if M.active() then M.close() end
@@ -108,19 +124,10 @@ function M.tick(visible)
         Views.sync(getOptions)
     end
     if Progress.unlocked(state()) then Daily.tick() end
-    local st=state()
-    if observed==st then return end
-    observed=st
-    local unlocked=Progress.unlocked(st)
-    local red=unlocked and Daily.ready(st) or false
-    entry:SetVisible(true)
-    local preview,sign=Activity.red(st)
-    entry.red:SetVisible(red or preview or sign)
-    if menu then
-        menu.previewRed:SetVisible(preview)
-        menu.signRed:SetVisible(sign)
-        if (menu.taskRed~=nil)~=unlocked then dismiss();expand()
-        elseif menu.taskRed then menu.taskRed:SetVisible(red) end
-    end
+    if observed==state() then return end
+    if not entry:IsVisible() then entry:SetVisible(true) end
+    -- 显隐、跨日结算与打开中的菜单保持即时，战斗中的入口红点单独刷新。
+    if not M.active() and defer and defer("activity",refreshBadges) then return end
+    refreshBadges()
 end
 return M

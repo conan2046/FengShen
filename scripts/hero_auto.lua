@@ -85,9 +85,10 @@ end
 function M.worldReady(st)
     local gear=require("hero_gear")
     local g=st.gear
-    if g.endsAt then return require("hero_gear_battle").now()>=g.endsAt end
-    local cost=gear.worlds[g.world].cost
-    return gear.worlds[g.world+1]~=nil and require("hero_resources").balance(st,cost[1])>=cost[2]
+    if g.endsAt then return require("hero_gear_battle").now()>=tonumber(g.endsAt) end
+    local world=tonumber(g.world)
+    local cost=gear.worlds[world].cost
+    return gear.worlds[world+1]~=nil and tonumber(require("hero_resources").balance(st,cost[1]))>=cost[2]
 end
 
 function M.validate(g)
