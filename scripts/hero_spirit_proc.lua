@@ -36,6 +36,8 @@ local function hasAlly(x,t)
 end
 local function shielded(core,x)
     local t=core.time
+    local pet=core.player.petShield
+    if pet and pet.amount>0 and t<pet.expiresAt then return true end
     if (x.barrier or 0)>0 and t<x.guard or (x.extraBarrier or 0)>0 or (x.critShield or 0)>0 and t<x.ward
         or (core.player.shield or 0)>0 or core.player.iceShield and core.player.iceShield.amount>0 then return true end
     for _,v in ipairs(x.spirit.shields)do if v.stop>t and v.hp>0 then return true end end

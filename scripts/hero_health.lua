@@ -212,14 +212,14 @@ local function takeHit(source,now)
 end
 
 -- 来源由同一次动作共用，不能为每只怪重建。按先命中的有效快照结算。
-function M.actionHeal(owner,enemy,action,now,kind,group)
+function M.actionHeal(owner,enemy,action,now,kind,group,bonusRate,bonusHealing)
     if kind~="HurtSkill" and kind~="HurtCa" then return 0 end
     local a=owner.panel
-    local rate=A.get(a,57)
+    local rate=A.get(a,57)+(bonusRate or 0)
     if rate==0 then return 0 end
     if group and group~=0 then rate=rate+A.get(a,114,group) end
     if rate==0 or not takeHit(action,now) then return 0 end
-    local value=treatment(a,A.get(a,4)*((rate-A.get(enemy.panel,103))/W))
+    local value=treatment(a,A.get(a,4)*((rate-A.get(enemy.panel,103))/W),bonusHealing)
     return M.heal(owner,math.max(1,value))
 end
 

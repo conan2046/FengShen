@@ -17,13 +17,8 @@ function M.create(owner,previous,member)
     local s=v.s
     local initial={}
     for _,r in ipairs(Growth.cfg.species[s.item].attrs) do initial[#initial+1]=r end
-    for _,r in ipairs(A.ownerDefaults(owner)) do
-        -- 主角面板已经结算过三维最终倍率，灵宠继承后不可再乘一次。
-        local key=A.definition(r[1]).key
-        if key~="finalScale_atk" and key~="finalScale_hp" and key~="finalScale_def" and key~="totalHpAdd" then
-            initial[#initial+1]=r
-        end
-    end
+    -- 主战灵宠只按物种继承五项。神通召唤的 useOwner 会覆盖物种的击回、附伤及暴伤。
+    initial[#initial+1]={129,A.get(owner,129)}
     for i,rate in ipairs(s.inherit) do
         if banner and i<=3 then rate=rate+banner.inherit end
         initial[#initial+1]={i+3,math.floor(A.get(owner,i+3)*rate/10000+.5)}
@@ -31,7 +26,15 @@ function M.create(owner,previous,member)
     local traits={}
     if banner then for _,a in ipairs(banner.attrs) do traits[#traits+1]=a end end
     for _,t in ipairs(team.traits) do traits[#traits+1]=t end
-    -- 侍从专属增减伤不随 useOwner 继承，只在主战灵宠的面板结算一次。
+    -- 从已保存的上阵槽重建阵容光环，旧防守快照也能使用。敌方光环由对手结算。
+    for i=1,3 do
+        local ally=team.slots and team.slots[i]
+        if ally and ally.s.item~=6018 and ally.s.item~=6023 then
+            local halo=require("hero_pet_roster").halo(ally)
+            for _,a in ipairs(halo) do traits[#traits+1]=a end
+        end
+    end
+    -- 侍从专属增减伤只在主战灵宠的面板结算一次。
     if A.get(owner,89)~=0 then traits[#traits+1]={type=47,up=A.get(owner,89)} end
     if A.get(owner,90)~=0 then traits[#traits+1]={type=48,up=A.get(owner,90)} end
     local _,_,passive=Growth.skill(v,1)
@@ -41,10 +44,13 @@ function M.create(owner,previous,member)
         traits[#traits+1]={type=guard and 48 or 47,up=math.floor(passive[1]*10000+.5)}
     end
     if s.item==6021 then traits[#traits+1]={type=49,up=math.floor(passive[1]*10000+.5)} end
+    -- 602440 群灵归元降低自身击中恢复，召唤出的天兵不会替主宠结算击回。
+    if s.item==6024 then traits[#traits+1]={type=57,scale=-7000} end
     if s.item==6031 then traits[#traits+1]={type=6,scale=math.floor(passive[1]*10000+.5)} end
     local panel=A.calculate(initial,{attendantSkill=traits})
     if owner.arenaBalance then
-        -- 生命、竞技增伤已随主角继承。治疗和护盾需要单独应用，轮换时取当前档。
+        -- 竞技平衡按双方各自的存活实例生效，轮换入场时也要拿到当前档。
+        panel.values[60]=A.get(panel,60)+(owner.arenaDamage or 0)
         panel.values[161],panel.values[162]=owner.arenaBalance,owner.arenaBalance
     end
     local attack=Growth.skill(v,2)
@@ -59,6 +65,7 @@ function M.create(owner,previous,member)
     pet.spec,pet.attack,pet.active,pet.args,pet.passive=v,attack,active,args,passive
     pet.energy,pet.energyCap=0,math.max(100,A.get(panel,94))
     pet.panel,pet.uid,pet.atk=panel,v.uid,ref.atk
+    pet.absorbs={}
     if previous and previous.uid==v.uid then
         local e=previous.effects
         pet.petShield,pet.petProtection=previous.petShield,previous.petProtection
@@ -154,7 +161,29 @@ function M.tick(core,dt)
 end
 
 -- 普攻与技能共用新主线攻防、命中、暴击和减伤公式，单独消耗灵宠随机流。
-function M.hit(core,pet,target,incoming,multiplier,skill,element)
+local function petRandom(core)
+    return function(lo,hi)
+        local n=core.activePetRng:float()
+        if lo then return lo+math.floor(n*(hi-lo+1)) end
+        return n
+    end
+end
+
+-- 受击反震单独判定，不触发主动技、暴击、击中恢复或再次反震。
+function M.thorns(core,pet,target,chance,damage)
+    local a=pet.panel
+    if A.get(a,74)+chance<=0 then return end
+    local b=require("hero_skill_battle").enemy(target,core)
+    local v=setmetatable({[74]=A.get(a,74)+chance,[75]=A.get(a,75)+damage},{__index=a.values})
+    local c={attackerPartner=true}
+    if core.arena then D.arena(c,core.player,target) end
+    local result=D.thorns({values=v,scopes=a.scopes},b,c,petRandom(core))
+    if result and result.main<0 then
+        core:applyDamage(target,-result.main,"荆棘",true,nil,false,core.arena and {petSource=pet} or nil)
+    end
+end
+
+function M.hit(core,pet,target,incoming,multiplier,skill,element,kind,critBonus)
     local enemy=require("hero_skill_battle").enemy(target,core)
     local a,b=pet.panel,enemy
     local effects,id=pet.effects,pet.spec.s.item
@@ -166,24 +195,26 @@ function M.hit(core,pet,target,incoming,multiplier,skill,element)
         a={values=setmetatable({[68]=A.get(a,68)+bonus},{__index=a.values}),scopes=a.scopes}
     end
     if incoming then a,b=b,a end
-    local function roll(lo,hi)
-        local n=core.activePetRng:float()
-        if lo then return lo+math.floor(n*(hi-lo+1)) end
-        return n
+    local roll=petRandom(core)
+    -- 主宠普攻和主动在 gSkillEffect 中都是 HurtSkill。来袭普攻仍沿用怪物动作。
+    if critBonus and critBonus>0 then
+        local v=setmetatable({[68]=A.get(a,68)+critBonus},{__index=a.values})
+        a={values=v,scopes=a.scopes}
     end
-    local c={kind=skill and "HurtSkill" or "HurtAttack",
+    local c={kind=kind or (incoming and "HurtAttack" or "HurtSkill"),
         skill=not incoming and (skill and pet.active or pet.attack).id or nil,
         element=element or "Phy",hitType="dodge",critType="critDef",level=1,attackerPartner=not incoming,
         targetPartner=incoming,scale={math.floor((multiplier or 1)*10000+.5)}}
     if core.arena then
         if incoming then D.arena(c,target,core.player) else D.arena(c,core.player,target) end
     end
-    if not D.hit(a,b,c,roll) then
+    if c.kind~="HurtDot" and not D.hit(a,b,c,roll) then
         if core.arena and not incoming then core:emit("onUnitDodge",target) end
         return {dodged=true,dmg=0}
     end
-    c.critical=D.crit(a,b,c,roll)
-    local result=D.direct(a,b,c,roll)
-    return {dodged=false,crit=c.critical,kind=c.kind,blocked=result.blocked,extra=result.additional~=0,dmg=math.max(1,math.floor(result.totalHurt+.5))}
+    c.critical=c.kind~="HurtDot" and D.crit(a,b,c,roll)
+    local result=(c.kind=="HurtDot" and D.dot or D.direct)(a,b,c,roll)
+    return {dodged=false,crit=c.critical,kind=c.kind,blocked=result.blocked,
+        extra=result.additional~=0,dmg=math.max(1,math.floor(result.totalHurt+.5))},b
 end
 return M

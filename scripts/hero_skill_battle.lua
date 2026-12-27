@@ -45,9 +45,6 @@ local function vuln(m,t,n)
     m.vulnTo=t+5
 end
 local function enemyBase(m,core)
-    if (m.spiritWoundTo or 0)>core.time and m.heroPanel then
-        return Proc.delta(m.heroPanel,54,Rules[16001].mods[1][2]*m.spiritWound)
-    end
     if m.heroPanel then return m.heroPanel end
     local acc=math.max(0,(m.acc or 0)-(m.accDebuff or 0))
     local ev=m.evasion or 0
@@ -60,11 +57,14 @@ local function enemyBase(m,core)
         m.skillTarget=A.calculate({{4,m.atk or 0},{5,m.def or 0},{6,math.max(1,m.maxHp or m.hp)},
             {7,10000},{8,dodge},{171,pnta}},{})
     end
-    if (m.spiritWoundTo or 0)>core.time then return Proc.delta(m.skillTarget,54,Rules[16001].mods[1][2]*m.spiritWound) end
     return m.skillTarget
 end
-local function enemy(m,core)
-    local base=Rift.enemy(m,core.time,enemyBase(m,core))
+-- 取造成异常的一方的在场光环，临时叠加在受影响单位上，不回写双方快照。
+function M.affected(m,core,base)
+    if (m.spiritWoundTo or 0)>core.time then
+        base=Proc.delta(base,54,Rules[16001].mods[1][2]*m.spiritWound)
+    end
+    base=Rift.enemy(m,core.time,base)
     if core.time<(m.petBreakTo or 0) then base=overlay(base,{[65]=-m.petBreak,[67]=-m.petBreak}) end
     if core.time<(m.petWeakTo or 0) then base=overlay(base,{[47]=-m.petWeak}) end
     local effects=core.heroGear and core.heroGear.petEnemy
@@ -79,6 +79,9 @@ local function enemy(m,core)
             [65]=-a,[67]=-a,[64]=-b,[66]=-b})
     end
     return effects and next(effects) and overlay(base,effects) or base
+end
+local function enemy(m,core)
+    return M.affected(m,core,enemyBase(m,core))
 end
 M.enemy=enemy
 local function random(core)
@@ -245,7 +248,7 @@ function M.rate(core,skillId)
     local a=Spirit.panel(core,x,require("hero_gear_battle").panel(core))
     local base=S.byId[skillId or x.lastSkill] or active(x,1)
     local t=core.time
-    return (1+(A.get(a,42)+scopedSpeed(a,base))/10000+(t<x.wind and x.windCount*x.windRate or 0)
+    return (1+(Timing.haste(a)+scopedSpeed(a,base))/10000+(t<x.wind and x.windCount*x.windRate or 0)
         +(t<x.haste and .5 or 0)+(t<x.boost and .3 or 0)
         +(t<(core.player.petHasteTo or 0) and core.player.petHaste or 0)
         +(core.player.petCommand or 0)*.1)*M.slowFactor(core,core.player,false)
@@ -272,7 +275,7 @@ function M.begin(core)
             local cd=Timing.cooldown(a,{id=s.id,group=s.id,usage=usage,cd=spec.cd})/1000
             if i==5 then cd=cd*(1-(x.pass[1006] or 0)) end
             x.duration[s.id],x.untilTime[s.id]=cd,t+cd
-            local bonus=A.get(a,95)/10000+(t<x.restore and .2 or 0)-(core.riftDrain or 0)
+            local bonus=(A.get(a,95)-Enemy.energyPenalty(core.player,t))/10000+(t<x.restore and .2 or 0)-(core.riftDrain or 0)
             if t<(core.player.petBlessTo or 0) then bonus=bonus+core.player.petCharge end
             if x.lowEnergy then bonus=bonus+x.pass[1008] end
             local restore=spec.restore
@@ -293,7 +296,7 @@ function M.begin(core)
                     a=Spirit.panel(core,x,require("hero_gear_battle").panel(core))
                 end
             end
-            energy(x,a,restore*(1+bonus)+extra-spent)
+            energy(x,a,restore*math.max(0,1+bonus)+extra-spent)
             local pet=core.heroGear.petUnit
             if pet and pet.alive and pet.spec.s.item==6030 and pet.args[2] and i>1 then
                 pet.energy=math.min(pet.energyCap,pet.energy+pet.energyCap*pet.args[2])
@@ -508,7 +511,10 @@ local function ignite(core,x,cast,m,eid)
     if eid==106143 then m.pain=core.time+3 end
     for i=1,6 do
         later(x,cast,core.time+i*.5,function()
-            if m.alive and m.burns[eid]==token then secondary(core,x,cast,m,eid) end
+            if m.alive and m.burns[eid]==token then
+                secondary(core,x,cast,m,eid)
+                if i==6 and m.burns[eid]==token then m.burns[eid]=nil end
+            end
         end)
     end
 end

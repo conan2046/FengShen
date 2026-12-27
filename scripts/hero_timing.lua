@@ -8,13 +8,13 @@ local function attr(panel,id,arg)
     return arg and arg~=0 and A.get(panel,id,arg) or 0
 end
 
-local function haste(panel)
+function M.haste(panel)
     local resist=1+A.get(panel,107)/W
     return A.get(panel,42)-A.get(panel,105)/resist,resist
 end
 
 function M.speed(panel)
-    local fast,resist=haste(panel)
+    local fast,resist=M.haste(panel)
     return X.round((A.get(panel,43)-A.get(panel,106)/resist)*(1-A.get(panel,173)/(W*resist))
         *(fast/13333*(war.fastToSpeed/W)+1),4)
 end
@@ -68,7 +68,7 @@ function M.castStep(panel,skill,effectiveDt)
     local rate=0.0
     if skill.kind~="StopMountSkill" and skill.kind~="MountSupportSkill" then
         rate=attr(panel,16,skill.id)+attr(panel,25,skill.group)+attr(panel,34,skill.usage)
-            +(A.get(panel,45)+haste(panel))
+            +(A.get(panel,45)+M.haste(panel))
     end
     if rate<=-W then return 0 end
     return X.round(effectiveDt*(rate/13333+1),2)

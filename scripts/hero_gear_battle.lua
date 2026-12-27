@@ -75,7 +75,10 @@ end
 function M.panel(core)
     local base=M.basePanel(core)
     local h=core and core.heroGear and core.heroGear.horse
-    if h and h.base==base then return h.panel end
+    if h and h.base==base then base=h.panel end
+    if core and core.arena and core.opponent then
+        return require("hero_skill_battle").affected(core.player,core.opponent,base)
+    end
     return base
 end
 
