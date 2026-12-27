@@ -7,7 +7,7 @@ BOOK = ROOT / "Luban/Datas/func/R-器灵铸造_HeroForge.xlsx"
 OUT = ROOT / "scripts/hero_forge_config.lua"
 TABLES = {
     "开放": ("rule", "id floor token box refund castDay skillDay task needFloor"),
-    "商店": ("shop", "id price before limit reward"),
+    "商店": ("shop", "id price before limit reward count randomSpirit"),
     "自选": ("pool", "id level"),
     "器灵": ("items", "id base slots sealed stones"),
     "升级": ("levels", "id quality level price unlock extra stars locked"),
@@ -21,6 +21,15 @@ TABLES = {
 }
 SCHEMA = {s: t[1] for s, t in TABLES.items()}
 ARRAYS = {"base","slots","stones","mods","values","weights","counts"}
+
+# 单机确认的补给报价，仅用于初始化与对表。运行配置从工作簿读取。
+LOCAL_SUPPLIES = [
+    [5004,25,25,10,120,50,0],
+    [5005,300,300,5,121,5,0],
+    [5006,200,200,5,242,100,0],
+    [5007,5500,5500,1,240,1,0],
+    [5008,800,800,3,2000001,1,0],
+]
 
 
 def snapshot(resources):
@@ -45,7 +54,10 @@ def snapshot(resources):
     for r in rows("tGShop").values():
         if r[4] == 7:
             require(r[5] == 248 and r[8] in (0,2), "商店货币或周期变化")
-            data["商店"].append([r[0],r[6],r[7],r[9],drops[r[3]][3][0][1]])
+            reward=drops[r[3]][3][0][1]
+            require(reward in (249,462), "原版商店奖励类型变化")
+            data["商店"].append([r[0],r[6],r[7],r[9],reward,1,int(reward==249)])
+    data["商店"].extend(LOCAL_SUPPLIES)
     gift = rows("giftPack")[462]
     for kind,k,n,lv,*_ in drops[gift[2]][4]:
         require(kind == 3 and n == 1 and lv == 50, "自选箱变化")
@@ -99,8 +111,11 @@ def render(data):
         if isinstance(v,list):
             return "{" + ",".join(map(val,v)) + "}"
         return json.dumps(v,ensure_ascii=False)
-    for name,count in zip(TABLES,[1,3,83,261,75,20,None,3,5,12,900,3],strict=True):
+    for name,count in zip(TABLES,[1,3+len(LOCAL_SUPPLIES),83,261,75,20,None,3,5,12,900,3],strict=True):
         require(len(data[name]) == count if count else bool(data[name]), name+"数量异常")
+    for key,price,before,limit,reward,count,random_spirit in data["商店"]:
+        require(0<price<=before and limit>=0 and count>0 and reward>0, f"商店 {key} 报价异常")
+        require(random_spirit==int(reward==249) and (not random_spirit or count==1), f"商店 {key} 发放类型异常")
     for _,values,weights in data["升星"]:
         require(len(values)==len(weights) and sum(weights)>0, "词条升星权重错误")
     for _,weights in data["单机暂定概率权重"]:
