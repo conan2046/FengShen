@@ -157,7 +157,7 @@ local function writeJSON(path, t, mode)
             combatFile.wrote=true
         else
             saved=true
-            if combatFile and combatFile.pending then
+            if combatFile then
                 saved,reason,mustBlock=SafeSave.Flush(combatFile)
             end
             if saved then saved,reason,mustBlock=SafeSave.Write(path,s,fileSystem,File,FILE_READ,FILE_WRITE) end
@@ -793,6 +793,7 @@ local function checkResourceSection(data)
 end
 
 function M.LoadSaves(isGM)
+    if combatFile then SafeSave.CancelPreparation(combatFile) end
     M.offlineSessionActive = false
     if isGM ~= nil then defaultAutoRecordOn = isGM == true end
     local loaded = readJSON(SAVE_MAIN)
@@ -1377,15 +1378,26 @@ end
 function M.StepCombatSave(dt,phase,work,cloudDue,reserved)
     local job=combatFile
     if not job then return cloudDue end
-    local wrote=job.wrote
+    local wrote,busy=job.wrote,job.viewBusy
     job.wrote,job.viewBusy=nil,nil
-    if mainSaveBlocked then return false end
+    if mainSaveBlocked then SafeSave.CancelPreparation(job); return false end
+    local elapsed=math.max(0,dt or 0)
+    local playing=phase=="combat" or phase=="advance"
+    if job.staged then
+        job.stagedAge=job.stagedAge+elapsed
+        if not playing or job.stagedAge>=3 then SafeSave.CancelPreparation(job) end
+    end
+    -- 与配装、界面任务和归档互斥。只把下一次 OPFS 暂存文件的打开移到空闲帧。
+    if playing and job.canPrepare and not busy and not reserved and elapsed<=0.033 and work<=0.005
+        and (job.retry or 0)<=0 and (not job.pending and not cloudDue
+        or phase=="combat" and (job.age or 0)+elapsed<4) then
+        SafeSave.PrepareCheckpoint(job)
+    end
     if not job.pending and not cloudDue then
         job.confirmed=nil
         job.age,job.wait,job.retry=0,0,0
         return false
     end
-    local elapsed=math.max(0,dt or 0)
     job.age=(job.age or 0)+elapsed
     local gap=phase=="advance" or phase=="bossReady" or phase=="stageClear" or not phase
     job.wait=gap and (job.wait or 0)+1 or 0

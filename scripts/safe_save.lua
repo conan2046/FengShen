@@ -35,8 +35,8 @@ function M.Archive(path, fs, openFile, readMode)
     return fs:Copy(path,target) and read(target,openFile,readMode)==original
 end
 
-local function writeVerified(path, text, openFile, readMode, writeMode, web)
-    local f = openFile(path,writeMode)
+local function writeVerified(path, text, openFile, readMode, writeMode, web, staged)
+    local f = staged or openFile(path,writeMode)
     if not f or not f:IsOpen() then return false end
     local called, written = pcall(function() return f:WriteString(text) end)
     f:Close()
@@ -57,6 +57,20 @@ local function matches(job,path,text)
     return job.fs:FileExists(path) and readWeb(job,path)==text
 end
 
+-- 只提前打开可丢弃的空暂存文件。此时不读取主档、不写入数据，也不改变提交点。
+function M.PrepareCheckpoint(job)
+    if not job.canPrepare or job.staged then return end
+    job.canPrepare=nil -- 打开失败时不逐帧重试，下一笔事务走原路径。
+    local ok,f=pcall(job.open,job.path..".pending",job.w)
+    if ok and f and f:IsOpen() then job.staged,job.stagedAge=f,0 end
+end
+
+function M.CancelPreparation(job)
+    local f=job.staged
+    job.staged,job.stagedAge,job.canPrepare=nil,nil,nil
+    if f then f:Close() end
+end
+
 function M.Checkpoint(job,text)
     local tmp=job.path..".pending"
     if not job.pending then
@@ -66,7 +80,10 @@ function M.Checkpoint(job,text)
     elseif job.pending==text and matches(job,job.slot,text) then
         return true
     end
-    if not writeVerified(tmp,text,job.open,job.r,job.w,true) then
+    local staged=job.staged
+    job.staged,job.stagedAge=nil,nil
+    if staged and not staged:IsOpen() then staged=nil end
+    if not writeVerified(tmp,text,job.open,job.r,job.w,true,staged) then
         return false,"战斗快照暂存失败",false
     end
     -- 有些宿主移动成功仍返回 false，按目标内容确定提交结果。
@@ -77,6 +94,7 @@ function M.Checkpoint(job,text)
         return false,"战斗快照替换失败",not unchanged
     end
     job.pending=text
+    job.canPrepare=true
     return true
 end
 
@@ -104,6 +122,7 @@ function M.Step(job)
 end
 
 function M.Flush(job)
+    M.CancelPreparation(job)
     while job.pending do
         local ok,reason,block=M.Step(job)
         if not ok then return false,reason,block end
