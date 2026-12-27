@@ -375,7 +375,8 @@ function M.heal(core,x,a,b,action,kind,id)
     local attr=key==1010430 and 114 or 57
     a=P.delta(a,attr,C[key].params[1]*missing,attr==114 and id or nil)
     local convert=id==1050 and (key==1011420 or p.hp==p.maxHp)
-    local n=H.actionHeal({panel=a,hp=convert and 0 or p.hp,absorbs={}},{panel=b},action,math.floor(core.time*1000),kind,id)
+    local absorbed=core.abyss and (core.abyss.absorb or 0)>0
+    local n=H.actionHeal({panel=a,hp=(convert or absorbed) and 0 or p.hp,absorbs={}},{panel=b},action,math.floor(core.time*1000),kind,id)
     if not convert then return n end
     if n>0 then
         local list=x.spirit.shields
@@ -406,7 +407,7 @@ function M.wound(core,x,m,owner,a,b,id,c)
             owner.hp=math.max(1,owner.hp+math.ceil(owner.hp*E[10153201].actions[1][5][4]/10000))
             shield(core,x,a,1015321,owner.maxHp)
             local n=math.max(0,-result.main-result.additional)
-            if n>0 then core:applyDamage(m,n,"裂伤",true,nil,result.critical) end
+            if n>0 then core:applyDamage(m,n,"裂伤",true,nil,result.critical,{kind="HurtDot"}) end
             return
         end
     end

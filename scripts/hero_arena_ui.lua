@@ -132,7 +132,7 @@ local function arenaFight(c,req)
                 else
                     put(p,tile("home",9,125),x-96,y,64,64)
                 end
-                text(p,skill and skill.name or "降魔一击",x+36,y-24,178,23,ink,false,"left")
+                text(p,skill and skill.name or row.id==161000 and "坐骑入场" or row.id==161010 and "坐骑助战" or "降魔一击",x+36,y-24,178,23,ink,false,"left")
                 text(p,("%.0f"):format(row.damage),x+2,y+6,111,21,col,false,"left")
                 text(p,("%.1f%%"):format(rate*100),x+90,y+6,75,18,brown,false,"right")
                 rect(p,x+37,y+29,180,9,{214,191,152,255},nil,4)

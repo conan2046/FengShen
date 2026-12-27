@@ -58,7 +58,7 @@ local function retainPanel(previous,equippedPanel)
     end
 end
 
-function M.panel(core)
+function M.basePanel(core)
     if core and core.run and core.run.riftPanel then return core.run.riftPanel end
     local section=GD.main.heroResources
     local pets=GD.main.pets
@@ -69,6 +69,13 @@ function M.panel(core)
         lastSection=section
     end
     return lastPanel
+end
+
+function M.panel(core)
+    local base=M.basePanel(core)
+    local h=core and core.heroGear and core.heroGear.horse
+    if h and h.base==base then return h.panel end
+    return base
 end
 
 function M.now()

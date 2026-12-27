@@ -365,8 +365,9 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
         x.surge=math.min(10,x.surge+(c.critical and 2 or 1))
     end
     local p=ally or core.player
+    local absorbed=not ally and core.abyss and (core.abyss.absorb or 0)>0
     local amount=not ally and Rift.heal(core,x,a,b,action,c.kind,s.id)
-        or H.actionHeal({panel=a,hp=p.hp,absorbs={}},{panel=b},action,math.floor(t*1000),c.kind,s.id)
+        or H.actionHeal({panel=a,hp=absorbed and 0 or p.hp,absorbs={}},{panel=b},action,math.floor(t*1000),c.kind,s.id)
     if amount>0 then
         if ally then ally.hp=math.min(ally.maxHp,ally.hp+amount) else core:healPlayer(amount) end
     end
@@ -442,7 +443,7 @@ local function area(core,x,cast,pos,r,eid)
             local crit=secondary(core,x,cast,m,eid)
             if crit~=nil and m.alive then
                 if eid==105142 then vuln(m,core.time,1)
-                elseif eid==105341 and m.tier~="boss" and (not m.riftAffix or m.riftAffix.control(m,core.time)) then m.rt.wx=m.rt.wx+70
+                elseif eid==105341 and m.tier~="boss" and (not m.riftAffix or m.riftAffix.control(m,core.time,"push")) then m.rt.wx=m.rt.wx+70
                 elseif eid==105241 then Enemy.apply(m,core.time,eid)
                 elseif eid==106342 then
                     local c={level=1,skill=1060,group=1060,usage=2,element="Phy",kind="HurtSkill"}
@@ -535,7 +536,7 @@ local function strike(core,x,cast,m,scale,eid)
     end
     if v==0 or q<2 then return true end
     if v==1011 and cast.proc then
-        if m.tier~="boss" and (not m.riftAffix or m.riftAffix.control(m,t)) then m.heroStun=math.max(m.heroStun or 0,t+.25) end
+        if m.tier~="boss" and (not m.riftAffix or m.riftAffix.control(m,t,"air")) then m.heroStun=math.max(m.heroStun or 0,t+.25) end
         if max then
             energy(x,cast.panel,10)
             m.slowTo=t+5;m.slow=.30
@@ -830,7 +831,7 @@ function M.impact(core,cast,target)
                         m.heroStun=core.time+1+(v==1101 and special and (max and 1 or .5) or 0)
                         if x.spirit and x.spirit.flags[1993110] then Rift.marks.controlled(m,core.time) end
                     end
-                    if id==1070 and m.rt and m.tier~="boss" and (not m.riftAffix or m.riftAffix.control(m,core.time)) then m.rt.wx=math.max(m.rt.wx+115,center+radius) end
+                    if id==1070 and m.rt and m.tier~="boss" and (not m.riftAffix or m.riftAffix.control(m,core.time,"push")) then m.rt.wx=math.max(m.rt.wx+115,center+radius) end
                 end
             end
             if v==1041 and special then
@@ -921,7 +922,7 @@ function M.tick(core)
                 local dmg=math.max(0,-v.main-v.additional)
                 if dmg>0 then
                     dmg=Rift.marks.tickDamage(core,x,m,dmg)
-                    core:applyDamage(m,dmg,"创伤",true,nil,v.critical)
+                    core:applyDamage(m,dmg,"创伤",true,nil,v.critical,{kind="HurtDot"})
                 end
                 return m.alive
             end)

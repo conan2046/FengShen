@@ -9,6 +9,7 @@ local Power=require("hero_power")
 local rule=require("hero_arena_config").rule
 local Hall=require("hero_duobao")
 local support=Hall.cfg.pvp[1]
+local Ride=require("hero_trinket_battle")
 local M={}
 function M.capture(st)
     local panel=Gear.panel(st,nil,nil,nil,nil,true)
@@ -19,7 +20,7 @@ function M.capture(st)
     end
     bar[1]=bar[1] or Skill.cfg.active[1].id
     local _,_,lv=Hall.suit(st)
-    return {bar=bar,panel={values=panel.values,scopes=panel.scopes},power=Power.calculate(panel),
+    return {bar=bar,trinket=panel.trinket,panel={values=panel.values,scopes=panel.scopes},power=Power.calculate(panel),
         aid={hit=lv[1],cut=lv[2],extra=lv[3],early=lv[4],heal=Hall.heal(st)}}
 end
 
@@ -32,16 +33,24 @@ local function mapKeys(values,convert)
     return result
 end
 function M.pack(snapshot)
-    return {power=snapshot.power,aid=snapshot.aid,bar=mapKeys(snapshot.bar,tostring),panel={
+    return {trinket=snapshot.trinket,power=snapshot.power,aid=snapshot.aid,bar=mapKeys(snapshot.bar,tostring),panel={
         values=mapKeys(snapshot.panel.values,tostring),scopes=mapKeys(snapshot.panel.scopes,tostring)}}
 end
-local function unit(snapshot,camp)
+local function unit(snapshot,camp,rng)
+    local trinket=snapshot.trinket
     local aid=snapshot.aid or {}
     if snapshot.bar["1"] then
         snapshot={power=snapshot.power,bar=mapKeys(snapshot.bar,tonumber),panel={
             values=mapKeys(snapshot.panel.values,tonumber),scopes=mapKeys(snapshot.panel.scopes,tonumber)}}
     end
     local u=Health.new(snapshot.panel)
+    u.rideAt=math.huge
+    if trinket then
+        u.panel=setmetatable({trinket=trinket},{__index=u.panel})
+        u.base=u.panel
+        u.horse=Ride.new(u.panel,0,rng)
+        u.rideAt=u.horse.nextAt
+    end
     u.aid,u.revive=aid,tonumber(aid.heal) or 0
     u.aidAt=(tonumber(aid.hit) or 0)>0 and support.interval or math.huge
     u.camp,u.fightPower,u.isLive=camp,snapshot.power,true
@@ -83,13 +92,32 @@ local function assist(u,v,t,rng,events)
         local cut=math.floor(v.maxHp*(support.damage+support.bound*a.cut)/10000+.5)
         v.maxHp=math.max(1,v.maxHp-cut)
         -- 在对局自己的面板上扣上限，防守快照和主线面板保持原值。
-        v.panel={values=setmetatable({[6]=v.maxHp},{__index=v.panel.values}),scopes=v.panel.scopes}
+        local base=v.base or v.panel
+        local new={values=setmetatable({[6]=math.max(1,Attr.get(base,6)-cut)},{__index=base.values}),scopes=base.scopes}
+        if v.horse then
+            v.maxHp=new.values[6]
+            v.base=new
+            v.panel=Ride.syncHealth(v.horse,v,new,Ride.panel(v.horse,new,t))
+        else v.panel=new end
         v.hp=math.min(v.hp,v.maxHp)
         ev.maxHp=v.maxHp
     end
     revive(v,ev)
     ev.remaining=v.hp
     events[#events+1]=ev
+end
+local function mountStrike(u,v,t,events)
+    local horse=u.horse
+    Ride.advance(horse,t)
+    local n,critical=Ride.amount(horse,u.panel,v,v.panel,t)
+    u.rideAt=horse.nextAt
+    local r=Health.apply(v,{main=-n,additional=0,disableShield=not horse.entry},t)
+    local event={time=t,side=u.camp,skill=horse.entry and 161000 or 161010,
+        damage=r.lost,assist=true,mount=true,hits={{lost=r.lost,hp=v.hp,critical=critical}}}
+    revive(v,event)
+    event.remaining=v.hp
+    events[#events+1]=event
+    u.panel=Ride.syncHealth(horse,u,u.base,Ride.panel(horse,u.base,t))
 end
 local function strike(u,v,t,rng,events)
     local s=cast(u,t)
@@ -109,6 +137,8 @@ local function strike(u,v,t,rng,events)
         attacker=u,target=v,pvpMode=true,attackerPvp=true,targetPvp=true,
         hitType="dodge",critType="critSkillDef",kind="HurtSkill",element="Phy",
         scale={s.ratios[1]/hits},hurtAdd=t<u.rally and 1.2 or 1}
+    if u.horse then c.hurtAdd=c.hurtAdd*Ride.factor(u.horse,true,t) end
+    if v.horse then c.hurtReduce=Ride.factor(v.horse,false,t) end
     for i=1,hits do
         if Damage.hit(u.panel,v.panel,c,rng) then
             c.critical=Damage.crit(u.panel,v.panel,c,rng)
@@ -116,6 +146,7 @@ local function strike(u,v,t,rng,events)
             local result=Health.apply(v,hit,t)
             local heal=Health.vamp(u,v,result,rng)
             ev.hits[i]={lost=result.lost,critical=c.critical,heal=heal,hp=v.hp}
+            if u.horse then Ride.record(u.horse,v,t,result.lost) end
             ev.damage=ev.damage+result.lost
             revive(v,ev)
             if v.hp<=0 then break end
@@ -156,14 +187,15 @@ function M.run(left,right,seed,step)
         if lo then return lo+stream:nextInt(hi-lo+1) end
         return stream:nextInt(0xffffffff)/0xffffffff
     end
-    local a,b=unit(left,1),unit(right,2)
+    local a,b=unit(left,1,rng),unit(right,2,rng)
     local events,first,limit,t={},stream:nextInt(2)==0,rule.seconds*1000,0
     if step then step(0,a,b,events) end
     while a.hp>0 and b.hp>0 do
-        t=math.min(a.nextAt,b.nextAt,a.aidAt,b.aidAt,limit)
+        t=math.min(a.nextAt,b.nextAt,a.aidAt,b.aidAt,a.rideAt,b.rideAt,limit)
         if t>=limit then break end
         for _,u in ipairs({a,b}) do
             if u.guard>0 and t>=u.guard then u.shields={};u.guard=0 end
+            if u.horse then u.panel=Ride.syncHealth(u.horse,u,u.base,Ride.panel(u.horse,u.base,t)) end
             Health.regen(u,t)
         end
         local x,y=a,b
@@ -171,8 +203,10 @@ function M.run(left,right,seed,step)
             if not first then x,y=b,a end
             first=not first
         elseif a.nextAt>b.nextAt then x,y=b,a end
-        if x.aidAt==t then assist(x,y,t,rng,events) end
-        if y.hp>0 and y.aidAt==t then assist(y,x,t,rng,events) end
+        if x.rideAt==t then mountStrike(x,y,t,events) end
+        if y.hp>0 and y.rideAt==t then mountStrike(y,x,t,events) end
+        if x.hp>0 and y.hp>0 and x.aidAt==t then assist(x,y,t,rng,events) end
+        if x.hp>0 and y.hp>0 and y.aidAt==t then assist(y,x,t,rng,events) end
         if x.hp>0 and y.hp>0 and x.nextAt==t then strike(x,y,t,rng,events) end
         if x.hp>0 and y.hp>0 and y.nextAt==t then strike(y,x,t,rng,events) end
         if step then step(t,a,b,events) end
@@ -204,7 +238,7 @@ function M.field(st,seed,rival,play)
             if v.miss then core:emit("onUnitDodge",target)
             elseif v.lost>0 then
                 target.hp=v.hp
-                local name=skill and skill.name or "降魔一击"
+                local name=skill and skill.name or e.skill==161000 and "坐骑入场" or e.mount and "坐骑助战" or "降魔一击"
                 if left then
                     if e.skill==1150 then core:emit("onRuneImpact",12,m) end
                     core:emit("onMonsterHurt",m,v.lost,name,v.critical)

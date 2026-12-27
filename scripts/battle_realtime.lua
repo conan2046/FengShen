@@ -158,7 +158,7 @@ function M:knockback(target, damage)
     elseif target.rt and target.alive and target.hp > 0 then
         if self.skillSwordKnockback and target.tier=='boss' then return end
         if target.riftAffix and (target.riftAffix.immune or self.skillSwordKnockback
-            and not target.riftAffix.control(target,self.core.time)) then return end
+            and not target.riftAffix.control(target,self.core.time,"push")) then return end
         target.rt.wx = target.rt.wx + (self.skillSwordKnockback or RULES.hitKnockback.monster)
         target.rt.engaged = false
     else
@@ -764,7 +764,13 @@ function M:updateStep(dt)
     if core.player and (core.player.shieldBonusExpiresAt
         or (core.player.iceShield and core.player.iceShield.bonusExpiresAt)) then core:expirePlayerShield() end
     core:advanceExtendedBurns()
-    if self.state=="combat" and core.heroGear then HeroSkills.tick(core) end
+    if self.state=="combat" and core.heroGear then
+        if core.heroGear.main then
+            local panel=require("hero_gear_battle").basePanel(core)
+            if panel.trinket or core.heroGear.horse then require("hero_trinket_battle").tick(core,panel) end
+        end
+        HeroSkills.tick(core)
+    end
 
     -- 死亡：core 玩家血量归零后由 core.playerDead 置 core.state="dead"
     if core.state == "dead" then
@@ -876,7 +882,7 @@ function M:updateCombat(dt)
     end
     if winding and not self.casting then self.playerAtkTimer=math.max(0,self.playerAtkTimer-dt) end
     -- 2) 主角行动（技能施法和普攻前摇期间暂停）。
-    if not self.casting and not winding and #self.swords.windups==0 then
+    if (core.abyssStun or 0)<=core.time and not self.casting and not winding and #self.swords.windups==0 then
         local ps = core.player
         if ps and ps.hp > 0 then
             -- 血线治疗与普通冷却同时就绪时，先排入治疗；已开始的施法不被打断。

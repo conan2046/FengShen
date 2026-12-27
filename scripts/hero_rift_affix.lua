@@ -181,7 +181,7 @@ function M.install(core,f,seed)
     local damage,restore=core.applyDamage,core.healPlayer
     function core:applyDamage(target,n,source,player,attacker,critical,ctx)
         local before=target.hp
-        local result=damage(self,target,n,source,player,attacker,critical)
+        local result=damage(self,target,n,source,player,attacker,critical,ctx)
         if target.riftAffix and target.hp<before then
             hurt(self,target,before-target.hp,ctx)
         elseif target==self.player and attacker and attacker.riftAffix and target.hp<before then
@@ -204,6 +204,8 @@ local function cleanse(m)
     for _,k in ipairs({"vulnTo","markRoot","heroStun","slowTo","moveSlowTo","chillTo","weaken",
         "spiritSlow","spiritWoundTo","corrupt","shoutTo"}) do m[k]=0 end
 end
+
+M.cleanse=cleanse
 
 local function pulse(core,m,s,d,t)
     local id,p=d.id,d.params

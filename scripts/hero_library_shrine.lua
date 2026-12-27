@@ -51,7 +51,7 @@ function M.show(v,pulse)
     local prev={}
     for _,a in ipairs(L.prizes(b,last==1 and lv-1 or lv)) do prev[a[1]]=a[2] end
     for i,a in ipairs(list) do
-        local x=360+(i-(#list+1)/2)*(#list>=6 and 97 or 122)
+        local x=360+(i-(#list+1)/2)*(#list>=7 and 89 or #list>=6 and 97 or 122)
         local gain=(a[2]-(prev[a[1]] or 0))*v.p.mult
         D.reward(v.opt.root,p,{itemId=a[1],count=a[2]*v.p.mult},x,870,81)
         text(p,View.describe(a[1]).name,x,927,95,17)

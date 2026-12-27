@@ -120,8 +120,15 @@ function M.new(c,req,opt)
     else bag:SetVisible(false);number:SetVisible(false) end
     local clue=not waves and caption(root,"暂无线索",670.5,top+228,68,12)
     local status=caption(root,"",311,waves and 192 or top+192,538,19)
-    local traits=not waves and caption(root,"",340,top+158,570,19)
+    local traits=(not waves or opt.prefix=="abyss") and caption(root,"",340,top+158,570,19)
     local lastTraits=""
+    local threshold,marker
+    if opt.prefix=="abyss" then
+        threshold=rect(root,146+388*.2,top+118,3,24,{255,206,72,255})
+        threshold:SetVisible(false)
+        marker=txt(root,"仪式目标",360,0,108,18,{255,223,101,255})
+        marker:SetVisible(false)
+    end
     local footer=put(root,UI.Panel{id="rift_battle_footer",backgroundColor=parchment,pointerEvents="box-none"},
         360,fieldH+307,720,614)
     rect(footer,360,1,720,4,copper)
@@ -306,6 +313,19 @@ function M.new(c,req,opt)
             local m=core.monsters[1]
             soul(r.boxes,r.total,m.hp/m.maxHp,elapsed)
             progress:SetText("第 "..math.min(r.total,r.boxes+1).." 条   ·   宝箱 "..r.boxes)
+        elseif core.abyss and core.abyss.boss then
+            local a=core.abyss
+            local ratio=math.max(0,a.boss.hp/a.boss.maxHp)
+            soul(ratio)
+            progress:SetText(("首领生命 %.1f%%"):format(ratio*100))
+            threshold:SetVisible(a.trial==70201 and not a.done)
+            local m=a.target
+            if m and m.alive and not a.done and m._renderHpLeft and m._hpDisplayWidth then
+                local x=m._renderHpLeft+m._hpDisplayWidth/2
+                local y=require("gameui_layout").sceneTop+m._renderHpTop-46
+                marker:SetStyle{left=math.max(85,math.min(995,x))-marker.props.width/2,top=math.max((top+174)*1.5,y)}
+                marker:SetVisible(true)
+            else marker:SetVisible(false) end
         elseif waves then
             soul(v.index/r.total)
             progress:SetText("第 "..v.index.." / "..r.total.." 波")
@@ -316,7 +336,9 @@ function M.new(c,req,opt)
         end
         if traits then
             local label=""
-            if kind=="frame" then
+            if core.abyss then
+                label=core.abyss.label or ""
+            elseif kind=="frame" then
                 for _,enemy in ipairs(core.monsters) do
                     local a=enemy.alive and enemy.riftAffix
                     if a and a.label then label=a.label;break end

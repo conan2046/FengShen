@@ -408,7 +408,7 @@ local function abyss(c,content)
         local row=mode.cfg.floors[id]
         dismiss()
         require("hero_rift_combat_ui").runWaves(c,req,{
-            prefix="abyss",label="归墟",title=mode.cfg.chapters[row.chapter].name.." · 第 "..row.level.." 层",
+            prefix="abyss",label="归墟",title=mode.cfg.chapters[row.chapter].name.." · 第 "..row.id.." 层",
             objective="限时击败归墟首领",
             modal=modal,dismiss=dismiss,valid=valid,abandon=backToScene,fail=fail,
             fight=function(play)return mode.fight(st,req,play)end,

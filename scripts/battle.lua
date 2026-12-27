@@ -1357,8 +1357,18 @@ end
 
 --- 把伤害打到一个单位（含护盾→生命→死亡→击杀奖励→掉落）
 -- critical 只透传给受伤显示事件；伤害已由 resolveHit 结算完成。
-function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical)
+function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical, context)
     if not target.alive and not target.__isPlayer then return end
+    local horse=self.heroGear and self.heroGear.horse
+    if horse and dmg>0 and (srcIsPlayer or srcMon) then
+        local ride=require("hero_trinket_battle")
+        local at=math.floor(self.time*1000+.5)
+        if not context or context.kind~="Mount" then
+            dmg=math.floor(dmg*ride.factor(horse,srcIsPlayer,at)+.5)
+            if srcIsPlayer then ride.record(horse,target,at,math.min(dmg,target.hp)) end
+        end
+        if dmg<=0 then return end
+    end
     if target.__isPlayer then
         local mainline = self:usesMainlineMonsterRules()
         local balance = self.data.cfg.mainlineBalance
@@ -2167,6 +2177,7 @@ function Battle:healFromDamage(damage, stats, fixedRate, sourceSkill, effect)
         end
     end
     local heal = math.floor(self:healingAmount(damage * rate))
+    if self.abyss then heal=self:absorbHealing(heal) end
     if heal > 0 then
         local before = self.player.hp
         self.player.hp = math.min(self.player.maxHp, self.player.hp + heal)

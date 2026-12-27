@@ -30,21 +30,15 @@ end
 
 -- mountLevel.gear 对应的喂养等级。槽位按共享喂养进度开放。
 M.slotLevels={0,3,5,7}
-local function trinket(id,count)
-    local item=require("hero_resources").item(id)
-    if item.type~=35 then return end
-    -- 现有 48 条 mountTrinket.location 均以末位 1–4、5–8 循环。
-    return {id=id,part=(id%10-1)%4+1,count=count or 1,quality=item.quality,name=item.nameCN}
-end
 
-function M.view(st)
+function M.view(st,skipSlots)
     local m=st.gear.mount or {}
     local level=tonumber(m.level) or 0
     local v={level=level,exp=tonumber(m.exp) or 0,row=cfg.levels[level],next=cfg.levels[level+1],
         riding=tonumber(m.riding) or 0,stars={},up=0,down=0,claimed=tonumber(m.claimed)==1}
     v.slots={}
-    for key,id in pairs(m.slots or {}) do
-        v.slots[tonumber(key)]=trinket(tonumber(id))
+    for key,id in pairs(not skipSlots and m.trinkets and m.slots or {}) do
+        v.slots[tonumber(key)]=require("hero_trinket").row(m.trinkets[tostring(id)])
     end
     for key,s in pairs(m.stars or {}) do
         local item,n=tonumber(key),tonumber(s)
@@ -67,39 +61,32 @@ function M.validate(st)
         assert(key==tostring(id) and cfg.stars[id] and cfg.stars[id][star],"无效坐骑星级")
     end
     assert(m.riding==0 or m.stars[tostring(m.riding)],"尚未激活坐骑")
-    for key,id in pairs(m.slots or {}) do
-        local row=assert(trinket(id),"无效骑装")
-        assert(key==tostring(row.part) and m.level>=M.slotLevels[row.part],"骑装位置或等级无效")
+    if m.trinkets then require("hero_trinket").validate(m,M.slotLevels)
+    else
+        for key,id in pairs(m.slots or {}) do
+            local slot=assert(require("hero_trinket").cfg.items[id]).slot
+            assert(key==tostring(slot) and m.level>=M.slotLevels[slot],"旧档骑装位置无效")
+        end
     end
 end
 
 function M.attributes(st,arena)
     if not st.gear.mount then return end
-    local v=M.view(st)
+    local v=M.view(st,true)
     local a={{type=47,up=v.up},{type=48,up=v.down},{type=175,up=v.row.pveUp},{type=176,up=v.row.pveDown}}
     if arena then
         a[5],a[6]={type=60,up=v.row.arenaUp},{type=61,up=v.row.arenaDown}
     end
+    local m=st.gear.mount
+    if m.trinkets and next(m.slots or {}) then
+        return a,require("hero_trinket").attributes(m,arena,a)
+    end
     return a
 end
 
--- 封神背包按物品计数。只取骑装本体，不包含骑装箱、强化材料和坐骑。
 M.trinketCapacity=400
 function M.trinkets(st,part)
-    local rows,total={},0
-    for key,value in pairs(st.items) do
-        local id,count=tonumber(key),tonumber(value)
-        local row=count>0 and trinket(id,count)
-        if row then
-            total=total+count
-            if not part or part==row.part then rows[#rows+1]=row end
-        end
-    end
-    table.sort(rows,function(a,b)
-        if a.quality~=b.quality then return a.quality>b.quality end
-        return a.id<b.id
-    end)
-    return rows,total
+    return require("hero_trinket").bag(st,part)
 end
 
 function M.nextStar(v,item)
@@ -124,11 +111,23 @@ function M.feedReady(st,v)
     return false
 end
 
+function M.boxReady(st)
+    for id=1690,1694 do
+        if M.count(st,id)>0 then
+            local n=0
+            for _ in pairs(st.gear.mount and st.gear.mount.trinkets or {}) do n=n+1 end
+            return n<M.trinketCapacity
+        end
+    end
+    return false
+end
+
 function M.red(st,day)
     if not M.open(st,day) then return false end
-    local v=M.view(st)
+    -- 首页红点读的是编码快照，不能按已解码的实例表读取技能。
+    local v=M.view(st,true)
     for id in pairs(M.items) do if M.ready(st,v,id) then return true end end
-    return M.feedReady(st,v)
+    return M.feedReady(st,v) or M.boxReady(st)
 end
 
 -- 一键仅使用选中的材料，最多喂至下个突破点。预览和扣除走相同计算。
@@ -181,29 +180,11 @@ function M.apply(st,req,change)
         assert(M.count(st,id)>=n.cost,"坐骑本体不足")
         change(st,id,-n.cost)
         m.stars[tostring(id)],result.spent=n.star,n.cost
-    elseif req.op=="wear" or req.op=="takeOff" then
-        local row=assert(trinket(id),"无效骑装")
-        local key=tostring(row.part)
-        assert(v.level>=M.slotLevels[row.part],"骑装位尚未解锁")
-        m.slots=m.slots or {}
-        local previous=m.slots[key]
-        if req.op=="wear" then
-            assert((previous or 0)==req.previous and previous~=id,"骑装已变化")
-            assert(M.count(st,id)>0,"未持有该骑装")
-            change(st,id,-1)
-            m.slots[key]=id
-        else
-            assert(previous==id,"骑装已变化")
-            local _,total=M.trinkets(st)
-            assert(total<M.trinketCapacity,"骑装背包已满")
-            m.slots[key]=nil
-        end
-        if previous then change(st,previous,1) end
     elseif req.op=="ride" then
         assert(id==0 or v.stars[id],"请先激活坐骑")
         assert(id~=m.riding,"已在乘骑")
         m.riding=id
-    else error("未知坐骑操作") end
+    else require("hero_trinket").apply(st,m,req,change,result,M.slotLevels) end
     st.gear.mount=m
     return result
 end
