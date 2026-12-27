@@ -167,7 +167,7 @@ local function startGameAfterSaveCheck(source,syncAfterStart)
     local gear=GD.main.heroResources and GD.main.heroResources.gear
     -- 第一世界掉落和空槽已在首页。老号进入更高世界时，穿戴和待选装备可能在扩展页。
     if gear and (tonumber(gear.world) or 1)>1 then groups[#groups+1]="hero_equipment_extra" end
-    local waiting=require("page_loading").wait(root,"征战",
+    local waiting=require("page_loading").waitStartup(root,
         groups,enter,
         {"Fonts/yuyang-W04.ttf",player})
     pendingLayer=GameUI.PrepareLayer()
@@ -202,13 +202,7 @@ function Start()
         GD.UsePreviewProfile()
     end
     GD.LoadSaves(CloudSave.IsGM())
-    local loadingRoot = UI.Panel {
-        width = "100%", height = "100%", backgroundColor = { 16, 26, 36, 255 },
-        justifyContent = "center", alignItems = "center",
-        children = { UI.Label { text = "正在检查云存档…", fontSize = 24,
-            fontColor = { 245, 245, 245, 255 } } },
-    }
-    UI.SetRoot(loadingRoot)
+    UI.SetRoot(require("page_loading").checkingSave())
     CloudSave.Reconcile(startGameAfterSaveCheck)
 end
 
