@@ -169,7 +169,11 @@ local function commit(req,onSaved)
     if req.op=="challenge" then c.selected=nil;c.gifts=nil end
     if req.op=="exchange" then c.loot=nil;c.key=nil end
     if req.op=="claim" then c.choice,c.second=nil,nil end
-    if not markChange then
+    if req.op=="riftShop" and onSaved then
+        -- 只刷新商店，保留底下的普通秘境选层和滚动位置。
+        c.st=Save.read(GD.main)
+        onSaved()
+    elseif not markChange then
         if receipt.season==0 and c.v.guide and not req.autoPlan then M.close() else draw(c.page,req.op) end
     end
     if receipt.vaultSlot then notify("已解锁本周第"..receipt.vaultSlot.."项宝阁任务","success") end
@@ -295,49 +299,66 @@ local function side(p,id,title,x,y,fn,blue,video)
     tap(p,id,x,y+12,102,93,fn,face)
     return face
 end
-local function shop(c)
+local function shop(c,offset)
     local F=require("hero_forge")
-    local r=c.v.r
-    if r.normal<F.rule.floor then notify("通关普通秘境第"..F.rule.floor.."层开放商店");return end
-    local p=modal("秘境商店",724)
+    if c.v.r.normal<F.rule.floor then notify("通关普通秘境第"..F.rule.floor.."层开放商店");return end
+    -- 确认页沿用打开时的周次与报价，跨周返回列表时重新读取。
+    local week=Q.view(c.st,B.day(),true).r.current
+    local p=modal("秘境商店",940)
     local balance=R.balance(c.st,F.rule.token)
     D.icon(p,F.rule.token,202,105,45)
     D.word(p,"太古精华  "..balance,359,106,254,45,26,ink)
+    local pitch=120
+    local grid,sc=scroll(p,323,500,584,6*pitch,#F.offers*pitch)
+    sc.id="rift_shop_list"
+    local function backToList()
+        local _,y=sc:GetScroll()
+        return function() if current==c then shop(c,y) end end
+    end
     D.button(p,"rift_shop_source","来源",536,104,true,function()
-        list("太古精华",{{"普通秘境第 121 层起，击败守关首领可获得。"},{"投入多把钥匙时，每把单独结算。"}},function()shop(c)end)
+        list("太古精华",{{"普通秘境第 "..F.rule.floor.." 层起，击败守关首领可获得。"},{"投入多把钥匙时，每把单独结算。"}},backToList())
     end,true)
-    for i,id in ipairs({5001,5002,5003}) do
+    for i,id in ipairs(F.offers) do
         local v=F.cfg.shop[id]
-        local left=v.limit-((r.current.purchases or {})[tostring(id)] or 0)
-        local sold=v.limit>0 and left<=0
-        local y=211+(i-1)*156
-        if i>1 then rect(p,323,y-78,556,1.5,"#A4C4DC") end
-        local gift=v.reward==F.rule.box
-        local name=gift and "太古自选匣" or (v.before>v.price and "特惠随机器灵" or "随机太古器灵")
-        icon(p,v.reward,98,y,85)
+        local left=F.remaining(week,id)
+        local sold=left==0
+        local y=(i-.5)*pitch
+        if i>1 then rect(grid,292,y-pitch/2,556,1.5,"#A4C4DC") end
+        local gift,random=v.reward==F.rule.box,v.randomSpirit==1
+        local name=v.before>v.price and "特惠随机器灵" or View.describe(v.reward).name
+        local title=(gift or random) and name or name.." ×"..v.count
+        icon(grid,v.reward,63,y,80)
         local function show()
-            local confirm=modal(name,404,function()shop(c)end)
+            local reopen=backToList()
+            local confirm,mask=modal(title,404,reopen)
             icon(confirm,v.reward,323,123,82)
-            D.word(confirm,gift and "自选 1 件 50 级器灵，款式可选，词条随机" or "从 83 件普通太古器灵中随机获得 1 件 · 50 级",323,205,590,44,23,ink)
-            D.word(confirm,gift and "兑换后前往洞府仓库开匣" or "兑换后直接放入器灵背包",323,245,570,39,22,rust)
-            D.word(confirm,"太古精华  "..balance.." / "..v.price,323,285,568,38,22,balance>=v.price and green or rust)
-            action(confirm,"rift_buy","兑换",323,345,false,function()
+            local detail=gift and "自选 1 件 50 级器灵，款式可选，词条随机"
+                or random and "从 83 件普通太古器灵中随机获得 1 件 · 50 级"
+                or "当前持有 "..R.balance(c.st,v.reward).."    本次获得 "..v.count
+            D.word(confirm,detail,323,205,590,44,23,ink)
+            D.word(confirm,gift and "兑换后前往洞府仓库开匣" or random and "兑换后直接放入器灵背包"
+                or "本周剩余  "..left.." / "..v.limit,323,245,570,39,22,rust)
+            D.word(confirm,"太古精华  "..balance.." / "..v.price,323,285,568,38,25,balance>=v.price and green or rust)
+            action(confirm,"rift_buy",sold and "售罄" or "兑换",323,345,sold,function()
+                if current~=c or c.mask~=mask then return end
                 if sold then notify("本周已售罄");return end
                 if balance<v.price then notify("太古精华不足");return end
-                commit{op="riftShop",offer=id,week=r.current.index,price=v.price}
+                commit({op="riftShop",offer=id,week=week.index,price=v.price},reopen)
             end)
         end
-        tap(p,"offer_"..id,98,y,96,96,show)
-        D.word(p,name,276,y-35,230,42,26,ink,nil,"left")
-        D.word(p,v.limit==0 and "不限次数" or "本周剩余  "..left.." / "..v.limit,276,y+5,230,37,22,green,nil,"left")
-        D.word(p,v.before>v.price and "原价 "..v.before or gift and "仓库开匣" or "直接入包",276,y+42,230,33,20,rust,nil,"left")
-        D.icon(p,F.rule.token,444,y-27,36)
-        D.word(p,v.price,529,y-27,128,38,25,ink)
-        action(p,"rift_offer_buy_"..id,sold and "售罄" or "兑换",505,y+31,sold,function()
+        tap(grid,"offer_"..id,63,y,90,90,show)
+        D.word(grid,title,242,y-32,238,40,26,ink,nil,"left")
+        D.word(grid,left and "本周剩余  "..left.." / "..v.limit or "不限次数",242,y+3,238,37,22,sold and rust or green,nil,"left")
+        D.word(grid,v.before>v.price and "原价 "..v.before or gift and "仓库开匣" or random and "直接入包"
+            or "持有 "..R.balance(c.st,v.reward),242,y+35,238,33,20,rust,nil,"left")
+        D.icon(grid,F.rule.token,408,y-28,36)
+        D.word(grid,v.price,491,y-28,128,38,25,ink)
+        action(grid,"rift_offer_buy_"..id,sold and "售罄" or "兑换",470,y+25,sold,function()
             if sold then notify("本周已售罄") else show() end
         end,true)
     end
-    D.word(p,"每周一刷新限购次数",323,652,560,40,23,ink)
+    if offset and offset>0 then sc:SetScrollDirect(0,offset) end
+    D.word(p,"上下滑动查看商品　·　每周一刷新限购次数",323,887,560,40,22,ink)
 end
 local function floorTip(f)
     if f.tip:find("满属性词条",1,true) then

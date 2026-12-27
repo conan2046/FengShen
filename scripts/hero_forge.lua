@@ -2,7 +2,7 @@
 local C=require("hero_forge_config")
 local random=require("hero_random")
 local rule=C.rule[1]
-local M={cfg=C,rule=rule,pool={}}
+local M={cfg=C,rule=rule,pool={},offers={}}
 local levels,buffs={},{}
 for _,v in pairs(C.levels) do
     levels[v.quality]=levels[v.quality] or {}
@@ -14,6 +14,14 @@ for _,v in pairs(C.buffs) do
 end
 for id in pairs(C.pool) do M.pool[#M.pool+1]=id end
 table.sort(M.pool)
+for id in pairs(C.shop) do M.offers[#M.offers+1]=id end
+table.sort(M.offers)
+
+function M.remaining(week,id)
+    local limit=C.shop[id].limit
+    if limit==0 then return nil end
+    return math.max(0,limit-((week.purchases or {})[tostring(id)] or 0))
+end
 
 function M.shop(st,req,change)
     local r=st.gear.rift
@@ -36,19 +44,22 @@ function M.shop(st,req,change)
     end
     assert(r.normal>=rule.floor,"通关普通秘境第"..rule.floor.."层开放商店")
     local offer=assert(C.shop[req.offer],"商品不存在")
+    local offerId=math.tointeger(req.offer)
     local w=r.current
     assert(w.index==req.week and req.price==offer.price,"已跨周或价格变化，请重新打开")
-    local k=tostring(req.offer)
-    w.purchases=w.purchases or {}
-    local bought=w.purchases[k] or 0
-    assert(offer.limit==0 or bought<offer.limit,"本周已售罄")
+    local left=M.remaining(w,offerId)
+    assert(left~=0,"本周已售罄")
     assert(R.balance(st,rule.token)>=offer.price,"太古精华不足")
+    local id,n=offer.reward,offer.count
+    if offer.randomSpirit==0 then
+        local item=R.item(id)
+        assert(R.balance(st,id)+n<=item.ownnum,item.nameCN.."持有数量已达上限")
+    end
     change(st,rule.token,-offer.price)
-    if offer.reward==rule.box then
-        assert(R.balance(st,rule.box)<R.item(rule.box).ownnum,"自选匣已满")
-        change(st,rule.box,1)
-        receipt.grants[1]={kind="item",itemId=rule.box,count=1}
-        if st.progress then require("hero_progress").event(st,{type=6,itemId=rule.box,count=1}) end
+    if offer.randomSpirit==0 then
+        change(st,id,n)
+        receipt.grants[1]={kind="item",itemId=id,count=n}
+        if st.progress then require("hero_progress").event(st,{type=6,itemId=id,count=n}) end
     else
         -- 离线还原的逐件等权池，非蚀梦，不触发保底。
         local rng=random(st.random.riftStore or st.random.gear)
@@ -56,7 +67,10 @@ function M.shop(st,req,change)
         st.random.riftStore=rng.state
         grant(id,require("hero_rift_config").floors[r.normal].powerLevel,1)
     end
-    if offer.limit>0 then w.purchases[k]=bought+1 end
+    if left then
+        w.purchases=w.purchases or {}
+        w.purchases[tostring(offerId)]=offer.limit-left+1
+    end
     return receipt
 end
 

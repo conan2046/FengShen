@@ -4,9 +4,14 @@ rule={
 [1]={floor=121,token=248,box=462,refund=7000,castDay=14,skillDay=20,task=1208,needFloor=60},
 },
 shop={
-[5001]={price=5000,before=30000,limit=1,reward=249},
-[5002]={price=30000,before=30000,limit=0,reward=249},
-[5003]={price=85000,before=85000,limit=1,reward=462},
+[5001]={price=5000,before=30000,limit=1,reward=249,count=1,randomSpirit=1},
+[5002]={price=30000,before=30000,limit=0,reward=249,count=1,randomSpirit=1},
+[5003]={price=85000,before=85000,limit=1,reward=462,count=1,randomSpirit=0},
+[5004]={price=25,before=25,limit=10,reward=120,count=50,randomSpirit=0},
+[5005]={price=300,before=300,limit=5,reward=121,count=5,randomSpirit=0},
+[5006]={price=200,before=200,limit=5,reward=242,count=100,randomSpirit=0},
+[5007]={price=5500,before=5500,limit=1,reward=240,count=1,randomSpirit=0},
+[5008]={price=800,before=800,limit=3,reward=2000001,count=1,randomSpirit=0},
 },
 pool={
 [10006011]={level=50},

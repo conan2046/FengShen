@@ -337,9 +337,10 @@ function M.StartBattlePage()
     ctx.settings.fpsEnabled = GD.main and GD.main.showFps == true or false
     ctx.settings.fpsTimer = 0
     if ctx.view.fpsLabel then ctx.view.fpsLabel:SetVisible(ctx.settings.fpsEnabled) end
-    -- Web 加载配置和首页时堆快速增长，首次交战容易连续触发大回收。
-    -- 在加载结束、战斗更新开始前重新建立分代基线，缩小短命对象的回收批次。
-    if GetPlatform and GetPlatform()=="Web" and collectgarbage then
+    -- Windows 预览和 Web 在配置及首页加载后统一缩小回收批次，
+    -- 避免切进秘境、打开商店后累计大量短命对象再集中回收。
+    local platform=GetPlatform and GetPlatform()
+    if (platform=="Web" or platform=="Windows") and collectgarbage then
         pcall(collectgarbage,"generational",8,100)
     end
     return ctx.battle
