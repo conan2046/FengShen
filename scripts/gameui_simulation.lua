@@ -262,7 +262,7 @@ return function(M, ctx)
         addOption("custom", "自定义模式　·　编辑属性与技能")
         addOption("current", "沿用当前配装")
         for i = 1, BalanceSim.TestScenarioCount() do
-            local scenario = BalanceSim.GetTestScenario(i)
+            local scenario = BalanceSim.GetTestScenarioInfo(i)
             addOption("preset:" .. i, string.format("%02d　%s %s　·　%d点",
                 i, SIM_BUILD_LABELS[scenario.buildName] or scenario.buildName,
                 SIM_PROFILE_LABELS[scenario.profile] or scenario.profile, scenario.pointBudget))

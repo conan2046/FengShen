@@ -8,6 +8,12 @@ function M.active(root)
     return active~=nil and active.parent==root
 end
 
+-- 与本次加载共用生命周期。每次 Update 只准备一部分，取消时一起丢弃。
+function M.beforeEnter(root,steps)
+    if not M.active(root) then return end
+    active.prepareSteps=steps
+end
+
 local function button(cover,id,text,cancel,action)
     local host=UI.Panel{width=183,height=75}
     cover:AddChild(host)
@@ -73,7 +79,7 @@ function M.cancel()
     old:Destroy()
 end
 
--- 返回 true 时由遮罩负责稍后进入。缓存可绘制时调用方继续同步执行。
+-- 普通页面命中缓存时同步进入。首页即使缓存齐全也用遮罩分帧准备。
 local function wait(root,title,groups,enter,extra,pack,startup)
     M.cancel()
     if engine and engine.IsHeadless and engine:IsHeadless() then return false end
@@ -87,7 +93,7 @@ local function wait(root,title,groups,enter,extra,pack,startup)
         if not cache:Exists(file) then files[#files+1]=file end
     end
     local packs=pack and require("hero_config_pack")
-    if #files==0 and (not packs or packs.prepare(pack)) then return false end
+    if not startup and #files==0 and (not packs or packs.prepare(pack)) then return false end
     local cover,label,animate,actions
     if startup then
         cover,label,animate,actions=startupPanel("正在进入"..title)
@@ -109,6 +115,8 @@ local function wait(root,title,groups,enter,extra,pack,startup)
         end
         if packs then
             packs.prefetch(pack,complete)
+        elseif #files==0 then
+            complete(true)
         elseif cache.DownloadResources then
             cache:DownloadResources(files,complete)
         end
@@ -119,6 +127,12 @@ local function wait(root,title,groups,enter,extra,pack,startup)
         if stopped then return end
         local dt=time:GetElapsedTime()-started
         animate(dt)
+        if self.prepareSteps then
+            local prepare=table.remove(self.prepareSteps,1)
+            if #self.prepareSteps==0 then self.prepareSteps=nil end
+            prepare()
+            return
+        end
         local ready=images.ready(groups)
         if packs then
             ready=downloaded and packs.prepare(pack)
@@ -130,7 +144,7 @@ local function wait(root,title,groups,enter,extra,pack,startup)
             end
         end
         if ready then
-            if dt<.3 then return end
+            if (not startup or #files>0) and dt<.3 then return end
             M.cancel()
             print("[page-load] ready",title,dt)
             enter()

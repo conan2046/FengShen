@@ -640,8 +640,9 @@ return function(M, ctx)
         return true
     end
 
-    function M.ShowPage(id,openSummon)
-        Loading.cancel()
+    function M.ShowPage(id,openSummon,preparingHome)
+        -- 首次排版发生在加载遮罩下，只有玩家主动切页时才取消等待。
+        if not preparingHome then Loading.cancel() end
         if M.WarehouseUI then M.WarehouseUI.close() end
         if M.RiftUI then M.RiftUI.close() end
         if M.SpiritUI then M.SpiritUI.close() end
