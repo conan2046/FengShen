@@ -1,6 +1,7 @@
 -- 同时只调度一只灵宠，万灵幡允许助战在当前灵宠倒下时依次候补。
 local A=require("hero_attributes")
 local D=require("hero_damage")
+local Proc=require("hero_spirit_proc")
 local Pet=require("realtime_pet")
 local Growth=require("hero_pet_growth")
 local cfg=require("realtime_progression_config")
@@ -69,6 +70,7 @@ function M.create(owner,previous,member)
     if previous and previous.uid==v.uid then
         local e=previous.effects
         pet.petShield,pet.petProtection=previous.petShield,previous.petProtection
+        pet.rallyTo,pet.rallyHeal,pet.restoreTo=previous.rallyTo,previous.rallyHeal,previous.restoreTo
         if e then
             if s.item==6024 then pet.maxHp=pet.maxHp+math.floor(ref.hp*.15)*e.stacks end
             if s.item==6029 then panel.values[70]=A.get(panel,70)+passive[2]*10000*e.stacks end
@@ -143,7 +145,7 @@ end
 
 function M.drain(target,n)
     local resource=target.art or target
-    resource.energy=math.max(0,resource.energy-n)
+    resource.energy=math.max(0,(resource.energy or 0)-n)
     target.energy=resource.energy
 end
 
@@ -175,11 +177,13 @@ function M.thorns(core,pet,target,chance,damage)
     if A.get(a,74)+chance<=0 then return end
     local b=require("hero_skill_battle").enemy(target,core)
     local v=setmetatable({[74]=A.get(a,74)+chance,[75]=A.get(a,75)+damage},{__index=a.values})
-    local c={attackerPartner=true}
+    local c={attackerPartner=true,hurtAdd=core.time<(pet.rallyTo or 0) and 1.2 or 1}
+    b=Proc.vulnerable(b,target,core.time,c)
     if core.arena then D.arena(c,core.player,target) end
     local result=D.thorns({values=v,scopes=a.scopes},b,c,petRandom(core))
     if result and result.main<0 then
         core:applyDamage(target,-result.main,"荆棘",true,nil,false,core.arena and {petSource=pet} or nil)
+        return true
     end
 end
 
@@ -207,6 +211,10 @@ function M.hit(core,pet,target,incoming,multiplier,skill,element,kind,critBonus)
         targetPartner=incoming,scale={math.floor((multiplier or 1)*10000+.5)}}
     if core.arena then
         if incoming then D.arena(c,target,core.player) else D.arena(c,core.player,target) end
+    end
+    if not incoming then
+        if core.time<(pet.rallyTo or 0) then c.hurtAdd=1.2 end
+        b=Proc.vulnerable(b,target,core.time,c)
     end
     if c.kind~="HurtDot" and not D.hit(a,b,c,roll) then
         if core.arena and not incoming then core:emit("onUnitDodge",target) end

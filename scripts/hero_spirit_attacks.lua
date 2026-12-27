@@ -24,7 +24,7 @@ local function damage(core,x,m,a,n,element,label,usage)
     if not m.alive then return end
     local b=M.enemy(m,core)
     local c={kind="HurtSkill",element=element or "Phy",scale={n},level=1,critType="critSkillDef"}
-    if core.time<(m.vulnTo or 0) then c.vulnerable=true;b=P.delta(b,53,m.vulnerable*100) end
+    b=P.vulnerable(b,m,core.time,c)
     if x.spirit and x.spirit.season then c.hurtAdd=require("hero_rift_battle").outgoing(x,m,core.time,a) end
     c.usage=usage
     c.critical=usage==2 or D.crit(a,b,c,x.random)

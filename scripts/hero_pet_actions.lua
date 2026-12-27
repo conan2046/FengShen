@@ -11,7 +11,9 @@ local function heal(p,amount)
     end
 end
 local function energy(p,n)
-    p.energy=math.min(p.energyCap,p.energy+n*(1+A.get(p.panel,95)/10000+(p.effects and p.effects.charge or 0)))
+    local e=p.effects
+    local bonus=A.get(p.panel,95)/10000+(e.charge or 0)+(e.restoreBonus or 0)
+    p.energy=math.min(p.energyCap,p.energy+n*math.max(0,1+bonus))
 end
 local function ownerEnergy(core,n)
     local art=core.heroGear.art
@@ -46,7 +48,7 @@ local function summon(core,p,commander)
     for _,u in ipairs(e.summons) do if u.commander==commander then count=count+1 end end
     if count>=(commander and 5 or 10) then return end
     e.summons[#e.summons+1]={commander=commander,untilTime=core.time+(commander and 10 or 5),next=core.time}
-    if not commander and p.spec.step>=4 and e.stacks<10 then
+    if not commander and e.stacks<10 then
         e.stacks=e.stacks+1
         local hp=math.floor(p.reference.hp*.15)
         p.hp,p.maxHp=p.hp+hp,p.maxHp+hp
@@ -75,6 +77,7 @@ local function strike(core,p,m,scale,skill,element,name,action,kind)
     if not hit.dodged then
         if p.alive and hit.kind=="HurtSkill" then
             local bonus=t<(e.recoverUntil or 0) and e.recover*10000 or 0
+            if t<(p.rallyTo or 0) then bonus=bonus+(p.rallyHeal or 0) end
             H.actionHeal(p,{panel=defender},action or {},math.floor(t*1000+.5),hit.kind,nil,bonus,e.healing)
         end
         if t<(m.petVulnerableTo or 0) then hit.dmg=math.floor(hit.dmg*(1+.01*m.petVulnerable)) end
@@ -104,7 +107,7 @@ local function strike(core,p,m,scale,skill,element,name,action,kind)
                 p.panel.values[70]=A.get(p.panel,70)+p.passive[2]*10000
             end
         elseif id==6030 then energy(p,p.energyCap*(rate+(not m.alive and p.passive[2] or 0)))
-        elseif id==6033 and #e.blessings<3 and roll(core,.2) then e.blessings[#e.blessings+1]=t+10
+        elseif id==6033 and #e.blessings<3 and roll(core,.2) then e.blessings[#e.blessings+1]=t+30
         elseif id==6034 and hit.crit and roll(core,.2) then
             local old=p.petProtection
             protect(p,1+(old and t<old.expiresAt and old.count or 0),t)
@@ -203,10 +206,16 @@ local function cast(core,p,m)
                     require("hero_skill_battle").stun(core,nil,p.panel,u,2)
                     strike(core,p,u,second,true,"Ele",a.name)
                     if args[3] then e.critTo=t+5 end
+                elseif id==60331 and t>=(u.petSpellReady or 0) then
+                    -- 五段中首次命中触发破法。同一目标有五秒触发间隔。
+                    u.petSpellTo,u.petSpellReady=t+4,t+5
+                    if u.energy or u.art then Battle.drain(u,40) end
+                    if p.spec.step>=2 then
+                        u.chillTo,u.moveSlowTo,u.moveSlow=t+5,t+5,.35
+                    end
                 end
             end
         end
-        if id==60331 and u.energy then Battle.drain(u,40) end
     end
     if id==60101 or id==60171 then
         e.guard,e.guardTo=first,t+6
@@ -220,7 +229,7 @@ local function cast(core,p,m)
         e.haste,e.recover=boost(p)
         player.petHaste,player.petRecover=boost(player)
         e.hasteTo,e.recoverUntil,player.petHasteTo=t+duration,t+duration,t+duration
-        if id==60191 and second then e.restore=t+duration end
+        if id==60191 and second then e.restore,e.restoreNext=t+duration,t+1 end
     elseif id==60201 then
         heal(p,p.maxHp*first)
         core:healPlayer(H.treatment(p.panel,player.maxHp*first),nil,"pet_heal")
@@ -267,8 +276,8 @@ end
 local function ready(p,id)
     local a=p.active
     if not a or id==6011 or id==6015 or p.skillLeft>0 then return end
-    local fee=a.fee-(id==6033 and p.args[2] or 0)
-    if p.energy>=fee then return fee end
+    -- 每阶主动表已经包含觉醒减耗。
+    if p.energy>=a.fee then return a.fee end
 end
 function M.reach(p,minimum)
     local action=ready(p,p.spec.s.item) and p.active or p.attack
@@ -277,6 +286,8 @@ end
 function M.update(core,p,dt,m)
     local e,id,t=effects(p),p.spec.s.item,core.time
     if e.blessTo and t>=e.blessTo then e.healing,e.charge,e.blessTo=nil,nil,nil end
+    e.restoreBonus=t<(p.restoreTo or 0) and .2 or nil
+    while e.blessings[1] and e.blessings[1]<=t do table.remove(e.blessings,1) end
     if not e.ready then
         e.ready=true
         if id==6034 then protect(p,3,t) end
@@ -311,7 +322,11 @@ function M.update(core,p,dt,m)
         end})
         return
     end
-    if t<(e.restore or 0) and p.args[2] then energy(p,p.args[2]*dt);ownerEnergy(core,p.args[2]*dt) end
+    while e.restoreNext and e.restoreNext<=t and e.restoreNext<=e.restore do
+        energy(p,p.args[2])
+        ownerEnergy(core,p.args[2])
+        e.restoreNext=e.restoreNext+1
+    end
     local bonus=e.regen and t<e.guardTo and e.regen*10000 or 0
     local amount=H.regenAmount(p,math.floor(t*1000+.5),p.panel,bonus,e.healing)
     if amount>0 then p.hp=math.min(p.maxHp,p.hp+amount) end
@@ -390,6 +405,8 @@ function M.receive(core,p,m,hit)
     end
     local extra=id==6017 and t<(e.guardTo or 0) and p.args[2] or 0
     local chance=extra+(id==6028 and p.petShield and t<p.petShield.expiresAt and p.passive[1] or 0)
-    if m.alive and p.alive then Battle.thorns(core,p,m,chance*10000,extra*10000) end
+    if m.alive and p.alive and Battle.thorns(core,p,m,chance*10000,extra*10000) and id==6022 then
+        heal(p,p.maxHp*p.passive[1])
+    end
 end
 return M
