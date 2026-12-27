@@ -125,12 +125,16 @@ end
 local unlockTask=1205
 function M.unlocked(st) return require("hero_main_task").claimed(st,unlockTask) end
 function M.lockHint(st) return require("hero_main_task").stageHint(st,unlockTask) end
--- 洞府铭印与历练深渊共用首件引导进度，不以当前是否还有可挑战的秘境层判断。
+-- 单机的蚀梦入口与普通秘境商店同时开放，不能用当前选中层或蚀梦层数代替。
+M.seasonFloor=require("hero_forge_config").rule[1].floor
 function M.seasonOpen(st,day)
     if not require("hero_main_task").claimed(st,1206) or not M.unlocked(st) then
         return false,"请先完成主线器灵秘境任务并领奖"
     end
     local r=st.gear.rift
+    if (tonumber(r and r.normal) or 0)<M.seasonFloor then
+        return false,"通关普通秘境第"..M.seasonFloor.."层开启蚀梦秘境"
+    end
     if r and r.first and dayNumber(day)-tonumber(r.first)>=rule.durationDays then
         return false,"本期秘境已结束"
     end
@@ -142,7 +146,10 @@ end
 function M.view(st,day,normalMode,now)
     local r=calendar(st,day,now)
     local guide=not require("hero_main_task").claimed(st,1206)
-    local normal=guide or normalMode==true
+    local open,seasonHint=M.seasonOpen(st,day)
+    -- 旧档中已暂停的对局必须能按原模式恢复，否则玩家无法继续推进普通层。
+    local resuming=r.active and cfg.floors[r.active.floor].season==1
+    local normal=normalMode==true or (not open and not resuming)
     local base=normal and 0 or 1000
     local cleared=normal and r.normal or r.cleared
     local ticket=normal and rule.normalTicket or rule.ticket
@@ -165,7 +172,7 @@ function M.view(st,day,normalMode,now)
     elseif rank<nextFloor.rank then reason="需要秘境灵韵"..nextFloor.rank.."级" end
     local tiers=require("hero_rift_loot").perks(st,(now or os.time()*1000)//1000).ticketTiers or 0
     for _,level in ipairs(rule.levels) do if cleared>=level then tiers=tiers+1 end end
-    return {r=r,normal=normal,guide=guide,rank=rank,energy=energy,base=base,cleared=cleared,age=age,reason=reason,
+    return {r=r,normal=normal,guide=guide,seasonHint=seasonHint,rank=rank,energy=energy,base=base,cleared=cleared,age=age,reason=reason,
         nextFloor=nextFloor,week=r.pending[1] or r.current,ticket=ticket,amount=R.balance(st,ticket),
         tiers=math.min(tiers,#rule.costs),adAmount=normal and rule.normalAdAmount or rule.adAmount,
         extra=math.max(0,rule.adLimit-r.extra-(r.normalUsed or 0))}
@@ -368,6 +375,10 @@ function M.apply(st,req,change)
     local op=req.op
     if op=="abandon" then r.active=nil;return st,{} end
     if op=="challenge" then
+        local floor=cfg.floors[req.floor]
+        if v.seasonHint and floor and floor.season==1 then
+            assert(r.active and r.active.floor==req.floor and req.play and not req.autoPlan,v.seasonHint)
+        end
         if req.autoPlan then
             local expected,msg=Auto.prepare(st,v,req.autoPlan,req.now)
             assert(expected,msg)
@@ -379,7 +390,11 @@ function M.apply(st,req,change)
     if op=="riftShop" or op=="ancientGift" then
         return st,require("hero_forge").shop(st,req,change)
     end
-    if op=="autoPlan" then return Auto.save(st,v,req) end
+    if op=="autoPlan" then
+        if req.normal==false then assert(not v.seasonHint,v.seasonHint) end
+        return Auto.save(st,v,req)
+    end
+    if op~="ticket" and op~="unlockAuto" then assert(not v.seasonHint,v.seasonHint) end
     if op=="keyBox" then
         assert(v.age<=rule.durationDays,"本期秘境已结束")
         assert(req.serial==(r.keyClaims or 0),"宝箱状态已更新，请重新选择")
@@ -415,10 +430,6 @@ function M.apply(st,req,change)
         r.extra=r.extra+1
         return st,{grants={{itemId=v.ticket,count=v.adAmount}}}
     end
-    if op~="open" and op~="claim" and op~="hunt" and op~="exchange" and op~="quest" then
-        assert(not v.guide,"请先完成秘境引导任务")
-    end
-    assert(v.age<=rule.durationDays,"本期秘境已结束")
     if Marks.isOp(op) then
         local state,result=Marks.apply(st,req,change)
         if Marks.changesStats(op) and st.skills then st.sequence.skills=(st.sequence.skills or 0)+1 end
