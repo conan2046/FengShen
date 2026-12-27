@@ -2,6 +2,7 @@
 local GD=require('gamedata')
 local Book=require('hero_gear_battle')
 local Mount=require('hero_mount')
+local T=require("hero_trinket")
 local mounts=Mount.cfg.looks
 local positions=require('ride_positions')
 local Ride=require("ride_visual")
@@ -280,9 +281,11 @@ function details(c,help)
         },function(h)return popup(c,'属性详情',h)end)
         return
     end
-    local p=popup(c,'坐骑说明',490)
+    local p=popup(c,'坐骑说明',675)
     local lines={'在马厩选择坐骑，解锁后即可乘骑。','解锁消耗同名坐骑。','在坐骑名称右侧选择乘骑。','喂养提升共享等级，突破需消耗裂界灵核。',
-        '一键喂养使用所选材料，至突破或满级停止。','已解锁坐骑的收集属性同时生效。',c.hint or '默认御剑不增加收集属性。'}
+        '一键喂养使用所选材料，至突破或满级停止。','已解锁坐骑的收集属性同时生效。',
+        '骑装在藏经楼获取，喂养至0、3、5、7级开槽。','穿戴后属性生效，神品需先鉴定。',
+        '神品每升一星增加一条技能，最高五星。','批量分解跳过神品、锁定及穿戴中的骑装。',c.hint or '默认御剑不增加收集属性。'}
     for i,s in ipairs(lines) do D.word(p,s,305,123+(i-1)*48,548,45,23,ink) end
 end
 
@@ -327,7 +330,7 @@ local function top(c,p,bag)
         Skin.art(sky,'hz_btn_02',601,584,190,75)
         txt(sky,label,601,582,164,58,32,'#A46220')
         hot(sky,'food',601,584,190,75,function() train(c) end)
-        if c.open and Mount.feedReady(c.st,c.v) then dot(sky,682,553,'mount_feed_ready') end
+        if c.open and (Mount.feedReady(c.st,c.v) or Mount.boxReady(c.st)) then dot(sky,682,553,'mount_feed_ready') end
     end
 end
 
@@ -454,29 +457,116 @@ local tints={[2]=1,[3]=4,[4]=2,[5]=3,[6]=3}
 local function trinketIcon(p,x,y,n,row)
     local frame=put(p,UI.Panel(art.frame('helmet',row.quality)),x,y,n,n)
     gear(frame,n/2,n/2,n*.86,shapes[row.part],tints[row.quality])
-    if row.count>1 then
-        D.word(frame,tostring(row.count),n/2-6,n-16,n-12,25,21,ivory,ink,'right')
+    local badge=row.identified==0 and '未鉴定' or row.star>0 and row.star..'星'
+    if badge then caption(frame,badge,n/2,n-14,n-4,28,18,'#FFE594',ink) end
+    if row.locked then F.glyph(frame,15,15,26,28) end
+end
+
+local function recycle(c,rows)
+    local sums,ids={},{}
+    for _,v in ipairs(rows) do
+        if not v.locked and v.identified==1 and (#rows==1 or v.quality<6) then
+            local id,n,stars=T.refund(v)
+            sums[id]=(sums[id] or 0)+n
+            sums[1606]=(sums[1606] or 0)+stars
+            ids[#ids+1]=v.uid
+        end
     end
+    if #ids==0 then return c.opt.notify('暂无可分解骑装') end
+    local sheet=popup(c,'分解确认',506)
+    local one=#rows==1 and rows[1]
+    txt(sheet,one and one.name..'  '..one.star..'星' or '本次将分解 '..#ids..' 件骑装',305,128,534,40,26,ink)
+    txt(sheet,'分解后无法找回，将返还',305,180,515,38,22,brown)
+    local i=0
+    for _,id in ipairs({1601,1602,1603,1606}) do
+        if (sums[id] or 0)>0 then
+            txt(sheet,require('hero_resources').item(id).nameCN..' × '..sums[id],305,233+i*44,506,40,24,jade)
+            i=i+1
+        end
+    end
+    primary(sheet,'mount_cancel','取消',180,434,181,function() c.modal:Destroy() c.modal=nil end)
+    primary(sheet,'mount_confirm','确认分解',430,434,203,function()
+        if c.modal and sheet==c.confirm then
+            transact(c,{op='salvage',uids=ids,star=one and one.star},'已分解')
+        end
+    end)
+    c.confirm=sheet
 end
 
 local function trinketDetail(c,row,worn)
-    local sheet=popup(c,'骑装详情',445)
-    trinketIcon(sheet,305,156,116,row)
+    local def=T.cfg.items[row.id]
+    local sheet=popup(c,'骑装详情',840)
+    trinketIcon(sheet,100,166,106,row)
     local q=palette[row.quality]
-    caption(sheet,row.name,305,253,480,43,27,q.fill,q.outline)
+    caption(sheet,row.name,311,137,288,42,26,q.fill,q.outline)
+    txt(sheet,parts[row.part]..'   '..(worn and '已穿戴' or '背包')..'   '..row.star..'星',311,191,300,39,22,brown)
+    primary(sheet,'mount_lock',row.locked and '解锁' or '锁定',508,163,126,function()
+        transact(c,{op='lockGear',uid=row.uid,previous=row.locked or 0},row.locked and '已解锁' or '已锁定')
+    end)
     local current=c.v.slots[row.part]
-    local same=current and current.id==row.id
     local need=Mount.slotLevels[row.part]
     local locked=c.v.level<need
-    local status=worn and '已穿戴' or '背包持有 '..row.count
-    txt(sheet,parts[row.part]..'    '..status,305,304,462,44,22,brown)
-    local label=worn and '卸下' or locked and need..'级解锁' or same and '已穿戴' or current and '替换' or '穿戴'
-    primary(sheet,'mount_wear',label,305,378,195,function()
-        if locked then c.opt.notify('坐骑喂养至'..need..'级解锁') return end
-        if same and not worn then return end
-        transact(c,{op=worn and 'takeOff' or 'wear',item=row.id,previous=current and current.id or 0},
+    rect(sheet,305,279,536,71,'#E6C897',nil,12)
+    txt(sheet,T.describe(def,row.star),305,279,530,50,21,ink)
+    local unknown=row.identified==0
+    if unknown then
+        txt(sheet,'鉴定后获得随机技能，鉴定不消耗材料',305,450,544,54,23,brown)
+    else
+        txt(sheet,'骑装技能   '..#row.skills..' / '..def.cap,305,349,512,38,24,ink)
+        for i,s in ipairs(row.skills) do
+            local sk=T.cfg.skills[s.id]
+            txt(sheet,T.describe(sk,s.level),305,363+34*i,536,34,21,sk.grade>=5 and jade or brown)
+        end
+        local extra=T.extra(row)
+        if extra then txt(sheet,extra,305,669,536,29,18,jade) end
+    end
+    local cost=T.cfg.stars[row.star+1]
+    local raise=not unknown and row.star<def.maxStar
+    local stars=Mount.count(c.st,1606)
+    if raise then
+        txt(sheet,'升星增加一条技能   神品骑装星 '..stars..' / '..cost.cost,305,707,547,40,22,stars>=cost.cost and jade or brown)
+        primary(sheet,'mount_raise','升星',305,774,152,function()
+            if stars<cost.cost then return c.opt.notify('神品骑装星不足') end
+            transact(c,{op='raise',uid=row.uid,star=row.star},'已升至 '..(row.star+1)..' 星')
+        end,stars<cost.cost)
+    end
+    if not worn and not unknown then
+        primary(sheet,'mount_recycle','分解',123,774,145,function()
+            if row.locked then return c.opt.notify('请先解锁骑装') end
+            recycle(c,{row})
+        end,row.locked~=nil)
+    end
+    local label=unknown and '鉴定' or worn and '卸下' or locked and need..'级解锁' or current and '替换' or '穿戴'
+    primary(sheet,'mount_wear',label,unknown and 305 or 484,774,166,function()
+        if unknown then return transact(c,{op='identify',uid=row.uid},'鉴定完成，请查看骑装技能') end
+        if locked then return c.opt.notify('坐骑喂养至'..need..'级解锁') end
+        transact(c,{op=worn and 'takeOff' or 'wear',uid=row.uid,previous=current and current.uid or 0},
             (worn and '已卸下' or '已穿戴')..row.name)
-    end,not c.open or locked or (same and not worn))
+    end,not c.open or locked and not unknown)
+end
+
+local function boxes(c,total)
+    local sheet=popup(c,'骑装开箱',686)
+    for id=1690,1694 do
+        local n=Mount.count(c.st,id)
+        local y=142+89*(id-1690)
+        local name=require('hero_resources').item(id).nameCN
+        txt(sheet,name..' × '..n,213,y,334,52,22,ink)
+        primary(sheet,'mount_box_'..id,'开启',476,y,150,function()
+            if n==0 then return c.opt.notify('骑装箱不足') end
+            if total>=T.limit then return c.opt.notify('骑装背包已满，请先分解') end
+            transact(c,{op='openBox',item=id},'开箱成功')
+        end,n==0 or total>=T.limit)
+    end
+    txt(sheet,'藏经楼寻宝可得青匣，赤焰、七彩神像可得金匣',305,556,551,40,21,brown)
+    primary(sheet,'mount_library','前往藏经楼',305,618,234,function()
+        if c.openLibrary then
+            c.closed=true
+            c.root:Destroy()
+            c.onClose()
+            c.openLibrary()
+        end
+    end)
 end
 
 function equipmentSlots(c,sky)
@@ -522,10 +612,17 @@ local function equip(c,p)
     local actionsY=c.height-134
     Skin.art(p,'js_bg_02',360,listY,686,listH)
     txt(p,'骑装  '..total..' / '..Mount.trinketCapacity,151,actionsY,262,50,26,blue)
-    local dis=Skin.art(p,'hz_btn_01',601,actionsY,174,66)
-    dis:SetStyle{opacity=.54}
-    txt(p,'分 解',601,actionsY,135,46,26,'#5981A4')
-    hot(p,'decompose',601,actionsY,174,66,function() c.opt.notify('骑装分解暂未开放') end)
+    primary(p,'mount_box','开箱',378,actionsY,173,function() boxes(c,total) end)
+    for id=1690,1694 do
+        if Mount.count(c.st,id)>0 and total<T.limit then dot(p,450,actionsY-22,'mount_box_dot') break end
+    end
+    primary(p,'mount_decompose','批量分解',581,actionsY,190,function()
+        local eligible={}
+        for _,v in ipairs(rows) do
+            if v.quality<6 and not v.locked and v.identified==1 then eligible[#eligible+1]=v end
+        end
+        recycle(c,eligible)
+    end)
     if #rows==0 then
         txt(p,total==0 and '暂无骑装' or '暂无该部位骑装',360,listY,490,46,24,blue)
         return
@@ -537,23 +634,9 @@ local function equip(c,p)
     for i,row in ipairs(rows) do
         local x,y=59+110*((i-1)%6),61+110*((i-1)//6)
         trinketIcon(view,x,y,96,row)
-        hot(view,'trinket_'..row.id,x,y,99,99,function() trinketDetail(c,row,false) end)
+        hot(view,'trinket_'..row.uid,x,y,99,99,function() trinketDetail(c,row,false) end)
     end
 end
-local function forge(p)
-    put(p,UI.Panel{backgroundImage='image/ui_bg/ride_forge.jpg',backgroundFit='contain'},360,637,720,1103)
-    for i,x in ipairs({260,460}) do
-        local cell=plate(p,x,382,116,116,i==1 and '#FFF0C6' or '#E0D2BB','#663F24')
-        local c=i==1 and '#A1682C' or '#A08E75'
-        rect(cell,56,56,48,9,c,nil,6)
-        rect(cell,56,56,9,48,c,nil,6)
-    end
-    plate(p,360,476,236,54,'#23564D','#764A29')
-    txt(p,'合成预览',360,475,185,49,26,'#FFF8DD')
-    caption(p,'骑装合成暂未开放',360,566,530,45,25,ink,'#FFF3D7')
-    primary(p,'make','合 成',360,1114,218,noop,true)
-end
-
 function render(c)
     if c.list then c.offset=select(2,c.list:GetScroll()) c.list=nil end
     -- 整页、弹窗和领奖遮罩分层，避免遮罩排序改变同层文字和底板的绘制顺序。
@@ -562,18 +645,14 @@ function render(c)
     local h=c.height
     local p=put(c.content,UI.Panel{pointerEvents='box-none'},360,h/2,720,h)
     c.body=p
-    c.st=GD.main.heroResources
+    c.st=require('hero_resource_save').read(GD.main)
     c.v=Mount.view(c.st)
     c.open,c.hint=Mount.open(c.st,Book.day())
     local page=c.page
-    if page=='forge' then
-        local scene=put(p,UI.Panel{pointerEvents='box-none'},360,h/2,720,1280)
-        scene:SetStyle{scale=math.min(1,h/1280)}
-        forge(scene)
-    elseif page=='bag' then bagpage(c,p)
+    if page=='bag' then bagpage(c,p)
     else equip(c,p) end
     if previous then previous:Destroy() end
-    S.titlePlate(p,page=='bag' and '马厩' or page=='forge' and '骑装合成' or '坐骑',360,50,214,35,53)
+    S.titlePlate(p,page=='bag' and '马厩' or '坐骑',360,50,214,35,53)
     Skin.art(p,'phb_btn_01',54,49,46,46)
     hot(p,'help',54,49,89,85,function() details(c,true) end)
     local navY=h-46
@@ -582,9 +661,9 @@ function render(c)
         c.root:Destroy()
         c.onClose()
     end,navY)
-    for i,t in ipairs({{'forge','骑装合成'},{'equip','坐骑'},{'bag','马厩'}}) do
-        local x=F.tabX(i,3)
-        F.bottomTab(p,x,navY,t[2],page==t[1],t[1]=='forge')
+    for i,t in ipairs({{'equip','坐骑'},{'bag','马厩'}}) do
+        local x=F.tabX(i,2)
+        F.bottomTab(p,x,navY,t[2],page==t[1],false)
         hot(p,'tab_'..t[1],x,navY,160,76,function()
             if c.page~=t[1] then c.page=t[1] render(c) end
         end)
@@ -599,12 +678,12 @@ function render(c)
 end
 
 local M={}
-function M.open(opt,onClose)
+function M.open(opt,onClose,openLibrary)
     local st=GD.main.heroResources
     local p=UI.Panel{id='mount_screen',zIndex=420,backgroundColor='#E0F2FF',onClick=noop}
     opt.root:AddChild(p)
     F.mount(p,'js_bg_01')
-    local c={opt=opt,root=p,onClose=onClose,page='equip',selected=Mount.riding(st),food=1601}
+    local c={opt=opt,root=p,openLibrary=openLibrary,onClose=onClose,page='equip',selected=Mount.riding(st),food=1601}
     for id=1601,1603 do if Mount.count(st,id)>0 then c.food=id break end end
     -- 渐变延伸到安全区和宽屏两侧，只有可点击的页签需要内收。
     local fade=UI.Panel{position='absolute',left=0,bottom=0,width='100%',pointerEvents='none',

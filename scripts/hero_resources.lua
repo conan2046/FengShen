@@ -216,11 +216,13 @@ local function validate(state)
         assert(state.actor and checked(state.sequence.progress)>0,"进度序号无效")
         require("hero_progress").validate(state.progress,validDay)
     else assert(state.sequence.progress==nil,"进度段缺失") end
+    local hasLegacy=false
     for id,n in pairs(state.items) do
         local key=math.tointeger(tonumber(id))
         assert(key and tostring(key)==id,"无效源物品键")
         if not M.retiredItem(key) then M.item(key) end
         checked(n)
+        if n>0 and key>=90100001 and key<=90500028 then hasLegacy=true end
     end
     for _,k in ipairs({"lastSkillAt","expPool","crystalPool","earnedXp"}) do checked(state[k]) end
     for _,k in ipairs({"cast","batch","recycle"}) do checked(state.sequence[k]) end
@@ -236,23 +238,27 @@ local function validate(state)
     assert(m.level==0 or config.manual[m.level],"未知秘典等级")
     if state.skills or state.sequence.skills then require("hero_skill").validate(state) end
     if state.relic or state.sequence.relic then require("hero_relic").validate(state) end
+    return hasLegacy
 end
 
-local function normalize(restored)
+local function normalize(restored,hasLegacy)
     if restored.gear and restored.gear.rift then require("hero_rift_marks").restore(restored) end
-    if restored.gear then require("hero_auto").restore(restored.gear) end
+    if restored.gear then
+        require("hero_auto").restore(restored.gear)
+        local m=restored.gear.mount
+        if hasLegacy or m and m.slots and not m.trinkets then require("hero_trinket").migrate(restored) end
+    end
     return restored
 end
 
 function M.restore(state)
-    validate(state)
-    return normalize(duplicate(state))
+    local hasLegacy=validate(state)
+    return normalize(duplicate(state),hasLegacy)
 end
 
 -- 仅供存档层刚解码出的独立草稿使用。外部传入的状态仍由 restore 隔离。
 function M.restoreDecoded(state)
-    validate(state)
-    return normalize(state)
+    return normalize(state,validate(state))
 end
 
 function M.balance(state,id)
@@ -261,6 +267,9 @@ function M.balance(state,id)
 end
 
 local function change(state,id,delta)
+    if delta>0 and state.gear and id>=90100001 and id<=90500028 and require("hero_trinket").cfg.items[id] then
+        return require("hero_trinket").grant(state,id,delta)
+    end
     local value=checked(M.balance(state,id)+delta)
     state.items[tostring(math.tointeger(id))]=value
     if id==rules.crystalItemId and delta>0 and state.gear then

@@ -49,6 +49,8 @@ function M.prizes(b,lv)
     for _,v in ipairs(C.statues[b.kind].awards) do
         if v[1]==lv then list[#list+1]={v[2],v[3]} end
     end
+    -- 单机高阶骑装来源。预览及实际领奖共用，不能在重复打开时另发。
+    if lv>=5 then list[#list+1]={1694,1} end
     return list
 end
 

@@ -122,13 +122,14 @@ function M.panel(state,preview,trace,scoring,petState,arena)
     local jade,pot,parts,array=require("hero_duobao").attributes(state)
     local relic,relicLevel
     if state.relic then relic,relicLevel=require("hero_relic").attributes(state.relic) end
+    local mount,trinket=require("hero_mount").attributes(state,arena)
     local panel=origin.panel(state.actor,{equip=rows,gem=require("hero_gems").attributes(state),
         attendant=collection,attendantSkill=halo,
         sqFragment=jade,sqTemple=pot,godEquip=parts,Sanctuary=array,
         relic=relic,relicLevel=relicLevel,
         wing=require("hero_wing").attributes(state,arena),
         bless=state.gear.juling and require("hero_juling").attributes(state.gear.juling),
-        Mount=require("hero_mount").attributes(state,arena),
+        Mount=mount,
         appearance=require("hero_profile").attributes(state.gear),
         fragment=state.gear.yuxu and require("hero_yuxu").attributes(state),
         sage=state.gear.library and require("hero_library").attributes(state),
@@ -138,6 +139,7 @@ function M.panel(state,preview,trace,scoring,petState,arena)
         equipPower=bonuses,
         talentSkillBook=state.skills and state.skills.resonance and require("hero_synergy").attributes(state),
         talentSkill=state.skills and state.skills.runes and require("hero_rune").attributes(state)},trace)
+    panel.trinket=trinket
     panel.spirits=flags
     panel.formation=formation
     return panel

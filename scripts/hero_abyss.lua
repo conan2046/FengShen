@@ -99,7 +99,7 @@ function M.fight(st,req,play)
     local seed=st.random.abyss or st.random.gear
     local rng=require("hero_random")(seed)
     local waves=schedule(row,rng)
-    local activity={roles=cfg.roles,seconds=row.seconds,scale=row.scale,attrs=row.attrs,
+    local activity={abyssTags=cfg.tags,roles=cfg.roles,seconds=row.seconds,scale=row.scale,attrs=row.attrs,
         bossSrc=require("hero_pasture").bossSrc,bossGoal=true,bossName="归墟首领",guardName="归墟守卫"}
     function activity.run(fight,report)
         report.total,report.wave=#waves,1

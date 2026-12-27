@@ -119,6 +119,9 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy)
             if core.riftAffixes then core.riftAffixes.spawn(core,core.monsters[i],cfg.monsters[id].kind) end
             if activity and activity.initMonster then activity.initMonster(core.monsters[i]) end
         end
+        if activity and activity.abyssTags then
+            require("hero_abyss_affix").install(core,floor,seed,activity.abyssTags)
+        end
         local dead=0
         function core:afterKill(m)
             assert(not m.alive and not m.riftCounted)
@@ -145,6 +148,7 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy)
                     for _,id in ipairs(more) do
                         local slot=#core.monsters+1
                         core.monsters[slot]=monster(id,slot,row,false,activity)
+                        if core.abyss then core.riftAffixes.reinforce(core,core.monsters[slot]) end
                     end
                     rt:spawnCurrentWave(first)
                     room.waves=room.waves+1

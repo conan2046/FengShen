@@ -56,7 +56,7 @@ function M.zone(core,x,a,id)
                         M.vuln(m,core.time,1)
                     elseif id==186100 then
                         m.shoutTo=core.time+C[18612].duration/1000
-                        if (m.immune or 0)<=core.time and (not m.riftAffix or m.riftAffix.control(m,core.time)) then m.rt.wx=m.rt.wx+z.radius end
+                        if (m.immune or 0)<=core.time and (not m.riftAffix or m.riftAffix.control(m,core.time,"push")) then m.rt.wx=m.rt.wx+z.radius end
                     elseif id==186200 then
                         damage(core,x,m,a,C[18620].params[2],"Phy","斗志昂扬")
                         if (m.immune or 0)<=core.time and (not m.riftAffix or m.riftAffix.control(m,core.time)) then m.heroStun=math.max(m.heroStun or 0,core.time+C[18622].duration/1000) end

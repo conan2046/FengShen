@@ -23,7 +23,7 @@ return function(st,petState,v)
         r.shields,r.interrupts,r.heals,r.prevented,r.heavy,r.broken= f.shields,0,0,0,0,0
         r.status=f.shields>0 and "护盾 ×"..f.shields or "守将接近"
         local damage=core.applyDamage
-        function core:applyDamage(target,n,name,fromHero,src,crit)
+        function core:applyDamage(target,n,name,fromHero,src,crit,context)
             if target==self.monsters[1] and target.alive and n>0 then
                 if r.shields>0 then
                     r.shields=r.shields-1
@@ -37,7 +37,7 @@ return function(st,petState,v)
                     n=math.floor(n*(10000+C.bonusBP)/10000+.5)
                 end
             end
-            return damage(self,target,n,name,fromHero,src,crit)
+            return damage(self,target,n,name,fromHero,src,crit,context)
         end
     end
     function a.tick(view)

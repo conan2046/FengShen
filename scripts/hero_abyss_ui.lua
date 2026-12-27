@@ -8,6 +8,29 @@ local M={}
 local Abyss=require("hero_abyss")
 local cfg=Abyss.cfg
 local keyId=cfg.keyId
+local hints={
+    [70054]="每2秒补充4层直伤盾，多段攻击破盾",
+    [70055]="每次受直伤叠加50%减伤，各持续1秒",
+    [70056]="每次被施加持续伤害，回复已损生命的10%",
+    [70057]="最终暴击伤害抵抗提高95%",
+    [70058]="最终附加伤害抵抗提高95%",
+    [70059]="最终持续伤害抵抗提高95%",
+    [70060]="受击时反击，造成攻击力80%的荆棘伤害",
+    [70061]="反射400%核心暴击伤害，冷却6秒",
+    [70076]="每半秒增加5层，命中一次削去1层",
+    [70077]="火系抗性提高500%",[70078]="冰系抗性提高500%",
+    [70079]="雷系抗性提高500%",[70080]="物理抗性提高500%",
+    [70081]="击中时会清除敌方负面效果，冷却4.5秒",
+    [70082]="附伤概率降低100%",[70086]="暴击降低100%",
+    [70087]="闪避降低270%，命中提高90%",
+    [70088]="每层每秒恢复5%生命，施加持续伤害削2层",
+    [70089]="持续叠加增伤、急速与减伤，控制削2层",
+    [70090]="单次伤害达到最大生命的5%削2层",
+    [70200]="用治疗抵消相当于最大生命200%的吸收量",
+    [70201]="15秒内将首领生命压至20%打断引导",
+    [70202]="16秒内对仪式目标眩晕、冻结或击飞5次",
+    [70203]="20秒内持盾达到10秒解除诅咒",
+}
 local put,rect=D.put,D.rect
 local gold,grey={255,215,134,255},{176,188,203,255}
 function M.menu(st)
@@ -116,23 +139,32 @@ function M.create(p,opt,st,leave,text,actions)
     medallion("rank",actionY+26,"排行榜",actions.rank)
     local function showChallenge(row)
         local card,mask=actions.modal("第 "..row.id.." 层",652)
-        local frame=put(card,UI.Panel{overflow="hidden",pointerEvents="none",borderRadius=9},323,233,578,334)
+        local frame=put(card,UI.Panel{overflow="hidden",pointerEvents="box-none",borderRadius=9},323,233,578,334)
         sky(frame,578,-103)
         rect(frame,289,26,578,52,{21,22,33,206})
         text(frame,"限时 "..row.seconds.." 秒   ·   推荐秘境灵韵 "..row.rank.." 级",289,26,540,22,gold)
         local tags={}
         for _,entry in ipairs(row.initPass) do
-            for _,id in ipairs(entry[4]) do tags[#tags+1]=cfg.tags[id].name end
+            for _,id in ipairs(entry[4]) do tags[#tags+1]={id=id,name=cfg.tags[id].name,side=entry[1]==1 and "金吒" or "首领"} end
         end
         local many=#tags>3
         local h=many and 120 or 94
         rect(frame,289,334-h/2,578,h,{30,23,28,235})
         text(frame,"深渊词缀",#tags==2 and 97 or 71,334-h/2,135,22,gold)
+        rect(frame,289,132,566,99,{30,23,28,202},nil,8)
+        local side=text(frame,"",289,111,550,19,gold)
+        local effect=text(frame,"",289,152,552,17)
+        local function describe(tag)
+            side:SetText(tag.side.." · "..tag.name.."    点词缀查看")
+            effect:SetText(hints[tag.id])
+        end
+        describe(tags[#tags])
         for i,tag in ipairs(tags) do
             local x=#tags==2 and 249+(i-1)*160 or 205+((i-1)%3)*139
             local y=many and 248+((i-1)//3)*51 or 287
             rect(frame,x,y,132,42,i%2==1 and {27,101,125,255} or {132,82,31,255},nil,5)
-            text(frame,tag,x,y,129,21)
+            text(frame,tag.name,x,y,129,21)
+            tap(frame,"tag_"..i,x,y,132,44,function() describe(tag) end)
         end
         require("hero_detail_ui").cost(card,keyId,row.cost,keys,323,451,428,41)
         text(card,row.id==passed and "重战胜利扣密钥并计次，不重复发放首通奖励" or "战败、超时或退出不扣密钥",323,507,529,21,D.ink,true)

@@ -106,7 +106,7 @@ local function rotate(core,pet,owner)
 end
 function M.sync(core,pet)
     local h=core.heroGear
-    local owner=require("hero_gear_battle").panel(core)
+    local owner=require("hero_gear_battle").basePanel(core)
     if h.petOwner==owner then return rotate(core,pet,owner) end
     h.petOwner=owner
     local team=owner.formation
