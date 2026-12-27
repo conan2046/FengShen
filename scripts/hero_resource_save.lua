@@ -45,6 +45,37 @@ function M.read(main)
     return R.restoreDecoded(state)
 end
 
+-- 已发布资源段不直接参与事务。空闲帧解码并验证一份私有草稿，
+-- 正式使用前再逐字节核对来源。草稿一经取出即作废，回滚也不能复用。
+local prepared
+function M.clearPrepared()
+    prepared=nil
+end
+
+function M.prepareNext(main)
+    local source=main.heroResources
+    if prepared and prepared.main==main and prepared.source==source then return false end
+    prepared={main=main,source=source}
+    -- 旧档的胜场需要从另一个资源段补算，仍在正式事务内处理。
+    if source.gear.arenaWins==nil and main.heroArena and main.heroArena.logs then return false end
+    local ok,text=pcall(cjson.encode,source)
+    if not ok then return false end
+    local valid,draft=pcall(M.read,main)
+    if valid then prepared.text,prepared.draft=text,draft end
+    return true
+end
+
+local function combatDraft(main)
+    local p=prepared
+    prepared=nil
+    if p and p.draft and p.main==main and p.source==main.heroResources
+        and p.source.gear and not (p.source.gear.arenaWins==nil and main.heroArena and main.heroArena.logs) then
+        local ok,text=pcall(cjson.encode,p.source)
+        if ok and text==p.text then return p.draft end
+    end
+    return assert(M.read(main))
+end
+
 -- 只读试转。保留不可直接兑换的所有原字段，试算用独立副本，拒绝覆盖已有资源段。
 local function clone(value,stack)
     if type(value)~="table" then return value end
@@ -77,7 +108,7 @@ end
 local combatActions={start=true,kill=true,room=true,boss=true,autoFail=true}
 function M.prepareCombat(main,queue,runId)
     assert(#queue>0,"空战斗队列")
-    local state=assert(M.read(main))
+    local state=combatDraft(main)
     local receipts={}
     for i,req in ipairs(queue) do
         local result
@@ -94,7 +125,7 @@ function M.prepareCombat(main,queue,runId)
 end
 
 function M.prepareDrops(main,ids,now,day,before,preview)
-    local draft=assert(M.read(main))
+    local draft=combatDraft(main)
     local result=R.resolveDrops(draft,ids,now,day,main.pets,before,preview)
     if #result.actions==0 then
         if result.manual then result.manual.state=draft end

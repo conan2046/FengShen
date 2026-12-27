@@ -176,6 +176,7 @@ function M.PrepareLayer()
     -- 舞台居中，各页面自行绘制背景，舞台外沿用根节点底色。
     local stage = UI.Panel { position = "absolute", left = GEO.OX, top = 0, width = W, height = ctx.height, zIndex = 10, pointerEvents = "box-none" }
     ctx.view.stage = stage
+    ctx.bindBattleStage(stage)
     stage:AddChild(ctx.hud.buildTopBattle())
     ctx.view.page_attr = ctx.attributes.buildAttrPage(); stage:AddChild(ctx.view.page_attr)
     ctx.view.page_skill = ctx.inventory.buildSkillPage(false); stage:AddChild(ctx.view.page_skill)

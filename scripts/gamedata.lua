@@ -157,10 +157,15 @@ local function writeJSON(path, t, mode)
             combatFile.wrote=true
         else
             saved=true
+            local verified
             if combatFile then
+                local promoting=combatFile.pending
                 saved,reason,mustBlock=SafeSave.Flush(combatFile)
+                if saved and promoting then verified=combatFile.primary end
+                -- 手动/切后台/云档写入后不能继续沿用上次战斗的内存基准。
+                combatFile.primary,combatFile.archiveDelay=nil,nil
             end
-            if saved then saved,reason,mustBlock=SafeSave.Write(path,s,fileSystem,File,FILE_READ,FILE_WRITE) end
+            if saved then saved,reason,mustBlock=SafeSave.Write(path,s,fileSystem,File,FILE_READ,FILE_WRITE,verified) end
         end
         if not saved then
             print('[gamedata] 主存档保存失败: '..tostring(reason))
@@ -793,7 +798,10 @@ local function checkResourceSection(data)
 end
 
 function M.LoadSaves(isGM)
-    if combatFile then SafeSave.CancelPreparation(combatFile) end
+    if combatFile then
+        SafeSave.CancelPreparation(combatFile)
+        require("hero_resource_save").clearPrepared()
+    end
     M.offlineSessionActive = false
     if isGM ~= nil then defaultAutoRecordOn = isGM == true end
     local loaded = readJSON(SAVE_MAIN)
@@ -1369,6 +1377,7 @@ function M.CanRefreshBattleView(phase)
     local job=combatFile
     if not job or mainSaveBlocked then return true end
     if job.viewBusy then return false end
+    if job.archiveDelay then return true end
     if (job.retry or 0)>0.10 then return true end
     if (job.age or 0)>=4 then return false end
     return not job.pending or phase=="combat" or (job.wait or 0)>=2
@@ -1383,21 +1392,32 @@ function M.StepCombatSave(dt,phase,work,cloudDue,reserved)
     if mainSaveBlocked then SafeSave.CancelPreparation(job); return false end
     local elapsed=math.max(0,dt or 0)
     local playing=phase=="combat" or phase=="advance"
+    -- .combat 每笔已落盘并读回。只合并已确认快照到主档的搬运，
+    -- 连续战斗时避免每一小波都重写 .previous，待同步或结束时立即解除。
+    if job.archiveDelay then
+        job.archiveDelay=job.archiveDelay-elapsed
+        if not playing or cloudDue or job.archiveDelay<=0 then job.archiveDelay=nil end
+    end
     if job.staged then
         job.stagedAge=job.stagedAge+elapsed
         if not playing or job.stagedAge>=3 then SafeSave.CancelPreparation(job) end
     end
-    -- 与配装、界面任务和归档互斥。只把下一次 OPFS 暂存文件的打开移到空闲帧。
-    if playing and job.canPrepare and not busy and not reserved and elapsed<=0.033 and work<=0.005
+    -- 与配装、界面任务和归档互斥。空闲帧只预开文件或准备一份内存草稿。
+    if playing and not busy and not reserved and elapsed<=0.033 and work<=0.005
         and (job.retry or 0)<=0 and (not job.pending and not cloudDue
-        or phase=="combat" and (job.age or 0)+elapsed<4) then
-        SafeSave.PrepareCheckpoint(job)
+        or job.archiveDelay or phase=="combat" and (job.age or 0)+elapsed<4) then
+        if job.canPrepare then
+            SafeSave.PrepareCheckpoint(job)
+        elseif M.main and M.main.heroResources and M.main.heroResources.gear and M.session.mode=="main" then
+            reserved=require("hero_resource_save").prepareNext(M.main)
+        end
     end
     if not job.pending and not cloudDue then
         job.confirmed=nil
         job.age,job.wait,job.retry=0,0,0
         return false
     end
+    if job.archiveDelay then return false end
     job.age=(job.age or 0)+elapsed
     local gap=phase=="advance" or phase=="bossReady" or phase=="stageClear" or not phase
     job.wait=gap and (job.wait or 0)+1 or 0
@@ -1417,9 +1437,14 @@ function M.StepCombatSave(dt,phase,work,cloudDue,reserved)
             if block then mainSaveBlocked=reason end
             job.retry=1
             print("[gamedata] 战斗归档未完成: "..tostring(reason))
-        elseif cloudDue and not job.pending then
-            -- 本帧已替换主档并读回校验，下一帧核对当前状态后再发云档。
-            job.confirmed=text
+        elseif not job.pending then
+            job.age,job.wait=0,0
+            if cloudDue then
+                -- 本帧已替换主档并读回校验，下一帧核对当前状态后再发云档。
+                job.confirmed=text
+            elseif playing then
+                job.archiveDelay=10
+            end
         end
         return false
     end

@@ -54,7 +54,8 @@ local function readWeb(job,path)
 end
 
 local function matches(job,path,text)
-    return job.fs:FileExists(path) and readWeb(job,path)==text
+    -- 这些路径必须存在。打开失败即校验失败，不在打开前再查询一次 OPFS。
+    return text~=nil and readWeb(job,path)==text
 end
 
 -- 只提前打开可丢弃的空暂存文件。此时不读取主档、不写入数据，也不改变提交点。
@@ -75,7 +76,14 @@ function M.Checkpoint(job,text)
     local tmp=job.path..".pending"
     if not job.pending then
         if job.fs:FileExists(job.slot) then return false,"发现未处理的战斗快照",true end
-        job.original=readWeb(job,job.path)
+        -- 归档结束时已经从主文件读回完整内容。保留在内存作比较基准，
+        -- 备份和替换之前仍各自核对磁盘，外部修改不能成为新的覆盖基准。
+        if job.primary then
+            if not job.fs:FileExists(job.path) then return false,"原存档不存在",true end
+            job.original=job.primary
+        else
+            job.original=readWeb(job,job.path)
+        end
         if not job.original then return false,"原存档不可读",true end
     elseif job.pending==text and matches(job,job.slot,text) then
         return true
@@ -117,6 +125,7 @@ function M.Step(job)
         return false,"战斗归档失败，保留快照与备份",not retry
     end
     if job.fs:FileExists(job.slot) then return false,"战斗快照未移除",true end
+    job.primary=actual
     job.pending,job.original,job.backed=nil,nil,nil
     return true
 end
@@ -143,11 +152,11 @@ function M.Recover(job,validate)
     return M.Flush(job)
 end
 
-function M.Write(path, text, fs, openFile, readMode, writeMode)
+function M.Write(path, text, fs, openFile, readMode, writeMode, justVerified)
     local web = GetPlatform and GetPlatform() == "Web"
     local staged, backup = path..'.pending', path..'.previous'
-    local exists = fs:FileExists(path)
-    local original = exists and read(path,openFile,readMode,web) or nil
+    local exists = justVerified~=nil or fs:FileExists(path)
+    local original = justVerified or exists and read(path,openFile,readMode,web) or nil
     if exists and original == nil then return false,'原存档不可读',true end
     -- 资源结算后同帧云同步可能再次请求完全相同的快照，保留上一次有效备份。
     if original == text then return true end
