@@ -67,6 +67,8 @@ function M.affected(m,core,base)
     base=Rift.enemy(m,core.time,base)
     if core.time<(m.petBreakTo or 0) then base=overlay(base,{[65]=-m.petBreak,[67]=-m.petBreak}) end
     if core.time<(m.petWeakTo or 0) then base=overlay(base,{[47]=-m.petWeak}) end
+    if core.time<(m.chillTo or 0) then base=overlay(base,{[8]=-1500}) end
+    if core.time<(m.petSpellTo or 0) then base=Proc.delta(base,38,2000,2) end
     local effects=core.heroGear and core.heroGear.petEnemy
     local h=core.heroGear
     local team=h and h.petOwner and h.petOwner.formation
@@ -267,7 +269,9 @@ function M.begin(core)
         local spec=tier or s
         local usage=s and S.cfg.groups[i].quality
         local fee=s and spec.fee
-        if x.spirit and s then fee=usage==2 and x.spirit.free and 0 or fee*(1+A.get(a,38,usage)/10000) end
+        if s and fee>0 then
+            fee=usage==2 and x.spirit and x.spirit.free and 0 or math.max(0,fee*(1+A.get(a,38,usage)/10000))
+        end
         if x.spirit and x.spirit.season and usage==2 then fee=math.max(0,fee+A.get(a,40,usage)) end
         if s and (x.untilTime[s.id] or 0)<=t and fee<=x.energy then
             local v,q=tier and tier.rune or 0,tier and tier.grade or 0
@@ -360,13 +364,12 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
         elseif spec.element==6 then c.element="EleThunder" end
         if spec.crit==0 then c.critType="no" end
     end
-    if t<(m.chillTo or 0) then b=overlay(b,{[8]=-1500}) end
     if c.kind~="HurtDot" and not (spec and spec.hit==1)
         and not D.hit(a,b,{hitType="dodge",group=c.group,usage=c.usage},x.random) then
         core:emit("onUnitDodge",c.front or m)
         return nil
     end
-    if t<(m.vulnTo or 0) then b=overlay(b,{[53]=m.vulnerable*100});c.vulnerable=true end
+    b=Proc.vulnerable(b,c.front or m,t,c)
     local hp=m.hp/math.max(m.maxHp or m.hp,1)
     local rally=t<(ally or x).rally
     local add=(rally and 1.2 or 1)*(not ally and t<x.boost and 1.3 or 1)
@@ -838,6 +841,8 @@ function M.impact(core,cast,target)
     elseif id==1110 then
         x.rally=t+(v==1112 and max and 10 or 8)
         x.hitHeal=v==1111 and special and (max and 4000 or 2000) or nil
+        local pet=core.heroGear.petUnit
+        if pet and pet.alive then pet.rallyTo,pet.rallyHeal=x.rally,x.hitHeal end
         if x.hitHeal then
             for _,m in ipairs(core.monsters) do if near(m,origin,motion.radius) then vuln(m,t,max and 20 or 10) end end
         elseif v==1112 and special then
@@ -853,6 +858,8 @@ function M.impact(core,cast,target)
         end
     elseif id==1120 then
         x.restore=t+8
+        local pet=core.heroGear.petUnit
+        if pet and pet.alive then pet.restoreTo=x.restore end
         x.refund=v==1121 and special and (max and .4 or .2) or 0
         if v==1122 and special then
             for _,m in ipairs(core.monsters) do

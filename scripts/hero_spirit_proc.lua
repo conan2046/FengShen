@@ -89,6 +89,12 @@ local function delta(a,k,n,arg)
     return v
 end
 P.delta=delta
+-- 易伤属于承伤目标。仅对本次伤害叠加，避免把层数写进持久面板。
+function P.vulnerable(panel,target,t,hit)
+    if t>=(target.vulnTo or 0) then return panel end
+    hit.vulnerable=true
+    return delta(panel,53,target.vulnerable*100)
+end
 local function mods(a,k,n)
     for _,v in ipairs(C[k].mods or {})do a=delta(a,v[1],v[2]*n,v[3]) end
     return a
