@@ -13,6 +13,7 @@ local Battle=require("hero_gear_battle")
 local put,word,rect,ink=D.put,D.word,D.rect,D.ink
 local M={}
 local opt,mask,alert,page,openedDay,timeLabel,elapsedDay
+local manualUpdate
 local function state() return GD.main.heroResources end
 local function dismiss()
     if alert then alert:Destroy();alert=nil end
@@ -25,7 +26,7 @@ function M.close()
         mask:Destroy()
         mask=nil
     end
-    timeLabel,page=nil,nil
+    timeLabel,page,manualUpdate=nil,nil,nil
 end
 
 local function window(title,w,h,id,close,layer)
@@ -154,12 +155,28 @@ local function attendance()
     if preview then preview.entry(p,opt.root) end
 end
 
+local function syncDay(day)
+    if not Activity.needsSync(state(),day) then return true end
+    return submit{kind="login",day=day}
+end
+
+local function submitManual(req)
+    req.day=Battle.day()
+    local ok,err=syncDay(req.day)
+    if not ok then return false,err end
+    return submit(req)
+end
+
+function M.refreshManual()
+    if manualUpdate then manualUpdate(state().manual) end
+end
+
 function M.sync(options)
     local day=Battle.day()
     if Activity.needsSync(state(),day) then
-        local ok,err=submit{kind="login",day=day}
+        local ok,err=syncDay(day)
         if not ok then options().notify(err);return false end
-        if mask then M.open(opt,page) end
+        if mask and not manualUpdate then M.open(opt,page) end
     end
     if timeLabel then timeLabel:SetText(remaining()) end
     return true
@@ -172,6 +189,12 @@ function M.open(options,name)
         opt.notify("活动日期已变化，请稍后重试")
         return
     end
-    if name=="forecast" then forecast() else attendance() end
+    if name=="manual" then
+        local p
+        mask,p=window("封神秘典",610,864,"manual",M.close,420)
+        local owner=mask
+        manualUpdate=require("hero_manual_ui").open(p,opt,submitManual,function()return owner==mask end)
+        M.refreshManual()
+    elseif name=="forecast" then forecast() else attendance() end
 end
 return M

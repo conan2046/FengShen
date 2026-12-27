@@ -12,6 +12,7 @@ SCHEMA = {
     "物品": "id name type quality stacking ownnum nameCN",
     "施法": "key value",
     "历练秘典": "id level exp expLimit crystal crystalLimit need",
+    "封神秘典激活": "key value",
     "版本": "file sha256",
 }
 RULES = {"energyItemId", "crystalItemId", "commonCooldownMs", "costPerSkill", "expEnergy", "crystalEnergy"}
@@ -56,6 +57,7 @@ def snapshot(resources):
                  ["crystalItemId", config["CrystalEnergy"]["itemID"]],
                  ["crystalEnergy", config["CrystalEnergy"]["count"]]],
         "历练秘典": manual,
+        "封神秘典激活": [["activationVideoCount", 2]],
         "版本": [[p, hashlib.sha256((resources / p).read_bytes()).hexdigest().upper()] for p in FILES],
     }
 
@@ -74,6 +76,11 @@ def render(tables):
         require(min(row) >= 0, "秘典参数")
         manual[row[1]] = dict(zip(SCHEMA["历练秘典"].split(), row, strict=True))
     require(sorted(manual) == list(range(1, 11)), "秘典等级缺失或重复")
+    activation = dict(tables["封神秘典激活"])
+    require(set(activation) == {"activationVideoCount"} and 1 <= activation["activationVideoCount"] <= 99,
+            "封神秘典激活次数无效")
+    costs = [manual[i]["need"] for i in sorted(manual)]
+    require(costs[-1] == 0 and all(a < b for a, b in zip([0] + costs, costs[:-1])), "秘典升级门槛无效")
     versions = dict(tables["版本"])
     require(set(versions) == set(FILES), "版本表缺失")
     header = "-- 由 Luban/gen_hero_resources.py 从 " + BOOK.name + " 生成，禁止手改。\nreturn "
@@ -87,7 +94,8 @@ def render(tables):
         module = f"hero_items_{len(index) + 1:02d}"
         index.append(dict(first=page[0], last=page[-1], module=module))
         outputs[OUTPUT.with_name(module + ".lua")] = header + to_lua({i: items[i] for i in page}) + "\n"
-    data = dict(rules=rules, manual=manual, pages=index, versions=versions, retired=retired_ranges())
+    data = dict(rules=rules, manual=manual, activationVideoCount=activation["activationVideoCount"],
+                pages=index, versions=versions, retired=retired_ranges())
     outputs[OUTPUT] = header + to_lua(data) + "\n"
     return outputs
 

@@ -162,7 +162,8 @@ end
 function M.new(items,day,level)
     local state={version=1,items={},expPool=0,crystalPool=0,lastSkillAt=0,earnedXp=0,
         sequence={cast=0,batch=0,recycle=0,reward=0},random={},
-        manual={level=level or 0,day=day,spent=0,xp=0,crystals=0,xpRest=0,crystalRest=0}}
+        manual={level=level or 0,videoCount=(level or 0)>0 and config.activationVideoCount or 0,
+            day=day,spent=0,xp=0,crystals=0,xpRest=0,crystalRest=0}}
     for id,count in pairs(items) do
         M.item(id)
         state.items[tostring(math.tointeger(id))]=checked(count)
@@ -240,12 +241,22 @@ local function validate(state)
     validDay(m.day)
     assert(m.xpRest<10000 and m.crystalRest<10000)
     assert(m.level==0 or config.manual[m.level],"未知秘典等级")
+    if m.videoCount~=nil then
+        local count=checked(m.videoCount)
+        assert(m.level>0 and count==config.activationVideoCount
+            or m.level==0 and count<config.activationVideoCount,"封神秘典观看记录无效")
+    end
     if state.skills or state.sequence.skills then require("hero_skill").validate(state) end
     if state.relic or state.sequence.relic then require("hero_relic").validate(state) end
     return hasLegacy
 end
 
 local function normalize(restored,hasLegacy)
+    -- 原档没有观看次数字段，已激活的等级和累计收益原样保留。
+    local manual=restored.manual
+    if manual.videoCount==nil then
+        manual.videoCount=manual.level>0 and config.activationVideoCount or 0
+    end
     if restored.powers and restored.powers.proficiency==nil then
         require("hero_spirit").restoreTraining(restored.powers)
     end
@@ -326,11 +337,18 @@ function M.compose(state,seq,request)
     return draft,require("hero_warehouse").apply(draft,request,change)
 end
 
+local function refreshManual(m,day)
+    if day>m.day then
+        m.day,m.xp,m.crystals,m.xpRest,m.crystalRest=day,0,0,0,0
+    end
+end
+
 function M.activity(state,seq,request)
     local draft=begin(state,"activity",seq)
     if not draft then return state,{duplicate=true} end
     validDay(request.day)
     assert(request.day==require("hero_gear_battle").day(),"日期已变更，请重新打开活动")
+    refreshManual(draft.manual,request.day)
     return draft,require("hero_activity").apply(draft,request,change,M.balance)
 end
 
@@ -416,9 +434,7 @@ end
 local function extra(m,day,base,xp)
     local rule=config.manual[m.level]
     if not rule then return 0 end
-    if day>m.day then
-        m.day,m.xp,m.crystals,m.xpRest,m.crystalRest=day,0,0,0,0
-    end
+    refreshManual(m,day)
     if base==0 then return 0 end
     local rest,key=xp and "xpRest" or "crystalRest",xp and "xp" or "crystals"
     local cap=xp and rule.expLimit or rule.crystalLimit
