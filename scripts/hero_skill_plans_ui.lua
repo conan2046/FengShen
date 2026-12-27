@@ -1,9 +1,17 @@
 -- 神通方案只编辑本地预设。查看、关闭与取消不写资源段。
 local UI=require("urhox-libs/UI")
 local D=require("hero_dialog")
-local A=require("hero_dialog_sections")
-local text,banner,split,rule=A.text,A.banner,A.split,A.rule
-local ink,deep,muted,green=D.ink,A.deep,A.muted,A.green
+local skin=require("hero_scroll_skin")
+local ink,deep,muted,green="#224467","#224467","#496E90","#0D806E"
+local function text(p,s,x,y,w,n,c,align)
+    return D.word(p,s,x,y,w,n*1.65,n,c or ink,nil,align)
+end
+local function split(p,y,w,x) D.rect(p,x,y,w,1,"#A4CDE1") end
+local function banner(p,x,y,w,h)
+    local host=D.put(p,UI.Panel{pointerEvents="box-none"},x,y,w,h)
+    skin.art(host,"jb_bg_01",w/2,h/2,w,h)
+    return host
+end
 local put,rect=D.put,D.rect
 local GD=require("gamedata")
 local S=require("hero_skill")
@@ -25,7 +33,7 @@ local function drawSkill(st,p,id,x,y,d,passive,rune)
     if not s then
         if passive then P.passiveIcon(p,x*1.5,y*1.5,d*1.5,nil,not id,false,false)
         else
-            rect(p,x,y,d,d,"#EADBC5","#B39471",10)
+            rect(p,x,y,d,d,"#CFDFEB","#7395B6",10)
             if id==nil then Page.glyph(p,35,x,y,d*.57)
             else text(p,id==0 and "空" or "失效",x,y,d,24,muted) end
         end
@@ -168,15 +176,15 @@ function M.open(ctx,index)
         local item=book.list[tostring(i)]
         local title=item and item.skillPlanName or "空方案"
         if utf8.len(title)>4 then title=title:sub(1,utf8.offset(title,4)-1).."…" end
-        Page.tab(p,x,112,title,i==index,false)
+        skin.tab(p,x,115,title,i==index,false,159,55)
         if i==current then P.icon(p,45,(x+63)*1.5,132,54) end
         put(p,UI.Panel{id="plan_slot_"..i,onClick=function()M.open(ctx,i)end},x,112,159,76)
     end
-    local v=banner(p,303,218,530,110)
+    local v=banner(p,303,223,564,102)
     text(v,saved and m.skillPlanName or "空方案 "..index,132,39,214,30,deep,"left")
     text(v,not saved and "预览当前搭配" or index==current and "当前使用" or "正在预览",146,79,238,21,
         index==current and green or muted,"left")
-    if saved then D.button(v,"plan_edit","改名",439,55,true,function()edit(ctx,state)end,true) end
+    if saved then D.button(v,"plan_edit","改名",463,51,true,function()edit(ctx,state)end,true) end
     local function inspect(id,rune,i,x,y,passive)
         if S.byId[id] then
             put(p,UI.Panel{id="plan_detail_"..id,onClick=function()
@@ -184,7 +192,7 @@ function M.open(ctx,index)
             end},x,y,100,passive and 131 or 164)
         end
     end
-    rule(p,"主动神通",315,303,530)
+    P.band(p,"主动神通",454.5,315*1.5)
     for i=1,5 do
         local x,id=303+(i-3)*106,m.active[tostring(i)]
         local rune=m.chosen[tostring(id)]
@@ -195,7 +203,7 @@ function M.open(ctx,index)
         text(p,caption,x,502,103,19,rune and rune>0 and green or muted)
         inspect(id,rune,i,x,430,false)
     end
-    rule(p,"被动神通",563,303,530)
+    P.band(p,"被动神通",454.5,563*1.5)
     for i=1,4 do
         local x,id=303+(i-2.5)*131,m.passive[tostring(i)]
         drawSkill(st,p,id,x,644,83,true)
@@ -204,7 +212,7 @@ function M.open(ctx,index)
         text(p,caption,x,711,117,23,ink)
         inspect(id,nil,i,x,668,true)
     end
-    rect(p,303,790,530,84,"#F3E5CD",nil,9)
+    skin.art(p,"jb_bg_01",303,790,530,84)
     local count=0
     for _,row in ipairs(state.rows)do if row.kind=="active" then count=count+1 end end
     local changed="应用将更换 "..count.." 个主动神通和 "..(#state.rows-count).." 个被动神通"

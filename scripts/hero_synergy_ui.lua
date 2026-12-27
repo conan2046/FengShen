@@ -7,7 +7,7 @@ local B=require("hero_synergy")
 local A=require("hero_attributes")
 local p=require("hero_skill_ui").parts
 local box,word=p.box,p.word
-local cream,gold,muted=0xfff0c8,0xffcf67,0x93765c
+local cream=0xfff0c8
 local M={}
 local function value(k,n)
     return A.definition(k).nameCN.." +"..string.format("%g%%",n/100)
@@ -43,69 +43,11 @@ local function caption(host,title,x,y,w,h,size,color,edge)
     if edge then t:SetStyle{textStroke={width=3,color=p.color(edge)}} end
     return t
 end
-local function mirror(c,w,fn)
-    fn()
-    nvgSave(c);nvgTranslate(c,w,0);nvgScale(c,-1,1);fn();nvgRestore(c)
-end
--- 将已确认阵图的山门、石阶与法坛放在同一个绘制层，装配状态与点击留在上层。
-local function hall(path,rect,c)
-    nvgSave(c)
-    nvgScale(c,900/540,690/416)
-    nvgIntersectScissor(c,0,0,540,416)
-    rect(0,0,540,416,0,0x343e42,nil,nil,0xecad63)
-    nvgBeginPath(c);nvgCircle(c,270,178,268)
-    nvgFillPaint(c,nvgRadialGradient(c,270,178,10,268,nvgRGBA(255,247,201,255),nvgRGBA(251,190,90,0)))
-    nvgFill(c)
-    for _,r in ipairs({139,147,153}) do
-        nvgBeginPath(c);nvgCircle(c,270,158,r)
-        nvgStrokeColor(c,nvgRGBA(255,236,179,95));nvgStrokeWidth(c,1);nvgStroke(c)
-    end
-    mirror(c,540,function()
-        path({0,255,60,110,78,146,132,92,148,64,165,61,181,111,199,150,226,173,244,144,281,249,281,280,0,280},0x878678)
-        path({147,70,164,61,155,97,150,91,139,156,137,103,129,116},0xc1b58d)
-        path({4,216,80,129,138,180,166,158,204,136,192,169,220,211,272,243,0,298},0x737b74)
-        path({91,137,117,128,136,111,149,128,177,136,152,140,152,157,170,163,98,163,113,157,113,140},0x61513c)
-        rect(117,139,11,14,0,0xffdc97);rect(134,139,11,14,0,0xf6d299)
-        path({0,0,213,0,142,23,137,41,104,50,83,66,74,235,102,270,89,323,0,322},0x422f24,0x302019,3)
-        path({0,0,192,0,132,15,103,16,97,25,10,25},0x703f25,0x241913,3)
-        rect(26,60,49,176,1,0x503728,0x291c17,3)
-        path({57,65,72,65,68,230,54,230},0x745034)
-        for _,y in ipairs({37,51,86,96,211,221,245,263,285}) do
-            local w=y<60 and 92 or y>230 and 90 or 49
-            rect(51-w/2,y,w,7,1,0x845836,0x362116,2)
-        end
-    end)
-    rect(0,210,540,206,0,0x855b3c,nil,nil,0x41251d)
-    for i=0,7 do
-        local left=174-i*19
-        local y=211+i*12
-        path({left,y,540-left,y,556-left,y+8,left-16,y+8},0xaa804f,0x644021,1.4)
-    end
-    local function ellipse(y,w,h,col,edge)
-        nvgBeginPath(c);nvgEllipse(c,270,y,w,h)
-        nvgFillColor(c,nvgRGBA(col>>16,(col>>8)&255,col&255,255));nvgFill(c)
-        nvgStrokeColor(c,nvgRGBA(edge>>16,(edge>>8)&255,edge&255,255));nvgStrokeWidth(c,2);nvgStroke(c)
-    end
-    ellipse(339,241,55,0x724329,0x392116)
-    ellipse(330,228,50,0x90653b,0xdaa263)
-    ellipse(326,170,33,0x68402a,0xd4ac6e)
-    mirror(c,540,function()
-        path({11,391,22,340,39,340,23,321,18,309,81,309,77,322,61,340,76,340,96,389},0x634332,0x351c12,3)
-        path({34,308,28,296,45,278,43,291,57,268,69,294,63,308},0xffc467,0xffeabd,2)
-        path({21,313,78,313,75,320,25,320},0xb3733c)
-    end)
-    nvgBeginPath(c);nvgRect(c,0,0,540,416)
-    nvgFillPaint(c,nvgRadialGradient(c,270,191,100,311,nvgRGBA(41,20,10,0),nvgRGBA(41,20,10,168)))
-    nvgFill(c)
-    nvgRestore(c)
-end
 local function tabs(o,st,group,select)
     for i=1,5 do
         local on=i==group
         local b=box(o,470+(i-3)*176,on and 1418 or 1423,169,86,nil,0,nil,function()select(i)end,"synergy_tab_"..i)
-        b:SetStyle{backgroundImage="image/evolution/Button_Skill_"..(on and "Selected" or "Normal")..".png",backgroundFit="fill"}
-        local label=word(b,S.cfg.groups[i].name,84.5,42,165,80,25,on and 0x873b13 or 0x765435)
-        if not on then label:SetStyle{fontWeight="normal"} end
+        require("hero_scroll_skin").tab(b,169/3,43/1.5,S.cfg.groups[i].name,on,false,108,56)
         if B.dot(st,i) then p.dot(b,105,8) end
     end
 end
@@ -159,7 +101,7 @@ local function rewards(o,ctx,spec,level,claimed,claim,previous,offset)
     local function create()
         local cell=UI.Panel{width=w,height=h}
         draw(cell,w/2,h/2,w,h,function(path,rect,c)
-            local fill=cell.taken and 0xffe5aa or cell.ready and 0xffedc9 or 0xfff3de
+            local fill=cell.taken and 0xffe5aa or cell.ready and 0xffedc9 or 0xcbe4ef
             rect(0,0,w,h,0,fill)
             if cell.ready then
                 local phase=(time:GetElapsedTime()/.9)%1
@@ -178,11 +120,11 @@ local function rewards(o,ctx,spec,level,claimed,claim,previous,offset)
                 if previous and cell.rank>previous then rowFlash(path,c,w,h,time:GetElapsedTime()-started) end
                 rect(704,46,130,58,12,0xffefc4,0xc99451,2)
             end
-            path({192,26,192,h-26},nil,0xe2c393,1.5)
-            if cell.rank<#spec.levels and not cell.ready then path({16,h-1,w-16,h-1},nil,0xdcb985,1.5) end
+            path({192,26,192,h-26},nil,0x98c6de,1.5)
+            if cell.rank<#spec.levels and not cell.ready then path({16,h-1,w-16,h-1},nil,0xa4cde1,1.5) end
         end)
-        cell.rankLabel=word(cell,"",96,50,150,69,31,0x97501e)
-        word(cell,"共鸣",96,100,146,56,19,0x94653b):SetStyle{fontWeight="normal"}
+        cell.rankLabel=word(cell,"",96,50,150,69,31,0x224467)
+        word(cell,"共鸣",96,100,146,56,19,0x496e90):SetStyle{fontWeight="normal"}
         cell.lines={word(cell,"",442,48,442,60,22),word(cell,"",442,98,442,60,22)}
         cell.stateLabel=caption(cell,"激活",769,74,178,65,27,0xfff9b2,0x9e4509)
         cell.stamp=word(cell,"已激活",769,74,156,65,22,0x376444)
@@ -194,13 +136,14 @@ local function rewards(o,ctx,spec,level,claimed,claim,previous,offset)
         cell.taken=i<=claimed
         cell.ready=i>claimed and i<=level
         cell.rankLabel:SetText(tostring(i))
-        cell.rankLabel:SetStyle{fontColor=p.color(cell.taken and 0x426a44 or cell.ready and 0xb44410 or 0x896e53)}
+        cell.rankLabel:SetStyle{fontColor=p.color(cell.taken and 0x426a44 or cell.ready and 0xb44410 or 0x224467)}
         cell.stateLabel:SetVisible(cell.ready)
         cell.stamp:SetVisible(cell.taken)
         for j,label in ipairs(cell.lines) do
             local v=row.attrs[j]
             label:SetText(v and value(v[1],v[2]) or "")
-            label:SetStyle{top=(#row.attrs==1 and 44 or 18+(j-1)*50),fontWeight="normal",fontColor=p.color(cell.taken and 0x582b0d or 0x806345)}
+            label:SetStyle{top=(#row.attrs==1 and 44 or 18+(j-1)*50),left=(cell.ready or cell.taken) and 221 or 304,fontWeight="normal",
+                fontColor=p.color((cell.taken or cell.ready) and 0x582b0d or 0x224467)}
         end
         cell.id="synergy_claim_"..i
     end
@@ -288,33 +231,28 @@ local function array(field,ctx,g,st,level,progress,need,offer)
     local extra=need>0 and total*B.cfg[g].exp or 0
     local skills={}
     for i=1,3 do skills[i]=S.cfg.active[3*(g-1)+i] end
-    draw(field,450,345,900,690,function(path,rect,c)
-        hall(path,rect,c)
+    p.scene(field,"image/ui_bg/bg_wings.jpg",450,345,900,690)
+    draw(field,450,345,900,690,function(path,rect)
         for i,s in ipairs(skills) do
             local pos=positions[i]
             local line={450,405,pos[1],pos[2]}
-            path(line,nil,0x472819,19)
-            path(line,nil,ctx.view.level>=s.level and 0xf89c38 or 0x846642,10)
+            path(line,nil,0x303960,10)
+            path(line,nil,ctx.view.level>=s.level and 0xffcf68 or 0x7286af,5)
             if ctx.view.level>=s.level then path(line,nil,0xffdf90,3) end
             for j,id in ipairs(s.variants) do
                 local dest=outer[#s.variants][i][j]
                 line={pos[1],pos[2],dest[1],dest[2]}
-                path(line,nil,0x4a3222,12)
+                path(line,nil,0x303960,9)
                 if B.lit(st,id) then
-                    path(line,nil,0xec7723,9)
+                    path(line,nil,0xf3ad39,6)
                     path(line,nil,0xffcc69,4)
-                else path(line,nil,0x947348,4) end
+                else path(line,nil,0x8eacd7,3) end
             end
         end
-        path({378,405,450,333,522,405,450,477},0xbc7536,0x422416,5)
-        path({386,405,450,341,514,405,450,469},0x355a56,0xffc864,3)
-        path({395,405,450,350,505,405,450,460},nil,0xd2a15a,2)
-        path({215,517,233,494,667,494,685,517,667,540,233,540},0x684430,0x341e16,3)
-        path({223,517,236,500,664,500,677,517,664,534,236,534},0x221b20,0xdba460,2)
-        if extra>0 then rect(238,504,math.min(424,(progress+extra)/need*424),26,5,0x945023) end
-        local width=need==0 and 424 or math.floor(progress/need*424)
-        if width>0 then rect(238,504,width,26,5,0xffd66a,nil,nil,0xc26422) end
-        for _,x in ipairs({219,681}) do path({x-10,517,x,505,x+10,517,x,529},0xe8b465,0x4e2b1e,2) end
+        rect(237,493,426,47,23,0x304977,0xffe2a1,3)
+        if extra>0 then rect(239,495,math.min(422,(progress+extra)/need*422),43,21,0x22627c) end
+        local width=need==0 and 422 or math.floor(progress/need*422)
+        if width>0 then rect(239,495,width,43,21,0x347caf) end
     end)
     for i,s in ipairs(skills) do
         local pos=positions[i]
@@ -346,10 +284,10 @@ local function array(field,ctx,g,st,level,progress,need,offer)
             end
         end
     end
-    caption(field,tostring(level),450,401,136,85,level>=100 and 29 or 40,gold,0x422717)
-    caption(field,"共鸣等级",450,461,341,66,27,cream,0x4c2411)
+    caption(field,"共鸣等级  "..level,450,442,390,68,29,0xfff7df,0x2b3557)
     progressText(field,progress,extra,need)
-    caption(field,"所有门派同类型神通的符文共鸣加成通用",450,632,860,75,22,0xffe2a3,0x3a1c10)
+    box(field,450,632,790,67,34,0x1e355f):SetStyle{opacity=.76}
+    caption(field,"所有门派同类型神通的符文共鸣加成通用",450,632,860,75,22,0xffffff,0x263b60)
 end
 -- 回执已落档，阵图上的飞光和延迟刷新只影响本次打开的窗口。
 local function unlock(path,c,x,y,t)
@@ -445,8 +383,8 @@ function M.open(ctx,g,feedback)
         M.open(nextCtx,g,effect)
     end
     local o=p.popup(ctx,"符文共鸣",1570)
-    local info=box(o,94,80,76,76,nil,0,nil,function()summary(ctx,g,true)end,"synergy_help")
-    p.icon(info,39,38,38,63)
+    local info=box(o,61,51,76,76,nil,0,nil,function()summary(ctx,g,true)end,"synergy_help")
+    p.art(info,"phb_btn_01",38,38,57,57)
     local field=box(o,470,499,900,690,nil,0,nil,function()end)
     local layer=box(field,450,345,900,690,nil,0,nil,function()end)
     local function offer(id,lit,count,batch)
@@ -464,13 +402,9 @@ function M.open(ctx,g,feedback)
         feedback.before=nil
         flight(field,g,feedback.ids,feedback.single,refresh,function()showLevel(level)end)
     else refresh() end
-    local total=box(field,70,81,123,123,nil,0,nil,function()summary(ctx,g,false)end,"synergy_total")
-    box(total,61,44,73,73,0x815032,37,0xffd991)
-    draw(total,61,44,48,48,function(path)
-        path({5,39,43,39,5,39},nil,cream,4)
-        for i,h in ipairs({19,8,14}) do path({i*12,32,i*12,h},nil,cream,6) end
-    end)
-    caption(total,"总加成",61,101,138,47,19,cream,0x422014)
+    local total=box(field,90,70,150,80,nil,0,nil,function()summary(ctx,g,false)end,"synergy_total")
+    box(total,75,40,148,60,24,0x2a4271,0xb7e4ff)
+    caption(total,"总加成",75,40,140,58,22,0xffffff)
     list,showLevel=rewards(o,ctx,spec,feedback and feedback.oldLevel or level,claimed,function()
         update({action="activateThrough",rank=level,from=claimed})
     end,feedback and feedback.previous,feedback and feedback.offset)
