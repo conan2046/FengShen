@@ -2,11 +2,15 @@
   "$schema": "../schemas/resources.schema.json",
 
   "preload_groups": [
+    "startup",
     "dialog_art",
     "boss_art"
   ],
 
   "groups": {
+    "startup": [
+      "image/startup_title.png"
+    ],
     "boss_art": [
       "sprites/024_24/hero_3103.png"
     ],

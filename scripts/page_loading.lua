@@ -15,6 +15,42 @@ local function button(cover,id,text,cancel,action)
     return host
 end
 
+-- 启动包先于项目 Lua 运行。接管后金字和蓝条共用一个宽度，读档与首屏沿用同一布局。
+local function startupPanel(text)
+    local cover=UI.Panel{id="page_loading",width="100%",height="100%",zIndex=9900,
+        backgroundColor="#000000",onClick=function()end}
+    local width=1080*0.6
+    local height=width*243/432
+    -- 绝对定位容器外的子控件不会收到点击，覆盖下半屏以包含重试按钮。
+    local anchor=UI.Panel{position="absolute",top="50%",left=(1080-width)/2,width=width,height="50%"}
+    cover:AddChild(anchor)
+    anchor:AddChild(UI.Panel{id="startup_title",position="absolute",left=0,top=-height-9,
+        width="100%",height=height,backgroundImage="image/startup_title.png",backgroundFit="contain"})
+    local track=UI.Panel{id="startup_track",width="100%",height=9,borderRadius=4.5,
+        backgroundColor="#192737",overflow="hidden"}
+    anchor:AddChild(track)
+    local light=UI.Panel{position="absolute",top=0,left=0,width=width/4,height=9,
+        borderRadius=4.5,backgroundColor="#58A8FF"}
+    track:AddChild(light)
+    local actions=UI.Panel{position="absolute",top=36,left=0,width="100%",
+        flexDirection="column",alignItems="center",gap=24}
+    anchor:AddChild(actions)
+    local label=UI.Label{text=text,fontSize=27,fontColor="#EEEEEE",textAlign="center"}
+    actions:AddChild(label)
+    -- 读档与纹理就绪没有统一的百分比，只在真实等待期间显示往返亮条。
+    local function animate(dt)
+        light:SetStyle{left=width*3/8*(1-math.cos(dt*5))}
+    end
+    return cover,label,animate,actions
+end
+
+function M.checkingSave()
+    local cover,_,animate=startupPanel("正在检查云存档…")
+    local start=time:GetElapsedTime()
+    function cover:Update() animate(time:GetElapsedTime()-start) end
+    return cover
+end
+
 local function overlay(root,title,initial)
     local cover=UI.Panel{id="page_loading",position="absolute",left=0,top=0,width="100%",height="100%",
         zIndex=9900,backgroundColor={16,26,36,initial and 255 or 188},onClick=function()end,
@@ -26,7 +62,7 @@ local function overlay(root,title,initial)
     track:AddChild(light)
     cover:AddChild(track)
     root:AddChild(cover)
-    return cover,label,light
+    return cover,label,function(dt) light:SetStyle{left=115*(1-math.cos(dt*5))} end,cover
 end
 
 function M.cancel()
@@ -38,7 +74,7 @@ function M.cancel()
 end
 
 -- 返回 true 时由遮罩负责稍后进入。缓存可绘制时调用方继续同步执行。
-function M.wait(root,title,groups,enter,extra,pack)
+local function wait(root,title,groups,enter,extra,pack,startup)
     M.cancel()
     if engine and engine.IsHeadless and engine:IsHeadless() then return false end
     local images=require("ui_atlas_images")
@@ -52,7 +88,13 @@ function M.wait(root,title,groups,enter,extra,pack)
     end
     local packs=pack and require("hero_config_pack")
     if #files==0 and (not packs or packs.prepare(pack)) then return false end
-    local cover,label,light=overlay(root,title,extra~=nil)
+    local cover,label,animate,actions
+    if startup then
+        cover,label,animate,actions=startupPanel("正在进入"..title)
+        root:AddChild(cover)
+    else
+        cover,label,animate,actions=overlay(root,title,extra~=nil)
+    end
     active=cover
     local retry,started,attempt,failed,stopped,downloaded
     local function start()
@@ -71,12 +113,12 @@ function M.wait(root,title,groups,enter,extra,pack)
             cache:DownloadResources(files,complete)
         end
     end
-    retry=button(cover,"page_retry","重试",false,start)
-    if not extra then button(cover,"page_cancel","取消",true,M.cancel) end
+    retry=button(actions,"page_retry","重试",false,start)
+    if not extra then button(actions,"page_cancel","取消",true,M.cancel) end
     function cover:Update()
         if stopped then return end
         local dt=time:GetElapsedTime()-started
-        light:SetStyle{left=115*(1-math.cos(dt*5))}
+        animate(dt)
         local ready=images.ready(groups)
         if packs then
             ready=downloaded and packs.prepare(pack)
@@ -102,6 +144,14 @@ function M.wait(root,title,groups,enter,extra,pack)
     print("[page-load] wait",title,#files)
     start()
     return true
+end
+
+function M.waitStartup(root,groups,enter,extra)
+    return wait(root,"征战",groups,enter,extra,nil,true)
+end
+
+function M.wait(root,title,groups,enter,extra,pack)
+    return wait(root,title,groups,enter,extra,pack,false)
 end
 
 -- 单独的配置入口。已缓存时直接打开，等待时沿用切页的取消、重试和过期回调保护。
