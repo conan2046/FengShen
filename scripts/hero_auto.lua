@@ -4,12 +4,12 @@ local rules=require("hero_resources_config").rules
 local M={}
 ---@type table<string,integer>
 M.flags={equip=1,boss=2,task=4}
-local options={"low","equip","boss","stop","skip","task"}
-local parent={equip="low",stop="boss",skip="boss"}
+local options={"low","equip","boss","stop","task"}
+local parent={equip="low",stop="boss"}
 
 -- 普通秘境独立于主线和极限试炼。尚无该秘境的通关记录时按 0 层处理。
--- TEMP 本地测试放行（自动打怪测试完删除）：首领挑战/失败停止/快速跳过/自动完成任务按最低档无条件解锁。
-local TEST_FREE_KEYS={boss=true,stop=true,skip=true,task=true}
+-- TEMP 本地测试放行（自动打怪测试完删除）：首领挑战/失败停止/自动完成任务按最低档无条件解锁。
+local TEST_FREE_KEYS={boss=true,stop=true,task=true}
 function M.lockReason(g,key)
     if TEST_FREE_KEYS[key] then return end
     local rule=assert(cfg.gates[key],"未知自动模式选项")
@@ -40,7 +40,7 @@ end
 -- 旧档可能在未解锁时已勾选。清理候选副本，防止达到门槛时静默启用。
 function M.restore(g)
     g.autoSpeedSeen=nil
-    if g.auto then g.auto.speed=nil end
+    if g.auto then g.auto.speed,g.auto.skip=nil,nil end
     if not g.auto and not g.autoFlags then return end
     for _,key in ipairs(options) do
         if M.lockReason(g,key) then
@@ -50,7 +50,7 @@ function M.restore(g)
         end
     end
 end
-local defaults={enabled=0,low=1,equip=0,boss=0,stop=0,skip=0,task=0,cost=1,count=cfg.count}
+local defaults={enabled=0,low=1,equip=0,boss=0,stop=0,task=0,cost=1,count=cfg.count}
 ---@return table<string,number>
 function M.read(g)
     local t={}
@@ -97,10 +97,10 @@ end
 function M.validate(g)
     local a=g.auto
     if not a then return end
-    for _,key in ipairs({"enabled","low","equip","boss","stop","skip","task"}) do
+    for _,key in ipairs({"enabled","low","equip","boss","stop","task"}) do
         assert(a[key]==0 or a[key]==1,"自动开关无效")
     end
-    assert(a.equip<=a.low and a.stop<=a.boss and a.skip<=a.boss,"请先开启对应的自动选项")
+    assert(a.equip<=a.low and a.stop<=a.boss,"请先开启对应的自动选项")
     local allowed=false
     for _,v in ipairs(cfg.costs) do
         if v.cost==a.cost and g.world>=v.world then allowed=true end
@@ -144,17 +144,6 @@ function M.fail(g,req)
     assert(g.run==req.run and g.bossRoom and g.autoBlocked==g.stage,"挑战场次已变化")
     if M.selected(g,"stop") then g.auto.enabled=0 end
     return {stopped=g.auto.enabled==0}
-end
-
--- 目标关本身仍需挑战。章节长度按关卡表查询，末章不越界。
-function M.target(g,stage,ms)
-    local campaign=require("hero_campaign")
-    local normal=math.min(stage+1,campaign.last)
-    if not M.enabled(g) or not M.selected(g,"skip") or not ms or ms<0 or ms>cfg.seconds*1000 then return normal end
-    local chapter=campaign.get(normal).chapter
-    local target=normal
-    while target<campaign.last and campaign.get(target+1).chapter==chapter do target=target+1 end
-    return target
 end
 
 function M.decision(g,item,worn,delta)

@@ -125,10 +125,10 @@ function M.open(opt)
     curtain=UI.Panel{id="auto_modal",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,zIndex=420,
         backgroundColor={3,3,7,212},onClick=close}
     opt.root:AddChild(curtain)
-    local p=S.titledCard(curtain,360,610,610,708,nil,"自动模式","auto_close",close,62)
+    local p=S.titledCard(curtain,360,610,610,666,nil,"自动模式","auto_close",close,62)
     curtain.props.onClick=function() if not p.history then close() end end
-    S.art(p,"qc_bg_02",305,313,560,484)
-    for _,y in ipairs({155,287,462}) do rect(p,309,y,518,1.5,"#B4D2E9",nil,0) end
+    S.art(p,"qc_bg_02",305,292,560,442)
+    for _,y in ipairs({155,287,420}) do rect(p,309,y,518,1.5,"#B4D2E9",nil,0) end
     local function caption(s,x,y,w,size)
         return word(p,s,x+w/2,y,w,40,size or 26,ink,nil,"left")
     end
@@ -269,8 +269,8 @@ function M.open(opt)
             a[key]=1-a[key]
             if key=="low" and a.low==0 then a.equip=0 end
             if key=="equip" and a.equip==1 then a.low=1 end
-            if key=="boss" and a.boss==0 then a.stop,a.skip=0,0 end
-            if (key=="stop" or key=="skip") and a[key]==1 then a.boss=1 end
+            if key=="boss" and a.boss==0 then a.stop=0 end
+            if key=="stop" and a.stop==1 then a.boss=1 end
             for k,t in pairs(ticks) do t:SetVisible(a[k]==1) end
         end
         word(hit,txt,58+(w-59)/2,22,w-59,40,26,ink,nil,"left")
@@ -281,11 +281,9 @@ function M.open(opt)
     selectBox("count",326,330,105)
     caption("次",393,330,45)
     check("stop","挑战失败后停止“自动模式”",120,383,422)
-    check("skip","快速跳过章节",120,426,388)
-    check("task","自动完成任务",68,501,433)
-    info("boss",329,{"挑战成功后自动进入下一关。","发起一次扣一次，跳过的关卡不扣次数。","挑战失败后，本关不再自动挑战首领。","勾选失败后停止时，同时关闭自动模式。","次数用完后，重新选择次数并保存可续用。"})
-    info("skip",426,{"开启后"..cfg.seconds.."秒内击败当前首领，即可跳到","当前章节最后一关。若已在章节末关，","则跳到下一章节最后一关。跳过的关卡","逐关补发全部普通通关奖励。"})
-    info("task",501,{"消耗封神石、通关、角色升级、击败","怪物或分解装备的主线任务完成后，","按任务设置自动领取奖励。"})
+    check("task","自动完成任务",68,459,433)
+    info("boss",329,{"每次发起自动挑战消耗一次挑战次数。","挑战成功后自动进入下一关。","挑战失败后，本关不再自动挑战首领。","勾选失败后停止时，同时关闭自动模式。","次数用完后，重新选择次数并保存可续用。"})
+    info("task",459,{"消耗封神石、通关、角色升级、击败","怪物或分解装备的主线任务完成后，","按任务设置自动领取奖励。"})
     local log=put(p,UI.Panel{id="auto_log"},539,244,60,70)
     put(log,tile("rewards",3,68),30,26,45,45)
     word(log,"日志",30,55,60,24,18,white,"#28577F")
@@ -308,11 +306,11 @@ function M.open(opt)
     end
     local function enable() save(true) end
     if enabled then
-        btn(p,"auto_cancel","取消自动",190,611,true,confirmStop)
-        btn(p,"auto_save","保存设置",438,611,false,enable)
-    else btn(p,"auto_start","开始自动",305,611,false,enable) end
-    word(p,"条件不足的装备将自动",284,670,247,36,22,ink,nil,"right")
-    word(p,"分解",431,670,50,36,22,{144,40,29,255},nil,"left")
+        btn(p,"auto_cancel","取消自动",190,569,true,confirmStop)
+        btn(p,"auto_save","保存设置",438,569,false,enable)
+    else btn(p,"auto_start","开始自动",305,569,false,enable) end
+    word(p,"条件不足的装备将自动",284,628,247,36,22,ink,nil,"right")
+    word(p,"分解",431,628,50,36,22,{144,40,29,255},nil,"left")
     p:AddChild(floating)
 end
 

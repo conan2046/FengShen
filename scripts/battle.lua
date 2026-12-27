@@ -1754,7 +1754,7 @@ function Battle:clearLayer()
     local run = self.run
     self:settlePetAttempt()
     self.state = "layerClear"
-    run.layer = self.heroGear and self.heroGear.jumpTo or run.layer + 1
+    run.layer = run.layer + 1
     -- 同一场战斗继续推图时，主题、波次和怪物成长必须跟随运行态层数。
     self.layer = run.layer
     if run.layer > run.bestLayer then

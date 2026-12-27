@@ -71,8 +71,8 @@ return function(M, ctx)
                     end
                 end
             end
-            M.rt.events.onStageClear = function(layer,target)
-                ctx.common.gameToast("第" .. layer .. "关通关，前往第" .. (target or layer+1) .. "关…", { duration = 1.6 })
+            M.rt.events.onStageClear = function(layer)
+                ctx.common.gameToast("第" .. layer .. "关通关，前往第" .. (layer+1) .. "关…", { duration = 1.6 })
             end
             M.rt:Begin()
         else
