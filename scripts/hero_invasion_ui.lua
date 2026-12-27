@@ -136,7 +136,7 @@ local function challenge()
         objective=v.choice.name.." · 破血条得宝箱",
         modal=modal,dismiss=dismiss,abandon=draw,fail=fail,commit=commit,
         valid=function()return c==owner and c.v==v end,
-        fight=function(play)return Q.fight(owner.st,v,play)end,
+        fight=function(play)return Q.fight(owner.st,v,play,GD.main.pets)end,
     })
 end
 

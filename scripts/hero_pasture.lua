@@ -69,10 +69,10 @@ local function groups(id,rng)
 end
 
 -- 逐波挑战共用牧场的怪群、限时和战斗模拟。调用方独立校验入口和结算。
-function M.runWaves(st,row,seed,play,name)
+function M.runWaves(st,row,seed,play,name,pets)
     local rng=require("hero_random")(seed)
     local waves=row.waves
-    local activity={roles=cfg.roles,seconds=row.seconds,scale=row.scale,bossSrc=M.bossSrc,
+    local activity={pets=pets,roles=cfg.roles,seconds=row.seconds,scale=row.scale,bossSrc=M.bossSrc,
         guardName=name and "归墟守卫" or "牧场守卫"}
     function activity.run(fight,report)
         report.total=waves[6]
@@ -90,9 +90,9 @@ function M.runWaves(st,row,seed,play,name)
 end
 
 local victory={}
-function M.fight(st,v,play)
+function M.fight(st,v,play,pets)
     challenge(st,v)
-    local won,report=M.runWaves(st,v.level,st.random.gear,play)
+    local won,report=M.runWaves(st,v.level,st.random.gear,play,nil,pets)
     if not won then return nil,report end
     return {token=victory,level=v.level.id},report
 end

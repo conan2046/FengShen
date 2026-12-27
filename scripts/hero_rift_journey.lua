@@ -7,12 +7,34 @@ local function shallow(t)
     return out
 end
 
+-- 资源段的叶值只能是非负整数。用实例号作键，随开战角色封存阵位及旧宠等级。
+local function formation(pets)
+    if not pets then return end
+    local saved={slots={},owned={},equipped={}}
+    for i=1,3 do
+        local uid=pets.formation and pets.formation[i]
+        if uid and uid~="" and not saved.slots[uid] then saved.slots[uid]=tostring(i) end
+    end
+    if pets.equipped and pets.equipped~="" then saved.equipped[pets.equipped]="1" end
+    for id,v in pairs(pets.pets or {}) do
+        if v.owned then saved.owned[id]=tostring(v.level or 1) end
+    end
+    return saved
+end
+function M.pets(saved)
+    if not saved then return end
+    local state={formation={},pets={},equipped=next(saved.equipped)}
+    for id,slot in pairs(saved.slots) do state.formation[tonumber(slot)]=id end
+    for id,level in pairs(saved.owned) do state.pets[id]={owned=true,level=tonumber(level)} end
+    return state
+end
+
 function M.new(gd,req)
     local main=gd.main
     local source=main.heroResources
     local previous=source.gear.rift and source.gear.rift.active
     local log=previous and shallow(previous) or {
-        affixVersion="1",
+        affixVersion="1",party=formation(main.pets),
         floor=tostring(req.floor),count=tostring(req.count or 1),gift=req.gift and tostring(req.gift),
         actor=Save.stage({},Save.read(main)).heroResources,frame="0"
     }

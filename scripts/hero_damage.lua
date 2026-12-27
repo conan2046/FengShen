@@ -57,12 +57,20 @@ function M.finalMultiplier(a,b,seasonFinal)
     return math.max(minimum,round(1+(A.get(a,47)-resist)/W,4)+(seasonFinal or 0))
 end
 
+-- 主线旧模板不带战斗表的元素枚举。仅映射这八种普攻，独立房间的词缀自行结算元素。
+local basicElement={m_goblin="Phy",m_goblin2="Phy",m_wolf="Phy",m_bone="Phy",m_mage="Ele",
+    m_orc="Phy",m_golem="Phy",m_boss="Phy"}
+function M.basicMultiplier(a,b,tid)
+    local element=basicElement[tid]
+    return element and M.elementMultiplier(a,b,element) or 1
+end
+
 function M.incoming(a,b,damage,ctx)
     local final=M.finalMultiplier(a,b)
-    local factor=1
+    local factor=ctx and ctx.basicTid and M.basicMultiplier(a,b,ctx.basicTid) or 1
     if ctx and ctx.crit then
         local rate=ctx.critMultiplier or (A.get(a,70)/W)
-        if rate>0 then factor=math.max(0,rate-A.get(b,71)/W)/rate end
+        if rate>0 then factor=factor*math.max(0,rate-A.get(b,71)/W)/rate end
         factor=factor*math.max(minimum,1-A.get(b,120)/W)
     end
     if ctx and ctx.kind=="HurtDot" then
@@ -148,6 +156,7 @@ local function element(a,b,kind)
     return math.max(minimum,scale)
 end
 
+M.elementMultiplier=element
 function M.elementalBase(a,b,elementId)
     local atk=A.get(a,4)
     return math.max(atk-A.get(b,5),atk*war.damageFormulaParameterA/W)

@@ -32,8 +32,8 @@ function M.menu(st)
 end
 
 -- 只保留公开防守快照，不持有来源角色存档。
-function M.defense(st,version)
-    local battle=Duel.capture(st)
+function M.defense(st,version,pets)
+    local battle=Duel.capture(st,pets)
     local loadout={level=st.actor.level,gear={},active={},passive={}}
     local wing=require("hero_wing").view(st)
     if wing then loadout.wing={wear=wing.wear,stage=wing.row.stage,level=wing.row.level} end
@@ -60,8 +60,8 @@ local function same(a,b)
     for k in pairs(b) do if a[k]==nil then return false end end
     return true
 end
-local function currentDefense(st,previous)
-    local d=M.defense(st,previous and previous.version or 1)
+local function currentDefense(st,previous,pets)
+    local d=M.defense(st,previous and previous.version or 1,pets)
     if previous and not same(d,previous) then d.version=d.version+1 end
     return d
 end
@@ -96,7 +96,7 @@ function M.localSession(opt)
     local defense=record.defense
     local function sync()
         if opt.currentResources then st=opt.currentResources() end
-        local fresh=currentDefense(st,defense)
+        local fresh=currentDefense(st,defense,opt.pets and opt.pets())
         local changed=not defense or fresh.version~=defense.version
         defense=fresh
         local cal=opt.calendar()
@@ -259,7 +259,8 @@ function M.localSession(opt)
                 step(battle.elapsed)
                 local now=opt.calendar()
                 if req.cancelled or now.closed or Period.clock(now).date~=clock.date
-                    or start~=st or opt.currentResources and opt.currentResources()~=start then
+                    or start~=st or opt.currentResources and opt.currentResources()~=start
+                    or opt.pets and currentDefense(st,defense,opt.pets()).version~=defense.version then
                     return nil,"对战资料已变更，请重新挑战"
                 end
             end
@@ -285,7 +286,7 @@ function M.localSession(opt)
         else return nil,"无效擂台操作" end
         draft.revision=record.revision+1
         draft.saved,draft.savedAt=nil,nil
-        draft.defense=resources==st and defense or currentDefense(resources,defense)
+        draft.defense=resources==st and defense or currentDefense(resources,defense,opt.pets and opt.pets())
         local newRows,newIndex=rows,index
         if result.battle or incoming then newRows,newIndex=ranked(opt,draft,draft.defense) end
         if result.battle or incoming then Period.finish(draft,newIndex[opt.uid],clock) end
@@ -358,6 +359,7 @@ function M.mainSession(gd,name)
         return true
     end
     return M.localSession{uid="main",face="012",name=name or "新手封神助手",seed=st.random.gear,
-        resources=st,record=record,calendar=calendar,persist=persist,currentResources=currentResources}
+        resources=st,record=record,calendar=calendar,persist=persist,currentResources=currentResources,
+        pets=function()return main.pets end}
 end
 return M

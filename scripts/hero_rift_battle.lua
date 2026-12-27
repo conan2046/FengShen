@@ -3,11 +3,12 @@ local cfg=require("hero_rift_config")
 local C,E=cfg.combat,cfg.effects
 local A,H,P=require("hero_attributes"),require("hero_health"),require("hero_spirit_proc")
 local M={}
+local Mastery=require("hero_spirit_mastery")
 local function has(x) return x.spirit and x.spirit.season end
 -- 生命上限变化仅作用于当前角色实体，保留其他系统对上限的变化。
-local function maxHealth(core,x,s,t)
+local function maxHealth(core,x,s,t,a)
     local p=core.player
-    local rate=0
+    local rate=Mastery.health(s,a,t)
     for _,id in ipairs({1011451,1016113})do
         local b=s and s.buffs[id]
         if b and b.stop>t then rate=rate+C[id].mods[1][2]*b.n end
@@ -53,7 +54,7 @@ local Marks=require("hero_mark_battle")(active,mark,ready,mod,shield)
 M.marks=Marks
 function M.sync(x,f,t)
     local old=has(x)
-    local any=f.markSkills~=nil
+    local any=f.markSkills~=nil or f.mastery
     for k in pairs(f) do if C[k] then any=true;break end end
     if not any then x.spirit.season=nil;return end
     local s=old or {buffs={},cd={},start=t,last=t,delays={}}
@@ -76,6 +77,7 @@ function M.panel(core,x,a)
     if not s then return a end
     local t,f=core.time,s.flags
     local hp=core.player.hp*10000/math.max(core.player.maxHp,1)
+    if f.mastery then a=Mastery.panel(core,x,a,s,t,active(s,1011351,t)>0) end
     for k,b in pairs(s.buffs)do
         if b.stop>t then a=mod(a,k,b.n) end
     end
@@ -100,7 +102,7 @@ function M.cast(core,x,id,u,a,spent)
     local s=has(x)
     if not s then return spent,0 end
     local t,p,f=core.time,core.player,s.flags
-    local extra=0
+    local extra=f.mastery and Mastery.cast(x,a,id,u,t) or 0
     if u==2 then
         if f[1011020] and s.healAt then s.healAt=s.healAt+C[1011021].params[1]/1000 end
         if f[1010410] then spent=x.energy end
@@ -150,7 +152,7 @@ function M.cast(core,x,id,u,a,spent)
     if id==1050 and f[1015220] then mark(s,1015222,t) end
     if id==1060 and ready(x,1010330,t) then shield(core,x,a,1010331,p.maxHp-p.hp) end
     if id==1060 and f[1011450] then mark(s,1011451,t) end
-    maxHealth(core,x,s,t)
+    maxHealth(core,x,s,t,a)
     if (id==1070 or id==1080) and f[1011110] then mark(s,1011111,t) end
     if id==1100 and f[1011040] then
         local v=E[10110400].actions
@@ -211,7 +213,7 @@ function M.hit(core,x,m,a,cast,c,ultimate)
     if P.slowed(m,t) and t>=(m.riftFrost or 0) and ready(x,1011220,t) then
         m.riftFrost=t+C[1011221].ms/1000
         require("hero_spirit_attacks").damage(core,x,m,a,E[10112200].actions[1][3][4],"EleIce","冻伤")
-        if (m.immune or 0)<=t and (not m.riftAffix or m.riftAffix.control(m,t)) then m.heroStun=math.max(m.heroStun or 0,t+C[1011221].params[1]/1000) end
+        require("hero_skill_battle").stun(core,x,a,m,C[1011221].params[1]/1000)
     end
     if ready(x,1010310,t) then
         local center=core.realtimePosition and core.realtimePosition.distance or 0
@@ -269,6 +271,7 @@ end
 function M.receive(core,x,dmg,a,ctx,m)
     local s=has(x)
     if not s then return dmg end
+    if s.flags.mastery then dmg=Mastery.receive(x,a,s,core.time,dmg) end
     if s.marks then dmg=Marks.receive(core,x,s,m,a,dmg) end
     if s.flags[1016110] then mark(s,1016112,core.time) end
     if s.flags[1010140] and m.rt and active(s,1010143,core.time)==0 then
@@ -308,7 +311,7 @@ function M.guard(core,x,dmg)
 end
 function M.tick(core,x,a,broken)
     local s=has(x)
-    maxHealth(core,x,s,core.time)
+    maxHealth(core,x,s,core.time,a)
     if not s then return end
     local t,p=core.time,core.player
     local dt=(t-s.last)*1000
@@ -362,6 +365,7 @@ function M.thorns(x,m,t)
     end
 end
 function M.enemy(m,t,a)
+    if (m.dazedUntil or 0)>t then a=P.delta(a,7,-1200) end
     if (m.riftThornsTo or 0)>t then a=mod(a,1010131,m.riftThorns) end
     if m.markDebuffs then a=Marks.enemy(m,t,a) end
     return a
@@ -427,7 +431,7 @@ function M.control(core,x)
 end
 
 -- 投射范围使用当前横向战场坐标，延迟与半径取自持续效果行。
-local function area(core,x,a,key,effect,element,label)
+local function area(core,x,a,key,effect,element,label,multiple)
     local z=cfg.zones[key*10]
     local center=core.realtimePosition and core.realtimePosition.distance or 0
     require("hero_spirit_attacks").wait(core,x,key,z.period/1000,function()
@@ -435,10 +439,10 @@ local function area(core,x,a,key,effect,element,label)
         for _,v in ipairs(core.monsters)do
             local d=v.rt and v.rt.wx-center
             if v.alive and d and math.abs(d)<=z.radius and (key==1010340 or d>=0) then
-                local scale=E[effect].actions[1][3][4]
+                local scale=E[effect].actions[1][3][4]*(multiple or 1)
                 if key==1010120 then v.guideTo=t+C[1010122].ms/1000
                 elseif key==1011430 then v.challengeTo=t+C[1011432].ms/1000
-                elseif key==1010340 and (v.immune or 0)<=t and (not v.riftAffix or v.riftAffix.control(v,t)) then v.heroStun=math.max(v.heroStun or 0,t+C[1010342].ms/1000)
+                elseif key==1010340 then require("hero_skill_battle").stun(core,x,a,v,C[1010342].ms/1000)
                 elseif key==1011340 and v.tier=="boss" then scale=scale*10 end
                 require("hero_spirit_attacks").damage(core,x,v,a,scale,element,label)
             end
@@ -456,7 +460,8 @@ function M.impact(core,x,cast,u,target)
         if s.flags[1011340] then s.slash=true end
     elseif u==1 and s.slash and s.flags[1011340] then
         s.slash=nil
-        area(core,x,a,1011340,10113412,"Phy","炎魔斩")
+        local triple=Mastery.roll(x,a,101340,cast.s.id)
+        area(core,x,a,1011340,10113412,"Phy","炎魔斩",triple and 3 or 1)
     end
     if cast.s.id==1040 then
         if s.force then cast.forceCritical=true;s.force=nil end

@@ -108,6 +108,7 @@ function M.attributes(st,scoring)
                 local e=forge.entry(v,j)
                 if ordinary and M.level(st,i)>=cfg.rules[1].condition[j] or not ordinary and e.type==147 then
                     rows[#rows+1]=e
+                    if e.type==145 then flags.mastery=true end
                 end
             end
         end

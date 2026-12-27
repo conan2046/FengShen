@@ -138,14 +138,14 @@ function M.request(v,op)
 end
 
 -- 在 onMonsterHurt 回调中处理溢出伤害，早于击杀判定。同一单位跨条，保留技能与攻击时序。
-function M.fight(st,v,play)
+function M.fight(st,v,play,pets)
     assert(M.unlocked(st) and not v.locked and v.left>0,"尚未解锁或次数不足")
     M.pool()
     local b=v.choice
     local tiers=c.tiers[b.template]
     local limit=tiers[#tiers].hp
     local damage,n=0,0
-    local activity={roles={[b.id]={kind=4,attrs=c.attrs[b.template]}},seconds=c.seconds,
+    local activity={pets=pets,roles={[b.id]={kind=4,attrs=c.attrs[b.template]}},seconds=c.seconds,
         scale={10000,10000,10000},bossSrc=b.spine,bossName=b.name}
     local atk,def
     local function update(m)

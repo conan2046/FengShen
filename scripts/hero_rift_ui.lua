@@ -480,7 +480,7 @@ local function abyss(c,content)
             prefix="abyss",label="归墟",title=mode.cfg.chapters[row.chapter].name.." · 第 "..row.id.." 层",
             objective="限时击败归墟首领",
             modal=modal,dismiss=dismiss,valid=valid,abandon=backToScene,fail=fail,
-            fight=function(play)return mode.fight(st,req,play)end,
+            fight=function(play)return mode.fight(st,req,play,GD.main.pets)end,
             commit=function(result)
                 c.busy=true
                 local saved,receipt=B.change(result)

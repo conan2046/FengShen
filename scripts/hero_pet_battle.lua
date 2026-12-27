@@ -130,6 +130,12 @@ function M.sync(core,pet)
     return nextPet
 end
 
+function M.drain(target,n)
+    local resource=target.art or target
+    resource.energy=math.max(0,resource.energy-n)
+    target.energy=resource.energy
+end
+
 function M.tick(core,dt)
     local h=core.heroGear
     if h.petDrain then
@@ -137,7 +143,7 @@ function M.tick(core,dt)
         while h.petDrain<=0 do
             h.petDrain=h.petDrain+2
             for _,m in ipairs(core.monsters or {}) do
-                if m.alive and m.energy then m.energy=math.max(0,m.energy-h.drainAmount) end
+                if m.alive and m.energy then M.drain(m,h.drainAmount) end
             end
         end
     end
@@ -165,6 +171,10 @@ function M.hit(core,pet,target,incoming,multiplier,skill,element)
         skill=not incoming and (skill and pet.active or pet.attack).id or nil,
         element=element or "Phy",hitType="dodge",critType="critDef",level=1,attackerPartner=not incoming,
         targetPartner=incoming,scale={math.floor((multiplier or 1)*10000+.5)}}
+    if core.arena then
+        c.pvpMode,c.attackerPvp,c.targetPvp=true,true,true
+        c.attacker,c.target=core.player,target
+    end
     if not D.hit(a,b,c,roll) then return {dodged=true,dmg=0} end
     c.critical=D.crit(a,b,c,roll)
     local result=D.direct(a,b,c,roll)

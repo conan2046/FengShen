@@ -19,6 +19,34 @@ function M.speed(panel)
         *(fast/13333*(war.fastToSpeed/W)+1),4)
 end
 
+-- 关卡保留自己的基础行走速度，移速只作用于位移，不能同时加快普攻。
+local walkBase
+function M.walkFactor(panel)
+    if not panel then return 1 end
+    walkBase=walkBase or M.speed(A.profession(require("hero_skill_config").job))
+    return math.max(0,M.speed(panel)/walkBase)
+end
+
+function M.pushDistance(panel,distance)
+    return panel and distance/(1+math.max(0,A.get(panel,108))/W) or distance
+end
+
+function M.stunAllowed(source,target,rng)
+    local chance=W+(source and A.get(source,79) or 0)-(target and A.get(target,80) or 0)
+    return chance>=W or chance>0 and rng()*W<=chance
+end
+
+-- GEDRole 每次有效眩晕累积 25% 时长衰减，累计与满抗的恢复窗口均为 4 秒。
+function M.stunSeconds(target,now,base,source)
+    local reduce=now<(target.stunReset or 0) and target.stunReduction or 0
+    local extend=source and math.max(0,A.get(source,157))/W or 0
+    if reduce<1 then
+        target.stunReset=now+4
+        target.stunReduction=math.min(1,reduce+.25)
+    end
+    return base*math.max(0,1+extend-reduce)
+end
+
 local function cooldownFactor(panel,skill)
     local rate=attr(panel,15,skill.id)+A.get(panel,44)
         +attr(panel,24,skill.group)+attr(panel,33,skill.usage)
