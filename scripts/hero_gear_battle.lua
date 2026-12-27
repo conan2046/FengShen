@@ -194,7 +194,7 @@ function M.flush(core)
         local result=receipts[i]
         if req.action~="cast" and req.action~="kill" and req.action~="room" and req.action~="start" then keep=false end
         if req.action=="start" then session.run=result.run end
-        if req.action=="boss" then session.settled=true;session.jumpTo=result.jumpTo end
+        if req.action=="boss" then session.settled=true end
     end
     if keep then retainPanel(previous) end
     for i,req in ipairs(queue) do
@@ -219,6 +219,7 @@ function M.start(core,boss)
         require("hero_campaign_drops")
     end
     local cleared=tonumber(g.cleared)
+    -- 仅兼容旧档已发奖、还未进入下一关的记录，开始该关时清除 jumpTo。
     local stage=campaign.current(tonumber(g.jumpTo) or core.layer,cleared)
     core.layer,core.run.layer=stage,stage
     if g.jumpTo then core.run.bestLayer=math.max(core.run.bestLayer,stage) end
@@ -244,7 +245,6 @@ function M.kill(core,mon)
     if session.plan.bossRoom then
         if mon.tier=="boss" and mon==core.monsters[1] then
             session.boss=true
-            session.elapsedMs=math.floor((core.time or 0)*1000+.5)
         end
         return
     end
@@ -265,7 +265,7 @@ function M.finishRoom(core)
     if core.state=="dead" or core.player.hp<=0 then return false end
     if session.plan.bossRoom then
         if not session.boss then return false end
-        table.insert(session.queue,{action="boss",stage=core.layer,bossRoom=session.plan.bossRoom,elapsedMs=session.elapsedMs})
+        table.insert(session.queue,{action="boss",stage=core.layer,bossRoom=session.plan.bossRoom})
         session.boss=nil
     elseif not session.farming then
         table.insert(session.queue,{action="room",stage=core.layer,room=core.wave})

@@ -749,25 +749,13 @@ function M.gear(state,seq,req,petState,owner)
         if g.autoBlocked==req.stage then g.autoBlocked=nil end
         if req.stage<=g.cleared then return draft,{grants={}} end
         assert(req.stage==g.cleared+1,"首通次序错误")
-        local target=require("hero_auto").target(g,req.stage,req.elapsedMs)
-        local result={grants={}}
-        -- 同一存档事务逐关结算。跳过关不伪造击杀、付费攻击、首领或每日掉落。
-        for stage=req.stage,math.max(req.stage,target-1) do
-            local row=assert(gear.stage(stage),"未配置首通")
-            local receipt
-            draft,receipt=M.reward(draft,draft.sequence.reward+1,{mode="fixed",ids=row.first,
-                day=req.day,accepts=function()return true end})
-            draft.gear.cleared=stage
-            draft.gear.room=nil
-            for _,grant in ipairs(receipt.grants) do table.insert(result.grants,grant) end
-            result.powerIds=result.powerIds or {}
-            for _,id in ipairs(receipt.powerIds or {}) do table.insert(result.powerIds,id) end
-        end
+        local row=assert(gear.stage(req.stage),"未配置首通")
+        local result
+        draft,result=M.reward(draft,draft.sequence.reward+1,{mode="fixed",ids=row.first,
+            day=req.day,accepts=function()return true end})
+        draft.gear.cleared=req.stage
+        draft.gear.room=nil
         if draft.relic then require("hero_relic").credit(draft,2) end
-        if target>req.stage+1 then
-            draft.gear.jumpTo=target
-            result.jumpTo=target
-        end
         return draft,result
     end
     if gear.resolve(draft,req,nil,petState) then return draft,recycleGear(draft,req.day) end

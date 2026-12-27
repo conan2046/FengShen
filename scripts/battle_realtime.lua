@@ -986,7 +986,7 @@ function M:startStageClear()
     end
     self.state = "stageClear"
     self.stageTimer = RULES.stageClearRun
-    self:emit("onStageClear", self.core.layer,self.core.heroGear and self.core.heroGear.jumpTo)
+    self:emit("onStageClear", self.core.layer)
     print(string.format("[RT] STAGE CLEAR layer=%d atD=%.0f", self.core.layer, self.distance))
 end
 

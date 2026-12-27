@@ -7,9 +7,9 @@ from hero_workbook import ROOT, generate, require
 BOOK = ROOT / "Luban/Datas/func/R-自动模式_HeroAuto.xlsx"
 OUT = ROOT / "scripts/hero_auto_config.lua"
 SCHEMA = {"单次消耗": "cost world",
-          "自动规则": "id seconds count logSize protectedIds",
+          "自动规则": "id count logSize protectedIds",
           "勾选条件": "option nameCN featureId world riftId floor"}
-OPTIONS = {"low", "equip", "boss", "stop", "skip", "task"}
+OPTIONS = {"low", "equip", "boss", "stop", "task"}
 
 
 def gates(resources, patch):
@@ -23,7 +23,6 @@ def gates(resources, patch):
             ["equip", "自动替换高战力装备", 155, world(155), 0, 0],
             ["boss", "自动挑战首领", 150, 0, *boss[1:]],
             ["stop", "挑战失败后停止自动模式", 150, 0, *boss[1:]],
-            ["skip", "快速跳过章节", 150, 0, *boss[1:]],
             ["task", "自动完成任务", 156, world(156), 0, 0]]
 
 
@@ -39,14 +38,14 @@ def snapshot(resources):
     for row in table["data"] + patch.get("worldUpgrade", []):
         costs.setdefault(row[index], row[0])
     return {"单次消耗": sorted([k, v] for k, v in costs.items()), "勾选条件": gates(resources, patch),
-            "自动规则": [[1, 20, 5, 20, base["tGlobalConfig"]["data"]["FirstRechargeEquipID"]]]}
+            "自动规则": [[1, 5, 20, base["tGlobalConfig"]["data"]["FirstRechargeEquipID"]]]}
 
 
 def render(t):
-    (_, seconds, count, limit, protected), = t["自动规则"]
-    require(0 < seconds and 0 < count <= 5 and limit > 0 and all(type(k) is int and k > 0 for k in protected), "自动规则")
+    (_, count, limit, protected), = t["自动规则"]
+    require(0 < count <= 5 and limit > 0 and all(type(k) is int and k > 0 for k in protected), "自动规则")
     lines = ["-- 由 gen_hero_auto.py 从 " + BOOK.name + " 导出，禁止手改。",
-             f"return {{seconds={seconds},count={count},logSize={limit},",
+             f"return {{count={count},logSize={limit},",
              "protected={" + ",".join(f"[{k}]=true" for k in protected) + "},costs={"]
     costs = sorted(t["单次消耗"])
     require(costs[0] == [1, 1], "初始消耗")
