@@ -168,7 +168,7 @@ function M.new(items,day,level)
 end
 
 -- 保存物品键使用十进制字符串，防止 JSON 将稀疏数字键当数组。
-function M.restore(state)
+local function validate(state)
     if state.couponShop or state.sequence.couponShop then require("hero_coupon_shop").validate(state,validDay) end
     if state.realm then require("hero_realm").validate(state) end
     if state.version==2 then
@@ -235,10 +235,23 @@ function M.restore(state)
     assert(m.level==0 or config.manual[m.level],"未知秘典等级")
     if state.skills or state.sequence.skills then require("hero_skill").validate(state) end
     if state.relic or state.sequence.relic then require("hero_relic").validate(state) end
-    local restored=duplicate(state)
+end
+
+local function normalize(restored)
     if restored.gear and restored.gear.rift then require("hero_rift_marks").restore(restored) end
     if restored.gear then require("hero_auto").restore(restored.gear) end
     return restored
+end
+
+function M.restore(state)
+    validate(state)
+    return normalize(duplicate(state))
+end
+
+-- 仅供存档层刚解码出的独立草稿使用。外部传入的状态仍由 restore 隔离。
+function M.restoreDecoded(state)
+    validate(state)
+    return normalize(state)
 end
 
 function M.balance(state,id)
@@ -252,11 +265,12 @@ local function change(state,id,delta)
 end
 
 -- sequence 是调用方按频道持久化的连续序号。重放不能清掉下一批新积累的池。
-local function begin(state,kind,seq)
+local owned={}
+local function begin(state,kind,seq,owner)
     local current=state.sequence[kind] or 0
     if checked(seq)<=current then return nil end
     assert(seq==current+1,"结算序号不连续")
-    local draft=duplicate(state)
+    local draft=owner==owned and state or duplicate(state)
     draft.sequence[kind]=seq
     return draft
 end
@@ -333,14 +347,14 @@ function M.progress(state,seq,request)
     return draft,require("hero_progress").apply(draft,request,change,M.balance)
 end
 
-function M.cast(state,seq,now,grant,multiplier,modifier,day)
+function M.cast(state,seq,now,grant,multiplier,modifier,day,owner)
     checked(now)
     assert(type(grant)=="boolean")
     local factor=math.max(1,checked(multiplier))
     if modifier==nil then modifier=0 end
     assert(type(modifier)=="number")
     checked(math.abs(modifier+0.0))
-    local draft=begin(state,"cast",seq)
+    local draft=begin(state,"cast",seq,owner)
     if not draft then return state,{duplicate=true,spent=0} end
     if state.lastSkillAt>0 and now-state.lastSkillAt<rules.commonCooldownMs then
         -- 只记本地请求序号，服务侧资源和冷却不动。
@@ -516,9 +530,49 @@ local function recycleGear(draft,day)
     return result
 end
 
+local function advanceWorld(g,now)
+    if g.endsAt and checked(now)>=g.endsAt then g.world,g.endsAt=g.world+1,nil end
+end
+
+-- 自动处理只接收实例编号，界面坐标不进入事务。每件仍有独立序号、任务与回收结算。
+-- 只合并相邻分解，穿戴改变面板后先返回，下一轮按新装备继续比对。
+function M.resolveDrops(draft,ids,now,day,pets,before)
+    local gear,auto=require("hero_gear"),require("hero_auto")
+    local g=draft.gear
+    local result={consumed=0,actions={}}
+    validDay(day)
+    local pending={}
+    for _,item in ipairs(g.pending) do pending[item.id]=item end
+    for i,id in ipairs(ids) do
+        local item=pending[id]
+        if item then
+            local c=gear.compare(draft,id,pets,before)
+            local action=auto.decision(g,c.new,c.worn,c.delta)
+            if not action then
+                result.manual={id=id,delta=c.delta}
+                break
+            end
+            before=c.before
+            advanceWorld(g,now)
+            begin(draft,"gear",draft.sequence.gear+1,owned)
+            local req={id=id,action=action,oldId=c.worn and c.worn.id,now=now}
+            if gear.resolve(draft,req,c,pets) then recycleGear(draft,day) end
+            pending[id]=nil
+            table.insert(result.actions,{index=i,action=action,item=item})
+            if action~="dismantle" then
+                result.equipped=action
+                result.consumed=i
+                break
+            end
+        end
+        result.consumed=i
+    end
+    return result
+end
+
 -- 独立序号保护重放。未完成保存前不可发布装备、随机状态、奖励或扣费。
-function M.gear(state,seq,req,petState)
-    local draft=begin(state,"gear",seq)
+function M.gear(state,seq,req,petState,owner)
+    local draft=begin(state,"gear",seq,owner)
     if not draft then return state,{duplicate=true} end
     local gear=require("hero_gear")
     local op=req.action
@@ -529,9 +583,7 @@ function M.gear(state,seq,req,petState)
     end
     local g=assert(draft.gear)
     validDay(req.day)
-    if g.endsAt and checked(req.now)>=g.endsAt then
-        g.world,g.endsAt=g.world+1,nil
-    end
+    advanceWorld(g,req.now)
     if op=="duobao" then
         return draft,require("hero_duobao").apply(draft,req,change)
     elseif op=="juling" then
@@ -693,5 +745,12 @@ function M.gear(state,seq,req,petState)
     end
     if gear.resolve(draft,req,nil,petState) then return draft,recycleGear(draft,req.day) end
     return draft,{gained=0}
+end
+-- 队列内只操作本次解码的草稿，任一请求失败由外层丢弃整份草稿。
+function M.applyCombat(draft,req,pets)
+    if req.action=="cast" then
+        return M.cast(draft,draft.sequence.cast+1,req.now,true,req.cost or 1,0,req.day,owned)
+    end
+    return M.gear(draft,draft.sequence.gear+1,req,pets,owned)
 end
 return M

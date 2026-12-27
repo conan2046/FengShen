@@ -288,20 +288,21 @@ return function(M, ctx)
         local world=M.EquipmentUI and M.EquipmentUI.World
         if world and world.active() then world.tick() end
         if M.RealmUI and M.RealmUI.active() then M.RealmUI.tick() end
-        -- 波间显示手动掉落，其他页面不抢焦点。逐件处理后才继续推进。
+        -- 波间才消费掉落，其他页面不抢焦点。手选装备仍逐件确认。
         if M.EquipmentUI and M.rt and GD.session.mode=='main' and not ctx.battleTestActive
             and (M.rt.state=='advance' or M.rt.state=='stageClear' or M.rt.state=='bossReady')
             and M.CanShowDrops() then
-            M.EquipmentUI.TickRecommendations({root=ctx.view.root,sw=ctx.width,sh=ctx.height,confirm=M.ShowChoice,onOpen=M.RefreshTasks,hero=M.UsesHeroGear(),
+            local hero=M.UsesHeroGear()
+            M.EquipmentUI.TickRecommendations({root=ctx.view.root,sw=ctx.width,sh=ctx.height,confirm=M.ShowChoice,onOpen=M.RefreshTasks,hero=hero,battle=ctx.battle,
                 getState=function() return GD.main and GD.main.equipmentState end,
                 change=function(...) return GD.ChangeEquipment(...) end,
                 renderSlices=M.RenderPageSlices,
                 setupScroll=function(scroll) ctx.common.enableMousePanScroll(scroll);ctx.common.enableScrollInertia(scroll) end,
                 notify=function(message,kind) ctx.common.gameToast(message,{duration=2,variant=kind or 'warning'}) end,
                 manualDrop=function(item,origin) M.FlyDropToBag(origin,M.EquipmentFlightVisual(item)) end,
-                changed=function(action,item,origin)
+                changed=function(action,item,origin,automatic)
                     if action~='dismantle' and ctx.battle and ctx.battle.player then
-                        ctx.battle.evolvedSkills={};ctx.battle:applyPassives()
+                        if not hero then require("hero_gear_battle").equipmentChanged(ctx.battle,action) end
                         M.RefreshHeroHome()
                         ctx.view.pendingEquipmentFlights=ctx.view.pendingEquipmentFlights or {}
                         ctx.view.pendingEquipmentFlights[#ctx.view.pendingEquipmentFlights+1]={
@@ -309,7 +310,8 @@ return function(M, ctx)
                             y=origin and origin.y or 805,slot=item.slot,frames=0,
                             visual=M.EquipmentFlightVisual(item)}
                     end
-                    M.RefreshTop()
+                    -- 同一批分解共用本帧常规刷新，不逐件重复刷新红点和顶栏。
+                    if not automatic then M.RefreshTop() end
                 end})
         end
         local buffNow = os.time()

@@ -1338,7 +1338,7 @@ local function commitHeroResources(prepare, ...)
     local ok, section, receipt = pcall(prepare, st, ...)
     if not ok then return false, tostring(section) end
     if type(section) ~= "table" or type(receipt) ~= "table" then return false, "战斗资源回执无效" end
-    if receipt.duplicate then return true, receipt end
+    if receipt.duplicate or section==st.heroResources then return true, receipt end
     local previous, savedAt, last = st.heroResources, st.saveUpdatedAt, st.lastActivityAt
     st.heroResources = section
     local called, success = pcall(M.SaveNow)
@@ -1353,6 +1353,10 @@ end
 
 function M.CommitCombatResources(queue,runId)
     return commitHeroResources(require("hero_resource_save").prepareCombat,queue,runId)
+end
+
+function M.CommitHeroDrops(ids,now,day,before)
+    return commitHeroResources(require("hero_resource_save").prepareDrops,ids,now,day,before)
 end
 
 -- BOSS 的技能点属于玩家主档；只接受当前正式主线或试炼会话，排除战斗模拟副本。

@@ -150,11 +150,11 @@ local function find(g,id)
     error("待处理装备已变化")
 end
 
-function M.compare(state,id,petState)
+function M.compare(state,id,petState,before)
     local item=find(state.gear,id)
     local old=state.gear.worn[M.item(item.configId).slot]
     -- 阵容在主档，比较前后必须与首页使用同一份持有和上阵加成。
-    local before=power.calculate(M.panel(state,nil,nil,nil,petState))
+    before=before or power.calculate(M.panel(state,nil,nil,nil,petState))
     local after=power.calculate(M.panel(state,item,nil,nil,petState))
     return {new=item,worn=old,delta=after-before,before=before,after=after}
 end
