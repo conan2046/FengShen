@@ -569,9 +569,6 @@ return function(M, ctx)
             local crystalTestButton=UI.Button{id='gm_crystals_1m',text='灵晶 +100万',width=250,height=58,fontSize=22,
                 backgroundColor=ctx.common.rgba(ctx.common.colors.navy),fontColor=ctx.common.rgba(ctx.common.colors.white),onClick=function()M.GMAddCrystals(1000000)end}
             ctx.common.bindPressFeedback(crystalTestButton);equipmentTests:AddChild(crystalTestButton)
-            local jadeTestButton=UI.Button{id='gm_jade_100k',text='引魂玉 +10万',width=250,height=58,fontSize=22,
-                backgroundColor=ctx.common.rgba(ctx.common.colors.navy),fontColor=ctx.common.rgba(ctx.common.colors.white),onClick=function()M.GMAddJade(100000)end}
-            ctx.common.bindPressFeedback(jadeTestButton);equipmentTests:AddChild(jadeTestButton)
             assert(instance:Find('settings_content')):AddChild(equipmentTests)
             ctx.view.gmSpeedButtons = {}
             for index, rule in ipairs(SPEED_RULES) do

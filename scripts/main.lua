@@ -12,54 +12,6 @@ local backgroundSince = nil
 local gameReady = false
 local pendingLayer
 
--- TEMP 测试发放（用完即删）：仅对白名单 UID 调整世界等级到 20；灵晶发放沿用旧标记防重复。
-local TEST_GRANT_UID = "1812170124"
-local TEST_CRYSTAL_AMOUNT = 1000000
-local TEST_JADE_AMOUNT = 100000
-local TEST_WORLD_LEVEL = 20
-local function applyTestGrant()
-    local ok, err = pcall(function()
-        if tostring(CloudSave.GetUserId()) ~= TEST_GRANT_UID then return end
-        local st = GD.main
-        if not st or not st.heroResources then return end
-        local save = require("hero_resource_save")
-        local rules = require("hero_resources_config").rules
-        local state = save.read(st)
-        if not state or not state.gear then return end
-        local gear = state.gear
-        local changed = false
-        if (tonumber(gear.world) or 0) ~= TEST_WORLD_LEVEL and require("hero_gear").worlds[TEST_WORLD_LEVEL] then
-            gear.world = TEST_WORLD_LEVEL
-            gear.endsAt = nil   -- 清掉升级中状态，validate 才不要求下一档存在
-            changed = true
-        end
-        local key = tostring(math.tointeger(rules.crystalItemId))
-        if not state.gmGrantMark then
-            state.items[key] = (state.items[key] or 0) + TEST_CRYSTAL_AMOUNT
-            state.gmGrantMark = 1
-            changed = true
-        end
-        -- 引魂玉（物品 106）单独幂等标记，避免与灵晶发放互相影响重复计数。
-        local jadeKey = tostring(math.tointeger(106))
-        if not state.gmJadeGrantMark then
-            state.items[jadeKey] = (state.items[jadeKey] or 0) + TEST_JADE_AMOUNT
-            state.gmJadeGrantMark = 1
-            changed = true
-        end
-        if not changed then return end
-        local previous = st.heroResources
-        st.heroResources = save.stage(st, state).heroResources
-        if not GD.SaveNow() then
-            st.heroResources = previous
-            print("[gm-grant] 保存失败，本次未发放")
-            return
-        end
-        CloudSave.Push("auto")
-        print("[gm-grant] 测试发放完成 世界等级=" .. TEST_WORLD_LEVEL .. " 引魂玉=" .. tostring(state.items[jadeKey]))
-    end)
-    if not ok then print("[gm-grant] 异常: " .. tostring(err)) end
-end
-
 -- 统计后台资源下载流量。不传 onComplete，观察者就不会在空闲时自动注销，
 -- 因而整个会话的每一次 DWP 下载都能覆盖到。下载扩展由 urhox-libs/Engine 自动加载，
 -- 这里仍做能力探测，缺失时静默降级（统计归零好过启动报错）。
@@ -117,7 +69,6 @@ local function startGameAfterSaveCheck(source,syncAfterStart)
         return
     end
     if syncAfterStart then CloudSave.Push("auto") end
-    applyTestGrant()  -- TEMP 测试发放（用完即删）
     GD.SyncPendingCounterResets()
     if CloudSave.IsLocalPreview() and not GD.main.audioSettings.volumeConfigured then
         GD.main.audioSettings.musicEnabled = false

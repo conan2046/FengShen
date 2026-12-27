@@ -635,33 +635,6 @@ return function(M, ctx)
         return true
     end
 
-    -- GM：给英雄资源账本加引魂玉（物品 106，测试期入口）。
-    function M.GMAddJade(amount)
-        if not CloudSave.IsGM() or GD.session.mode~='main' or ctx.battleTestActive then return false end
-        local save=require("hero_resource_save")
-        local ok,newSection=pcall(function()
-            local st=GD.main
-            local state=save.read(st)
-            if not state then return nil end
-            local key=tostring(math.tointeger(106))
-            state.items[key]=(state.items[key] or 0)+amount
-            return save.stage(st,state).heroResources
-        end)
-        if not ok or not newSection then
-            ctx.common.gameToast('引魂玉增加失败（需已初始化战斗资源段）',{variant='warning'});return false
-        end
-        local previous=GD.main.heroResources
-        GD.main.heroResources=newSection
-        if not GD.SaveNow() then
-            GD.main.heroResources=previous
-            ctx.common.gameToast('保存失败，未增加引魂玉',{variant='warning'});return false
-        end
-        print("[gm] 引魂玉 +"..amount)
-        M.RefreshHeroHome()
-        ctx.common.gameToast('引魂玉 +'..GD.fmtNum(amount))
-        return true
-    end
-
     function M.ShowPage(id,openSummon,preparingHome)
         -- 首次排版发生在加载遮罩下，只有玩家主动切页时才取消等待。
         if not preparingHome then Loading.cancel() end
