@@ -742,15 +742,29 @@ main=function(c,p)
     local extra=c.extra
     Skin.gate(p,extra)
     FX.portal(p,extra)
-    heading(p,"器灵秘境",nil,{{"御剑击敌，手选传送门，集满魂力挑战首领。"},
+    local title=v.normal and "普通秘境" or "蚀梦秘境"
+    local target=v.normal and "蚀梦秘境" or "普通秘境"
+    heading(p,title,nil,{{"御剑击敌，手选传送门，集满魂力挑战首领。"},
         {"清剿房间后可激活祭坛、泉或开启限时宝箱。"},
         {"局内背包通关后入账，可暂停并保留进度离开。"},
-        {"战败、超时或中途退出不消耗钥匙和赐福。"},{"首次参与后返回征战领取首件器灵。"},
-        {"点钥匙切换秘境，点加号查看来源。"},
+        {"战败、超时或中途退出不消耗钥匙和赐福。"},
+        {"参与普通秘境后，回征战领取首件器灵。"},
+        {"领取首件器灵后，点右上角切换秘境。"},
+        {"点钥匙也可切换，点加号查看来源。"},
+        {"通关普通秘境第"..require("hero_forge").rule.floor.."层后可在商店兑换。"},
         {spiritSummary(v)}, {spiritSource}, {spiritGain}, {spiritUpgrade},
         {"部分秘境楼层需达到指定的秘境灵韵等级。"},
         {"查看已获得的秘境器灵",function()inventory(c)end,rust},
         {"铭印背包    "..#(v.r.marks or {}).." / "..Marks.limit(v.r),guarded(function()markBag(c)end),rust}})
+    local function switchMode()
+        if v.guide then
+            notify((c.st.gear.riftAttempts or 0)>0 and "回征战领取首件器灵后开启蚀梦秘境" or "先参与普通秘境，再回征战领首件器灵")
+            return
+        end
+        c.normal,c.selected,c.gifts,c.count=not v.normal,nil,nil,1
+        draw("main")
+    end
+    button(p,"switch_mode","前往"..target,604,39,196,54,not v.guide,switchMode)
     part(p,"ticket",88,112,144,42)
     local key=Skin.face(p,63,111,104,54)
     D.icon(key,v.ticket,28,27,37)
@@ -758,8 +772,7 @@ main=function(c,p)
     tap(p,"key_info",139,111,55,56,function()ticketSources(c)end,roundButton(p,139,111,38,false,"+",24))
     tap(p,"key_mode",63,111,96,55,function()
         if v.guide then ticketSources(c);return end
-        c.normal,c.selected,c.gifts,c.count=not v.normal,nil,nil,1
-        draw("main")
+        switchMode()
     end,key)
     local limit=v.normal and 240 or 800
     local nextLevel=math.min(limit,v.cleared+1)
