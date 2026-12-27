@@ -94,16 +94,21 @@ function M.init(state,seed)
     state.gear,state.random.gear=g,random(seed).state
 end
 
-function M.panel(state,preview,trace,scoring,petState,arena)
+local function equipmentRows(worn,preview)
     local rows={}
-    local slot=preview and M.item(preview.configId).slot
+    local slot=preview and M.item(tonumber(preview.configId)).slot
     local function append(item)
         for _,v in ipairs(item.attrs) do
-            rows[#rows+1]={type=v[1],up=v[2],uid=item.id}
+            rows[#rows+1]={type=tonumber(v[1]),up=tonumber(v[2]),uid=item.id}
         end
     end
-    for name,item in pairs(state.gear.worn) do if name~=slot then append(item) end end
+    for name,item in pairs(worn) do if name~=slot then append(item) end end
     if preview then append(preview) end
+    return rows
+end
+
+function M.panel(state,preview,trace,scoring,petState,arena,context)
+    local rows=equipmentRows(state.gear.worn,preview)
     local bonuses,flags
     if state.skills and state.skills.powerSlots then
         bonuses,flags=require("hero_skill").powerAttributes(state,scoring)
@@ -138,10 +143,23 @@ function M.panel(state,preview,trace,scoring,petState,arena)
         sqPassSkill=state.skills and state.skills.artifact and require("hero_skill").artifactAttributes(state),
         equipPower=bonuses,
         talentSkillBook=state.skills and state.skills.resonance and require("hero_synergy").attributes(state),
-        talentSkill=state.skills and state.skills.runes and require("hero_rune").attributes(state)},trace)
+        talentSkill=state.skills and state.skills.runes and require("hero_rune").attributes(state)},trace,context)
     panel.trinket=trinket
     panel.spirits=flags
     panel.formation=formation
+    return panel
+end
+
+-- 空闲帧可直接读已发布的十进制装备字段，结算帧用正式解码的事务副本。
+-- 不改原面板和来源，保留每组舍入、作用域、封顶与最终倍率。
+function M.previewPanel(context,base,worn,item)
+    local sources={equip=equipmentRows(worn,item)}
+    for name,rows in pairs(context.sources) do sources[name]=rows end
+    local panel=require("hero_attributes").calculate(context.initial,sources)
+    panel.roleId,panel.professionId,panel.propId=base.roleId,base.professionId,base.propId
+    panel.level,panel.title=base.level,base.title
+    panel.spirits,panel.formation=base.spirits,base.formation
+    panel.trinket=base.trinket
     return panel
 end
 
@@ -152,13 +170,13 @@ local function find(g,id)
     error("待处理装备已变化")
 end
 
-function M.compare(state,id,petState,before,preview)
+function M.compare(state,id,petState,before,preview,previewPower)
     local item=find(state.gear,id)
     local old=state.gear.worn[M.item(item.configId).slot]
     -- 阵容在主档，比较前后必须与首页使用同一份持有和上阵加成。
     before=before or power.calculate(M.panel(state,nil,nil,nil,petState))
     local panel=preview or M.panel(state,item,nil,nil,petState)
-    local after=power.calculate(panel)
+    local after=preview and previewPower or power.calculate(panel)
     return {new=item,worn=old,delta=after-before,before=before,after=after},panel
 end
 

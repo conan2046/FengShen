@@ -555,6 +555,7 @@ end
 function M.resolveDrops(draft,ids,now,day,pets,before,preview)
     local gear,auto=require("hero_gear"),require("hero_auto")
     local g=draft.gear
+    local world=g.world
     local result={consumed=0,actions={}}
     validDay(day)
     local pending={}
@@ -562,7 +563,13 @@ function M.resolveDrops(draft,ids,now,day,pets,before,preview)
     for i,id in ipairs(ids) do
         local item=pending[id]
         if item then
-            local c,panel=gear.compare(draft,id,pets,before,i==1 and preview or nil)
+            local prepared,previewPower
+            if type(preview)=="function" then
+                if g.world==world then prepared,previewPower=preview(draft,item) end
+            elseif i==1 then
+                prepared=preview
+            end
+            local c,panel=gear.compare(draft,id,pets,before,prepared,previewPower)
             local action=auto.decision(g,c.new,c.worn,c.delta)
             if not action then
                 result.manual={id=id,delta=c.delta}

@@ -8,6 +8,7 @@ local slots={}
 for _,row in ipairs(E.config.slots) do slots[row.id]=row.name end
 local M={}
 local queue,overlay={},nil
+local batchSize=6
 
 local function describe(item,affixInfo)
     if not item then return end
@@ -46,6 +47,10 @@ end
 function M.clear() close();queue={} end
 function M.active() return overlay~=nil end
 function M.pending() return overlay~=nil or #queue>0 end
+-- 手动保留的物品仍在存档里，但不在待处理队列中。
+function M.pendingId(index)
+    if not overlay and index<=batchSize and queue[index] then return queue[index].id end
+end
 function M.enqueue(items,origin)
     local seen={}
     for _,entry in ipairs(queue) do seen[entry.id]=true end
@@ -60,7 +65,7 @@ end
 -- 只在波间把编号交给结算层。回执成功才出队，坐标、飞入动画和弹窗只在这里处理。
 local function consumeDrops(opt,adapter)
     local ids={}
-    for i=1,math.min(#queue,6) do ids[i]=queue[i].id end
+    for i=1,math.min(#queue,batchSize) do ids[i]=queue[i].id end
     local ok,result=require("hero_gear_battle").resolveDrops(ids,opt.battle)
     if not ok then
         if not queue[1].warned and opt.notify then opt.notify(result,"warning") end
