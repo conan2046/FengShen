@@ -1091,7 +1091,7 @@ end
 
 function M.TaskVisible()
     if not M.main then return {} end
-    if M.UsesHeroMainTask() then return require("hero_main_task").visible(M.main.heroResources) end
+    if M.UsesHeroMainTask() then return require("hero_main_task").visible(M.main.heroResources,M.main.pets) end
     local run = M.session.mode == "main" and M.session.run or M.main
     Tasks.sync(M.main.tasks, run, M.skillsById, M.gemsById, M.qOrder)
     return Tasks.visible(M.cfg.tasks or {}, M.main.tasks, M.main.bestLayer)

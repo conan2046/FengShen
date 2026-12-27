@@ -8,7 +8,8 @@ local Loading=require("page_loading")
 local M={}
 local session
 function M.active()
-    return session~=nil and session.layer~=nil and session.layer.parent~=nil
+    local layer=session and session.layer
+    return layer~=nil and layer.parent~=nil and layer:IsVisible()
 end
 local function clear(s)
     if not s or not s.layer then return end
@@ -119,6 +120,11 @@ local function attach(s,id,row,i,node,r,line)
         if session==s and s.id==id and s.node==node then acknowledge(s,id,DISMISSED) end
     end
     s.layer,s.place=View.show(s.root,node,line,dismiss)
+    -- 输入回调可能在本帧引导更新之后关闭弹窗。绘制和命中时一并隐藏已退场目标的提示。
+    local root,isVisible=s.root,s.layer.IsVisible
+    function s.layer:IsVisible()
+        return isVisible(self) and mounted(root,node)~=nil
+    end
     s.click=function()
         if node.id=="camp_jump" then return end
         if s.main~=GD.main or s.id~=id or s.clicked then return end
@@ -133,6 +139,19 @@ local function resolveClick(s,ctx)
     clear(s)
     local key=e.row[e.i]
     local st=s.main.heroResources
+    if e.row.petTask and e.i>=5 then
+        -- 详情、材料选择和消耗确认共用一个任务步骤。只有成功写入的业务结果能结束教学。
+        local task=e.row.petTask
+        local done=task==1668 and next(require("hero_pet_roster").read(s.main.pets,st).slots)
+            or tonumber(st.gear.lessonId)==task and (tonumber(st.gear.lessonAmount) or 0)>0
+        if done then acknowledge(s,e.id,DONE);return end
+        if e.manual then
+            e.manual.picked=e.node.id:match("^pet_pick_")~=nil
+            e.manual.expires=s.age+manualLifetime
+        end
+        s.cooldown=s.age+.16
+        return
+    end
     -- 被拒绝的操作不能使后继引导或完成标志提前出现。
     if key=="skill_equip" and tonumber(st.skills and st.skills.active and st.skills.active["2"])~=1050 then return end
     if key=="auto_start" and not require("hero_auto").enabled(st.gear) then return end
@@ -194,6 +213,8 @@ local direct={[1062]=160,[1206]=250,[1207]=270,[1238]=280}
 function M.task(task)
     if session and session.clicked and session.node and session.node.id=="hero_task" then return true end
     local id=direct[task.sourceId] or task.guideId
+    local tutorial=Routes.tutorials[task.sourceId]
+    if tutorial then return M.request(id,tutorial) end
     if id==4 and not (session and visible(session.root:FindById("hero_boss_entry"))) then
         return M.request(1,{"hero_task","先清完本关小怪，再挑战上方首领"})
     end
@@ -284,7 +305,14 @@ local function locate(s,id,row,i,ctx)
         if (tonumber(st.items[tostring(require("hero_world_config").itemId)]) or 0)==0 then return end
     elseif key=="wing_train" then
         local v=require("hero_wing").view(st)
-        if not v or not v.ready then return end
+        if not v or v.have<=0 or v.advance and not v.ready then return end
+        -- 总加成弹窗的关闭按钮也叫 wing_confirm，只在进阶详情里找确认按钮。
+        local advance=v.advance and mounted(host,host:FindById("wing_advance"))
+        if advance then
+            host,key,line=advance,"wing_confirm","核对凤息消耗，确认进阶"
+        elseif v.advance then
+            line="查看羽翼进阶消耗"
+        end
     elseif key=="rune_1011" and tonumber(st.actor.level)<require("hero_rune_config").runes[1011].unlock then return
     elseif key=="skill_equip" and tonumber(st.skills and st.skills.active and st.skills.active["2"])==1050 then return
     end
@@ -308,7 +336,35 @@ local function locate(s,id,row,i,ctx)
     if not node then return end
     return node,r,line
 end
+local function petAction(s,id,row,host)
+    local key,line,waiting,list=require("pet_ui").GuideAction(row.petTask,s.manual and s.manual.picked)
+    if waiting then clear(s);return true end
+    if not key then return end
+    local node,r=find(host,key)
+    -- 只在第一次定位时滚到候选卡片，不持续拉回玩家正在拖动的列表。
+    if not node and list then
+        local card=list:FindById(key)
+        if card and s.revealed~=card and mounted(host,list) then
+            local a,b=card:GetAbsoluteLayoutForHitTest(),list:GetAbsoluteLayoutForHitTest()
+            local offset=a.y+a.h/2-b.y
+            if a.h>0 and b.h>0 and (offset<0 or offset>=b.h) then
+                local _,y=list:GetScroll()
+                list:SetScrollDirect(0,math.max(0,y+offset-b.h/2))
+                s.revealed=card
+                clear(s)
+                return true
+            end
+        end
+    end
+    if node then attach(s,id,row,5,node,r,line);return true end
+end
 local function present(s,id,row,step,ctx)
+    if row.petTask then
+        if tonumber(s.st.gear.lessonId)~=row.petTask or (tonumber(s.st.gear.lessonAmount) or 0)>0 then return end
+        local page=destination(s,ctx,"camp_icon_pet")
+        if page then return petAction(s,id,row,page) end
+        s.revealed=nil
+    end
     -- 重看或读档时可能已经在目标页。只移动提示，不代点或写入进度。
     while step+2<=#row and destination(s,ctx,row[step]) do step=step+2 end
     local palace=id==348 and step>=5 and destination(s,ctx,"town_icon_palace")
@@ -369,6 +425,7 @@ function M.update(api,ctx,dt)
         return
     end
     if s.node and not mounted(root,s.node) then clear(s) end
+    if s.revealed and not mounted(root,s.revealed) then s.revealed=nil end
     -- 滚动和重排不等下一轮路线扫描。沿用原节点和动画，移出可点区域时撤下提示。
     if s.node and not s.clicked then
         local r,base=s.node:GetAbsoluteLayoutForHitTest(),root:GetAbsoluteLayout()

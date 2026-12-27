@@ -37,6 +37,11 @@ add(150,skill,"学会了新神通，前往装配","shentong_1050","点开回天�
 travel(160,"pasture","灵兽牧场","pasture_challenge","点击挑战，守住牧场")
 building(180,camp,"pet","灵宠","pet_slot_1","点选主战位，安排灵宠出战",
     "pet_pick_*","选择一只灵宠","pet_confirm","确认出战阵容","pet_tab_2","在招募页寻找更多灵宠")
+-- 独立记录两段新操作教学。未完成时点击任务也能从当前页面重看。
+for _,id in ipairs({1670,1671}) do
+    building(id,camp,"pet","灵宠","pet_card_*",id==1670 and "选择要升级的灵宠" or "选择可升星的灵宠")
+    M.routes[id].petTask=id
+end
 add(210,skill,"神通符文已开放","shentong_1010","点开金光斩，查看符文",
     "rune_1011","选择符文查看激活条件","rune_activate","消耗同名符文激活",
     "rune_1011","再次查看已激活的符文","rune_bind","装备已激活的符文",
@@ -99,15 +104,22 @@ M.manual={
     [9]={task,"查看当前主线任务"},[10]={adv,"打开历练","adventure_arena","进入封神擂台"},
     [11]={town,"前往主城"}
 }
+M.tutorials={
+    [1008]={task,"征战或分解装备可获得灵晶"},
+    [1030]={task,"穿戴蓝色或更高品质的装备"},
+    [1052]=M.routes[220],
+    [1668]={camp,"到洞府安排灵宠上阵","camp_icon_pet","点开灵宠","pet_slot_1","点选主战位",petTask=1668},
+    [1669]={camp,"到洞府招募灵宠","camp_icon_pet","点开灵宠","pet_tab_2","进入招募",petTask=1669},
+    [1670]=M.routes[1670],[1671]=M.routes[1671],
+}
+for _,id in ipairs({1057,1666,1667}) do M.tutorials[id]=M.routes[230] end
 -- 进行中的主线按原始编号取例外项。一般通关任务 116821 起部分改为战斗入口。
+local lessons=require("hero_main_task_config").lessons
 function M.task(id,kind)
+    if lessons[id] then return lessons[id].guide end
     if id==1048 or id==101206 or id==1062 or id==1206 then return 5 end
     if id==1088 then return 8 end
     if id==101207 or id==1239 or id==1207 or id==1238 then return 7 end
-    if id==1052 then return 10 end
-    if id==1057 or id==1666 or id==1667 then return 6 end
-    if id==1016 then return 2 end
-    if id>=1668 and id<=1671 then return 7 end
     return kind==5 and id<116821 and 4 or 1
 end
 return M

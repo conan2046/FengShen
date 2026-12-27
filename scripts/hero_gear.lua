@@ -286,7 +286,10 @@ function M.resolve(draft,req,comparison,petState)
     assert(req.action=="dismantle" or req.action==(worn and "replaceDrop" or "equip"),"无效装备操作")
     if req.action~="dismantle" then recordEquip(g,comparison or M.compare(draft,req.id,petState),req.now) end
     table.remove(g.pending,i)
-    if req.action~="dismantle" then g.worn[slot]=item end
+    if req.action~="dismantle" then
+        g.worn[slot]=item
+        if g.lessonId then require("hero_main_task").equipped(g) end
+    end
     return req.action~="equip"
 end
 

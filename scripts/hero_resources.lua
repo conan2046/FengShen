@@ -263,6 +263,9 @@ end
 local function change(state,id,delta)
     local value=checked(M.balance(state,id)+delta)
     state.items[tostring(math.tointeger(id))]=value
+    if id==rules.crystalItemId and delta>0 and state.gear then
+        require("hero_main_task").record(state.gear,1,delta)
+    end
 end
 
 -- sequence 是调用方按频道持久化的连续序号。重放不能清掉下一批新积累的池。
@@ -279,7 +282,10 @@ end
 function M.companions(state,seq,request,old)
     local draft=begin(state,"companions",seq)
     if not draft then return state,{duplicate=true} end
-    return draft,require("hero_companions").apply(draft,request,change,old)
+    local result=require("hero_companions").apply(draft,request,change,old)
+    local kind=({buy=13,level=14,star=15})[request.action]
+    if kind then require("hero_main_task").record(draft.gear,kind,1) end
+    return draft,result
 end
 
 function M.relic(state,seq,request)
@@ -610,11 +616,13 @@ function M.gear(state,seq,req,petState,owner)
         return draft,require("hero_mount").apply(draft,req,change)
     elseif op=="wing" then
         refresh(draft,req.day)
-        return draft,require("hero_wing").apply(draft,req,change)
+        local result=require("hero_wing").apply(draft,req,change)
+        require("hero_main_task").record(g,17,result.spent)
+        return draft,result
     elseif op=="abyss" then
         return require("hero_abyss").apply(draft,req)
     elseif op=="mainTask" then
-        return require("hero_main_task").claim(draft,req)
+        return require("hero_main_task").claim(draft,req,petState)
     elseif op=="autoSettings" then
         return draft,require("hero_auto").settings(g,req)
     elseif op=="autoRead" then
