@@ -103,8 +103,17 @@ function M.canInvite(st,s)
     if t==3 then return tonumber(st.gear.world)>=n,"天命等级 "..n end
     if t==4 then return tonumber(st.actor.title)>=n,"境界达到 "..n.." 阶" end
     if t==21 then return balance(st,n)>=c,"消耗信物 ×"..c end
-    if t==39 then return false,"擂台胜利 "..n.." 次" end
-    if t==40 then return false,"招募矿工 "..n.." 人" end
+    if t==39 then
+        local wins=tonumber(st.gear.arenaWins) or 0
+        local progress=math.min(wins,n).."/"..n
+        return wins>=n,"擂台累计获胜 "..progress.." 次","胜场 "..progress
+    end
+    if t==40 then
+        local farm=st.gear.juling
+        local workers=tonumber(farm and farm.workers) or 0
+        local progress=math.min(workers,n).."/"..n
+        return workers>=n,"灵田仆役 "..progress.." 人","仆役 "..progress
+    end
     return false,"尚未结缘"
 end
 

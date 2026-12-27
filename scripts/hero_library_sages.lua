@@ -71,11 +71,29 @@ local function detail(v,pos)
         else
             W.text(card,hint,306,415,485,24,ok and W.jade or W.red)
         end
-        W.text(card,"结缘后可赠礼提升好感，领取回礼",306,654,528,21)
-        W.button(card,"invite","邀约",306,743,215,65,function()
+        local target,tip
+        if not ok and s.unlock[1]==39 then
+            local arena=require("hero_arena")
+            if arena.unlocked(v.st) then
+                target="arena"
+                tip="主动挑战或复仇获胜计入，守擂不计入"
+            else
+                W.text(card,(arena.lockHint(v.st)),306,504,538,21)
+            end
+        elseif not ok and s.unlock[1]==40 then
+            target="farm"
+            tip="在灵田招募仆役，已派工和闲置均计入"
+        end
+        W.text(card,tip or "结缘后可赠礼提升好感，领取回礼",306,654,528,21)
+        local label=target=="arena" and "前往擂台" or target=="farm" and "前往灵田" or "邀约"
+        W.button(card,"invite",label,306,743,215,65,function()
+            if target then
+                v.back()
+                return v.game.OpenHeroDestination(target)
+            end
             if not ok then return v.warn(hint) end
             v.commit({op="invite",id=s.id},"friend")
-        end,ok and "gold" or "off")
+        end,(ok or target) and "gold" or "off")
         return
     end
     local nextLevel=f.level<s.maxLevel and C.levels[f.level+1]
@@ -120,7 +138,7 @@ function M.show(v,p)
         local s=row.s
         local x,y=144+(i-1)%3*216,377+(i-1)//3*291
         local f=friend(v,s)
-        local ok,hint=L.canInvite(v.st,s)
+        local ok,hint,short=L.canInvite(v.st,s)
         Blue.art(p,"qc_bg_02",x,y,196,269)
         local face=Blue.art(p,"js_bg_02",x,y-29,173,194)
         if not (f or ok) then face:SetStyle{imageTint={200,207,217,255}} end
@@ -129,7 +147,7 @@ function M.show(v,p)
         W.art(p,book(s),x,y-13,136,132):SetStyle{opacity=(f or ok) and 1 or .55}
         if not f and not ok then W.art(p,"lock",x+48,y+36,40) end
         D.rect(p,x,y+94,164,46,f and "#22598C" or ok and "#A7611D" or "#586B82",nil,9)
-        W.text(p,f and "好感 "..f.level.." 级" or ok and "可邀约" or hint,x,y+94,153,19,W.paper)
+        W.text(p,f and "好感 "..f.level.." 级" or ok and "可邀约" or short or hint,x,y+94,153,19,W.paper)
         if ready(v,s) then W.dot(p,x+85,y-121) end
         W.tap(p,"sage"..s.id,x,y,196,269,function()v.slot=1;detail(v,pos)end)
     end
