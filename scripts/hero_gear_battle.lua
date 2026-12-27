@@ -6,7 +6,7 @@ local campaign=require("hero_campaign")
 local auto=require("hero_auto")
 local M={}
 local lastSection,lastPanel,epoch,lastPets,lastFormation,lastEquipped
-local preview
+local context,previews
 local function clock()
     local now=math.floor(time:GetElapsedTime()*1000)
     epoch=epoch or os.time()*1000-now
@@ -63,8 +63,9 @@ function M.basePanel(core)
     local section=GD.main.heroResources
     local pets=GD.main.pets
     if not cached(section,pets) then
-        preview=nil
-        lastPanel=gear.panel(save.read(GD.main),nil,nil,nil,pets)
+        local inputs={}
+        lastPanel=gear.panel(save.read(GD.main),nil,nil,nil,pets,nil,inputs)
+        context,previews=inputs,nil
         lastPets,lastFormation,lastEquipped=pets,pets and pets.formation,pets and pets.equipped
         lastSection=section
     end
@@ -99,32 +100,55 @@ function M.equipmentChanged(core,action)
     core:applyPassives()
 end
 
--- 空闲帧只计算首件候选面板，不推进随机数、队列、计时或穿戴。结算时再按实际设置决定动作。
-function M.prepareDrop()
+local function prepareCandidate(worn,item)
+    local panel=gear.previewPanel(context,lastPanel,worn,item)
+    return {panel=panel,power=require("hero_power").calculate(panel)}
+end
+
+-- 一帧只准备当前批次的一件，不推进随机数、队列、计时或穿戴。
+function M.prepareDrop(pendingId)
     local st=GD.main
     local section=st and st.heroResources
     local g=section and section.gear
-    local item=g and g.pending and g.pending[1]
-    if not item or not auto.enabled(g) or not cached(section,st.pets) then return false end
-    local id=tonumber(item.id)
-    if preview and preview.base==lastPanel and preview.id==id then return false end
-    -- 预计算不可阻断正式更新。失败后仍由原有事务校验并回滚。
-    local ok,panel=pcall(function()
-        local state=save.read(st)
-        return gear.panel(state,state.gear.pending[1],nil,nil,st.pets)
-    end)
-    preview={base=lastPanel,id=id,panel=ok and panel or nil}
-    return true
+    if not (g and g.pending and g.pending[1] and auto.enabled(g) and cached(section,st.pets)) then return false end
+    local i=1
+    local id=pendingId and pendingId(i)
+    if not pendingId then id=tonumber(g.pending[1].id) end
+    if not id then return false end
+    if not previews or previews.first~=id then previews={first=id} end
+    while id and previews[id]~=nil do
+        i=i+1
+        id=pendingId and pendingId(i)
+    end
+    if not id then return false end
+    for _,item in ipairs(g.pending) do
+        if tonumber(item.id)==id then
+            -- 预计算失败不重试占帧，交给正式事务校验。
+            local ok,result=pcall(prepareCandidate,g.worn,item)
+            previews[id]=ok and result or false
+            return true
+        end
+    end
+    return false
+end
+
+local function candidate(draft,item)
+    local ready=previews and previews[item.id]
+    if ready then return ready.panel,ready.power end
+    if ready==false then return nil end
+    -- 刚清波就要结算，不能为了预计算推迟被动生效。
+    local ok,panel=pcall(gear.previewPanel,context,lastPanel,draft.gear.worn,item)
+    if ok then return panel end
+    -- 返回 nil 时由 gear.compare 走完整面板路径。
 end
 
 function M.resolveDrops(ids,core)
     local previous=GD.main.heroResources
     local before=cached(previous,GD.main.pets) and require("hero_power").calculate(lastPanel) or nil
     local now,day=clock()
-    local panel=before and preview and preview.base==lastPanel and preview.id==ids[1] and preview.panel
-    local ok,result=GD.CommitHeroDrops(ids,now,day,before,panel)
+    local ok,result=GD.CommitHeroDrops(ids,now,day,before,before and candidate or nil)
     if ok then
-        preview=nil
+        previews=nil
         retainPanel(previous,result.equippedPanel)
         result.equippedPanel=nil
         if result.equipped then M.equipmentChanged(core,result.equipped) end

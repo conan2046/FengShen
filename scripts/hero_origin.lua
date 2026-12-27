@@ -61,7 +61,7 @@ local function originBase(seed)
 end
 
 -- sources.equip 传入完整替换列表，空表表示卸下所有装备。advance 由当前称号独占。
-function M.panel(actor,sources,trace)
+function M.panel(actor,sources,trace,context)
     local seed,title=M.check(actor)
     local groups={advance={}}
     for name,values in pairs(sources or {}) do
@@ -79,7 +79,13 @@ function M.panel(actor,sources,trace)
     for _,v in ipairs(title.attributes) do
         table.insert(groups.advance,{type=v[1],up=v[2],scale=v[3],res=v[4],arg=v[5]})
     end
-    local panel=Attr.calculate(originBase(seed),groups,trace)
+    local initial=originBase(seed)
+    local panel=Attr.calculate(initial,groups,trace)
+    if context then
+        -- 只保留本次面板的静态来源。候选装备必须按原分组顺序合成，不能从成品战力倒扣。
+        groups.equip=nil
+        context.initial,context.sources=initial,groups
+    end
     panel.roleId,panel.professionId,panel.propId=seed.role,actor.profession,stats.roles[seed.role]
     panel.level,panel.title=actor.level,actor.title
     return panel

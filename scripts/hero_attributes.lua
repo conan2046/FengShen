@@ -51,6 +51,7 @@ function M.mergeValue(current, item, def)
     return mathx.number(value, def.key)
 end
 
+local fields = {"up", "scale", "res"}
 local function collect(groups, source, items, trace)
     local stage = assert(stageOf[source], "atrGroup 未配置 " .. tostring(source))
     local group = groups[stage]
@@ -63,10 +64,12 @@ local function collect(groups, source, items, trace)
             group[key] = total
             group[#group + 1] = total
         end
-        for _, field in ipairs({"up", "scale", "res"}) do
+        for _, field in ipairs(fields) do
             local value = item[field]
-            if value == nil then value = 0 end
-            total[field] = mathx.round(total[field] + mathx.number(value, source .. "." .. field), 4)
+            if value ~= nil then
+                value = mathx.number(value, source .. "." .. field)
+            end
+            total[field] = mathx.round(total[field] + (value or 0.0), 4)
         end
         if trace then
             total.sources = total.sources or {}

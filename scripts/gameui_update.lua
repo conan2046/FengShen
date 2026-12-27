@@ -447,7 +447,7 @@ return function(M, ctx)
         if not reserved and phase=="combat" and ctx.battle and ctx.battle.heroGear
             and not ctx.battleTestActive and GD.session.mode=="main"
             and GD.CanPrepareDrop(dt,time:GetElapsedTime()-frameStart) then
-            reserved=require("hero_gear_battle").prepareDrop()
+            reserved=require("hero_gear_battle").prepareDrop(require("hero_compare").pendingId)
         end
         if queue and not equipped and not reserved then reserved=refreshOne(dt,phase,frameStart) end
         CloudSave.FinishFrame(dt,phase,time:GetElapsedTime()-frameStart,reserved)
