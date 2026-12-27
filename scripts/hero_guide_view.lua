@@ -18,10 +18,9 @@ function M.pose(t)
     local alpha=t<=1.25 and move or curve((t-1.25)/.75,1,0,1)
     return 29-22.804995*move,50-46.62789*move,z/120,alpha
 end
-local function motion(layer,r,base)
-    local cx,cy=r.x-base.x+r.w/2,r.y-base.y+r.h/2
-    local turn=cy>base.h-176 and math.pi or 0
-    local reflect=(turn==0 and cx>base.w-138) or (turn~=0 and cx<138)
+local function motion(layer,r,width,cx,cy,flipped)
+    local turn=flipped and math.pi or 0
+    local reflect=(not flipped and cx>width-138) or (flipped and cx<138)
     local elapsed=0
     local function sprite(id,file,w,h,px,py,duration)
         local widget=UI.Panel{id=id,position="absolute",left=cx-px*w,top=cy-py*h,width=w,height=h,
@@ -69,15 +68,19 @@ function M.show(root,node,text,close)
         pointerEvents="box-none",zIndex=19000}
     local r=node:GetAbsoluteLayoutForHitTest()
     local base=root:GetAbsoluteLayout()
-    motion(layer,r,base)
     local cx,cy=r.x-base.x+r.w/2,r.y-base.y+r.h/2
-    local w=math.min(base.w-36,math.max(600,utf8.len(text)*28+190))
+    local flipped=cy>base.h-176
+    motion(layer,r,base.w,cx,cy,flipped)
+    -- 底栏短提示收窄，洞府上方给相邻的自动按钮留出空间。
+    local w=math.min(base.w-36,math.max(flipped and 516 or 600,utf8.len(text)*28+190))
     local h=135
     local right=cx>base.w/2
     local above=r.y-base.y>=h+36
     local x=math.max(18,math.min(base.w-w-18,cx-(right and w-86 or 86)))
-    local y=above and r.y-base.y-h-18 or r.y-base.y+r.h+174
-    if cy>base.h-176 then y=r.y-base.y-h-186 end
+    -- 气泡与手腕同侧时从指尖留出手势空间，避免再叠加半个按钮高度。
+    local distance=r.h/2+18
+    if flipped==above then distance=math.max(distance,120) end
+    local y=above and cy-h-distance or cy+distance
     y=math.max(18,math.min(base.h-h-18,y))
     local panel=UI.Panel{id="guide_tip",position="absolute",left=x,top=y,width=w,height=h,pointerEvents="box-none"}
     local bg=UI.Panel{position="absolute",left=0,top=0,width=w,height=h,pointerEvents="none",
