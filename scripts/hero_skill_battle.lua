@@ -343,8 +343,8 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
     local c={level=1,skill=s.id,group=s.id,usage=S.cfg.groups[s.slot].quality,
         scale={scale},kind=kind or "HurtSkill",element=element or "Phy",critType="critSkillDef"}
     if core.arena then
-        c.pvpMode,c.attackerPvp,c.targetPvp=true,true,true
-        c.attacker,c.target,c.ally=core.player,m,ally~=nil
+        D.arena(c,core.player,m)
+        c.ally=ally~=nil
         if c.usage==1 and not ally and c.kind=="HurtSkill" then
             c.front=core:frontTarget()
             if c.front then b=c.front.panel;c.targetPartner=c.front.spec~=nil end
@@ -360,7 +360,7 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
     if t<(m.chillTo or 0) then b=overlay(b,{[8]=-1500}) end
     if c.kind~="HurtDot" and not (spec and spec.hit==1)
         and not D.hit(a,b,{hitType="dodge",group=c.group,usage=c.usage},x.random) then
-        core:emit("onUnitDodge",m)
+        core:emit("onUnitDodge",c.front or m)
         return nil
     end
     if t<(m.vulnTo or 0) then b=overlay(b,{[53]=m.vulnerable*100});c.vulnerable=true end
@@ -406,7 +406,7 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
     local p=ally or core.player
     local absorbed=not ally and core.abyss and (core.abyss.absorb or 0)>0
     local amount=not ally and Rift.heal(core,x,a,b,action,c.kind,s.id)
-        or H.actionHeal({panel=a,hp=absorbed and 0 or p.hp,absorbs={}},{panel=b},action,math.floor(t*1000),c.kind,s.id)
+        or H.actionHeal({panel=a,hp=absorbed and 0 or p.hp,maxHp=p.maxHp,absorbs={}},{panel=b},action,math.floor(t*1000),c.kind,s.id)
     if amount>0 then
         if ally then ally.hp=math.min(ally.maxHp,ally.hp+amount) else core:healPlayer(amount) end
     end
@@ -427,7 +427,7 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
     end
     -- 反伤已由 thorns 结算含荆棘减免在内的乘区，不再走普通攻击或触发二次反弹。
     if c.kind=="HurtSkill" and m.heroPanel and A.get(b,74)>0 and result.totalHurt>0 then
-        local back=D.thorns(b,a,{},x.random)
+        local back=D.thorns(b,a,core.arena and D.arena({},m,core.player) or {},x.random)
         if back and back.main<0 then
             if ally then
                 local n=math.min(ally.barrier,-back.main)
@@ -950,14 +950,34 @@ local function endShield(core,x,t)
     elseif x.afterGuard>0 then x.reduction=t+6 end
 end
 
+local function regen(core,x)
+    local p=core.player
+    if p.hp<=0 or p.hp>=p.maxHp then return end
+    local now=math.floor(core.time*1000+.5)
+    if now<(p.nextRegen or 1000) then return end
+    local a=require("hero_gear_battle").panel(core)
+    local f=x and x.spirit and x.spirit.flags
+    if f and (f[16020] or f[16470] or f[1016110] or A.get(a,104)>0) then
+        a=Spirit.panel(core,x,a)
+    end
+    local amount=H.regenAmount(p,now,a)
+    if amount>0 then core:healPlayer(amount) end
+end
+
 function M.tick(core)
     local x=M.sync(core)
-    if not x or not core.player or core.player.hp<=0 then return end
+    if not core.player or core.player.hp<=0 then return end
+    if not x then
+        if core.heroGear and core.heroGear.main then regen(core) end
+        return
+    end
     if x.pass[1004] or x.pass[1008] then conditions(core,x,require("hero_gear_battle").panel(core)) end
     local t=core.time
     Spirit.tick(core,x,energy)
     if x.spirit then Proc.tick(core,x,require("hero_gear_battle").panel(core),Attack.broken) end
     if x.riftHp or x.spirit and x.spirit.season then Rift.tick(core,x,require("hero_gear_battle").panel(core),Attack.broken) end
+    if core.player.hp<=0 then return end
+    regen(core,x)
     move(core,x,t)
     endShield(core,x,t)
     if #x.queue>0 then
@@ -995,6 +1015,19 @@ function M.tick(core)
     if x.allies then updateAllies(core,x,t) end
 end
 
+-- 擂台的命中判定在攻击方，普通战斗在受击方。两条路径只派发一次闪避。
+local function dodgeEffects(core,x,a)
+    Spirit.dodge(core,x,a)
+    Rift.evade(core,x,core.time,false,a)
+    Attack.knives(core,x,a,"dodge")
+end
+function M.onDodge(core)
+    local x=M.sync(core)
+    if x and x.spirit and core.player.hp>0 then
+        dodgeEffects(core,x,Spirit.panel(core,x,require("hero_gear_battle").panel(core)))
+    end
+end
+
 function M.receive(core,m,dmg,ctx)
     local x=M.sync(core)
     if not m or dmg<=0 then return dmg end
@@ -1028,9 +1061,7 @@ function M.receive(core,m,dmg,ctx)
     local source=enemy(m,core)
     local defender=dodge>0 and overlay(a,{[8]=dodge*10000}) or a
     if not (ctx and ctx.trueHit) and not D.hit(source,defender,{hitType="dodge"},x.random) then
-        Spirit.dodge(core,x,a)
-        Rift.evade(core,x,t,false,a)
-        Attack.knives(core,x,a,"dodge")
+        dodgeEffects(core,x,a)
         if ctx then ctx.dodged=true end
         return 0
     end
@@ -1043,7 +1074,7 @@ function M.receive(core,m,dmg,ctx)
         if rate>0 then dmg=dmg*math.max(0,rate+Rules[18612].mods[2][2]/10000)/rate end
     end
     if not (ctx and ctx.resolved) then dmg=D.incoming(source,a,dmg,ctx) end
-    if A.get(a,158)>0 and x.random(0,10000)<A.get(a,158) then
+    if not (ctx and ctx.resolved) and A.get(a,158)>0 and x.random(0,10000)<A.get(a,158) then
         dmg=math.floor(dmg*5000/(5000+A.get(a,159))+.5)
     end
     if x.spirit then Attack.receive(core,x,m,ctx,a) end

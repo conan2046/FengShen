@@ -14,7 +14,7 @@ local function ready(x,k,t,channel,panel)
     local odds=r.odds
     -- 仅条件模式 1 的投射物吃引发率与倍率。
     if panel and (k==16130 or k==16180 or k==16230 or k==16270) then
-        odds=(odds+A.get(panel,88))*(1+A.get(panel,123)/10000)
+        odds=A.throwChance(panel,odds)
     end
     if (s.cool[key] or 0)>t or (odds<10000 and x.random()*10000>=odds) then return false end
     if r.cd>0 then s.cool[key]=t+r.cd/1000 end
@@ -73,7 +73,6 @@ function P.sync(x,f,t)
         elseif s.nextProc then s.nextProc[k]=nil end
     end
     if not f[16310] then s.free=nil end
-    if not f[16020] and not f[16470] then s.regen=nil end
 end
 -- 不修改原面板或其嵌套作用域。
 local function delta(a,k,n,arg)
@@ -147,7 +146,7 @@ function P.cast(core,x,id,u,a,restore)
     local f=s.flags
     if f[16090] and u<=2 then mark(s,16090+u,t) end
     if id==1040 and f[16030] then mark(s,16031,t) end
-    if id==1050 and f[16470] then mark(s,16471,t);s.regen=s.regen or t+1 end
+    if id==1050 and f[16470] then mark(s,16471,t) end
     if u==2 then
         if ready(x,16430,t) then
             local b=C[16430].params
@@ -216,7 +215,6 @@ function P.hit(x,t,id,u,critical)
     local s=x.spirit
     if u==2 and critical and not s.free and ready(x,16310,t) then s.free=true end
     if id==1010 and s.flags[16500] then mark(s,16501,t) end
-    if id==1150 and s.flags[16020] then s.regen=s.regen or t+1 end
     if id~=1150 and (x.untilTime[1150] or 0)>t and ready(x,16380,t) then
         x.untilTime[1150]=t+(x.untilTime[1150]-t)*(1-C[16380].params[1]/10000)
     end
@@ -254,12 +252,6 @@ function P.tick(core,x,base,broken)
             at=at+C[k].interval/1000
         end
         s.nextProc[k]=at
-    end
-    if s.regen and t>=s.regen then
-        local a=require("hero_spirit_battle").panel(core,x,base)
-        local rate=A.get(a,104)
-        if rate>0 then heal(core,a,core.player.maxHp*rate/10000) end
-        s.regen=(active(s,16471,t)>0 or (s.untilTime[16020] or 0)>t) and s.regen+1 or nil
     end
     if s.flags[16440] and active(s,16441,t)==0 then x.energy=math.min(A.get(base,94),x.energy) end
     for i=#s.shields,1,-1 do

@@ -8,12 +8,23 @@ local M={}
 function M.new(panel,hp)
     local max=A.get(panel,6)
     assert(max>0 and (not hp or (hp>=0 and hp<=max)),"生命范围无效")
-    return {panel=panel,hp=hp or max,shields={},absorbs={},limits={},delays={},nextRegen=0}
+    return {panel=panel,hp=hp or max,shields={},absorbs={},limits={},delays={},nextRegen=1000}
 end
 
 function M.shield(caster,base,scale,feeCount,feeScale,flat)
     local value=round(base*(scale/W+feeCount*feeScale/W)+flat)
-    return round(value*(1+A.get(caster,11)/W)*(1+A.get(caster,162)/W))
+    return round(value*(1+A.get(caster,11)/W)*math.max(0,1+A.get(caster,162)/W))
+end
+
+-- 灵宠护盾的到期时间沿用动作系统的秒，主角和灵宠共用相同的消耗顺序。
+function M.takePetShield(unit,seconds,amount)
+    local s=unit.petShield
+    if not s then return amount end
+    if seconds>=s.expiresAt then unit.petShield=nil;return amount end
+    local absorbed=math.min(s.amount,math.max(0,amount))
+    s.amount=s.amount-absorbed
+    if s.amount<=0 then unit.petShield=nil end
+    return amount-absorbed
 end
 
 -- 按 Buff、层的添加顺序存入，后加先扣。
@@ -62,8 +73,13 @@ function M.apply(target,hit,now)
     end
     if not hit.disableShield then
         local had=#target.shields>0
-        result.shieldMain=consume(target.shields,main)
-        result.shieldExtra=consume(target.shields,extra)
+        local left,other=main,extra
+        if target.petShield then
+            left=M.takePetShield(target,now/1000,main)
+            other=M.takePetShield(target,now/1000,extra)
+        end
+        result.shieldMain=main-left+consume(target.shields,left)
+        result.shieldExtra=extra-other+consume(target.shields,other)
         result.absorbed=result.shieldMain+result.shieldExtra
         result.broken=had and #target.shields==0
     end
@@ -71,7 +87,7 @@ function M.apply(target,hit,now)
     local remaining=main+extra-result.absorbed
     if remaining<=0 then return result end
     local amount=protect(target,remaining,now)
-    local max=A.get(target.panel,6)
+    local max=target.maxHp or A.get(target.panel,6)
     if not hit.real then
         for _,buff in ipairs(target.limits) do
             if buff.layers>0 and buff.rate>0 then
@@ -125,25 +141,29 @@ end
 function M.heal(target,value)
     if value<=0 then return 0 end
     value=math.max(0,value-consume(target.absorbs,value))
-    local max=A.get(target.panel,6)
-    if value<=0 or target.ignoreHP or target.hp==max then return 0 end
-    local before=target.hp
+    local max=target.maxHp or A.get(target.panel,6)
     local cap=max*(1-(target.injuryRate or 0)/W)
+    if value<=0 or target.ignoreHP or target.hp>=cap then return 0 end
+    local before=target.hp
     target.hp=math.min(max,round(math.min(cap,before+value)))
     return target.hp-before
 end
 
-local function treatment(panel,base)
-    return round(base*(1+(A.get(panel,54)-A.get(panel,55))/W)*(1+A.get(panel,161)/W))
+local function treatment(panel,base,bonus)
+    local rate=1+(A.get(panel,54)-A.get(panel,55))/W+(bonus or 0)
+    return round(base*math.max(0,rate)*math.max(0,1+A.get(panel,161)/W))
 end
 
 M.treatment=treatment
-function M.regen(target,now)
-    local panel=target.panel
-    local max,rate=A.get(panel,6),A.get(panel,104)
-    if target.hp>=max or rate==0 or now<target.nextRegen then return 0 end
+-- 常驻和临时的每秒回复共用角色时钟。由各战场的治疗入口处理吸收与表现。
+function M.regenAmount(target,now,panel,bonusRate,bonusHealing)
+    local max,rate=target.maxHp or A.get(panel,6),A.get(panel,104)+(bonusRate or 0)
+    if target.hp<=0 or target.hp>=max or rate<=0 or now<(target.nextRegen or 1000) then return 0 end
     target.nextRegen=now+1000
-    return M.heal(target,treatment(panel,max*rate/W))
+    return treatment(panel,max*rate/W,bonusHealing)
+end
+function M.regen(target,now)
+    return M.heal(target,M.regenAmount(target,now,target.panel))
 end
 
 -- 仅在允许吸血、双方处于敌对阵营且来源在场时调用。

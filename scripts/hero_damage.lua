@@ -44,6 +44,14 @@ function M.hit(a,b,c,rng)
     return W*rng() <= rate
 end
 
+-- 只供擂台双方和所属技能使用。战力和后段增伤来自本场实例。
+function M.arena(c,owner,target)
+    c.pvpMode,c.attackerPvp,c.targetPvp=true,true,true
+    c.attacker,c.target=owner,target
+    c.linkAdd=owner.arenaBoost or 1
+    return c
+end
+
 -- 原怪物基础攻防由 resolveHit 结算。只补新面板乘区，避免重复减防。
 local function scene(a,b,c)
     local kind=c and c.attackerPvp and c.targetPvp and "pvp" or "pve"

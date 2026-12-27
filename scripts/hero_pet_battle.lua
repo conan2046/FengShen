@@ -43,6 +43,10 @@ function M.create(owner,previous,member)
     if s.item==6021 then traits[#traits+1]={type=49,up=math.floor(passive[1]*10000+.5)} end
     if s.item==6031 then traits[#traits+1]={type=6,scale=math.floor(passive[1]*10000+.5)} end
     local panel=A.calculate(initial,{attendantSkill=traits})
+    if owner.arenaBalance then
+        -- 生命、竞技增伤已随主角继承。治疗和护盾需要单独应用，轮换时取当前档。
+        panel.values[161],panel.values[162]=owner.arenaBalance,owner.arenaBalance
+    end
     local attack=Growth.skill(v,2)
     local active,_,args=Growth.skill(v,3)
     local def={id=s.id,name=s.name,attackIntervalSecBp=math.max(attack.cd,attack.castMs)*10,
@@ -68,7 +72,7 @@ function M.create(owner,previous,member)
         pet.alive,pet.deaths,pet.reviveLeft=previous.alive,previous.deaths,previous.reviveLeft
         pet.attackLeft,pet.skillLeft=previous.attackLeft,previous.skillLeft
         pet.energy,pet.energyCap,pet.effects=previous.energy,previous.energyCap,previous.effects
-        pet.bannerGuard=previous.bannerGuard
+        pet.bannerGuard,pet.nextRegen=previous.bannerGuard,previous.nextRegen
     end
     return pet
 end
@@ -172,12 +176,14 @@ function M.hit(core,pet,target,incoming,multiplier,skill,element)
         element=element or "Phy",hitType="dodge",critType="critDef",level=1,attackerPartner=not incoming,
         targetPartner=incoming,scale={math.floor((multiplier or 1)*10000+.5)}}
     if core.arena then
-        c.pvpMode,c.attackerPvp,c.targetPvp=true,true,true
-        c.attacker,c.target=core.player,target
+        if incoming then D.arena(c,target,core.player) else D.arena(c,core.player,target) end
     end
-    if not D.hit(a,b,c,roll) then return {dodged=true,dmg=0} end
+    if not D.hit(a,b,c,roll) then
+        if core.arena and not incoming then core:emit("onUnitDodge",target) end
+        return {dodged=true,dmg=0}
+    end
     c.critical=D.crit(a,b,c,roll)
     local result=D.direct(a,b,c,roll)
-    return {dodged=false,crit=c.critical,extra=result.additional~=0,dmg=math.max(1,math.floor(result.totalHurt+.5))}
+    return {dodged=false,crit=c.critical,kind=c.kind,blocked=result.blocked,extra=result.additional~=0,dmg=math.max(1,math.floor(result.totalHurt+.5))}
 end
 return M

@@ -61,8 +61,51 @@ function M.pack(snapshot)
         skills=snapshot.skills,level=snapshot.level,panel=mapKeys(snapshot.panel,tostring)}
 end
 
-local function unit(snapshot,camp,rng)
+-- warConfig.pvpBalanceBuff 与 gSkillBuff 320–325、3001–3999 的等差段。
+-- 仅改 mapKeys 拷贝出的对局面板。匹配战力、存档和防守快照均保持开战前的值。
+local function balance(panel,tier)
+    if tier<0 or tier>=1005 then return end
+    local v=panel.values
+    if tier<6 then
+        v[60]=(v[60] or 0)+(5-tier)*1000
+    else
+        local old=v[128] or 0
+        v[128]=old+(tier-5)*1000
+        v[6]=math.floor(v[6]*(10000.0+v[128])/(10000+old)+.5)
+    end
+    panel.arenaBalance=-4000
+    v[161],v[162]=(v[161] or 0)-4000,(v[162] or 0)-4000
+end
+
+-- 301 每 3 秒刷新叠层，302 在第 25 秒加入，之后每 5 秒触发下一级。
+-- 同一个增益的层数相加，不同增益的伤害系数相乘。
+local function advanceBalance(u,t)
+    if not u.base.arenaBalance or t<u.balanceAt then return end
+    local stacks=t//3000
+    local stages=math.max(0,t//5000-4)
+    u.balanceAt=math.min((stacks+1)*3000,(stages+5)*5000)
+    local up=(stacks-u.balanceStacks)*500
+    local healing=0
+    if stages>0 then
+        local n=stages-1
+        u.arenaBoost=1.2*(1+.3*n)*(1+.4*math.max(0,n-1))*(1+.5*math.max(0,n-2))
+        healing=-4000-1000*(1+n*(n+1)//2)-u.base.arenaBalance
+    end
+    u.balanceStacks=stacks
+    u.base.arenaBalance=u.base.arenaBalance+healing
+    local function grant(panel)
+        local v=panel.values
+        v[60]=(v[60] or 0)+up
+        v[161],v[162]=(v[161] or 0)+healing,(v[162] or 0)+healing
+    end
+    grant(u.base)
+    local pet=u.core.heroGear.petUnit
+    if pet then grant(pet.panel) end
+end
+
+local function unit(snapshot,camp,rng,tier)
     local panel=mapKeys(snapshot.panel,tonumber)
+    balance(panel,tier)
     local team=panel.formation
     if team then
         for _,v in pairs(team.slots) do v.s=assert(Roster.byId[v.species]) end
@@ -72,6 +115,7 @@ local function unit(snapshot,camp,rng)
     panel.base=panel.base or {atk=Attr.get(panel,4),def=Attr.get(panel,5),hpMax=Attr.get(panel,6)}
     local u=Health.new(panel)
     u.base,u.maxHp,u.alive,u.rt=panel,u.hp,true,{wx=84}
+    u.balanceAt,u.balanceStacks,u.isLive=3000,0,true
     u.horse=Ride.new(panel,0,rng)
     u.rideAt=u.horse and u.horse.nextAt or math.huge
     local aid=snapshot.aid or {}
@@ -145,13 +189,17 @@ local function bind(u,v,events,rng)
     core.monsters,core.events,core.ms={v},events,0
     function core:emit(kind,value)
         if kind=="onShield" and self.cast then self.cast.shield=value end
-        if kind=="onUnitDodge" and self.cast then
-            local hits=self.cast.hits
-            hits[#hits+1]={miss=true}
+        if kind=="onUnitDodge" then
+            if self.cast then
+                local hits=self.cast.hits
+                hits[#hits+1]={miss=true}
+            end
+            if value==v then Art.onDodge(v.core) end
         end
     end
     function core:healPlayer(amount)
         if u.hp<=0 then return 0 end
+        if self.time<(u.petBlessTo or 0) then amount=amount*(1+u.petHealing) end
         local n=Health.heal(u,amount)
         if self.cast then self.cast.heal=(self.cast.heal or 0)+n end
         return n
@@ -202,6 +250,7 @@ local function bind(u,v,events,rng)
         if attacker.horse then Ride.record(attacker.horse,target,now,result.lost) end
         revive(target,ev)
         target.alive=target.hp>0
+        target.isLive=target.alive
         if not target.alive then Art.onKill(attacker.core) end
         return result.lost
     end
@@ -258,7 +307,12 @@ function M.run(left,right,seed,step)
         if lo then return lo+stream:nextInt(hi-lo+1) end
         return stream:nextInt(0xffffffff)/0xffffffff
     end
-    local a,b=unit(left,1,rng),unit(right,2,rng)
+    local function score(snapshot)
+        local v=snapshot.panel.values
+        return tonumber(v[142] or v["142"]) or 0
+    end
+    local tier=math.floor((score(left)+score(right))/20)
+    local a,b=unit(left,1,rng,tier),unit(right,2,rng,tier)
     for _,u in ipairs({a,b}) do
         local petSeed=(seed ~ (0x78A49C5D+u.camp)) & 0xffffffff
         local stream=Random(petSeed==0 and 1 or petSeed)
@@ -276,12 +330,12 @@ function M.run(left,right,seed,step)
         local count=#events
         for _,u in ipairs(pair) do
             u.core.time,u.core.ms=t/1000,t
+            advanceBalance(u,t)
             if u.horse then
                 u.panel=Ride.syncHealth(u.horse,u,u.base,Ride.panel(u.horse,u.base,t))
                 u.core.heroGear.horse=u.horse
             end
             u.heroPanel=Art.defensePanel(u.core,u.panel)
-            Health.regen(u,t)
         end
         if tick==t then
             tick=tick+50
@@ -362,7 +416,7 @@ function M.field(st,seed,rival,play)
             while pending[1] and pending[1].at<=core.time+1e-8 do
                 local v=table.remove(pending,1)
                 for i=v.first,v.last do hit(v.events[i]) end
-                p.hp,m.hp,m.maxHp=v.hp,v.enemy,v.max
+                p.hp,p.maxHp,m.hp,m.maxHp=v.hp,v.playerMax,v.enemy,v.max
                 if m.hp<=0 and m.alive then m.alive=false;core:emit("onKill",m,0) end
             end
             play("frame",view)
@@ -398,7 +452,7 @@ function M.field(st,seed,rival,play)
                 end
             end
         end
-        pending[#pending+1]={at=t+delay,first=seen+1,last=#events,events=events,hp=a.hp,enemy=b.hp,max=b.maxHp}
+        pending[#pending+1]={at=t+delay,first=seen+1,last=#events,events=events,hp=a.hp,playerMax=a.maxHp,enemy=b.hp,max=b.maxHp}
         seen=#events
     end
 end
