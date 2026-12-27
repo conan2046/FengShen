@@ -220,6 +220,8 @@ function HandleAppWillEnterBackground()
     if not GD.SaveNow() then
         GD.main.lastExitAt = previousExit
         print("[offline] 进入后台时保存失败")
+    else
+        CloudSave.FlushSavedCombat()
     end
     GD.offlineSessionActive = false
 end
@@ -252,7 +254,7 @@ function Stop()
     if pendingLayer then pendingLayer:Destroy();pendingLayer=nil end
     if gameReady and GD.main then
         GD.main.lastExitAt = backgroundSince or os.time()
-        GD.SaveNow()
+        if GD.SaveNow() then CloudSave.FlushSavedCombat() end
     end
     UI.Shutdown()
     AtlasBatch.CollectRetired()

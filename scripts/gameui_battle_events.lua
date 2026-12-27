@@ -380,7 +380,10 @@ return function(M, ctx)
             M.RefreshPetMascot()
             M.RefreshPetRedDot()
             if ctx.pageShown=='pet' then M.PetUI.Refresh() end
-            if GD.main.cloudSaveMode == "layer" then CloudSave.Push("auto") end
+            if GD.main.cloudSaveMode == "layer" then
+                if M.rt and M.frameRefreshPending then M.frameRefreshPending.combatSync=GD.main
+                else CloudSave.Push("auto") end
+            end
             if not M.rt then
                 M.ShowTips(GD.TXT("clear_title") .. "  " .. GD.TXT("clear_body", newLayer))
             end

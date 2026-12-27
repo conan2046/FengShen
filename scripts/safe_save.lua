@@ -43,6 +43,87 @@ local function writeVerified(path, text, openFile, readMode, writeMode, web)
     return called and written == true and read(path,openFile,readMode,web) == text
 end
 
+-- Web 战斗使用同目录、同格式的已提交快照。只有 .combat 可恢复，.pending 永不读档。
+-- 主文件在两次归档之间保持不变，替换快照不碰主文件或 .previous。
+function M.CombatFile(path,fs,openFile,readMode,writeMode)
+    return {path=path,slot=path..".combat",fs=fs,open=openFile,r=readMode,w=writeMode}
+end
+
+local function readWeb(job,path)
+    return read(path,job.open,job.r,true)
+end
+
+local function matches(job,path,text)
+    return job.fs:FileExists(path) and readWeb(job,path)==text
+end
+
+function M.Checkpoint(job,text)
+    local tmp=job.path..".pending"
+    if not job.pending then
+        if job.fs:FileExists(job.slot) then return false,"发现未处理的战斗快照",true end
+        job.original=readWeb(job,job.path)
+        if not job.original then return false,"原存档不可读",true end
+    elseif job.pending==text and matches(job,job.slot,text) then
+        return true
+    end
+    if not writeVerified(tmp,text,job.open,job.r,job.w,true) then
+        return false,"战斗快照暂存失败",false
+    end
+    -- 有些宿主移动成功仍返回 false，按目标内容确定提交结果。
+    job.fs:Rename(tmp,job.slot)
+    if readWeb(job,job.slot)~=text then
+        local unchanged=job.pending and matches(job,job.slot,job.pending)
+            or not job.pending and not job.fs:FileExists(job.slot)
+        return false,"战斗快照替换失败",not unchanged
+    end
+    job.pending=text
+    return true
+end
+
+-- 每步只处理一个阶段。备份后若又有击杀，原主档未变，下一步直接归档最新快照。
+function M.Step(job)
+    if not job.pending then return true end
+    if not matches(job,job.path,job.original) then return false,"归档前主存档已变化",true end
+    if not job.backed then
+        if not writeVerified(job.path..".previous",job.original,job.open,job.r,job.w,true) then
+            return false,"旧存档备份失败",false
+        end
+        job.backed=true
+        return true
+    end
+    if not matches(job,job.slot,job.pending) then return false,"战斗快照已变化",true end
+    job.fs:Rename(job.slot,job.path)
+    local actual=readWeb(job,job.path)
+    if actual~=job.pending then
+        local retry=actual==job.original and matches(job,job.slot,job.pending)
+        return false,"战斗归档失败，保留快照与备份",not retry
+    end
+    if job.fs:FileExists(job.slot) then return false,"战斗快照未移除",true end
+    job.pending,job.original,job.backed=nil,nil,nil
+    return true
+end
+
+function M.Flush(job)
+    while job.pending do
+        local ok,reason,block=M.Step(job)
+        if not ok then return false,reason,block end
+    end
+    return true
+end
+
+function M.Recover(job,validate)
+    if not job.fs:FileExists(job.slot) then return true end
+    local original=readWeb(job,job.path)
+    local text=readWeb(job,job.slot)
+    local called,valid=false,false
+    if original and text then called,valid=pcall(validate,text) end
+    if not called or not valid then
+        return false,"战斗快照或原档无效，保留文件并禁止覆盖",true
+    end
+    job.original,job.pending=original,text
+    return M.Flush(job)
+end
+
 function M.Write(path, text, fs, openFile, readMode, writeMode)
     local web = GetPlatform and GetPlatform() == "Web"
     local staged, backup = path..'.pending', path..'.previous'
