@@ -42,11 +42,25 @@ function M.active(run)
         and GD.main and GD.main.heroResources and GD.main.heroResources.gear~=nil
 end
 
+local function cached(section,pets)
+    return lastSection==section and lastPets==pets
+        and (not pets or lastFormation==pets.formation and lastEquipped==pets.equipped)
+end
+
+-- 仅对白名单战斗事务续用面板。穿戴、升级、首通奖励和其他养成仍按快照失效。
+local function retainPanel(previous)
+    local current=GD.main.heroResources
+    if cached(previous,GD.main.pets) and previous.actor.level==current.actor.level
+        and previous.actor.title==current.actor.title and previous.gear.world==current.gear.world then
+        lastSection=current
+    end
+end
+
 function M.panel(core)
     if core and core.run and core.run.riftPanel then return core.run.riftPanel end
     local section=GD.main.heroResources
     local pets=GD.main.pets
-    if lastSection~=section or lastPets~=pets or pets and (lastFormation~=pets.formation or lastEquipped~=pets.equipped) then
+    if not cached(section,pets) then
         lastPanel=gear.panel(save.read(GD.main),nil,nil,nil,pets)
         lastPets,lastFormation,lastEquipped=pets,pets and pets.formation,pets and pets.equipped
         lastSection=section
@@ -66,6 +80,25 @@ end
 function M.change(req)
     req.now,req.day=clock()
     return GD.ChangeHeroResources("gear",tonumber(GD.main.heroResources.sequence.gear)+1,req)
+end
+
+-- 与弹窗和动画解耦，自动和手动穿戴都在持久化成功后同步战斗。
+function M.equipmentChanged(core,action)
+    if action=="dismantle" or not (core and core.player) then return end
+    core.evolvedSkills={}
+    core:applyPassives()
+end
+
+function M.resolveDrops(ids,core)
+    local previous=GD.main.heroResources
+    local before=cached(previous,GD.main.pets) and require("hero_power").calculate(lastPanel) or nil
+    local now,day=clock()
+    local ok,result=GD.CommitHeroDrops(ids,now,day,before)
+    if ok then
+        if result.equipped then M.equipmentChanged(core,result.equipped)
+        else retainPanel(previous) end
+    end
+    return ok,result
 end
 
 local function publish(core,result,monster)
@@ -92,6 +125,7 @@ function M.flush(core)
             if req.action=="kill" then req.delegate=GD.main.equipmentState.autoDelegate end
         end
     end
+    local previous=GD.main.heroResources
     local ok,receipts=GD.CommitCombatResources(queue,session.run)
     if not ok then
         if not session.failed then publish(core,{error=receipts}) end
@@ -100,11 +134,14 @@ function M.flush(core)
     end
     -- 先提交整批再发通知，避免回调重入时重放已扣费或已发奖的请求。
     session.queue,session.failed={},nil
+    local keep=true
     for i,req in ipairs(queue) do
         local result=receipts[i]
+        if req.action~="cast" and req.action~="kill" and req.action~="room" and req.action~="start" then keep=false end
         if req.action=="start" then session.run=result.run end
         if req.action=="boss" then session.settled=true;session.jumpTo=result.jumpTo end
     end
+    if keep then retainPanel(previous) end
     for i,req in ipairs(queue) do
         local result=receipts[i]
         if result.autoDismantled or result.items and #result.items>0 or result.grants and #result.grants>0 then

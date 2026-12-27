@@ -8,22 +8,22 @@ local GD=require("gamedata")
 local M={}
 local order={}
 for i,def in ipairs(require("hero_stats_config").attributes) do order[def.atrType]=i end
-local function itemView(item)
+function M.itemView(item)
     local spec=assert(gear.item(item.configId))
     return {id=item.id,configId=item.configId,level=item.level,slot=spec.slot,
         quality=spec.quality,attrs=item.attrs}
 end
 
-function M.state()
-    local st=save.read(GD.main)
+function M.state(snapshot)
+    local st=snapshot or save.read(GD.main)
     if not st or not st.gear then return end
     local model={source=st,pets=GD.main.pets,items={},equipped={},pending={}}
     for key,v in pairs(st.gear.worn) do
-        table.insert(model.items,itemView(v))
+        table.insert(model.items,M.itemView(v))
         model.equipped[key]=v.id
     end
     for _,v in ipairs(st.gear.pending) do
-        local item=itemView(v)
+        local item=M.itemView(v)
         table.insert(model.pending,item)
         table.insert(model.items,item)
     end
@@ -72,8 +72,11 @@ function M.delta(model,id)
     return gear.compare(model.source,id,model.pets).delta
 end
 
-function M.change(action,id,oldId)
-    return require("hero_gear_battle").change({action=action,id=id,oldId=oldId})
+function M.change(action,id,oldId,core)
+    local battle=require("hero_gear_battle")
+    local ok,result=battle.change({action=action,id=id,oldId=oldId})
+    if ok then battle.equipmentChanged(core,action) end
+    return ok,result
 end
 
 return M

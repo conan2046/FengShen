@@ -57,12 +57,35 @@ function M.enqueue(items,origin)
     end
 end
 
+-- 只在波间把编号交给结算层。回执成功才出队，坐标、飞入动画和弹窗只在这里处理。
+local function consumeDrops(opt,adapter)
+    local ids={}
+    for i=1,math.min(#queue,6) do ids[i]=queue[i].id end
+    local ok,result=require("hero_gear_battle").resolveDrops(ids,opt.battle)
+    if not ok then
+        if not queue[1].warned and opt.notify then opt.notify(result,"warning") end
+        queue[1].warned=true
+        return
+    end
+    local entries={}
+    for i=1,result.consumed do entries[i]=table.remove(queue,1) end
+    for _,v in ipairs(result.actions) do
+        if opt.changed then opt.changed(v.action,adapter.itemView(v.item),entries[v.index].origin,true) end
+    end
+    if result.consumed==0 then return result.manual end
+end
+
 function M.tick(opt,affixInfo,selected,inspect)
     if overlay or (not selected and #queue==0) then return end
     local adapter=opt.hero and require("hero_gear_view")
+    local manual
+    if adapter and not selected then
+        manual=consumeDrops(opt,adapter)
+        if not manual then return end
+    end
     local getState=adapter and adapter.state or opt.getState
     local change=adapter and adapter.change or opt.change
-    local state=getState()
+    local state=manual and adapter.state(manual.state) or getState()
     if not state then M.clear();return end
     if inspect then
         local item=E.Find(state,selected)
@@ -85,17 +108,7 @@ function M.tick(opt,affixInfo,selected,inspect)
     local function notify(msg,kind) if opt.notify then opt.notify(msg,kind or "warning") end end
     local delta,left,right
     if adapter then
-        delta=adapter.delta(state,id)
-        if not selected then
-            local action=require("hero_auto").decision(state.source.gear,candidate,worn,delta)
-            if action then
-                local ok=require("hero_gear_battle").change({action="autoResolve",expected=action,id=id,oldId=oldId})
-                if ok then
-                    if opt.changed then opt.changed(action,candidate,entry.origin) end
-                    return
-                end
-            end
-        end
+        delta=manual and manual.id==id and manual.delta or adapter.delta(state,id)
         if entry and entry.origin and opt.manualDrop then opt.manualDrop(candidate,entry.origin) end
         left,right=adapter.card(worn,state.source),adapter.card(candidate)
     else
@@ -118,7 +131,10 @@ function M.tick(opt,affixInfo,selected,inspect)
             if not current or current.slot~=slot or now.equipped[slot]~=oldId then
                 close();return
             end
-            if change(action,id,oldId) then
+            local ok
+            if adapter then ok=change(action,id,oldId,opt.battle)
+            else ok=change(action,id,oldId) end
+            if ok then
                 close()
                 if opt.changed then opt.changed(action,current) end
             end

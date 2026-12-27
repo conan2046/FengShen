@@ -28,7 +28,7 @@ function M.read(main)
     local section=main.heroResources
     if section==nil then return nil,"legacy" end
     assert(type(section)=="table" and (section.version=="1" or section.version=="2"),"战斗资源版本无效")
-    return R.restore(convert(section,false))
+    return R.restoreDecoded(convert(section,false))
 end
 
 -- 只读试转。保留不可直接兑换的所有原字段，试算用独立副本，拒绝覆盖已有资源段。
@@ -67,18 +67,26 @@ function M.prepareCombat(main,queue,runId)
     local receipts={}
     for i,req in ipairs(queue) do
         local result
-        if req.action=="cast" then
-            state,result=R.cast(state,state.sequence.cast+1,req.now,true,req.cost or 1,0,req.day)
-        else
+        if req.action~="cast" then
             assert(combatActions[req.action],"无效的战斗队列请求")
             req.run=runId
-            state,result=R.gear(state,state.sequence.gear+1,req,main.pets)
-            if req.action=="start" then runId=result.run end
         end
+        state,result=R.applyCombat(state,req,main.pets)
+        if req.action=="start" then runId=result.run end
         assert(result and not result.duplicate,"战斗回执无效")
         receipts[i]=result
     end
     return convert(state,true),receipts
+end
+
+function M.prepareDrops(main,ids,now,day,before)
+    local draft=assert(M.read(main))
+    local result=R.resolveDrops(draft,ids,now,day,main.pets,before)
+    if #result.actions==0 then
+        if result.manual then result.manual.state=draft end
+        return main.heroResources,result
+    end
+    return convert(draft,true),result
 end
 
 ---@return table section
