@@ -1,4 +1,6 @@
 # Build artifacts & runtime state
+/tower_save_main.json
+/tower_save_main.json.previous
 .build/
 dist/
 .cli/
