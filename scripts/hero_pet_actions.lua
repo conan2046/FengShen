@@ -2,6 +2,7 @@
 local A=require("hero_attributes")
 local H=require("hero_health")
 local Battle=require("hero_pet_battle")
+local Timing=require("hero_timing")
 local Pet=require("realtime_pet")
 local M={}
 local function roll(core,rate) return core.activePetRng:float()<rate end
@@ -339,7 +340,8 @@ function M.update(core,p,dt,m)
     if amount>0 then p.hp=math.min(p.maxHp,p.hp+amount) end
     if id==6015 then energy(p,3*dt) end
     if id==6020 then e.frenzy=(1-p.hp/p.maxHp)*100*p.passive[1] end
-    local haste=1+A.get(p.panel,42)/10000+(e.frenzy or 0)+(e.accel or 0)+commanders*.1
+    local aura=Battle.opposingAura(core)
+    local haste=1+Timing.haste(p.panel,aura and aura[105])/10000+(e.frenzy or 0)+(e.accel or 0)+commanders*.1
     if t<(e.hasteTo or 0) then haste=haste+e.haste end
     if id==6024 and p.args[2] then
         local count=#e.summons+(core.player.hp>0 and 1 or 0)
@@ -374,7 +376,9 @@ function M.update(core,p,dt,m)
     local fee=ready(p,id)
     if fee then
         if id~=6027 then p.energy=p.energy-fee end
-        p.skillLeft=a.cd/1000
+        local panel=p.panel
+        if aura and aura[44] and a.cd>0 then panel=require("hero_spirit_proc").delta(panel,44,aura[44]) end
+        p.skillLeft=Timing.cooldown(panel,a)/1000
         p.attackLeft=math.max(.001,a.castMs/1000)
         for _=1,repeats(core,p) do
             if not p.alive then break end

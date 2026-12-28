@@ -1,6 +1,7 @@
 -- 动作按整次施法选一次，效果概率则由对应的命中、受击或到期事件独立判定。
 local C=require("hero_rune_config")
 local A=require("hero_attributes")
+local Timing=require("hero_timing")
 local groups=require("hero_skill_config").groups
 local M={}
 local function choose(routes,rng)
@@ -29,7 +30,7 @@ function M.ally(owner,role,rate,rng)
     local pick=math.max(1,math.ceil(rng()*#spec.variants))
     return panel,spec,C.tiers[spec.variants[pick]*10+4]
 end
-function M.allyAction(unit,t)
+function M.allyAction(unit,t,lower)
     local tier=unit.extra
     local bonus=1+A.get(unit.panel,95)/10000+(t<unit.restore and .2 or 0)
     local route,sid,v,q
@@ -47,7 +48,7 @@ function M.allyAction(unit,t)
             unit.wind=t+12
         end
     end
-    local speed=1+A.get(unit.panel,42)/10000+(t<unit.wind and unit.windCount*.04 or 0)+(t<unit.haste and .5 or 0)
+    local speed=1+Timing.haste(unit.panel,lower)/10000+(t<unit.wind and unit.windCount*.04 or 0)+(t<unit.haste and .5 or 0)
     return sid,v,q,route,route.duration/1000/math.max(.01,speed)
 end
 function M.check(id,s,panel,rng)

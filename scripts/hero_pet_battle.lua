@@ -27,13 +27,10 @@ function M.create(owner,previous,member)
     local traits={}
     if banner then for _,a in ipairs(banner.attrs) do traits[#traits+1]=a end end
     for _,t in ipairs(team.traits) do traits[#traits+1]=t end
-    -- 从已保存的上阵槽重建阵容光环，旧防守快照也能使用。敌方光环由对手结算。
-    for i=1,3 do
-        local ally=team.slots and team.slots[i]
-        if ally and ally.s.item~=6018 and ally.s.item~=6023 then
-            local halo=require("hero_pet_roster").halo(ally)
-            for _,a in ipairs(halo) do traits[#traits+1]=a end
-        end
+    -- 旧防守快照只有阵位。命中已由主角完整继承，闪避继承为零，仍需单独加光环。
+    local halo=team.halo or require("hero_pet_roster").auras(team.slots)
+    for _,a in ipairs(halo) do
+        if a.type~=7 or s.inherit[4]~=10000 then traits[#traits+1]=a end
     end
     -- 侍从专属增减伤只在主战灵宠的面板结算一次。
     if A.get(owner,89)~=0 then traits[#traits+1]={type=47,up=A.get(owner,89)} end
@@ -88,6 +85,7 @@ end
 
 function M.enter(core,pet)
     local team=core.heroGear.petOwner.formation
+    if core.heroGear.resting then core.heroGear.resting[pet.uid]=nil end
     if team.banner and team.banner[69998] then
         pet.energy=math.min(pet.energyCap,pet.energy+100)
         pet.bannerGuard=(core.time or 0)+3
@@ -101,48 +99,59 @@ local function leave(player)
     player.petProtection,player.petShield,player.petCommand=nil,nil,nil
     player.petCharge,player.petHealing=nil,nil
 end
-local function rotate(core,pet,owner)
-    local team=owner.formation
-    if not pet or pet.alive or not team.banner or team.banner.rotate==0 then return pet end
-    local h=core.heroGear
-    local resting=h.resting or {}
-    h.resting=resting
-    local now=core.time or 0
-    for step=1,team.banner.rotate do
-        local slot=((pet.spec.slot or 1)-1+step)%(team.banner.rotate+1)+1
-        local nextMember=team.slots[slot]
-        if nextMember and (resting[nextMember.uid] or 0)<=now then
-            resting[pet.uid]=now+pet.reviveLeft
-            local replacement=M.create(owner,nil,nextMember)
-            if resting[nextMember.uid] then
-                replacement.hp=math.max(1,math.floor(replacement.maxHp*replacement.rules.reviveHpBp/10000))
-            end
-            leave(core.player)
-            M.enter(core,replacement)
-            h.petUnit=replacement
-            core:emit("onActivePet","begin",replacement)
-            return replacement
+-- 万灵幡仅接续从主战起连续非空的阵位。助战换位跟随正在出手的实例。
+local function choose(team,oldTeam,pet,resting,now)
+    if not team or not team.main then return end
+    local first=team.main
+    if not team.banner or team.banner.rotate==0 then return first end
+    local n=1
+    while n<=team.banner.rotate and team.slots[n+1] do n=n+1 end
+    if pet and oldTeam and oldTeam.main and first.uid==oldTeam.main.uid then
+        for i=1,n do
+            if team.slots[i].uid==pet.uid then first=team.slots[i];break end
         end
     end
-    return pet
+    if not resting or (resting[first.uid] or 0)<=now then return first end
+    for step=1,n-1 do
+        local v=team.slots[((first.slot or 1)-1+step)%n+1]
+        if (resting[v.uid] or 0)<=now then return v end
+    end
+    return first
 end
+
 function M.sync(core,pet)
     local h=core.heroGear
     local owner=require("hero_gear_battle").basePanel(core)
-    if h.petOwner==owner then return rotate(core,pet,owner) end
-    h.petOwner=owner
     local team=owner.formation
+    local same=h.petOwner==owner
+    if same and (not pet or pet.alive or not team or not team.banner or team.banner.rotate==0) then return pet end
+    local now=core.time or 0
+    if pet and not pet.alive then
+        h.resting=h.resting or {}
+        h.resting[pet.uid]=now+pet.reviveLeft
+    end
+    local member=choose(team,h.petOwner and h.petOwner.formation,pet,h.resting,now)
+    if same and member==pet.spec then return pet end
+    h.petOwner=owner
     h.petEnemy=team and team.enemy
     h.drainAmount=team and team.drain
     if not team or not team.drain then h.petDrain=nil
     elseif not h.petDrain then h.petDrain=2 end
-    local member=pet and team and team.banner and team.slots[pet.spec.slot or 1]
-    if member and (member.uid~=pet.uid or member.slot>team.banner.rotate+1) then member=nil end
     local nextPet=M.create(owner,pet,member)
     h.petUnit=nextPet
     if not pet or not nextPet or pet.uid~=nextPet.uid then
         if pet then leave(core.player) end
-        if nextPet then M.enter(core,nextPet) end
+        if nextPet then
+            local ready=h.resting and h.resting[nextPet.uid]
+            if ready and ready>now then
+                nextPet.hp,nextPet.alive,nextPet.reviveLeft=0,false,ready-now
+            else
+                if ready then
+                    nextPet.hp=math.max(1,math.floor(nextPet.maxHp*nextPet.rules.reviveHpBp/10000))
+                end
+                M.enter(core,nextPet)
+            end
+        end
         if pet or nextPet or core.petId and core.petId~="" then core:emit("onActivePet","begin",nextPet) end
     end
     return nextPet
@@ -161,10 +170,31 @@ function M.tick(core,dt)
         while h.petDrain<=0 do
             h.petDrain=h.petDrain+2
             for _,m in ipairs(core.monsters or {}) do
-                if m.alive and m.energy then M.drain(m,h.drainAmount) end
+                if m.alive then
+                    if m.energy then M.drain(m,h.drainAmount) end
+                    -- 擂台只把对手主角放入 monsters，主宠和神将各有独立能量。
+                    local pet=m.core and m.core.heroGear and m.core.heroGear.petUnit
+                    if pet and pet.alive then M.drain(pet,h.drainAmount) end
+                    if m.art and m.art.allies then
+                        for _,ally in ipairs(m.art.allies) do
+                            if ally.alive and core.time<ally.untilTime then M.drain(ally,h.drainAmount) end
+                        end
+                    end
+                end
             end
         end
     end
+end
+
+-- 只读对手光环。主宠不继承主角的最终伤害和急速，需在自己的结算入口应用一次。
+function M.opposingAura(core)
+    local h=core.opponent and core.opponent.heroGear
+    return h and h.petEnemy
+end
+
+local function attackPanel(core,pet)
+    local aura=M.opposingAura(core)
+    return aura and aura[47] and Proc.delta(pet.panel,47,aura[47]) or pet.panel
 end
 
 -- 普攻与技能共用新主线攻防、命中、暴击和减伤公式，单独消耗灵宠随机流。
@@ -186,7 +216,7 @@ end
 
 -- 受击反震单独判定，不触发主动技、暴击、击中恢复或再次反震。
 function M.thorns(core,pet,target,chance,damage)
-    local a=pet.panel
+    local a=attackPanel(core,pet)
     if A.get(a,74)+chance<=0 then return end
     local b=require("hero_skill_battle").enemy(target,core)
     local v=setmetatable({[74]=A.get(a,74)+chance,[75]=A.get(a,75)+damage},{__index=a.values})
@@ -202,7 +232,7 @@ end
 
 function M.hit(core,pet,target,incoming,multiplier,skill,element,kind,critBonus)
     local enemy=require("hero_skill_battle").enemy(target,core)
-    local a,b=pet.panel,enemy
+    local a,b=attackPanel(core,pet),enemy
     local effects,id=pet.effects,pet.spec.s.item
     if effects and id==6017 and core.time<(effects.guardTo or 0) and incoming then
         local v=setmetatable({[65]=A.get(a,65)*2,[67]=A.get(a,67)*2},{__index=a.values})
