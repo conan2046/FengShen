@@ -12,6 +12,27 @@ function M.unlocked(st)
     return st.gear and (tonumber(st.gear.taskIndex) or 1)>dailyCfg.unlock
 end
 
+function M.drawUnlocked(st)
+    return st.gear~=nil and require("hero_coupon_shop").remaining(st)==0
+end
+
+-- 界面与红点读取同一视图。可直接读取十进制字符串存档，跨日显示不写回。
+function M.drawView(st,day)
+    local g=cfg.draw
+    local d=st.progress and st.progress.draw or {}
+    local reset=day and d.day and day>d.day
+    local free=g.free-(reset and 0 or tonumber(d.free) or 0)
+    local used=reset and 0 or tonumber(d.draws) or 0
+    local ads=reset and 0 or tonumber(d.ads) or 0
+    local ten=free==0 and tonumber(d.ten)==1
+    local cost=ten and g.ten or g.one
+    local have=tonumber(st.items[tostring(cost[1])]) or 0
+    local left=g.max-used
+    return {free=free,ads=g.ads-ads,usedAds=ads,left=left,ten=ten,skip=tonumber(d.skip)==1,
+        pity=g.limit-(tonumber(d.pity) or 0),item=cost[1],need=cost[2],have=have,
+        ready=left>=(ten and g.continuous or 1) and (free>0 or have>=cost[2])}
+end
+
 function M.available(st,id)
     local row=dailyCfg.tasks[id]
     if row and row.route=="wing" then return M.unlocked(st) and require("hero_wing").open(st) end
@@ -56,7 +77,10 @@ function M.validate(p,validDay)
         local d=p.draw
         validDay(d.day)
         check(d.free,0,cfg.draw.free)
-        check(d.draws,d.free,cfg.draw.max)
+        check(d.ads or 0,0,cfg.draw.ads)
+        check(d.ten or 0,0,1)
+        check(d.skip or 0,0,1)
+        check(d.draws,d.free+(d.ads or 0),cfg.draw.max)
         check(d.pity,0)
         check(d.random,1,0xffffffff)
     end
@@ -72,7 +96,7 @@ function M.refresh(draft,day,change,balance)
         daily.day,daily.counts,daily.claimed=day,{},{}
     end
     local d=draft.progress and draft.progress.draw
-    if d and day>d.day then d.day,d.free,d.draws=day,0,0 end
+    if d and day>d.day then d.day,d.free,d.ads,d.draws=day,0,0,0 end
 end
 
 -- 读档同步和战斗结算都在自己的事务里补齐首次开放，不能依赖打开界面。
@@ -136,14 +160,29 @@ end
 
 local function draw(draft,req,change)
     local g=cfg.draw
+    if draft.gear then
+        assert(M.drawUnlocked(draft),"丹炉祈珍尚未开放")
+        assert(req.day==require("hero_gear_battle").day(),"日期已变化，请重新祈珍")
+    end
     local d=draft.progress.draw or {day=req.day,free=0,draws=0,pity=0,random=check(req.seed,1,0xffffffff)}
+    assert(d.day==req.day,"丹炉日期无效")
+    if req.kind=="drawSetting" then
+        assert(req.key=="skip" or req.key=="ten" and d.free==g.free,"祈珍选项不可用")
+        d[req.key]=check(req.value,0,1)
+        draft.progress.draw=d
+        return {setting=req.key}
+    end
     local count=req.mode=="ten" and g.continuous or 1
     assert(d.draws+count<=g.max,"当日抽取已达上限")
     if req.mode=="free" then
         assert(d.free<g.free,"免费次数不足")
         d.free=d.free+1
+    elseif req.mode=="video" then
+        assert(req.completed==true and req.usedAds==(d.ads or 0) and req.usedAds<g.ads,"视频未完成或次数已变化")
+        d.ads=req.usedAds+1
     else
         assert(req.mode=="one" or req.mode=="ten","抽取方式无效")
+        if draft.gear then assert(d.free==g.free,"请先使用免费次数") end
         local cost=g[req.mode]
         change(draft,cost[1],-cost[2])
     end
@@ -168,7 +207,8 @@ end
 function M.apply(draft,req,change,balance)
     assert(draft.actor,"缺少角色")
     local open=assert(req.open,"缺少功能状态")
-    if draft.gear and req.kind~="draw" then
+    local alchemy=req.kind=="draw" or req.kind=="drawSetting"
+    if draft.gear and not alchemy then
         assert(M.unlocked(draft),"每日功课尚未开放")
         assert(req.kind~="event","征战功课只接受实际结算")
     end
@@ -178,7 +218,7 @@ function M.apply(draft,req,change,balance)
         p.daily={day=req.day,claimed={},counts={}}
     end
     M.refresh(draft,req.day,change,balance)
-    if req.kind=="draw" then
+    if alchemy then
         assert(open[cfg.draw.feature]==true,"抽取未开放")
         return draw(draft,req,change)
     end

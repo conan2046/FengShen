@@ -10,7 +10,7 @@ BOOK = ROOT / "Luban/Datas/func/R-进度结算_HeroProgress.xlsx"
 OUTPUT = ROOT / "scripts/hero_progress_config.lua"
 SCHEMA = {"进度": "id kind goal rewards",
           "周期": "activity feature pointItem",
-          "保底": "id group gtType target limit guaranteed free max one continuous ten feature",
+          "保底": "id group gtType target limit guaranteed free ads max one continuous ten preview feature",
           "版本": "file sha256"}
 FILES = ["OfflineConfig/realm-base.bin", "OfflineConfig/realm-patch.bin"]
 
@@ -32,7 +32,7 @@ def snapshot(resources):
     g = rows("alchemyGacha")[1]
     # OfflineActivityHub.draw 的 requireFeature(62)
     return {"进度": tasks, "周期": [[activity[0], activity[3], activity[10]]],
-            "保底": [[*g[:7], *g[8:12], rows("OpenFeat")[62][0]]],
+            "保底": [[*g[:13], rows("OpenFeat")[62][0]]],
             "版本": [[f, hashlib.sha256((resources / f).read_bytes()).hexdigest().upper()] for f in FILES]}
 
 
@@ -43,7 +43,8 @@ def render(tables):
 
     daily, draw = single("周期"), single("保底")
     require(draw["gtType"] == 1 and draw["continuous"] == 10 and draw["limit"] > 0 and
-            0 <= draw["free"] <= draw["max"] and all(len(draw[k]) == 2 and min(draw[k]) > 0
+            draw["group"] == draw["preview"] and min(draw["free"], draw["ads"]) >= 0 and
+            draw["free"] + draw["ads"] <= draw["max"] and all(len(draw[k]) == 2 and min(draw[k]) > 0
             for k in ("one", "ten")), "alchemyGacha 1")
     goals = {}
     for key, kind, goal, rewards in tables["进度"]:
