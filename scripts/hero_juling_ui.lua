@@ -86,7 +86,21 @@ function M.open(opt,closed,openFarm)
         show(tip,s)
         tip:SetStyle{opacity=1}
     end
-    local refresh
+    local refresh,selectTab
+    local function source(s,i,need,go)
+        local F=require("hero_farm")
+        local name=i and F.goods[i] or "灵气"
+        local action=i and F.names[i].."生产" or "阵法自动聚气"
+        local desc=i and ("派遣仆役前往"..F.names[i].."生产，储满后暂停。") or
+            ("聚灵阵每"..C.tick.."秒产生灵气，提升阵法等级可增加产量和储量。")
+        require("hero_item_access_ui").show({name=name,amount=i and s[F.keys[i]] or s.qi,
+            quality=3,description=desc,drawIcon=function(parent,x,y,size)
+                art(parent,i and "icon_"..(104+i) or "df_ys_44",x,y,size,size)
+            end,routes={{name=i and "灵田" or "聚灵阵",action=action,run=go or function()
+                if active==screen then selectTab(i and 2 or 1) end
+            end}}},need)
+    end
+    button(p,"qi_source",360,478,265,40,function()source(view)end)
     local function submit(index)
         if busy or mask or active~=screen then return end
         local at=now()
@@ -97,9 +111,12 @@ function M.open(opt,closed,openFarm)
             if req.rank==#C.levels then message("灵根已满级");return end
             if req.rank>=view.level then message("灵根已达上限，请先升级聚灵阵");return end
             local missing=C.ranks[req.rank].cost-view.qi
-            if missing>0 then message("还需 "..missing.." 点灵气");return end
+            if missing>0 then return source(view,nil,C.ranks[req.rank].cost) end
         elseif not J.ready(state(),at) then
-            message(view.level==#C.levels and "聚灵阵已满级" or "材料不足，请前往右下角的灵田")
+            if view.level==#C.levels then message("聚灵阵已满级");return end
+            for i,cost in ipairs(C.levels[view.level].cost) do
+                if J.material(view,i)<cost then return source(view,i+1,cost) end
+            end
             return
         end
         busy=true
@@ -136,7 +153,7 @@ function M.open(opt,closed,openFarm)
         materials[i]=label(bar,"",x+21,25,164,19)
         button(bar,"material_"..i,x,25,204,50,function()
             local row=C.levels[view.level]
-            message(name.."  "..J.material(view,i).."/"..row.cost[i].."   灵田 · "..require("hero_farm").names[i+1].."产出")
+            source(view,i+1,row.cost and row.cost[i])
         end)
     end
     local up=button(lower,"upgrade",360,1138,183,72,function()submit()end)
@@ -215,7 +232,7 @@ function M.open(opt,closed,openFarm)
     end
     art(page,"phb_btn_01",57,75,48,48)
     button(page,"help",57,75,84,84,help)
-    local selectTab
+
     local function navigate(parent,isFarm)
         fullScreen.back(parent,opt,isFarm and "farm_back" or "juling_back",function()
             if active~=screen or mask or (farm and farm.blocked()) then return end
@@ -237,7 +254,7 @@ function M.open(opt,closed,openFarm)
     end
     selectTab=function(i)
         if not farm then
-            farm=require("hero_farm_ui")(content,opt,state,now,art,label,show,screen)
+            farm=require("hero_farm_ui")(content,opt,state,now,art,label,show,screen,source)
             farm.layout(extra)
             navigate(farm.footer,true)
         end

@@ -148,7 +148,7 @@ local function display(root,queue)
         require("hero_item_access_ui").detail(root,row.id,anchor,function()
             detail=nil
             if overlay then overlay.actionHint:SetVisible(true) end
-        end,row.powerUid,row.markUid)
+        end,row.powerUid,row.markUid,advance)
     end
     if page.victory then
         overlay=require("hero_rift_settle_ui")(root,page.rows,advance,inspect,M.itemIcon,page.setupScroll)

@@ -99,7 +99,7 @@ local function materialLine(c,p,v,cx,y,id)
     local r=v.row
     require("hero_detail_ui").cost(p,r.material,v.need,v.have,cx,y,332,42,22)
     hot(p,id,cx,y,340,51,function()
-        c.opt.notify(v.advance and "凤息可从封神擂台每周排名奖励获得" or "天羽可从主线任务、封神擂台和每周赏赐获得")
+        require("hero_item_access_ui").show(r.material,v.need)
     end)
 end
 local baseStats={{"攻击","atk"},{"防御","def"},{"生命","hp"}}
@@ -151,7 +151,7 @@ local function advanceDetails(c,v,nextRow)
     button(p,"wing_confirm","进阶",310,815,186,function()
         if current~=c or c.popup~=m or c.v~=v or c.busy then return end
         if not v.ready then
-            c.opt.notify("凤息不足，可从封神擂台每周排名奖励获得")
+            require("hero_item_access_ui").show(v.row.material,v.need)
             return
         end
         change(c,"advance",m)
@@ -175,7 +175,7 @@ local function train(c,p)
     button(p,"wing_train",v.advance and "羽翼进阶" or "培养",317.5,441,186,function()
         if c.v~=v then return end
         if v.advance then advanceDetails(c,v,nextRow)
-        elseif v.have==0 then c.opt.notify("天羽不足，可从每周赏赐获得")
+        elseif v.have==0 then require("hero_item_access_ui").show(r.material,v.need)
         else change(c,"train") end
     end)
     if v.ready then dot(p,406,415,"wing_train_dot") end

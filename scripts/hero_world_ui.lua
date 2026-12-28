@@ -256,7 +256,7 @@ local function build(opt,info,close,upgrade)
         crystal:AddChild(require("hero_reward_ui").plainIcon(require("hero_reward_view").describe(info.material),55))
         place(box,crystal,135,stockY,40*unit,40*unit)
         local btn=action(box,"upgrade","提升",center,buttonY,upgrade)
-        if info.balance<info.need then btn:SetStyle{opacity=.68,disabled=true} end
+        if info.balance<info.need then btn:SetStyle{opacity=.68} end
     end
     if opt.bindPressFeedback then
         for _,child in ipairs(box:GetChildren()) do
@@ -306,7 +306,7 @@ function M.open(opt)
             if dialog~=info then return end
             close()
             if opt.go then opt.go(route) end
-        end)
+        end,nil,endsAt and math.max(1,info.count or 1) or info.need)
     end
     local function upgrade()
         if dialog~=info then return end

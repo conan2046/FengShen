@@ -417,7 +417,10 @@ return function(M, ctx)
             if id=="marks" then
                 opt.onClose=function() if ctx.view.camp then ctx.view.camp.select(nil) end end
             end
-            if id=="rift" and key=="normal" then opt.normalRift=true end
+            if id=="rift" then
+                if key=="normal" or key=="riftShop" then opt.normalRift=true end
+                opt.sourcePage=key
+            end
             local openingRift=id=="rift" and not M.RiftUI.active()
             M.RiftUI.open(opt,M,(id=="marks" or id=="abyss") and id or nil)
             if openingRift and M.RiftUI.active() then parkRiftBackground(opt) end
@@ -798,7 +801,12 @@ return function(M, ctx)
         local pt2 = time:GetElapsedTime()
         if id == "rank" then M.RefreshRank() end
         if id=='evolution'then M.EvolutionUI.OnShown()end
-        if id=='pet'then M.PetUI.OnShown()end
+        if id=='pet' then
+            M.PetUI.OnShown()
+            if openSummon=="pet" or openSummon=="petBook" then
+                require("hero_pet_ui").openTab(M.PetUI.roster,openSummon=="pet" and 2 or 3)
+            end
+        end
         if id=='monster_atlas'then M.MonsterAtlasUI.OnShown()end
         if id=='skill_tree' then M.SkillTreeUI.OnShown()
         elseif id=='gem' then M.SkillTreeUI.RefreshPoints() end

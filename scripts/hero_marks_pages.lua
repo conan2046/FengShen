@@ -53,7 +53,9 @@ function P.mastery(u)
     for _,y in ipairs({220,270}) do t(box,"->",386,y,52,26,u.brown) end
     t(box,"熟练度",89,332,108,21,u.brown)
     u.meter(box,384,332,480,balance,cost)
+    require("hero_item_access_ui").hit(box,row.item,384,332,480,42,cost)
     u.btn(box,"mastery_up",target>steps+1 and "升级 "..(target-steps).." 次" or "升级",336,400,206,true,gate(function()
+        if balance<cost then return require("hero_item_access_ui").show(row.item,cost) end
         u.commit{op="upgradeMastery",previous=steps,target=target}
     end))
     u.btn(box,"mastery_quick","一键升级",539,400,140,r.quickMastery==1,gate(function()

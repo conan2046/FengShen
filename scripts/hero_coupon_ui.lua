@@ -42,7 +42,7 @@ local function buy(view,row,title)
     end
     if price==0 then pay(1);return end
     local owned=balance()
-    if owned<price then opt.notify("广告券不足，还差 "..(price-owned).." 张");return end
+    if owned<price then return require("hero_item_access_ui").coupon(price) end
     local limit=math.min(left or math.huge,owned//price,9007199254740991//item.count)
     local mask=UI.Panel{id="coupon_quantity",position="absolute",left=0,top=0,width="100%",height="100%",
         backgroundColor={16,22,28,170},zIndex=5}
@@ -60,6 +60,7 @@ local function buy(view,row,title)
     D.reward(mask,p,item,113,120,104)
     word(p,title.." × "..item.count.." / 份",345,94,330,45,26,D.ink)
     word(p,"持有广告券 "..owned,345,145,345,40,22,"#38623b")
+    require("hero_item_access_ui").hit(p,C.id,345,145,345,42,price)
     local single=limit==1
     local y=single and item.itemId==2029 and 204 or 230
     local minusX,plusX=104,353
@@ -123,6 +124,7 @@ local function card(view,line,x,row)
     local button=put(p,UI.Panel{id="coupon_offer_"..row.id},center,257,192,57)
     local icon=D.icon(button,C.id,57,57/2,47)
     local caption=put(button,D.label("",25),94,57/2,182,46)
+    local source=require("hero_item_access_ui").hit(button,C.id,57,57/2,51,51,price)
     view.opt.bindPressFeedback(button)
     local function selectOffer() buy(view,row,title) end
     return function()
@@ -136,6 +138,7 @@ local function card(view,line,x,row)
         Blue.paint(button,false,not enabled,caption)
         button.props.onClick=enabled and selectOffer or nil
         icon:SetVisible(not free and not sold)
+        source:SetVisible(not free and not sold)
         caption:SetStyle{left=(free or sold) and 0 or 45}
         caption:SetText(sold and (free and "已领取" or "售罄") or free and "免费领取" or tostring(price))
     end
@@ -166,6 +169,7 @@ local function layout(view,onBack,sw,sh,area)
     end,bottom-46)
     rect(host,width-129,top+48,216,40,{25,61,103,235},"#94C9F4",20)
     D.icon(host,C.id,width-217,top+48,50)
+    require("hero_item_access_ui").hit(host,C.id,width-129,top+48,230,60)
     local wallet=put(host,D.label("",21,D.white,nil,"treasure_balance"),width-114,top+48,178,39)
     view.remaining=shop.remaining(GD.main.heroResources)
     local y=top+88

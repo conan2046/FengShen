@@ -140,11 +140,12 @@ local function repair(owner,index,cycle)
     require("hero_detail_ui").cost(p,cfg.itemId,cfg.cost,balance,298,191,450,48)
     D.button(p,"repair_cancel","取消",188,299,true,dismiss)
     local btn=D.button(p,"repair_confirm",enough and "确认补签" or "金锭不足",408,299,false,function()
-        if dialog~=alert or not enough then return end
+        if dialog~=alert then return end
+        if not enough then return Access.show(cfg.itemId,cfg.cost) end
         dismiss()
         claim(owner,{kind="makeup",index=index,cycle=cycle})
     end)
-    if not enough then btn:SetStyle{opacity=.55,pointerEvents="none"} end
+    if not enough then btn:SetStyle{opacity=.55} end
 end
 
 local function remaining()

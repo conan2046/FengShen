@@ -68,13 +68,11 @@ local function wallet(root,go,bindPressFeedback)
     local ornament=require("hero_realm_skin").ornament
     for i,id in ipairs(ids) do
         local x=105+(i-1)*145
-        local stone=id==rules.energyItemId
         -- 数量和加号分开命中，避免点击加号时再冒泡触发道具详情。
         box(root,x+10,61,131,27,{46,57,59,238},14)
         local b
         b=box(root,x,54,105,42,nil,nil,nil,"home_money_"..id,function()
-            local empty=stone and tonumber(Resources.balance(GD.main.heroResources,id))==0
-            go(stone and (empty and "treasure" or "currency_tip") or "currency",id,b)
+            go("currency",id,b)
         end)
         -- 顶栏只取道具原图，奖励和背包仍按配置播放框特效。
         at(b,require("hero_icon")("rewards",Resources.item(id).icon,52),0,3,35,35)

@@ -28,6 +28,7 @@ local function confirm(c,r)
     word(box,r.title,273,100,440,40,27,"#244E79")
     rewards(c.opt.root,box,list,273-(#list-1)*48.5,174,77,97)
     D.icon(box,Seven.coupon,108,263,42)
+    require("hero_item_access_ui").hit(box,Seven.coupon,108,263,52,52,r.cost)
     word(box,"消耗 "..r.cost.." 张广告券    持有 "..c.v.coupons.." 张",301,262,367,42,23,"#244E79")
     action(box,"seven_cancel",162,337,169,66,"取消",false,close):SetStyle{opacity=1}
     action(box,"seven_buy",384,337,169,66,"确认兑换",true,function()
@@ -60,6 +61,7 @@ local function header(c)
     end
     if c.tab==3 then
         D.icon(p,Seven.coupon,487,404,36)
+        require("hero_item_access_ui").hit(p,Seven.coupon,554,404,178,46)
         word(p,"广告券 "..v.coupons,566,402,139,36,21,ink)
     else
         word(p,"已领 "..v.claimed.." / "..#v.rows,553,403,166,36,22,ink)
@@ -95,12 +97,13 @@ local function receive(c,p,row,x,y)
     else
         if paid then
             D.icon(p,Seven.coupon,x-28,y-23,29)
+            require("hero_item_access_ui").hit(p,Seven.coupon,x,y-23,112,36,r.cost)
             word(p,tostring(r.cost),x+14,y-24,66,30,21,row.ready and green or "#B73826")
             y=y+15
         end
         local b=action(p,"seven_get_"..r.id,x,y,122,48,paid and "兑换" or r.cost and "免费领取" or "领取",row.ready,function()
             if not c.active() then return end
-            if not row.ready then c.opt.notify("广告券不足");return end
+            if not row.ready then return require("hero_item_access_ui").coupon(r.cost) end
             if paid then confirm(c,r) else c.take({kind="sevenClaim",id=r.id}) end
         end)
         if row.ready then diamond(b,114,5) end

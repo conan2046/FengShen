@@ -200,7 +200,7 @@ function train(c,feedback)
         or {{'怪物增伤',a.pveUp,b.pveUp},{'怪物减伤',a.pveDown,b.pveDown}})
     if br then
         txt(p,'突破后可继续喂养',305,330,450,45,24,brown)
-        D.reward(p,p,{itemId=1604,count=Mount.count(st,1604)},305,421,98,noop)
+        D.reward(p,p,{itemId=1604,count=Mount.count(st,1604)},305,421,98,function()require("hero_item_access_ui").show(1604,plan.count)end)
     else
         rect(p,305,324,510,32,'#644732','#51331D',15)
         local w=502*v.exp/v.next.exp
@@ -210,6 +210,7 @@ function train(c,feedback)
             local x=305+(i-2)*166
             local size=88
             D.reward(p,p,{itemId=id,count=Mount.count(st,id)},x,416,size,function()
+                if c.food==id then return require("hero_item_access_ui").show(id,plan.count) end
                 c.food=id
                 train(c)
             end,'mount_food_'..id)
@@ -220,12 +221,11 @@ function train(c,feedback)
         txt(p,c.batch and '一键喂养  已开' or '一键喂养  已关',305,532,202,38,20,jade)
         hot(p,'batch',305,532,225,46,function() c.batch=not c.batch train(c) end)
     end
-    local item=require("hero_reward_view").describe(plan.item)
     local have=Mount.count(st,plan.item)
     require("hero_detail_ui").cost(p,plan.item,plan.count,have,305,580,456,38,22)
     primary(p,'mount_feed_confirm',br and '突破' or '喂养',305,636,192,function()
         if not c.open then c.opt.notify(c.hint) return end
-        if have<plan.count then c.opt.notify(item.name..'不足') return end
+        if have<plan.count then return require("hero_item_access_ui").show(plan.item,plan.count) end
         transact(c,{op='feed',item=plan.item,count=plan.count,level=v.level,exp=v.exp,batch=c.batch},
             br and '突破成功' or '喂养成功')
     end,not c.open or have<plan.count)
@@ -252,9 +252,10 @@ function unlock(c)
     figure(b,c.selected,43,43,.36)
     local amount,color=require("hero_detail_ui").amount(n.cost,have)
     D.word(row,amount,267,52,288,52,26,color)
-    txt(p,look.id==11 and '获取途径 · 坐骑开放奖励' or '获取途径 · 活动奖励',305,470,460,38,20,brown)
+    require("hero_item_access_ui").hit(p,id,305,394,466,104,n.cost)
+    txt(p,'点击材料查看获取途径',305,470,460,38,20,brown)
     primary(p,'mount_star_confirm','解锁',305,521,196,function()
-        if have<n.cost then c.opt.notify('同名坐骑不足') return end
+        if have<n.cost then return require("hero_item_access_ui").show(id,n.cost) end
         transact(c,{op='star',item=id,target=n.star},'坐骑已解锁')
     end,have<n.cost)
 end
@@ -517,8 +518,9 @@ local function trinketDetail(c,row,worn)
     local stars=Mount.count(c.st,1606)
     if raise then
         txt(sheet,'升星增加一条技能   神品骑装星 '..stars..' / '..cost.cost,305,707,547,40,22,stars>=cost.cost and jade or brown)
+        require("hero_item_access_ui").hit(sheet,1606,305,707,547,44,cost.cost)
         primary(sheet,'mount_raise','升星',305,774,152,function()
-            if stars<cost.cost then return c.opt.notify('神品骑装星不足') end
+            if stars<cost.cost then return require("hero_item_access_ui").show(1606,cost.cost) end
             transact(c,{op='raise',uid=row.uid,star=row.star},'已升至 '..(row.star+1)..' 星')
         end,stars<cost.cost)
     end
@@ -544,8 +546,9 @@ local function boxes(c,total)
         local y=142+89*(id-1690)
         local name=require('hero_resources').item(id).nameCN
         txt(sheet,name..' × '..n,213,y,334,52,22,ink)
+        require("hero_item_access_ui").hit(sheet,id,213,y,334,52,1)
         primary(sheet,'mount_box_'..id,'开启',476,y,150,function()
-            if n==0 then return c.opt.notify('骑装箱不足') end
+            if n==0 then return require("hero_item_access_ui").show(id,1) end
             if total>=T.limit then return c.opt.notify('骑装背包已满，请先分解') end
             transact(c,{op='openBox',item=id},'开箱成功')
         end,n==0 or total>=T.limit)
@@ -670,12 +673,27 @@ function render(c)
 end
 
 local M={}
+local current
+function M.closeForSource()
+    local c=current
+    if c and not c.closed then
+        c.closed=true
+        c.root:Destroy()
+        c.onClose()
+    end
+end
 function M.open(opt,onClose,openLibrary)
     local st=GD.main.heroResources
     local p=UI.Panel{id='mount_screen',zIndex=420,backgroundColor='#E0F2FF',onClick=noop}
     opt.root:AddChild(p)
     F.mount(p,'js_bg_01')
     local c={opt=opt,root=p,openLibrary=openLibrary,onClose=onClose,page='equip',selected=Mount.riding(st),food=1601}
+    current=c
+    local destroy=p.Destroy
+    function p:Destroy()
+        if current==c then current=nil end
+        return destroy(self)
+    end
     for id=1601,1603 do if Mount.count(st,id)>0 then c.food=id break end end
     -- 渐变延伸到安全区和宽屏两侧，只有可点击的页签需要内收。
     local fade=UI.Panel{position='absolute',left=0,bottom=0,width='100%',pointerEvents='none',

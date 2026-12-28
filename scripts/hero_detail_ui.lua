@@ -60,6 +60,7 @@ function M.cost(p,id,need,have,x,y,w,size,font)
     local s,color=M.amount(need,have)
     local tw=math.min(w-size-10,width(s,font))
     local icon=D.icon(p,id,x-(tw+10)/2,y,size)
+    require("hero_item_access_ui").hit(p,id,x,y,math.min(w,tw+size+32),math.max(size,42),need)
     D.word(p,s,x+(size+10)/2,y,tw,math.max(34,size),font,color)
     return icon
 end

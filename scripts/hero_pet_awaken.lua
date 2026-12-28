@@ -177,7 +177,7 @@ function show(c)
             if v.pending then return c:notice("请先处理洗练结果") end
             if c.v~=v or not c.modal or p.parent~=c.modal then return end
             if part.balance(row.cost[1])<row.cost[2] then
-                return c:notice(require("hero_item_art_config")[row.cost[1]].nameCN.."不足")
+                return require("hero_item_access_ui").show(row.cost[1],row.cost[2])
             end
             local ids=G.choices(v,row)
             if ids then choose(c,row,ids) else submit(c,row) end

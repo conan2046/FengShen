@@ -39,6 +39,7 @@ local function refill(v)
     if max==0 then return v.warn("精力已满") end
     local p=W.dialog(v,"补充精力",410)
     D.icon(p,rule.potionItem,150,113,56)
+    require("hero_item_access_ui").hit(p,rule.potionItem,150,113,66,62)
     text(p,"回元葫芦　持有 "..d.potions,350,113,312,22)
     local n=1
     local minusX,plusX=177,433
@@ -83,7 +84,12 @@ local function available(d,i)
     local s=d.grid[i]
     return s.open and s.book and s.book.read<s.book.need and s.energy>=rule.cost
 end
-local function study(v,auto)
+local function energySource(v)
+    require("hero_item_access_ui").show(183,rule.cost,{amount=v.data.grid[v.slot].energy,
+        description="研读格精力会自动恢复，也可使用回元葫芦补充。",
+        routes={{name="玉虚宫",action="补充精力",run=function()refill(v)end}}})
+end
+local function study(v,auto,manual)
     local d=v.data
     local i=v.slot
     if auto and not available(d,i) then
@@ -92,6 +98,8 @@ local function study(v,auto)
     local s=d.grid[i]
     if not available(d,i) then
         v.auto=false
+        if auto and not manual then v.draw();return end
+        if s.book and s.book.read<s.book.need and s.energy<rule.cost then return energySource(v) end
         if auto then v.draw();return end
         return refill(v)
     end
@@ -107,7 +115,7 @@ local function action(v)
     if b and b.read>=b.need then return finish(v,b) end
     if v.data.p.auto==1 then
         v.auto=true
-        study(v,true)
+        study(v,true,true)
     elseif b then study(v,false) else visit(v) end
 end
 local function setting(v,k)
@@ -177,6 +185,9 @@ return function(v)
         rect(p,360,941,147,147,nil,"#A8CBE7",112)
         text(p,"每次研读消耗",562,912,191,20,W.gold)
         D.icon(p,183,517,959,39)
+        require("hero_item_access_ui").hit(p,183,552,959,157,47,rule.cost,function()
+            energySource(v)
+        end)
         text(p,"精力 ×"..rule.cost,590,959,115,22,W.jade)
         p=D.put(lower,UI.Panel{pointerEvents="box-none"},360,640+extra*.8,720,1280)
         W.bar(p,360,1042,502,27,b.read/b.need)

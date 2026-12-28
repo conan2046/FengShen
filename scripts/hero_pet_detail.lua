@@ -231,6 +231,7 @@ function Session:upgrade(body)
     if steps>0 then price(body,id,n,310,258) end
     button(body,"detail_upgrade",steps==0 and "已满级" or "升 级",310,310,186,function()
         if steps==0 then return end
+        if balance(id)<n then return require("hero_item_access_ui").show(id,n) end
         if self:submit{action="level",count=count} then self:notice("灵宠升至 "..self.v.level.." 级") end
     end,steps==0,true)
     plate(body,67,310,27,27,"#F6EAD3","#916842")

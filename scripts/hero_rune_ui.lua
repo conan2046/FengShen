@@ -91,6 +91,7 @@ local function advanceWindow(ctx,id,q,target,act)
     word(a,"突破效果",470,448,446,52,22,ink)
     effectsList(a,id,q,626,274,ctx.access,target)
     M.seal(a,id,target,414,818,60,false)
+    require("hero_item_access_ui").hit(a,card.card,276,818/1.5,50,48,card.count)
     local have=R.count(state(),card.card)
     word(a,require("hero_detail_ui").amount(card.count,have),548,818,186,58,22,have<card.count and 0xb53020 or 0x186955)
     local confirm=button(a,470,916,265,"突破",function()act("activate")end,"rune_advance")
@@ -99,7 +100,7 @@ end
 local function inspect(ctx,item)
     return function(anchor)
         -- 道具提示带 zIndex，挂到通用浮层，避免打乱神通页同层控件的绘制顺序。
-        require("hero_item_access_ui").detail(ctx.access.root,item,anchor)
+        require("hero_item_access_ui").show(item)
     end
 end
 
@@ -115,7 +116,7 @@ local function activateWindow(ctx,s,id,target,back,confirm,summon)
     word(a,quality.."　上限 "..card.limit.." 级",470,422,800,50,23,muted)
     p.band(a,target and "激活后获得" or "符文词条预览",470,491,485)
     effectsList(a,id,0,651+extra/2,222+extra,ctx.access,target)
-    local row=box(a,470,836+extra,600,84,nil,nil,nil,target and inspect(ctx,card.card) or nil,"rune_cost_"..card.card)
+    local row=box(a,470,836+extra,600,84,nil,nil,nil,inspect(ctx,card.card),"rune_cost_"..card.card)
     M.seal(row,id,target or 0,125,42,72,false)
     word(row,target and grade(target).."符文" or "同名符文",273,42,196,62,23)
     word(row,have.." / "..card.count,455,42,170,62,24,target and 0x236743 or red)
@@ -123,7 +124,7 @@ local function activateWindow(ctx,s,id,target,back,confirm,summon)
         local b=button(a,470,941+extra,288,"激活",confirm,"rune_activate")
         dot(b,182,5)
     else
-        button(a,470,941+extra,288,"前往召唤",summon,"rune_get")
+        button(a,470,941+extra,288,"获取途径",function()require("hero_item_access_ui").show(card.card,card.count,{name="同名符文",description="任意品质的「"..C.runes[id].nameCN.."」均可激活。"})end,"rune_get")
     end
 end
 
@@ -170,7 +171,7 @@ local function upgradeWindow(ctx,s,id,q,lv,asc,back,act)
     local b=button(a,260,927,306,nextLevel and "升级" or "已满级",upgrade,"rune_level",90)
     if upgrade then dot(b,195,5)
     elseif nextLevel then
-        b.props.onClick=function()ctx.tip("还缺 "..(nextLevel.cost-R.count(st,id)).." 枚"..C.runes[id].nameCN.."碎片")end
+        b.props.onClick=function()require("hero_item_access_ui").show(id,nextLevel.cost)end
         b:SetStyle{pointerEvents="auto"}
     end
     local worn=R.equipped(st,s.id)
@@ -192,7 +193,11 @@ local function upgradeWindow(ctx,s,id,q,lv,asc,back,act)
             if have>=nextAsc.cost then ascend=function()act("ascend")end end
         end
         local fly=button(a,705,1050,255,nextAsc and "飞升" or "已满阶",ascend,"rune_ascend")
-        if ascend then dot(fly,161,5) end
+        if ascend then dot(fly,161,5)
+        elseif nextAsc then
+            fly.props.onClick=function() require("hero_item_access_ui").show(tier.card,nextAsc.cost) end
+            fly:SetStyle{pointerEvents="auto"}
+        end
     end
 end
 
@@ -281,7 +286,7 @@ function M.details(ctx,s)
     end,"rune_all")
     -- 批量升级用分支 ID 定位所属神通，与装备状态无关。
     local id=s.variants[1]
-    local _,total,levels=R.upgradePlan(st,id,all)
+    local _,total,levels,missing=R.upgradePlan(st,id,all)
     local function bulk()
         if tonumber(state().sequence.skills or 0)~=tonumber(st.sequence.skills or 0) then return end
         local power=require("hero_power")
@@ -294,7 +299,11 @@ function M.details(ctx,s)
     end
     if levels>0 then word(a,"一键消耗 "..total.." 碎片",680,1338,372,60,20,ink,"right") end
     local b=button(a,209,1448,247,"一键升级",levels>0 and bulk or nil,"rune_bulk",88)
-    if levels>0 then dot(b,150,5) end
+    if levels>0 then dot(b,150,5)
+    elseif missing then
+        b.props.onClick=function() require("hero_item_access_ui").show(missing.id,missing.need) end
+        b:SetStyle{pointerEvents="auto"}
+    end
     button(a,734,1448,226,active and "神通已装备" or "装备神通",not active and function()
         if save(ctx,{action="active",id=s.id,slot=s.slot}) then ctx.tip("神通已装配") end
     end or nil,"skill_equip",88)
@@ -345,6 +354,7 @@ local function purchase(ctx,n,back,missing,result)
     word(b,"每卷 "..P.coin[2].." 金锭　已有 "..R.count(st,P.single[1]).." 卷",394,145,744,64,22,cream)
     local setQuantity
     require("hero_dialog").icon(b,P.coin[1],150,332/1.5,42)
+    require("hero_item_access_ui").hit(b,P.coin[1],150,332/1.5,50,50,P.coin[2])
     local total=word(b,"",435,332,317,72,22,cream)
     local function set(v)
         count=math.min(limit,math.max(1,v))
@@ -370,7 +380,7 @@ local function purchase(ctx,n,back,missing,result)
     button(b,545,437,237,"确认购买",limit>0 and function()
         local nextCtx=save(ctx,{action="buyScroll",count=count,coins=count*P.coin[2]})
         if nextCtx then M.summon(nextCtx,n,result,back,true) end
-    end or nil,"rune_buy_confirm")
+    end or R.count(st,P.coin[1])<P.coin[2] and inspect(ctx,P.coin[1]) or nil,"rune_buy_confirm")
 end
 
 local function access(ctx,n,id,back,missing,result)
@@ -380,13 +390,13 @@ local function access(ctx,n,id,back,missing,result)
             if changed then M.summon(U.show(ctx.root,ctx),n,result,back,true) end
         end)
     end
-    if id==P.coin[1] then treasure();return end
+    if id==P.coin[1] then return require("hero_item_access_ui").show(id) end
     require("hero_item_access_ui").open(ctx.access,id,function(route)
         if route.buy then purchase(ctx,n,back,missing,result)
         elseif route.treasure then treasure()
         else ctx.access.go(route) end
-    end,{{name="快捷购买",action=missing and "还缺"..missing.."卷" or "购买符卷",buy=true},
-        {name="藏宝阁",action="前往",treasure=true}})
+    end,{{name="快捷购买",action=missing and "还缺"..missing.."卷" or "购买符卷",page="summon",buy=true},
+        {name="藏宝阁",action="前往",treasure=true}},missing and (R.count(state(),id)+missing))
 end
 local function header(ctx,a,n,d,back,result)
     local function wallet(id,x,key)
@@ -571,7 +581,7 @@ function M.summon(ctx,n,result,back,refresh)
     else
         local have=R.count(st,item)
         local cost=p.put(a,UI.Row{id="rune_cost",alignItems="center",justifyContent="center",
-            pointerEvents="none"},470,1220,342,72)
+            onClick=function()access(ctx,n,item,back,missing>0 and missing or nil,result)end},470,1220,342,72)
         cost:AddChild(require("hero_reward_ui").plainIcon(require("hero_reward_view").describe(item),54))
         cost:AddChild(UI.Label{text="  "..GD.fmtNum(have).." / "..amount,fontSize=22,fontWeight="bold",
             fontColor=require("hero_detail_ui").amountColor(amount,have),whiteSpace="nowrap"})

@@ -64,7 +64,7 @@ local function action(id,row)
     elseif id=="profile" then return showProfile(c,row)
     elseif c.opt.arenaAction then return c.opt.arenaAction(id,row,c.api)
     elseif id=="rules" then c.opt.notify("挑战消耗虎符，按积分排名。每周日24时结算赛季。")
-    elseif id=="ticket" then c.opt.notify("挑战虎符可从主线任务和征战掉落获得")
+    elseif id=="ticket" then require("hero_item_access_ui").show(rule.ticket)
     else c.opt.notify("该功能暂未开放") end
 end
 local function tickets(p,v,x,y,prefix)
@@ -95,6 +95,8 @@ local function button(p,id,t,x,y,w,h,fn,style)
     tap(p,id,x,y,w,h,fn,b)
 end
 local function arenaFight(c,req)
+    local count=req.op~="revenge" and c.v.quick and c.v.triple and rule.multiple or 1
+    if c.v.tickets<count then return require("hero_item_access_ui").show(rule.ticket,count) end
     local player=c.api.defense()
     local rival,why=c.api.profile(req.uid)
     if not rival then return c.opt.notify(why) end
@@ -348,7 +350,10 @@ local function rivals(p,v)
     end
     if #v.rivals==0 then text(p,"暂无对手，请刷新",360,590,480,23) end
     require("hero_detail_ui").cost(p,rule.refreshItem,rule.refreshCost,v.cash,360,929,297,36,21)
-    button(p,"refresh","刷新",360,988,190,65,function()submit("refresh")end)
+    button(p,"refresh","刷新",360,988,190,65,function()
+        if v.cash<rule.refreshCost then return require("hero_item_access_ui").show(rule.refreshItem,rule.refreshCost) end
+        submit("refresh")
+    end)
     if v.quick then
         rect(p,497,986,30,30,{255,237,198,255},brown,8)
         if v.triple then glyph(p,44,498,984,38) end

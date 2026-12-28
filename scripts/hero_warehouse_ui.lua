@@ -36,7 +36,7 @@ local function hideRecipe(c)
     if c.dialog then c.dialog:Destroy();c.dialog=nil end
 end
 
-local function inspect(c,id)
+local function inspect(c,id,need)
     local extra={}
     if Bag.recipe(id) and id~=c.product then
         extra[1]={name="仓库",action="前往合成",page="compose"}
@@ -51,7 +51,7 @@ local function inspect(c,id)
             M.close()
             c.opt.go(route)
         end
-    end,extra)
+    end,extra,need)
 end
 
 -- 道具、配方和材料共用征战方形品质框，保留图标、数量和原有特效。
@@ -68,7 +68,7 @@ local function material(c,p,row,index,minimum)
     local key="compose_"..row.id
     D.rect(p,300,y,544,127,{97,53,12,23},nil,9)
     reward(c.opt.root,p,{itemId=row.id,count=""},92,y,87,
-        function() inspect(c,row.id) end,key.."_material")
+        function() inspect(c,row.id,row.cost*math.max(1,row.n)) end,key.."_material")
     local amount,minus,plus,slider
     local setQuantity=require("hero_detail_ui").quantity(p,474,y-31,166,42,23)
     local function paint()
@@ -133,7 +133,7 @@ compose=function(c,id)
     local submit=Skin.action("compose_ok","合成",177,66,false,function()
         if busy or current~=c or c.dialog~=owner then return end
         local amounts,total,available=Bag.selection(rows)
-        if not available then inspect(c,rows[1].id);return end
+        if not available then inspect(c,rows[1].id,rows[1].cost);return end
         if total==0 then c.opt.notify("合成数量至少为 1");return end
         busy=true
         local ok,receipt=GD.ChangeHeroResources("compose",sequence,{id=id,amounts=amounts})
@@ -247,7 +247,7 @@ showGrid=function(c,recipes)
     if Bag.red(state()) then dot(frame,590,cardH+1,"warehouse_recipes_red") end
 end
 
-function M.open(opt,onClose,refresh)
+function M.open(opt,onClose,refresh,offset,recipe)
     if current then return end
     local c={opt=setmetatable({},{__index=opt}),onClose=onClose,refresh=refresh}
     current=c
@@ -269,6 +269,7 @@ function M.open(opt,onClose,refresh)
         showGrid(c,c.compose or false)
     end,true)
     watch(true)
+    if recipe and Bag.recipe(recipe) then showGrid(c,true);compose(c,recipe) end
     local elapsed=0
     function c.veil:Update(dt)
         if current~=c then return end

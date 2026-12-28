@@ -31,6 +31,7 @@ function M.close(root)
     if overlay then
         root.heroItemAccess=nil
         overlay:Destroy()
+        if overlay.afterClose then overlay.afterClose() end
     end
 end
 
@@ -110,7 +111,7 @@ local function itemHeader(D,opt,box,item,lines,extra)
     while size>10 and UI.MeasureTextWidth(quantity,Theme.FontSize(size),face)>129 do size=size-1 end
     frame:AddChild(UI.Label{text=quantity,fontSize=size,fontColor={255,255,255,255},fontWeight="bold",
         position="absolute",bottom=2,right=6,textStroke={width=4,color="#1d0a06"},pointerEvents="none"})
-    D.word(box,item.name,315,57,311,48,36,D.ink,nil,"left")
+    D.word(box,item.name,315,57,311,48,math.min(36,math.floor(309/math.max(1,utf8.len(item.name)))),D.ink,nil,"left")
     D.rect(box,334,84,348,1,{193,136,71,119})
     local desc=content(D,opt,box,334,94,349,32+extra,#lines*32)
     for i,line in ipairs(lines) do D.word(desc,line,174.5,16+(i-1)*32,349,32,24,warm,nil,"left") end
@@ -157,8 +158,14 @@ function M.itemTip(root,anchor,item)
 end
 
 -- 只读道具提示。
-function M.detail(root,id,anchor,afterClose,powerUid,markUid)
+function M.detail(root,id,anchor,afterClose,powerUid,markUid,onLeave)
     if root.heroItemDetail then return end
+    if id==require("hero_coupon_config").id then
+        local overlay=M.coupon()
+        if overlay then overlay.afterClose,overlay.onLeave=afterClose,onLeave
+        elseif afterClose then afterClose() end
+        return
+    end
     local item=View.describe(id)
     if markUid then
         local marks=require("hero_rift_marks")
@@ -214,19 +221,156 @@ function M.detail(root,id,anchor,afterClose,powerUid,markUid)
     renderItemTip(root,overlay,anchor,item)
 end
 
-function M.open(opt,id,selectRoute,extraRoutes)
+-- 只在实际点击时取当前账号与窗口，避免列表复用后拿到旧余额。
+function M.show(id,need,override)
+    local game=require("gameui")
+    return M.open(game.HeroEquipmentOptions(),id,nil,nil,need,override)
+end
+
+function M.coupon(need)
+    return M.show(require("hero_coupon_config").id,need)
+end
+
+function M.hit(parent,id,x,y,w,h,need,fn)
+    return require("hero_dialog").put(parent,UI.Panel{id="item_source_"..id,
+        onClick=fn or function() M.show(id,need) end},x,y,w,h)
+end
+
+local daily={daily=1,weekly=2,story=3,challenge=4}
+local activities={attendance=true,seven=true,manual=true,alchemy=true,fund=true}
+local gates={arena="arena",pasture="pasture",invasion="invasion",tower="tower",
+    palace="yuxu",library="library",rift="rift",normal="rift",riftAuto="rift"}
+local function locked(page,st)
+    if not st or not st.gear then return "请先进入征战" end
+    if daily[page] and not require("hero_progress").unlocked(st) then return "每日功课尚未开放" end
+    if page=="challenge" then
+        local tasks=require("hero_milestones")
+        if not tasks.open(st,tasks.rift) then return "秘境挑战尚未开放" end
+    elseif activities[page] then
+        local p=require("hero_progress")
+        if not p.activityUnlocked(st) then return "活动尚未开放" end
+        if page=="alchemy" and not p.drawUnlocked(st) then return "丹炉祈珍尚未开放" end
+        if page=="fund" and not require("hero_activity").fund.open(st) then return "成长基金尚未开放" end
+        if page=="seven" and not require("hero_seven").visible(st) then return "七日目标当前不可用" end
+    elseif gates[page] then
+        local q=require("hero_"..gates[page])
+        if not q.unlocked(st) then
+            if q.lockHint then return (q.lockHint(st)) end
+            if q.hint then return (q.hint(st)) end
+            return "还需完成 "..require("hero_main_task").remaining(st,q.rule.tasks).." 条主线任务"
+        end
+    elseif page=="equipmentGems" then
+        local gems=require("hero_gems")
+        if not gems.open(st) then return (gems.hint(st)) end
+    elseif page=="riftShop" then
+        local floor=require("hero_forge").rule.floor
+        if (tonumber(st.gear.rift and st.gear.rift.normal) or 0)<floor then
+            return "通关普通秘境第"..floor.."层开放商店"
+        end
+    elseif page=="season" or page=="abyss" or page=="marks" or page=="vault" or page=="hunt" then
+        local ok,hint=require("hero_rift").seasonOpen(st,require("hero_gear_battle").day())
+        if not ok then return hint end
+    elseif page=="summon" then
+        local r=require("hero_rune")
+        if not r.open(st) then return "再完成 "..r.tasksRemaining(st).." 条主线任务开放符文召唤" end
+    elseif page=="pet" or page=="petBook" then
+        if not require("gameui").CampPetUnlocked() then return "灵宠尚未开放" end
+    elseif page=="power" or page=="powerTrain" then
+        local q=require("hero_spirit")
+        if not q.open(st) then return (q.lockHint(st)) end
+    elseif page=="duobao" and not require("hero_duobao").open(st) then
+        return "再完成 "..select(4,require("hero_skill").artifact(st)).." 条主线任务开放多宝殿"
+    elseif page=="seek" and not require("hero_relic").open(st) then
+        return "主线通关第 "..require("hero_relic").threshold.." 关开放灵宝"
+    elseif page=="mount" and not require("hero_mount").open(st,require("hero_gear_battle").day()) then
+        return "坐骑尚未开放"
+    elseif page=="treasure" then
+        local left=require("hero_coupon_shop").remaining(st)
+        if left>0 then return "再完成 "..left.." 条主线任务开放藏宝阁" end
+    end
+end
+
+-- 统一关闭来源所属页面，再走原玩法入口。专属操作（选材、快捷购买、返回本页）优先。
+local function follow(route,id,opt,selectRoute)
+    if route.run then return route.run() end
+    local page=route.page
+    if not page or not route.shared then
+        local fn=selectRoute or opt.go
+        if fn then fn(route,id) end
+        return
+    end
+    local game=require("gameui")
+    local options=game.HeroEquipmentOptions()
+    local function refresh() game.RefreshHeroHome();game.RefreshPetRedDot() end
+    for _,module in ipairs({"hero_relic_ui","hero_mount_ui","hero_gem_ui"}) do
+        local ui=package.loaded[module]
+        if ui and ui.closeForSource then ui.closeForSource() end
+    end
+    game.ShowPage("battle")
+    if page=="battle" then
+        if not route.stage then options.go(route) end
+    elseif page=="buffs" then game.OnAdBtn()
+    elseif page=="speed" then options.notify("点击征战加速按钮，选择视频加速档","info")
+    elseif page=="summon" then game.ShowPage("skill","runeSummon")
+    elseif page=="pet" or page=="petBook" then game.ShowPage("pet",page)
+    elseif page=="seek" then require("hero_relic_ui").open(options,refresh,2)
+    elseif page=="mount" then
+        require("hero_mount_ui").open(options,refresh,function()game.OpenHeroDestination("library")end)
+    elseif page=="power" or page=="powerTrain" then
+        game.SpiritUI=require("hero_spirit_ui")
+        game.SpiritUI.open(options,refresh,page=="power" and "salvage" or nil)
+    elseif page=="compose" or page=="gift" then
+        game.WarehouseUI=require("hero_warehouse_ui")
+        game.WarehouseUI.open(options,refresh,refresh,nil,page=="compose" and id or nil,route.gift)
+    elseif daily[page] then require("hero_daily_ui").open(daily[page])
+    elseif activities[page] then game.ActivityUI.fromSource(page)
+    elseif page=="equipmentGems" then game.OpenHeroDestination(page,"merge")
+    elseif page=="normal" then game.OpenHeroDestination("rift","normal")
+    elseif page=="season" then game.OpenHeroDestination("rift")
+    elseif page=="rift" and route.video then game.OpenHeroDestination("rift","ticket")
+    elseif page=="vault" or page=="hunt" or page=="riftAuto" or page=="riftShop" then
+        game.OpenHeroDestination("rift",page)
+    else game.OpenHeroDestination(page) end
+end
+
+function M.open(opt,id,selectRoute,extraRoutes,need,override)
     local root=opt.root
     local state=save.read(GD.main)
     if not state then return end
-    local item=routes.get(state,id)
-    for i,route in ipairs(extraRoutes or {}) do table.insert(item.routes,i,route) end
+    local item=type(id)=="table" and id or routes.get(state,id)
+    if override then for k,v in pairs(override) do item[k]=v end end
+    local list,seen={},{}
+    for _,route in ipairs(extraRoutes or {}) do
+        list[#list+1]=route
+        if route.page then seen[route.page]=true end
+        if route.treasure then seen.treasure=true end
+    end
+    for _,route in ipairs(item.routes or {}) do
+        if not seen[route.page] then
+            route.shared=true
+            list[#list+1]=route
+        end
+    end
+    -- 当前可去的玩法优先。同一组内保留配置顺序，未开放的仍可点开条件。
+    item.routes={}
+    for _,route in ipairs(list) do
+        if route.shared and not route.run then route.locked=locked(route.page,state) end
+        if not route.locked then item.routes[#item.routes+1]=route end
+    end
+    for _,route in ipairs(list) do
+        if route.locked then item.routes[#item.routes+1]=route end
+    end
+    if need and need>0 then
+        item.description="持有 "..GD.fmtNum(item.amount).." / 需要 "..GD.fmtNum(need).."\n"..item.description
+    end
+    if item.description=="" then item.description="可在下方查看获得途径。" end
     M.close(root)
     local overlay
     local function close()
         if root.heroItemAccess==overlay then M.close(root) end
     end
     overlay=UI.Panel{id="hero_item_access",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
-        backgroundColor={8,11,20,165},zIndex=650,onClick=close}
+        backgroundColor={8,11,20,165},zIndex=12000,onClick=close}
     local D=require("hero_dialog")
     local lines=descriptionLines(item.description)
     local extra=math.min(3,#lines-1)*32
@@ -242,21 +386,33 @@ function M.open(opt,id,selectRoute,extraRoutes)
             backgroundImage="image/fengshen_ui/adventure_activity.png",backgroundFit="sliced",
             backgroundSlice={19,19,19,19},onClick=function()
                 if root.heroItemAccess~=overlay then return end
-                local go=selectRoute or opt.go
-                if not go then return end
+                local reason=route.shared and not route.run and locked(route.page,save.read(GD.main))
+                if reason then
+                    if overlay.notice then overlay.notice:Destroy() end
+                    overlay.notice=D.word(overlay,reason,opt.sw/3,opt.sh/3+box.props.height/3+35,700,58,22,D.white,"#321E0B")
+                    return
+                end
+                local leave=overlay.onLeave
                 close()
-                go(route,id)
+                if leave then leave() end
+                follow(route,id,opt,selectRoute)
             end},248,42+(i-1)*84,476,74)
-        D.word(row,route.name,116,36,186,46,28,D.ink,nil,"left")
+        D.word(row,route.name,116,36,186,46,25,D.ink,nil,"left")
         if route.video then require("hero_entry_icons").video(row,235,36,35) end
-        D.word(row,route.action,route.video and 340 or 326,36,route.video and 164 or 192,46,25,jade,nil,"right")
-        require("hero_realm_skin").ornament(row,443,37,18,24,function(path)
+        D.word(row,route.action,route.video and 340 or 326,36,route.video and 164 or 205,46,22,
+            route.locked and warm or jade,nil,"right")
+        if route.locked then
+            local crop=D.put(row,UI.Panel{overflow="hidden",pointerEvents="none"},446,37,27,27)
+            D.put(crop,UI.Panel{backgroundImage="image/ui_atlases/hero_skills.png",
+                backgroundFit="fill",pointerEvents="none"},54,0,216,216)
+        else require("hero_realm_skin").ornament(row,443,37,18,24,function(path)
             path({3,2,9,2,17,12,9,22,3,22,11,12},0x14745b,0x125a45,1)
-        end)
+        end) end
         if opt.bindPressFeedback then opt.bindPressFeedback(row,row,1.025) end
     end
     if #item.routes==0 then D.word(body,"暂无可用的获取途径",248,42,460,50,24,warm) end
     root.heroItemAccess=overlay
     root:AddChild(overlay)
+    return overlay
 end
 return M
