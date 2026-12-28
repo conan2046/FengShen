@@ -627,6 +627,14 @@ return function(M, ctx)
     function M.RefreshAdBuffIcons()
         if not ctx.view.adBuffIcons or not ctx.view.waveBlock then return end
         local wave = ctx.view.waveBlock.props
+        -- 征战首页的关卡进度条独立于旧波次牌，底部还要让出进度百分比和首领提示。
+        local progress = ctx.view.roomProgress
+        local top = wave.top + wave.height + 8
+        if progress and progress:IsVisible() then
+            top = progress.props.top + progress.props.height + 20
+            local stats = ctx.view.autoStatsLabel
+            if stats and stats:IsVisible() then top = math.max(top, stats.props.top + stats.props.height + 8) end
+        end
         local n = 0
         local state = ""
         local size = ctx.view.hudButtonBounds.height
@@ -637,7 +645,7 @@ return function(M, ctx)
             state = state .. (visible and "1" or "0")
             entry.widget:SetVisible(visible)
             if visible then
-                entry.widget:SetStyle({ left = wave.left + (wave.width - groupWidth) / 2 + n * stride, top = wave.top + wave.height + 8 })
+                entry.widget:SetStyle({ left = wave.left + (wave.width - groupWidth) / 2 + n * stride, top = top })
                 entry.sweep.cdP = GD.AdBuffCoverProgress(entry.kind)
                 n = n + 1
             end

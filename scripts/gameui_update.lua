@@ -399,6 +399,7 @@ return function(M, ctx)
         end
         if ctx.view.adBuffLastUpdate ~= buffNow then
             ctx.view.adBuffLastUpdate = buffNow
+            ctx.speed.syncAdHealth()
             M.RefreshAdBuffIcons()
         end
         if M.frameRefreshPending then return M.UpdateImmediate(dt) end
