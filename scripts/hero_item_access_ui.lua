@@ -374,9 +374,11 @@ function M.open(opt,id,selectRoute,extraRoutes,need,override)
     local D=require("hero_dialog")
     local lines=descriptionLines(item.description)
     local extra=math.min(3,#lines-1)*32
-    local total=math.max(1,#item.routes)*84
-    local visible=math.min(total,4*84)
-    local box=require("hero_scroll_skin").card(overlay,opt.sw/3,opt.sh/3,548,298+extra+visible-84,"hero_item_access_panel","qc_bg_02")
+    local rowHeight=84
+    local total=math.max(1,#item.routes)*rowHeight
+    -- 可滚动时露出下一条的上半行，提示还有更多途径。
+    local visible=math.min(total,3.5*rowHeight)
+    local box=require("hero_scroll_skin").card(overlay,opt.sw/3,opt.sh/3,548,298+extra+visible-rowHeight,"hero_item_access_panel","qc_bg_02")
     itemHeader(D,opt,box,item,lines,extra)
     require("hero_realm_skin").closeButton(box,"hero_item_access_close",close,opt.bindPressFeedback)
     sourceTitle(D,box,extra)
@@ -396,7 +398,7 @@ function M.open(opt,id,selectRoute,extraRoutes,need,override)
                 close()
                 if leave then leave() end
                 follow(route,id,opt,selectRoute)
-            end},248,42+(i-1)*84,476,74)
+            end},248,(i-0.5)*rowHeight,476,74)
         D.word(row,route.name,116,36,186,46,25,D.ink,nil,"left")
         if route.video then require("hero_entry_icons").video(row,235,36,35) end
         D.word(row,route.action,route.video and 340 or 326,36,route.video and 164 or 205,46,22,
