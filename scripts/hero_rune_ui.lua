@@ -169,7 +169,7 @@ local function upgradeWindow(ctx,s,id,q,lv,asc,back,act)
         end)
         M.seal(bar,id,0,36,29,62,false)
         local label="碎片 "..GD.fmtNum(have).." / "..need
-        word(bar,label,181,29,224,54,#label>17 and 19 or 22)
+        require("hero_dialog").progressText(word(bar,label,181,29,224,54,#label>17 and 19 or 22))
         if have>=need then upgrade=function()act("upgrade")end end
     end
     local b=button(a,260,927,306,nextLevel and "升级" or "已满级",upgrade,"rune_level",90)

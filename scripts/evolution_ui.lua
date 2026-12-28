@@ -203,7 +203,9 @@ function M.Refresh()
         preview:AddChild(image('Progress_Preview_Stripes',innerW,29,{position='absolute',left=0,top=0}));inner:AddChild(preview)
     end
     local xp=label(max and'等级已满'or(formatNumber(math.min(p.exp,E.Need(p.level)))..' / '..formatNumber(E.Need(p.level))),18,{255,255,255,255})
-    xp:SetStyle{textAlign='center',textShadow={offsetX=0,offsetY=1,blur=2,color={7,48,62,255}},pointerEvents='none'};place(track,xp,0,5,670,26);place(M.right,track,2,190)
+    xp:SetStyle{textAlign='center',textShadow={offsetX=0,offsetY=1,blur=2,color={7,48,62,255}},pointerEvents='none'}
+    require("hero_dialog").progressText(place(track,xp,0,4.5,670,26))
+    place(M.right,track,2,190)
     place(M.right,label(max and'当前技能已达到Lv.20'or full and('进化后保留 '..formatNumber(math.max(0,p.exp-E.Need(p.level)))..' 经验')or
         ('还需 '..formatNumber(math.max(0,E.Need(p.level)-p.exp))..' 经验'..(total>=E.Need(p.level)-p.exp and' · 本次吞噬后可进化'or'')),16,muted),2,230,670,24)
     local material=image('Panel_Materials_Default',674,305,{id='evolution_material_panel',position='absolute',left=0,top=258})

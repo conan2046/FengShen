@@ -34,6 +34,11 @@ local function label(str,n,col,stroke,id)
         whiteSpace="nowrap",textAlign="center",verticalAlign="middle",pointerEvents="none",
         textStroke=stroke and {width=1.5,color=stroke}}
 end
+-- 数字和斜杠的可见中心比字体中线高约 2 个设计像素。仅在创建条内文字时补偿一次。
+local function progressText(caption)
+    caption:SetStyle{top=(caption.props.top or 0)+2}
+    return caption
+end
 local function card(parent,x,y,w,h,opt,id,onBlank)
     local c=put(parent,UI.Panel{id=id,onClick=onBlank or function()end},x,y,w,h)
     skin.paper(c,opt)
@@ -122,4 +127,4 @@ local function reward(root,host,row,x,y,size,click,id)
     return cell
 end
 return {ink=ink,white=white,put=put,selection=selection,label=label,card=card,word=word,rect=rect,
-    button=btn,symbol=symbol,icon=icon,reward=reward,powerBadge=powerBadge}
+    button=btn,symbol=symbol,icon=icon,reward=reward,powerBadge=powerBadge,progressText=progressText}

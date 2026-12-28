@@ -1,5 +1,6 @@
 -- 灵宠、器灵、神通共用。图片与布局参数均以 720 宽为基准。
 local UI=require("urhox-libs/UI")
+local Theme=require("urhox-libs/UI/Core/Theme")
 local put=require("hero_dialog").put
 local slices=require("evolution_image_slices")
 local M={}
@@ -124,8 +125,18 @@ end
 function M.tabX(i,count,right)
     return (right or 694)-72-(count-i)*162
 end
+-- 第 35 帧锁的可见宽度为 98/144。按实际字宽排版，让锁与文字整体居中。
+function M.lockedCaption(p,caption,x,y,size)
+    local style=caption.props
+    local face=Theme.FontFace(style.fontFamily,style.fontWeight)
+    local width=UI.MeasureTextWidth(style.text,Theme.FontSize(style.fontSize),face)/1.5
+    local gap=7
+    caption:SetStyle{left=style.left+(size*98/144+gap)*1.5/2}
+    M.glyph(p,35,x-(width+gap)/2,y,size)
+end
 function M.bottomTab(p,x,y,name,selected,locked)
-    require("hero_scroll_skin").tab(p,x,y,name,selected,locked,144,60,locked)
+    local caption=require("hero_scroll_skin").tab(p,x,y,name,selected,locked,144,60)
+    if locked then M.lockedCaption(p,caption,x,y,40/1.5) end
 end
 
 function M.tab(p,x,y,name,selected,locked)

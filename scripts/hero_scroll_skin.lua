@@ -20,16 +20,14 @@ function M.shortcut(p,x,y,name,kind)
     D.symbol(p,kind,x,y,44)
     put(p,D.label(name,17,"#213F61"),x,y+36,86,30)
 end
-function M.tab(p,x,y,name,selected,locked,w,h,hasLockIcon)
+function M.tab(p,x,y,name,selected,locked,w,h)
     local wide=utf8.len(name)>=4
     w,h=w or 132,h or 64
     local active=selected and not locked
     local face=M.art(p,active and "jb_btn_02" or "jb_btn_01",x,y,w,h)
     if locked then face:SetStyle{imageTint=disabledTint} end
-    -- 纯文字页签始终居中，仅给实际绘制的锁图标留位。
-    local offset=hasLockIcon and not wide and 12 or 0
-    put(p,D.label(name,wide and 26 or 29,active and "#A35B21" or "#FFFFFF",
-        not active and "#365F88" or nil),x+offset,y,w-8,h-6)
+    return put(p,D.label(name,wide and 26 or 29,active and "#A35B21" or "#FFFFFF",
+        not active and "#365F88" or nil),x,y,w-8,h-6)
 end
 -- 宿主控制点击、选中与禁用，换肤只更新底图和文字。高度使用已换算的设计坐标。
 local function actionImage(secondary)
@@ -109,9 +107,9 @@ function M.frame(panel,title,closeId,close,headerHeight,press)
     M.closeButton(panel,closeId,close,press,58,11,10,"hz_btn_03",header/2-10)
     return panel
 end
-function M.titledCard(parent,x,y,w,h,id,title,closeId,close,headerHeight)
+function M.titledCard(parent,x,y,w,h,id,title,closeId,close,headerHeight,press)
     local panel=put(parent,UI.Panel{id=id,onClick=function()end},x,y,w,h)
-    return M.frame(panel,title,closeId,close,headerHeight)
+    return M.frame(panel,title,closeId,close,headerHeight,press)
 end
 -- 部分弹窗首行紧贴顶部，保留悬挂式标题，不把正文挤入通用标题栏。
 function M.floatingCard(parent,x,y,w,h,id,title,closeId,close,press)

@@ -86,7 +86,10 @@ function M.new(c,req,opt)
     local function bar(p,x,y,w,h,color)
         rect(p,x,y,w,h,{78,58,43,255},{211,160,81,255},15)
         local fill=rect(p,x,y,w-8,h-7,color,nil,12)
-        return function(k) fill:SetStyle{width=math.max(0,math.min(1,k))*(w-8)*1.5} end
+        return function(k)
+            fill:SetVisible(k>0)
+            if k>0 then fill:SetStyle{width=math.min(1,k)*(w-8)*1.5} end
+        end
     end
     local top=waves and c.combatTop or M.safeTop(c)
     local function smallBanner(s)
@@ -109,8 +112,7 @@ function M.new(c,req,opt)
     local barY=top+118
     local soul=opt.damageText and invasionBar(root,340,barY,396,30)
         or bar(root,340,barY,396,30,{50,177,174,255})
-    -- 720 宽下，数字与描边的可见中心比文字框中心高约 1 像素。
-    local progress=txt(root,"",340,barY+1,310,18)
+    local progress=D.progressText(txt(root,"",340,barY,310,18))
     if not waves then glyph(root,14,542,top+114,60) end
     local timer=caption(root,"",83,top+116,100,25)
     local bag=Skin.face(root,655,top+87,66,66)
@@ -144,7 +146,7 @@ function M.new(c,req,opt)
     local stats=D.word(footer,opt.playerLabel or "",439,43,408,42,27,"#244D79",nil,"right")
     local function gauge(y,h,color)
         return progressBar(footer,396,y,494,h,0,nil,color),
-            D.word(footer,"",396,y,450,35,22,"#FFFFFF","#173653")
+            D.progressText(D.word(footer,"",396,y,450,35,22,"#FFFFFF","#173653"))
     end
     local life,hp=gauge(88,30,"#D94F4D")
     local energy,mp=gauge(126,25,"#258FCE")

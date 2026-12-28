@@ -556,7 +556,6 @@ function M.show(root,opt,isPeak)
             if locked then ctx.tip(C.peak.."级解锁悟道");return end
             leave(function() M.show(root,ctx,i==2) end)
         end,"shentong_tab_"..i)
-        if locked then icon(b,35,53,58,40) end
         if i==1 and ctx.dots.tree or i==2 and ctx.dots.peak then dot(b,137,13) end
     end
     return ctx

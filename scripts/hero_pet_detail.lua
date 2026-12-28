@@ -263,11 +263,12 @@ function Session:draw()
         local x=310+(i-2)*167
         local locked=i==3 and self.v.star<cfg.rules.washStar
         Skin.art(body,i==self.tab and "jb_btn_02" or "jb_btn_01",x,397,150,i==self.tab and 58 or 56):SetStyle{opacity=locked and .64 or 1}
-        txt(body,name,x+(locked and 12 or 0),396,108,45,26,i==self.tab and "#92501B" or white):SetStyle{textStroke=i~=self.tab and {width=2,color="#315575"} or nil}
+        local caption=txt(body,name,x,396,108,45,26,i==self.tab and "#92501B" or white)
+        caption:SetStyle{textStroke=i~=self.tab and {width=2,color="#315575"} or nil}
         if i==2 and self.v.canStar then
             require("hero_auto_fx").diamond(body,x+67,374,"detail_star_dot")
         end
-        if locked then glyph(body,35,x-43,397,27) end
+        if locked then F.lockedCaption(body,caption,x,397,27) end
         area(body,"detail_tab_"..i,x,397,152,68,function()
             if locked then return self:notice("灵宠达到 "..cfg.rules.washStar.." 星解锁洗练") end
             self.tab=i

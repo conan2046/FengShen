@@ -31,8 +31,8 @@ local function tab(p,id,x,y,w,label,selected,fn,lock)
         path({4,4,w-4,4,w-4,35,w-12,42,12,42,4,35},
             selected and 0xf8b749 or lock and 0xbda582 or 0xbe8652,selected and 0xffe592 or 0xdeb57c,1.4)
     end)
-    if lock then glyph(b,34,w/2-30,23,21) end
-    text(b,label,w/2+(lock and 10 or 0),22,w-18,21,(selected or lock) and ink or cream,not selected and not lock)
+    local caption=text(b,label,w/2,22,w-18,21,(selected or lock) and ink or cream,not selected and not lock)
+    if lock then require("hero_fullscreen").lockedCaption(b,caption,w/2,23,21) end
     if not selected then tap(p,id,x,y,w,48,fn,b) end
 end
 local function scroll(c,p,id,x,y,w,h,length)
