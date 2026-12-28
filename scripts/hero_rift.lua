@@ -319,6 +319,9 @@ local function challenge(st,req,v,change,pets)
         require("hero_spirit").checkBag(ns)
     end
     receipt.floor=floor.level
+    if floor.level>=72 then
+        require("hero_scrolls").onClear(ns,req.day,v.normal and 3001 or 3002,floor.level,count,change,receipt)
+    end
     receipt.season=floor.season
     return ns,receipt
 end

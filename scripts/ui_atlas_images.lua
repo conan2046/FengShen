@@ -61,20 +61,30 @@ end
 
 -- 单页图集共用同一份下载清单和就绪判断，不能将帧名送入图片缓存。
 local atlasDir='image/ui_atlases/'
-function M.prefetch(groups)
-    if not cache or not cache.DownloadResources then return end
+local function texturePath(group)
+    if group=="hero_scroll_headers" or group:match("^hero_scrolls_%d+$") then
+        return atlasDir..group..".webp"
+    end
+    return atlasDir..group..".png"
+end
+function M.prefetch(groups,onDone)
+    if not cache or not cache.DownloadResources then
+        if onDone then onDone(true) end
+        return
+    end
     local files={}
     for _,group in ipairs(groups) do
         files[#files+1]=atlasDir..group..'.json'
-        files[#files+1]=atlasDir..group..'.png'
+        files[#files+1]=texturePath(group)
     end
     cache:DownloadResources(files,function(ok,failed)
         if not ok then print('[atlas] preload failed',groups[1],failed) end
         -- 首次打开时绘制可能早于下载完成，清除缓存的失败句柄，让下一帧重试。
         for _,group in ipairs(groups) do
-            local page=atlasDir..group..'.png'
+            local page=texturePath(group)
             if not ImageCache.IsLoaded(page) then ImageCache.Release(page) end
         end
+        if onDone then onDone(ok) end
     end)
 end
 
@@ -93,6 +103,9 @@ function M.textureReady(group)
     end
     if group=='landscape' then
         return require('ui_repeat_atlas').ready(ImageCache.GetContext(),page,w,h)
+    end
+    if page:sub(-5)=='.webp' then
+        return require("hero_scroll_images").texture(ImageCache.GetContext(),group,page,w,h)>0
     end
     if ImageCache.Get(page)<=0 then
         ImageCache.Release(page)
@@ -218,8 +231,14 @@ function M.Install(UI)
             page,aw,ah=sheet:GetPageForFrame(1)
             if portrait then backdrop=sheet:GetFrameByKey('backdrop') end
         end
-        local image=ImageCache.Get(page)
-        local iw,ih=ImageCache.GetSize(page)
+        local image,iw,ih
+        if page:sub(-5)=='.webp' then
+            image=require("hero_scroll_images").texture(nvg,group,page,aw,ah)
+            iw,ih=aw,ah
+        else
+            image=ImageCache.Get(page)
+            iw,ih=ImageCache.GetSize(page)
+        end
         if image<=0 or iw~=aw or ih~=ah then
             if group=='common' then missingDialogArt(nvg,key,l or self:GetAbsoluteLayout(),opacity) end
             return

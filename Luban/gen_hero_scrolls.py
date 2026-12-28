@@ -1,0 +1,101 @@
+"""封神绘卷。原卡五元组来自合并表，人物与故事序由评审表指定。"""
+import gzip
+import json
+
+import openpyxl
+from hero_workbook import ROOT, generate, require
+
+BOOK = ROOT/"Luban/Datas/func/R-封神绘卷_HeroScrolls.xlsx"
+OUT = ROOT/"scripts/hero_scrolls_config.lua"
+SCHEMA = {
+    "绘卷":"id name story reward cover",
+    "主题":"id volume name frame cover reward",
+    "原卡":"id team name item quality frame star cost attr fragment value",
+    "绘卷包":"id volume group",
+    "商店":"id currency price group",
+    "秘境":"id volume rift first last groups odds",
+    "掉落":"id cap pity delay"
+}
+KEYS = ["volumes","teams","cards","packs","shop","realms","pools"]
+ARRAYS = {"groups","odds","attr"}
+TEXT = {"name","story"}
+
+
+def snapshot(folder):
+    def read(name):
+        return json.loads(gzip.decompress((folder/f"OfflineConfig/realm-{name}.bin").read_bytes()))
+    base, patch = read("base")["lib"], read("patch")["data"]
+    def table(name):
+        fields = base[name]["key"]
+        return {r[0]:{f["k"]:r[f["s"]] for f in fields}
+                for r in base[name]["data"]+patch.get(name, [])}
+    vols, teams, cards = (table("cardbagCard"+tag) for tag in ("Theme","Team",""))
+    items, gifts = table("tItem"), table("giftPack")
+    source = openpyxl.load_workbook(ROOT/"docs/英雄没有闪迁移评审/封神绘卷属性表.xlsx",read_only=True,data_only=True)
+    rows = list(source["人物明细"].iter_rows(min_row=6,max_row=329,values_only=True))
+    source.close()
+    result = {name:[] for name in SCHEMA}
+    stories = ["金吒仗剑出西岐","三清会战诛仙阵","巫妖交锋天地裂","龙凤争雄麒麟出"]
+    for i,r in enumerate(rows):
+        c = cards[r[18]]
+        v, t, item = c["themeID"], c["teamID"], c["composeItem"]
+        team = teams[t]
+        require(v==i//81+1 and t==r[17] and item==r[19] and c["id"] in team["cards"],r[3])
+        if i%81==0:
+            segment = rows[i:i+81]
+            cover = next(x[18] for x in segment if x[3]==["金吒","通天教主","东皇太一","祖龙"][v-1])
+            result["绘卷"].append([v,r[0],stories[v-1],vols[v]["ThemeRewards"][0][0],cover])
+        if i%9==0:
+            result["主题"].append([t,v,r[1],team["frameQuality"],team["cover"],team["CollectionRewards"]])
+        result["原卡"].append([c["id"],t,r[3],item,c["quality"],items[item]["quality"],
+                              c["star"],c["count"],c["attr"],*c["ShopItemNum"]])
+    for k,row in sorted(gifts.items()):
+        if 80900000<=k<80904000 and row["content"]:
+            require(row["type"]==1 and not row["consumeitem"] and not row["guarantee"],"绘卷包规则变化")
+            result["绘卷包"].append([k,(k-80900000)//1000+1,row["content"]])
+    product = table("tGShop")[150001]
+    result["商店"].append([product["ID"],product["tokenId"],product["price"],product["FallingId"]])
+    pools = {k:r for r in table("cardPackDropType").values() for k in r["dropId"]}
+    for k,r in sorted(table("cardPackDropRealm").items()):
+        if 1001<=r["actId"]<=1004:
+            result["秘境"].append([k,r["actId"]-1000,r["riftId"],r["startNum"],r["endNum"],
+                                  r["dropNormal"],r["probabilityNormal"]])
+    for k in sorted({n for r in result["秘境"] for n in r[5]}):
+        rule = pools[k]
+        result["掉落"].append([k,rule["dropMax"],rule["mustTimes"],rule["mustNotTimes"]])
+    return result
+
+
+def literal(value):
+    if isinstance(value,list):
+        return "{"+",".join(map(literal,value))+"}"
+    return json.dumps(value,ensure_ascii=False)
+
+
+def render(data):
+    require([len(data[n]) for n in SCHEMA]==[4,36,324,44,1,8,12],"绘卷配置数量")
+    src = ["-- 由 Luban/gen_hero_scrolls.py 导出，请修改封神绘卷源表。","return {"]
+    groups = {t[0]:t for t in data["主题"]}
+    ids = {c[0] for c in data["原卡"]}
+    require(ids==set(range(1,325)) and len({c[3] for c in data["原卡"]})==324,"原卡或物品重复")
+    require(sum(len(c[8]) for c in data["原卡"])==448,"属性数")
+    for i,c in enumerate(data["原卡"]):
+        t = groups[c[1]]
+        require(t==data["主题"][i//9] and t[1]==i//81+1 and (i%9 or t[4]==c[0]),"封面或组序 "+str(c))
+        require(1<=c[4]<=5 and c[5]==c[4]+1 and c[7]>0 and len(c[8]) in (1,2)
+                and all(len(a)==5 and all(type(x)==int for x in a) for a in c[8]),"品质或属性")
+    for row in data["秘境"]:
+        require(len(row[5])==len(row[6]) and set(row[5])<={x[0] for x in data["掉落"]},"掉落池")
+    for sheet,key in zip(SCHEMA,KEYS):
+        fields = SCHEMA[sheet].split()
+        src.append(key+"={")
+        for idx,row in enumerate(data[sheet],1):
+            values = ",".join(f+"="+literal(x) for f,x in zip(fields,row,strict=True))
+            index = idx if key in ("teams","cards","realms","shop") else row[0]
+            src.append(f"[{index}]={{"+values+"},")
+        src.append("},")
+    return "\n".join(src+["}",""])
+
+
+if __name__=="__main__":
+    generate(BOOK,OUT,SCHEMA,ARRAYS,TEXT,snapshot,render)
