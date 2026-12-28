@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>封神绘卷 · 界面评审</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f6f8;color:#193c5c;font:15px/1.6 "Microsoft YaHei",sans-serif}main{min-height:100dvh;display:flex;justify-content:center;align-items:center;gap:clamp(24px,4vw,75px);padding:18px}aside{width:334px}h1,h2,p{margin:0 0 12px}h1{font: bold 35px/1.3 "SimSun",serif;letter-spacing:3px}h2{font-size:20px;margin:18px 0 7px}p{color:#496782}small{color:#96601b;font-weight:bold;letter-spacing:.1em}figure{position:relative;margin:0;width:min(53dvh,52vw,720px);box-shadow:0 10px 32px #18395233}img{display:block;width:100%;height:auto}button,a{color:#234764;font:inherit;cursor:pointer;text-decoration:none}button{border:1px solid #b8cfde;background:#fff;border-radius:5px;padding:6px 8px}button:hover,a:hover{background:#e0f1ff}button[aria-current=true]{background:#215884;color:white;border-color:#215884}a{border-bottom:1px solid #5d90ae}nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:15px}nav button{text-align:left;font-size:14px}nav span{opacity:.72;margin-right:7px;font-variant-numeric:tabular-nums}footer{display:flex;justify-content:space-between;align-items:center;margin-top:14px}.zone{position:absolute;outline-offset:-3px;padding:0;background:none;border:0}.zone:hover,.zone:focus-visible{background:#ffe19622;outline:2px solid #ffe094}#note{min-height:48px}#index{font-size:14px;color:#5d7589}#viewer{max-height:calc(100dvh - 40px);overflow:auto;padding:0 5px 5px}#switch{display:none}
+@media(max-width:750px){main{flex-direction:column;gap:12px;padding:8px}figure{width:min(100%,48dvh);order:-1}aside{width:min(98%,520px)}h1{display:none}#viewer{max-height:none;overflow:visible}small{font-size:11px}h2{display:inline;font-size:17px}#note{margin:3px 0;min-height:0;font-size:13px}#menu{display:none}#switch{display:block}footer{margin:4px 0}#menu.open{display:grid}}
+</style>
+</head>
+<body>
+<main>
+<aside id="viewer">
+<small>界面效果图　720 × 1280</small><h1>封神绘卷</h1>
+<h2 id="title"></h2><p id="note"></p>
+<nav id="menu"></nav>
+<footer><button id="prev">上一张</button><button id="switch">目录</button><span id="index"></span><button id="next">下一张</button></footer>
+<p style="margin-top:14px"><a id="raw" target="_blank">查看原图</a>　<a href="../../../docs/英雄没有闪迁移评审/封神绘卷属性表.xlsx">打开属性表</a></p>
+<p style="font-size:13px;margin:0">点击画面中的示例入口或用方向键翻页。进度、库存和可领取状态为示例，页面之间不保存操作。</p>
+</aside>
+<figure><img width="720" height="1280" id="img" alt="封神绘卷界面效果图"><div id="zones"></div></figure>
+</main>
+<script>
+const names=["00-仓库入口","01-封神绘卷","02-商周风云","03-西岐先锋","04-金吒激活","05-金吒已激活","06-杨戬重复卡","07-重复转化","08-转化确认","09-本组属性","10-集齐奖励","11-未获得","12-绘卷说明","13-激活后卡册","14-绘卷商店","15-兑换确认","16-开启绘卷包","17-本卷属性","18-属性总览","19-激活后属性"]
+const notes=[
+'从洞府仓库左下角进入封神绘卷。','点商周风云查看九个主题，其他三卷展示封面。','西岐先锋有卡可激活，渭水访贤可领奖，朝歌旧梦已领奖。','点金吒查看激活，点杨戬查看重复卡，点杨任查看未获得状态。','红色五星。消耗一张金吒，获得生命 +35% 和最终增伤 +5%。','已激活的红色绘卷不参与转化。返回卡册可查看激活后的进度。','杨戬还有两张重复卡，可以进入转化。','勾选杨戬两张，每张可得 200 碎片，韦护保留。','金色或橙色绘卷转化前须再次确认。本页展示确认前的选择。','未计入金吒。点确定回到首组，激活金吒后可再看本组属性。','集齐九张可领取本组奖励，整卷奖励另计。','没有对应卡时，展示属性、持有量和获取途径。','说明页介绍收集、激活、领奖和重复转化。','金吒激活后，进度更新为 7/9。点右上属性详情与激活前对照。','按 Cocos 商品 150001，4000 碎片兑换一个商周风云绘卷包。','选一包，确认前同时显示消耗与余额。','展示已持有一包的开启确认。此处不进行随机抽取。','按商周风云中示例激活的 56 张卡逐项汇总。','四卷示例共激活 94 张，分别为 56、24、11 和 3 张。','生命从 +25% 升至 +60%，新增最终增伤 +5%。']
+const hot={
+0:[[163,1160,211,70,1]],
+1:[[361,213,638,221,2],[507,47,158,66,18],[451,1123,159,69,7],[618,1123,160,69,14]],
+2:[[143,414,203,244,3],[507,47,158,66,17],[450,1123,159,69,7],[615,1123,152,69,1]],
+3:[[145,414,198,250,4],[147,669,198,247,6],[573,924,198,246,11],[507,47,158,66,9],[415,213,114,117,10],[451,1123,159,69,7],[615,1123,152,69,2]],
+4:[[360,1054,245,81,5]],5:[[360,1054,245,81,13]],6:[[360,1054,245,81,7]],7:[[507,1020,229,74,8],[210,1020,229,74,14]],
+8:[[239,763,188,68,7]],9:[[360,950,216,73,3]],10:[[360,827,217,74,3]],11:[[360,1055,230,76,3]],12:[[360,1010,216,75,2]],
+13:[[507,47,158,66,19],[145,414,198,250,5],[615,1123,154,72,2]],14:[[360,974,234,80,15]],15:[[480,982,196,65,16],[235,982,178,66,14]],16:[[235,982,178,66,14]],
+17:[[360,1090,230,74,2]],18:[[360,1090,230,74,1]],19:[[360,977,232,70,13]]
+}
+for(let i of [1,2,3,13])hot[i].push([648,46,106,68,12],[55,1120,81,89,i===13?2:i-1])
+for(let [id,x,y,d] of [[4,617,170,3],[5,617,170,13],[6,617,170,3],[7,645,190,3],[8,607,454,7],[9,611,290,3],[10,625,393,3],[11,617,170,3],[12,629,223,2],[14,620,218,1],[15,620,218,14],[16,620,218,14],[17,630,127,2],[18,630,127,1],[19,610,268,13]])hot[id].push([x,y,66,66,d])
+const el=id=>document.getElementById(id),buttons=[]
+let current=1
+function go(n){
+ current=(n+names.length)%names.length
+ const k=names[current]
+ el('img').src=k+'.png'
+ el('img').alt=k
+ el('raw').href=k+'.png'
+ el('title').textContent=k.slice(3)
+ el('note').textContent=notes[current]
+ el('index').textContent=(current+1)+' / '+names.length
+ buttons.forEach((b,i)=>b.setAttribute('aria-current',i===current))
+ el('zones').replaceChildren()
+ for(const [x,y,w,h,to] of hot[current]){
+ const a=document.createElement('button');a.className='zone';a.title=names[to].slice(3);a.setAttribute('aria-label',a.title)
+ Object.assign(a.style,{left:(x-w/2)/7.2+'%',top:(y-h/2)/12.8+'%',width:w/7.2+'%',height:h/12.8+'%'})
+ a.onclick=()=>go(to);el('zones').append(a)
+ }
+}
+names.forEach((k,i)=>{const b=document.createElement('button');b.innerHTML='<span>'+k.slice(0,2)+'</span>'+k.slice(3);b.onclick=()=>{go(i);el('menu').classList.remove('open')};el('menu').append(b);buttons.push(b)})
+el('prev').onclick=()=>go(current-1);el('next').onclick=()=>go(current+1)
+el('switch').onclick=()=>el('menu').classList.toggle('open')
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')go(current+1);if(e.key==='ArrowLeft')go(current-1)})
+go(1)
+</script>
+</body></html>
