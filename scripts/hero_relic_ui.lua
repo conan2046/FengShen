@@ -25,18 +25,22 @@ do
     local ids={}
     for id in pairs(C.items) do ids[#ids+1]=id end
     table.sort(ids)
-    for i,id in ipairs(ids) do index[id]=i-1 end
+    for i,id in ipairs(ids) do
+        local n=i-1
+        index[id]={x=2+n%21*96,y=2+n//21*96,w=92,h=92}
+    end
 end
--- 彩色和灰态共用 21 列的坐标。每个 96 像素格子只显示中间的 92 像素。
+-- 同一张图集。每个 96 像素格子只显示中间的 92 像素。
+local Gray=require("ui_grayscale")
+local icons="image/ui_atlases/icons_1.png"
+local lockedIcons=Gray.image(icons,2048,2048,{
+    luma={.30,.58,.12},gain={.83,.82,.78},bias={32/255,29/255,28/255}
+})
 local iconSize=92
 local function icon(p,v,x,y,size,locked)
-    local i=index[v.id]
-    local k=size*1.5/iconSize
-    local clip=put(p,UI.Panel{pointerEvents="none",overflow="hidden",opacity=locked and .66 or 1},x,y,size,size)
-    clip:AddChild(UI.Panel{position="absolute",pointerEvents="none",backgroundFit="fill",
-        backgroundImage=locked and "image/ui_atlases/locked_1.png" or "image/ui_atlases/icons_1.png",
-        left=-(2+i%21*96)*k,top=-(2+i//21*96)*k,width=2048*k,height=2048*k})
-    return clip
+    local image=UI.Panel{pointerEvents="none",backgroundFit="fill",backgroundImage=icons,opacity=locked and .66 or 1}
+    Gray.bind(image,locked and lockedIcons or nil,index[v.id])
+    return put(p,image,x,y,size,size)
 end
 local function tap(p,id,x,y,w,h,fn)
     return put(p,UI.Panel{id="relic_"..id,onClick=fn},x,y,w,h)

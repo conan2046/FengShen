@@ -201,6 +201,7 @@ function Stop()
         GD.main.lastExitAt = backgroundSince or os.time()
         if GD.SaveNow() then CloudSave.FlushSavedCombat() end
     end
+    require("ui_grayscale").shutdown()
     UI.Shutdown()
     AtlasBatch.CollectRetired()
 end

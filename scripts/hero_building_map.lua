@@ -1,6 +1,18 @@
 -- 洞府与主城的建筑交互。图标和牌匾共享选择、按压、移出和取消状态。
 local UI=require("urhox-libs/UI")
 local skin=require("hero_realm_skin")
+local Gray=require("ui_grayscale")
+local tone={gain={.72,.72,.72}}
+local groups={
+    camp=Gray.atlas("hero_camp",{
+        {"power_unlocked",10},{"mount_unlocked"},{"warehouse_unlocked",10},
+        {"pet_unlocked",10},{"juling_unlocked",10},{"mark_unlocked"},{"relic_unlocked"}
+    },tone),
+    town=Gray.atlas("hero_town",{
+        {"tower_unlocked"},{"palace_unlocked"},{"library_unlocked"},{"treasure_unlocked"},{"relic_unlocked"}
+    },tone),
+    gem=Gray.atlas("hero_gems",{{"camp_gem_unlocked",10}},tone)
+}
 local function sign(root,name,x,y,id,map,scale)
     local extra=math.max(0,utf8.len(name)-3)*24
     local signScale=1.36*scale
@@ -39,12 +51,14 @@ return function(opt,unlocked,onOpen,onLocked,bindPressFeedback)
     local selected,pressed
     local function paint()
         for id,node in pairs(map.icons) do
-            local state="locked"
-            if map.open[id] then
-                state=(pressed or selected)==id and "selected" or "unlocked"
-            end
-            local path=(opt.overrides and opt.overrides[id] or art)..id.."_"..state
+            local highlighted=map.open[id] and (pressed or selected)==id
+            local path=(opt.overrides and opt.overrides[id] or art)..id..(highlighted and "_selected" or "_unlocked")
             if node.props.backgroundImage~=path then node:SetStyle{backgroundImage=path} end
+            if map.open[id] then
+                Gray.bind(node,nil)
+            else
+                Gray.bind(node,id=="gem" and groups.gem or groups[prefix],path:match("([^:]+)$"))
+            end
         end
     end
     function map.select(id)

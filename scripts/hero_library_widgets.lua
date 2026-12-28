@@ -1,20 +1,10 @@
 local UI=require("urhox-libs/UI")
 local D=require("hero_dialog")
 local base=require("hero_yuxu_widgets")
-local slices=require("evolution_image_slices")
 local W=setmetatable({},{__index=base})
-local corners={shelf=25,cover=22,half=22,open=14,gold=24,jade=15,pale=15,card=19,paper=16,title=16,strip=6,beam=6}
-local function render(self,vg,handle,iw,ih,l,edges,radius,tint,opacity)
-    local side=edges[1]
-    slices.Draw(vg,handle,iw,ih,{0,side,iw-side,iw},{0,side,ih-side,ih},
-        slices.axis(l.x,l.w,side*1.5,side*1.5),slices.axis(l.y,l.h,side*1.5,side*1.5),tint,opacity)
-end
 function W.image(p,key,x,y,w,h)
-    local n=corners[key]
-    local node=D.put(p,UI.Panel{backgroundImage="image/library/"..key..".png",pointerEvents="none",
-        backgroundFit=n and "sliced" or "contain",backgroundSlice=n and {n,n,n,n}},x,y,w,h or w)
-    if n then node.RenderSlicedImage=render end
-    return node
+    return D.put(p,UI.Panel{backgroundImage="atlas:hero_library:"..key,pointerEvents="none",
+        backgroundFit="contain"},x,y,w,h or w)
 end
 -- 与战力条同一方式在控件中心镜像，左右共用图集帧。
 function W.cloud(p,x,y,w,h,mirror)
