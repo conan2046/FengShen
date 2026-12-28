@@ -31,7 +31,7 @@ end
 
 local function window(title,w,h,id,close,layer)
     local host=UI.Panel{id=id,position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
-        backgroundColor={3,3,7,194},zIndex=layer,onClick=close}
+        backgroundColor=id=="forecast" and {0,0,0,128} or {3,3,7,194},zIndex=layer,onClick=close}
     opt.root:AddChild(host)
     local center=require("hero_fullscreen").centerPage(host)
     if id=="attendance" then return host,art.attendance(center,w,h,close) end
@@ -49,46 +49,79 @@ local function submit(req)
     return GD.ChangeHeroResources("activity",seq,req)
 end
 
-local function claim(owner,req)
+local function claim(owner,req,scroll)
     if owner~=mask or alert or Award.isOpen(opt.root) then return end
     req.day=openedDay
     local ok,result=submit(req)
     if not ok then opt.notify(result);return end
     if result.duplicate then return end
-    M.open(opt,page)
+    M.open(opt,page,scroll and select(2,scroll:GetScroll()))
     Award.enqueue(opt.root,true,result)
 end
 
+local images={
+    [2]="image/fengshen_ui/nav_skill_normal.png",[4]="image/fengshen_ui/pet_turtle.png",
+    [6]="atlas:hero_camp:pet_unlocked",[8]="image/monster_atlas_spine/icon/038.png",
+    [13]="atlas:hero_gems:camp_gem_unlocked",[14]="atlas:hero_spirit:weapon_spirit_24",
+    [15]="atlas:hero_camp:power_unlocked",[46]="atlas:hero_camp:relic_unlocked",
+    [54]="atlas:hero_town:library_unlocked",[79]="atlas:hero_town:palace_unlocked",
+    [123]="atlas:hero_camp:mark_unlocked",[138]="image/monster_atlas_spine/icon/031.png",
+    [193]="atlas:hero_camp:mount_unlocked",
+}
+local icons={[82]=17,[84]=96,[88]=123,[153]=7,[165]=148,[166]=414}
 local function featureIcon(b,id)
-    if id==5 then Parts.icon(b,37,92,88,123)
-    elseif id==11 then put(b,tile("actions",4,106),60,59,76,76)
-    elseif id==2 then
-        put(b,UI.Panel{backgroundImage="image/fengshen_ui/nav_skill_normal.png",
-            backgroundFit="contain",pointerEvents="none"},60,59,58,68)
-    elseif id==88 then put(b,tile("rewards",123,120),60,59,80,80) end
+    if id==5 then Parts.icon(b,37,88,86,116);return end
+    local node
+    if id==11 then node=tile("actions",4,112)
+    elseif id==18 then node=tile("home",9,112)
+    elseif id==3 then node=tile("wings",1,114)
+    elseif icons[id] then node=tile("rewards",icons[id],112)
+    else node=UI.Panel{backgroundImage=assert(images[id]),backgroundFit="contain",pointerEvents="none"} end
+    local side=(id==2 and 66 or (id==18 or id==3) and 76 or 82)
+    put(b,node,58,57,side,side)
 end
 local condition="#2D5983"
-local function forecast()
+local function forecast(offset)
     local p
-    mask,p=window("功能预告",610,622,"forecast",M.close,420)
+    mask,p=window("功能预告",610,838,"forecast",M.close,420)
     local owner=mask
-    for i,row in ipairs(Activity.forecast(state())) do
+    local rows=Activity.forecast(state(),GD.main.bestLayer)
+    local step,scroll=123
+    local function bind(cell,row)
+        if cell.row==row then return end
+        cell.row=row
+        cell:ClearChildren()
         local cfg,ready=row.config,row.rank==1
-        local b=put(p,UI.Panel{id="forecast_row_"..row.id},305,135+(i-1)*130,542,120)
-        art.card(b,271,60,542,120)
+        local b=put(cell,UI.Panel{id="forecast_row_"..row.id,pointerEvents="box-none"},273,step/2,542,115)
+        art.card(b,271,57.5,542,115)
         featureIcon(b,row.id)
-        put(b,D.label(cfg.name,25,ready and "#A55018" or "#255486"),199,31,184,38):SetStyle{textAlign="left"}
-        word(b,cfg.desc,253,77,292,46,19,ink,nil,"left")
+        put(b,D.label(cfg.name,25,ready and "#A55018" or "#255486"),244,30,270,36):SetStyle{textAlign="left"}
+        local split=utf8.len(cfg.desc)>14 and (cfg.desc:find("，") or utf8.offset(cfg.desc,14))
+        if split then
+            local last=split+(cfg.desc:sub(split,split+2)=="，" and 2 or -1)
+            word(b,cfg.desc:sub(1,last),244,62,270,26,19,ink,nil,"left")
+            word(b,cfg.desc:sub(last+1),244,87,270,26,19,ink,nil,"left")
+        else word(b,cfg.desc,244,73,270,36,19,ink,nil,"left") end
         if row.rank==2 then
-            word(b,row.first,466,44,135,32,18,condition)
-            word(b,row.second,466,73,135,32,18,condition)
+            word(b,row.first,459,43,143,31,18,condition)
+            word(b,row.second,459,72,143,31,18,condition)
         else
-            local function take()claim(owner,{kind="forecast",id=row.id})end
-            local cell=D.reward(opt.root,b,{itemId=cfg.itemId,count=cfg.count},465,59,75,
+            local function take()
+                if cell.row==row then claim(owner,{kind="forecast",id=row.id},scroll) end
+            end
+            local cell=D.reward(opt.root,b,{itemId=cfg.itemId,count=cfg.count},459,57,75,
                 ready and take,"forecast_item_"..row.id)
             if ready then diamond(cell,70,3,"forecast_red_"..row.id) else tick(cell,75) end
         end
     end
+    -- 六行各留上下 4 像素，首尾同样留白。回收后重绑图标、按钮和领取状态。
+    local list=UI.VirtualList{id="forecast_list",data=rows,width=819,height=step*9,itemHeight=step*1.5,
+        createItem=function()return UI.Panel{width=819,height=step*1.5,pointerEvents="box-none"}end,
+        bindItem=bind,showScrollbar=false,poolBuffer=1}
+    put(p,list,305,441,546,step*6)
+    scroll=list.scrollView_
+    opt.setupScroll(scroll)
+    if offset then scroll:SetScrollDirect(0,math.max(0,math.min(offset,(#rows-6)*step*1.5))) end
 end
 
 local function repair(owner,index,cycle)
@@ -182,7 +215,7 @@ function M.sync(options)
     return true
 end
 
-function M.open(options,name)
+function M.open(options,name,offset)
     M.close()
     opt,page,openedDay=options,name,Battle.day()
     if not state().activity or Activity.needsSync(state(),openedDay) then
@@ -195,6 +228,6 @@ function M.open(options,name)
         local owner=mask
         manualUpdate=require("hero_manual_ui").open(p,opt,submitManual,function()return owner==mask end)
         M.refreshManual()
-    elseif name=="forecast" then forecast() else attendance() end
+    elseif name=="forecast" then forecast(offset) else attendance() end
 end
 return M

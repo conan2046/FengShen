@@ -78,9 +78,9 @@ function M.hint(st,day,skill)
     local r=st.gear.rift
     local need=skill and rule.skillDay or rule.castDay
     local age=r and r.first and require("hero_rift").dayNumber(day)-r.first+1 or 1
-    if age<need then return "第"..need.."天开放（当前第"..age.."天）" end
-    if not require("hero_main_task").claimed(st,rule.task) then return "请完成装配器灵后的主线装备任务并领奖" end
-    if skill and (not r or r.normal<rule.needFloor) then return "请通关普通秘境第"..rule.needFloor.."层" end
+    if age<need then return "第"..need.."天开放（当前第"..age.."天）","day" end
+    if not require("hero_main_task").claimed(st,rule.task) then return "请完成装配器灵后的主线装备任务并领奖","task" end
+    if skill and (not r or tonumber(r.normal)<rule.needFloor) then return "请通关普通秘境第"..rule.needFloor.."层","floor" end
 end
 
 local function tier(v,level)

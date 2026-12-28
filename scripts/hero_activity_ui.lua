@@ -69,7 +69,7 @@ local function expand()
     local manual=action("activity_manual","封神秘典",52,316,function() Views.open(opt,"manual") end)
     host.manualRed=diamond(manual,78,9,"activity_manual_red")
     host.manualRed:SetVisible(Activity.manualReady(st.manual))
-    local canPreview,canSign=Activity.red(st)
+    local canPreview,canSign=Activity.red(st,GD.main.bestLayer)
     host.previewRed=diamond(preview,78,9,"activity_preview_red")
     host.signRed=diamond(sign,78,9,"activity_sign_red")
     host.previewRed:SetVisible(canPreview)
@@ -103,7 +103,7 @@ local function refreshBadges()
     observed=st
     local unlocked=Progress.unlocked(st)
     local red=unlocked and Daily.ready(st) or false
-    local preview,sign=Activity.red(st)
+    local preview,sign=Activity.red(st,GD.main.bestLayer)
     local manual=Activity.manualReady(st.manual)
     entry.red:SetVisible(red or preview or sign or manual)
     if menu then
