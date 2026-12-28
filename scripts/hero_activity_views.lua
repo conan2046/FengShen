@@ -13,7 +13,7 @@ local Battle=require("hero_gear_battle")
 local put,word,rect,ink=D.put,D.word,D.rect,D.ink
 local M={}
 local opt,mask,alert,page,openedDay,timeLabel,elapsedDay
-local manualUpdate,sevenUpdate
+local manualUpdate,sevenUpdate,alchemy
 local function state() return GD.main.heroResources end
 local function dismiss()
     if alert then alert:Destroy();alert=nil end
@@ -21,6 +21,7 @@ end
 function M.active() return mask~=nil end
 function M.close()
     dismiss()
+    if alchemy then alchemy.close();alchemy=nil end
     if mask then
         Access.closeDetail(opt.root)
         mask:Destroy()
@@ -37,7 +38,8 @@ local function window(title,w,h,id,close,layer)
     local center=require("hero_fullscreen").centerPage(host)
     if id=="attendance" then return host,art.attendance(center,w,h,close) end
     if id=="seven" then return host,art.seven(center,close) end
-    local panel=S.titledCard(center,360,644,w,h,nil,title,id.."_close",close,62)
+    local furnace=id=="alchemy" or id=="alchemy_rates"
+    local panel=S.titledCard(center,360,furnace and 640 or 644,w,h,nil,title,id.."_close",close,furnace and 68 or 62)
     return host,panel
 end
 
@@ -210,13 +212,18 @@ function M.refreshSeven()
     if sevenUpdate then sevenUpdate() end
 end
 
+function M.refreshAlchemy()
+    if alchemy then alchemy.refresh() end
+end
+
 function M.sync(options)
     local day=Battle.day()
     if Activity.needsSync(state(),day) then
         local ok,err=syncDay(day)
         if not ok then options().notify(err);return false end
-        if mask and not manualUpdate then M.open(opt,page) end
+        if mask and not manualUpdate and not alchemy then M.open(opt,page) end
     end
+    if alchemy then alchemy.refresh() end
     if timeLabel then timeLabel:SetText(remaining()) end
     return true
 end
@@ -228,7 +235,29 @@ function M.open(options,name,offset)
         opt.notify("活动日期已变化，请稍后重试")
         return
     end
-    if name=="seven" then
+    if name=="alchemy" then
+        if not require("hero_progress").drawUnlocked(state()) then return end
+        local owner
+        local function exit()
+            if owner==mask and alchemy and not alchemy.busy() then M.close() end
+        end
+        local p
+        mask,p=window("丹炉祈珍",666,1080,"alchemy",exit,420)
+        owner=mask
+        local optionsAtOpen=opt
+        alchemy=require("hero_alchemy_ui").open(p,opt,function()return owner==mask end,function()
+            if owner~=mask then return end
+            M.close()
+            require("hero_coupon_ui").open(optionsAtOpen,function()
+                M.open(optionsAtOpen,"alchemy")
+            end)
+        end,function()
+            if owner~=mask or alert then return end
+            local box
+            alert,box=window("祈珍概率",666,908,"alchemy_rates",dismiss,460)
+            return box
+        end)
+    elseif name=="seven" then
         if not require("hero_seven").visible(state()) then return end
         local p
         mask,p=window("七日目标",720,1280,"seven",M.close,420)

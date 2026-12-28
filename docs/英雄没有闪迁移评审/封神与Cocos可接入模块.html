@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="zh-Hans"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>封神 · Cocos 功能接入清单 | 2026.12.28</title>
+<style>
+:root{--ink:#1e3444;--sub:#526875;--teal:#09695e;--line:#d6e1e0;--paper:#f4f6f3;--gold:#efe0b7}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.7 "Microsoft YaHei UI","PingFang SC",sans-serif}main{max-width:1370px;margin:auto;padding:28px 4vw 48px}header{background:#153a48;color:white;border-radius:15px;padding:27px 32px}header small{color:var(--gold);font-weight:600;letter-spacing:1px}h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,3vw,36px);margin:5px 0 8px}h2{font-size:21px}h3{font-size:17px;margin:4px 0 6px}header p{color:#e3f1f2;max-width:990px}section{margin-top:22px}a{color:var(--teal);text-underline-offset:3px;overflow-wrap:anywhere}button,input,select{font:inherit;color:inherit}button,select,summary{cursor:pointer}button,select,input{background:white;border:1px solid #c6d6d7;border-radius:8px;padding:7px 12px}button:hover,select:hover{border-color:var(--teal)}button[aria-pressed=true]{color:white;background:var(--teal);border-color:var(--teal)}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #d38b3b;outline-offset:2px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:15px 0 24px}.cards article,.note,.list{background:white;border:1px solid var(--line);border-radius:12px}.cards article,.note{padding:17px 20px}.step{font-size:13px;font-weight:700;color:var(--teal)}.cards article:first-child .step{color:#934306}.cards p,.note p,footer{font-size:14px;color:var(--sub)}.note summary{font-weight:700}.note p{margin-top:8px}
+.line,nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.line{justify-content:space-between;margin-bottom:11px}nav{margin-bottom:9px}#q{width:min(320px,100%);min-width:150px}#filters{margin:0 0 12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}#total{font-size:14px;color:var(--sub);margin-left:auto}.list{overflow:hidden}.entry,.cols{display:grid;grid-template-columns:21fr 37fr 42fr;gap:22px;padding:16px 20px}.entry{border-top:1px solid var(--line);align-items:start}.entry>div{min-width:0}.entry h3{line-height:1.5}.entry p{font-size:15px}.cols{font-size:14px;background:#e5eeea;color:#31534e;font-weight:700;padding:10px 20px}.tag{display:inline-block;padding:1px 7px;border-radius:4px;font-size:12px;font-weight:700;background:#edf1f5;color:#4c5e70}.t0{color:#934306;background:#fff1dc}.t1,.t2{background:#e0f4eb;color:#10604c}.t3{color:#7a487a;background:#f5ebf5}.t4{background:#e7f1fa;color:#365b86}.area{font-size:13px;color:var(--sub);margin-left:8px}.ids{display:block;font-size:12px;color:#5d6f79;line-height:1.6;overflow-wrap:anywhere}.entry details{margin-top:7px}.entry summary{color:var(--teal);font-size:13px;font-weight:600}.refs,.feat{margin-top:6px;font-size:13px;overflow-wrap:anywhere}.refs a{display:inline-block;margin-right:9px}.feat{padding:6px 9px;background:#f3f7f7;border-radius:6px;color:#3d555c}.feat b{display:block}.feat code{white-space:normal;overflow-wrap:anywhere}.empty{padding:30px;text-align:center}footer{margin-top:19px}footer p{margin:6px 0}footer a{margin-right:6px}#top{display:block;margin-top:16px}
+@media(max-width:900px){main{padding:16px}.cards{grid-template-columns:1fr;gap:9px}.entry,.cols{grid-template-columns:23fr 37fr 40fr;gap:14px;padding:14px}.cards article{padding:12px 15px}header{padding:20px}}
+@media(max-width:700px){.entry{grid-template-columns:1fr;gap:7px}.entry:first-of-type{border-top:0}.entry h3{margin:5px 0}.entry div:nth-child(3)>p::before{content:"建议　";font-weight:700;color:var(--teal)}.cols{display:none}#total{margin:0;width:100%}#q{width:100%}button{padding:5px 9px}.note{padding:13px}.cards{margin-bottom:15px}}
+@media print{nav,#filters,#top{display:none}body{background:white;font-size:12px}main{padding:0}header{background:white;color:var(--ink);padding:0}header small,header p{color:var(--ink)}.entry,.cards article{break-inside:avoid}.list{overflow:visible}.entry p{font-size:12px}.entry summary{display:none}}
+.t7,.t8,.t9{color:#794310;background:#fff0d1}.proof{display:block;color:var(--sub);font-size:13px;margin-top:7px}.progress-links{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:bold;margin-top:7px}.progress-links a{color:var(--teal);text-underline-offset:3px}
+</style></head>
+<body><main id="start">
+<header><small>封神　/　单机 · 金吒　　 初始盘点 2026.12.28　　e908b8e</small>
+<h1>封神与 Cocos 功能接入清单</h1>
+<p>按名称或功能编号查看当前进度、待办与依据。每接好一个页面就更新对应条目，验收结果单独记录。</p></header>
+<div class="cards">
+<article id="latest"></article>
+<article><span class="step">02　优先新增玩法</span><h3>演武场与神通试招</h3><p>三套方案用同一目标比较伤害，换招后再试。先接试炼木桩，再扩领主。建议不耗票、不掉落、不改任务。</p></article>
+<article><span class="step">03　增加长期目标</span><h3>蚀梦回廊与个人评价</h3><p>让玩家知道哪个器灵部位最值得提升。先记录同部位最高评分，再接分档奖励，保留现有秘境和归墟进度。</p></article>
+</div>
+<details class="note"><summary>金吒的 10 套参考搭配可以用到什么程度？</summary>
+<p>按 <a href="file:///E:/yx-local/creator-client/assets/scripts/OriginalBuildRecommendCatalog.ts">Cocos 推荐表</a>的职业和赛季筛选规则，24 套中职业 2 有 10 套。常规 4 套为 1、3、6、7，蚀梦 6 套为 1001、1002、1003、1004、2002、2003。可作为试招示例，沿用现有神通方案，不单开流派系统。</p>
+<p>10 套合计引用了 20 个不同的主动神通符文组合、9 个被动、8 种灵宠、259 个器灵编号和 85 个铭印编号，在封神配置中全部找到。每套 5 个主动槽位和符文归属均相符。器灵候选 392 次、铭印候选 150 次逐个核对部位，未发现错位。</p>
+<p>编号匹配只说明能查到配置。玩家能否自然获得、同时上阵、达到预期伤害仍需实测。Cocos 示例仅列 3 个被动，金吒已开启的第四被动建议保留。现有三套方案不保存灵宠、器灵、铭印，首版可只做查看和差异比较。</p>
+<p>核对文件　<a href="../../scripts/hero_skill_config.lua">神通</a> · <a href="../../scripts/hero_rune_config.lua">符文</a> · <a href="../../scripts/hero_pet_config.lua">灵宠</a> · <a href="../../scripts/hero_spirit_config.lua">常规器灵</a> · <a href="../../scripts/hero_rift_config.lua">蚀梦器灵与铭印</a></p></details>
+<section><div class="line"><h2>功能清单</h2></div>
+<nav id="tabs" aria-label="按接入状态筛选"></nav>
+<div id="filters"><input id="q" type="search" aria-label="搜索" placeholder="搜索名称、源码或功能编号"><select id="zone" aria-label="按入口筛选"><option value="">全部入口</option></select><button id="reset">重置</button><span id="total" aria-live="polite"></span></div>
+<div class="list"><div class="cols"><span>封神模块</span><span>现状与验收</span><span>下一步与依据</span></div><div id="body"></div></div>
+</section>
+<footer><p><b>范围</b>　初始盘点以封神本地工作区 main · e908b8e 为准，对照 E 盘 yx-local 下的 Creator 工程，未计入本地测试预览。合并 OpenFeat 基表 91 条、补丁 92 条，共 183 个不同编号，另有 11 条冒险配置、159 条活动配置。同一玩法可有多个编号，通用功能也可能没有独立编号。归组不代表上线率。</p>
+<p><b>如何查证</b>　展开每项依据可看两边文件与原始条件。功能 30 和 148 分开记录，离线训练走 148。源条件仅供比对。2 为角色等级，23 为固定任务进度，24 为开服天数，70、71 涉及跨职业进度。实际可见性还依赖功能状态和屏蔽判断，不把开服天数直接套用到封神。原版客户端、Creator 单机代码与原服结算分开看。</p>
+<p><b>核验边界</b>　无日期的条目沿用初始源码和配置盘点。带日期的条目以最近记录为准。已接入表示有对应实现，不保证每个分支都通过验收。文件链接按本机路径打开。</p>
+<p><a href="file:///E:/yx-local/creator-client/assets/scripts/FeatureCatalog.ts">Cocos 功能目录</a> · <a href="file:///E:/yx-local/creator-client/assets/scripts/OriginalConfigMerge.ts">合表规则</a> · <a href="file:///E:/yx-local/.local/creator-checks/FeatOpenManager.ts.hot-source.js">热更开放判断</a> · <a href="file:///E:/yx-local/creator-client/assets/scripts/OfflineBootstrap.ts">单机开放配置</a> · <a href="../../docs/英雄没有闪迁移评审/功能对照表.html">历史来源索引</a></p>
+<a id="top" href="#start">回到顶部 ↑</a></footer></main>
+<script type="application/json" id="rows">
+[
+["已接入","活动","丹炉祈珍",[62],"征战 → 活动 → 丹炉祈珍。领取 36 条主线任务奖励后开放。已接入免费、视频、单抽、十连、概率与 500 次保底。沿用 Cocos 产出，使用 Unity 八卦炉与火焰。","待真机视频和云存档验证。限时任务随活动暂缓。","C:OriginalActivityHub C:OfflineActivityHub F:hero_coupon_config F:hero_drop_groups_03 F:hero_progress_config F:hero_progress F:hero_activity_ui F:hero_activity_views F:hero_alchemy_ui F:hero_alchemy_fx T:hero_progress_test T:hero_alchemy_test",{"date":"2026-12-28","review":"丹炉祈珍.md","preview":"../../Outputs/蓝金界面方案/丹炉祈珍效果图/预览.html","check":"活动列表收窄到 120 像素，对齐活动图标。道具入炉后直接领奖。隔离档交互、扣料、保底、回滚与模拟视频回调通过。","evidence":"../../Outputs/蓝金界面方案/丹炉祈珍实跑/界面对照.html"}],
+["先补齐","主城","限时称号「一夫当关」",[],"藏宝阁商品 20 通过 6020 发物品 2029。道具写明获得后解锁 7 天，兑换窗提示暂不能佩戴。个人资料目前从首通记录判定永久收藏。","先统一商品说明和可用状态。若接限时佩戴，要定已有道具的起算点、重复获得是否续期、到期卸下及读档。与永久收藏属性分开。","C:OriginalPersonalTitleTab F:hero_coupon_ui F:hero_coupon_shop F:hero_item_art_config F:hero_profile"],
+["优先新增","历练","演武场 · 木桩试伤",[30,148],"Cocos 单机冒险入口实际检查 148，目标取试炼木桩及三名领主，可选时长并显示伤害。封神有正式战斗和三套神通方案，未见玩家试伤页。","从历练进入，神通方案页可直达。固定目标和时长，报告总伤害、秒伤、灵宠贡献及同条件上次结果。沿用正式战斗，零门票、零掉落，不推进主线和任务。","C:ExpeditionMapView C:OriginalTraining F:hero_adventure_ui F:hero_rift_rooms F:hero_skill_plans D:天魔个人奖励与神通方案"],
+["优先新增","洞府","仓库通用礼包与物品去向",[],"Cocos 背包有随机、可选礼包。封神可合成，太古自选匣 462 有专页，其他物品通常进入详情。通用获得途径以主线为主，各页可追加。","先盘点当前确实会发的礼包，按白名单支持批量开、选奖、满包保护。丹炉灵液等材料补使用去向和返回路径，复用专用开匣。","C:BackpackView C:MainTaskCatalog F:hero_warehouse_ui F:hero_warehouse F:hero_item_access F:hero_item_access_ui"],
+["优先新增","活动","玩法帮助与卡关提示",[41],"Cocos 单机小助手是分项说明。封神已有功能预告、引导和各页说明，玩家卡关后缺集中查询与重看路径。","复用已开放判断，显示当前能做什么、目标还差多少、材料从哪里来。优先覆盖器灵铸造、专精、秘境灵韵和首次换方案。","C:OriginalActivityHub F:hero_guide_routes F:hero_activity F:hero_item_access D:引导系统"],
+["可扩展","活动","成长基金的免费档",[23,25,26,27,36,42],"源表含常驻和赛季共 27 条基金配置。封神已有每周赏赐、封神之路和普通秘境挑战。原功能名称与实际奖励条件要逐条核对。","优先补角色等级、天命等级、坐骑等未覆盖目标。主线与秘境先去重，旧档追溯领取只发一次。先不增加付费层。","C:OriginalActivityHub C:OfflineActivityHub F:hero_milestones F:hero_weekly D:封神之路与秘境挑战"],
+["可扩展","征战","在线计时奖励",[],"Cocos 在登录后的会话中按当前关卡累计奖励，气泡领取，含每日上限。封神有灵田、聚灵阵离线生产，即时制不再新增旧离线属性点。","只在需要补足资源来源时增加。按在线时长累计，先扣除已有战斗掉落的重复收益，再定额度。跨日、重登与时钟回拨要防重。","C:MainInterfaceSession C:OfflineAfk C:OfflineCharacterService F:gamedata F:hero_farm F:hero_juling_ui"],
+["可扩展","主城","蚀梦回廊",[125],"Cocos 可取当季各部位最佳器灵评分，提交更高总分、保留纪录并分档领奖。封神已有器灵评分与秘境灵韵，未见独立回廊。","长期玩法优先做这一项。首版展示各部位贡献、下一档差额和个人纪录。回廊加成会影响秘境门槛，先分开核算，再决定是否加灵韵。","C:CityEntry C:OriginalSeasonCorridorWindow C:OfflineSolo C:OfflineCharacterService F:hero_spirit F:hero_rift F:hero_town_ui"],
+["可扩展","历练","蚀梦任务与个人评价",[124,133,137],"Cocos 有赛季任务入口、评价配置与称号展示。封神已有蚀梦秘境、铭印、灵韵与归墟，现配周期 9,999 天。","改为常驻个人章节，衔接首件铭印、秘境进度、回廊评分和归墟通关。保留老号进度，独立记录领取，不强制重练。","C:MainInterfaceSession C:OriginalSeasonTitleWindow F:hero_rift_config F:hero_rift F:hero_abyss D:引导逐项对照"],
+["可扩展","洞府","灵宠外观",[],"Cocos 有外观预览、觉醒或碎片解锁、穿戴与升星。封神已有灵宠图鉴、觉醒、主战和助战，未见独立换装页。","先接外观预览、解锁、穿戴和重登。检查图鉴、阵容、战斗和同种多只灵宠的表现。属性升星另核预算。","C:OriginalAttendantSkinTab C:OfflineSolo F:hero_pet_roster F:hero_pet_detail F:hero_pet_awaken"],
+["可扩展","活动","活动日历与主题任务",[83,91,105],"Cocos 单机活动中心有日历、遗物奇遇和神器降临的处理。105 在源表是推送礼包标识，离线活动中心将它用于日历。","先复用七日目标做多宝殿或寻宝主题，按进度分批开。灵宝及其专属材料仍只从寻宝产出。有多期并行后再加日历。","C:OriginalActivityHub C:OfflineTimedEvents C:OfflineActivitySchedule F:hero_seven D:遗物模块与封神包装"],
+["可扩展","活动","个人冲刺与研读目标",[49,50,51,52,53,90,109,113,114,115,171,172,173,181],"源表列出灵宠、符文、遗物、研读、推图、秘境和深渊等目标。离线代码仅能证明其中部分活动有处理。","选一种验证个人累计目标和阶段奖励。与七日目标、功课分开计奖，不接全服排名。涉及消耗的冲刺先排查囤材料压力。","C:OfflineTimedEvents C:OfflineActivitySchedule F:hero_seven F:hero_milestones F:hero_yuxu"],
+["可扩展","主城","藏经楼扩展与绘章活动",[177,178,179,180],"藏经楼已有翻格、三倍、神像和仙师结缘。秘境狩猎已有图鉴绘章。源端另有藏经楼减负、卡包及限时绘章。","先核对能否用现有绘章收藏承接。优先补缺卡来源、重复卡用途和批量操作，不重复增加同类图鉴。","C:OriginalLibraryController C:OfflineTimedEvents F:hero_library_ui F:hero_rift_ui D:藏经楼模块"],
+["可扩展","活动","玩家回归",[183],"源表有 rangerReturns 及活动 1800、1801。未确认原服回归认定、补领及发奖。","改为本地回归指引，展示离开后可以继续的目标。若补发资源，先排除已结算的灵田与活动收益。","C:OfflineActivitySchedule F:hero_activity F:hero_farm F:gamedata"],
+["需定规则","洞府","铭印重构",[123,166],"铭印装配、强化、分解、专精已接。置换、融合可以选件，确认仍提示暂未开放，材料来源也未接通。现有参考资料无法还原完整结算。","先明确材料、用量、互换字段、融合概率与经验、失败保留、锁定及装配保护。未定前不扣材料。","F:hero_marks_pages F:hero_rift_marks D:铭印专精与重构"],
+["需定规则","历练","擂台三倍挑战与扫荡",[55,184],"封神单次挑战、复仇和战报已接。三倍有条件开关，但次数大于一时结算明确拒绝。扫荡是另一项判定。","先定虎符、场次、积分、奖励和任务计数，特别是失败及复仇。单机启用条件另定。","C:OfflineCharacterService F:hero_arena F:hero_arena_ui D:封神擂台模块"],
+["需定规则","神通","方案示例与试招联动",[82,121],"封神已有三套主动、被动和符文方案。Cocos 推荐表有 10 套职业 2 样本，涉及灵宠、器灵及部分铭印。","维持单职业、无独立流派。可只在演武场放示例，列已拥有和缺少项。若允许套用，先预览差异，保留第四被动和未拥有项，不覆盖玲珑塔。","C:OriginalBuildRecommendCatalog C:OriginalBuildRecommendPlan C:OfflineCharacterService F:hero_skill_plans F:hero_skill_plans_ui"],
+["需定规则","历练","赛季天赋与专项基金",[126,127,128,129,130,131,132,139],"Cocos 有赛季基金及 60 条 seasonTalent 配置。未逐条验证天赋效果。封神当前技能、悟道和秘境灵韵均有独立用途。","等回廊和个人评价确定后再议。先明确能量来源、重置与已有常驻属性预算，避免重复增加一套成长。","C:OfflineActivityHub C:OfflineSolo F:hero_rift F:hero_skill"],
+["已接入","征战","主线与自动模式",[1,10,34,61,150,155,156],"主线、首领、天命等级、倍速、自动任务和自动换装都有对应入口。","保留封神逐关推进与十二装备格。已取消自动跳章。","F:hero_campaign F:hero_auto F:hero_auto_ui F:hero_world_ui"],
+["已接入","活动","预告、签到、功课、七日目标",[20,24,31,33,48],"功能预告现有 23 项。七日目标是永久活动，和七日签到分开。上次对照缺少的 11 条主线任务已补到 lessons。","新活动复用现有进度、领取、红点与跳转。旧任务差异不再列作新增。","F:hero_forecast_config F:hero_activity_ui F:hero_seven F:hero_main_task_config D:七日目标"],
+["已接入","活动","封神秘典",[21],"已接激活、升级、经验和分解收益。","保留目前的单机规则。","F:hero_activity F:hero_manual_ui D:封神秘典"],
+["已接入","神通","神通、悟道、符文与共鸣",[2,5,11,63,117],"有主动、被动、悟道、符文养成、召唤与百连、共鸣。","丹炉祈珍另用独立奖池。","F:hero_skill F:hero_rune_ui F:hero_synergy"],
+["已接入","洞府","灵宠、图鉴与封神灵宝",[4,46,153],"灵宠招募、养成、阵位、觉醒、图鉴组合升级与灵宝寻宝已有实现。","灵宠外观另计。灵宝保持推图开池。","F:hero_pet_roster F:hero_pet_growth F:hero_relic D:灵宠模块"],
+["已接入","洞府","羽翼、宝石、器灵与骑装",[3,13,14,16,84,165,193],"器灵铸造和专精、坐骑与骑装鉴定、穿脱、升星、分解及战斗已有代码。","可补铸造与专精的操作教学。旧报告里的骑装回收和器灵专精无需重做。","F:hero_forge F:hero_spirit_mastery F:hero_mount_ui F:hero_trinket_battle D:普通秘境商店与器灵铸造专精"],
+["已接入","历练","秘境、牧场、归墟和擂台",[6,9,15,18,138,200],"普通和蚀梦秘境、秘境商店、宝阁、狩猎绘章、牧场扫荡、归墟 44 章 528 层及词缀、本地擂台均有落点。","区分秘境灵韵与回廊评分。擂台三倍单列。","F:hero_rift F:hero_rift_ui F:hero_abyss_affix F:hero_pasture F:hero_arena D:骑装与归墟实战接入"],
+["已接入","主城","主城建筑与神器养成",[32,54,56,79,88,89,104,161,162,164,176],"藏宝阁、藏经楼、玉虚宫和多宝殿已接。多宝殿含三件神器、宝鼎、护法金身和太虚阵。","按现有开放部件理解，不推定原版所有档位已开。","F:hero_town_ui F:hero_duobao F:hero_duobao_pages F:hero_yuxu F:hero_library"],
+["保留取舍","历练","首领讨伐与锁定菜单",[8],"2001、2002 共用功能 8。天魔入侵已承接常规首领、破条、快战、历史纪录和个人奖励。历练中的讨伐妖王仍锁定。","避免重复首领战。若扩展 2002，只考虑在天魔内轮换首领，保留不接赛季宝石及重置的决定。","F:hero_invasion_config F:hero_invasion F:hero_invasion_rank F:hero_rift_ui D:天魔入侵模块"],
+["保留取舍","洞府","挖矿、主角幻化与邮件",[12,38,96],"原矿洞位置已改五行聚灵阵和灵田。独立邮件与主角幻化此前已取消，96 是礼物信件。","保留现有取舍。灵宠外观与主角幻化分开。","F:hero_camp_ui D:五行聚灵阵 D:仓库与洞府模块"],
+["保留取舍","主城","试炼之塔",[87],"玲珑塔沿用试炼地牢方向，三段各五层。原分职业塔暂缓。","若需要新增战斗关卡，优先扩玲珑塔后续层。","F:hero_tower F:hero_tower_config D:玲珑塔模块"],
+["保留取舍","历练","古神遗迹",[68],"副本 5001。treasureHunEvent 有跨服数量、参战人数、组队与对战时段，单机结算依据不足。","若另做探索关卡，需重设对手和奖励。当前不列直接接入。","C:ExpeditionMapView C:OfflineMultiplayer"],
+["保留取舍","全局","职业、社交与跨服",[17,47,57,59,60,69,72,73,74,97,106,107,116,118,157,175,182,185,190,191,192],"含公会、组队、聊天、职业大厅、酒馆、单独防守流派及跨服对抗。九霄会武仍为锁定入口。","不纳入单机金吒主线。已有本地对手快照。","C:OfflineMultiplayer F:hero_arena F:hero_rift_ui D:单机单职业玩法规划"],
+["储备","活动","宝藏、节庆、联动与主题玩法",[67,70,71,80,92,93,94,95,103,108,110,111,112,136,140,141,145,152,158,186,187,188,189,194,195,197],"有源配置或活动窗口线索，未逐期核验玩法与结算。部分同类掉落已在秘境内。","后续按单机主题任务、宝藏探索或节日玩法选取，先复核依赖。","C:OfflineTimedEvents C:OfflineActivitySchedule"],
+["储备","全局","付费、权益与平台活动",[19,35,37,39,40,43,44,64,65,66,75,76,77,78,81,85,86,98,99,100,101,102,120,134,135,151,154,167,169,174,196,198,199],"首充、特权、礼包、渠道复访、问卷、战令等需独立核对平台与经济条件。","单机功能优先级不包含这些入口。","C:FeatureCatalog C:OfflineActivitySchedule"],
+["储备","全局","两个名称待核的编号",[45,122],"合并语言表后仍为 Feat_name_42 和 Feat_name_89。","缺少独立玩法证据，不按两个新模块统计。","C:FeatureCatalog"]
+]
+</script>
+<script type="application/json" id="features">
+{
+"1":["自动模式",[[23,4]],[],""],
+"2":["技能",[[2,3],[70,1000,1]],[],""],
+"3":["翅膀",[[23,56]],[],""],
+"4":["侍从",[[23,36]],[[37,1]],""],
+"5":["技能符文",[[23,136]],[],""],
+"6":["混沌牧场",[[23,61]],[],""],
+"8":["首领讨伐",[[23,86]],[],""],
+"9":["冒险",[[23,61]],[],""],
+"10":["战斗二倍速",[[23,46]],[],""],
+"11":["巅峰等级",[[2,70]],[],""],
+"12":["幻化",[[23,91]],[],""],
+"13":["宝石",[[23,365]],[],""],
+"14":["暗能",[[23,278]],[],""],
+"15":["暗能秘境",[[23,277]],[],""],
+"16":["营地",[[23,36]],[[37,1]],""],
+"17":["聊天",[[23,61]],[],""],
+"18":["竞技场",[[23,51]],[],""],
+"19":["首充礼包",[[23,16]],[],"FirstRechargeWindow"],
+"20":["功能预告",[[23,21]],[],"FeatPortendWindow"],
+"21":["历练秘典",[[23,21]],[],"ExperienceManualWindow"],
+"23":["等级基金",[[23,70]],[],""],
+"24":["任务",[[23,30]],[],"DayActivityWindow"],
+"25":["祝福等级基金",[[23,70]],[],""],
+"26":["主线进度基金",[[23,141]],[],""],
+"27":["秘境基金",[[23,277]],[],""],
+"30":["木桩",[[23,203]],[],""],
+"31":["签到",[[23,21]],[],"SignInWindow"],
+"32":["黑市",[[23,36]],[],""],
+"33":["活动",[[23,21]],[],""],
+"34":["祝福等级",[[23,2]],[],""],
+"35":["特权卡",[[23,21]],[],"MonthlyCardWindow"],
+"36":["基金",[[23,70]],[],"FundList"],
+"37":["每日广告奖励",[[23,21]],[],""],
+"38":["挖矿",[[23,141]],[],""],
+"39":["有奖问卷",[[23,46]],[],"Questionnaire"],
+"40":["有奖问卷",[[23,277]],[],""],
+"41":["小助手",[[23,46]],[],"CommunityQRCode"],
+"42":["暗能基金",[[23,81]],[],""],
+"43":["推送列表",[[23,20]],[],""],
+"44":["每日特惠",[[23,36],[24,4294967295]],[],"SpecialOfferGiftWindow"],
+"45":["Feat_name_42",[[23,277]],[],""],
+"46":["遗物",[[24,7],[23,285]],[],""],
+"47":["公会",[[23,111]],[],""],
+"48":["七日嘉年华",[[23,36]],[],"Day7ActivityWindow"],
+"49":["开服侍从冲刺",[[23,36]],[],""],
+"50":["符文冲刺",[[23,136]],[],"KaiFuActivityWindow"],
+"51":["侍从冲刺",[[23,36]],[],"KaiFuActivityWindow"],
+"52":["符文冲刺",[[23,136]],[],"KaiFuActivityWindow"],
+"53":["遗物冲刺",[[24,7],[23,285]],[],"KaiFuActivityWindow"],
+"54":["贤者图书馆",[[24,2],[23,40]],[],""],
+"55":["竞技场碾压",[[23,205]],[],""],
+"56":["城镇",[[23,36]],[],""],
+"57":["公会",[[24,4],[23,213]],[],""],
+"59":["公会攻防战",[[24,10],[23,111]],[],""],
+"60":["穹顶之战",[[24,7],[23,61]],[],""],
+"61":["挑战boss",[[2,1]],[],""],
+"62":["幸运魔炉",[[24,10],[23,36]],[],"TrialWindow"],
+"63":["符文共鸣",[[23,136]],[],""],
+"64":["游戏圈",[[23,36]],[],"ZfbYxqWindow"],
+"65":["设首福利",[[23,4]],[],"ZfbSSWindow"],
+"66":["复访福利",[[23,4]],[],"ZfbFFWindow"],
+"67":["英雄宝库",[[23,21]],[],""],
+"68":["古神遗迹",[[23,277]],[],"TreasureHuntMain"],
+"69":["职业大厅",[[24,15],[70,1024,0],[71,3001,60]],[],""],
+"70":["五一联动活动",[[23,56]],[],"Activity51Window"],
+"71":["五一活动签到",[[23,56]],[],""],
+"72":["英雄酒馆",[[24,15],[70,1024,0],[71,3001,60]],[],"ActivityDutySwitchWindow"],
+"73":["防守流派",[[23,51]],[],""],
+"74":["公会夺旗赛",[[23,277],[24,15]],[],""],
+"75":["桌面福利",[[23,4]],[],"MTAddDeskTopWindow"],
+"76":["订阅福利",[[23,4]],[],"ZfbSSWindow"],
+"77":["复访福利",[[23,4]],[],"ZfbFFWindow"],
+"78":["桌面福利",[[23,4]],[],"HwSSWindow"],
+"79":["智慧圣堂",[[24,3],[23,80]],[],""],
+"80":["龙舟争渡",[[24,2],[23,91]],[],"DuanWuActWindow"],
+"81":["复访福利",[[23,4]],[],"DouYinTask"],
+"82":["流派预设",[[24,15],[70,1024,0],[71,3001,60]],[],""],
+"83":["遗物奇遇",[[24,7],[23,285]],[],"YiWuActivityWindow"],
+"84":["暗能铸造",[[24,14],[23,280]],[],""],
+"85":["时装商城",[[23,91]],[],""],
+"86":["自选礼包",[[23,56],[24,7]],[],"SelectGiftWindow"],
+"87":["试炼之塔",[[24,24],[70,1024,0],[71,3001,60]],[],""],
+"88":["神器圣殿",[[24,20],[23,36]],[],""],
+"89":["侍从神器",[[24,37],[23,36]],[],""],
+"90":["秘境刷刷刷",[[24,2],[23,36]],[],"ContRechargeWindow"],
+"91":["神器降临",[[24,37],[23,36]],[],"ArtifactArrivesActivityWindow"],
+"92":["失落水域",[[24,8],[23,36]],[],"DFWMDRichManWindow"],
+"93":["风火赤壁",[[24,8],[23,91]],[],"RedCliffActWindow"],
+"94":["洛伊丝宝藏",[[24,21],[71,3001,60]],[],"RiftTimeDropActFace"],
+"95":["集结令",[[23,111]],[],""],
+"96":["礼物信件",[[71,3001,60]],[],""],
+"97":["组队试炼",[[24,20],[2,200]],[],""],
+"98":["日礼包",[[23,36]],[],"DiscountedMarketDay"],
+"99":["周礼包",[[23,277]],[],"DiscountedMarketWeek"],
+"100":["每日特惠",[[23,36],[24,7]],[],"DiscountedMarketMRTHGift"],
+"101":["纹章商城",[[23,36],[24,7]],[],"DiscountedMarketShop"],
+"102":["特惠集市",[[23,36]],[],"DiscountedMarketWindow"],
+"103":["西游奇遇",[[24,8],[23,36]],[],"RichManXiYouMainWindow"],
+"104":["技能神器",[[24,20],[23,36]],[],""],
+"105":["CN_PushGift",[[23,10]],[],"CN_PushGiftWindow"],
+"106":["私聊",[[2,200]],[],""],
+"107":["黑名单",[[24,1]],[],""],
+"108":["玛雅探险",[[24,8],[23,91]],[],"MayaActWindow"],
+"109":["研读大会",[[23,111],[24,8]],[],"GuildBookCeremonyMain"],
+"110":["蚀梦将临",[[24,35],[23,36]],[],"ActivityPreheatWindow"],
+"111":["梦境冒险",[[24,35],[23,36]],[],""],
+"112":["幻境奇遇",[[23,36],[24,15]],[],"CN_AdventureGameWindow"],
+"113":["等级冲榜",[[23,21]],[],"CN_RankingGoLevelWindow"],
+"114":["主线冲榜",[[23,21]],[],"CN_RankingGoWarWindow"],
+"115":["秘境挑战",[[23,21]],[],"CN_RankingGoRiftWindow"],
+"116":["交流大厅",[[23,111]],[],""],
+"117":["符文开启百抽",[[24,15]],[],""],
+"118":["跨服聊天",[[24,20],[2,200]],[],""],
+"120":["前往PC",[[23,4]],[],""],
+"121":["流派推荐",[[23,36],[2,50]],[],"CN_BuildRecommendWindow"],
+"122":["Feat_name_89",[[133,1,1],[23,279]],[],""],
+"123":["蚀梦刻印",[[133,1,1],[23,279]],[],""],
+"124":["赛季评价",[[133,1,1],[23,279]],[],"SeasonTaskMain"],
+"125":["赛季回廊",[[133,1,1],[23,279]],[],""],
+"126":["赛季秘境基金",[[133,1,1],[23,279]],[],""],
+"127":["赛季刻印基金",[[133,1,1],[23,279]],[],""],
+"128":["赛季高难秘境基金",[[133,1,1],[23,279]],[],""],
+"129":["赛季暗金币基金",[[133,1,1],[23,279]],[],""],
+"130":["赛季遗物基金",[[133,1,1],[23,279]],[],""],
+"131":["赛季资源基金",[[133,1,1],[23,279]],[],""],
+"132":["赛季能量基金",[[133,1,1],[23,279]],[],""],
+"133":["赛季开放",[[133,1,1],[23,279]],[],""],
+"134":["1元购",[[23,16]],[],"FreeRechargeWindow"],
+"135":["APP福利",[[23,16]],[],"OppoGuideDownApp"],
+"136":["周年预热",[[24,8],[23,36]],[],"ArtifactArrivesActivityWindowNew"],
+"137":["赛季主线任务",[[133,1,1],[23,279]],[],""],
+"138":["绝境深渊",[[133,1,1]],[],""],
+"139":["赛季天赋",[[133,1,1],[23,279]],[],""],
+"140":["洛伊丝宝藏",[[24,20],[71,3001,60]],[],"RiftTimeDropActFace"],
+"141":["诺珂丝宝藏",[[24,50],[71,3001,60]],[],"RiftTimeDropActFace"],
+"145":["田园欢宴",[[23,111],[24,8]],[],"NationalActWindow"],
+"148":["训练场",[[71,3001,60]],[],""],
+"150":["自动挑战boss",[[71,3001,1]],[],""],
+"151":["至臻礼包",[[98,10000]],[[100,10000]],"CN_DisputeGiftWindow"],
+"152":["冬日心愿夜",[[24,8],[23,36]],[],"RichManWSWindow"],
+"153":["侍从图鉴升级",[[23,277],[24,28]],[],""],
+"154":["更新强制踢人",[[23,300]],[],""],
+"155":["CN自动更换装备",[],[],""],
+"156":["CN自动完成任务",[],[],""],
+"157":["王者之巅",[[23,141],[24,60]],[],""],
+"158":["幸运秘藏",[[23,200],[24,15]],[],"EncoreWheelWindow"],
+"161":["古籍神器",[[24,120]],[],""],
+"162":["圣殿强化",[[173,1]],[],""],
+"164":["神殿武装",[[24,20],[23,36]],[],""],
+"165":["暗能专精",[[24,20],[23,280],[71,3001,60]],[],""],
+"166":["刻印专精",[[133,1,1],[23,280]],[],""],
+"167":["启动有礼",[[23,4]],[],"KuaiShouTask"],
+"169":["添加桌面",[[23,4]],[],"ZfbAddDeskt"],
+"171":["最强勇士",[[23,36],[24,8]],[],""],
+"172":["秘境冲刺",[[23,36],[24,8]],[],"KaiFuActivityWindow"],
+"173":["限时冲刺",[[23,36],[24,2]],[],"TimedConsumeWindow"],
+"174":["七日返利",[[23,20],[98,500]],[],"CumulativeTopUpRewardWindow"],
+"175":["神殿纷争",[[24,22],[23,36]],[],""],
+"176":["永恒圣所",[[24,49],[23,36]],[],""],
+"177":["图书馆减负",[[24,15]],[],""],
+"178":["英雄绘章",[[23,279],[24,15]],[],""],
+"179":["绘章活动",[[23,279],[24,15]],[],"CardPackDropPermanentPopup"],
+"180":["限时绘章活动",[[23,279],[24,15]],[],"CardPackDropLimitPopup"],
+"181":["深渊冲刺",[[23,279],[24,55]],[],"KaiFuActivityWindow"],
+"182":["英雄酒馆",[[181,2]],[],"ActivityDutySwitchWindow"],
+"183":["英雄回归",[[133,1,1],[23,279]],[],"ActPlayerBackMain"],
+"184":["竞技场3倍挑战",[[23,205],[24,15]],[],""],
+"185":["组队试炼2倍挑战",[[24,20],[2,200]],[],""],
+"186":["新春庆典",[[23,100],[24,8]],[],"SpringFestivalMainWindow"],
+"187":["燃爆竹",[[23,100],[24,8]],[],""],
+"188":["开鸿运",[[23,100],[24,8]],[],""],
+"189":["赶年兽",[[23,100],[24,8]],[],""],
+"190":["发红包",[[23,100],[24,8]],[],""],
+"191":["20:00开战!",[[24,22],[23,36]],[],""],
+"192":["公会悬赏赛",[[24,9],[23,111]],[],""],
+"193":["坐骑",[[24,9],[23,111]],[],""],
+"194":["周年庆",[[23,100],[24,9]],[],"Anniv1thMainWindow"],
+"195":["打策划",[[23,100],[24,9]],[],""],
+"196":["特权领奖",[[23,100],[24,9]],[],""],
+"197":["狂欢赠礼",[[23,100],[24,9]],[],"Anniv1thCarnivalGiftsPopup"],
+"198":["活动战令",[[23,100],[24,9]],[],""],
+"199":["淘宝复访",[[23,4]],[],"TaoBaoVisitWindow"],
+"200":["秘境狩猎",[[23,100],[24,3000]],[],""]
+}
+</script>
+<script>
+const rows=JSON.parse(document.getElementById("rows").textContent),feat=JSON.parse(document.getElementById("features").textContent);
+const modes=["先补齐","优先新增","可扩展","需定规则","已接入","保留取舍","储备","效果图待确认","开发中","部分接入"];
+const select=id=>document.getElementById(id),q=select("q"),zone=select("zone"),tabs=select("tabs"),results=select("body");
+const escapeText=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const files={C:["Cocos","file:///E:/yx-local/creator-client/assets/scripts/",".ts"],F:["封神","../../scripts/",".lua"],T:["本地用例","../../tests/",".lua"],D:["评审","../../docs/英雄没有闪迁移评审/",".md"]};
+let selected="建议清单";
+for(const z of new Set(rows.map(r=>r[1])))zone.add(new Option(z,z));
+// 每接好一个页面，更新 rows 中该模块的状态、现状、下一步和进度对象。日期使用 YYYY-MM-DD。
+function progressLinks(r){
+ const p=r[7];if(!p)return "";
+ return '<div class="progress-links">'+[["evidence","查看实跑"],["review","对照评审"],["preview",p.evidence?"历史效果图":"查看效果图"]].filter(([k])=>p[k]).map(([k,t])=>'<a href="'+escapeText(p[k])+'">'+t+'</a>').join("")+'</div>';
+}
+const last=rows.filter(r=>r[7]?.date).sort((a,b)=>b[7].date.localeCompare(a[7].date))[0];
+if(last)select("latest").innerHTML='<span class="step">最近更新　'+escapeText(last[7].date)+'</span><h3>'+escapeText(last[2])+' · '+escapeText(last[0])+'</h3><p>'+escapeText(last[7].check)+'</p>'+progressLinks(last);
+function source(r){
+ const refs=r[6].split(" ").map(x=>{const [k,s]=x.split(":"),[title,folder,suffix]=files[k];return '<a href="'+folder+encodeURIComponent(s)+suffix+'">'+title+" · "+escapeText(s)+suffix+"</a>"}).join(" ");
+ const conditions=r[3].map(id=>{const [name,first,second,win]=feat[id];return '<div class="feat"><b>'+id+"　"+escapeText(name)+'</b><code>unlock '+JSON.stringify(first)+(second.length?"　unlock2 "+JSON.stringify(second):"")+"</code>"+(win?"　"+escapeText(win):"")+"</div>"}).join("");
+ return '<details><summary>查看依据'+(conditions?"与源条件":"")+'</summary><div class="refs">'+refs+"</div>"+conditions+"</details>";
+}
+function view(){
+ const term=q.value.trim().toLowerCase(),byNumber=/^\d+$/.test(term);
+ const matching=rows.filter(r=>(!zone.value||zone.value===r[1])&&(!term||(byNumber?r[3].includes(Number(term)):(r.slice(0,7).join(" ")+" "+JSON.stringify(r[7]||{})).toLowerCase().includes(term)||r[3].some(id=>feat[id].join(" ").toLowerCase().includes(term)))));
+ const fits=(r,mode)=>mode==="全部"||mode===r[0]||(mode==="建议清单"&&["先补齐","优先新增","可扩展","需定规则","效果图待确认","开发中","部分接入"].includes(r[0]));
+ for(const b of tabs.children){b.setAttribute("aria-pressed",String(selected===b.value));b.textContent=b.value+" "+matching.filter(r=>fits(r,b.value)).length}
+ const shown=matching.filter(r=>fits(r,selected));select("total").textContent="显示 "+shown.length+" 组　·　"+shown.reduce((n,r)=>n+r[3].length,0)+" / 183 个功能编号";
+ results.innerHTML=shown.map(r=>'<article class="entry"><div><span class="tag t'+modes.indexOf(r[0])+'">'+r[0]+'</span><span class="area">'+r[1]+"</span><h3>"+escapeText(r[2])+'</h3><small class="ids">'+(r[3].length?"功能 "+r[3].join(" · "):"无独立功能编号")+"</small></div><div><p>"+escapeText(r[4])+"</p>"+(r[7]?'<span class="proof">'+escapeText(r[7].date+"　"+r[7].check)+'</span>'+progressLinks(r):"")+"</div><div><p>"+escapeText(r[5])+"</p>"+source(r)+"</div></article>").join("")||'<p class="empty">未找到匹配项，请尝试其他入口或重置筛选。</p>';
+}
+for (const mode of ["建议清单",...modes.slice(7),...modes.slice(0,7),"全部"]){const b=document.createElement("button");b.value=mode;b.onclick=()=>{selected=mode;view()};tabs.appendChild(b)}
+q.oninput=()=>{selected="全部";view()};zone.onchange=view;select("reset").onclick=()=>{q.value="";zone.value="";selected="建议清单";view()};view();
+</script></body></html>

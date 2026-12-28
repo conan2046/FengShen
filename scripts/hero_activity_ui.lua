@@ -15,6 +15,7 @@ local pointItem=require("hero_progress_config").daily.pointItem
 local pointIcon=require("hero_reward_view").describe(pointItem).icon
 local M={}
 local entry,menu,getOptions,observed,lastCheck
+local entryX,menuWidth,firstY,stride=660,120,64,112
 local function state() return GD.main.heroResources end
 
 local function badge(parent,x,y,icon)
@@ -25,7 +26,8 @@ local function badge(parent,x,y,icon)
         center:SetStyle{backgroundColor="#E8F7FF",borderColor="#679FCB"}
     end
     D.put(parent,base,x,y,68,70)
-    center:AddChild(tile("rewards",icon,75))
+    center:AddChild(icon=="alchemy" and UI.Panel{width=75,height=75,pointerEvents="none",
+        backgroundImage="image/effects/alchemy/df_ys_06.png",backgroundFit="contain"} or tile("rewards",icon,75))
 end
 
 local function dismiss()
@@ -49,26 +51,31 @@ local function expand()
     opt.root:AddChild(host)
     local unlocked=Progress.unlocked(st)
     local seven=Seven.visible(st)
-    local h=(unlocked and 520 or 408)+(seven and 112 or 0)
+    local alchemy=Progress.drawUnlocked(st)
+    local count=3+(unlocked and 1 or 0)+(alchemy and 1 or 0)+(seven and 1 or 0)
+    local h=firstY*2+(count-1)*stride
     -- 与遮罩共用收起操作，列表内只有各功能入口单独响应。
-    local panelTop=(entry.props.top+entry.props.height)/1.5+4
+    -- 贴近“活动”文字下沿，首项与末项各留 13 像素，保留每项 96×102 的热区。
+    local panelTop=entry.props.top/1.5+97
     require("ui_atlas_images").prefetch({"hero_activity"})
-    local panel=D.put(host,UI.Panel{id="activity_panel",onClick=dismiss},638,panelTop+h/2,164,h)
-    require("hero_scroll_skin").art(panel,"jb_bg_01",82,h/2,164,h)
-    local function action(id,name,icon,y,open)
+    local panel=D.put(host,UI.Panel{id="activity_panel",onClick=dismiss},entryX,panelTop+h/2,menuWidth,h)
+    require("hero_scroll_skin").art(panel,"jb_bg_01",menuWidth/2,h/2,menuWidth,h)
+    local nextY=firstY
+    local function action(id,name,icon,open)
         local function activate()
             if menu~=host then return end
             dismiss()
             open()
         end
-        local b=D.put(panel,UI.Panel{id=id,onClick=activate},82,y,96,102)
+        local b=D.put(panel,UI.Panel{id=id,onClick=activate},menuWidth/2,nextY,96,102)
+        nextY=nextY+stride
         badge(b,48,36,icon)
         D.put(b,D.label(name,21,"#244E79"),48,86,96,26)
         return b
     end
-    local preview=action("activity_preview","功能预告",78,92,function() Views.open(opt,"forecast") end)
-    local sign=action("activity_sign","签到",158,204,function() Views.open(opt,"attendance") end)
-    local manual=action("activity_manual","封神秘典",52,316,function() Views.open(opt,"manual") end)
+    local preview=action("activity_preview","功能预告",78,function() Views.open(opt,"forecast") end)
+    local sign=action("activity_sign","签到",158,function() Views.open(opt,"attendance") end)
+    local manual=action("activity_manual","封神秘典",52,function() Views.open(opt,"manual") end)
     host.manualRed=diamond(manual,78,9,"activity_manual_red")
     host.manualRed:SetVisible(Activity.manualReady(st.manual))
     local canPreview,canSign=Activity.red(st,GD.main.bestLayer)
@@ -77,18 +84,23 @@ local function expand()
     host.previewRed:SetVisible(canPreview)
     host.signRed:SetVisible(canSign)
     if unlocked then
-        local task=action("activity_task","功课",pointIcon,428,Daily.open)
+        local task=action("activity_task","功课",pointIcon,Daily.open)
         host.taskRed=diamond(task,78,9,"activity_task_red")
         host.taskRed:SetVisible(Daily.ready(st))
     end
+    if alchemy then
+        local furnace=action("activity_alchemy","丹炉祈珍","alchemy",function()Views.open(opt,"alchemy")end)
+        host.drawRed=diamond(furnace,78,9,"activity_alchemy_red")
+        host.drawRed:SetVisible(Progress.drawView(st,Battle.day()).ready)
+    end
     if seven then
         local goals=action("activity_seven","七日目标",require("hero_reward_view").describe(Seven.cfg.point).icon,
-            h-92,function() Views.open(opt,"seven") end)
+            function() Views.open(opt,"seven") end)
         host.sevenRed=diamond(goals,78,9,"activity_seven_red")
         host.sevenRed:SetVisible(Seven.red(st,GD.main.pets))
         require("ui_atlas_images").prefetch({"hero_seven"})
     end
-    panel:Animate{duration=.15,keyframes={[0]={translateX=246},[1]={translateX=0}}}
+    panel:Animate{duration=.15,keyframes={[0]={translateX=menuWidth*1.5},[1]={translateX=0}}}
 end
 
 function M.bind(root,options,menuBottomInset)
@@ -99,7 +111,7 @@ function M.bind(root,options,menuBottomInset)
     -- 图标中心对齐关卡进度石格，原生胶囊较低时连同热区、文字和红点一起让位。
     local iconY=38
     local top=math.max(require("hero_campaign_hud").homeRowY-iconY,(menuBottomInset or 0)/1.5+4)
-    entry=D.put(root,UI.Panel{id="activity_entry",onClick=expand,zIndex=280},660,top+103/2,87,103)
+    entry=D.put(root,UI.Panel{id="activity_entry",onClick=expand,zIndex=280},entryX,top+103/2,87,103)
     badge(entry,43,iconY,121)
     D.put(entry,D.label("活动",21,D.white,"#50260F"),43,81,83,27)
     entry.red=diamond(entry,73,12,"activity_entry_red")
@@ -114,7 +126,9 @@ local function refreshBadges()
     local red=unlocked and Daily.ready(st) or false
     local preview,sign=Activity.red(st,GD.main.bestLayer)
     local manual=Activity.manualReady(st.manual)
-    local otherRed=red or preview or sign or manual
+    local alchemy=Progress.drawUnlocked(st)
+    local drawRed=alchemy and Progress.drawView(st,Battle.day()).ready
+    local otherRed=red or preview or sign or manual or drawRed
     local sevenRed=(menu or not otherRed) and Seven.red(st,GD.main.pets)
     entry.red:SetVisible(otherRed or sevenRed)
     if menu then
@@ -122,7 +136,9 @@ local function refreshBadges()
         menu.signRed:SetVisible(sign)
         menu.manualRed:SetVisible(manual)
         if menu.sevenRed then menu.sevenRed:SetVisible(sevenRed) end
-        if (menu.taskRed~=nil)~=unlocked or (menu.sevenRed~=nil)~=Seven.visible(st) then dismiss();expand()
+        if menu.drawRed then menu.drawRed:SetVisible(drawRed) end
+        if (menu.taskRed~=nil)~=unlocked or (menu.sevenRed~=nil)~=Seven.visible(st)
+            or (menu.drawRed~=nil)~=alchemy then dismiss();expand()
         elseif menu.taskRed then menu.taskRed:SetVisible(red) end
     end
 end
@@ -144,6 +160,7 @@ function M.tick(visible,defer)
     if observed==state() then return end
     Views.refreshManual()
     Views.refreshSeven()
+    Views.refreshAlchemy()
     if not entry:IsVisible() then entry:SetVisible(true) end
     -- 显隐、跨日结算与打开中的菜单保持即时，战斗中的入口红点单独刷新。
     if not M.active() and defer and defer("activity",refreshBadges) then return end
