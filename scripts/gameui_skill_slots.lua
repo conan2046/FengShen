@@ -230,6 +230,7 @@ return function(M, ctx)
         ctx.view.roomProgress:sync(M.rt)
         local bounds=ctx.view.hudButtonBounds
         for i,b in ipairs(ctx.view.combatButtons) do
+            if i==2 and changed then b:SetBackgroundImage(home and "image/ad.png" or GD.cfg.assets.ui_ad) end
             if i==3 then b:SetVisible(not M.UsesHeroGear() or id=="auto_push_settings") end
             b:SetStyle{left=(home and 903 or bounds.left)+(i-1)*92,
                 top=home and GEO.pageTop-48 or bounds.top}
