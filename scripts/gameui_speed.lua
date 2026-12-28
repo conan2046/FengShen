@@ -206,6 +206,17 @@ return function(M, ctx)
         return #granted > 0
     end
 
+    -- 即时制不逐帧重算气血上限。领取和到期共用战斗内核的同步规则，续时不额外回血。
+    function api.syncAdHealth()
+        local battle = ctx.battle
+        if not M.rt or not battle or not battle.player or ctx.battleTestActive
+            or GD.session.mode ~= "main" or battle.run ~= GD.session.run then return end
+        local active = GD.AdBuffSeconds("health") > 0
+        if battle.adHealthActive == active then return end
+        battle:syncPlayerMaxHp()
+        battle.adHealthActive = active
+    end
+
     local function grantLocalReward(request)
         local granted = false
         if request.speedIndex then
@@ -226,6 +237,7 @@ return function(M, ctx)
             local buffKind = kind:match("^buff_(.+)$")
             if buffKind then
                 granted = GD.AdBuffGrant(buffKind)
+                if granted and buffKind == "health" then api.syncAdHealth() end
                 M.ShowTips(granted and "增益时间增加60分钟" or "增益保存失败，请重试", nil, nil, true)
             else
                 granted = kind == "skill" and grantAdSkillBook()
@@ -404,78 +416,50 @@ return function(M, ctx)
         end
         return table.concat(parts, "  |  ")
     end
-    local function skillChestQualityText()
-        local first, last
-        local function add(quality)
-            local order = GD.qOrder[quality]
-            if order then
-                if not first or order < first.order then first = GD.qById[quality] end
-                if not last or order > last.order then last = GD.qById[quality] end
-            end
-        end
-        local run = { bestLayer = GD.main.bestLayer or 1 }
-        for _, entry in ipairs(GD.cfg.monsters.boxes[1001] or {}) do
-            local item = entry.reward and GD.cfg.items[entry.reward[1]]
-            if item and item.type == GD.cfg.types.item.skill_book and (entry.prob or 0) > 0
-                and GD.isDropEntryUnlocked(run, entry) and GD.itemQualityAllowed(run, entry.reward[1]) then
-                add(item.quality)
-            end
-        end
-        if not first then return "暂无可获得的技能书" end
-        local range = first == last and first.name or (first.name .. "至" .. last.name)
-        return "随机获得" .. range .. "品质技能书"
-    end
 
     function M.OnAdBtn()
         if ctx.battleTestActive then return end
         if api.adInFlight then return end
-        local overlay = UI.Panel { position = "absolute", left = 0, top = 0, width = ctx.width, height = ctx.height,
+        local D = require("hero_dialog")
+        local skin = require("hero_scroll_skin")
+        local overlay = UI.Panel { id = "ad_reward_overlay", position = "absolute", left = 0, top = 0, width = ctx.width, height = ctx.height,
             backgroundColor = { 0, 0, 0, 165 }, justifyContent = "center", alignItems = "center", zIndex = 200 }
-        local card = UI.Panel { width = 920, backgroundColor = { 243, 233, 210, 255 }, borderRadius = 22, padding = 28,
-            alignItems = "center", gap = 12, borderWidth = 6, borderColor = { 201, 183, 138, 255 } }
-        local close = UI.Panel { width = 60, height = 48, alignSelf = "flex-end", justifyContent = "center", alignItems = "center" }
-        close:AddChild(UI.Label { text = "×", fontSize = 36, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
-        close.props.onClick = function() overlay:Destroy() end
-        card:AddChild(close)
-        for index, entry in ipairs({
-            { kind = "skill", title = "技能宝箱", description = skillChestQualityText(), image = "image/book.png" },
-            { kind = "damage", title = "伤害1.5倍", description = "60分钟内伤害提升至1.5倍", image = "image/buff_damage_native_20261107.png", buff = true },
-            { kind = "defense", title = "防御1.5倍", description = "60分钟内防御提升至1.5倍", image = "image/buff_defense_native_20261107.png", buff = true },
-            { kind = "health", title = "气血1.5倍", description = "60分钟内气血上限提升至1.5倍", image = "image/buff_health_native_20261107.png", buff = true },
-        }) do
-            if index > 1 then
-                card:AddChild(UI.Panel { width = 826, height = 2, backgroundColor = { 201, 183, 138, 180 }, pointerEvents = "none" })
-            end
-            local row = UI.Row { id = "ad_reward_row_" .. entry.kind, width = 840, height = 140, gap = 20,
-                alignItems = "center", justifyContent = "center" }
-            row:AddChild(UI.Panel { width = 124, height = 124, backgroundImage = entry.image, backgroundFit = "contain", pointerEvents = "none" })
-            local description = UI.Panel { width = 372, gap = 4, justifyContent = "center", pointerEvents = "none" }
-            description:AddChild(UI.Label { text = entry.title, fontSize = 33, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
-            description:AddChild(UI.Label { text = entry.description, fontSize = 21, fontColor = ctx.common.colors.ink })
-            row:AddChild(description)
-            local button = UI.Row { id = "ad_reward_button_" .. entry.kind, width = 304, height = 80, gap = 8,
-                justifyContent = "center", alignItems = "center" }
-            local limit = entry.buff and 10 or GD.AdChestDailyLimit(entry.kind)
-            local remaining = entry.buff and GD.AdBuffRemainingToday(entry.kind) or GD.AdChestRemainingToday(entry.kind)
-            local video = entry.buff or M.AdPolicy.enabled
-            if video then button:AddChild(require("hero_entry_icons").videoIcon(30)) end
-            local buttonText = video and "观看广告" or "领取奖励"
-            local caption = UI.Label { text = string.format("%s %d/%d", buttonText, limit - remaining, limit),
-                fontSize = 21, whiteSpace = "nowrap", pointerEvents = "none",
-                fontWeight = "bold" }
+        local rewards = {
+            { kind = "damage", title = "伤害1.5倍", description = "60分钟内伤害提升至1.5倍", image = "image/buff_damage_native_20261107.png" },
+            { kind = "defense", title = "防御1.5倍", description = "60分钟内防御提升至1.5倍", image = "image/buff_defense_native_20261107.png" },
+            { kind = "health", title = "气血1.5倍", description = "60分钟内气血上限提升至1.5倍", image = "image/buff_health_native_20261107.png" },
+        }
+        -- 与道具详情共用 720 宽坐标。次数单列，按钮保留图集原始比例。
+        local rowW, rowH, gap, inset = 620, 118, 12, 20
+        local w = rowW + 2 * inset
+        local h = skin.headerHeight + 2 * inset + #rewards * (rowH + gap) - gap
+        local card = UI.Panel { id = "ad_reward_card", width = w * 1.5, height = h * 1.5 }
+        skin.frame(card, "广告奖励", "ad_reward_close", function() overlay:Destroy() end, nil, ctx.common.bindPressFeedback)
+        for index, entry in ipairs(rewards) do
+            local y = skin.headerHeight + inset + rowH / 2 + (index - 1) * (rowH + gap)
+            local row = D.put(card, UI.Panel { id = "ad_reward_row_" .. entry.kind }, w / 2, y, rowW, rowH)
+            skin.art(row, "js_bg_02", rowW / 2, rowH / 2, rowW, rowH)
+            D.put(row, UI.Panel { backgroundImage = entry.image, backgroundFit = "contain", pointerEvents = "none" },
+                56, rowH / 2, 84, 84)
+            D.word(row, entry.title, 260, 40, 296, 42, 30, "#183F68", nil, "left")
+            D.word(row, entry.description, 260, 80, 296, 34, 21, "#416C86", nil, "left")
+            local limit, remaining = 10, GD.AdBuffRemainingToday(entry.kind)
+            local exhausted = remaining <= 0
+            local button = D.put(row, UI.Row { id = "ad_reward_button_" .. entry.kind, gap = 8,
+                justifyContent = "center", alignItems = "center" }, 512, 45, 183, 72)
+            if not exhausted then button:AddChild(require("hero_entry_icons").videoIcon(30)) end
+            local caption = D.label(exhausted and "已达上限" or "观看广告", 26)
             button:AddChild(caption)
-            require("hero_scroll_skin").paint(button, false, remaining <= 0, caption)
+            skin.paint(button, false, exhausted, caption)
+            D.word(row, string.format("今日已领 %d/%d", limit - remaining, limit), 512, 96, 190, 30, 20, "#416C86")
             button.props.onClick = function()
-                if entry.buff and GD.session.mode ~= "main" then M.ShowWarning("请在主线使用增益", nil, nil, true); return end
-                local left = entry.buff and GD.AdBuffRemainingToday(entry.kind) or GD.AdChestRemainingToday(entry.kind)
-                if left <= 0 then M.ShowTips(GD.TXT("ad_limit_reached"), nil, nil, true); return end
-                api.pendingSpeedIndex, api.pendingAdAction = nil, entry.buff and "buff_" .. entry.kind or entry.kind
+                if GD.session.mode ~= "main" then M.ShowWarning("请在主线使用增益", nil, nil, true); return end
+                if GD.AdBuffRemainingToday(entry.kind) <= 0 then M.ShowTips(GD.TXT("ad_limit_reached"), nil, nil, true); return end
+                api.pendingSpeedIndex, api.pendingAdAction = nil, "buff_" .. entry.kind
                 overlay:Destroy()
                 M.gameShowAd()
             end
             ctx.common.bindPressFeedback(button)
-            row:AddChild(button)
-            card:AddChild(row)
         end
         overlay:AddChild(card)
         ctx.view.root:AddChild(overlay)

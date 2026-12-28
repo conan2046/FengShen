@@ -242,6 +242,7 @@ return function(M, ctx)
             width=home and 770 or W,height=home and 110 or GEO.SLOTS_H,paddingTop=home and 0 or GEO.SLOT_GEM_SPACE,
             justifyContent=home and "flex-start" or "center",gap=home and 25 or GEO.SLOT_GAP}
         if not changed then return end
+        M.RefreshAdBuffIcons()
         local side=home and 90 or GEO.SLOT_SIZE
         local mask=home and 100 or GEO.CD_MASK_SIZE
         for i,slot in ipairs(ctx.view.equipSlots) do
