@@ -1,11 +1,15 @@
 -- 在独立房间的实际命中、眩晕和创伤状态上判定。每局重新建立计时器。
 local C=require("hero_tower_config")
+local A=require("hero_attributes")
 return function(st,petState,v)
     local f=v.f
     local panel=require("hero_gear").panel(st,nil,nil,nil,petState)
     for i,t in ipairs(C.talents) do
         local bp=(v.p.points[tostring(i)] or 0)*t.gainBP
         local n=panel.values[t.attr]
+        -- 塔内天赋是局内三维来源，灵宠与召唤物也从加成后的基数继承。
+        local key=A.definition(t.attr).key
+        panel.base[key]=math.floor(panel.base[key]*(10000+bp)/10000+.5)
         panel.values[t.attr]=math.floor(n*(10000+bp)/10000+.5)
     end
     local id=1000+f.id

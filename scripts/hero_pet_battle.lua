@@ -9,6 +9,28 @@ local rules={}
 for _,r in ipairs(cfg.petRules) do rules[r.key]=r.value end
 rules.reviveDelaySecBp=Growth.cfg.rules.reviveMs*10
 local M={}
+local inherited={"atk","def","hpMax"}
+
+-- 602141、602441 与天赋同组。按本次继承值和总层数取整，不对上一次的结果再乘。
+local function applyStacks(pet,count)
+    local row=pet.stackAttr
+    local key=row.def.atrType
+    row.scale=row.permanent+row.step*count
+    local n=A.mergeValue(row.initial,row,row.def)
+    pet.panel.base[row.def.key],pet.panel.values[key]=n,n
+    if key==4 then pet.atk=n
+    else
+        pet.hp=pet.hp+(n-pet.maxHp)
+        pet.maxHp=n
+    end
+end
+
+function M.addStack(pet)
+    local e=pet.effects
+    if e.stacks>=pet.stackAttr.limit then return end
+    e.stacks=e.stacks+1
+    applyStacks(pet,e.stacks)
+end
 
 function M.create(owner,previous,member)
     local team=owner.formation
@@ -17,12 +39,18 @@ function M.create(owner,previous,member)
     local banner=team.banner
     local s=v.s
     local initial={}
+    local stackKey=s.item==6021 and 4 or s.item==6024 and 6
+    local stackBase
     for _,r in ipairs(Growth.cfg.species[s.item].attrs) do initial[#initial+1]=r end
     -- 主战灵宠只按物种继承五项。神通召唤的 useOwner 会覆盖物种的击回、附伤及暴伤。
     initial[#initial+1]={129,A.get(owner,129)}
     for i,rate in ipairs(s.inherit) do
         if banner and i<=3 then rate=rate+banner.inherit end
-        initial[#initial+1]={i+3,math.floor(A.get(owner,i+3)*rate/10000+.5)}
+        -- callRole 取最终倍率前的三维。旧快照可能不含 base，命中、闪避仍读当前值。
+        local value=owner.base and owner.base[inherited[i]] or A.get(owner,i+3)
+        local n=math.floor(value*rate/10000+.5)
+        initial[#initial+1]={i+3,n}
+        if i+3==stackKey then stackBase=n end
     end
     local traits={}
     if banner then for _,a in ipairs(banner.attrs) do traits[#traits+1]=a end end
@@ -64,15 +92,26 @@ function M.create(owner,previous,member)
     pet.energy,pet.energyCap=0,math.max(100,A.get(panel,94))
     pet.panel,pet.uid,pet.atk=panel,v.uid,ref.atk
     pet.absorbs={}
+    if stackKey then
+        local row={initial=stackBase,def=A.definition(stackKey),up=0,permanent=0,res=0,
+            step=stackKey==4 and math.floor(passive[2]*10000+.5) or 1500,limit=stackKey==4 and 999 or 10}
+        for _,a in ipairs(traits) do
+            if a.type==stackKey then
+                row.up=row.up+(a.up or 0)
+                row.permanent=row.permanent+(a.scale or 0)
+                row.res=row.res+(a.res or 0)
+            end
+        end
+        pet.stackAttr=row
+    end
     if previous and previous.uid==v.uid then
         local e=previous.effects
         pet.petShield,pet.petProtection=previous.petShield,previous.petProtection
         pet.rallyTo,pet.rallyHeal,pet.restoreTo=previous.rallyTo,previous.rallyHeal,previous.restoreTo
         if e then
-            if s.item==6024 then pet.maxHp=pet.maxHp+math.floor(ref.hp*.15)*e.stacks end
+            if stackKey and e.stacks>0 then applyStacks(pet,e.stacks) end
             if s.item==6029 then panel.values[70]=A.get(panel,70)+passive[2]*10000*e.stacks end
             if s.item==6025 then panel.values[49]=A.get(panel,49)+(e.echo or 0)*passive[1]*10000 end
-            if s.item==6021 then panel.values[4]=A.get(panel,4)+math.floor(pet.atk*passive[2])*e.stacks end
         end
         pet.hp=previous.alive and math.max(1,math.floor(previous.hp*pet.maxHp/previous.maxHp+.5)) or 0
         pet.alive,pet.deaths,pet.reviveLeft=previous.alive,previous.deaths,previous.reviveLeft
