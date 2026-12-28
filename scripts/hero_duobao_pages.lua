@@ -42,7 +42,7 @@ local parts={}
 for i,r in ipairs(C.parts) do parts[i]=r end
 table.sort(parts,function(a,b)return a.order<b.order or a.order==b.order and a.id<b.id end)
 return function(api)
-local tap,btn,dialog,info,draw=api.tap,api.btn,api.dialog,api.info,api.draw
+local tap,btn,dialog,help,draw=api.tap,api.btn,api.dialog,api.help,api.draw
 local M={}
 local function submit(v,q,label)
     if v.up then return end
@@ -130,7 +130,10 @@ function M.guard(v,p)
     P.mount(paper,"js_bg_01")
     P.title(p,"guard",0)
     action(v,p,"help",659,"说明",function()
-        info(v,"护法金身",{"每件消耗同组神石，铸成后为零星。","同组都达到当前星级后方可升星。","件数解锁助战，总星数强化助战。","对战中每3秒有20%概率助战。","第15秒必定助战一次。","无相部件尚未开放。"})
+        help(v,"护法金身",{
+            {"铸造与升星","每件消耗同组神石，铸成后为零星。","同组都达到当前星级后方可升星。","无相部件尚未开放。"},
+            {"金身助战","件数解锁助战，总星数强化助战。","对战中每3秒有20%概率助战。","第15秒必定助战一次。"}
+        })
     end)
     action(v,p,"all",559,"总属性",function()allParts(v)end)
     p=scene
@@ -208,7 +211,10 @@ function M.array(v,p)
     P.mount(paper,"js_bg_01")
     P.title(p,"array",0)
     action(v,p,"help",659,"说明",function()
-        info(v,"太虚阵",{"累计获得赛季品质10器灵，依次点亮四象。","每件只计一次，分解后仍保留记录。","四象齐聚后可消耗太虚本源升阶。","分解品质11器灵可得太虚本源。","归墟胜场按通关与重战胜利累计。"})
+        help(v,"太虚阵",{
+            {"点亮四象","累计获得赛季品质10器灵，依次点亮四象。","每件只计一次，分解后仍保留记录。"},
+            {"升阶与胜场","四象齐聚后可消耗太虚本源升阶。","分解品质11器灵可得太虚本源。","归墟胜场按通关与重战胜利累计。"}
+        })
     end)
     p=scene
     local eyes,rank,own,tries,row,why=T.array(v.st)
@@ -241,7 +247,10 @@ function M.array(v,p)
     txt(p,"太虚回生",385,890,426,46,25,on and jade or gray)
     D.word(p,on and "对战阵亡时恢复"..pct(T.heal(v.st)).."生命，每场一次" or "点亮四个阵眼后解锁",389,933,460,40,21,on and ink or gray)
     tap(p,"revive",360,911,630,110,function()
-        info(v,"太虚回生",{"玩家对战中仅能复活一次。","四象齐聚 · 恢复25%生命","8阶 · 恢复50%生命","20阶 · 恢复75%生命","28阶 · 恢复全部生命"})
+        help(v,"太虚回生",{
+            {"复活条件","玩家对战中仅能复活一次。"},
+            {"生命恢复","四象齐聚 · 恢复25%生命","8阶 · 恢复50%生命","20阶 · 恢复75%生命","28阶 · 恢复全部生命"}
+        })
     end)
     p=api.band(v,space)
     if not on then

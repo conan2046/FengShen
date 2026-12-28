@@ -43,20 +43,15 @@ function M.slotSeal(host,st,id,x,y,selected,dimmed)
     return q,lv,asc
 end
 local function grade(q) return R.names[q] or "未激活" end
-local function paragraph(host,text,x,y,w,h,size,tint)
-    return p.put(host,UI.Label{text=text,fontSize=size,fontColor=p.color(tint or ink),lineHeight=1.25,
-        whiteSpace="normal",verticalAlign="middle",pointerEvents="none"},x,y,w,h)
-end
 local function guide(ctx,back)
-    local a=p.popup(ctx,"符文说明",1030,back)
-    for i,line in ipairs({
-        "每门神通只可装配一枚符文。激活后获得常驻属性，装配对应神通和符文后，依次获得当前及以下品质的招式效果。",
-        "获得更高品质的同名符文可直接突破。激活或突破后，同品质及以下的多余符文会化为该分支碎片，传奇符文保留用于飞升。",
-        "消耗同名碎片可升级至300级。传奇符文最高飞升100阶。升级、突破与飞升的攻防生命加成无需装配。",
-        "一键升级提升本门神通已激活的符文。勾选全部后，按神通顺序升级所有分支，不会消耗未激活的符文。"
-    }) do
-        paragraph(a,line,470,230+(i-1)*207,790,200,21)
-    end
+    require("hero_help_ui").show(ctx.access,940/1.5,function(h)
+        return p.popup(ctx,"符文说明",h*1.5,back)
+    end,{
+        {"装配与突破","每门神通只可装配一枚符文。激活后获得常驻属性，装配对应神通和符文后，依次获得当前及以下品质的招式效果。",
+            "获得更高品质的同名符文可直接突破。激活或突破后，同品质及以下的多余符文会化为该分支碎片，传奇符文保留用于飞升。"},
+        {"升级与飞升","消耗同名碎片可升级至300级。传奇符文最高飞升100阶。升级、突破与飞升的攻防生命加成无需装配。",
+            "一键升级提升本门神通已激活的符文。勾选全部后，按神通顺序升级所有分支，不会消耗未激活的符文。"}
+    })
 end
 local function effectsList(host,id,q,y,h,access,limit)
     limit=limit or 4

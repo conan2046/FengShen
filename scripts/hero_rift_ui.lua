@@ -127,11 +127,16 @@ local function back()
         if current.page=="main" then M.close() else draw("main") end
     end,39)
 end
-local function heading(p,name,scene,help)
+local function instructions(title,sections,actions,onClose)
+    local p,h=require("hero_help_ui").show(current.opt,646,function(height)return modal(title,height,onClose)end,
+        sections,{floating=true,footer=actions and 110,maxHeight=actions and 938})
+    if actions then actions(p,h-60) end
+end
+local function heading(p,name,scene,help,actions)
     if scene then part(p,scene,360,259) end
     rect(p,360,39,720,78,{10,25,47,205},nil,0)
     require("hero_realm_skin").titlePlate(p,name,360,39)
-    tap(p,"help",44,39,72,72,function()list(name,help)end,roundButton(p,44,39,43,false,"?",24))
+    tap(p,"help",44,39,72,72,function()instructions(name.."说明",help,actions)end,roundButton(p,44,39,43,false,"?",24))
 end
 local Auto=require("hero_rift_auto")
 local runAuto
@@ -321,7 +326,7 @@ local function shop(c,offset)
         return function() if current==c then shop(c,y) end end
     end
     D.button(p,"rift_shop_source","来源",536,104,true,function()
-        list("太古精华",{{"普通秘境第 "..F.rule.floor.." 层起，击败守关首领可获得。"},{"投入多把钥匙时，每把单独结算。"}},backToList())
+        instructions("太古精华",{{false,"普通秘境第 "..F.rule.floor.." 层起，击败守关首领可获得。","投入多把钥匙时，每把单独结算。"}},nil,backToList())
     end,true)
     for i,id in ipairs(F.offers) do
         local v=F.cfg.shop[id]
@@ -502,14 +507,14 @@ local function abyss(c,content)
     local function help()
         local row=mode.current(c.st)
         local target=row and cfg.energy[row.rank]
-        local rows={{spiritSummary(c.v)},{spiritSource},{spiritGain},{spiritUpgrade}}
+        local challenge={"挑战与结算"}
         if target then
-            rows[#rows+1]={"第 "..row.id.." 层推荐 "..row.rank.." 级，对应 "..target.required.." 点秘境灵韵。"}
+            challenge[#challenge+1]="第 "..row.id.." 层推荐 "..row.rank.." 级，对应 "..target.required.." 点秘境灵韵。"
         end
-        rows[#rows+1]={"秘境灵韵低于推荐等级也可挑战。"}
-        rows[#rows+1]={"施放神通消耗灵韵，不会扣除秘境灵韵。"}
-        rows[#rows+1]={"胜利后扣除密钥，战败、超时或退出不扣。"}
-        list("归墟深渊说明",rows)
+        challenge[#challenge+1]="秘境灵韵低于推荐等级也可挑战。"
+        challenge[#challenge+1]="施放神通消耗灵韵，不会扣除秘境灵韵。"
+        challenge[#challenge+1]="胜利后扣除密钥，战败、超时或退出不扣。"
+        instructions("归墟深渊说明",{{"秘境灵韵",spiritSummary(c.v),spiritSource,spiritGain,spiritUpgrade},challenge})
     end
     require("hero_abyss_ui").create(content,c.opt,c.st,leave,text,{
         rank=ranking,modal=modal,help=help,start=start,
@@ -770,18 +775,20 @@ main=function(c,p)
     FX.portal(p,extra)
     local title=v.normal and "普通秘境" or "蚀梦秘境"
     local target=v.normal and "蚀梦秘境" or "普通秘境"
-    heading(p,title,nil,{{"御剑击敌，手选传送门，集满魂力挑战首领。"},
-        {"清剿房间后可激活祭坛、泉或开启限时宝箱。"},
-        {"局内背包通关后入账，可暂停并保留进度离开。"},
-        {"战败、超时或中途退出不消耗钥匙和赐福。"},
-        {"参与普通秘境后，回征战领取首件器灵。"},
-        {"普通秘境通关"..Q.seasonFloor.."层，开启蚀梦和商店。"},
-        {"开启后点右上角或钥匙切换秘境。"},
-        {"点钥匙旁的加号查看来源。"},
-        {spiritSummary(v)}, {spiritSource}, {spiritGain}, {spiritUpgrade},
-        {"部分秘境楼层需达到指定的秘境灵韵等级。"},
-        {"查看已获得的秘境器灵",function()inventory(c)end,rust},
-        {"铭印背包    "..#(v.r.marks or {}).." / "..Marks.limit(v.r),guarded(function()markBag(c)end),rust}})
+    heading(p,title,nil,{
+        {"挑战与结算","御剑击敌，手选传送门，集满魂力挑战首领。",
+            "清剿房间后可激活祭坛、泉或开启限时宝箱。",
+            "局内背包通关后入账，可暂停并保留进度离开。","战败、超时或中途退出不消耗钥匙和赐福。"},
+        {"解锁与切换","参与普通秘境后，回征战领取首件器灵。",
+            "普通秘境通关"..Q.seasonFloor.."层，开启蚀梦和商店。",
+            "开启后点右上角或钥匙切换秘境。","点钥匙旁的加号查看来源。"},
+        {"秘境灵韵",spiritSummary(v),spiritSource,spiritGain,spiritUpgrade,"部分秘境楼层需达到指定的秘境灵韵等级。"}
+    },function(panel,y)
+        button(panel,"option14","已获秘境器灵",181,y,253,60,true,function()dismiss();inventory(c)end)
+        local open=guarded(function()markBag(c)end)
+        button(panel,"option15","铭印背包  "..#(v.r.marks or {}).." / "..Marks.limit(v.r),465,y,253,60,true,
+            function()dismiss();open()end)
+    end)
     local function switchMode()
         if v.seasonHint then notify(v.seasonHint);return end
         c.normal,c.selected,c.gifts,c.count=not v.normal,nil,nil,1
@@ -1097,9 +1104,10 @@ vault=function(c,p,reason)
     local ids,total=Q.ready(w)
     if c.choiceWeek~=w.index then c.choice,c.second,c.choiceWeek=nil,nil,w.index end
     local double=w.extra and #ids>=2
-    heading(p,"乾坤宝阁","scene_vault",{{"本周完成全部已开放任务，可提前开启。"},
-        {"每完整观看一次广告，解锁本周选中的一项任务。"},{"蚀梦秘境挑战结算时记录任务进度。"},
-        {"每周一结算，已完成的任务可在下周开箱。"},{"先领取往期奖励，按开箱提示选择器灵。"}})
+    heading(p,"乾坤宝阁","scene_vault",{
+        {"开启宝阁","本周完成全部已开放任务，可提前开启。","每完整观看一次广告，解锁本周选中的一项任务。",
+            "蚀梦秘境挑战结算时记录任务进度。"},
+        {"每周结算","每周一结算，已完成的任务可在下周开箱。","先领取往期奖励，按开箱提示选择器灵。"}})
     FX.chest(p,reason=="open",w.opened,w.claimed)
     local magic=badge(p,203,645,139,53)
     text(p,"魔钥宝箱",645,182,139,19)
@@ -1173,8 +1181,9 @@ vault=function(c,p,reason)
 end
 
 local function counter(c,p,sell,reason)
-    heading(p,"秘境狩猎","scene_hunt",{{"通关秘境有机会遇到已选择的猎物。"},{"击败猎物获得对应战利品。"},
-        {"选择战利品和钥匙，提交后随机获得图鉴绘章。"},{"集齐每一组绘章可领取任务奖励。"}})
+    heading(p,"秘境狩猎","scene_hunt",{
+        {"狩猎与掉落","通关秘境有机会遇到已选择的猎物。","击败猎物获得对应战利品。"},
+        {"图鉴绘章","选择战利品和钥匙，提交后随机获得图鉴绘章。","集齐每一组绘章可领取任务奖励。"}})
     FX.counter(p,reason=="enter",reason=="exchange")
     banner(p,sell and "战利品兑换处" or "任务柜台",443)
     local menuY=1228+c.extra

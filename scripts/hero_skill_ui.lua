@@ -466,46 +466,21 @@ local function peak(ctx)
     word(reset,"重置",65,113,125,40,20)
 end
 
--- 按实际字宽组行，数字、百分号和句读跟随前一个词。
-local function helpText(scroll,text)
-    local theme=require("urhox-libs/UI/Core/Theme")
-    local face=theme.FontFace(nil,"bold")
-    local width=theme.FontSize(22)
-    local tokens={}
-    for _,cp in utf8.codes(text) do
-        local char=utf8.char(cp)
-        if #tokens>0 and (("。！、，；？：%"):find(char,1,true)
-            or (char:match("%d") and tokens[#tokens]:match("%d$"))) then
-            tokens[#tokens]=tokens[#tokens]..char
-        else tokens[#tokens+1]=char end
-    end
-    local function emit(s,last)
-        scroll:AddChild(UI.Label{width=782,height=58,flexShrink=0,fontSize=22,fontWeight="bold",
-            fontColor=color(ink),verticalAlign="middle",whiteSpace="nowrap",text=s,marginBottom=last and 15 or 0,
-            pointerEvents="none"})
-    end
-    local s=""
-    for _,part in ipairs(tokens) do
-        if UI.MeasureTextWidth(s..part,width,face)>770 then emit(s,false);s="" end
-        s=s..part
-    end
-    emit(s,true)
-end
 local function help(ctx)
-    local card=popup(ctx,ctx.peak and "悟道说明" or "神通说明",ctx.peak and 990 or 1360)
-    local h=ctx.peak and 775 or 1145
-    local scroll=scrollArea(card,"shentong_instructions",470,139+h/2,795,h,ctx.access)
     local values={level=C.level,task=C.runeTask,peak=C.peak,initial=C.initial,step=C.step}
+    local sections={}
     for _,item in ipairs(C.help) do
         if item.page==(ctx.peak and 2 or 1) then
             if item.title~="" then
-                scroll:AddChild(UI.Label{width=782,height=73,flexShrink=0,fontSize=25,fontWeight="bold",
-                    fontColor=color(red),text=item.title,verticalAlign="middle",pointerEvents="none"})
+                sections[#sections+1]={(item.title:gsub("^.-、",""))}
             end
-            local text=item.text:gsub("{(%a+)}",values)
-            helpText(scroll,text)
+            local section=sections[#sections]
+            section[#section+1]=item.text:gsub("{(%a+)}",values)
         end
     end
+    require("hero_help_ui").show(ctx.access,940/1.5,function(h)
+        return popup(ctx,ctx.peak and "悟道说明" or "神通说明",h*1.5)
+    end,sections,{id="shentong_instructions"})
 end
 
 function M.show(root,opt,isPeak)

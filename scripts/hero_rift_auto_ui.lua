@@ -28,10 +28,9 @@ return function(c,ui,selected,count,gifts)
         local function info(id,x,y,title,s)
             local icon=D.symbol(p,"info",x,y,27)
             ui.tap(p,"auto_info_"..id,x,y,49,52,function()
-                local box=ui.modal(title,310,draw)
-                word(box,s[1],323,115,575,27)
-                word(box,s[2],323,158,575,27)
-                ui.action(box,"rift_auto_info_ok","知道了",323,239,false,draw)
+                local box,h=require("hero_help_ui").show(c.opt,646,function(height)return ui.modal(title,height,draw)end,
+                    {{false,s[1],s[2]}},{floating=true,footer=110})
+                ui.action(box,"rift_auto_info_ok","知道了",323,h-61,false,draw)
             end,icon)
         end
         local function check(id,label,x,y)
