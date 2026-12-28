@@ -158,8 +158,8 @@ function M.tick(opt,affixInfo,selected,inspect)
                         notify("选择保存失败，请重试","warning")
                         return
                     end
-                    swapped=false
                 else
+                    -- 勾选只保存偏好，只有手动替换才切换试穿方向。
                     swapped=not swapped
                 end
                 close();show();return
@@ -167,10 +167,11 @@ function M.tick(opt,affixInfo,selected,inspect)
             local action=kind
             if worn and (kind=="equip" or swapped) then action="replaceDrop" end
             local warning
-            if action=="replaceDrop" and delta<0 then
+            if action=="replaceDrop" and swapped then
+                local loss=delta<0 and "替换后战力将下降 "..(-delta).."，" or ""
+                warning=loss.."确认穿戴左侧装备并分解右侧原装备？"
+            elseif action=="replaceDrop" and delta<0 then
                 warning="替换后战力将下降 "..(-delta).."，并分解原装备。确认替换？"
-            elseif action=="replaceDrop" and swapped then
-                warning="确认穿戴新装备并分解原装备？"
             elseif action=="dismantle" and delta>0 then
                 warning="穿戴这件装备可提升 "..delta.." 战力，确认分解它？"
             end
