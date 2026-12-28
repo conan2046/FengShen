@@ -104,6 +104,96 @@ local function courage(x,t)
     x.protect=t+1
 end
 
+-- 每次装入产生独立的来源。换走又装回同一枚符文，也不能接收上次飞剑的回调。
+local function immunity(x,source,stop)
+    source.immune=math.max(source.immune or 0,stop)
+    x.immune=math.max(x.immune or 0,stop)
+end
+
+local function clearEffect(x,id,pet)
+    if id==1010 then
+        x.ward,x.critShield=0,0
+    elseif id==1020 then
+        x.wind,x.windCount,x.windRate=0,0,.04
+    elseif id==1050 then
+        x.spin=0
+        if x.spirit then x.spirit.buffs[16471]=nil end
+    elseif id==1060 then
+        x.storm,x.stormStacks,x.haste=0,0,0
+    elseif id==1070 then
+        x.rush,x.boost,x.motion=0,0,nil
+    elseif id==1080 then
+        x.leap,x.blockTo,x.motion=0,0,nil
+    elseif id==1090 then
+        x.guard,x.barrier,x.renew,x.afterGuard,x.reduction=0,0,0,0,0
+    elseif id==1110 then
+        x.rally,x.hitHeal,x.stunResist,x.slowResist,x.moveUntil=0,nil,nil,nil,nil
+        if pet then pet.rallyTo,pet.rallyHeal=0,nil end
+        for _,u in ipairs(x.allies or {}) do u.rally,u.hitHeal,u.slowResist=0,nil,nil end
+    elseif id==1120 then
+        x.restore,x.refund=0,0
+        if pet then pet.restoreTo=0 end
+        for _,u in ipairs(x.allies or {}) do u.restore=0 end
+    elseif id==1130 then
+        x.extraBarrier=0
+        for i=#(x.allies or {}),1,-1 do
+            local u=x.allies[i]
+            if not u.bonus then
+                u.alive,u.hp=false,0
+                table.remove(x.allies,i)
+            end
+        end
+    elseif id==1140 then
+        x.rage,x.rageRune,x.rageMax,x.surge=0,0,false,0
+    elseif id==1150 then
+        x.regen,x.regenTick=0,nil
+    end
+end
+
+local function sourceFor(x,id)
+    local source=x.sources[id]
+    if not source then
+        local tier=x.runes[id]
+        source={rune=tier and tier.rune}
+        x.sources[id]=source
+    end
+    return source
+end
+
+local function syncSources(core,x,st)
+    local old=x.sources
+    x.sources={}
+    for _,sid in pairs(x.bar) do
+        local id=tonumber(sid)
+        local rune=R.equipped(st,id)
+        local source=old[id]
+        if source and source.rune==rune then x.sources[id]=source end
+        local tier=rune and R.tier(rune,R.info(st,rune))
+        x.runes[id]=tier
+        if x.untilTime[id]==nil then
+            x.untilTime[id]=(tier and tier.start or R.cfg.skills[id].cdStart)/1000
+            x.duration[id]=(tier or S.byId[id]).cd/1000
+        end
+    end
+    for id,source in pairs(old) do
+        if x.sources[id]~=source then
+            source.removed=true
+            if x.lastSkill==id then x.lastSkill=nil end
+            if source.immune then
+                x.immune=x.riftImmune or 0
+                for _,other in pairs(x.sources) do x.immune=math.max(x.immune,other.immune or 0) end
+            end
+            -- 器灵可额外施放另一种号令或绝技，以实际施法来源为准。
+            for skill,binding in pairs(x.applied) do
+                if binding==source then
+                    clearEffect(x,skill,core.heroGear.petUnit)
+                    x.applied[skill]=nil
+                end
+            end
+        end
+    end
+end
+
 function M.sync(core)
     local h=core.heroGear
     if not h or not h.main then return end
@@ -113,7 +203,7 @@ function M.sync(core)
     if not x then
         x={energy=0,untilTime={},duration={},pass={},wind=0,windCount=0,guard=0,
             rally=0,restore=0,rage=0,step=0,leap=0,rush=0,brave=0,protect=0,spent=0,
-            nextBrave=(core.time or 0)+10,random=random(core),queue={},runes={},windRate=.04,
+            nextBrave=(core.time or 0)+10,random=random(core),queue={},runes={},sources={},applied={},windRate=.04,
             blockTo=0,haste=0,boost=0,ward=0,reduction=0,spin=0,regen=0,storm=0,
             surge=0,stormStacks=0,extraBarrier=0,halo=0,stacks=0}
         h.art=x
@@ -128,16 +218,7 @@ function M.sync(core)
         x.version=version
         x.bar=st.skills.active
         x.runes={}
-        for _,sid in pairs(x.bar) do
-            local id=tonumber(sid)
-            local v=R.equipped(st,id)
-            local tier=v and R.tier(v,R.info(st,v))
-            x.runes[id]=tier
-            if x.untilTime[id]==nil then
-                x.untilTime[id]=(tier and tier.start or R.cfg.skills[id].cdStart)/1000
-                x.duration[id]=(tier or S.byId[id]).cd/1000
-            end
-        end
+        syncSources(core,x,st)
         local old=x.pass
         x.pass,x.effects={},{}
         local panel=require("hero_gear_battle").panel(core)
@@ -236,6 +317,7 @@ function M.defensePanel(core,base)
     end
     if t<x.blockTo then rate=rate+x.blockRate;boost=boost+x.blockPower end
     if t<x.guard then rate=rate+.05;boost=boost+.20 end
+    if t<x.spin then a=overlay(a,{[74]=2000,[75]=3000}) end
     if rate==0 and dodge==0 then return a end
     return overlay(a,{[8]=dodge*10000,[72]=rate*10000,[73]=boost*10000})
 end
@@ -275,6 +357,8 @@ function M.begin(core)
         if x.spirit and x.spirit.season and usage==2 then fee=math.max(0,fee+A.get(a,40,usage)) end
         if s and (x.untilTime[s.id] or 0)<=t and fee<=x.energy then
             local v,q=tier and tier.rune or 0,tier and tier.grade or 0
+            local binding=sourceFor(x,s.id)
+            x.applied[s.id]=binding
             x.lastSkill=s.id
             local cd=Timing.cooldown(a,{id=s.id,group=s.id,usage=usage,cd=spec.cd})/1000
             if i==5 then cd=cd*(1-(x.pass[1006] or 0)) end
@@ -286,7 +370,7 @@ function M.begin(core)
             if v==1043 and q>=2 and F.check(104319,s,a,x.random) then restore=restore+30 end
             if v==1071 and q>=2 then
                 restore=restore+(q==4 and 40 or 20)
-                x.immune=math.max(x.immune or 0,t+(q==4 and 4 or 2))
+                immunity(x,binding,t+(q==4 and 4 or 2))
             end
             local spent=fee*(1-(t<x.restore and x.refund or 0))
             local extra=Spirit.cast(core,x,s.id,usage)
@@ -313,7 +397,7 @@ function M.begin(core)
             if t<x.rage and x.rageRune==1141 then x.surge=math.min(10,x.surge+1) end
             local motion=S.cfg.actions[s.id]
             if s.id==1130 or s.id==1140 then
-                x.immune=math.max(x.immune or 0,t+motion.duration/1000)
+                immunity(x,binding,t+motion.duration/1000)
             elseif s.id==1070 then
                 x.rush=t+motion.travel/1000
                 if v==1072 and q>=2 then x.boost=t+(q==4 and 5 or 3) end
@@ -327,7 +411,7 @@ function M.begin(core)
                 a=Proc.snapshot(x,Spirit.panel(core,x,require("hero_gear_battle").panel(core)),usage,spent)
                 a=Rift.snapshot(x,a,s.id,usage,spent)
             end
-            return {s=s,panel=Spirit.castPanel(x,s.id,a),owner=x,wave=core.wave,v=v,q=q,proc=triggered,route=route,
+            return {s=s,binding=binding,panel=Spirit.castPanel(x,s.id,a),owner=x,wave=core.wave,v=v,q=q,proc=triggered,route=route,
                 speed=math.max(.1,1+scopedSpeed(a,s)/13333)}
         end
     end
@@ -508,12 +592,13 @@ end
 local function ignite(core,x,cast,m,eid)
     -- 不同灼烧独立续期，同一个 Buff 重上时取消旧跳数。
     m.burns=m.burns or {}
-    local token={}
+    -- 已经附着的灼烧独立计时，换招不能留下永远不清理的 burns 标记。
+    local token={owner=cast.owner,wave=cast.wave}
     m.burns[eid]=token
     if core.riftAffixes then core.riftAffixes.dotApplied(m) end
     if eid==106143 then m.pain=core.time+3 end
     for i=1,6 do
-        later(x,cast,core.time+i*.5,function()
+        later(x,token,core.time+i*.5,function()
             if m.alive and m.burns[eid]==token then
                 secondary(core,x,cast,m,eid)
                 if i==6 and m.burns[eid]==token then m.burns[eid]=nil end
@@ -594,14 +679,14 @@ local function strike(core,x,cast,m,scale,eid)
     end
     if crit==nil then return false end
     local function check(key) return F.check(key,s,cast.panel,x.random) end
-    if m.alive and (m.burstTo or 0)>t then
+    if m.alive and (m.burstTo or 0)>t and not (m.burstCast.binding and m.burstCast.binding.removed) then
         local source=m.burstCast
         local key=source.q==4 and (crit and 11511 or -11511) or 11510
         if F.check(key,source.s,source.panel,x.random) then
             area(core,x,source,pos,100,source.q==4 and 115142 or 115112)
         end
     end
-    if m.alive and t<(m.frostTo or 0) then
+    if m.alive and t<(m.frostTo or 0) and not (m.frostCast.binding and m.frostCast.binding.removed) then
         m.frost=m.frost+1
         if m.frost>=6 then frost(core,x,m.frostCast,m) end
     end
@@ -626,6 +711,7 @@ local function strike(core,x,cast,m,scale,eid)
             m.chillTo=t+5
             m.moveSlowTo,m.moveSlow=t+5,.35
         end
+        if m.frostCast and m.frostCast.binding and m.frostCast.binding.removed then m.frostTo=0 end
         F.tag(m,"frost",t,5,1,6)
         m.frostCast=cast
     elseif v==1043 and max then
@@ -772,6 +858,11 @@ end
 
 function M.impact(core,cast,target)
     if cast.done or cast.wave~=core.wave or not core.heroGear or (cast.owner.parent or cast.owner)~=core.heroGear.art then return end
+    if cast.binding then
+        M.sync(core)
+        if cast.binding.removed then return end
+        cast.owner.applied[cast.s.id]=cast.binding
+    end
     cast.done=true
     local s,x,t,a=cast.s,cast.owner,core.time,cast.panel
     local id,v,q=s.id,cast.v,cast.q
@@ -788,7 +879,7 @@ function M.impact(core,cast,target)
         if extra then
             local side=S.byId[R.cfg.runes[extra].parent]
             local route=F.action(extra,4,x.random)
-            M.impact(core,{s=side,owner=x,panel=a,v=extra,q=4,wave=core.wave,route=route,echo=true},target)
+            M.impact(core,{s=side,owner=x,binding=cast.binding,panel=a,v=extra,q=4,wave=core.wave,route=route,echo=true},target)
         end
         if id==1040 then
             -- 多重施法沿用原始灵韵消耗和技能快照
@@ -804,7 +895,7 @@ function M.impact(core,cast,target)
                     if copyTarget.alive then
                         local stacks=Proc.repeatCast(x,core.time)
                         local panel=Proc.delta(a,47,Rules[16031].mods[1][2]*(stacks-count))
-                        M.impact(core,{s=s,owner=x,panel=panel,v=v,q=q,wave=cast.wave,echo=true,route=cast.route},copyTarget)
+                        M.impact(core,{s=s,owner=x,binding=cast.binding,panel=panel,v=v,q=q,wave=cast.wave,echo=true,route=cast.route},copyTarget)
                     end
                 end)
             end
@@ -884,7 +975,7 @@ function M.impact(core,cast,target)
         elseif v==1081 and special then
             later(x,cast,t+.98,function()
                 x.blockTo=core.time+3;x.blockRate=max and .30 or .15;x.blockPower=max and 2 or .5
-                x.immune=math.max(x.immune or 0,x.blockTo)
+                immunity(x,cast.binding or cast,x.blockTo)
             end)
         elseif v==1053 and special then x.spin=t+2.4 end
         -- 飞剑首次接触作为首段时刻，保留动作内各段间隔和位移起落时间。
@@ -998,7 +1089,8 @@ function M.tick(core)
         while i<=#x.queue do
             local row=x.queue[i]
             local unit=row.cast.owner
-            if row.cast.wave~=core.wave or (unit and unit.parent and (not unit.alive or t>=unit.untilTime)) then table.remove(x.queue,i)
+            if row.cast.wave~=core.wave or (row.cast.binding and row.cast.binding.removed)
+                or (unit and unit.parent and (not unit.alive or t>=unit.untilTime)) then table.remove(x.queue,i)
             elseif row.at<=t+1e-8 then table.remove(x.queue,i);row.cb()
             else i=i+1 end
         end
@@ -1103,7 +1195,7 @@ function M.receive(core,m,dmg,ctx)
     if t<x.spin then a=overlay(a,{[74]=2000,[75]=3000});energy(x,a,3) end
     local flame=x.runes[1050]
     if flame and flame.rune==1052 and flame.grade==4 and F.check(10521,S.byId[1050],a,x.random) then
-        local fire={s=S.byId[1050],panel=a,wave=core.wave}
+        local fire={s=S.byId[1050],binding=sourceFor(x,1050),panel=a,wave=core.wave}
         tornado(core,x,fire,m)
     end
     if t<x.ward and x.critShield>0 then

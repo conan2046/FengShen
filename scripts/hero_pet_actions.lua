@@ -71,6 +71,8 @@ end
 local function strike(core,p,m,scale,skill,element,name,action,kind)
     if not m or not m.alive then return end
     local t,id,e=core.time,p.spec.s.item,effects(p)
+    -- 反震可能在多段动作中击倒主宠。保留阵亡技和已独立生效的召唤、持续伤害。
+    if not p.alive and not kind and not (id==6011 and skill) then return end
     local dots=id==6026 and ailments(e,m) or 0
     local crit=skill and not kind and dots*3000 or 0
     local hit,defender=Battle.hit(core,p,m,false,scale,skill,element,kind,crit)
@@ -86,6 +88,10 @@ local function strike(core,p,m,scale,skill,element,name,action,kind)
         if core.arena then hit.petSource=p end
         core:applyDamage(m,hit.dmg,name or p.def.name,true,nil,hit.crit,core.arena and hit or nil)
         hit.petSource=nil
+        if core.arena and p.alive and m.alive and (hit.kind=="HurtAttack" or hit.kind=="HurtSkill") then
+            local back=Battle.reflected(core,p,m,defender)
+            if back then M.receive(core,p,m,{kind="HurtCa",dmg=back}) end
+        end
         if hit.kind=="HurtDot" then
             core:emit("onActivePet","attack",p,m,hit)
             return hit
@@ -158,11 +164,12 @@ local function attack(core,p,m)
         end
     end
     for _=1,repeats(core,p) do
-        if not m.alive then break end
+        if not p.alive or not m.alive then break end
         actions={}
         if id==60010 or id==60050 or id==60090 or id==60100 or id==60130 or id==60150
             or id==60170 or id==60220 or id==60270 or id==60300 or id==60310 then around(core,m,a.range,hit)
         else hit(m) end
+        if not p.alive then return end
         energy(p,a.gain*(1+(e.frenzy or 0)))
     end
     if charged then strike(core,p,m,1.2,true,"Ele",a.name) end
@@ -369,7 +376,10 @@ function M.update(core,p,dt,m)
         if id~=6027 then p.energy=p.energy-fee end
         p.skillLeft=a.cd/1000
         p.attackLeft=math.max(.001,a.castMs/1000)
-        for _=1,repeats(core,p) do cast(core,p,m) end
+        for _=1,repeats(core,p) do
+            if not p.alive then break end
+            cast(core,p,m)
+        end
     else
         p.attackLeft=p.def.attackIntervalSecBp/10000
         attack(core,p,m)
@@ -405,7 +415,8 @@ function M.receive(core,p,m,hit)
     end
     local extra=id==6017 and t<(e.guardTo or 0) and p.args[2] or 0
     local chance=extra+(id==6028 and p.petShield and t<p.petShield.expiresAt and p.passive[1] or 0)
-    if m.alive and p.alive and Battle.thorns(core,p,m,chance*10000,extra*10000) and id==6022 then
+    if hit.kind~="HurtCa" and m.alive and p.alive
+        and Battle.thorns(core,p,m,chance*10000,extra*10000) and id==6022 then
         heal(p,p.maxHp*p.passive[1])
     end
 end

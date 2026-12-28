@@ -411,12 +411,18 @@ function M.wound(core,x,m,owner,a,b,id,c)
     if core.riftAffixes then core.riftAffixes.dotApplied(m) end
 end
 
+-- 神通切换只撤销对应招式的免控，保留秘境独立触发的时间。
+local function immunity(x,untilTime)
+    x.riftImmune=math.max(x.riftImmune or 0,untilTime)
+    x.immune=math.max(x.immune or 0,x.riftImmune)
+end
+
 function M.control(core,x)
     local s,t=has(x),core.time
     if not s or not s.flags[1010640] or active(s,1010642,t)>0 then return false end
     mark(s,1010642,t)
     core.player.stunExpiresAfterRound=nil
-    x.immune=math.max(x.immune or 0,t+C[1010643].ms/1000)
+    immunity(x,t+C[1010643].ms/1000)
     local a=M.panel(core,x,require("hero_gear_battle").panel(core))
     x.energy=math.min(A.get(a,94),x.energy+E[10106410].actions[1][9][4])
     return true
@@ -469,7 +475,7 @@ function M.loss(core,x,a)
         area(core,x,a,1010340,10103402,"Phy","震慑")
         local p=core.player
         core:healPlayer(H.treatment(a,(p.maxHp-p.hp)*E[10103401].actions[1][8][4]/10000))
-        x.immune=math.max(x.immune or 0,core.time+C[1010343].ms/1000)
+        immunity(x,core.time+C[1010343].ms/1000)
     end
 end
 function M.outgoing(x,m,t,a)

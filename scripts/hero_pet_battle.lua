@@ -93,6 +93,14 @@ function M.enter(core,pet)
         pet.bannerGuard=(core.time or 0)+3
     end
 end
+-- 主战替换和万灵幡轮换共用退场处理。同一实例刷新面板时保留剩余时长。
+local function leave(player)
+    if not player then return end
+    player.petHasteTo,player.petGuardTo,player.petBlessTo=0,0,0
+    player.petHaste,player.petGuard,player.petRecover=nil,nil,nil
+    player.petProtection,player.petShield,player.petCommand=nil,nil,nil
+    player.petCharge,player.petHealing=nil,nil
+end
 local function rotate(core,pet,owner)
     local team=owner.formation
     if not pet or pet.alive or not team.banner or team.banner.rotate==0 then return pet end
@@ -109,6 +117,7 @@ local function rotate(core,pet,owner)
             if resting[nextMember.uid] then
                 replacement.hp=math.max(1,math.floor(replacement.maxHp*replacement.rules.reviveHpBp/10000))
             end
+            leave(core.player)
             M.enter(core,replacement)
             h.petUnit=replacement
             core:emit("onActivePet","begin",replacement)
@@ -132,12 +141,8 @@ function M.sync(core,pet)
     local nextPet=M.create(owner,pet,member)
     h.petUnit=nextPet
     if not pet or not nextPet or pet.uid~=nextPet.uid then
+        if pet then leave(core.player) end
         if nextPet then M.enter(core,nextPet) end
-        if pet and core.player then
-            local p=core.player
-            p.petHasteTo,p.petGuardTo,p.petProtection,p.petShield,p.petCommand=0,0,nil,nil,nil
-            p.petBlessTo,p.petCharge,p.petHealing,p.petRecover=0,nil,nil,nil
-        end
         if pet or nextPet or core.petId and core.petId~="" then core:emit("onActivePet","begin",nextPet) end
     end
     return nextPet
@@ -169,6 +174,14 @@ local function petRandom(core)
         if lo then return lo+math.floor(n*(hi-lo+1)) end
         return n
     end
+end
+
+-- 擂台主角的反震指向实际出手的灵宠。使用原攻击方的灵宠随机流。
+function M.reflected(core,pet,target,defender)
+    if A.get(defender,74)<=0 then return end
+    local c=D.arena({targetPartner=true},target,core.player)
+    local back=D.thorns(defender,pet.panel,c,petRandom(core))
+    if back and back.main<0 then return -back.main end
 end
 
 -- 受击反震单独判定，不触发主动技、暴击、击中恢复或再次反震。
