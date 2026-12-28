@@ -1,0 +1,22 @@
+{
+  "frames": {
+    "rally_01": {"frame":{"x":2,"y":2,"w":130,"h":79},"spriteSourceSize":{"x":0,"y":0,"w":130,"h":79},"sourceSize":{"w":130,"h":79},"duration":81.25},
+    "rally_02": {"frame":{"x":136,"y":2,"w":130,"h":79},"spriteSourceSize":{"x":0,"y":0,"w":130,"h":79},"sourceSize":{"w":130,"h":79},"duration":81.25},
+    "rally_03": {"frame":{"x":270,"y":2,"w":130,"h":79},"spriteSourceSize":{"x":0,"y":0,"w":130,"h":79},"sourceSize":{"w":130,"h":79},"duration":81.25},
+    "rally_04": {"frame":{"x":404,"y":2,"w":130,"h":79},"spriteSourceSize":{"x":0,"y":0,"w":130,"h":79},"sourceSize":{"w":130,"h":79},"duration":81.25},
+    "rally_05": {"frame":{"x":2,"y":85,"w":130,"h":79},"spriteSourceSize":{"x":0,"y":0,"w":130,"h":79},"sourceSize":{"w":130,"h":79},"duration":81.25},
+    "rally_06": {"frame":{"x":136,"y":85,"w":130,"h":79},"spriteSourceSize":{"x":0,"y":0,"w":130,"h":79},"sourceSize":{"w":130,"h":79},"duration":81.25},
+    "rally_07": {"frame":{"x":270,"y":85,"w":130,"h":79},"spriteSourceSize":{"x":0,"y":0,"w":130,"h":79},"sourceSize":{"w":130,"h":79},"duration":81.25},
+    "rally_08": {"frame":{"x":404,"y":85,"w":130,"h":79},"spriteSourceSize":{"x":0,"y":0,"w":130,"h":79},"sourceSize":{"w":130,"h":79},"duration":81.25},
+    "restore_01": {"frame":{"x":2,"y":168,"w":122,"h":128},"spriteSourceSize":{"x":0,"y":0,"w":122,"h":128},"sourceSize":{"w":122,"h":128},"duration":85},
+    "restore_02": {"frame":{"x":128,"y":168,"w":122,"h":128},"spriteSourceSize":{"x":0,"y":0,"w":122,"h":128},"sourceSize":{"w":122,"h":128},"duration":85},
+    "restore_03": {"frame":{"x":254,"y":168,"w":122,"h":128},"spriteSourceSize":{"x":0,"y":0,"w":122,"h":128},"sourceSize":{"w":122,"h":128},"duration":85},
+    "restore_04": {"frame":{"x":380,"y":168,"w":122,"h":128},"spriteSourceSize":{"x":0,"y":0,"w":122,"h":128},"sourceSize":{"w":122,"h":128},"duration":85},
+    "restore_05": {"frame":{"x":2,"y":300,"w":122,"h":128},"spriteSourceSize":{"x":0,"y":0,"w":122,"h":128},"sourceSize":{"w":122,"h":128},"duration":85},
+    "restore_06": {"frame":{"x":128,"y":300,"w":122,"h":128},"spriteSourceSize":{"x":0,"y":0,"w":122,"h":128},"sourceSize":{"w":122,"h":128},"duration":85},
+    "restore_07": {"frame":{"x":254,"y":300,"w":122,"h":128},"spriteSourceSize":{"x":0,"y":0,"w":122,"h":128},"sourceSize":{"w":122,"h":128},"duration":85},
+    "restore_08": {"frame":{"x":380,"y":300,"w":122,"h":128},"spriteSourceSize":{"x":0,"y":0,"w":122,"h":128},"sourceSize":{"w":122,"h":128},"duration":85}
+  },
+  "animations": [{"name":"rally","frames":["rally_01","rally_02","rally_03","rally_04","rally_05","rally_06","rally_07","rally_08"],"repeat":1,"fps":12.307692307692307},{"name":"restore","frames":["restore_01","restore_02","restore_03","restore_04","restore_05","restore_06","restore_07","restore_08"],"repeat":1,"fps":11.76470588235294}],
+  "meta": {"image":"command.png","size":{"w":536,"h":430}}
+}

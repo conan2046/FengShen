@@ -1,0 +1,22 @@
+{
+  "frames": {
+    "seal_01": {"frame":{"x":2,"y":2,"w":158,"h":136},"spriteSourceSize":{"x":0,"y":0,"w":158,"h":136},"sourceSize":{"w":158,"h":136},"duration":50},
+    "seal_02": {"frame":{"x":164,"y":2,"w":158,"h":136},"spriteSourceSize":{"x":0,"y":0,"w":158,"h":136},"sourceSize":{"w":158,"h":136},"duration":50},
+    "seal_03": {"frame":{"x":326,"y":2,"w":158,"h":136},"spriteSourceSize":{"x":0,"y":0,"w":158,"h":136},"sourceSize":{"w":158,"h":136},"duration":50},
+    "seal_04": {"frame":{"x":488,"y":2,"w":158,"h":136},"spriteSourceSize":{"x":0,"y":0,"w":158,"h":136},"sourceSize":{"w":158,"h":136},"duration":50},
+    "seal_05": {"frame":{"x":2,"y":142,"w":158,"h":136},"spriteSourceSize":{"x":0,"y":0,"w":158,"h":136},"sourceSize":{"w":158,"h":136},"duration":50},
+    "seal_06": {"frame":{"x":164,"y":142,"w":158,"h":136},"spriteSourceSize":{"x":0,"y":0,"w":158,"h":136},"sourceSize":{"w":158,"h":136},"duration":50},
+    "seal_07": {"frame":{"x":326,"y":142,"w":158,"h":136},"spriteSourceSize":{"x":0,"y":0,"w":158,"h":136},"sourceSize":{"w":158,"h":136},"duration":50},
+    "seal_08": {"frame":{"x":488,"y":142,"w":158,"h":136},"spriteSourceSize":{"x":0,"y":0,"w":158,"h":136},"sourceSize":{"w":158,"h":136},"duration":50},
+    "slam_01": {"frame":{"x":2,"y":282,"w":142,"h":99},"spriteSourceSize":{"x":0,"y":0,"w":142,"h":99},"sourceSize":{"w":142,"h":99},"duration":48.75},
+    "slam_02": {"frame":{"x":148,"y":282,"w":142,"h":99},"spriteSourceSize":{"x":0,"y":0,"w":142,"h":99},"sourceSize":{"w":142,"h":99},"duration":48.75},
+    "slam_03": {"frame":{"x":294,"y":282,"w":142,"h":99},"spriteSourceSize":{"x":0,"y":0,"w":142,"h":99},"sourceSize":{"w":142,"h":99},"duration":48.75},
+    "slam_04": {"frame":{"x":440,"y":282,"w":142,"h":99},"spriteSourceSize":{"x":0,"y":0,"w":142,"h":99},"sourceSize":{"w":142,"h":99},"duration":48.75},
+    "slam_05": {"frame":{"x":2,"y":385,"w":142,"h":99},"spriteSourceSize":{"x":0,"y":0,"w":142,"h":99},"sourceSize":{"w":142,"h":99},"duration":48.75},
+    "slam_06": {"frame":{"x":148,"y":385,"w":142,"h":99},"spriteSourceSize":{"x":0,"y":0,"w":142,"h":99},"sourceSize":{"w":142,"h":99},"duration":48.75},
+    "slam_07": {"frame":{"x":294,"y":385,"w":142,"h":99},"spriteSourceSize":{"x":0,"y":0,"w":142,"h":99},"sourceSize":{"w":142,"h":99},"duration":48.75},
+    "slam_08": {"frame":{"x":440,"y":385,"w":142,"h":99},"spriteSourceSize":{"x":0,"y":0,"w":142,"h":99},"sourceSize":{"w":142,"h":99},"duration":48.75}
+  },
+  "animations": [{"name":"seal","frames":["seal_01","seal_02","seal_03","seal_04","seal_05","seal_06","seal_07","seal_08"],"repeat":1,"fps":20},{"name":"slam","frames":["slam_01","slam_02","slam_03","slam_04","slam_05","slam_06","slam_07","slam_08"],"repeat":1,"fps":20.51282051282051}],
+  "meta": {"image":"earth.png","size":{"w":648,"h":486}}
+}

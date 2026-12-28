@@ -410,12 +410,13 @@ return function(M, ctx)
                 cx=(props.left or 0)+fit.boxW*fit.frac
                 feet=(props.top or 0)+fit.targetH
             end
-            return {x=cx,feet=feet,h=(fit and fit.targetH or HERO_H*0.5),
+            return {x=cx,feet=feet,h=(fit and fit.targetH or HERO_H*0.5),hpTop=ctx.view.heroHpTop,
                 shield=M.ShieldEffect.Bounds(cx,feet,HERO_H,ctx.view.heroHpTop),
                 heal=M.ShieldEffect.Bounds(cx,feet,HERO_H,ctx.view.heroHpTop,M.SkillEffects.healScale)}
         elseif unit._lay and unit._w then
             local lay,props=unit._lay,unit._w.props
-            return {x=(props.left or lay.x)+lay.w/2,feet=(props.top or lay.y)+lay.h,h=unit._visualH or lay.h}
+            return {x=(props.left or lay.x)+lay.w/2,feet=(props.top or lay.y)+lay.h,
+                h=unit._visualH or lay.h,hpTop=unit._renderHpTop}
         end
     end
 

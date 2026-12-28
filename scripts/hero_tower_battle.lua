@@ -22,6 +22,7 @@ return function(st,petState,v)
     local due,casting,exposed,feedback
     function a.setup(view)
         local core,r=view.core,view.report
+        core.towerFx={shields=f.shields}
         r.shields,r.interrupts,r.heals,r.prevented,r.heavy,r.broken= f.shields,0,0,0,0,0
         r.status=f.shields>0 and "护盾 ×"..f.shields or "守将接近"
         local damage=core.applyDamage
@@ -29,9 +30,12 @@ return function(st,petState,v)
             if target==self.monsters[1] and target.alive and n>0 then
                 if r.shields>0 then
                     r.shields=r.shields-1
+                    self.towerFx.shields=r.shields
                     r.broken=r.broken+1
                     if r.shields==0 then
                         exposed=self.time+C.exposedMs/1000
+                        self.towerFx.exposed=exposed
+                        self:emit("onCombatEffect","shatter",target)
                         r.status="破盾 · 伤害提升"
                     else r.status="护盾 ×"..r.shields end
                     return
@@ -51,9 +55,14 @@ return function(st,petState,v)
             return
         end
         if not charge and not heal then r.status="护盾已破";return end
-        if not due then due=t+(heal and C.periodMs or C.chargeMs)/1000;casting=charge end
+        if not due then
+            due=t+(heal and C.periodMs or C.chargeMs)/1000
+            casting=charge
+            core.towerFx.casting=casting and due or nil
+        end
         if casting and (m.heroStun or 0)>t then
             r.interrupts=r.interrupts+1
+            core:emit("onCombatEffect","shatter",m)
             feedback="打断成功"
         elseif t>=due and casting then
             if view.rt:monsterSpecialStrike(m,C.heavyBP/10000) then r.heavy=r.heavy+1 end
@@ -62,10 +71,14 @@ return function(st,petState,v)
             local amount=math.min(m.maxHp-m.hp,math.ceil(m.maxHp*C.healBP/10000))
             if m.heroWound then
                 r.prevented=r.prevented+1
+                core:emit("onCombatEffect","wound",m)
                 r.status="创伤 · 回血已阻止"
             else
                 m.hp=m.hp+amount
-                if amount>0 then r.heals=r.heals+1 end
+                if amount>0 then
+                    r.heals=r.heals+1
+                    core:emit("onCombatEffect","regen",m)
+                end
                 r.status="守将恢复 "..amount.." 生命"
             end
             due=t+C.periodMs/1000
@@ -73,6 +86,7 @@ return function(st,petState,v)
         elseif t>=due then
             casting=true
             due=t+C.chargeMs/1000
+            core.towerFx.casting=due
             r.status="开始蓄力"
             return
         else
@@ -83,6 +97,8 @@ return function(st,petState,v)
         end
         casting=false
         exposed=t+C.exposedMs/1000
+        core.towerFx.casting=nil
+        core.towerFx.exposed=exposed
         due=exposed+C.periodMs/1000
         r.status=feedback.." · 易伤"
     end

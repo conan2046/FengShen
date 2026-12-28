@@ -28,7 +28,7 @@ local function damage(core,x,m,a,n,element,label,usage)
     if x.spirit and x.spirit.season then c.hurtAdd=require("hero_rift_battle").outgoing(x,m,core.time,a) end
     c.usage=usage
     c.critical=usage==2 or D.crit(a,b,c,x.random)
-    if core.riftAffixes and core.riftAffixes.block(m,c) then return end
+    if core.riftAffixes and core.riftAffixes.block(m,c,core) then return end
     if core.arena then D.arena(c,core.player,m) end
     Mastery.before(x,m,a,c)
     local r=D.direct(P.target(x,m,core.time,a),b,c,x.random)

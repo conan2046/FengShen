@@ -1,0 +1,30 @@
+{
+  "frames": {
+    "dizzy_01": {"frame":{"x":2,"y":2,"w":38,"h":30},"spriteSourceSize":{"x":0,"y":0,"w":38,"h":30},"sourceSize":{"w":38,"h":30},"duration":110},
+    "dizzy_02": {"frame":{"x":44,"y":2,"w":38,"h":30},"spriteSourceSize":{"x":0,"y":0,"w":38,"h":30},"sourceSize":{"w":38,"h":30},"duration":110},
+    "dizzy_03": {"frame":{"x":86,"y":2,"w":38,"h":30},"spriteSourceSize":{"x":0,"y":0,"w":38,"h":30},"sourceSize":{"w":38,"h":30},"duration":110},
+    "dizzy_04": {"frame":{"x":128,"y":2,"w":38,"h":30},"spriteSourceSize":{"x":0,"y":0,"w":38,"h":30},"sourceSize":{"w":38,"h":30},"duration":110},
+    "dizzy_05": {"frame":{"x":2,"y":36,"w":38,"h":30},"spriteSourceSize":{"x":0,"y":0,"w":38,"h":30},"sourceSize":{"w":38,"h":30},"duration":110},
+    "dizzy_06": {"frame":{"x":44,"y":36,"w":38,"h":30},"spriteSourceSize":{"x":0,"y":0,"w":38,"h":30},"sourceSize":{"w":38,"h":30},"duration":110},
+    "dizzy_07": {"frame":{"x":86,"y":36,"w":38,"h":30},"spriteSourceSize":{"x":0,"y":0,"w":38,"h":30},"sourceSize":{"w":38,"h":30},"duration":110},
+    "dizzy_08": {"frame":{"x":128,"y":36,"w":38,"h":30},"spriteSourceSize":{"x":0,"y":0,"w":38,"h":30},"sourceSize":{"w":38,"h":30},"duration":110},
+    "mark_01": {"frame":{"x":2,"y":70,"w":99,"h":62},"spriteSourceSize":{"x":0,"y":0,"w":99,"h":62},"sourceSize":{"w":99,"h":62},"duration":53.75},
+    "mark_02": {"frame":{"x":105,"y":70,"w":99,"h":62},"spriteSourceSize":{"x":0,"y":0,"w":99,"h":62},"sourceSize":{"w":99,"h":62},"duration":53.75},
+    "mark_03": {"frame":{"x":208,"y":70,"w":99,"h":62},"spriteSourceSize":{"x":0,"y":0,"w":99,"h":62},"sourceSize":{"w":99,"h":62},"duration":53.75},
+    "mark_04": {"frame":{"x":311,"y":70,"w":99,"h":62},"spriteSourceSize":{"x":0,"y":0,"w":99,"h":62},"sourceSize":{"w":99,"h":62},"duration":53.75},
+    "mark_05": {"frame":{"x":2,"y":136,"w":99,"h":62},"spriteSourceSize":{"x":0,"y":0,"w":99,"h":62},"sourceSize":{"w":99,"h":62},"duration":53.75},
+    "mark_06": {"frame":{"x":105,"y":136,"w":99,"h":62},"spriteSourceSize":{"x":0,"y":0,"w":99,"h":62},"sourceSize":{"w":99,"h":62},"duration":53.75},
+    "mark_07": {"frame":{"x":208,"y":136,"w":99,"h":62},"spriteSourceSize":{"x":0,"y":0,"w":99,"h":62},"sourceSize":{"w":99,"h":62},"duration":53.75},
+    "mark_08": {"frame":{"x":311,"y":136,"w":99,"h":62},"spriteSourceSize":{"x":0,"y":0,"w":99,"h":62},"sourceSize":{"w":99,"h":62},"duration":53.75},
+    "charge_01": {"frame":{"x":2,"y":202,"w":73,"h":62},"spriteSourceSize":{"x":0,"y":0,"w":73,"h":62},"sourceSize":{"w":73,"h":62},"duration":105},
+    "charge_02": {"frame":{"x":79,"y":202,"w":73,"h":62},"spriteSourceSize":{"x":0,"y":0,"w":73,"h":62},"sourceSize":{"w":73,"h":62},"duration":105},
+    "charge_03": {"frame":{"x":156,"y":202,"w":73,"h":62},"spriteSourceSize":{"x":0,"y":0,"w":73,"h":62},"sourceSize":{"w":73,"h":62},"duration":105},
+    "charge_04": {"frame":{"x":233,"y":202,"w":73,"h":62},"spriteSourceSize":{"x":0,"y":0,"w":73,"h":62},"sourceSize":{"w":73,"h":62},"duration":105},
+    "charge_05": {"frame":{"x":2,"y":268,"w":73,"h":62},"spriteSourceSize":{"x":0,"y":0,"w":73,"h":62},"sourceSize":{"w":73,"h":62},"duration":105},
+    "charge_06": {"frame":{"x":79,"y":268,"w":73,"h":62},"spriteSourceSize":{"x":0,"y":0,"w":73,"h":62},"sourceSize":{"w":73,"h":62},"duration":105},
+    "charge_07": {"frame":{"x":156,"y":268,"w":73,"h":62},"spriteSourceSize":{"x":0,"y":0,"w":73,"h":62},"sourceSize":{"w":73,"h":62},"duration":105},
+    "charge_08": {"frame":{"x":233,"y":268,"w":73,"h":62},"spriteSourceSize":{"x":0,"y":0,"w":73,"h":62},"sourceSize":{"w":73,"h":62},"duration":105}
+  },
+  "animations": [{"name":"dizzy","frames":["dizzy_01","dizzy_02","dizzy_03","dizzy_04","dizzy_05","dizzy_06","dizzy_07","dizzy_08"],"repeat":1,"fps":9.090909090909092},{"name":"mark","frames":["mark_01","mark_02","mark_03","mark_04","mark_05","mark_06","mark_07","mark_08"],"repeat":1,"fps":18.6046511627907},{"name":"charge","frames":["charge_01","charge_02","charge_03","charge_04","charge_05","charge_06","charge_07","charge_08"],"repeat":1,"fps":9.523809523809524}],
+  "meta": {"image":"sign.png","size":{"w":412,"h":332}}
+}

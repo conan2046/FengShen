@@ -1,0 +1,30 @@
+{
+  "frames": {
+    "guard_01": {"frame":{"x":2,"y":2,"w":96,"h":97},"spriteSourceSize":{"x":0,"y":0,"w":96,"h":97},"sourceSize":{"w":96,"h":97},"duration":68.75},
+    "guard_02": {"frame":{"x":102,"y":2,"w":96,"h":97},"spriteSourceSize":{"x":0,"y":0,"w":96,"h":97},"sourceSize":{"w":96,"h":97},"duration":68.75},
+    "guard_03": {"frame":{"x":202,"y":2,"w":96,"h":97},"spriteSourceSize":{"x":0,"y":0,"w":96,"h":97},"sourceSize":{"w":96,"h":97},"duration":68.75},
+    "guard_04": {"frame":{"x":302,"y":2,"w":96,"h":97},"spriteSourceSize":{"x":0,"y":0,"w":96,"h":97},"sourceSize":{"w":96,"h":97},"duration":68.75},
+    "guard_05": {"frame":{"x":2,"y":103,"w":96,"h":97},"spriteSourceSize":{"x":0,"y":0,"w":96,"h":97},"sourceSize":{"w":96,"h":97},"duration":68.75},
+    "guard_06": {"frame":{"x":102,"y":103,"w":96,"h":97},"spriteSourceSize":{"x":0,"y":0,"w":96,"h":97},"sourceSize":{"w":96,"h":97},"duration":68.75},
+    "guard_07": {"frame":{"x":202,"y":103,"w":96,"h":97},"spriteSourceSize":{"x":0,"y":0,"w":96,"h":97},"sourceSize":{"w":96,"h":97},"duration":68.75},
+    "guard_08": {"frame":{"x":302,"y":103,"w":96,"h":97},"spriteSourceSize":{"x":0,"y":0,"w":96,"h":97},"sourceSize":{"w":96,"h":97},"duration":68.75},
+    "regen_01": {"frame":{"x":2,"y":204,"w":63,"h":71},"spriteSourceSize":{"x":0,"y":0,"w":63,"h":71},"sourceSize":{"w":63,"h":71},"duration":68.75},
+    "regen_02": {"frame":{"x":69,"y":204,"w":63,"h":71},"spriteSourceSize":{"x":0,"y":0,"w":63,"h":71},"sourceSize":{"w":63,"h":71},"duration":68.75},
+    "regen_03": {"frame":{"x":136,"y":204,"w":63,"h":71},"spriteSourceSize":{"x":0,"y":0,"w":63,"h":71},"sourceSize":{"w":63,"h":71},"duration":68.75},
+    "regen_04": {"frame":{"x":203,"y":204,"w":63,"h":71},"spriteSourceSize":{"x":0,"y":0,"w":63,"h":71},"sourceSize":{"w":63,"h":71},"duration":68.75},
+    "regen_05": {"frame":{"x":2,"y":279,"w":63,"h":71},"spriteSourceSize":{"x":0,"y":0,"w":63,"h":71},"sourceSize":{"w":63,"h":71},"duration":68.75},
+    "regen_06": {"frame":{"x":69,"y":279,"w":63,"h":71},"spriteSourceSize":{"x":0,"y":0,"w":63,"h":71},"sourceSize":{"w":63,"h":71},"duration":68.75},
+    "regen_07": {"frame":{"x":136,"y":279,"w":63,"h":71},"spriteSourceSize":{"x":0,"y":0,"w":63,"h":71},"sourceSize":{"w":63,"h":71},"duration":68.75},
+    "regen_08": {"frame":{"x":203,"y":279,"w":63,"h":71},"spriteSourceSize":{"x":0,"y":0,"w":63,"h":71},"sourceSize":{"w":63,"h":71},"duration":68.75},
+    "reflect_01": {"frame":{"x":2,"y":354,"w":92,"h":94},"spriteSourceSize":{"x":0,"y":0,"w":92,"h":94},"sourceSize":{"w":92,"h":94},"duration":52.5},
+    "reflect_02": {"frame":{"x":98,"y":354,"w":92,"h":94},"spriteSourceSize":{"x":0,"y":0,"w":92,"h":94},"sourceSize":{"w":92,"h":94},"duration":52.5},
+    "reflect_03": {"frame":{"x":194,"y":354,"w":92,"h":94},"spriteSourceSize":{"x":0,"y":0,"w":92,"h":94},"sourceSize":{"w":92,"h":94},"duration":52.5},
+    "reflect_04": {"frame":{"x":290,"y":354,"w":92,"h":94},"spriteSourceSize":{"x":0,"y":0,"w":92,"h":94},"sourceSize":{"w":92,"h":94},"duration":52.5},
+    "reflect_05": {"frame":{"x":2,"y":452,"w":92,"h":94},"spriteSourceSize":{"x":0,"y":0,"w":92,"h":94},"sourceSize":{"w":92,"h":94},"duration":52.5},
+    "reflect_06": {"frame":{"x":98,"y":452,"w":92,"h":94},"spriteSourceSize":{"x":0,"y":0,"w":92,"h":94},"sourceSize":{"w":92,"h":94},"duration":52.5},
+    "reflect_07": {"frame":{"x":194,"y":452,"w":92,"h":94},"spriteSourceSize":{"x":0,"y":0,"w":92,"h":94},"sourceSize":{"w":92,"h":94},"duration":52.5},
+    "reflect_08": {"frame":{"x":290,"y":452,"w":92,"h":94},"spriteSourceSize":{"x":0,"y":0,"w":92,"h":94},"sourceSize":{"w":92,"h":94},"duration":52.5}
+  },
+  "animations": [{"name":"guard","frames":["guard_01","guard_02","guard_03","guard_04","guard_05","guard_06","guard_07","guard_08"],"repeat":1,"fps":14.545454545454545},{"name":"regen","frames":["regen_01","regen_02","regen_03","regen_04","regen_05","regen_06","regen_07","regen_08"],"repeat":1,"fps":14.545454545454545},{"name":"reflect","frames":["reflect_01","reflect_02","reflect_03","reflect_04","reflect_05","reflect_06","reflect_07","reflect_08"],"repeat":1,"fps":19.047619047619047}],
+  "meta": {"image":"ward.png","size":{"w":400,"h":548}}
+}

@@ -393,13 +393,21 @@ function M.field(st,seed,rival,play)
         local attacker,target=left and p or m,left and m or p
         if e.shield and left then core:emit("onShield",e.shield) end
         local skill=Skill.byId[e.skill]
+        local shown=false
+        if skill and (e.skill==1090 or e.skill==1110 or e.skill==1120 or e.skill==1130 or e.skill==1140) then
+            core:emit("onCombatEffect",e.skill,attacker)
+            shown=true
+        end
         for _,v in ipairs(e.hits or {{lost=e.damage,hp=e.remaining}}) do
             if v.miss then core:emit("onUnitDodge",target)
             elseif v.lost>0 then
                 target.hp=v.hp
                 local name=skill and skill.name or e.skill==6000 and "灵宠" or e.skill==161000 and "坐骑入场" or e.mount and "坐骑助战" or "降魔一击"
+                if skill and not shown then
+                    core:emit("onCombatEffect",e.skill,target)
+                    shown=true
+                end
                 if left then
-                    if e.skill==1150 then core:emit("onRuneImpact",12,m) end
                     core:emit("onMonsterHurt",m,v.lost,name,v.critical)
                     if v.heal and v.heal>0 then core:emit("onPlayerHeal",v.heal) end
                 else
@@ -452,6 +460,7 @@ function M.field(st,seed,rival,play)
                 core:emit("onUnitAttackStart",e.side==1 and p or m)
                 if #e.hits>0 or e.skill==1050 or e.skill==1070 then
                     local volley=Swords.Begin(rt.swords)
+                    volley.visualSkill=Skill.byId[e.skill] and e.skill
                     if e.side==2 then volley.mirrorX=span end
                 end
             end

@@ -485,6 +485,7 @@ return function(M, ctx)
             end
         end
         M.UpdateCombatIcons(dt)
+        if M.rt then M.SkillEffects.SyncCombat(ctx.view.skillEffects,ctx.battle) end
         M.SkillEffects.Follow(ctx.view.skillEffects)
         M.updateRealtimeGround(dt)
     end
@@ -513,7 +514,7 @@ return function(M, ctx)
         core.events=events
         for _,name in ipairs({"onAttackImpact","onMonsterHurt","onKill","onUnitAttackStart",
             "onComboAttackStart","onAttackAnimationEnd","onUnitDodge","onPlayerHurt","onPlayerHeal",
-            "onShield","onSkillImpact","onRuneImpact","onSkillHeal","onActivePet"}) do
+            "onShield","onSkillImpact","onRuneImpact","onSkillHeal","onActivePet","onCombatEffect","onBossSkill"}) do
             local prior,visual=events[name],assert(visuals[name])
             events[name]=function(...)
                 if prior then prior(...) end
