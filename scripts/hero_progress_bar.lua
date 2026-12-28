@@ -1,6 +1,6 @@
 -- 与灵田库存条共用外观。720 逻辑坐标，文字与点击由调用方保留。
 local UI=require("urhox-libs/UI")
-return function(parent,x,y,w,h,initial,direction)
+return function(parent,x,y,w,h,initial,direction,fillColor)
     local vertical=direction=="down"
     local thickness=vertical and w or h
     local inset=thickness<12 and 1 or 2
@@ -12,7 +12,7 @@ return function(parent,x,y,w,h,initial,direction)
     local axis=vertical and "height" or "width"
     local length=vertical and height or width
     local fill=UI.Panel{position="absolute",left=inset*1.5,top=inset*1.5,width=width,height=height,
-        backgroundColor="#258CA8",borderRadius=(radius-inset)*1.5,pointerEvents="none"}
+        backgroundColor=fillColor or "#258CA8",borderRadius=(radius-inset)*1.5,pointerEvents="none"}
     track:AddChild(fill)
     parent:AddChild(track)
     local last
