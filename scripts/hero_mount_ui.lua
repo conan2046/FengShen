@@ -14,19 +14,11 @@ local S=require('hero_realm_skin')
 local stars=require('hero_pet_detail').stars
 local dot=require('hero_auto_fx').diamond
 local put,rect,txt,plate=D.put,D.rect,F.text,F.plate
-local ink,brown,jade,gold,ivory='#492C1A','#815437','#1E6B56','#BB8B46','#FFF5CE'
+local ink,brown,jade,ivory='#492C1A','#815437','#1E6B56','#FFF5CE'
 local function noop()end
 local primary=require("hero_pet_detail").parts.button
 local function caption(p,s,x,y,w,h,size,c,edge)
     return put(p,D.label(s,size,c,edge),x,y,w,h)
-end
-local function line(p,x,y,w,c) rect(p,x,y,w,1.5,c or '#D4AA73') end
-local function title(p,x,y,name)
-    for _,s in ipairs({-1,1}) do
-        line(p,x+s*129,y,76,gold)
-        rect(p,x+s*88,y,8,8,gold):SetStyle{rotate=45}
-    end
-    txt(p,name,x,y,170,42,29,ink)
 end
 local Skin=require("hero_scroll_skin")
 local blue='#325D80'
@@ -166,20 +158,14 @@ local function transact(c,req,feedback)
     end
 end
 
-local function popup(c,name,h,headerHeight)
+local function popup(c,name,h)
     if c.modal then c.modal:Destroy() end
     local function close()
         if c.modal then c.modal:Destroy() c.modal=nil end
     end
     local shade,center=F.pageMask(c.root,'mount_shade',{21,19,19,163},close)
     c.modal=shade
-    if headerHeight then
-        return Skin.titledCard(center,360,640,610,h,'mount_modal',name,'mount_close',close,headerHeight,c.opt.bindPressFeedback)
-    end
-    local p=D.card(center,360,640,610,h,c.opt,'mount_modal')
-    S.closeButton(p,'mount_close',close,c.opt.bindPressFeedback)
-    title(p,305,57,name)
-    return p
+    return Skin.titledCard(center,360,640,610,h,'mount_modal',name,'mount_close',close,Skin.headerHeight,c.opt.bindPressFeedback)
 end
 
 local function compare(p,label,now,nextLabel,rows)
@@ -201,7 +187,7 @@ function train(c,feedback)
     local v,st=c.v,c.st
     if not v.next then c.opt.notify('坐骑喂养已满级') return end
     local br=v.next.core>0
-    local card=popup(c,br and '坐骑突破' or '坐骑升级',962,Skin.headerHeight)
+    local card=popup(c,br and '坐骑突破' or '坐骑升级',962)
     local sky=put(card,UI.Panel{overflow="hidden"},305,218,532,252)
     put(sky,UI.Panel{pointerEvents="none",backgroundImage="image/ui_bg/js_bg_01.jpg",backgroundFit="fill"},266,139,532,511)
     rider(sky,true)(Mount.riding(st))
