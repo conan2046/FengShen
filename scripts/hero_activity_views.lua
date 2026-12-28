@@ -13,7 +13,7 @@ local Battle=require("hero_gear_battle")
 local put,word,rect,ink=D.put,D.word,D.rect,D.ink
 local M={}
 local opt,mask,alert,page,openedDay,timeLabel,elapsedDay
-local manualUpdate
+local manualUpdate,sevenUpdate
 local function state() return GD.main.heroResources end
 local function dismiss()
     if alert then alert:Destroy();alert=nil end
@@ -26,15 +26,17 @@ function M.close()
         mask:Destroy()
         mask=nil
     end
-    timeLabel,page,manualUpdate=nil,nil,nil
+    timeLabel,page,manualUpdate,sevenUpdate=nil,nil,nil,nil
 end
 
 local function window(title,w,h,id,close,layer)
     local host=UI.Panel{id=id,position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
-        backgroundColor=id=="forecast" and {0,0,0,128} or {3,3,7,194},zIndex=layer,onClick=close}
+        backgroundColor=id=="forecast" and {0,0,0,128} or id=="seven" and {5,8,17,212} or {3,3,7,194},
+        zIndex=layer,onClick=close}
     opt.root:AddChild(host)
     local center=require("hero_fullscreen").centerPage(host)
     if id=="attendance" then return host,art.attendance(center,w,h,close) end
+    if id=="seven" then return host,art.seven(center,close) end
     local panel=S.titledCard(center,360,644,w,h,nil,title,id.."_close",close,62)
     return host,panel
 end
@@ -204,6 +206,10 @@ function M.refreshManual()
     if manualUpdate then manualUpdate(state().manual) end
 end
 
+function M.refreshSeven()
+    if sevenUpdate then sevenUpdate() end
+end
+
 function M.sync(options)
     local day=Battle.day()
     if Activity.needsSync(state(),day) then
@@ -222,7 +228,34 @@ function M.open(options,name,offset)
         opt.notify("活动日期已变化，请稍后重试")
         return
     end
-    if name=="manual" then
+    if name=="seven" then
+        if not require("hero_seven").visible(state()) then return end
+        local p
+        mask,p=window("七日目标",720,1280,"seven",M.close,420)
+        local owner=mask
+        local function ready()
+            return owner==mask and not alert and not opt.root.heroItemDetail and not Award.isOpen(opt.root)
+        end
+        local function exchange()
+            local box
+            alert,box=window("确认兑换",546,402,"seven_confirm",dismiss,460)
+            local dialog=alert
+            return box,function()
+                if alert~=dialog or owner~=mask then return false end
+                dismiss()
+                return true
+            end
+        end
+        sevenUpdate=require("hero_seven_ui").open(p,opt,ready,exchange,function(req)
+            req.day=openedDay
+            local ok,result=submit(req)
+            if not ok then opt.notify(result);return false end
+            if result.duplicate then return false end
+            if not require("hero_seven").visible(state()) then M.close() end
+            Award.enqueue(opt.root,true,result)
+            return owner==mask
+        end)
+    elseif name=="manual" then
         local p
         mask,p=window("封神秘典",610,864,"manual",M.close,420)
         local owner=mask

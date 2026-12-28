@@ -145,7 +145,7 @@ function M.prepare(main,kind,sequence,...)
     elseif kind=="compose" then
         nextState,receipt=R.compose(current,sequence,...)
     elseif kind=="activity" then
-        nextState,receipt=R.activity(current,sequence,(...),main.bestLayer)
+        nextState,receipt=R.activity(current,sequence,(...),main.bestLayer,main.pets)
     elseif kind=="adCoupon" then
         nextState,receipt=R.adCoupon(current,sequence)
     elseif kind=="couponShop" then

@@ -344,13 +344,13 @@ local function refreshManual(m,day)
     end
 end
 
-function M.activity(state,seq,request,bestLayer)
+function M.activity(state,seq,request,bestLayer,pets)
     local draft=begin(state,"activity",seq)
     if not draft then return state,{duplicate=true} end
     validDay(request.day)
     assert(request.day==require("hero_gear_battle").day(),"日期已变更，请重新打开活动")
     refreshManual(draft.manual,request.day)
-    return draft,require("hero_activity").apply(draft,request,change,M.balance,bestLayer)
+    return draft,require("hero_activity").apply(draft,request,change,M.balance,bestLayer,pets)
 end
 
 -- 按完整观看入账，与藏宝阁消费、各入口自身的领取次数分别计序。

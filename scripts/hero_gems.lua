@@ -163,6 +163,7 @@ function G.apply(st,req,change)
         assert(plan.times>0,"没有可合成的宝石")
         for _,r in ipairs(plan.costs) do change(st,r.itemId,-r.count) end
         for _,r in ipairs(plan.grants) do change(st,r.itemId,r.count) end
+        require("hero_seven").record(st,"merge",plan.times)
         return plan
     end
     local s=assert(G.bySlot[req.slot],"部位不存在")

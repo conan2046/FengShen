@@ -44,6 +44,16 @@ function M.attendance(host,w,h,close)
     return p
 end
 
+function M.seven(host,close)
+    local panel=put(host,UI.Panel{onClick=function()end},360,640,720,1192)
+    -- 统一用画面坐标排版，卷轴上下装饰固定，只伸长纯色中段。
+    local bg=put(panel,UI.Panel{pointerEvents="none",backgroundImage="image/ui_bg/rwlb_bg_01.png",
+        backgroundFit="sliced",backgroundSlice={427,0,224,0}},360,580,690,1192)
+    bg.RenderSlicedImage=signSlice
+    S.closeButton(panel,"seven_close",close,nil,58,37,36,"hz_btn_03")
+    return put(panel,UI.Panel{pointerEvents="box-none"},360,596,720,1280)
+end
+
 function M.day(b,w,wide,ready,signed)
     local card
     if ready or wide then
