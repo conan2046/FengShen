@@ -99,7 +99,7 @@ local function detail(v,pos)
     local nextLevel=f.level<s.maxLevel and C.levels[f.level+1]
     W.text(card,"好感 "..f.level.." 级",306,318,287,24,W.jade)
     W.bar(card,306,359,438,30,nextLevel and f.exp/nextLevel.cost or 1)
-    W.text(card,nextLevel and f.exp.." / "..nextLevel.cost or "已达当前上限",306,359,342,18,W.paper,W.ink)
+    D.progressText(W.text(card,nextLevel and f.exp.." / "..nextLevel.cost or "已达当前上限",306,359,342,18,W.paper,W.ink))
     for i,a in ipairs(s.gifts) do
         local x=142+(i-1)*164
         local selected=i==v.slot

@@ -32,11 +32,14 @@ end
 local function dismiss()
     if c and c.mask then c.mask:Destroy();c.mask=nil end
 end
-local function modal(title,h)
+local function shade()
     dismiss()
     local w,height=c.width,c.height
     c.mask=put(c.root,UI.Panel{backgroundColor={10,9,15,180},onClick=dismiss},w/2,height/2,w,height)
-    local panel=D.card(c.mask,w/2,c.centerY,646,h,c.opt)
+    return c.mask
+end
+local function modal(title,h)
+    local panel=D.card(shade(),c.width/2,c.centerY,646,h,c.opt)
     Realm.heading(panel,title,"invasion_cancel",dismiss,c.opt.bindPressFeedback)
     return panel
 end
@@ -189,13 +192,14 @@ end
 
 local function personal()
     local owner,v=c,c.v
-    local mask
-    require("hero_personal_reward_ui")(c,modal,function()
+    local mask=shade()
+    local panel=require("hero_scroll_skin").titledCard(mask,c.width/2,c.centerY,646,1020,nil,
+        "个人奖励","invasion_cancel",dismiss,56,c.opt.bindPressFeedback)
+    require("hero_personal_reward_ui")(c,panel,function()
         if c~=owner or c.mask~=mask or c.v~=v or c.busy or not v.claimable then return end
         commit(Q.request(v,"personal"))
         if c==owner and not c.mask then personal() end
     end)
-    mask=c.mask
 end
 
 local function selector(p,y)

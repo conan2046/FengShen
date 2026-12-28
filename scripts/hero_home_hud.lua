@@ -124,7 +124,7 @@ function M.build(stage,page,go,bindPressFeedback)
     box(growth,0,54,720,1,"#84B2D1")
     local rank=label(growth,"home_realm","",20,4,183,47,22,navy,"left")
     local experience=require("hero_progress_bar")(growth,452,29.5,484,25,0)
-    local xp=label(growth,"home_exp","",218,13,468,32,16,"#FFFFFF","center","#123353")
+    local xp=require("hero_dialog").progressText(label(growth,"home_exp","",218,13.5,468,32,16,"#FFFFFF","center","#123353"))
     S.art(page,"jb_bg_01",360,220.5,655,249)
     local attrs=box(page,0,55,720,49,nil,0,nil,"hero_profile",function()go("attr")end)
     local values={}

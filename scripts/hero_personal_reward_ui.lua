@@ -16,8 +16,7 @@ local function rewards(root,p,drop,x,y,side,check,prefix)
         if check then require("hero_rift_skin").glyph(p,45,a,y,side*.68) end
     end
 end
-return function(c,modal,claim)
-    local p=modal("个人奖励",1020)
+return function(c,p,claim)
     local yday,today=c.v.p.yesterday,c.v.personal
     local n=today and today.bars or 0
     local v=banner(p,323,151,568,161)

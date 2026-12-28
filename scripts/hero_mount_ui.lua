@@ -166,13 +166,16 @@ local function transact(c,req,feedback)
     end
 end
 
-local function popup(c,name,h)
+local function popup(c,name,h,headerHeight)
     if c.modal then c.modal:Destroy() end
     local function close()
         if c.modal then c.modal:Destroy() c.modal=nil end
     end
     local shade,center=F.pageMask(c.root,'mount_shade',{21,19,19,163},close)
     c.modal=shade
+    if headerHeight then
+        return Skin.titledCard(center,360,640,610,h,'mount_modal',name,'mount_close',close,headerHeight,c.opt.bindPressFeedback)
+    end
     local p=D.card(center,360,640,610,h,c.opt,'mount_modal')
     S.closeButton(p,'mount_close',close,c.opt.bindPressFeedback)
     title(p,305,57,name)
@@ -198,7 +201,7 @@ function train(c,feedback)
     local v,st=c.v,c.st
     if not v.next then c.opt.notify('坐骑喂养已满级') return end
     local br=v.next.core>0
-    local card=popup(c,br and '坐骑突破' or '坐骑升级',962)
+    local card=popup(c,br and '坐骑突破' or '坐骑升级',962,Skin.headerHeight)
     local sky=put(card,UI.Panel{overflow="hidden"},305,218,532,252)
     put(sky,UI.Panel{pointerEvents="none",backgroundImage="image/ui_bg/js_bg_01.jpg",backgroundFit="fill"},266,139,532,511)
     rider(sky,true)(Mount.riding(st))
@@ -213,10 +216,10 @@ function train(c,feedback)
         txt(p,'突破后可继续喂养',305,330,450,45,24,brown)
         D.reward(p,p,{itemId=1604,count=Mount.count(st,1604)},305,421,98,noop)
     else
-        local bar=rect(p,305,324,510,32,'#644732','#51331D',15)
+        rect(p,305,324,510,32,'#644732','#51331D',15)
         local w=502*v.exp/v.next.exp
-        if w>0 then rect(bar,2+w/2,14,w,24,'#54AA73',nil,12) end
-        caption(bar,'经验  '..v.exp..' / '..v.next.exp,253,14,480,31,21,ivory,ink)
+        if w>0 then rect(p,54+w/2,324,w,24,'#54AA73',nil,12) end
+        D.progressText(caption(p,'经验  '..v.exp..' / '..v.next.exp,305,324,480,31,21,ivory,ink))
         for i,id in ipairs({1601,1602,1603}) do
             local x=305+(i-2)*166
             local size=88

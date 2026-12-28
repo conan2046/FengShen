@@ -174,8 +174,9 @@ local outer={
     [3]={{{133,483},{82,353},{150,228}},{{304,102},{450,70},{596,102}},{{750,228},{818,353},{767,483}}}
 }
 local function progressText(field,progress,extra,need)
+    local center=require("hero_dialog").progressText
     if extra==0 then
-        caption(field,need>0 and progress.."/"..need or "已满级",450,516,424,52,22,cream,0x321b12)
+        center(caption(field,need>0 and progress.."/"..need or "已满级",450,516,424,52,22,cream,0x321b12))
         return
     end
     local parts={tostring(progress),"(+"..extra..")","/"..need}
@@ -193,7 +194,7 @@ local function progressText(field,progress,extra,need)
     until false
     local x=450-total/2
     for i,s in ipairs(parts) do
-        caption(field,s,x+widths[i]/2,516,widths[i]+12,52,size,i==2 and 0xd6f58b or cream,i==2 and 0x214010 or 0x321b12)
+        center(caption(field,s,x+widths[i]/2,516,widths[i]+12,52,size,i==2 and 0xd6f58b or cream,i==2 and 0x214010 or 0x321b12))
         x=x+widths[i]
     end
 end

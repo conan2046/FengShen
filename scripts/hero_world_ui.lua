@@ -250,7 +250,7 @@ local function build(opt,info,close,upgrade)
         local track=UI.Panel{alignItems="center",justifyContent="center",onClick=info.sources}
         require("hero_progress_bar")(track,191.5,12,383,24,info.balance/info.need)
         local amount=info.balance.." / "..info.need
-        track:AddChild(text(amount,555,39,23,"#FFFFFF","#123353"))
+        track:AddChild(require("hero_dialog").progressText(text(amount,555,39,23,"#FFFFFF","#123353")))
         place(box,track,435,stockY,383*unit,24*unit)
         local crystal=UI.Panel{id="hero_world_stock",alignItems="center",justifyContent="center",onClick=info.sources}
         crystal:AddChild(require("hero_reward_ui").plainIcon(require("hero_reward_view").describe(info.material),55))

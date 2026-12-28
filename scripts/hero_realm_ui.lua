@@ -157,7 +157,7 @@ function M.open(opt)
             ready and "#914B16" or "#FFFFFF",not ready and "#335987" or nil)
         word(node,description(t),88,80,160,31,18)
         require("hero_progress_bar")(node,88,112,150,29,t.value/t.target)
-        word(node,t.value.."/"..t.target,88,112,145,30,26,"#FFFFFF","#153553")
+        require("hero_dialog").progressText(word(node,t.value.."/"..t.target,88,112,145,30,26,"#FFFFFF","#153553"))
         local drops=require("hero_drops").fixed(t.rewards,st.actor.profession)
         local g=drops[1]
         local reward=view.describe(g.itemId)

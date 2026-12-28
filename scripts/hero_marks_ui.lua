@@ -84,7 +84,7 @@ local function chart(p,y)
 end
 local function meter(p,x,y,w,count,need)
     progress(p,x,y,w,32,count/need)
-    text(p,count.." / "..need,x,y,w-10,18,white)
+    D.progressText(text(p,count.." / "..need,x,y,w-10,18,white))
 end
 function M.open(c,p,u)
     local s,r,st,opt,H=c.markUI,c.v.r,c.st,c.opt,c.markHeight

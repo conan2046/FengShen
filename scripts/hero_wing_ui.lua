@@ -169,7 +169,7 @@ local function train(c,p)
     rect(p,368,335,411,25,"#816145","#86512B",8)
     local width=nextRow and 407*v.bless/r.cost or 407
     if width>0 then rect(p,164.5+width/2,335,width,21,"#F2AC2E",nil,5) end
-    put(p,D.label(nextRow and (fmt(v.bless).." / "..fmt(r.cost)) or "已圆满",17,"#FFF7E6","#653416"),368,335,340,30)
+    D.progressText(put(p,D.label(nextRow and (fmt(v.bless).." / "..fmt(r.cost)) or "已圆满",17,"#FFF7E6","#653416"),368,335,340,30))
     if not nextRow then text(p,"羽翼已达最高阶",317.5,414,430,61,24,brown);return end
     materialLine(c,p,v,317.5,379,"material")
     button(p,"wing_train",v.advance and "羽翼进阶" or "培养",317.5,441,186,function()
@@ -261,8 +261,8 @@ function M.open(opt)
     c.mask=mask
     opt.root:AddChild(mask)
     local center=F.centerPage(mask)
-    local p=D.card(center,360,644,635,906,opt,"wing_window")
-    Skin.heading(p,"羽翼","wing_close",M.close,opt.bindPressFeedback)
+    local p=require("hero_scroll_skin").titledCard(center,360,644,635,906,"wing_window",
+        "羽翼","wing_close",M.close,56,opt.bindPressFeedback)
     local stage=put(p,UI.Panel{borderRadius=16,overflow="hidden"},317.5,220,563,300)
     Parts.im(stage,"image/ui_bg/mist_terrace.jpg",281.5,147,563,563)
     local host,play=require("hero_wing_visual").createBySet(600,347)

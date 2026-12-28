@@ -1162,7 +1162,7 @@ vault=function(c,p,reason)
             rect(p,x+40,y+32,194,25,{72,58,66,255},nil,7)
             local width=192*cell.progress/max
             if width>0 then rect(p,x-56+width/2,y+32,width,23,green,nil,7) end
-            text(p,cell.progress.." / "..max,x+40,y+32,180,17)
+            D.progressText(text(p,cell.progress.." / "..max,x+40,y+32,180,17))
         end
     end
     text(p,"已完成 "..#ids.." / "..total.."     ·     周一结算",360,1121+c.extra,612,21,gold)

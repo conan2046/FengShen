@@ -360,7 +360,7 @@ local function collectible(p,v,x,y,w,id)
         end
         progress(p,x,y+76,116,25,a.pieces/P.pieces)
         fragment(p,x-48,y+76,23)
-        text(p,a.pieces.."/"..P.pieces,x+6,y+76,92,25,18,white)
+        D.progressText(text(p,a.pieces.."/"..P.pieces,x+6,y+76,92,25,18,white))
     end
     name(p,v,x,y+113,w)
     if can or star or level then dot(p,x+w/2-13,y-49) end
