@@ -107,6 +107,8 @@ end
 
 local function unit(snapshot,camp,rng,tier)
     local panel=mapKeys(snapshot.panel,tonumber)
+    -- 旧快照在应用本局平衡倍率之前补齐继承基数。
+    panel.base=panel.base or {atk=Attr.get(panel,4),def=Attr.get(panel,5),hpMax=Attr.get(panel,6)}
     balance(panel,tier)
     local team=panel.formation
     if team then
@@ -114,7 +116,6 @@ local function unit(snapshot,camp,rng,tier)
         team.main=team.slots[1]
     end
     panel.trinket=snapshot.trinket
-    panel.base=panel.base or {atk=Attr.get(panel,4),def=Attr.get(panel,5),hpMax=Attr.get(panel,6)}
     local u=Health.new(panel)
     u.base,u.maxHp,u.alive,u.rt=panel,u.hp,true,{wx=84}
     u.balanceAt,u.balanceStacks,u.isLive=3000,0,true

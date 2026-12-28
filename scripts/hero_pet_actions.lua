@@ -49,11 +49,7 @@ local function summon(core,p,commander)
     for _,u in ipairs(e.summons) do if u.commander==commander then count=count+1 end end
     if count>=(commander and 5 or 10) then return end
     e.summons[#e.summons+1]={commander=commander,untilTime=core.time+(commander and 10 or 5),next=core.time}
-    if not commander and e.stacks<10 then
-        e.stacks=e.stacks+1
-        local hp=math.floor(p.reference.hp*.15)
-        p.hp,p.maxHp=p.hp+hp,p.maxHp+hp
-    end
+    if not commander then Battle.addStack(p) end
 end
 local function slow(m,amount,t)
     m.slow,m.slowTo=amount,t
@@ -99,8 +95,7 @@ local function strike(core,p,m,scale,skill,element,name,action,kind)
         end
         local rate=p.passive[1]
         if id==6021 and hit.extra then
-            e.stacks=e.stacks+1
-            p.panel.values[4]=p.panel.values[4]+math.floor(p.atk*p.passive[2])
+            Battle.addStack(p)
         elseif id==6022 then heal(p,p.maxHp*rate)
         elseif id==6024 and not m.alive and t<(m.petBrand or 0) then summon(core,p,false)
         elseif id==6025 and hit.extra and (m.petCut or 0)>t then heal(p,(p.maxHp-p.hp)*p.args[2])

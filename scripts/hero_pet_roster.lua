@@ -23,6 +23,34 @@ function M.traits(v,record,bonus)
     return list
 end
 
+-- 同种只生效一只。卡片的展示顺序不决定提供收集属性的实例。
+local function unlocked(v)
+    local n=0
+    for i in ipairs(v.ids) do if growth.visible(v,i) then n=n+1 end end
+    return n
+end
+
+local function chooseCopies(view)
+    local ties={}
+    for _,v in ipairs(view.all) do
+        local id=v.s.id
+        local best=view.best[id]
+        if not best or v.slot or not best.slot and v.bonus[3]>best.bonus[3] then
+            view.best[id],ties[id]=v,nil
+        elseif not best.slot and v.bonus[3]==best.bonus[3] then
+            local t=ties[id] or {count=unlocked(best),first=best}
+            local n=unlocked(v)
+            if n>t.count then
+                view.best[id],t.count,t.draw=v,n,false
+            elseif n==t.count then t.draw=true end
+            if (v.ids[1] or 0)>(t.first.ids[1] or 0) then t.first=v end
+            ties[id]=t
+        end
+    end
+    -- 热更在解锁数量最高的两只并列时，回到同生命加成的整组比首天赋。
+    for id,t in pairs(ties) do if t.draw then view.best[id]=t.first end end
+end
+
 local function before(a,b)
     if a.slot~=b.slot then return (a.slot or 4)<(b.slot or 4) end
     if a.s.q~=b.s.q then return a.s.q>b.s.q end
@@ -100,14 +128,14 @@ function M.read(state,hero)
             assigned[v.s.id]=true
         end
     end
+    chooseCopies(view)
     table.sort(view.all,before)
     -- 按物种统计可用材料，避免为每张卡分别扫描、排序整个背包。
     local available={}
     for _,v in ipairs(view.all) do
         if growth.starMaterial(v) then available[v.s]=(available[v.s] or 0)+1 end
-        if view.best[v.s.id] then view.extra[#view.extra+1]=v
+        if view.best[v.s.id]~=v then view.extra[#view.extra+1]=v
         else
-            view.best[v.s.id]=v
             view.active[#view.active+1]=v
             view.bonus=view.bonus+v.bonus[1]/100
         end

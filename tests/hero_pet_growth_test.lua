@@ -220,11 +220,20 @@ for i,stage in ipairs{0,3,7,10} do
     assert(halo[1].up==({2000,2500,3000,3500})[i] and halo[1].up==halo[2].up)
     c,p,m=fixture(6019,stage)
     effects.update(c,p,.05,m)
-    effects.update(c,p,1,m)
+    c.time=1.99
+    effects.update(c,p,.99,m)
+    assert(c.heroGear.art.energy==0)
+    c.time=2
+    effects.update(c,p,.01,m)
     assert(c.heroGear.art.energy==({0,10,15,20})[i])
     c,p,m=fixture(6021,stage)
     effects.update(c,p,.05,m)
-    assert(math.abs(c.player.petHaste-p.args[1]*({0,.6,.8,1})[i])<.0001)
+    assert(c.player.hp==50 and c.player.petHaste==p.args[1])
+    assert(math.abs(c.player.petRecover-p.args[2]*({0,.6,.8,1})[i])<.0001)
+    c,p,m=fixture(6021,stage)
+    c.player.hp=49
+    effects.update(c,p,.05,m)
+    assert(math.abs(c.player.petHaste-p.args[1]*({0,.6,.8,1})[i])<.0001 and c.player.petRecover==p.args[2])
     c,p,m=fixture(6023,stage)
     effects.update(c,p,.05,m)
     assert(math.abs((m.petEnergyDown or 0)-.2*(i-1))<.0001)
@@ -232,7 +241,9 @@ for i,stage in ipairs{0,3,7,10} do
     p.hp=math.floor(p.maxHp*.5)
     local missing=p.maxHp-p.hp
     effects.update(c,p,.05,m)
-    assert(math.abs((p.maxHp-p.hp)/missing-(1-.05*(i-1)))<.0001)
+    local hitHeal=math.floor(p.atk*A.get(p.panel,57)/10000+.5)
+    local left=missing-hitHeal
+    assert(p.maxHp-p.hp==left-math.floor(left*.05*(i-1)+.5))
     c,p,m=fixture(6026,stage)
     effects.update(c,p,.05,m)
     assert(math.abs((m.petBreak or 0)-1500*(i-1))<.01)
@@ -242,8 +253,70 @@ for i,stage in ipairs{0,3,7,10} do
     effects.update(c,p,1,m)
     assert(math.abs(9-p.attackLeft-A.get(p.panel,42)/10000-({0,.3,.7,1})[i])<.00001)
     c,p,m=fixture(6033,stage)
-    p.energy=p.active.fee-10*(i-1)
+    assert(p.active.fee==110-10*i)
+    p.energy=p.active.fee-1
+    effects.update(c,p,.05,m)
+    assert(p.attackLeft==p.def.attackIntervalSecBp/10000)
+    p.attackLeft,p.energy=0,p.active.fee
     effects.update(c,p,.05,m)
     assert(p.energy==0)
 end
 print("PASS awakening gates and descriptions",seen,"tier checks",48)
+
+-- 同种上阵优先，卸下后按当前觉醒档的实际加成重选。重置后保留的锁定槽不计数。
+do
+    local g={
+        ["6031_1"]={star=11,level=40,ids={10002,10001}},
+        ["6031_2"]={star=10,level=40,awake=10,ids={10003,10002}},
+    }
+    local st={actor={level=103},items={["6031"]=2},companions={growth=g,talents={},claimed={}}}
+    local party={formation={"6031_1","",""}}
+    local function chosen()
+        local view=roster.read(party,st)
+        assert(#view.active==1 and #view.extra==1)
+        return view.best[P.items[6031].id].uid
+    end
+    assert(chosen()=="6031_1")
+    party.formation={}
+    assert(chosen()=="6031_2")
+    g["6031_2"].awake,g["6031_2"].star=0,11
+    assert(chosen()=="6031_2")
+    g["6031_2"].ids={10003,0,0,0,10004}
+    assert(chosen()=="6031_1")
+end
+
+-- 主角最终倍率不向灵宠传递。附伤、天兵的叠层与同类天赋相加，刷新时统一重算。
+for _,id in ipairs{6021,6024} do
+    local c,p,m=fixture(id,0)
+    local owner=A.calculate({{4,17299},{5,11081},{6,30019},{7,10000},
+        {126,2000},{127,4000},{128,4500},{160,1500}}, {})
+    owner.formation={main=p.spec,traits={{type=4,scale=1920},{type=6,scale=1920}}}
+    c.heroGear.petOwner=owner
+    c.activePetRng.float=function()return .01 end
+    p=B.create(owner)
+    local function check()
+        local n=p.effects and p.effects.stacks or 0
+        local function value(i,base,bp)
+            local inherited=math.floor(base*p.spec.s.inherit[i]/10000+.5)
+            return math.floor(inherited*(10000+bp)/10000+.5)
+        end
+        local atk=value(1,17299,1920+(id==6021 and 180*n or 0))
+        local hp=value(3,30019,1920+(id==6024 and 1500*n or 0))
+        assert(p.atk==atk and A.get(p.panel,4)==atk and p.panel.base.atk==atk)
+        assert(p.reference.def==value(2,11081,0) and A.get(p.panel,5)==p.reference.def)
+        assert(p.maxHp==hp and A.get(p.panel,6)==hp and p.panel.base.hpMax==hp)
+    end
+    check()
+    for i=1,3 do
+        p.energy,p.attackLeft=0,0
+        effects.update(c,p,.01,m)
+        check()
+    end
+    assert(p.effects.stacks>0)
+    p.hp=math.floor(p.maxHp*.6)
+    local last=p.hp
+    p=B.create(owner,p)
+    check()
+    assert(p.hp==last)
+end
+print("PASS pet collection, inheritance and stacks")
