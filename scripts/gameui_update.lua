@@ -178,8 +178,10 @@ return function(M, ctx)
                 and not ctx.dialogs.offlineRewardOverlay and not (M.ProfileUI and M.ProfileUI.active()) and not shopOpen,
                 M.DeferBattleView)
         end
+        -- 征战页的装备弹窗只占用输入。继续模拟战斗，但不在比较时自动领取或跳页。
+        local comparing=M.EquipmentUI and M.EquipmentUI.ComparingDrop()
         if (M.RiftUI and M.RiftUI.active()) or (M.WarehouseUI and M.WarehouseUI.active()) or (M.SpiritUI and M.SpiritUI.active()) or ctx.dialogs.newPlayerGuideOverlay or ctx.dialogs.offlineRewardOverlay
-            or (M.ActivityUI and M.ActivityUI.active()) or (M.EquipmentUI and M.EquipmentUI.ComparingDrop())
+            or (M.ActivityUI and M.ActivityUI.active()) or (comparing and (ctx.pageShown~="battle" or not M.UsesHeroGear()))
             or (M.AutoUI and M.AutoUI.active())
             or (M.WingUI and M.WingUI.active())
             or (M.ProfileUI and M.ProfileUI.active()) or shopOpen
@@ -201,7 +203,7 @@ return function(M, ctx)
             M.RefreshTasks(); taskRefreshTimer = 0.25
             local item = ctx.view.taskRows[1] and ctx.view.taskRows[1].item
             local g=M.UsesHeroGear() and GD.main.heroResources.gear
-            if ctx.pageShown=="battle" and item and item.complete and item.task.autoTask and require("hero_auto").enabled(g)
+            if not comparing and ctx.pageShown=="battle" and item and item.complete and item.task.autoTask and require("hero_auto").enabled(g)
                 and require("hero_auto").selected(g,"task") and not HeroHome.menuActive()
                 and not (M.WingUI and M.WingUI.active())
                 and not require("hero_reward_ui").isOpen(ctx.view.root) then
@@ -218,7 +220,7 @@ return function(M, ctx)
                 GD.SaveNow()
             end
         end
-        if GD.session.mode=='main' and GD.main and GD.main.petGuideState=='pending'
+        if not comparing and GD.session.mode=='main' and GD.main and GD.main.petGuideState=='pending'
             and GD.main.newPlayerGuideDone and not ctx.battleTestActive and not M.PetUI.testState
             and not M.PetUI.guide and not M.EvolutionUI.guide and M.PetUI.page then
             M.ShowPage('pet'); M.PetUI.OpenGuide(false)
@@ -366,7 +368,6 @@ return function(M, ctx)
                 renderSlices=M.RenderPageSlices,
                 setupScroll=function(scroll) ctx.common.enableMousePanScroll(scroll);ctx.common.enableScrollInertia(scroll) end,
                 notify=function(message,kind) ctx.common.gameToast(message,{duration=2,variant=kind or 'warning'}) end,
-                manualDrop=function(item,origin) M.FlyDropToBag(origin,M.EquipmentFlightVisual(item)) end,
                 changed=function(action,item,origin,automatic)
                     if action~='dismantle' and ctx.battle and ctx.battle.player then
                         if not hero then require("hero_gear_battle").equipmentChanged(ctx.battle,action) end

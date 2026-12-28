@@ -52,11 +52,13 @@ return function(M, ctx)
                     if ctx.view.monWidgets and #ctx.view.monWidgets>0 then ctx.actors.rebuildMonsters() end
                 end
                 M.rt.events.onBossReady=function(layer)
+                    -- 先让波末自动结算；已弹窗等待玩家时，自动挑战或回刷照常进行。
+                    local compare=require("hero_compare")
                     if ctx.pageShown~="battle" or ctx.dialogs.newPlayerGuideOverlay or ctx.dialogs.offlineRewardOverlay
                         or HeroHome.menuActive() or M.EquipmentUI.World.active() or (M.ActivityUI and M.ActivityUI.active())
                         or (M.WingUI and M.WingUI.active())
                         or (M.ProfileUI and M.ProfileUI.active())
-                        or require("hero_compare").pending() or require("hero_reward_ui").isOpen(ctx.view.root) then return end
+                        or (compare.pending() and not compare.active()) or require("hero_reward_ui").isOpen(ctx.view.root) then return end
                     local section=GD.main.heroResources
                     local auto=require("hero_auto")
                     if auto.mayChallenge(section.gear,layer) then

@@ -34,7 +34,8 @@ function M.snapshot(st,pet,day,navigation)
         [123]=n>=4 and not require("hero_auto").enabled(g),
         [150]=level>=skill.level,
         [160]=require("hero_pasture").unlocked(st),
-        [180]=pet and level>=require("hero_pet_roster").unlock[1],
+        -- 阵位等级只表示可以上阵。领取第 8 关主线的首宠后再主动教上阵。
+        [180]=pet and level>=require("hero_pet_roster").unlock[1] and tasks.claimed(st,1036),
         [1670]=pet and lesson==1670 and num(g.lessonAmount)==0,
         [1671]=pet and lesson==1671 and num(g.lessonAmount)==0,
         [210]=require("hero_rune").open(st),

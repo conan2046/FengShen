@@ -216,7 +216,7 @@ function M.task(task)
     local tutorial=Routes.tutorials[task.sourceId]
     if tutorial then return M.request(id,tutorial) end
     if id==4 and not (session and visible(session.root:FindById("hero_boss_entry"))) then
-        return M.request(1,{"hero_task","先清完本关小怪，再挑战上方首领"})
+        return M.request(4,{"hero_task","先清完本关小怪，再挑战上方首领"})
     end
     if id==1 then
         local line=task.guideKind==9 and "在装备对比中分解不需要的装备" or
@@ -443,7 +443,8 @@ function M.update(api,ctx,dt)
     if not s.clicked and s.age<s.elapsed then return end
     s.elapsed=s.age+.15
     resolveClick(s,ctx)
-    if s.id and s.age-s.since>=9 then
+    -- 首关待战没有自动推进。保留挑战提示直到操作、主动略过或离开，避免轮播到别的系统。
+    if s.id and s.id~=Routes.bosses[1] and s.age-s.since>=9 then
         s.sleep[s.id]=s.age+60
         clear(s)
         s.manual=nil
@@ -454,8 +455,10 @@ function M.update(api,ctx,dt)
         or s.age<(s.cooldown or 0) then clear(s);return end
     refresh(s,api,require("hero_gear_battle").day(),ctx.navigation)
     s.store=s.main.heroGuide
+    local room=ctx.pageShown=="battle" and ctx.view.roomProgress
     if s.manual then
         local m=s.manual
+        if m.id==4 and room and room.ready then m.row=Routes.manual[4] end
         if s.age>=m.expires or not Routes.manual[m.id] and not s.flags[m.id] then s.manual=nil
         elseif present(s,m.id,m.row,m.step,ctx) then m.missing=nil;return
         else
@@ -463,6 +466,17 @@ function M.update(api,ctx,dt)
             if s.age-m.missing<.45 then clear(s);return end
             s.manual=nil
         end
+    end
+    -- 接到首次通关任务后，清怪、装备比较、首领挑战之间不插入跨页教学。
+    -- 后续有首领教学的关卡只在待战和首领房避让。
+    local boss=room and Routes.bosses[room.layer]
+    local row=ctx.view.taskRows and ctx.view.taskRows[1]
+    local firstGoal=room and room.layer==1 and row and row.item and row.item.task.sourceId==1004
+    if boss and (room.ready or room.boss or firstGoal) then
+        if automatic(s,110,ctx,api) then return end
+        if room.ready and automatic(s,boss,ctx,api) then return end
+        clear(s)
+        return
     end
     -- 切页后先续刚点过的链；目标不可用时让出队列，进度仍由存档保留。
     local follow=s.follow

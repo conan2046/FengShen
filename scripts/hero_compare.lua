@@ -114,7 +114,6 @@ function M.tick(opt,affixInfo,selected,inspect)
     local delta,left,right
     if adapter then
         delta=manual and manual.id==id and manual.delta or adapter.delta(state,id)
-        if entry and entry.origin and opt.manualDrop then opt.manualDrop(candidate,entry.origin) end
         left,right=adapter.card(worn,state.source),adapter.card(candidate)
     else
         local draft=E.Copy(state)
