@@ -8,27 +8,99 @@ local drops=require("hero_drops")
 local date=require("hero_weekly").dayIndex
 local M={sign=sign}
 
-local function gate(st,row)
-    local target=skill[row.gate]
-    if row.gate=="runeTask" or row.gate=="artifactTask" then
-        local left=require("hero_main_task").remaining(st,target)
-        if left>0 then return false,"再完成 "..left.." 条","主线任务" end
+-- 预告读取入口条件，次数、材料、能否立即挑战不影响功能开放。兼容界面字符串档与领奖数字草稿。
+local stages={arena="hero_arena",wing="hero_wing",pasture="hero_pasture",
+    invasion="hero_invasion",rift="hero_rift",gem="hero_gems"}
+local function tasks(st,target)
+    local left=require("hero_main_task").remaining(st,target)
+    return left==0,"再完成 "..left.." 条","主线任务"
+end
+local function gate(st,row,bestLayer)
+    local key=row.gate
+    local day=st.manual.day
+    if key=="level" or key=="plan" or key=="peak" then
+        local target=key=="peak" and skill.peak or skill.level
+        return tonumber(st.actor.level)>=target,"角色 "..target.." 级","开启"
+    elseif key=="runeTask" or key=="artifactTask" then
+        return tasks(st,skill[key])
+    elseif key=="pet" or key=="petBook" then
+        local pets=require("pets")
+        if not pets.Unlocked(bestLayer) then return false,"主线达到","第 "..pets.config.unlockLayer.." 层" end
+        if key=="pet" then return true end
+        local claimed=st.companions and st.companions.claimed
+        return claimed~=nil and next(claimed)~=nil,"领取任意一组","灵宠图鉴奖励"
+    elseif stages[key] then
+        local api=require(stages[key])
+        local open=api.open or api.unlocked -- 宝石的 unlocked 判断单个孔位
+        if open(st) then return true end
+        local _,hint=(api.lockHint or api.hint)(st)
+        if hint=="领取任务奖励" then return false,"已通关","请领取主线奖励" end
+        return false,hint,"并领取主线奖励"
+    elseif key=="library" or key=="yuxu" then
+        local api=require(key=="library" and "hero_library" or "hero_yuxu")
+        if api.unlocked(st) then return true end
+        return tasks(st,api.rule.tasks)
+    elseif key=="mount" then
+        local mount=require("hero_mount")
+        if mount.open(st,day) then return true end
+        local rule=mount.cfg.rules
+        local age=st.gear.rift and require("hero_rift").seasonAge(st,day) or 0
+        if age>=rule.days then return tasks(st,rule.tasks) end
+        local left=require("hero_main_task").remaining(st,rule.tasks)
+        return false,"第 "..rule.days.." 天",left>0 and "主线还差 "..left.." 条" or "开启"
+    elseif key=="relic" then
+        local relic=require("hero_relic")
+        return relic.open(st),"通关主线","第 "..relic.threshold.." 关"
+    elseif key=="spirit" or key=="forge" or key=="spiritMastery" then
+        if key=="spirit" then
+            if not require("hero_main_task").claimed(st,1206) then
+                return false,"参与器灵秘境","并领取主线奖励"
+            end
+            if require("hero_spirit").open(st) then return true end
+            return false,"金吒达到",skill.level.." 级"
+        end
+        local forge=require("hero_forge")
+        local mastery=key=="spiritMastery"
+        local hint,reason=forge.hint(st,day,mastery)
+        if not hint then
+            if require("hero_spirit").open(st) then return true end
+            return false,"请先解锁","器灵"
+        end
+        if reason=="day" then return false,"第 "..(mastery and forge.rule.skillDay or forge.rule.castDay).." 天",
+            mastery and "普通秘境 "..forge.rule.needFloor.." 层" or "分解装备并领奖" end
+        if reason=="floor" then return false,"普通秘境通关","第 "..forge.rule.needFloor.." 层" end
+        return false,"完成分解装备","主线并领奖"
+    elseif key=="mark" or key=="abyss" or key=="markMastery" then
+        local rift=require("hero_rift")
+        local open,hint=rift.seasonOpen(st,day)
+        if not open then
+            if tonumber(st.gear.rift and st.gear.rift.normal or 0)<rift.seasonFloor then
+                return false,"普通秘境通关","第 "..rift.seasonFloor.." 层"
+            end
+            if not require("hero_main_task").claimed(st,1206) then return false,"完成器灵秘境","主线并领奖" end
+            return false,hint,""
+        end
+        if key=="markMastery" and not require("hero_rift_marks").masteryOpen(st) then
+            return false,"完成分解装备","主线并领奖"
+        end
         return true
     end
-    if tonumber(st.actor.level)>=target then return true end
-    return false,"角色 "..target.." 级","开启"
+    error("未知预告条件 "..tostring(key))
 end
 
-function M.forecast(st)
+function M.forecast(st,bestLayer)
     local rows={}
     local claimed=st.activity and st.activity.forecast or {}
     for id,row in pairs(features) do
-        local open,first,second=gate(st,row)
-        local rank=claimed[tostring(id)] and 3 or open and 1 or 2
+        local taken=claimed[tostring(id)]
+        local open,first,second
+        if not taken then open,first,second=gate(st,row,bestLayer) end
+        local rank=taken and 3 or open and 1 or 2
         rows[#rows+1]={id=id,rank=rank,config=row,first=first,second=second}
     end
     table.sort(rows,function(a,b)
         if a.rank~=b.rank then return a.rank<b.rank end
+        if a.config.order==b.config.order then return a.id<b.id end
         return a.config.order<b.config.order
     end)
     return rows
@@ -77,12 +149,12 @@ function M.rewards(st,row)
     return drops.fixed({row.group},tonumber(st.actor.profession),{season=0})
 end
 
-function M.red(st)
+function M.red(st,bestLayer)
     local a=st.activity
     if not a then return false,false end
     local hasSign=tonumber(a.claimed)~=bit(day(a,tonumber(a.last))+1)-1
     for id,row in pairs(features) do
-        if not a.forecast[tostring(id)] and gate(st,row) then return true,hasSign end
+        if not a.forecast[tostring(id)] and gate(st,row,bestLayer) then return true,hasSign end
     end
     return false,hasSign
 end
@@ -107,7 +179,7 @@ local function manualApply(m,req)
     return {level=m.level,videoCount=m.videoCount}
 end
 
-function M.apply(st,req,change,balance)
+function M.apply(st,req,change,balance,bestLayer)
     assert(progress.activityUnlocked(st),"活动尚未开放")
     local n=date(req.day)
     local a=st.activity
@@ -130,7 +202,7 @@ function M.apply(st,req,change,balance)
     if req.kind=="forecast" then
         local row=assert(features[req.id],"未知预告")
         local key=tostring(math.tointeger(req.id))
-        assert(gate(st,row) and not a.forecast[key],"尚未开启或已领取")
+        assert(not a.forecast[key] and gate(st,row,bestLayer),"尚未开启或已领取")
         a.forecast[key]=1
         grants={{itemId=row.itemId,count=row.count}}
     else

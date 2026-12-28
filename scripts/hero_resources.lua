@@ -141,6 +141,7 @@ local function duplicate(state)
     if state.actor then draft.actor=copy(state.actor) end
     if state.powers then draft.powers=copyTree(state.powers) end
     if state.progress then draft.progress=copyTree(state.progress) end
+    if state.activity then draft.activity=copyTree(state.activity) end
     if state.gear then draft.gear=copyTree(state.gear) end
     if state.skills then draft.skills=copyTree(state.skills) end
     if state.relic then draft.relic=copyTree(state.relic) end
@@ -343,13 +344,13 @@ local function refreshManual(m,day)
     end
 end
 
-function M.activity(state,seq,request)
+function M.activity(state,seq,request,bestLayer)
     local draft=begin(state,"activity",seq)
     if not draft then return state,{duplicate=true} end
     validDay(request.day)
     assert(request.day==require("hero_gear_battle").day(),"日期已变更，请重新打开活动")
     refreshManual(draft.manual,request.day)
-    return draft,require("hero_activity").apply(draft,request,change,M.balance)
+    return draft,require("hero_activity").apply(draft,request,change,M.balance,bestLayer)
 end
 
 -- 按完整观看入账，与藏宝阁消费、各入口自身的领取次数分别计序。
