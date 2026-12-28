@@ -2,13 +2,13 @@ local UI=require("urhox-libs/UI")
 local D=require("hero_dialog")
 local Skin=require("hero_rift_skin")
 local Realm=require("hero_realm_skin")
+local Blue=require("hero_scroll_skin")
+local progressBar=require("hero_progress_bar")
 local A=require("hero_attributes")
 local cfg=require("hero_rift_config")
 local View=require("hero_reward_view")
 local put,part,rect=D.put,Skin.part,D.rect
 local sky={139,215,244,255}
-local parchment={249,232,199,255}
-local copper={182,130,67,255}
 local mount=Realm.ornament
 local M={}
 -- 本条剩余生命从右向左扣减，露出下一条的颜色。
@@ -66,8 +66,7 @@ function M.new(c,req,opt)
     local fieldH=height-bottom-614
     local shift=(fieldH-666)/2
     local cover=put(c.root,UI.Panel{backgroundColor=sky,onClick=function()end},w/2,height/2,w,height)
-    rect(cover,w/2,(height+fieldH)/2,w,height-fieldH,parchment,nil,0)
-    local root=put(cover,UI.Panel{id="rift_battle",backgroundColor=sky},w/2,height/2,720,height)
+    local root=put(cover,UI.Panel{id="rift_battle"},w/2,height/2,720,height)
     local function txt(parent,s,x,y,w,n,col)
         return D.word(parent,s,x,y,w,n*1.55,n*1.26,col or D.white,"#211725")
     end
@@ -95,7 +94,9 @@ function M.new(c,req,opt)
     end
     local floor=cfg.floors[req.floor]
     local glyph=opt.glyph
-    local host=put(root,UI.Panel{id="rift_field",overflow="hidden",pointerEvents="none"},360,fieldH/2,720,fieldH)
+    -- 云海延伸到九宫框的透明上角。只放宽裁切，不移动战场原点或角色。
+    local clipH=fieldH+12
+    local host=put(root,UI.Panel{id="rift_field",overflow="hidden",pointerEvents="none"},360,clipH/2,720,clipH)
     local fieldRoot=put(host,UI.Panel{pointerEvents="none"},360,height/2,720,height)
     local field
     -- 门在预览骨架之后绘制会提前遮住金吒，单独放在其下方。
@@ -105,9 +106,11 @@ function M.new(c,req,opt)
     rect(root,360,77+top/2,720,154+top,{255,253,230,34})
     smallBanner(waves and opt.title or ("器灵秘境 · "..floor.name))
     local objective=caption(root,opt.objective or (waves and "限时击败全部守卫" or "正在恢复秘境"),360,top+76,410,22)
-    local soul=opt.damageText and invasionBar(root,340,top+118,396,30)
-        or bar(root,340,top+118,396,30,{50,177,174,255})
-    local progress=txt(root,"",340,top+117,310,18)
+    local barY=top+118
+    local soul=opt.damageText and invasionBar(root,340,barY,396,30)
+        or bar(root,340,barY,396,30,{50,177,174,255})
+    -- 720 宽下，数字与描边的可见中心比文字框中心高约 1 像素。
+    local progress=txt(root,"",340,barY+1,310,18)
     if not waves then glyph(root,14,542,top+114,60) end
     local timer=caption(root,"",83,top+116,100,25)
     local bag=Skin.face(root,655,top+87,66,66)
@@ -129,21 +132,25 @@ function M.new(c,req,opt)
         marker=txt(root,"仪式目标",360,0,108,18,{255,223,101,255})
         marker:SetVisible(false)
     end
-    local footer=put(root,UI.Panel{id="rift_battle_footer",backgroundColor=parchment,pointerEvents="box-none"},
+    local footer=put(root,UI.Panel{id="rift_battle_footer",pointerEvents="box-none"},
         360,fieldH+307,720,614)
-    rect(footer,360,1,720,4,copper)
-    rect(footer,360,6,720,2,{255,250,224,255})
+    -- qc_bg_02 两侧各有 1 像素透明边，下缘圆角延伸至安全区外。
+    local frameH=614+bottom+12
+    Blue.art(footer,"qc_bg_02",360,frameH/2,722,frameH)
+    Blue.art(footer,"js_bg_02",360,85,690,142)
     local looks=c.st and c.st.gear and require("hero_profile").view(c.st.gear)
     require("hero_profile_art").avatar(footer,83,81,112,looks and looks.mask.wear or 0,looks and looks.frame.wear or 0)
-    caption(footer,"金吒",180,42,82,24)
-    local stats=caption(footer,"",487,42,381,20)
-    local life=bar(footer,396,90,494,28,{188,58,45,255})
-    local energy=bar(footer,396,126,494,22,{24,141,184,255})
-    local hp=txt(footer,"",396,90,450,17)
-    local mp=txt(footer,"",396,126,450,16)
-    part(footer,"paper",360,345,694,346)
-    D.word(footer,"出战神通",360,225,300,42,34,D.ink)
-    for _,i in ipairs({-1,1}) do rect(footer,360+i*165,225,153,2,copper) end
+    D.word(footer,"金吒",180,43,95,43,32,"#21456C")
+    local stats=D.word(footer,opt.playerLabel or "",439,43,408,42,27,"#244D79",nil,"right")
+    local function gauge(y,h,color)
+        return progressBar(footer,396,y,494,h,0,nil,color),
+            D.word(footer,"",396,y,450,35,22,"#FFFFFF","#173653")
+    end
+    local life,hp=gauge(88,30,"#D94F4D")
+    local energy,mp=gauge(126,25,"#258FCE")
+    Blue.art(footer,"bb_bg_01",360,345,690,346)
+    Blue.art(footer,"df_ys_16",360,225,318,45)
+    D.word(footer,"出战神通",360,225,300,42,30,"#FFFFFF","#365E87")
     local slots={}
     local actor=opt.actor or not waves and c.v.r and c.v.r.active and c.v.r.active.actor or c.st
     for i=1,5 do
@@ -158,16 +165,12 @@ function M.new(c,req,opt)
     end
     local function control(x,key,title)
         local face=Skin.face(footer,x,434,158,72)
-        local buttons=require("hero_scroll_skin")
-        buttons.actionFace(face,79,36,153,57,key=="normal")
-        return face,buttons.actionLabel(face,title,79,35,130,42,31,key=="normal")
+        Blue.actionFace(face,79,36,153,57,key=="normal")
+        return face,Blue.actionLabel(face,title,79,35,130,42,31,key=="normal")
     end
     local pauseBtn=control(267,"normal","暂停")
     local speedBtn,speed=control(453,"gold","×2")
-    local navY=(534+614)/2
-    rect(footer,360,navY,720,80,{244,219,177,255})
-    if bottom>0 then rect(root,360,height-bottom/2,720,bottom,{244,219,177,255}) end
-    rect(footer,360,534,720,2,copper)
+    local navY=565
     local doors,rows,dropCount=nil,{},-1
     local function setSpeed()
         if field then field:setSpeed((c.mask or h.prompt) and 0 or h.speed) end
@@ -229,10 +232,10 @@ function M.new(c,req,opt)
     end
     if req.autoPlan then
         local stop=Skin.face(footer,584,navY,196,64)
-        local buttons=require("hero_scroll_skin")
-        buttons.actionFace(stop,98,32,190,60,true)
-        buttons.actionLabel(stop,"停止自动",98,31,161,43,28,true)
-        local count=caption(footer,"自动挑战中  ·  剩余 "..(req.autoPlan.budget//req.count).." 局",297,navY,350,22)
+        Blue.actionFace(stop,98,32,190,60,true)
+        Blue.actionLabel(stop,"停止自动",98,31,161,43,28,true)
+        local count=D.word(footer,"自动挑战中  ·  剩余 "..(req.autoPlan.budget//req.count).." 局",
+            297,navY,350,42,27,"#244D79")
         local hitArea=put(footer,UI.Panel{id="rift_auto_stop",onClick=function()
             if not req.autoPlan or c.mask or not c.fighting then return end
             local p=opt.modal("停止自动挑战",298)
