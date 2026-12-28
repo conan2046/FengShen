@@ -15,6 +15,7 @@ local current
 function M.active() return current~=nil end
 function M.close()
     if not current then return end
+    if current.tab==3 then require("hero_scroll_images").leave() end
     local layer=current.layer
     current=nil
     layer:Destroy()
@@ -169,11 +170,15 @@ local function draw(v,mode,pulse)
     v.extra=v.height-1280
     v.page=D.put(v.layer,UI.Panel{pointerEvents="box-none"},v.w/3,v.top/1.5+v.height/2,720,v.height)
     local page=v.page
-    F.title(page,"library")
-    W.text(page,v.tab==1 and "书阁探索" or "仙师结缘",360,47,261,25,W.gold)
+    local scrolls=v.tab==3 and require("hero_scrolls_ui")
+    if not scrolls then
+        F.title(page,"library")
+        W.text(page,v.tab==1 and "书阁探索" or "仙师结缘",360,47,261,25,W.gold)
+    end
     D.symbol(page,"help",657,34,42)
     W.text(page,"说明",657,71,80,16)
     W.tap(page,"help",657,44,96,86,function()
+        if scrolls then return scrolls.help(v) end
         W.help(v,"藏经楼",{
             {"探索与参悟","揭开全部神像书格即可参悟，四次后领奖。","成功提升一阶，失败保留当前档。",
                 "双层封印需揭两次，雷符可破除整行整列。","换层时自动收取已揭开的普通宝物。"},
@@ -184,24 +189,37 @@ local function draw(v,mode,pulse)
     end)
     local p=W.body(v,90)
     if v.extra>0 then p=D.put(page,UI.Panel{pointerEvents="box-none"},360,640+v.extra/2,720,1280) end
-    W.art(p,"sky",360,540,720,900)
-    D.rect(page,360,90,720,2,"#91B8DE")
-    if v.tab==1 then explore(v,p) else S.show(v,p) end
+    if scrolls then
+        scrolls.show(v,p)
+    else
+        W.art(p,"sky",360,540,720,900)
+        D.rect(page,360,90,720,2,"#91B8DE")
+        if v.tab==1 then explore(v,p) else S.show(v,p) end
+    end
     local bottom=D.put(page,UI.Panel{backgroundColor="#DFEFFF"},360,v.height-46,720,92)
     D.rect(bottom,360,1,720,2,"#8FB5D7")
+    if scrolls and v.volume then
+        F.back(bottom,v.opt,"library_back",function()
+            if v.team then v.team=nil else v.volume=nil end
+            v.draw()
+        end,46)
+        return
+    end
     F.back(bottom,v.opt,"library_back",v.back,46)
-    for i,title in ipairs({"探索","仙师"}) do
-        local x=F.tabX(i,2)
+    for i,title in ipairs({"探索","仙师","绘卷"}) do
+        local x=F.tabX(i,3)
         F.bottomTab(bottom,x,45,title,v.tab==i)
         W.tap(bottom,"library_tab"..i,x,45,154,78,function()
             if i==v.tab then return end
+            if v.tab==3 then require("hero_scroll_images").leave() end
             v.tab=i
             if i==2 then v.order=S.order(v);v.pageNo=1 end
             v.draw()
         end)
     end
-    if S.dot(v) then W.dot(bottom,F.tabX(2,2)+63,20) end
-    if v.p.board.taken==0 and L.visible(v.p.board) then W.dot(bottom,F.tabX(1,2)+63,20) end
+    if S.dot(v) then W.dot(bottom,F.tabX(2,3)+63,20) end
+    if v.p.board.taken==0 and L.visible(v.p.board) then W.dot(bottom,F.tabX(1,3)+63,20) end
+    if require("hero_scrolls").dot(v.st) then W.dot(bottom,F.tabX(3,3)+63,20) end
     v.shrine=mode=="shrine"
     if v.shrine then Shrine.show(v,pulse)
     elseif mode=="friend" then S.detail(v,v.pos) end
@@ -231,14 +249,14 @@ function M.open(opt,game,back)
     v.commit=function(req,mode,onSaved)
         if current~=v or v.busy then return end
         v.busy=true
-        req.action,req.floor="library",v.p.floor
+        req.action,req.floor=v.tab==3 and "scrolls" or "library",v.p.floor
         local ok,r=B.change(req)
         v.busy=false
         if not ok or r.duplicate then
             v.warn(ok and "操作已处理" or tostring(r):gsub("^.-:%d+: ",""))
             return
         end
-        if req.op=="invite" or req.op=="gift" then v.changed=true end
+        if req.op=="invite" or req.op=="gift" or r.activated then v.changed=true end
         v.tip,v.flip=r.tip,req.index
         if req.op=="multi" then v.tip=v.p.mult==1 and "每次消耗 3 枚，当前层奖励三倍" or "已切回单次探索" end
         draw(v,mode,r.success)
@@ -254,6 +272,7 @@ function M.open(opt,game,back)
     function layer:Update(dt)
         if current~=v then return end
         watch()
+        if v.tab==3 then require("hero_scroll_images").update(v,dt) end
         v.lock=math.max(0,v.lock-dt)
         v.elapsed=v.elapsed+dt
         if v.elapsed>=1 and v.tab==1 and not v.mask then v.elapsed=0;timers(v) end

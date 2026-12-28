@@ -120,6 +120,7 @@ function M.canInvite(st,s)
 end
 
 function M.dot(st)
+    if require("hero_scrolls").dot(st) then return true end
     local p=st.gear.library
     if p then
         if tonumber(p.board.taken)==0 then

@@ -74,6 +74,15 @@ function M.item(id)
     end
     local item=itemById(id)
     assert(item,"未知源物品")
+    if id>=80900001 and id<=80903174 then
+        local name,desc,icon=require("hero_scrolls").describe(id)
+        if name then
+            item=copy(item)
+            item.nameCN,item.displayDesc,item.icon=name,desc,icon
+            displayItems[id]=item
+            return item
+        end
+    end
     local art=artById[id]
     if item.type==34 then
         local mount=require("hero_mount").items[id]
@@ -196,6 +205,7 @@ local function validate(state)
         if state.gear.tower then require("hero_tower").validate(state) end
         if state.gear.yuxu then require("hero_yuxu").validate(state) end
         if state.gear.library then require("hero_library").validate(state) end
+        if state.gear.scrolls then require("hero_scrolls").validate(state) end
         if state.gear.abyssFloor then require("hero_abyss").validate(state.gear.abyssFloor) end
         local drops=state.gear.daily
         if drops then
@@ -660,6 +670,8 @@ function M.gear(state,seq,req,petState,owner)
         return draft,require("hero_yuxu").apply(draft,req,change)
     elseif op=="library" then
         return draft,require("hero_library").apply(draft,req,change)
+    elseif op=="scrolls" then
+        return draft,require("hero_scrolls").apply(draft,req,change)
     elseif op=="profile" then
         return draft,require("hero_profile").apply(g,req)
     elseif op=="mount" then
