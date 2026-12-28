@@ -310,10 +310,10 @@ return function(M, ctx)
             if result.items and #result.items > 0 then
                 local origin=dropOrigin(monster)
                 local hero=M.UsesHeroGear()
-                -- 同批同部位的装备要按出队顺序复算。自动模式先记坐标，避免提前飞包。
+                -- 主线掉落先待选。自动穿戴成功时才使用怪物坐标，手选从比较卡飞向装备格。
                 local defer=hero and require("hero_auto").enabled(GD.main.heroResources.gear)
-                if origin and not defer then
-                    local equipment=not hero and GD.main and GD.main.equipmentState
+                if origin and not hero then
+                    local equipment=GD.main and GD.main.equipmentState
                     for _,item in ipairs(result.items) do
                         local visual=M.EquipmentFlightVisual(item)
                         if equipment and equipment.equipped[item.slot]==item.id and not ctx.battleTestActive then
