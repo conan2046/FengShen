@@ -57,11 +57,10 @@ local function corners(ctx,path,w,h,d,shade,accent)
         nvgRestore(ctx)
     end
 end
--- 征战功能窗共用九宫纸面与浅蓝标题。
-function M.paper(p,opt)
-    p:SetStyle{backgroundImage="image/fengshen_ui/panel_sliced.png",
-        backgroundFit="sliced",backgroundSlice={90,112,90,112}}
-    p.RenderSlicedImage=opt.renderSlices
+-- 正文靠顶的旧窗口沿用悬挂标题。与 floatingCard 共用浅蓝九宫底和关闭键。
+function M.paper(p)
+    local w,h=p.props.width/1.5,p.props.height/1.5
+    require("hero_scroll_skin").art(p,"qc_bg_02",w/2,h/2,w,h)
 end
 -- 与五行聚灵阵同源。窄页眉缩短中段，长标题只延长中段，左右纹样保持比例。
 function M.titlePlate(p,txt,x,y,w,font,h)
@@ -88,15 +87,7 @@ function M.heading(p,txt,id,close,press)
     M.closeButton(p,id,close,press)
 end
 function M.closeButton(p,id,close,press)
-    -- 浅色叉号与浅色云纹分离，图像和点击区同步放大。
-    local b=UI.Panel{id=id,position="absolute",right=16.5,top=15,width=87,height=87,
-        alignItems="center",justifyContent="center",onClick=close}
-    b:AddChild(UI.Panel{width=75,height=75,borderRadius=38,backgroundColor={145,62,31,255},
-        borderWidth=2,borderColor={255,191,115,255},pointerEvents="none"})
-    b:AddChild(UI.Panel{position="absolute",left=6,top=6,width=75,height=75,
-        backgroundImage="image/xmfs_btn_08.png",backgroundFit="contain",pointerEvents="none"})
-    p:AddChild(b)
-    if press then press(b,nil,1.05) end
+    return require("hero_scroll_skin").panelClose(p,id,close,press)
 end
 ---@type table<number,table>
 local badges={
