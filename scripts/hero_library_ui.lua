@@ -275,7 +275,11 @@ function M.open(opt,game,back)
         if v.tab==3 then require("hero_scroll_images").update(v,dt) end
         v.lock=math.max(0,v.lock-dt)
         v.elapsed=v.elapsed+dt
-        if v.elapsed>=1 and v.tab==1 and not v.mask then v.elapsed=0;timers(v) end
+        if v.elapsed>=1 and not v.mask then
+            v.elapsed=0
+            if v.tab==1 then timers(v)
+            elseif v.tab==3 and v.scrollDay~=B.day() then v.draw() end
+        end
     end
 end
 return M

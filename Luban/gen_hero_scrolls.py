@@ -8,7 +8,7 @@ from hero_workbook import ROOT, generate, require
 BOOK = ROOT/"Luban/Datas/func/R-封神绘卷_HeroScrolls.xlsx"
 OUT = ROOT/"scripts/hero_scrolls_config.lua"
 SCHEMA = {
-    "绘卷":"id name story reward cover",
+    "绘卷":"id name story reward cover openDay",
     "主题":"id volume name frame cover reward",
     "原卡":"id team name item quality frame star cost attr fragment value",
     "绘卷包":"id volume group",
@@ -19,6 +19,8 @@ SCHEMA = {
 KEYS = ["volumes","teams","cards","packs","shop","realms","pools"]
 ARRAYS = {"groups","odds","attr"}
 TEXT = {"name","story"}
+# 单机版的开卷日，替代原活动日历。运行时从正式源表导出。
+OPEN_DAYS = (1, 14, 21, 28)
 
 
 def snapshot(folder):
@@ -44,7 +46,7 @@ def snapshot(folder):
         if i%81==0:
             segment = rows[i:i+81]
             cover = next(x[18] for x in segment if x[3]==["金吒","通天教主","东皇太一","祖龙"][v-1])
-            result["绘卷"].append([v,r[0],stories[v-1],vols[v]["ThemeRewards"][0][0],cover])
+            result["绘卷"].append([v,r[0],stories[v-1],vols[v]["ThemeRewards"][0][0],cover,OPEN_DAYS[v-1]])
         if i%9==0:
             result["主题"].append([t,v,r[1],team["frameQuality"],team["cover"],team["CollectionRewards"]])
         result["原卡"].append([c["id"],t,r[3],item,c["quality"],items[item]["quality"],
@@ -74,6 +76,9 @@ def literal(value):
 
 def render(data):
     require([len(data[n]) for n in SCHEMA]==[4,36,324,44,1,8,12],"绘卷配置数量")
+    days = [v[5] for v in data["绘卷"]]
+    require([v[0] for v in data["绘卷"]]==[1,2,3,4] and days[0]==1 and
+            all(a < b for a,b in zip(days,days[1:])), "卷号和开放日必须从 1 开始并逐卷递增")
     src = ["-- 由 Luban/gen_hero_scrolls.py 导出，请修改封神绘卷源表。","return {"]
     groups = {t[0]:t for t in data["主题"]}
     ids = {c[0] for c in data["原卡"]}

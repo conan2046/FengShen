@@ -33,9 +33,9 @@ local function openPack(v,id,back,n)
         v.commit({op="open",id=id,count=n})
     end)
 end
-function M.havePack(st)
+function M.havePack(st,opened)
     for _,id in ipairs(S.packs) do
-        if S.amount(st,id)>0 and require("hero_drops").group(C.packs[id].group) then return true end
+        if C.packs[id].volume<=opened and S.amount(st,id)>0 and require("hero_drops").group(C.packs[id].group) then return true end
     end
 end
 function M.packs(v,volume)
@@ -50,9 +50,13 @@ function M.packs(v,volume)
             Blue.art(row,"js_bg_02",277,64,548,121)
             V.prize(row,{itemId=id,count=held},60,64,88)
             text(row,S.describe(id),248,44,277,22)
-            local ok=require("hero_drops").group(cfg.group)
-            text(row,ok and ("持有 "..held.." 包") or "暂无掉落配置，已保留",248,87,269,19,ok and W.jade or W.red)
-            btn(row,"scroll_unpack"..id,"开启",466,64,127,58,function()
+            local locked=cfg.volume>v.openVolumes
+            local ok=not locked and require("hero_drops").group(cfg.group)
+            local hint=locked and ("第 "..C.volumes[cfg.volume].openDay.." 天开放") or
+                (ok and ("持有 "..held.." 包") or "暂无掉落配置，已保留")
+            text(row,hint,248,87,269,19,ok and W.jade or W.red)
+            btn(row,"scroll_unpack"..id,locked and "未开放" or "开启",466,64,127,58,function()
+                if locked then return v.warn(S.lockText(cfg.volume)) end
                 if not ok then return v.warn("该绘卷包尚不能开启，已保留原物品") end
                 openPack(v,id,function()M.packs(v,volume)end,1)
             end,not ok and "off" or "gold")
@@ -62,7 +66,7 @@ function M.packs(v,volume)
     if index==0 then
         text(card,volume and ("暂无「"..C.volumes[volume].name.."」绘卷包") or "暂无绘卷包",305,287,505,27,W.gold)
         text(card,"通关第 72 层及以上秘境，有机会获得绘卷包。",305,364,555,22)
-        text(card,"每把钥匙分别判定四卷，各档每日有上限。",305,417,555,22)
+        text(card,"每把钥匙分别判定已开放的卷，各档每日有上限。",305,417,555,22)
     end
     btn(card,"scroll_ok","返回",305,717,210,67,close)
 end
@@ -114,8 +118,9 @@ function M.convert(v,chosen)
         local card=V.dialog(v,"重复转化",975)
         text(card,C.volumes[volume].name,173,124,258,25,W.gold)
         btn(card,"scroll_cycle","切换绘卷",470,124,173,56,function()
-            volume=volume%4+1;picks={};show()
-        end,"pale")
+            if v.openVolumes<2 then return v.warn(S.lockText(2)) end
+            volume=volume%v.openVolumes+1;picks={};show()
+        end,v.openVolumes<2 and "off" or "pale")
         for i,q in ipairs({0,2,3,4,5}) do
             local x=86+109*(i-1)
             Blue.tab(card,x,205,V.quality[q] or "全部",frame==q,false,102,52)
