@@ -97,6 +97,22 @@ function M.upgradeBook(old,st,req,change)
     record.bookLevels[tostring(b.g.id)]=b.level+1
 end
 
+-- 持有条件和完整阵容共用实例枚举。只数品质、等级、星级时无需生成天赋、属性和图鉴。
+function M.eachOwned(state,hero,add)
+    state=state or {}
+    local items=hero and hero.items or {}
+    local record=hero and hero.companions
+    for _,s in ipairs(M.species) do
+        local old=state.pets and state.pets[s.id]
+        if old and old.owned and not (record and record.retired and record.retired[s.id]) then add(s,s.id,0,old.level) end
+        local count=tonumber(items[tostring(s.item)]) or 0
+        for n=1,math.min(count,200) do
+            local i=growth.serial(record,s.item,n)
+            add(s,s.item.."_"..i,i,1)
+        end
+    end
+end
+
 function M.read(state,hero)
     state=state or {}
     local items=hero and hero.items or {}
@@ -109,15 +125,7 @@ function M.read(state,hero)
         view.index[uid]=v
         view.all[#view.all+1]=v
     end
-    for _,s in ipairs(M.species) do
-        local old=state.pets and state.pets[s.id]
-        if old and old.owned and not (record and record.retired and record.retired[s.id]) then add(s,s.id,0,old.level) end
-        local count=tonumber(items[tostring(s.item)]) or 0
-        for n=1,math.min(count,200) do
-            local i=growth.serial(record,s.item,n)
-            add(s,s.item.."_"..i,i,1)
-        end
-    end
+    M.eachOwned(state,hero,add)
     local assigned={}
     for i=1,3 do
         local key=state.formation and state.formation[i] or (i==1 and state.equipped)

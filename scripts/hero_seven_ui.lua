@@ -1,0 +1,199 @@
+-- 七日目标。弹窗生命周期、跨日、领奖反馈与其他活动共用 hero_activity_views。
+local UI=require("urhox-libs/UI")
+local GD=require("gamedata")
+local D=require("hero_dialog")
+local S=require("hero_scroll_skin")
+local Seven=require("hero_seven")
+local diamond=require("hero_auto_fx").diamond
+local put,word=D.put,D.word
+local ink,pale,green,muted="#692D19","#FFF4CC","#1D6937","#825538"
+local M={}
+
+local function art(p,key,x,y,w,h,slice,scale)
+    local b=put(p,UI.Panel{pointerEvents="none",backgroundImage="atlas:hero_seven:kfkh_"..key,
+        backgroundFit=slice and "sliced" or "fill",backgroundSlice=slice},x,y,w,h)
+    if slice then b.atlasSliceScale=scale or 1.5 end
+end
+local function action(p,id,x,y,w,h,label,enabled,fn)
+    local b=put(p,S.action(id,label,w,h,not enabled,fn,w>150 and 27 or 23),x,y,w,h)
+    if not enabled then b:SetStyle{opacity=.65} end
+    return b
+end
+local function rewards(root,p,items,x,y,size,gap)
+    for j,item in ipairs(items) do D.reward(root,p,item,x+(j-1)*gap,y,size) end
+end
+local function confirm(c,r)
+    local box,close=c.exchange()
+    local list=Seven.grants(r)
+    word(box,r.title,273,100,440,40,27,"#244E79")
+    rewards(c.opt.root,box,list,273-(#list-1)*48.5,174,77,97)
+    D.icon(box,Seven.coupon,108,263,42)
+    word(box,"消耗 "..r.cost.." 张广告券    持有 "..c.v.coupons.." 张",301,262,367,42,23,"#244E79")
+    action(box,"seven_cancel",162,337,169,66,"取消",false,close):SetStyle{opacity=1}
+    action(box,"seven_buy",384,337,169,66,"确认兑换",true,function()
+        if close() then c.take({kind="sevenExchange",id=r.id,cost=r.cost}) end
+    end)
+end
+local function header(c)
+    local p,v=c.p,c.v
+    local function title(y,col,edge,width)
+        local t=D.label("七日目标",70,col)
+        t:SetStyle{textStroke={width=width,color=edge}}
+        put(p,t,234,y,340,100)
+    end
+    title(170,"#82331C","#82331C",7)
+    title(164,"#FFF5BE","#F3761C",4)
+    word(p,"逐日解锁  ·  奖励永久可领",231,234,317,36,22,"#FFE8A0","#9E3B1C")
+    D.icon(p,Seven.cfg.point,114,287,34)
+    word(p,"当前积分   "..v.points,238,286,215,38,24,"#FFECAF")
+    local chest=put(p,UI.Panel{id="seven_chest",onClick=function()c.jump(2)end},531,212,180,190)
+    art(chest,"ys_04",92,79,143,143)
+    local last=Seven.cfg.rows[48]
+    D.icon(chest,Seven.grants(last)[1].itemId,92,78,117)
+    word(chest,last.goal.."积分大奖",90,165,180,36,23,"#FFFAD7","#AD3F18")
+    for i,name in ipairs({"目标任务","积分奖励","七日礼包"}) do
+        local active=i==c.tab
+        local b=put(p,UI.Panel{id="seven_tab_"..i,onClick=function()c.jump(i)end},128+125*(i-1),403,116,56)
+        art(b,active and "btn_05" or "btn_04",58,28,116,56)
+        word(b,name,58,27,108,35,22,active and "#803713" or pale,not active and "#8D4230" or nil)
+        if v.tabs[i] then diamond(b,107,8) end
+    end
+    if c.tab==3 then
+        D.icon(p,Seven.coupon,487,404,36)
+        word(p,"广告券 "..v.coupons,566,402,139,36,21,ink)
+    else
+        word(p,"已领 "..v.claimed.." / "..#v.rows,553,403,166,36,22,ink)
+    end
+end
+
+local function days(c)
+    art(c.p,"bg_01",106,750.5,89,613,{19,17,16,18})
+    for i=1,7 do
+        local locked=i>c.v.days
+        local b=put(c.p,UI.Panel{id="seven_day_"..i,onClick=function()
+            if locked then
+                if c.active() then c.opt.notify("第"..i.."天开放","info") end
+            else c.jump(c.tab,i) end
+        end},106,490+(i-1)*87,79,79)
+        art(b,locked and "btn_03" or i==c.day and "btn_02" or "btn_01",39.5,39.5,79,79)
+        if locked then
+            art(b,"ys_03",39.5,30.5,25,26)
+            word(b,"第"..i.."天",39.5,54.5,57,24,16,pale,"#715446")
+        else
+            art(b,string.format("nm_%02d",i+7),39.5,39.5,62,25)
+            if c.v.red[c.tab][i] then diamond(b,65,12) end
+        end
+    end
+end
+local function receive(c,p,row,x,y)
+    local r=row.r
+    local paid=(r.cost or 0)>0
+    if row.got then
+        word(p,"已领取",x,y,139,42,23,muted)
+    elseif not row.ready and not paid then
+        word(p,r.goal and c.v.points.." / "..r.goal or "未达成",x,y,148,42,22,muted)
+    else
+        if paid then
+            D.icon(p,Seven.coupon,x-28,y-23,29)
+            word(p,tostring(r.cost),x+14,y-24,66,30,21,row.ready and green or "#B73826")
+            y=y+15
+        end
+        local b=action(p,"seven_get_"..r.id,x,y,122,48,paid and "兑换" or r.cost and "免费领取" or "领取",row.ready,function()
+            if not c.active() then return end
+            if not row.ready then c.opt.notify("广告券不足");return end
+            if paid then confirm(c,r) else c.take({kind="sevenClaim",id=r.id}) end
+        end)
+        if row.ready then diamond(b,114,5) end
+    end
+end
+local function score(c,rows)
+    for i,row in ipairs(rows) do
+        local r,y=row.r,494+(i-1)*106
+        art(c.p,"ys_06",360,y-1.5,570,101,{39,15,15,15},1.13)
+        word(c.p,"累计获得 "..r.goal.." 积分",257,y-36,320,30,21,ink,nil,"left")
+        local item=Seven.grants(r)[1]
+        D.reward(c.opt.root,c.p,item,128,y+14,57)
+        word(c.p,require("hero_reward_view").describe(item.itemId).name,316,y+13,278,36,22,ink,nil,"left")
+        receive(c,c.p,row,557,y+14)
+    end
+    word(c.p,"领取奖励不会消耗积分",360,1100,480,36,21,ink)
+end
+local function rank(row) return row.got and 2 or row.ready and 0 or 1 end
+local function list(c,rows,offset)
+    days(c)
+    local task=c.tab==1
+    if task then table.sort(rows,function(a,b)
+        if rank(a)==rank(b) then return a.r.id<b.r.id end
+        return rank(a)<rank(b)
+    end) end
+    local step=task and 141 or 157
+    local scroll=put(c.p,UI.ScrollView{id="seven_scroll",scrollY=true,showScrollbar=false},401,750.5,492,613)
+    c.scroll=scroll
+    c.opt.setupScroll(scroll)
+    local body=UI.Panel{width=738,height=((#rows-1)*step+133)*1.5,flexShrink=0,pointerEvents="box-none"}
+    scroll:AddChild(body)
+    local count=0
+    for i,row in ipairs(rows) do
+        local r,y=row.r,66.5+(i-1)*step
+        local title=r.title
+        if r.cond and r.cond[1]==4 then title=title..require("hero_realm_config").titles[r.cond[2]].name end
+        art(body,"ys_06",246,y,484,133)
+        word(body,title,202,y-47,360,36,22,ink,nil,"left")
+        local progress=task and math.min(row.have,row.goal).."/"..row.goal or row.got and "1/1" or "0/1"
+        word(body,progress,429,y-47,81,34,22,(row.ready or row.got) and green or ink,nil,"right")
+        rewards(c.opt.root,body,Seven.grants(r),50,y+18,62,75)
+        receive(c,body,row,409,y+18)
+        if row.got then count=count+1 end
+    end
+    if offset then scroll:SetScrollDirect(0,offset) end
+    if task then
+        word(c.p,"第"..c.day.."天已领 "..count.." / "..#rows,230,1091,301,40,23,ink)
+        action(c.p,"seven_all",521,1093,166,65,"一键领取",c.v.red[1][c.day],function()
+            if not c.active() then return end
+            if not c.v.red[1][c.day] then c.opt.notify("暂无可领取任务","info");return end
+            c.take({kind="sevenAll",index=c.day})
+        end)
+    else
+        word(c.p,"每份礼包限领一次，兑换需消耗广告券",360,1091,533,40,23,ink)
+    end
+end
+
+local function same(a,b)
+    if a.points~=b.points or a.coupons~=b.coupons or a.days~=b.days or a.claimed~=b.claimed then return false end
+    for i,r in ipairs(a.rows) do
+        local v=b.rows[i]
+        if v.got~=r.got or r.have~=v.have then return false end
+    end
+    return true
+end
+function M.open(p,opt,ready,exchange,submit)
+    local current
+    local function draw(tab,day,offset,refresh)
+        local v=Seven.view(GD.main.heroResources,GD.main.pets)
+        if refresh and current and same(v,current.v) then return end
+        if not day then
+            for i=1,v.days do if v.red[1][i] then day=i;break end end
+        end
+        local c={p=p,opt=opt,v=v,day=day or v.days,tab=tab,exchange=exchange}
+        current=c
+        function c.active() return current==c and ready() end
+        function c.jump(t,d) if c.active() then draw(t,d or c.day) end end
+        function c.take(req)
+            if not c.active() then return end
+            local pos=c.scroll and select(2,c.scroll:GetScroll())
+            if submit(req) then draw(tab,c.day,pos) end
+        end
+        p:ClearChildren()
+        header(c)
+        local rows={}
+        for _,row in ipairs(v.rows) do
+            if row.tab==tab and (not row.r.day or row.r.day==c.day) then rows[#rows+1]=row end
+        end
+        if tab==2 then score(c,rows) else list(c,rows,offset) end
+    end
+    draw(1)
+    return function()
+        if ready() then draw(current.tab,current.day,current.scroll and select(2,current.scroll:GetScroll()),true) end
+    end
+end
+return M

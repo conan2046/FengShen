@@ -6,6 +6,7 @@ local resources=require("hero_resources_config")
 local progress=require("hero_progress")
 local drops=require("hero_drops")
 local date=require("hero_weekly").dayIndex
+local Seven=require("hero_seven")
 local M={sign=sign}
 
 -- 预告读取入口条件，次数、材料、能否立即挑战不影响功能开放。兼容界面字符串档与领奖数字草稿。
@@ -120,6 +121,7 @@ function M.validate(st)
     local today=day(a,a.last)
     assert(a.start<=a.last and a.seen<bit(today+1) and a.seen&bit(today)~=0 and
         a.claimed&a.seen==a.claimed,"签到日期或凭证无效")
+    Seven.validate(a)
     for key,v in pairs(a.forecast) do
         local id=tonumber(key)
         assert(tostring(id)==key and features[id] and v==1,"预告领取凭证无效")
@@ -127,7 +129,7 @@ function M.validate(st)
 end
 
 function M.needsSync(st,today)
-    return not st.activity or date(today)>tonumber(st.activity.last)
+    return not st.activity or not st.activity.seven or date(today)>tonumber(st.activity.last)
 end
 
 function M.calendar(st)
@@ -179,7 +181,7 @@ local function manualApply(m,req)
     return {level=m.level,videoCount=m.videoCount}
 end
 
-function M.apply(st,req,change,balance,bestLayer)
+function M.apply(st,req,change,balance,bestLayer,pets)
     assert(progress.activityUnlocked(st),"活动尚未开放")
     local n=date(req.day)
     local a=st.activity
@@ -189,6 +191,7 @@ function M.apply(st,req,change,balance,bestLayer)
             st.activity=a
         end
         assert(n>=a.last,"设备日期早于签到记录")
+        Seven.login(a,n)
         if cycle(a,n)~=cycle(a,a.last) then a.seen,a.claimed=0,0 end
         a.last=n
         a.seen=a.seen|bit(day(a,n))
@@ -199,7 +202,9 @@ function M.apply(st,req,change,balance,bestLayer)
         return manualApply(st.manual,req)
     end
     local grants
-    if req.kind=="forecast" then
+    if req.kind=="sevenClaim" or req.kind=="sevenAll" or req.kind=="sevenExchange" then
+        grants=Seven.apply(st,req,change,pets)
+    elseif req.kind=="forecast" then
         local row=assert(features[req.id],"未知预告")
         local key=tostring(math.tointeger(req.id))
         assert(not a.forecast[key] and gate(st,row,bestLayer),"尚未开启或已领取")

@@ -8,6 +8,7 @@ local Progress=require("hero_progress")
 local diamond=require("hero_auto_fx").diamond
 local tile=require("hero_icon")
 local Activity=require("hero_activity")
+local Seven=require("hero_seven")
 local Views=require("hero_activity_views")
 local Battle=require("hero_gear_battle")
 local pointItem=require("hero_progress_config").daily.pointItem
@@ -47,7 +48,8 @@ local function expand()
     menu=host
     opt.root:AddChild(host)
     local unlocked=Progress.unlocked(st)
-    local h=unlocked and 520 or 408
+    local seven=Seven.visible(st)
+    local h=(unlocked and 520 or 408)+(seven and 112 or 0)
     -- 与遮罩共用收起操作，列表内只有各功能入口单独响应。
     local panelTop=(entry.props.top+entry.props.height)/1.5+4
     require("ui_atlas_images").prefetch({"hero_activity"})
@@ -79,6 +81,13 @@ local function expand()
         host.taskRed=diamond(task,78,9,"activity_task_red")
         host.taskRed:SetVisible(Daily.ready(st))
     end
+    if seven then
+        local goals=action("activity_seven","七日目标",require("hero_reward_view").describe(Seven.cfg.point).icon,
+            h-92,function() Views.open(opt,"seven") end)
+        host.sevenRed=diamond(goals,78,9,"activity_seven_red")
+        host.sevenRed:SetVisible(Seven.red(st,GD.main.pets))
+        require("ui_atlas_images").prefetch({"hero_seven"})
+    end
     panel:Animate{duration=.15,keyframes={[0]={translateX=246},[1]={translateX=0}}}
 end
 
@@ -105,12 +114,15 @@ local function refreshBadges()
     local red=unlocked and Daily.ready(st) or false
     local preview,sign=Activity.red(st,GD.main.bestLayer)
     local manual=Activity.manualReady(st.manual)
-    entry.red:SetVisible(red or preview or sign or manual)
+    local otherRed=red or preview or sign or manual
+    local sevenRed=(menu or not otherRed) and Seven.red(st,GD.main.pets)
+    entry.red:SetVisible(otherRed or sevenRed)
     if menu then
         menu.previewRed:SetVisible(preview)
         menu.signRed:SetVisible(sign)
         menu.manualRed:SetVisible(manual)
-        if (menu.taskRed~=nil)~=unlocked then dismiss();expand()
+        if menu.sevenRed then menu.sevenRed:SetVisible(sevenRed) end
+        if (menu.taskRed~=nil)~=unlocked or (menu.sevenRed~=nil)~=Seven.visible(st) then dismiss();expand()
         elseif menu.taskRed then menu.taskRed:SetVisible(red) end
     end
 end
@@ -131,6 +143,7 @@ function M.tick(visible,defer)
     if Progress.unlocked(state()) then Daily.tick() end
     if observed==state() then return end
     Views.refreshManual()
+    Views.refreshSeven()
     if not entry:IsVisible() then entry:SetVisible(true) end
     -- 显隐、跨日结算与打开中的菜单保持即时，战斗中的入口红点单独刷新。
     if not M.active() and defer and defer("activity",refreshBadges) then return end
