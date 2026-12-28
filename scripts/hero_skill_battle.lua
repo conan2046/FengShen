@@ -804,7 +804,8 @@ local function updateAllies(core,x,t)
                         ally.controlAt=t+skill.cd/1000
                         M.impact(core,{s=skill,panel=Proc.ally(x,ally.panel,t),owner=ally,wave=core.wave,v=0,q=0},best)
                     end
-                    local sid,v,q,route,interval=F.allyAction(ally,t)
+                    local enemyAura=require("hero_pet_battle").opposingAura(core)
+                    local sid,v,q,route,interval=F.allyAction(ally,t,enemyAura and enemyAura[105])
                     local aura=x.spirit and x.spirit.flags[1992080] and require("hero_rift_config").combat[1992081].mods[2][2] or 0
                     ally.next=t+interval/math.max(.01,M.slowFactor(core,ally,false)*(1+aura/10000))
                     local effect=route.strikes[1][2]

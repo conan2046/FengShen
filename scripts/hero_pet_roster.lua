@@ -162,29 +162,40 @@ function M.halo(v)
     end
     return result,v.s.item==6033 and args[1] or nil
 end
-function M.effects(state,hero)
-    local view=M.read(state,hero)
-    local banner=hero and require("hero_duobao").banner(hero)
-    local owned,halo,enemy,traits={},{},{},{}
-    for _,v in ipairs(view.active) do
-        for i,amount in ipairs(v.bonus) do
-            owned[#owned+1]={type=i+3,scale=amount,uid=v.uid}
-        end
-    end
-    local drain
+-- 角色、主宠和擂台快照共用同一套光环分流。
+function M.auras(slots)
+    local halo,enemy,drain={},{}
     for i=1,3 do
-        local v=view.slots[i]
+        local v=slots and slots[i]
         if v then
-            for _,a in ipairs(M.traits(v,view.record,banner and banner.talent)) do traits[#traits+1]=a end
             local buffs,loss=M.halo(v)
             for _,a in ipairs(buffs) do
-                if v.s.item==6018 or v.s.item==6023 then enemy[a.type]=a.up
+                if v.s.item==6018 or v.s.item==6023 then enemy[a.type]=(enemy[a.type] or 0)+a.up
                 else halo[#halo+1]=a end
             end
             drain=loss or drain
         end
     end
-    return owned,halo,{main=view.slots[1],traits=traits,enemy=enemy,drain=drain,slots=view.slots,banner=banner}
+    return halo,enemy,drain
+end
+
+function M.effects(state,hero)
+    local view=M.read(state,hero)
+    local banner=hero and require("hero_duobao").banner(hero)
+    local owned,traits={},{}
+    for _,v in ipairs(view.active) do
+        for i,amount in ipairs(v.bonus) do
+            owned[#owned+1]={type=i+3,scale=amount,uid=v.uid}
+        end
+    end
+    local halo,enemy,drain=M.auras(view.slots)
+    for i=1,3 do
+        local v=view.slots[i]
+        if v then
+            for _,a in ipairs(M.traits(v,view.record,banner and banner.talent)) do traits[#traits+1]=a end
+        end
+    end
+    return owned,halo,{main=view.slots[1],traits=traits,halo=halo,enemy=enemy,drain=drain,slots=view.slots,banner=banner}
 end
 
 function M.assign(state,hero,slot,uid)

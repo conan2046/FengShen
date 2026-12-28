@@ -8,9 +8,9 @@ local function attr(panel,id,arg)
     return arg and arg~=0 and A.get(panel,id,arg) or 0
 end
 
-function M.haste(panel)
+function M.haste(panel,lower)
     local resist=1+A.get(panel,107)/W
-    return A.get(panel,42)-A.get(panel,105)/resist,resist
+    return A.get(panel,42)-(A.get(panel,105)+(lower or 0))/resist,resist
 end
 
 function M.speed(panel)
