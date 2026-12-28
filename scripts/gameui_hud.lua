@@ -231,6 +231,12 @@ return function(M, ctx)
             row.props.onClick = function(automatic)
                 local item = ctx.view.taskRows[i] and ctx.view.taskRows[i].item
                 if not item then return end
+                -- 任务卡按间隔刷新。点击落在结算与下一次刷新之间时，先核对当前目标。
+                if item.task.kind=="hero" and automatic~=true then
+                    local current=GD.TaskVisible()[i]
+                    if not current or current.task.code~=item.task.code then M.RefreshTasks();return end
+                    item=current
+                end
                 if item.complete then
                     local ok,receipt=GD.ClaimTask(item.task.code,automatic==true)
                     if ok then

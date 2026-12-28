@@ -28,12 +28,13 @@ end
 add(101,task,"征战自动进行，完成主线后点此领奖")
 add(104,"battle_skill_slot_*","神通会自动施放，点此查看招式")
 add(901,task,"跟随主线征战，任务完成后点此领奖")
-add(903,task,"进入第二关，继续完成主线任务")
+add(903,task,"继续征战，升到2级后领取奖励")
 add(115,world,"提升天命等级，改善装备掉落",
     "hero_world_upgrade","确认灵晶消耗后开始提升","hero_world_speed","可用加速卷轴缩短等待时间")
 add(123,"hero_auto","打开自动设置，选择征战方式","auto_start","核对消耗和选项，再开启自动")
 add(150,skill,"学会了新神通，前往装配","shentong_1050","点开回天剑舞，查看招式效果",
-    "skill_equip","装配回天剑舞","shentong_back","返回征战，试试新神通")
+    "skill_equip","装配回天剑舞","shentong_1010","金光斩能回复灵韵，供回天剑舞施放",
+    "skill_equip","装配基础神通金光斩","shentong_back","返回征战，试试新神通")
 travel(160,"pasture","灵兽牧场","pasture_challenge","点击挑战，守住牧场")
 building(180,camp,"pet","灵宠","pet_slot_1","点选主战位，安排灵宠出战",
     "pet_pick_*","选择一只灵宠","pet_confirm","确认出战阵容","pet_tab_2","在招募页寻找更多灵宠")
@@ -113,13 +114,32 @@ M.tutorials={
     [1670]=M.routes[1670],[1671]=M.routes[1671],
 }
 for _,id in ipairs({1057,1666,1667}) do M.tutorials[id]=M.routes[230] end
+
+-- 主动指路和自动教学分开。按当前任务的源编号安排教学，补做任务不占常规游标。
+-- 首领、首件装备、进阶卡级由主界面根据实际战斗和角色状态判断。
+M.main={
+    [1001]=101,[1005]=903,[1006]=115,[1007]=123,
+    [1011]=150,[1012]=104,
+    [1037]=180,[1038]=180, -- 领取首宠后，已达到13级时先领等级任务
+    [1052]=220,[1057]=230,[1062]=160,
+    [1206]=250,[1207]=270,[1238]=280,
+    [1670]=1670,[1671]=1671,
+}
+-- 非主线教学仅在玩家已进入对应功能后，从功能内部接起，不回退到导航栏。
+M.inside={
+    [210]=3,[300]=5,[310]=5,[348]=5,[358]=5,[369]=5,
+    [381]=3,[385]=3,[909]=5,[914]=5,[919]=5,[939]=5,[952]=5,
+}
+-- 这些提示的首个节点本身就在功能内。
+for _,id in ipairs({14,372,373,374,376,389,905,924,925,926,927,928,929,930,931,932,933}) do
+    M.inside[id]=1
+end
 -- 进行中的主线按原始编号取例外项。一般通关任务 116821 起部分改为战斗入口。
 local lessons=require("hero_main_task_config").lessons
 function M.task(id,kind)
     if lessons[id] then return lessons[id].guide end
-    if id==1048 or id==101206 or id==1062 or id==1206 then return 5 end
-    if id==1088 then return 8 end
-    if id==101207 or id==1239 or id==1207 or id==1238 then return 7 end
+    if id==1062 or id==1206 then return 5 end
+    if id==1207 or id==1238 then return 7 end
     return kind==5 and id<116821 and 4 or 1
 end
 return M

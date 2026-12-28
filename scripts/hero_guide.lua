@@ -132,6 +132,14 @@ local function attach(s,id,row,i,node,r,line)
     end
     node:OnEvent("click",s.click)
 end
+local function equipped(st,slot)
+    return tonumber(st.skills and st.skills.active and st.skills.active[tostring(slot)])
+end
+local function lessonSkill(row,i)
+    -- 同一装配按钮由多个招式详情复用。按前一步指向的招式核对当前详情与落档结果。
+    local id=tonumber(row[i-2]:match("^shentong_(%d+)$"))
+    return require("hero_skill").byId[id]
+end
 local function resolveClick(s,ctx)
     local e=s.clicked
     s.clicked=nil
@@ -153,7 +161,10 @@ local function resolveClick(s,ctx)
         return
     end
     -- 被拒绝的操作不能使后继引导或完成标志提前出现。
-    if key=="skill_equip" and tonumber(st.skills and st.skills.active and st.skills.active["2"])~=1050 then return end
+    if key=="skill_equip" then
+        local skill=lessonSkill(e.row,e.i)
+        if equipped(st,skill.slot)~=skill.id then return end
+    end
     if key=="auto_start" and not require("hero_auto").enabled(st.gear) then return end
     if key=="yx_goto" and s.root:FindById("yx_goto") then return end
     if key=="yx_read" and st==e.st then return end
@@ -210,8 +221,15 @@ function M.request(id,row,start)
     return true
 end
 local direct={[1062]=160,[1206]=250,[1207]=270,[1238]=280}
-function M.task(task)
+local function needsPromotion(task,st)
+    if task.guideKind==4 then return true end
+    if task.guideKind~=2 or not task.target then return false end
+    local rank=require("hero_origin_config").titles[tonumber(st.actor.title)]
+    return rank and tonumber(st.actor.level)>=rank.cap and task.target>rank.cap
+end
+local function taskRoute(task)
     if session and session.clicked and session.node and session.node.id=="hero_task" then return true end
+    if session and needsPromotion(task,session.main.heroResources) then return M.request(2) end
     local id=direct[task.sourceId] or task.guideId
     local tutorial=Routes.tutorials[task.sourceId]
     if tutorial then return M.request(id,tutorial) end
@@ -220,12 +238,19 @@ function M.task(task)
     end
     if id==1 then
         local line=task.guideKind==9 and "在装备对比中分解不需要的装备" or
+            task.guideKind==7 and "继续征战，施放神通会消耗封神石" or
             task.guideKind==2 and "击败敌人积累修为，提升角色等级" or "征战自动施法，击败敌人推进任务"
         return M.request(1,{"hero_task",line})
     end
     if id==160 or id==250 or id==280 then M.request(id,nil,5);return false end
     if id==270 then M.request(id,nil,3);return false end
     return M.request(id)
+end
+function M.task(task)
+    local previous=session and session.manual
+    local handled=taskRoute(task)
+    if session and session.manual and session.manual~=previous then session.manual.sourceId=task.sourceId end
+    return handled
 end
 function M.realm(kind)
     if kind==3 then return M.request(3) end
@@ -257,6 +282,7 @@ local function eligible(s,id,ctx,api)
         return (tonumber(st.items[tostring(price[1])]) or 0)>=price[2]
     end
     if id==104 then return api.rt and api.rt.state=="combat" end
+    if id==369 and not require("hero_duobao").ready(st,1) then return false end
     if id==14 then return s.hunted end
     if id==372 or id==373 or id==374 or id==376 or id==905 or id>=924 and id<=933 then
         local selected=require("hero_duobao_ui").selected()
@@ -265,7 +291,7 @@ local function eligible(s,id,ctx,api)
         return selected~=nil
     end
     if id==389 then return ctx.pageShown=="shentong" end
-    if id==150 and tonumber(st.skills and st.skills.active and st.skills.active["2"])==1050 then
+    if id==150 and equipped(st,2) then
         return ctx.pageShown=="shentong"
     end
     return true
@@ -314,7 +340,10 @@ local function locate(s,id,row,i,ctx)
             line="查看羽翼进阶消耗"
         end
     elseif key=="rune_1011" and tonumber(st.actor.level)<require("hero_rune_config").runes[1011].unlock then return
-    elseif key=="skill_equip" and tonumber(st.skills and st.skills.active and st.skills.active["2"])==1050 then return
+    elseif key=="skill_equip" then
+        local skill=lessonSkill(row,i)
+        local button=host:FindById(key)
+        if not button or button.skillId~=skill.id or equipped(st,skill.slot) then return end
     end
     if key=="bag_equipment" then
         local list=s.root:FindById("bag_list")
@@ -358,7 +387,7 @@ local function petAction(s,id,row,host)
     end
     if node then attach(s,id,row,5,node,r,line);return true end
 end
-local function present(s,id,row,step,ctx)
+local function present(s,id,row,step,ctx,minimum)
     if row.petTask then
         if tonumber(s.st.gear.lessonId)~=row.petTask or (tonumber(s.st.gear.lessonAmount) or 0)>0 then return end
         local page=destination(s,ctx,"camp_icon_pet")
@@ -389,7 +418,7 @@ local function present(s,id,row,step,ctx)
         elseif runes.info(s.st,1011)>0 then step=11 end
     end
     -- 重开时从当前可见的前置控件接回，不让隐藏的尾步占住队列。
-    for i=step,1,-2 do
+    for i=step,minimum or 1,-2 do
         local node,r,line=locate(s,id,row,i,ctx)
         if node then
             attach(s,id,row,i,node,r,line)
@@ -397,7 +426,7 @@ local function present(s,id,row,step,ctx)
         end
     end
 end
-local function automatic(s,id,ctx,api)
+local function automatic(s,id,ctx,api,minimum)
     local step=tonumber(s.main.heroGuide[tostring(id)]) or 1
     local row=Routes.routes[id]
     -- 旧档停在首领弹窗的第二步时，改由现有入口接续。
@@ -405,8 +434,47 @@ local function automatic(s,id,ctx,api)
     if step<=0 or step%2~=1 or step>#row or not s.flags[id]
         or s.age<(s.sleep[id] or 0) or not eligible(s,id,ctx,api) then return end
     if id==115 and s.st.gear.endsAt then step=5 end
-    if id==150 and tonumber(s.st.skills and s.st.skills.active and s.st.skills.active["2"])==1050 then step=7 end
-    return present(s,id,row,step,ctx)
+    if id==150 and equipped(s.st,2) then
+        -- 旧档第 7 步原为返回。只在当前教学页补空位，不替换玩家已选的基础神通。
+        step=equipped(s.st,1) and 11 or math.max(step,7)
+    end
+    if minimum and minimum>1 then
+        if not destination(s,ctx,row[minimum-2]) then return end
+        step=math.max(step,minimum)
+    end
+    return present(s,id,row,step,ctx,minimum)
+end
+
+-- 开放条件只负责判定能否执行。征战页一次只选当前任务对应的教学。
+local function focus(s,item,room)
+    local task=item and item.task
+    if not task or not task.sourceId then return end
+    if item.complete then return task.sourceId==1001 and 109 or nil end
+    if room and room.boss then return end
+    if needsPromotion(task,s.st) then
+        local title=tonumber(s.st.actor.title)
+        if title==1 or title==2 then
+            local base=80000001+title*100
+            return s.flags[base+30] and base+30 or base+40
+        end
+        return
+    end
+    local id=Routes.main[task.sourceId]
+    if room and room.ready then
+        -- 能在末房继续施法、杀怪和分解时，不催玩家越过当前任务。
+        -- 未开自动的待战房没有下一波，保留推进出口。
+        local auto=require("hero_auto")
+        local blocked=not auto.enabled(s.st.gear) or not auto.canPay(s.st)
+        if room.layer==1 or task.guideKind==5 and room.layer<=task.target then
+            return Routes.bosses[room.layer]
+        end
+        if blocked and (task.guideKind==2 or task.guideKind==7 or task.guideKind==8
+            or task.guideKind==9 or task.guideKind==11) then
+            -- 例如第二关天命教学已经结束，但消耗任务还差一次施法。
+            return id,Routes.bosses[room.layer]
+        end
+    end
+    return id
 end
 function M.update(api,ctx,dt)
     local s=session
@@ -456,10 +524,17 @@ function M.update(api,ctx,dt)
     refresh(s,api,require("hero_gear_battle").day(),ctx.navigation)
     s.store=s.main.heroGuide
     local room=ctx.pageShown=="battle" and ctx.view.roomProgress
+    local row=ctx.view.taskRows and ctx.view.taskRows[1]
+    local item=row and row.item
+    if api.EquipmentUI and api.EquipmentUI.ComparingDrop() then
+        if not automatic(s,110,ctx,api) then clear(s) end
+        return
+    end
     if s.manual then
         local m=s.manual
         if m.id==4 and room and room.ready then m.row=Routes.manual[4] end
-        if s.age>=m.expires or not Routes.manual[m.id] and not s.flags[m.id] then s.manual=nil
+        if m.sourceId and (not item or item.complete or item.task.sourceId~=m.sourceId)
+            or s.age>=m.expires or not Routes.manual[m.id] and not s.flags[m.id] then s.manual=nil
         elseif present(s,m.id,m.row,m.step,ctx) then m.missing=nil;return
         else
             m.missing=m.missing or s.age
@@ -467,25 +542,21 @@ function M.update(api,ctx,dt)
             s.manual=nil
         end
     end
-    -- 接到首次通关任务后，清怪、装备比较、首领挑战之间不插入跨页教学。
-    -- 后续有首领教学的关卡只在待战和首领房避让。
-    local boss=room and Routes.bosses[room.layer]
-    local row=ctx.view.taskRows and ctx.view.taskRows[1]
-    local firstGoal=room and room.layer==1 and row and row.item and row.item.task.sourceId==1004
-    if boss and (room.ready or room.boss or firstGoal) then
-        if automatic(s,110,ctx,api) then return end
-        if room.ready and automatic(s,boss,ctx,api) then return end
-        clear(s)
-        return
-    end
-    -- 切页后先续刚点过的链；目标不可用时让出队列，进度仍由存档保留。
+    -- 已跟随教学进入二级页面时，允许把操作做完。回到征战后重新看任务，
+    -- 不因为旧档保留了某一步就带玩家跨页。功能内的提示也不能回退到导航入口。
     local follow=s.follow
-    if follow then
-        if automatic(s,follow,ctx,api) then return end
-        s.follow=nil
+    if follow and (not room or Routes.inside[follow]) then
+        if automatic(s,follow,ctx,api,Routes.inside[follow]) then return end
+    end
+    s.follow=nil
+    if room then
+        local id,gate=focus(s,item,room)
+        if id and automatic(s,id,ctx,api) then return end
+        if gate and automatic(s,gate,ctx,api) then return end
     end
     for _,id in ipairs(Routes.order) do
-        if id~=follow and automatic(s,id,ctx,api) then return end
+        local minimum=Routes.inside[id]
+        if minimum and automatic(s,id,ctx,api,minimum) then return end
     end
     clear(s)
 end
