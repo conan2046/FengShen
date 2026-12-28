@@ -82,12 +82,17 @@ end
 local function dismiss()
     if current and current.mask then current.mask:Destroy();current.mask=nil end
 end
-local function modal(title,height,onClose,width,offsetY)
+local function shade(close)
     dismiss()
-    local close=onClose or dismiss
     local w,h=current.width,current.height
     local mask=put(current.root,UI.Panel{backgroundColor={9,8,16,180},onClick=close},w/2,h/2,w,h)
     current.mask=mask
+    return mask
+end
+local function modal(title,height,onClose,width,offsetY)
+    local close=onClose or dismiss
+    local mask=shade(close)
+    local w,h=current.width,current.height
     local panel=D.card(mask,w/2,h/2+(offsetY or 0),width or 646,height,current.opt)
     require("hero_realm_skin").heading(panel,title,"rift_close",close,current.opt.bindPressFeedback)
     return panel,mask
@@ -936,21 +941,14 @@ end
 ranking=function()
     local c=current
     local abyssRank=c.page=="abyss"
-    local panel=modal(abyssRank and "归墟深渊排行榜" or "秘境排行榜",985)
-    local mask=c.mask
-    rect(panel,323,110,564,56,{176,131,77,53})
-    for i,s in ipairs({"名次","玩家",abyssRank and "成绩" or "通关层数"}) do
-        text(panel,s,({84,250,514})[i],110,155,21,ink,true)
-    end
-    local sc=put(panel,UI.ScrollView{scrollY=true,showScrollbar=false},323,494,550,693)
-    c.opt.setupScroll(sc)
-    local body=UI.Column{width=825,gap=9,flexShrink=0}
-    sc:AddChild(body)
-    local status=text(panel,"榜单加载中",323,908,510,21,ink,true)
+    local mask=shade(dismiss)
+    local panel,body,status,empty=require("hero_rank_ui").list(mask,c.width/2,c.height/2,c.opt,{
+        title=abyssRank and "归墟深渊排行榜" or "秘境排行榜",height=985,
+        metric=abyssRank and "成绩" or "通关层数",closeId="rift_close",close=dismiss})
     -- 深渊尚无独立榜源，不能把普通秘境的层数上传或显示在这里。
     if abyssRank then
         c.game.RenderRiftRank(body,{},false)
-        text(panel,"暂无排名记录",323,434,400,21,ink,true)
+        empty("暂无排名记录")
         status:SetText("我的名次  未上榜")
         return
     end
@@ -963,7 +961,7 @@ ranking=function()
         local offline=not rows
         if offline then rows={{self=true,layer=mine,name=GD.TXT("me")}} end
         c.game.RenderRiftRank(body,rows,offline)
-        if #rows==0 then text(panel,"暂无通关记录",323,434,400,21,ink,true) end
+        if #rows==0 then empty("暂无通关记录") end
         local label=offline and "离线  ·  —" or rank or "未上榜"
         status:SetText("我的名次  "..label.."       通关 "..mine.." 层")
         if offline then

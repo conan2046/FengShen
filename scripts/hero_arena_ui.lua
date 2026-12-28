@@ -397,8 +397,14 @@ draw=function(sub)
     c.lobby=put(c.root,UI.Panel{pointerEvents="box-none"},w/2,h/2,w,h)
     local function card(y,height,name,id,close)
         local mask=put(c.lobby or c.root,UI.Panel{onClick=function()end,backgroundColor=id~="main" and {19,14,26,145} or nil},w/2,h/2,w,h)
-        local p=D.card(mask,w/2,h/2-640+y+height/2,648,height,opt,"arena_"..id)
-        Skin.heading(p,name,"arena_close_"..id,close,opt.bindPressFeedback)
+        local center=h/2-640+y+height/2
+        local p
+        if id=="ranking" then
+            p=require("hero_rank_ui").card(mask,w/2,center,648,height,"arena_"..id,name,"arena_close_"..id,close,opt)
+        else
+            p=D.card(mask,w/2,center,648,height,opt,"arena_"..id)
+            Skin.heading(p,name,"arena_close_"..id,close,opt.bindPressFeedback)
+        end
         return put(p,UI.Panel{pointerEvents="box-none"},324,640-y,720,1280),mask
     end
     c.card=card
