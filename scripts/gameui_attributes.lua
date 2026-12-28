@@ -143,9 +143,12 @@ return function(M, ctx)
             return false
         end
         if not ctx.view.heroPage then
-            ctx.view.heroPage=ctx.common.makePageFrame()
-            ctx.view.updateHeroPage=require("hero_panel_ui").build(ctx.view.heroPage,
-                {attributes=GD.attrList,row=A.ui_attr_row_bg,createScroll=M.BuildAttrScroll})
+            local geo=require("gameui_layout")
+            ctx.view.heroPage=UI.Panel{id="hero_panel",position="absolute",left=0,top=geo.pageTop,
+                width=geo.W,height=geo.PAGE_H}
+            ctx.view.updateHeroPage=require("hero_panel_ui").build(ctx.view.heroPage,{
+                attributes=GD.attrList,createScroll=M.BuildAttrScroll,press=ctx.common.bindPressFeedback,
+                close=function() M.OpenHeroDestination("battle") end})
             ctx.view.stage:AddChild(ctx.view.heroPage)
         end
         ctx.view.page_attr:SetVisible(false)
