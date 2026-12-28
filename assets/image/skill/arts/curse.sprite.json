@@ -1,0 +1,30 @@
+{
+  "frames": {
+    "plague_01": {"frame":{"x":2,"y":2,"w":127,"h":106},"spriteSourceSize":{"x":0,"y":0,"w":127,"h":106},"sourceSize":{"w":127,"h":106},"duration":62.5},
+    "plague_02": {"frame":{"x":133,"y":2,"w":127,"h":106},"spriteSourceSize":{"x":0,"y":0,"w":127,"h":106},"sourceSize":{"w":127,"h":106},"duration":62.5},
+    "plague_03": {"frame":{"x":264,"y":2,"w":127,"h":106},"spriteSourceSize":{"x":0,"y":0,"w":127,"h":106},"sourceSize":{"w":127,"h":106},"duration":62.5},
+    "plague_04": {"frame":{"x":395,"y":2,"w":127,"h":106},"spriteSourceSize":{"x":0,"y":0,"w":127,"h":106},"sourceSize":{"w":127,"h":106},"duration":62.5},
+    "plague_05": {"frame":{"x":2,"y":112,"w":127,"h":106},"spriteSourceSize":{"x":0,"y":0,"w":127,"h":106},"sourceSize":{"w":127,"h":106},"duration":62.5},
+    "plague_06": {"frame":{"x":133,"y":112,"w":127,"h":106},"spriteSourceSize":{"x":0,"y":0,"w":127,"h":106},"sourceSize":{"w":127,"h":106},"duration":62.5},
+    "plague_07": {"frame":{"x":264,"y":112,"w":127,"h":106},"spriteSourceSize":{"x":0,"y":0,"w":127,"h":106},"sourceSize":{"w":127,"h":106},"duration":62.5},
+    "plague_08": {"frame":{"x":395,"y":112,"w":127,"h":106},"spriteSourceSize":{"x":0,"y":0,"w":127,"h":106},"sourceSize":{"w":127,"h":106},"duration":62.5},
+    "shock_01": {"frame":{"x":2,"y":222,"w":134,"h":79},"spriteSourceSize":{"x":0,"y":0,"w":134,"h":79},"sourceSize":{"w":134,"h":79},"duration":45},
+    "shock_02": {"frame":{"x":140,"y":222,"w":134,"h":79},"spriteSourceSize":{"x":0,"y":0,"w":134,"h":79},"sourceSize":{"w":134,"h":79},"duration":45},
+    "shock_03": {"frame":{"x":278,"y":222,"w":134,"h":79},"spriteSourceSize":{"x":0,"y":0,"w":134,"h":79},"sourceSize":{"w":134,"h":79},"duration":45},
+    "shock_04": {"frame":{"x":416,"y":222,"w":134,"h":79},"spriteSourceSize":{"x":0,"y":0,"w":134,"h":79},"sourceSize":{"w":134,"h":79},"duration":45},
+    "shock_05": {"frame":{"x":2,"y":305,"w":134,"h":79},"spriteSourceSize":{"x":0,"y":0,"w":134,"h":79},"sourceSize":{"w":134,"h":79},"duration":45},
+    "shock_06": {"frame":{"x":140,"y":305,"w":134,"h":79},"spriteSourceSize":{"x":0,"y":0,"w":134,"h":79},"sourceSize":{"w":134,"h":79},"duration":45},
+    "shock_07": {"frame":{"x":278,"y":305,"w":134,"h":79},"spriteSourceSize":{"x":0,"y":0,"w":134,"h":79},"sourceSize":{"w":134,"h":79},"duration":45},
+    "shock_08": {"frame":{"x":416,"y":305,"w":134,"h":79},"spriteSourceSize":{"x":0,"y":0,"w":134,"h":79},"sourceSize":{"w":134,"h":79},"duration":45},
+    "gravity_01": {"frame":{"x":2,"y":388,"w":97,"h":82},"spriteSourceSize":{"x":0,"y":0,"w":97,"h":82},"sourceSize":{"w":97,"h":82},"duration":65},
+    "gravity_02": {"frame":{"x":103,"y":388,"w":97,"h":82},"spriteSourceSize":{"x":0,"y":0,"w":97,"h":82},"sourceSize":{"w":97,"h":82},"duration":65},
+    "gravity_03": {"frame":{"x":204,"y":388,"w":97,"h":82},"spriteSourceSize":{"x":0,"y":0,"w":97,"h":82},"sourceSize":{"w":97,"h":82},"duration":65},
+    "gravity_04": {"frame":{"x":305,"y":388,"w":97,"h":82},"spriteSourceSize":{"x":0,"y":0,"w":97,"h":82},"sourceSize":{"w":97,"h":82},"duration":65},
+    "gravity_05": {"frame":{"x":2,"y":474,"w":97,"h":82},"spriteSourceSize":{"x":0,"y":0,"w":97,"h":82},"sourceSize":{"w":97,"h":82},"duration":65},
+    "gravity_06": {"frame":{"x":103,"y":474,"w":97,"h":82},"spriteSourceSize":{"x":0,"y":0,"w":97,"h":82},"sourceSize":{"w":97,"h":82},"duration":65},
+    "gravity_07": {"frame":{"x":204,"y":474,"w":97,"h":82},"spriteSourceSize":{"x":0,"y":0,"w":97,"h":82},"sourceSize":{"w":97,"h":82},"duration":65},
+    "gravity_08": {"frame":{"x":305,"y":474,"w":97,"h":82},"spriteSourceSize":{"x":0,"y":0,"w":97,"h":82},"sourceSize":{"w":97,"h":82},"duration":65}
+  },
+  "animations": [{"name":"plague","frames":["plague_01","plague_02","plague_03","plague_04","plague_05","plague_06","plague_07","plague_08"],"repeat":1,"fps":16},{"name":"shock","frames":["shock_01","shock_02","shock_03","shock_04","shock_05","shock_06","shock_07","shock_08"],"repeat":1,"fps":22.22222222222222},{"name":"gravity","frames":["gravity_01","gravity_02","gravity_03","gravity_04","gravity_05","gravity_06","gravity_07","gravity_08"],"repeat":1,"fps":15.384615384615383}],
+  "meta": {"image":"curse.png","size":{"w":552,"h":558}}
+}

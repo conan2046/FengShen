@@ -96,7 +96,7 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets)
     local report={rooms={},kills=0,souls=0,drops={},revived=0,frames=0}
     local view={core=core,rt=rt,report=report,floor=floor,effects={},bag=bag}
     core.events.onMonsterHurt=function(m,damage)
-        if activity and activity.hurt then activity.hurt(m,damage,report) end
+        if activity and activity.hurt then activity.hurt(m,damage,report,core) end
         if damage>0 and not view.room.firstHit then view.room.firstHit=damage end
     end
     if activity and activity.setup then activity.setup(view) end

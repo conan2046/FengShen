@@ -243,7 +243,14 @@ return function(M, ctx)
             if M.rt then M.PauseImpact(ctx.battle.player,target,false) end
         end
         ctx.battle.events.onRuneImpact=function(family,target)
-            M.SkillEffects.Impact(ctx.view.skillEffects,{familyId=family},target)
+            if family==12 or family==2 then
+                M.SkillEffects.CombatEffect(ctx.view.skillEffects,ctx.battle,M.SkillEffects.families[family],target)
+            else
+                M.SkillEffects.Impact(ctx.view.skillEffects,{familyId=family},target)
+            end
+        end
+        ctx.battle.events.onCombatEffect=function(id,target,index,minor)
+            M.SkillEffects.CombatEffect(ctx.view.skillEffects,ctx.battle,id,target,index,minor)
         end
         ctx.battle.events.onSkillHeal=function(sk,player) M.SkillEffects.Heal(ctx.view.skillEffects,sk,player) end
         ctx.battle.events.onSkillCastSkipped = function(sk, reason)
@@ -352,6 +359,8 @@ return function(M, ctx)
             end
         end
         ctx.battle.events.onBossSkill = function(monster)
+            M.SkillEffects.CombatEffect(ctx.view.skillEffects,ctx.battle,"mark",ctx.battle.player)
+            M.SkillEffects.CombatEffect(ctx.view.skillEffects,ctx.battle,"slam",ctx.battle.player)
             if monster and monster._w then
                 local bounds=monster._w:GetAbsoluteLayout()
                 M.SpawnFloat(bounds.x+bounds.w/2,bounds.y,'猛击',{255,190,90,255},true,false,nil,true)

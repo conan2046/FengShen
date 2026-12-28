@@ -162,12 +162,15 @@ function M.fight(st,v,play,pets)
         atk,def=m.atk,m.def
         update(m)
     end
-    function activity.hurt(m,amount,r)
+    function activity.hurt(m,amount,r,core)
         if amount<=0 then return end
         damage=damage+math.min(uint(amount),limit-damage)
         local before=n
         n=M.bars(tiers,damage)
-        if n~=before then update(m) end
+        if n~=before then
+            update(m)
+            if core and tiers[n+1] then core:emit("onCombatEffect","phase",m) end
+        end
         r.damage,r.boxes=damage,n
     end
     function activity.run(fight,r)

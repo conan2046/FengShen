@@ -1,0 +1,22 @@
+{
+  "frames": {
+    "frost_01": {"frame":{"x":2,"y":2,"w":126,"h":89},"spriteSourceSize":{"x":0,"y":0,"w":126,"h":89},"sourceSize":{"w":126,"h":89},"duration":47.5},
+    "frost_02": {"frame":{"x":132,"y":2,"w":126,"h":89},"spriteSourceSize":{"x":0,"y":0,"w":126,"h":89},"sourceSize":{"w":126,"h":89},"duration":47.5},
+    "frost_03": {"frame":{"x":262,"y":2,"w":126,"h":89},"spriteSourceSize":{"x":0,"y":0,"w":126,"h":89},"sourceSize":{"w":126,"h":89},"duration":47.5},
+    "frost_04": {"frame":{"x":392,"y":2,"w":126,"h":89},"spriteSourceSize":{"x":0,"y":0,"w":126,"h":89},"sourceSize":{"w":126,"h":89},"duration":47.5},
+    "frost_05": {"frame":{"x":2,"y":95,"w":126,"h":89},"spriteSourceSize":{"x":0,"y":0,"w":126,"h":89},"sourceSize":{"w":126,"h":89},"duration":47.5},
+    "frost_06": {"frame":{"x":132,"y":95,"w":126,"h":89},"spriteSourceSize":{"x":0,"y":0,"w":126,"h":89},"sourceSize":{"w":126,"h":89},"duration":47.5},
+    "frost_07": {"frame":{"x":262,"y":95,"w":126,"h":89},"spriteSourceSize":{"x":0,"y":0,"w":126,"h":89},"sourceSize":{"w":126,"h":89},"duration":47.5},
+    "frost_08": {"frame":{"x":392,"y":95,"w":126,"h":89},"spriteSourceSize":{"x":0,"y":0,"w":126,"h":89},"sourceSize":{"w":126,"h":89},"duration":47.5},
+    "cyclone_01": {"frame":{"x":2,"y":188,"w":97,"h":122},"spriteSourceSize":{"x":0,"y":0,"w":97,"h":122},"sourceSize":{"w":97,"h":122},"duration":56.25},
+    "cyclone_02": {"frame":{"x":103,"y":188,"w":97,"h":122},"spriteSourceSize":{"x":0,"y":0,"w":97,"h":122},"sourceSize":{"w":97,"h":122},"duration":56.25},
+    "cyclone_03": {"frame":{"x":204,"y":188,"w":97,"h":122},"spriteSourceSize":{"x":0,"y":0,"w":97,"h":122},"sourceSize":{"w":97,"h":122},"duration":56.25},
+    "cyclone_04": {"frame":{"x":305,"y":188,"w":97,"h":122},"spriteSourceSize":{"x":0,"y":0,"w":97,"h":122},"sourceSize":{"w":97,"h":122},"duration":56.25},
+    "cyclone_05": {"frame":{"x":2,"y":314,"w":97,"h":122},"spriteSourceSize":{"x":0,"y":0,"w":97,"h":122},"sourceSize":{"w":97,"h":122},"duration":56.25},
+    "cyclone_06": {"frame":{"x":103,"y":314,"w":97,"h":122},"spriteSourceSize":{"x":0,"y":0,"w":97,"h":122},"sourceSize":{"w":97,"h":122},"duration":56.25},
+    "cyclone_07": {"frame":{"x":204,"y":314,"w":97,"h":122},"spriteSourceSize":{"x":0,"y":0,"w":97,"h":122},"sourceSize":{"w":97,"h":122},"duration":56.25},
+    "cyclone_08": {"frame":{"x":305,"y":314,"w":97,"h":122},"spriteSourceSize":{"x":0,"y":0,"w":97,"h":122},"sourceSize":{"w":97,"h":122},"duration":56.25}
+  },
+  "animations": [{"name":"frost","frames":["frost_01","frost_02","frost_03","frost_04","frost_05","frost_06","frost_07","frost_08"],"repeat":1,"fps":21.05263157894737},{"name":"cyclone","frames":["cyclone_01","cyclone_02","cyclone_03","cyclone_04","cyclone_05","cyclone_06","cyclone_07","cyclone_08"],"repeat":1,"fps":17.77777777777778}],
+  "meta": {"image":"elements.png","size":{"w":520,"h":438}}
+}

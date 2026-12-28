@@ -60,9 +60,11 @@ function M.roll(f,kind,rng)
     return out
 end
 
-local function heal(m,n)
+local function heal(m,n,core)
     if m.alive and m.hp>0 then
+        local before=m.hp
         m.hp=math.min(m.maxHp,m.hp+math.floor(n+.5))
+        if core and m.hp>before then core:emit("onCombatEffect","regen",m) end
     end
 end
 
@@ -134,19 +136,20 @@ function M.control(m,t)
     return true
 end
 
-function M.dotApplied(m)
+function M.dotApplied(m,core)
     local s=m.riftAffix
     local d=s and s.has[70067]
     if d and s.regens<d.stacks then
         s.regens=s.regens+1
-        heal(m,(m.maxHp-m.hp)*d.params[1]/10000)
+        heal(m,(m.maxHp-m.hp)*d.params[1]/10000,core)
     end
 end
 
-function M.block(m,c)
+function M.block(m,c,core)
     local s=m.riftAffix
     if s and s.shields>0 and c.kind~="HurtDot" and c.kind~="HurtCa" then
         s.shields=s.shields-1
+        if core and s.shields==0 then core:emit("onCombatEffect","shatter",m) end
         return true
     end
 end
@@ -157,10 +160,12 @@ local function hurt(core,m,n,c)
     local h=s.has
     if direct and h[70072] and c.usage==2 and t>=(s.reflect or 0) and core.player.hp>0 then
         s.reflect=t+h[70072].ms/1000
+        core:emit("onCombatEffect","reflect",m)
         core:applyDamage(core.player,math.floor(n*h[70072].params[1]/10000+.5),h[70072].nameCN,false,m)
     end
     if not m.alive then return end
     if direct and h[70052] and s.rage<h[70052].stacks then
+        if s.rage==0 then core:emit("onCombatEffect","phase",m) end
         s.rage=s.rage+1
         refresh(m)
     end
@@ -188,7 +193,7 @@ function M.install(core,f,seed)
             local s=attacker.riftAffix
             local d=s.has[70075]
             if d and not s.exposed and source==attacker.name then
-                heal(attacker,(before-target.hp)*d.params[4]/10000)
+                heal(attacker,(before-target.hp)*d.params[4]/10000,self)
             end
         end
         return result
@@ -210,10 +215,11 @@ M.cleanse=cleanse
 local function pulse(core,m,s,d,t)
     local id,p=d.id,d.params
     if id==70065 then s.shields=d.stacks
-    elseif id==70051 then cleanse(m)
+    elseif id==70051 then cleanse(m);core:emit("onCombatEffect","restore",m)
     elseif id==70050 then
-        if s.recoverUntil and t<=s.recoverUntil+1e-7 then heal(m,m.maxHp*p[2]/10000) end
+        if s.recoverUntil and t<=s.recoverUntil+1e-7 then heal(m,m.maxHp*p[2]/10000,core) end
     elseif id==70030 then
+        core:emit("onCombatEffect","rally",m)
         for _,v in ipairs(core.monsters) do
             if v.alive and math.abs(v.rt.wx-m.rt.wx)<=d.radius then
                 v.riftAffix.command=t+d.duration/1000
@@ -222,13 +228,21 @@ local function pulse(core,m,s,d,t)
         end
     elseif math.abs(m.rt.wx-core.realtimePosition.distance)<=d.radius then
         if id==70001 or id==70002 then
+            core:emit("onCombatEffect",id==70001 and "plague" or "shock",core.player)
             local panel=core.run.riftPanel
             local raw=require("hero_damage").elementalBase(m.heroPanel,panel,p[2])*p[1]/10000
             local n=require("hero_skill_battle").receive(core,m,raw,{kind="HurtDot",trueHit=true})
             if n>0 then core:applyDamage(core.player,math.floor(n+.5),d.nameCN,false,m) end
-        elseif id==70040 then core.riftSlowTo=t+d.duration/1000
-        elseif id==70041 then core.riftDrainTo=t+d.duration/1000
-        elseif id==70042 then core.riftWitherTo=t+d.duration/1000 end
+        elseif id==70040 then
+            core.riftSlowTo=t+d.duration/1000
+            core:emit("onCombatEffect","gravity",core.player)
+        elseif id==70041 then
+            core.riftDrainTo=t+d.duration/1000
+            core:emit("onCombatEffect","gravity",core.player)
+        elseif id==70042 then
+            core.riftWitherTo=t+d.duration/1000
+            core:emit("onCombatEffect","plague",core.player)
+        end
     end
 end
 

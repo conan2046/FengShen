@@ -1,5 +1,6 @@
--- 旧技能素材表现层。只读取实体位置/施法进度，不结算伤害，不使用战斗随机数。
+-- 主线和独立战斗共用的帧图播放器。只读取实体位置/施法进度，不结算伤害。
 local M = {}
+local Combat=require("combat_effects")
 M.attackScale = 1.5 -- 用户本轮试调：飞行弹和攻击命中特效统一放大。
 M.attackPlaybackRate = 1.5 -- 只加快攻击表现，施法前导仍与真实命中时刻对齐。
 M.healScale = 1.2 -- 与护盾共用定位中心，尺寸独立。
@@ -10,15 +11,14 @@ M.clips = {
     slash = {src="image/skill/slash/skill_1_h.sprite.json", w=330,h=330,ox=165,oy=165,n=6,step=1/6,size=1.15},
     -- 旋风飞剑命中即出现短促光点；复用已有图集，不增加战斗判定。
     wind_hit = {src="image/skill/slash/skill_1_h.sprite.json", w=330,h=330,ox=165,oy=165,n=3,step=1/12,size=.7},
-    flame = {src="image/skill/flame/skill_304_sf1_hit.sprite.json", w=491,h=318,ox=261,oy=181,n=6,step=4/30,size=1.25,ground=true,contact=3},
     blood = {src="image/skill/blood/skill_49_c.sprite.json", w=235,h=160,ox=117.5,oy=80,n=7,step=.1,size=1.1},
     meteor = {src="image/skill/meteor/skill_Z_skill5_hit.sprite.json", w=354,h=637,ox=177,oy=513,n=12,step=2/30,size=1.8,displayScale=3,ground=true,contact=6,groundFromFrame=6},
-    storm = {src="image/skill/storm/skill_43_h.sprite.json", w=306,h=581,ox=153,oy=505,n=12,step=4/30,size=1.8,displayScale=2,ground=true,contact=2},
     titan = {src="image/skill/titan/skill_202_sf2_hit.sprite.json", w=221,h=217,ox=110,oy=158,n=6,step=4/30,size=1.25,ground=true,contact=2},
     god = {src="image/skill/god/skill_201_sf1_hit.sprite.json", w=345,h=596,ox=161,oy=524,n=7,step=.1,size=1.8,ground=true,contact=3},
     execution = {src="image/skill/execution/skill_401_sf1_hit.sprite.json", w=313,h=255,ox=158,oy=129,n=5,step=.1,size=1.15},
     heal = {src="image/skill/heal/skill_cure_commen.sprite.json", w=212,h=335,ox=104,oy=236,n=6,step=.1,size=1.08,heal=true},
 }
+Combat.register(M.clips)
 M.families = {[1]="slash",[2]="flame",[3]="blood",[5]="wind_hit",[7]="heal",[8]="meteor",
     [12]="storm",[13]="titan",[14]="god",[16]="execution"}
 
@@ -28,6 +28,7 @@ end
 
 local function release(state, index)
     local e = table.remove(state.active,index)
+    if e.liveTick then state.held[e.target][e.key]=nil end
     e.widget:SetVisible(false)
     e.widget:Stop()
     state.pool[e.key] = state.pool[e.key] or {}
@@ -40,12 +41,14 @@ function M.Clear(state)
     for _,list in pairs(state.pool) do for _,w in ipairs(list) do w:Destroy() end end
     state.active,state.pool,state.count = {},{},0
     state.warmQueue,state.warmPending,state.queued = nil,nil,nil
+    state.held,state.nextBurst,state.sparks=nil,nil,0
 end
 
 -- 换波只回收活动效果；场景仍在时保留控件，避免下一波命中帧集中重建。
 function M.Reset(state)
     if not state then return end
     for i=#state.active,1,-1 do release(state,i) end
+    state.held,state.nextBurst,state.sparks=nil,nil,0
 end
 
 --- 预热排队：把已装配特效的图集解码与控件创建分摊到后续帧（每帧一项），
@@ -75,7 +78,9 @@ function M.WarmHero(state,st)
     local rune=require("hero_rune")
     for _,sid in pairs(st.skills.active or {}) do
         local id=tonumber(sid)
+        Combat.warm(state,id,enqueue)
         local v=rune.equipped(st,id)
+        if v==1052 then enqueue(state,"cyclone") end
         if id==1150 or (id==1060 and v) then enqueue(state,"storm") end
         local routes=v and rune.cfg.routes[v*10+rune.info(st,v)]
         for _,route in ipairs(routes and routes.routes or {}) do
@@ -83,6 +88,7 @@ function M.WarmHero(state,st)
             for _,hit in ipairs(action and action.strikes or {}) do
                 local spec=rune.cfg.damage[hit[2]]
                 if spec and spec.element==4 then enqueue(state,"flame") end
+                if spec and spec.element==5 then enqueue(state,"frost") end
                 if spec and spec.element==6 then enqueue(state,"god") end
             end
         end
@@ -151,7 +157,7 @@ function M.WarmTick(state,dt,paused)
     -- 预缴 GPU 上传：nvgCreateImage 只做 CPU 解码，WebGL 真正上传发生在首次绘制。
     -- 隐藏控件永不首绘，会把上传欠账留到施法显示帧。让 1x1 控件在场景内（0,0）先绘制
     -- 几帧强制上传纹理，再收回隐藏；1px 无填充率代价，且在裁剪区内不会被剔除。
-    widget:GotoAndStop("effect_01")
+    widget:GotoAndStop(clip.keys and clip.keys[1] or "effect_01")
     widget.__frame = 1
     widget.__warmPending = true
     widget:SetStyle({ left = 0, top = 0 })
@@ -168,7 +174,21 @@ local function place(state,e)
     if not pose then return false end
     local cfg = M.clips[e.key]
     local x,y,w,h
-    if cfg.heal and pose.shield then
+    if cfg.keys then
+        w=math.min(cfg.w*1.5,math.max(cfg.w*.88,pose.h*cfg.scale))
+        h=w*cfg.h/cfg.w
+        x=pose.x-w*.5
+        if e.sweep then
+            -- 剑刃从迎击面掠过身体，末段随剑尖穿出。伤害仍只取真实命中。
+            x=x+e.sweep*w*((e.frame or 1)-3)*.08
+        end
+        if e.key=="dizzy" then
+            y=math.max(2,(pose.hpTop or pose.feet-pose.h-28)-h-7)
+        else
+            local center=cfg.pivot==.5 or e.key=="wound"
+            y=pose.feet-pose.h*(center and .48 or .09)-h*cfg.pivot
+        end
+    elseif cfg.heal and pose.shield then
         -- 回春与护盾共用定位中心，分别按自己的尺寸显示。
         local s = pose.heal or pose.shield
         h = s.h; w = h*cfg.w/cfg.h
@@ -203,7 +223,7 @@ end
 local function frame(e,index)
     local cfg=M.clips[e.key]
     index = math.max(1,math.min(cfg.n,index))
-    local layer=cfg.groundFromFrame and index>=cfg.groundFromFrame and -1 or 2
+    local layer=cfg.layer or (cfg.groundFromFrame and index>=cfg.groundFromFrame and -1 or 2)
     if e.layer~=layer then
         e.widget:SetStyle({zIndex=layer}) -- 角色为0层；地面先画，飞行/普通命中后画。
         e.layer=layer
@@ -211,7 +231,7 @@ local function frame(e,index)
     -- 停帧状态记在 widget 上：池复用的控件若已停在目标帧，跳过 GotoAndStop
     -- （每次施帧一次字符串拼键+图集查找，web 的无 JIT Lua 放大明显）。
     if e.widget.__frame ~= index then
-        e.widget:GotoAndStop(string.format("effect_%02d",index))
+        e.widget:GotoAndStop(cfg.keys and cfg.keys[index] or string.format("effect_%02d",index))
         e.widget.__frame = index
     end
     e.frame = index
@@ -219,7 +239,12 @@ end
 
 local function spawn(state,key,target,source,hidden)
     if not state or not M.clips[key] or not state.pose(target) then return end
-    if #state.active >= state.limit then release(state,1) end
+    if #state.active >= state.limit then
+        local i=1
+        while state.active[i] and state.active[i].liveTick do i=i+1 end
+        if not state.active[i] then return end
+        release(state,i)
+    end
     local list = state.pool[key]
     local widget = list and table.remove(list, 1)
     if widget then
@@ -246,6 +271,13 @@ local function spawn(state,key,target,source,hidden)
     if not M.clips[key].flight then place(state,e) end
     widget:SetVisible(not hidden) -- 帧、尺寸就绪后再显示；排队前导可延迟显现。
     return e
+end
+
+function M.CombatEffect(state,core,id,target,index,minor)
+    return Combat.play(state,core,id,target,index,minor,spawn)
+end
+function M.SyncCombat(state,core)
+    Combat.sync(state,core,spawn,release,enqueue)
 end
 
 -- 只给真实排队施法预播前导。即时追加技能在真实命中时从接触帧播放。
@@ -338,10 +370,13 @@ function M.Update(state,dt,speed)
     for i=#state.active,1,-1 do
         local e=state.active[i]
         local cfg=M.clips[e.key]
-        local rate=cfg.heal and 1 or M.attackPlaybackRate
+        local rate=(cfg.heal or cfg.keys) and 1 or M.attackPlaybackRate
         e.elapsed=e.elapsed+dt*((cfg.flight or e.pre) and 1 or rate)
         local expired=false
-        if e.pre then
+        if e.liveTick then
+            e.elapsed=e.elapsed%(cfg.n*cfg.step)
+            frame(e,1+math.floor(e.elapsed/cfg.step))
+        elseif e.pre then
             if e.cast.struck then expired=true
             else
                 local preTime=e.cast.t-(e.preStart or 0)

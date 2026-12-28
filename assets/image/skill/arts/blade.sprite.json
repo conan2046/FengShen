@@ -1,0 +1,30 @@
+{
+  "frames": {
+    "arc_01": {"frame":{"x":2,"y":2,"w":140,"h":108},"spriteSourceSize":{"x":0,"y":0,"w":140,"h":108},"sourceSize":{"w":140,"h":108},"duration":30},
+    "arc_02": {"frame":{"x":146,"y":2,"w":140,"h":108},"spriteSourceSize":{"x":0,"y":0,"w":140,"h":108},"sourceSize":{"w":140,"h":108},"duration":30},
+    "arc_03": {"frame":{"x":290,"y":2,"w":140,"h":108},"spriteSourceSize":{"x":0,"y":0,"w":140,"h":108},"sourceSize":{"w":140,"h":108},"duration":30},
+    "arc_04": {"frame":{"x":434,"y":2,"w":140,"h":108},"spriteSourceSize":{"x":0,"y":0,"w":140,"h":108},"sourceSize":{"w":140,"h":108},"duration":30},
+    "arc_05": {"frame":{"x":2,"y":114,"w":140,"h":108},"spriteSourceSize":{"x":0,"y":0,"w":140,"h":108},"sourceSize":{"w":140,"h":108},"duration":30},
+    "arc_06": {"frame":{"x":146,"y":114,"w":140,"h":108},"spriteSourceSize":{"x":0,"y":0,"w":140,"h":108},"sourceSize":{"w":140,"h":108},"duration":30},
+    "arc_07": {"frame":{"x":290,"y":114,"w":140,"h":108},"spriteSourceSize":{"x":0,"y":0,"w":140,"h":108},"sourceSize":{"w":140,"h":108},"duration":30},
+    "arc_08": {"frame":{"x":434,"y":114,"w":140,"h":108},"spriteSourceSize":{"x":0,"y":0,"w":140,"h":108},"sourceSize":{"w":140,"h":108},"duration":30},
+    "spin_01": {"frame":{"x":2,"y":226,"w":154,"h":126},"spriteSourceSize":{"x":0,"y":0,"w":154,"h":126},"sourceSize":{"w":154,"h":126},"duration":37.5},
+    "spin_02": {"frame":{"x":160,"y":226,"w":154,"h":126},"spriteSourceSize":{"x":0,"y":0,"w":154,"h":126},"sourceSize":{"w":154,"h":126},"duration":37.5},
+    "spin_03": {"frame":{"x":318,"y":226,"w":154,"h":126},"spriteSourceSize":{"x":0,"y":0,"w":154,"h":126},"sourceSize":{"w":154,"h":126},"duration":37.5},
+    "spin_04": {"frame":{"x":476,"y":226,"w":154,"h":126},"spriteSourceSize":{"x":0,"y":0,"w":154,"h":126},"sourceSize":{"w":154,"h":126},"duration":37.5},
+    "spin_05": {"frame":{"x":2,"y":356,"w":154,"h":126},"spriteSourceSize":{"x":0,"y":0,"w":154,"h":126},"sourceSize":{"w":154,"h":126},"duration":37.5},
+    "spin_06": {"frame":{"x":160,"y":356,"w":154,"h":126},"spriteSourceSize":{"x":0,"y":0,"w":154,"h":126},"sourceSize":{"w":154,"h":126},"duration":37.5},
+    "spin_07": {"frame":{"x":318,"y":356,"w":154,"h":126},"spriteSourceSize":{"x":0,"y":0,"w":154,"h":126},"sourceSize":{"w":154,"h":126},"duration":37.5},
+    "spin_08": {"frame":{"x":476,"y":356,"w":154,"h":126},"spriteSourceSize":{"x":0,"y":0,"w":154,"h":126},"sourceSize":{"w":154,"h":126},"duration":37.5},
+    "wound_01": {"frame":{"x":2,"y":486,"w":49,"h":45},"spriteSourceSize":{"x":0,"y":0,"w":49,"h":45},"sourceSize":{"w":49,"h":45},"duration":32.5},
+    "wound_02": {"frame":{"x":55,"y":486,"w":49,"h":45},"spriteSourceSize":{"x":0,"y":0,"w":49,"h":45},"sourceSize":{"w":49,"h":45},"duration":32.5},
+    "wound_03": {"frame":{"x":108,"y":486,"w":49,"h":45},"spriteSourceSize":{"x":0,"y":0,"w":49,"h":45},"sourceSize":{"w":49,"h":45},"duration":32.5},
+    "wound_04": {"frame":{"x":161,"y":486,"w":49,"h":45},"spriteSourceSize":{"x":0,"y":0,"w":49,"h":45},"sourceSize":{"w":49,"h":45},"duration":32.5},
+    "wound_05": {"frame":{"x":2,"y":535,"w":49,"h":45},"spriteSourceSize":{"x":0,"y":0,"w":49,"h":45},"sourceSize":{"w":49,"h":45},"duration":32.5},
+    "wound_06": {"frame":{"x":55,"y":535,"w":49,"h":45},"spriteSourceSize":{"x":0,"y":0,"w":49,"h":45},"sourceSize":{"w":49,"h":45},"duration":32.5},
+    "wound_07": {"frame":{"x":108,"y":535,"w":49,"h":45},"spriteSourceSize":{"x":0,"y":0,"w":49,"h":45},"sourceSize":{"w":49,"h":45},"duration":32.5},
+    "wound_08": {"frame":{"x":161,"y":535,"w":49,"h":45},"spriteSourceSize":{"x":0,"y":0,"w":49,"h":45},"sourceSize":{"w":49,"h":45},"duration":32.5}
+  },
+  "animations": [{"name":"arc","frames":["arc_01","arc_02","arc_03","arc_04","arc_05","arc_06","arc_07","arc_08"],"repeat":1,"fps":33.333333333333336},{"name":"spin","frames":["spin_01","spin_02","spin_03","spin_04","spin_05","spin_06","spin_07","spin_08"],"repeat":1,"fps":26.666666666666668},{"name":"wound","frames":["wound_01","wound_02","wound_03","wound_04","wound_05","wound_06","wound_07","wound_08"],"repeat":1,"fps":30.769230769230766}],
+  "meta": {"image":"blade.png","size":{"w":632,"h":582}}
+}

@@ -1,0 +1,22 @@
+{
+  "frames": {
+    "summon_01": {"frame":{"x":2,"y":2,"w":158,"h":165},"spriteSourceSize":{"x":0,"y":0,"w":158,"h":165},"sourceSize":{"w":158,"h":165},"duration":90},
+    "summon_02": {"frame":{"x":164,"y":2,"w":158,"h":165},"spriteSourceSize":{"x":0,"y":0,"w":158,"h":165},"sourceSize":{"w":158,"h":165},"duration":90},
+    "summon_03": {"frame":{"x":326,"y":2,"w":158,"h":165},"spriteSourceSize":{"x":0,"y":0,"w":158,"h":165},"sourceSize":{"w":158,"h":165},"duration":90},
+    "summon_04": {"frame":{"x":488,"y":2,"w":158,"h":165},"spriteSourceSize":{"x":0,"y":0,"w":158,"h":165},"sourceSize":{"w":158,"h":165},"duration":90},
+    "summon_05": {"frame":{"x":2,"y":171,"w":158,"h":165},"spriteSourceSize":{"x":0,"y":0,"w":158,"h":165},"sourceSize":{"w":158,"h":165},"duration":90},
+    "summon_06": {"frame":{"x":164,"y":171,"w":158,"h":165},"spriteSourceSize":{"x":0,"y":0,"w":158,"h":165},"sourceSize":{"w":158,"h":165},"duration":90},
+    "summon_07": {"frame":{"x":326,"y":171,"w":158,"h":165},"spriteSourceSize":{"x":0,"y":0,"w":158,"h":165},"sourceSize":{"w":158,"h":165},"duration":90},
+    "summon_08": {"frame":{"x":488,"y":171,"w":158,"h":165},"spriteSourceSize":{"x":0,"y":0,"w":158,"h":165},"sourceSize":{"w":158,"h":165},"duration":90},
+    "ascend_01": {"frame":{"x":2,"y":340,"w":78,"h":166},"spriteSourceSize":{"x":0,"y":0,"w":78,"h":166},"sourceSize":{"w":78,"h":166},"duration":75},
+    "ascend_02": {"frame":{"x":84,"y":340,"w":78,"h":166},"spriteSourceSize":{"x":0,"y":0,"w":78,"h":166},"sourceSize":{"w":78,"h":166},"duration":75},
+    "ascend_03": {"frame":{"x":166,"y":340,"w":78,"h":166},"spriteSourceSize":{"x":0,"y":0,"w":78,"h":166},"sourceSize":{"w":78,"h":166},"duration":75},
+    "ascend_04": {"frame":{"x":248,"y":340,"w":78,"h":166},"spriteSourceSize":{"x":0,"y":0,"w":78,"h":166},"sourceSize":{"w":78,"h":166},"duration":75},
+    "ascend_05": {"frame":{"x":2,"y":510,"w":78,"h":166},"spriteSourceSize":{"x":0,"y":0,"w":78,"h":166},"sourceSize":{"w":78,"h":166},"duration":75},
+    "ascend_06": {"frame":{"x":84,"y":510,"w":78,"h":166},"spriteSourceSize":{"x":0,"y":0,"w":78,"h":166},"sourceSize":{"w":78,"h":166},"duration":75},
+    "ascend_07": {"frame":{"x":166,"y":510,"w":78,"h":166},"spriteSourceSize":{"x":0,"y":0,"w":78,"h":166},"sourceSize":{"w":78,"h":166},"duration":75},
+    "ascend_08": {"frame":{"x":248,"y":510,"w":78,"h":166},"spriteSourceSize":{"x":0,"y":0,"w":78,"h":166},"sourceSize":{"w":78,"h":166},"duration":75}
+  },
+  "animations": [{"name":"summon","frames":["summon_01","summon_02","summon_03","summon_04","summon_05","summon_06","summon_07","summon_08"],"repeat":1,"fps":11.11111111111111},{"name":"ascend","frames":["ascend_01","ascend_02","ascend_03","ascend_04","ascend_05","ascend_06","ascend_07","ascend_08"],"repeat":1,"fps":13.333333333333334}],
+  "meta": {"image":"call.png","size":{"w":648,"h":678}}
+}

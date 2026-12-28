@@ -408,7 +408,7 @@ function M.wound(core,x,m,owner,a,b,id,c)
         end
     end
     B.add(require("hero_spirit_attacks").pool(m,core.time),owner,a,b,id,c)
-    if core.riftAffixes then core.riftAffixes.dotApplied(m) end
+    if core.riftAffixes then core.riftAffixes.dotApplied(m,core) end
 end
 
 -- 神通切换只撤销对应招式的免控，保留秘境独立触发的时间。

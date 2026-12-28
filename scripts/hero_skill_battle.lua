@@ -95,7 +95,11 @@ local function random(core)
 end
 local function recover(core,rate)
     local p=core.player
-    if p.hp>0 and p.hp<p.maxHp then core:healPlayer(H.treatment(require("hero_gear_battle").panel(core),(p.maxHp-p.hp)*rate)) end
+    if p.hp>0 and p.hp<p.maxHp then
+        local before=p.hp
+        core:healPlayer(H.treatment(require("hero_gear_battle").panel(core),(p.maxHp-p.hp)*rate))
+        if p.hp>before then core:emit("onCombatEffect","regen",p) end
+    end
 end
 local function courage(x,t)
     if not x.pass[1002] then return end
@@ -242,8 +246,11 @@ end
 local function conditions(core,x,a)
     if x.nextCheck and core.time<x.nextCheck then return end
     local p=core.player
+    local lowHp,lowEnergy=x.lowHp,x.lowEnergy
     x.lowHp=x.pass[1004] and p.hp*10000<=p.maxHp*x.effects[1004].threshold
     x.lowEnergy=x.pass[1008] and x.energy*10000<=A.get(a,94)*x.effects[1008].threshold
+    if x.lowHp and not lowHp then core:emit("onCombatEffect","guard",p) end
+    if x.lowEnergy and not lowEnergy then core:emit("onCombatEffect","restore",p) end
     x.nextCheck=core.time+.5
 end
 
@@ -485,7 +492,7 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
         c.hurtAddScale,c.matchedLayers={0},0
         if t<x.spin then a=overlay(a,{[75]=3000}) end
     end
-    if core.riftAffixes and core.riftAffixes.block(m,c) then return nil end
+    if core.riftAffixes and core.riftAffixes.block(m,c,core) then return nil end
     if not ally and c.kind=="HurtSkill" then Mastery.before(x,m,a,c) end
     if cast then cast.element=c.element end
     local result=(c.kind=="HurtDot" and D.dot or D.direct)(a,b,c,x.random)
@@ -503,6 +510,9 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
     -- 只在对应伤害真正结算时给出表现通知。群攻与密集多段共用特效，不合并伤害。
     local family=c.element=="EleThunder" and 14 or c.element=="EleFire" and 2
         or s.id==1150 and cast and 12 or s.id==1060 and cast and cast.proc and 12
+    if eid==411 or c.element=="EleIce" and c.kind~="HurtDot" then
+        core:emit("onCombatEffect","frost",m)
+    end
     if family and c.kind~="HurtDot" then
         x.nextFx=x.nextFx or {}
         if t>=(x.nextFx[family] or 0) then
@@ -595,7 +605,7 @@ local function ignite(core,x,cast,m,eid)
     -- 已经附着的灼烧独立计时，换招不能留下永远不清理的 burns 标记。
     local token={owner=cast.owner,wave=cast.wave}
     m.burns[eid]=token
-    if core.riftAffixes then core.riftAffixes.dotApplied(m) end
+    if core.riftAffixes then core.riftAffixes.dotApplied(m,core) end
     if eid==106143 then m.pain=core.time+3 end
     for i=1,6 do
         later(x,token,core.time+i*.5,function()
@@ -632,7 +642,10 @@ local function tornado(core,x,cast,m)
             if not m.alive then
                 for _,other in ipairs(core.monsters) do if other.alive then m=other;break end end
             end
-            if m.alive then area(core,x,cast,m.rt.wx,z.radius,z.effect) end
+            if m.alive then
+                core:emit("onCombatEffect","cyclone",m)
+                area(core,x,cast,m.rt.wx,z.radius,z.effect)
+            end
         end)
     end
 end
@@ -924,6 +937,9 @@ function M.impact(core,cast,target)
         else x.rush=t+motion.travel/1000 end
         x.motion={start=t,origin=origin,delta=delta,wave=core.wave,duration=motion.travel/1000}
     end
+    if not x.parent and (id==1090 or id==1110 or id==1120 or id==1130 or id==1140) then
+        core:emit("onCombatEffect",id,core.player)
+    end
     if id==1090 then
         x.guard=t+6
         x.guardRate=v==1091 and max and .45 or .30
@@ -993,8 +1009,15 @@ function M.impact(core,cast,target)
             if travel then
                 center=id==1070 and origin+motion.distance*index*.2/(motion.travel/1000) or position(core)
             elseif id==1100 then center=origin end
+            local shown=false
+            if (travel and id==1080) or (id==1100 and not x.parent) then
+                core:emit("onCombatEffect",id,core.player,index)
+                shown=true
+            end
             for _,m in ipairs(core.monsters) do
                 if near(m,center,radius) and strike(core,x,cast,m,scale,eid) then
+                    core:emit("onCombatEffect",id,m,index,shown or x.parent~=nil)
+                    shown=true
                     if id==1100 then stun(core,x,a,m,1+(v==1101 and special and (max and 1 or .5) or 0)) end
                     if id==1070 and m.rt and m.tier~="boss" and not core.arena
                         and (not m.riftAffix or m.riftAffix.control(m,core.time,"push")) then
@@ -1214,7 +1237,11 @@ function M.receive(core,m,dmg,ctx)
         dmg,x.barrier=dmg-absorbed,x.barrier-absorbed
         endShield(core,x,t)
     end
-    if x.pass[1005] and x.random()<x.pass[1005] then x.energy=math.min(A.get(a,94),x.energy+5) end
+    if x.pass[1005] and x.random()<x.pass[1005] then
+        local before=x.energy
+        x.energy=math.min(A.get(a,94),x.energy+5)
+        if x.energy>before then core:emit("onCombatEffect","restore",core.player) end
+    end
     if not (ctx and ctx.resolved) and m.alive and A.get(a,74)>0 then
         local hit=D.thorns(a,source,{},x.random)
         if hit and hit.main<0 then

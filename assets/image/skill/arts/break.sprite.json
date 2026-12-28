@@ -1,0 +1,30 @@
+{
+  "frames": {
+    "exposed_01": {"frame":{"x":2,"y":2,"w":108,"h":94},"spriteSourceSize":{"x":0,"y":0,"w":108,"h":94},"sourceSize":{"w":108,"h":94},"duration":122.5},
+    "exposed_02": {"frame":{"x":114,"y":2,"w":108,"h":94},"spriteSourceSize":{"x":0,"y":0,"w":108,"h":94},"sourceSize":{"w":108,"h":94},"duration":122.5},
+    "exposed_03": {"frame":{"x":226,"y":2,"w":108,"h":94},"spriteSourceSize":{"x":0,"y":0,"w":108,"h":94},"sourceSize":{"w":108,"h":94},"duration":122.5},
+    "exposed_04": {"frame":{"x":338,"y":2,"w":108,"h":94},"spriteSourceSize":{"x":0,"y":0,"w":108,"h":94},"sourceSize":{"w":108,"h":94},"duration":122.5},
+    "exposed_05": {"frame":{"x":2,"y":100,"w":108,"h":94},"spriteSourceSize":{"x":0,"y":0,"w":108,"h":94},"sourceSize":{"w":108,"h":94},"duration":122.5},
+    "exposed_06": {"frame":{"x":114,"y":100,"w":108,"h":94},"spriteSourceSize":{"x":0,"y":0,"w":108,"h":94},"sourceSize":{"w":108,"h":94},"duration":122.5},
+    "exposed_07": {"frame":{"x":226,"y":100,"w":108,"h":94},"spriteSourceSize":{"x":0,"y":0,"w":108,"h":94},"sourceSize":{"w":108,"h":94},"duration":122.5},
+    "exposed_08": {"frame":{"x":338,"y":100,"w":108,"h":94},"spriteSourceSize":{"x":0,"y":0,"w":108,"h":94},"sourceSize":{"w":108,"h":94},"duration":122.5},
+    "phase_01": {"frame":{"x":2,"y":198,"w":122,"h":88},"spriteSourceSize":{"x":0,"y":0,"w":122,"h":88},"sourceSize":{"w":122,"h":88},"duration":77.5},
+    "phase_02": {"frame":{"x":128,"y":198,"w":122,"h":88},"spriteSourceSize":{"x":0,"y":0,"w":122,"h":88},"sourceSize":{"w":122,"h":88},"duration":77.5},
+    "phase_03": {"frame":{"x":254,"y":198,"w":122,"h":88},"spriteSourceSize":{"x":0,"y":0,"w":122,"h":88},"sourceSize":{"w":122,"h":88},"duration":77.5},
+    "phase_04": {"frame":{"x":380,"y":198,"w":122,"h":88},"spriteSourceSize":{"x":0,"y":0,"w":122,"h":88},"sourceSize":{"w":122,"h":88},"duration":77.5},
+    "phase_05": {"frame":{"x":2,"y":290,"w":122,"h":88},"spriteSourceSize":{"x":0,"y":0,"w":122,"h":88},"sourceSize":{"w":122,"h":88},"duration":77.5},
+    "phase_06": {"frame":{"x":128,"y":290,"w":122,"h":88},"spriteSourceSize":{"x":0,"y":0,"w":122,"h":88},"sourceSize":{"w":122,"h":88},"duration":77.5},
+    "phase_07": {"frame":{"x":254,"y":290,"w":122,"h":88},"spriteSourceSize":{"x":0,"y":0,"w":122,"h":88},"sourceSize":{"w":122,"h":88},"duration":77.5},
+    "phase_08": {"frame":{"x":380,"y":290,"w":122,"h":88},"spriteSourceSize":{"x":0,"y":0,"w":122,"h":88},"sourceSize":{"w":122,"h":88},"duration":77.5},
+    "shatter_01": {"frame":{"x":2,"y":382,"w":115,"h":119},"spriteSourceSize":{"x":0,"y":0,"w":115,"h":119},"sourceSize":{"w":115,"h":119},"duration":45},
+    "shatter_02": {"frame":{"x":121,"y":382,"w":115,"h":119},"spriteSourceSize":{"x":0,"y":0,"w":115,"h":119},"sourceSize":{"w":115,"h":119},"duration":45},
+    "shatter_03": {"frame":{"x":240,"y":382,"w":115,"h":119},"spriteSourceSize":{"x":0,"y":0,"w":115,"h":119},"sourceSize":{"w":115,"h":119},"duration":45},
+    "shatter_04": {"frame":{"x":359,"y":382,"w":115,"h":119},"spriteSourceSize":{"x":0,"y":0,"w":115,"h":119},"sourceSize":{"w":115,"h":119},"duration":45},
+    "shatter_05": {"frame":{"x":2,"y":505,"w":115,"h":119},"spriteSourceSize":{"x":0,"y":0,"w":115,"h":119},"sourceSize":{"w":115,"h":119},"duration":45},
+    "shatter_06": {"frame":{"x":121,"y":505,"w":115,"h":119},"spriteSourceSize":{"x":0,"y":0,"w":115,"h":119},"sourceSize":{"w":115,"h":119},"duration":45},
+    "shatter_07": {"frame":{"x":240,"y":505,"w":115,"h":119},"spriteSourceSize":{"x":0,"y":0,"w":115,"h":119},"sourceSize":{"w":115,"h":119},"duration":45},
+    "shatter_08": {"frame":{"x":359,"y":505,"w":115,"h":119},"spriteSourceSize":{"x":0,"y":0,"w":115,"h":119},"sourceSize":{"w":115,"h":119},"duration":45}
+  },
+  "animations": [{"name":"exposed","frames":["exposed_01","exposed_02","exposed_03","exposed_04","exposed_05","exposed_06","exposed_07","exposed_08"],"repeat":1,"fps":8.16326530612245},{"name":"phase","frames":["phase_01","phase_02","phase_03","phase_04","phase_05","phase_06","phase_07","phase_08"],"repeat":1,"fps":12.903225806451614},{"name":"shatter","frames":["shatter_01","shatter_02","shatter_03","shatter_04","shatter_05","shatter_06","shatter_07","shatter_08"],"repeat":1,"fps":22.22222222222222}],
+  "meta": {"image":"break.png","size":{"w":504,"h":626}}
+}

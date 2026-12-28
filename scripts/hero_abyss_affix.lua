@@ -33,11 +33,16 @@ local function remove(s,id)
     if s.has[id] then layers(s,id,(s.layers[id] or 0)-tags[id].remove) end
 end
 local function heal(m,n)
-    if m.alive and m.hp>0 then m.hp=math.min(m.maxHp,m.hp+math.floor(n+.5)) end
+    if m.alive and m.hp>0 then
+        local before=m.hp
+        m.hp=math.min(m.maxHp,m.hp+math.floor(n+.5))
+        if m.hp>before then m.riftAffix.arena.core:emit("onCombatEffect","regen",m) end
+    end
 end
 local function succeed(a,t)
     if a.done then return end
     a.done="通过"
+    a.core:emit("onCombatEffect","rally",a.core.player)
     a.bless=t+args(70299)[1]
     a.absorb=0
     if a.trial==70203 then adjust(a.core.run.riftPanel,{{42,a.p[6]}},-1) end
@@ -59,6 +64,7 @@ function M.block(m,c)
     c.abyssChecked=true
     if (s.layers[70054] or 0)>0 and c.kind~="HurtDot" and c.kind~="HurtCa" and c.kind~="Mount" then
         layers(s,70054,s.layers[70054]-1)
+        if s.layers[70054]==0 then s.arena.core:emit("onCombatEffect","shatter",m) end
         return true
     end
 end
@@ -117,6 +123,7 @@ end
 local function lose(core,rate)
     local v=math.min(core.player.hp,math.floor(core.player.maxHp*(-rate/10000)+.5))
     core.player.hp=core.player.hp-v
+    if v>0 then core:emit("onCombatEffect","gravity",core.player) end
     core:emit("onPlayerHurt",v,"归墟考验",false)
 end
 local function trial(a,t)
@@ -240,6 +247,7 @@ local function after(a,m,n,t,c,crit)
             s.reflectAt=t+p[1]
             adjust(m.heroPanel,tags[70061].attrs,-1)
             local dmg=math.min(a.core.player.maxHp*(p[3]/10000),s.frameDamage*(p[2]/10000))
+            if dmg>=.5 then a.core:emit("onCombatEffect","reflect",m) end
             a.core:applyDamage(a.core.player,math.floor(dmg+.5),"反射屏障",false,nil)
         end
     end
