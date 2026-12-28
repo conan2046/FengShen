@@ -1,10 +1,10 @@
 -- 由 Luban/gen_hero_scrolls.py 导出，请修改封神绘卷源表。
 return {
 volumes={
-[1]={id=1,name="商周风云",story="金吒仗剑出西岐",reward=80905009,cover=81},
-[2]={id=2,name="万仙斗法",story="三清会战诛仙阵",reward=80905109,cover=162},
-[3]={id=3,name="巫妖量劫",story="巫妖交锋天地裂",reward=80905209,cover=243},
-[4]={id=4,name="龙凤初劫",story="龙凤争雄麒麟出",reward=80905309,cover=324},
+[1]={id=1,name="商周风云",story="金吒仗剑出西岐",reward=80905009,cover=81,openDay=1},
+[2]={id=2,name="万仙斗法",story="三清会战诛仙阵",reward=80905109,cover=162,openDay=14},
+[3]={id=3,name="巫妖量劫",story="巫妖交锋天地裂",reward=80905209,cover=243,openDay=21},
+[4]={id=4,name="龙凤初劫",story="龙凤争雄麒麟出",reward=80905309,cover=324,openDay=28},
 },
 teams={
 [1]={id=9,volume=1,name="西岐先锋",frame=6,cover=81,reward=80905008},

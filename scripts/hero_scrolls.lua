@@ -7,13 +7,32 @@ for i,c in ipairs(C.cards) do
     M.byItem[c.item],M.byId[c.id]=c,c
 end
 for i,t in ipairs(C.teams) do
-    M.reward[t.reward]={start=(i-1)*9+1,size=9,name=t.name}
+    M.reward[t.reward]={start=(i-1)*9+1,size=9,name=t.name,volume=t.volume}
 end
 for i,v in ipairs(C.volumes) do
-    M.reward[v.reward]={start=(i-1)*81+1,size=81,name=v.name}
+    M.reward[v.reward]={start=(i-1)*81+1,size=81,name=v.name,volume=i}
 end
 for id in pairs(C.packs) do M.packs[#M.packs+1]=id end
 table.sort(M.packs)
+
+-- 藏经楼建号即开。沿用初始化时保存的首日，读列表、红点时不改动存档。
+function M.availability(st,day)
+    if not require("hero_library").unlocked(st) then return 0,0 end
+    local first=tonumber(st.gear.rift and st.gear.rift.first)
+    local age=1
+    if first then
+        local today=require("hero_rift").dayNumber(day or require("hero_gear_battle").day())
+        age=math.max(1,today-first+1)
+    end
+    for i=#C.volumes,1,-1 do
+        if age>=C.volumes[i].openDay then return i,age end
+    end
+    return 0,age
+end
+function M.lockText(volume)
+    local v=C.volumes[volume]
+    return v.name.."在绘卷开放第 "..v.openDay.." 天开启"
+end
 
 function M.art(c)
     return "atlas:hero_scrolls_"..c.volume..":card_"..c.id
@@ -70,16 +89,18 @@ function M.progress(st,id)
     end
     return total,dot or (total==range.size and not M.claimed(st,id))
 end
-function M.dot(st)
+function M.dot(st,day)
     if not st or not st.gear then return false end
+    local opened=M.availability(st,day)
     for k,n in pairs(st.items) do
         local id=tonumber(k)
         local c=M.byItem[id]
-        if c and tonumber(n)>=c.cost and not M.active(st,c) then return true end
-        if C.packs[id] and tonumber(n)>0 and D.group(C.packs[id].group) then return true end
+        if c and c.volume<=opened and tonumber(n)>=c.cost and not M.active(st,c) then return true end
+        local pack=C.packs[id]
+        if pack and pack.volume<=opened and tonumber(n)>0 and D.group(pack.group) then return true end
     end
     if data(st) and next(data(st).cards) then
-        for _,v in ipairs(C.volumes) do if select(2,M.progress(st,v.reward)) then return true end end
+        for i=1,opened do if select(2,M.progress(st,C.volumes[i].reward)) then return true end end
     end
     return false
 end
@@ -149,11 +170,13 @@ function M.convertible(st,c)
     return c and c.frame<6 and c.fragment==M.product.currency and c.value>0 and M.active(st,c)
         and M.amount(st,c.item)>0
 end
-function M.quote(st,picks)
+function M.quote(st,picks,day)
+    local opened=M.availability(st,day)
     local sum,high=0,false
     for k,n in pairs(picks) do
         local c=M.byId[tonumber(k)]
         assert(c and k==tostring(c.id) and M.convertible(st,c),"仅可转化已激活的可兑换重复卡")
+        if c.volume>opened then error(M.lockText(c.volume)) end
         assert(positive(n)<=M.amount(st,c.item),"重复卡不足")
         sum=sum+c.value*n
         high=high or c.frame>=4
@@ -162,13 +185,15 @@ function M.quote(st,picks)
     return sum,high
 end
 function M.apply(st,req,change)
-    assert(require("hero_library").unlocked(st),"藏经楼尚未开放")
+    local opened=M.availability(st,req.day)
+    assert(opened>0,"藏经楼尚未开放")
     assert(not (st.gear.rift and st.gear.rift.active),"请先完成当前秘境对局")
     local p=ensure(st)
     local out={}
     local id=req.id
     if req.op=="activate" then
         local c=assert(M.byId[id],"人物卡无效")
+        if c.volume>opened then error(M.lockText(c.volume)) end
         assert(not M.active(st,c),"已经激活")
         assert(M.amount(st,c.item)>=c.cost,"人物卡不足")
         change(st,c.item,-c.cost)
@@ -176,12 +201,13 @@ function M.apply(st,req,change)
         out.activated=id
     elseif req.op=="claim" then
         local r=assert(M.reward[id],"奖励无效")
+        if r.volume>opened then error(M.lockText(r.volume)) end
         assert(not M.claimed(st,id),"已经领取")
         assert(M.progress(st,id)==r.size,"尚未集齐")
         for _,g in ipairs(M.rewards(st,id)) do give(st,change,out,g.itemId,g.count) end
         p.claimed[tostring(id)]=1
     elseif req.op=="convert" then
-        local sum,high=M.quote(st,req.picks)
+        local sum,high=M.quote(st,req.picks,req.day)
         assert(not high or req.confirm==true,"含有金色或橙色绘卷，请再次确认")
         for k,n in pairs(req.picks) do change(st,M.byId[tonumber(k)].item,-n) end
         give(st,change,out,M.product.currency,sum)
@@ -191,10 +217,12 @@ function M.apply(st,req,change)
         change(st,shop.currency,-n*shop.price)
         for _,g in ipairs(D.fixed({shop.group},st.actor.profession)) do
             assert(C.packs[g.itemId] and D.group(C.packs[g.itemId].group),"兑换包未配置")
+            if C.packs[g.itemId].volume>opened then error(M.lockText(C.packs[g.itemId].volume)) end
             give(st,change,out,g.itemId,g.count*n)
         end
     elseif req.op=="open" then
         local pack=assert(C.packs[id],"绘卷包无效")
+        if pack.volume>opened then error(M.lockText(pack.volume)) end
         assert(D.group(pack.group),"该绘卷包暂无掉落配置，已保留")
         local n=positive(req.count)
         assert(n<=M.amount(st,id) and n<=100,"请检查绘卷包数量")
@@ -215,10 +243,11 @@ end
 
 -- OfflineTimedEvents 的普通路线。每张实际扣除的钥匙逐卷逐池判定，普通/赛季共用当天计数。
 function M.onClear(st,day,rift,level,tickets,change,out)
+    local opened=M.availability(st,day)
     local current=require("hero_rift").dayNumber(day)
     local rng
     for _,realm in ipairs(C.realms) do
-        if realm.rift==rift and level>=realm.first and level<=realm.last then
+        if realm.volume<=opened and realm.rift==rift and level>=realm.first and level<=realm.last then
             local p=ensure(st)
             if not p.daily or current>p.daily.day then p.daily={day=current,pools={}} end
             if current<p.daily.day then return end

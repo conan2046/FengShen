@@ -134,23 +134,31 @@ local function list(v,p)
     for i,t in ipairs(C.volumes) do
         local n,red=S.progress(v.st,t.reward)
         total=total+n
+        local locked=i>v.openVolumes
         local a=tap(p,"scroll_volume"..i,360,225+(i-1)*244,632,227,function()
+            if i>S.availability(v.st) then return v.warn(S.lockText(i)) end
             v.volume=i;v.draw()
         end)
         image(a,head.."volume_"..i,316,113.5,632,227,14)
+        if locked then box(a,316,113.5,632,227,{8,26,51,114},nil,14) end
         box(a,43,56,32,60,"#A23827","#F6DA93",6)
         text(a,"卷",43,42,26,18,W.paper)
         text(a,({"一","二","三","四"})[i],43,68,26,18,W.paper)
         gold(a,t.name,163,55,207,43)
         text(a,t.story,141,111,244,21,W.paper,"#223854")
-        progress(a,151,164,245,n,81)
-        if red then W.dot(a,625,8) end
+        if locked then
+            box(a,163,166,283,41,{7,27,52,190},nil,10)
+            gold(a,"第 "..t.openDay.." 天开放 · 还需 "..(t.openDay-v.scrollAge).." 天",163,166,275,20)
+        else
+            progress(a,151,164,245,n,81)
+            if red then W.dot(a,625,8) end
+        end
     end
     local trade=require("hero_scroll_trade")
     text(p,"已激活  "..total.." / 324",167,1117,255,24)
     btn(p,"scroll_pack","绘卷包",395,1118,156,65,function()trade.packs(v)end,"pale")
     btn(p,"scroll_convert","重复转化",581,1118,185,65,function()trade.convert(v)end)
-    if trade.havePack(v.st) then W.dot(p,464,1095) end
+    if trade.havePack(v.st,v.openVolumes) then W.dot(p,464,1095) end
 end
 local function grid(v,p)
     local t=v.team and C.teams[v.team] or C.volumes[v.volume]
@@ -195,7 +203,10 @@ local function grid(v,p)
     end
 end
 function M.show(v,p)
-    require("hero_scroll_images").enter(v.volume)
+    v.scrollDay=require("hero_gear_battle").day()
+    v.openVolumes,v.scrollAge=S.availability(v.st,v.scrollDay)
+    if v.volume and v.volume>v.openVolumes then v.volume,v.team=nil,nil end
+    require("hero_scroll_images").enter(v.volume,v.openVolumes)
     if v.volume then require("hero_realm_skin").titlePlate(v.page,"封神绘卷",111,47,198,34,51)
     else
         require("hero_fullscreen").title(v.page,"library")
@@ -207,7 +218,7 @@ function M.show(v,p)
 end
 function M.help(v)
     W.help(v,"绘卷",{
-        {"收集绘卷","四卷各有九个主题，每个主题有九张人物卡。","秘境第 72 层起，每消耗一把钥匙，四卷分别判定掉落。","在绘卷列表点「绘卷包」开启。"},
+        {"收集绘卷","四卷各有九个主题，每个主题有九张人物卡。","秘境第 72 层起，每把钥匙分别判定已开放卷的掉落。","在绘卷列表点「绘卷包」开启。"},
         {"激活属性","每张卡消耗一张激活，永久属性只计算一次。","集齐一组或一卷，点对应宝箱领奖。"},
         {"重复转化","前两卷已激活的非红色重复卡可转化为碎片。","金色、橙色需再次确认。碎片可在转化页进入商店兑换。"}
     })

@@ -3,6 +3,7 @@ local M={}
 local downloaded,pending,attempted={},{},{}
 local quiet=0
 local visible=false
+local available=0
 local textures={}
 local function release(keep)
     if not next(textures) then return end
@@ -16,6 +17,7 @@ local function release(keep)
 end
 function M.leave()
     visible=false
+    available=0
     release()
 end
 local function request(key)
@@ -29,6 +31,8 @@ local function request(key)
     end)
 end
 function M.ready(key)
+    local volume=tonumber(key:match("^hero_scrolls_(%d+)$"))
+    if volume and volume>available then return false end
     return visible and downloaded[key]==true
 end
 -- Maker 的 Image 可以解码 WebP，按文件名直接建 NanoVG 纹理会失败。
@@ -52,10 +56,12 @@ function M.texture(ctx,key,path,w,h)
     return handle
 end
 function M.demand(volume)
+    if volume>available then return end
     release("hero_scrolls_"..volume)
     request("hero_scrolls_"..volume)
 end
-function M.enter(volume)
+function M.enter(volume,opened)
+    available=opened
     visible=true
     quiet=4
     request("hero_scroll_headers")
@@ -68,7 +74,7 @@ function M.update(v,dt)
     quiet=4
     -- 失败后等下次主动进入该页重试，避免断网时轮询。
     if not downloaded.hero_scroll_headers then return end
-    for i=1,4 do
+    for i=1,available do
         local key="hero_scrolls_"..i
         if not attempted[key] then return request(key) end
     end
