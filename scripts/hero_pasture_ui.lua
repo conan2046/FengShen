@@ -49,19 +49,15 @@ local function back()
     game.OpenHeroDestination("adventure")
 end
 local function help()
-    local p=modal("牧场说明",532)
     local prices={}
     for i=2,Q.rule.sweepLimit do prices[#prices+1]=Q.rule.prices[i][2] end
-    local rows={
-        "挑战不消耗次数。限时内击败全部守卫即可通关。",
-        "战败、超时或退出不消耗资源。",
-        "首次通关后，可扫荡已通关的最高难度。",
-        "每天普通扫荡 "..Q.rule.sweepLimit.." 次，首次免费。",
-        "后续依次消耗 "..table.concat(prices,"、").." 金锭。",
-        "完整观看视频可加 1 次免费扫荡，每天最多 "..Q.rule.adLimit.." 次。",
-        "优先使用额外次数，不提高普通扫荡的价格。",
-        "每日零点重置次数，保留通关进度。"}
-    for i,s in ipairs(rows) do D.word(p,s,323,53+i*54,550,48,29,D.ink,nil,"left") end
+    require("hero_help_ui").show(c.opt,646,function(h)return modal("牧场说明",h)end,{
+        {"挑战与通关","挑战不消耗次数。限时内击败全部守卫即可通关。","战败、超时或退出不消耗资源。",
+            "首次通关后，可扫荡已通关的最高难度。"},
+        {"扫荡与重置","每天普通扫荡 "..Q.rule.sweepLimit.." 次，首次免费。","后续依次消耗 "..table.concat(prices,"、").." 金锭。",
+            "完整观看视频可加 1 次免费扫荡，每天最多 "..Q.rule.adLimit.." 次。",
+            "优先使用额外次数，不提高普通扫荡的价格。","每日零点重置次数，保留通关进度。"}
+    },{floating=true})
 end
 local function fail(reason)
     draw()

@@ -129,16 +129,18 @@ return function(root,opt,state,now,art,label,show,screen)
     end
     art(p,"phb_btn_01",57,75,48,48)
     hit("help",57,75,84,84,function()
-        local panel=dialog("灵田说明",600,566)
-        for i,s in ipairs({
-            "每 "..C.tick.." 秒结算一次，离线期间照常生产。",
-            "兽场每人产 1 食物，招募 1 人消耗 "..C.hire.." 食物。",
-            "每人耗粮   林场 "..C.eat[2].."，药园 "..C.eat[3].."，矿场 "..C.eat[4].."。",
-            "缺粮时先等兽场补足。满仓后停止生产和耗粮。",
-            "点减号收回仆役，再点加号派往其他设施。",
-            "消耗木材升级设施，可扩大仓库、增加工位。",
-            "木材、灵草和玄铁可在聚灵阵页直接使用。"
-        }) do line(panel,s,66+i*55) end
+        require("hero_help_ui").show(opt,600,function(h)
+            local host
+            mask,host=require("hero_fullscreen").pageMask(screen,"farm_modal",{5,12,29,180},dismiss)
+            return S.titledCard(host,360,640,600,h,"farm_card","灵田说明","farm_close",dismiss,nil,opt.bindPressFeedback)
+        end,{
+            {"生产与耗粮","每 "..C.tick.." 秒结算一次，离线期间照常生产。",
+                "兽场每人产 1 食物，招募 1 人消耗 "..C.hire.." 食物。",
+                "每人耗粮为林场 "..C.eat[2].."，药园 "..C.eat[3].."，矿场 "..C.eat[4].."。",
+                "缺粮时先等兽场补足。满仓后停止生产和耗粮。"},
+            {"分配与升级","点减号收回仆役，再点加号派往其他设施。",
+                "消耗木材升级设施，可扩大仓库、增加工位。","木材、灵草和玄铁可在聚灵阵页直接使用。"}
+        })
     end)
     local function assign(i,d)
         local n=view["men"..i]

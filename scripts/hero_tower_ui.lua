@@ -87,17 +87,14 @@ local function commit(req,reopen)
     end
 end
 local function help()
-    local p=modal("玲珑塔说明",532)
-    local rows={
-        "独自登塔，三篇共 "..#C.floors.." 层。每层限时 "..C.seconds.." 秒。",
-        "沿用当前装备、符文和灵宠，可单独调整神通。",
-        "挑战不消耗封神石，战败或退出可再次挑战。",
-        "每层首通自动获得物品和一枚塔印。",
-        "塔印只在塔内生效，免费重置可全额返还。",
-        "每篇通关后，在「登塔礼」领取篇章奖励。",
-        "可回看其他篇章，挑战进度始终以最高层为准。"}
-    for i,s in ipairs(rows) do text(p,s,323,55+i*52,538,23) end
-    plate(p,"ok","知道了",323,469,174,60,"red",dismiss)
+    local p,h=require("hero_help_ui").show(c.opt,646,function(height)return modal("玲珑塔说明",height)end,{
+        {"登塔挑战","独自登塔，三篇共 "..#C.floors.." 层。每层限时 "..C.seconds.." 秒。",
+            "沿用当前装备、符文和灵宠，可单独调整神通。","挑战不消耗封神石，战败或退出可再次挑战。",
+            "可回看其他篇章，挑战进度始终以最高层为准。"},
+        {"塔印与奖励","每层首通自动获得物品和一枚塔印。","塔印只在塔内生效，免费重置可全额返还。",
+            "每篇通关后，在「登塔礼」领取篇章奖励。"}
+    },{floating=true,footer=110})
+    plate(p,"ok","知道了",323,h-60,174,60,"red",dismiss)
 end
 prizes=function()
     local p=modal("登塔礼",585)

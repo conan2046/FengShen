@@ -78,6 +78,12 @@ local function dialog(v,title,h,previous)
     if h+70>v.height then card:SetStyle{scale=v.height/(h+70)} end
     return card,close
 end
+local function help(v,title,sections)
+    local p,h,close=require("hero_help_ui").show(v.opt,598,function(height)
+        return dialog(v,title.."说明",height)
+    end,sections,{floating=true,footer=110})
+    D.button(p,"duobao_ok","知道了",299,h-60,false,close)
+end
 local function info(v,title,lines,showStage)
     local h=206+46*math.min(15,#lines)
     local p,close=dialog(v,title,h)
@@ -116,7 +122,7 @@ local function change(v,q)
     q.action,q.revision="duobao",v.revision
     return require("hero_gear_battle").change(q)
 end
-local extra=require("hero_duobao_pages")({band=band,tap=tap,btn=btn,dialog=dialog,info=info,change=change,
+local extra=require("hero_duobao_pages")({band=band,tap=tap,btn=btn,dialog=dialog,help=help,change=change,
     draw=function(v)draw(v)end,close=function(v)M.close();v.back(v.changed)end})
 local function commit(v,request)
     if v~=current or request.level~=v.lv then return end
@@ -187,7 +193,10 @@ local function home(v,p)
     page.title(p,"duobao",0)
     Blue.shortcut(p,659,42,"说明","help")
     tap(p,"help",659,49,94,86,function()
-        info(v,"多宝殿",{"点选宝签可查看神器。","开天印与神通共用修炼等级。","每修炼十级，觉醒一项神器权能。","任一神器满级后，可将对应余料投入宝鼎。"})
+        help(v,"多宝殿",{
+            {"查看与修炼","点选宝签可查看神器。","开天印与神通共用修炼等级。"},
+            {"觉醒与余料","每修炼十级，觉醒一项神器权能。","任一神器满级后，可将对应余料投入宝鼎。"}
+        })
     end)
     for k=1,3 do
         if T.maxed(v.st,k) then
@@ -401,7 +410,11 @@ local function training(v,p)
     Blue.shortcut(p,659,42,"说明","help")
     Blue.shortcut(p,562,42,"神器特性","info")
     tap(p,"help",659,48,91,84,function()
-        info(v,"神器修炼",{"消耗"..v.material.."，每次修炼一级。","点击圆盘刻度可查看对应属性。","每十级觉醒一阶，解锁对应权能。","向上滑动觉醒列表可查看后续效果。","天工神心可兑换"..v.material.."，兑换后手动修炼。"})
+        help(v,"神器修炼",{
+            {"修炼与兑换","消耗"..v.material.."，每次修炼一级。","点击圆盘刻度可查看对应属性。",
+                "天工神心可兑换"..v.material.."，兑换后手动修炼。"},
+            {"神器觉醒","每十级觉醒一阶，解锁对应权能。","向上滑动觉醒列表可查看后续效果。"}
+        })
     end)
     tap(p,"features",562,48,94,84,function()
         local lines={names[v.selected]..({" · 强化被动神通"," · 强化出战灵宠"," · 强化典籍供奉"})[v.selected]}

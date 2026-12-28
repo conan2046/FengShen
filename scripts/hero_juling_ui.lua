@@ -199,21 +199,19 @@ function M.open(opt,closed,openFarm)
         end
         local host
         mask,host=fullScreen.pageMask(screen,"juling_info",{5,12,29,191},dismiss)
-        local panel=D.card(host,360,636,626,590,opt,"juling_help_card")
-        require("hero_realm_skin").heading(panel,"聚灵阵说明","juling_close",dismiss,opt.bindPressFeedback)
-        local lines={
-            "消耗灵气提升灵根，等阶受阵法等级限制。",
-            "每"..C.tick.."秒聚气，离线有效，储满暂停。",
-            "升阵所需的木材、灵草、玄铁由灵田产出。",
-            "点右下角的灵田可分配仆役、升级设施。",
-            "点材料可查数量。灵根每阶加成",
-        }
-        for i,v in ipairs(C.roots) do
-            lines[#lines+1]=v.element.."灵根   "..v.name.." +"..pct(v.step)
+        local roots={"灵根每阶加成"}
+        for _,v in ipairs(C.roots) do
+            roots[#roots+1]=v.element.."灵根   "..v.name.." +"..pct(v.step)
         end
-        for i,s in ipairs(lines) do
-            put(panel,D.label(s,i>5 and 33 or 29,i>5 and "#23645D" or "#52341C"),313,45+48*i,584,43)
-        end
+        require("hero_help_ui").show(opt,626,function(h)
+            local panel=D.card(host,360,636,626,h,opt,"juling_help_card")
+            require("hero_realm_skin").heading(panel,"聚灵阵说明","juling_close",dismiss,opt.bindPressFeedback)
+            return panel
+        end,{
+            {"聚气与升阶","消耗灵气提升灵根，等阶受阵法等级限制。","每"..C.tick.."秒聚气，离线有效，储满暂停。",
+                "升阵所需的木材、灵草、玄铁由灵田产出。","点右下角的灵田可分配仆役、升级设施。点材料可查数量。"},
+            roots
+        },{floating=true})
     end
     art(page,"phb_btn_01",57,75,48,48)
     button(page,"help",57,75,84,84,help)

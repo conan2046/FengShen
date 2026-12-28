@@ -147,16 +147,10 @@ function M.open(c,p,u)
         end,{titleBackground=function(box,x,y) S.art(box,"df_ys_16",x,y,280,42) end,
              titleColor=white,divider="#A4C4DC"})
     end
-    function u.help(lines)
-        local box=u.modal("铭印说明",610,math.min(930,#lines*92+130),u.go("popup"))
-        local h=math.min(930,#lines*92+130)-130
-        local body=u.scroll(box,305,h/2+92,520,h,math.max(h,#lines*93))
-        local y=21
-        for _,line in ipairs(lines) do
-            if #line<20 then head(body,line,260,y,506);y=y+52
-            else y=paragraph(body,line,260,y,500,20)+15 end
-        end
-        body:SetStyle{height=math.max(h,y)*1.5}
+    function u.help(sections)
+        require("hero_help_ui").show(opt,610,function(h)
+            return u.modal("铭印说明",610,h,u.go("popup"))
+        end,sections)
     end
     if s.page=="rebuild" then
         p:SetStyle{backgroundImage="image/ui_bg/juling.jpg",backgroundFit="cover"}

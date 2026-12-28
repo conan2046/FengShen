@@ -127,89 +127,50 @@ return function(M, ctx)
         if options.trialIntro and ctx.view.trialIntroOverlay then return end
         local guideRoot = parent or ctx.view.root
         local unlock = assert(GD.cfg.modes.trial.unlockLayer, "trial 模式缺少 unlockLayer")
-        local cardWidth = math.min(930, ctx.width - 48)
-        -- 沿用技能详情的数值流式排版；浅色纸底使用更深的强调色，保证可读。
-        local tones = {
-            body = {ink = {76, 64, 47, 255}, fill = {249, 243, 228, 255}, edge = {219, 208, 184, 255}},
-            rule = {ink = {36, 82, 117, 255}, fill = {231, 237, 238, 255}, edge = {188, 205, 210, 255}},
-            reward = {ink = {39, 102, 61, 255}, fill = {233, 241, 222, 255}, edge = {189, 208, 171, 255}},
-            feature = {ink = {101, 65, 129, 255}, fill = {241, 232, 239, 255}, edge = {211, 192, 214, 255}},
-            warning = {ink = {155, 52, 43, 255}, fill = {249, 231, 220, 255}, edge = {224, 184, 167, 255}},
-        }
-        local numberColor = {145, 82, 15, 255}
+        local D = require("hero_dialog")
+        local skin = require("hero_scroll_skin")
+        local Help = require("hero_help_ui")
+        local w, h = math.min(642, (ctx.width - 48) / 1.5), math.min(910, (ctx.height - 120) / 1.5)
+        local bodyWidth, top = math.min(560, w - 76), options.trialIntro and 92 or 166
         local overlay = UI.Panel { id = options.trialIntro and "trial_intro_popup" or "gameplay_tips_popup", position = "absolute", left = 0, top = 0, width = ctx.width, height = ctx.height,
             backgroundColor = { 0, 0, 0, 165 }, justifyContent = "center", alignItems = "center", zIndex = 200 }
-        local card = UI.Panel { width = cardWidth, height = math.min(options.trialIntro and 1500 or 1200, ctx.height - 120),
-            backgroundColor = { 243, 233, 210, 255 },
-            borderRadius = 22, padding = 30, alignItems = "center", gap = 16,
-            borderWidth = 6, borderColor = { 201, 183, 138, 255 } }
-        card:AddChild(UI.Label { text = options.trialIntro and "极限挑战规则" or "游戏指南", fontSize = 34, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
-        local legend = UI.Row { width = "100%", height = 25, gap = 20, justifyContent = "center", flexShrink = 0 }
-        for _, item in ipairs({{"规则", tones.rule.ink}, {"数值", numberColor}, {"收益", tones.reward.ink}, {"注意", tones.warning.ink}}) do
-            legend:AddChild(UI.Label { text = item[1], fontSize = 18, fontColor = item[2], fontWeight = "bold" })
-        end
-        if not options.trialIntro then card:AddChild(legend) end
-        local tabs = UI.Row { width = "100%", height = 58, gap = 6 }
+        local card = UI.Panel { width = w * 1.5, height = h * 1.5 }
+        skin.art(card, "hz_bg_01", w/2, h/2, w, h)
+        D.put(card, D.label(options.trialIntro and "极限挑战规则" or "游戏指南", 34, "#FFFFFF", "#204E85"),
+            w/2, 34, w-150, 60)
         local tabButtons = {}
         local pages = options.trialIntro and {} or { { "gameplay", "玩法" }, { "builds", "流派" }, { "attributes", "属性" },
             { "skills", "技能" }, { "gems", "宝石" } }
-        for _, page in ipairs(pages) do
+        for i, page in ipairs(pages) do
             local id, title = page[1], page[2]
-            local tab = UI.Panel { id = "guide_tab_" .. id, flexGrow = 1, flexBasis = 0, height = 58,
-                backgroundImage = "image/ui_btn_common.png", backgroundFit = "fill",
-                justifyContent = "center", alignItems = "center" }
-            tab:AddChild(UI.Label { text = title, fontSize = 22, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
-            tabButtons[id] = tab
-            tabs:AddChild(tab)
+            local step = bodyWidth / #pages
+            local tab = D.put(card, UI.Panel { id = "guide_tab_" .. id },
+                (w-bodyWidth)/2 + step * (i-0.5), 114, step-5, 52)
+            local label = D.put(tab, D.label(title, 24), (step-5)/2, 26, step-12, 45)
+            tabButtons[id] = {node=tab, label=label}
         end
-        if not options.trialIntro then card:AddChild(tabs) end
-        local scroll = UI.ScrollView { id = "gameplay_tips_scroll", width = "100%", flexGrow = 1, flexBasis = 0,
-            scrollY = true, showScrollbar = false, scrollbarInteractive = false }
+        local view = h - top - 108
+        local scroll = D.put(card, UI.ScrollView { id = "gameplay_tips_scroll",
+            scrollY = true, showScrollbar = false, scrollbarInteractive = false }, w/2, top+view/2, bodyWidth, view)
         ctx.common.enableMousePanScroll(scroll)
         ctx.common.enableScrollInertia(scroll)
         local content
         local function showPage(id)
             if content then content:Destroy() end
-            content = UI.Panel { id = "gameplay_tips_content", width = "100%", gap = 12, paddingBottom = 12 }
-            scroll:AddChild(content)
             for tabId, button in pairs(tabButtons) do
-                button:SetStyle({ backgroundImage = tabId == id and "image/ui_btn_xuanzhong.png" or "image/ui_btn_common.png" })
+                skin.paint(button.node, tabId ~= id, false, button.label)
             end
+            local sections = {}
             local function add(text, heading, tone)
-                local prefix, body = nil, text
-                local split = not heading and string.find(text, "：", 1, true)
-                if split and utf8.len(string.sub(text, 1, split - 1)) <= 12 then
-                    prefix, body = string.sub(text, 1, split - 1), string.sub(text, split + #"：")
-                end
-                if not tone then
-                    if prefix == "退出游戏" or prefix == "失败与重开" then tone = "warning"
-                    elseif prefix == "触发方式" or prefix == "适用条件" then tone = "feature"
-                    else tone = heading and "rule" or "body" end
-                end
-                local style = assert(tones[tone], "指南段落颜色不存在: " .. tostring(tone))
                 if heading then
-                    local row = UI.Row { width = "100%", padding = 12, gap = 12, alignItems = "center",
-                        borderRadius = 8, backgroundColor = style.fill, flexShrink = 0 }
-                    row:AddChild(UI.Panel { width = 5, height = 30, backgroundColor = style.ink, borderRadius = 2, flexShrink = 0 })
-                    row:AddChild(UI.Label { text = text, fontSize = 26, fontColor = style.ink, fontWeight = "bold",
-                        flexGrow = 1, flexBasis = 0, whiteSpace = "normal" })
-                    content:AddChild(row)
+                    sections[#sections+1] = {text}
                     return
                 end
-                local paragraph = UI.Panel { width = "100%", padding = 12, gap = 7, flexShrink = 0,
-                    borderRadius = 8, borderWidth = 1, borderColor = style.edge, backgroundColor = style.fill }
-                if prefix then
-                    local header = UI.Row { gap = 8, alignItems = "center", flexShrink = 0 }
-                    header:AddChild(UI.Panel { width = 4, height = 22, backgroundColor = style.ink, borderRadius = 2, flexShrink = 0 })
-                    header:AddChild(UI.Label { text = prefix, fontSize = 21, fontColor = style.ink, fontWeight = "bold" })
-                    paragraph:AddChild(header)
-                end
-                local flow = ctx.skill_tips.buildSkillDescFlow(body, math.max(120, cardWidth - 132), {
-                    fontSize = 22, fontColor = tone == "warning" and style.ink or tones.body.ink,
-                    numberColor = numberColor, segmentPadding = 3, breakOnSemicolon = false,
-                })
-                paragraph:AddChild(flow)
-                content:AddChild(paragraph)
+                if #sections == 0 then sections[1] = {false} end
+                local section = sections[#sections]
+                -- 多段技能描述有时自带句号，再拼接分隔符会出现连续标点。
+                text = text:gsub("。；", "；")
+                section[#section+1] = tone == "warning" and "注意：" .. text or text
             end
             -- 首次挑战与游戏说明复用同一份规则、数值和段落样式。
             local function addTrialRules()
@@ -278,7 +239,6 @@ return function(M, ctx)
                     end
                 end
             elseif id == "attributes" then
-                add("属性", true)
                 for _, attr in ipairs(GD.attrList) do
                     add(attr.name, true)
                     add(attr.desc or "暂无说明。")
@@ -321,20 +281,23 @@ return function(M, ctx)
                     end
                 end
             end
+            local body, _, visible = Help.content(bodyWidth, sections, "gameplay_tips_content", view)
+            content = body
+            scroll:SetStyle({height = visible * 1.5})
+            scroll:AddChild(content)
             scroll:ScrollToTop()
         end
         for id, button in pairs(tabButtons) do
             local pageId = id
-            button.props.onClick = function() showPage(pageId) end
-            ctx.common.bindPressFeedback(button)
+            button.node.props.onClick = function() showPage(pageId) end
+            ctx.common.bindPressFeedback(button.node)
         end
         showPage(options.trialIntro and "trial" or "gameplay")
-        card:AddChild(scroll)
-        local close = UI.Panel { id = options.trialIntro and "trial_intro_confirm" or nil,
-            width = options.trialIntro and 360 or 260, height = 66, justifyContent = "center", alignItems = "center" }
-        local btnLabel = UI.Label { text = options.trialIntro and "知道了，开始挑战" or "知道了", fontSize = 26, fontColor = ctx.common.colors.ink, fontWeight = "bold" }
+        local close = D.put(card, UI.Panel { id = options.trialIntro and "trial_intro_confirm" or "gameplay_tips_confirm",
+            justifyContent = "center", alignItems = "center" }, w/2, h-60, options.trialIntro and 282 or 182, 60)
+        local btnLabel = D.label(options.trialIntro and "知道了，开始挑战" or "知道了", 26)
         close:AddChild(btnLabel)
-        require("hero_scroll_skin").paint(close, false, false, btnLabel)
+        skin.paint(close, false, false, btnLabel)
         local resolved = false
         close.props.onClick = function()
             if resolved then return end
@@ -344,7 +307,8 @@ return function(M, ctx)
             if options.onConfirm then options.onConfirm() end
         end
         ctx.common.bindPressFeedback(close)
-        card:AddChild(close); overlay:AddChild(card); guideRoot:AddChild(overlay)
+        overlay:AddChild(card)
+        guideRoot:AddChild(overlay)
         if options.trialIntro then ctx.view.trialIntroOverlay = overlay end
     end
 

@@ -63,23 +63,19 @@ local function fmt(n)
     return require("hero_power").format(tostring(n))
 end
 local function lines(title,rows)
-    local p=modal(title,124+47*#rows)
-    for i,s in ipairs(rows) do D.word(p,s,323,58+47*i,550,44,27,D.ink,nil,"left") end
+    require("hero_help_ui").show(c.opt,646,function(h)return modal(title,h)end,{{false,table.unpack(rows)}},{floating=true})
 end
 local function help()
-    lines("天魔入侵说明",{
-        "左右滑动选择首领，达到对应等级即可挑战。",
-        "每天共用 "..rule.free.." 次挑战，首战获奖后可看视频。",
-        "每次完整观看增加 1 次，每天最多 "..rule.extra.." 次。",
-        "限时 "..rule.seconds.." 秒，每破一条血获得一个宝箱，首领变强。",
-        "阵亡、超时或击破全部血条时结算。未破条",
-        "或主动退出不扣次数。宝箱在结算时自动开启。",
-        "每箱有概率获得常规宝石，12 种机会相同。",
-        "首战获奖后，可按该首领今日最高伤害快速",
-        "挑战，消耗 1 次挑战次数，奖励重新抽取。",
-        "排行榜显示所有首领的历史最高单次伤害。",
-        "每日按单次破条最高档结算，次日领取一次。",
-        "零点刷新，未领的昨日奖励过期。"})
+    require("hero_help_ui").show(c.opt,646,function(h)return modal("天魔入侵说明",h)end,{
+        {"挑战首领","左右滑动选择首领，达到对应等级即可挑战。",
+            "每天共用 "..rule.free.." 次挑战，首战获奖后可看视频。每次完整观看增加 1 次，每天最多 "..rule.extra.." 次。",
+            "限时 "..rule.seconds.." 秒，每破一条血获得一个宝箱，首领变强。"},
+        {"结算与快速挑战","阵亡、超时或击破全部血条时结算。未破条或主动退出不扣次数。",
+            "宝箱在结算时自动开启。每箱有概率获得常规宝石，12 种机会相同。",
+            "首战获奖后，可按该首领今日最高伤害快速挑战，消耗 1 次挑战次数，奖励重新抽取。"},
+        {"排名与每日奖励","排行榜显示所有首领的历史最高单次伤害。",
+            "每日按单次破条最高档结算，次日领取一次。","零点刷新，未领的昨日奖励过期。"}
+    },{floating=true})
 end
 local function fail(reason)
     draw()

@@ -72,6 +72,12 @@ function W.dialog(v,title,height)
     if height+90>v.height then card:SetStyle{scale=v.height/(height+90)} end
     return card,close
 end
+function W.help(v,title,sections)
+    local card,h,close=require("hero_help_ui").show(v.opt,612,function(height)
+        return W.dialog(v,title.."说明",height)
+    end,sections,{floating=true,footer=110})
+    W.button(card,"ok","知道了",306,h-60,180,62,close)
+end
 function W.info(v,title,lines)
     local h=193+#lines*48
     local card,close=W.dialog(v,title,math.min(1090,h))
