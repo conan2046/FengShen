@@ -621,7 +621,7 @@ return function(M, ctx)
         api.mountSettings=function(parent)
             -- 普通和 GM 模板的流派选择及保存按钮都在下拉框所在行。
             local hiddenRows={instance:Find("uid_row"),instance:Find("music"),instance:Find("sfx"),
-                buildDropdown.parent,allocationHint}
+                buildDropdown.parent,allocationHint,tipsButton}
             for _,row in ipairs(hiddenRows) do row:SetVisible(false) end
             parent:AddChild(scroll)
             scroll:SetScrollDirect(0,0)
