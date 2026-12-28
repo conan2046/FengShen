@@ -1173,7 +1173,8 @@ draw=function()
  for i,label in ipairs({"器灵","洗炼","铸造","专精"}) do
   local x=177+(i-1)*150
   local hint=i>=3 and Forge.hint(st,day(),i==4)
-  page.bottomTab(footer,x,1234,label,i==1,hint~=nil and hint~=false)
+  -- 器灵页只用灰色表示未解锁，不为锁图标预留位置。
+  S.tab(footer,x,1234,label,i==1,hint~=nil and hint~=false,144,60)
   if i>1 then
    tap(footer,({"","refine","forge","train"})[i],x,1234,148,78,function()
     if hint then opt.notify(hint);return end
