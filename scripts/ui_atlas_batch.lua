@@ -11,8 +11,13 @@ function M.New(holder,options)
     options=options or {}
     local W,H,PAD=math.ceil(options.width or DEFAULT_W),math.ceil(options.height or DEFAULT_H),options.pad or DEFAULT_PAD
     local ok,batch=pcall(function()
-        local sheet=assert(SpriteSheet.Load(options.sheetPath or ('image/ui_atlases/'..(options.sheet or 'common')..'.json')))
-        local image,atlasW,atlasH=sheet:GetPageForFrame(1)
+        local sheet,image,atlasW,atlasH
+        if options.source then
+            image,atlasW,atlasH=table.unpack(options.source)
+        else
+            sheet=assert(SpriteSheet.Load(options.sheetPath or ('image/ui_atlases/'..(options.sheet or 'common')..'.json')))
+            image,atlasW,atlasH=sheet:GetPageForFrame(1)
+        end
         local atlas=assert(cache:GetResource('Texture2D',image))
         assert(atlas:GetWidth()==atlasW and atlas:GetHeight()==atlasH, 'glyph atlas is not ready')
         local scene=Scene();scene:CreateComponent('Octree')
@@ -22,15 +27,22 @@ function M.New(holder,options)
         camera.orthographic=true;camera.orthoSize=H/100;camera.nearClip=.01;camera.farClip=30
         local object=scene:CreateChild('atlas-glyphs')
         local geometry=object:CreateComponent('CustomGeometry');geometry:SetDynamic(true)
-        local original=assert(cache:GetResource('Technique','Techniques/DiffVColUnlitAlpha.xml'))
-        local technique=assert(original:Clone())
+        local material,technique
+        if options.createMaterial then
+            material=assert(options.createMaterial(atlas))
+            technique=assert(material:GetTechnique(0))
+        else
+            local original=assert(cache:GetResource('Technique','Techniques/DiffVColUnlitAlpha.xml'))
+            technique=assert(original:Clone())
+            material=Material();material:SetTechnique(0,technique);material:SetTexture(TU_DIFFUSE,atlas)
+            material:SetShaderParameter('MatDiffColor',Variant(Color(1,1,1,1)))
+        end
+        material:SetCullMode(CULL_NONE)
         -- 字形之间会叠印，透明边不能清掉上一字的描边。普通图块仍按原模式覆盖。
         for _,pass in ipairs(technique:GetPasses()) do
             pass:SetBlendMode(options.blendGlyphs and BLEND_ALPHA or BLEND_REPLACE)
             pass:SetDepthWrite(false)
         end
-        local material=Material();material:SetTechnique(0,technique);material:SetTexture(TU_DIFFUSE,atlas)
-        material:SetShaderParameter('MatDiffColor',Variant(Color(1,1,1,1)));material:SetCullMode(CULL_NONE)
         local texture=Texture2D();texture:SetNumLevels(1)
         assert(texture:SetSize(W,H,Graphics:GetRGBAFormat(),TEXTURE_RENDERTARGET));texture:SetFilterMode(FILTER_BILINEAR)
         local viewport=Viewport(scene,camera)
@@ -47,7 +59,7 @@ function M.New(holder,options)
             material=material,technique=technique,texture=texture,viewport=viewport,surface=surface,holder=holder,
             targetW=W,targetH=H,pad=PAD,rejectOverlap=options.rejectOverlap}
     end)
-    if not ok then return nil end
+    if not ok then return nil,batch end
     return setmetatable(batch,{__index=M})
 end
 
@@ -56,7 +68,7 @@ function M:SetFrames(frames,width)
     if width+self.pad*2>self.targetW or width<=0 then return false end
     local items={}
     for _,item in ipairs(frames) do
-        local frame=self.sheet:GetFrameByKey(item.key)
+        local frame=item.sourceFrame or self.sheet:GetFrameByKey(item.key)
         if not frame then return false end
         local src,off,f=frame.sourceSize,frame.offset,frame.frame
         local x=item.x+item.w*off.x/src.w+self.pad;local y=item.y+item.h*off.y/src.h

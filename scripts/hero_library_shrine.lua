@@ -2,6 +2,7 @@
 local UI=require("urhox-libs/UI")
 local D=require("hero_dialog")
 local W=require("hero_library_widgets")
+local progressBar=require("hero_progress_bar")
 local L=require("hero_library")
 local View=require("hero_reward_view")
 local names={[0]="白玉","碧霄","紫霞","鎏金","丹阳","赤焰","七彩"}
@@ -24,7 +25,9 @@ function M.show(v,pulse)
     Blue.floatingCard(p,360,644,648,980,"library_paper","神像参悟","yx_shrine_close",function()mask.props.onClick()end,v.opt.bindPressFeedback)
     require("hero_library_fx")(p,lv,v.p.skip==0,pulse and v.p.skip==0)
     Blue.art(p,"js_bg_02",360,691,600,119)
-    D.rect(p,360,697,376,9,"#456F9D","#224873",5)
+    -- 每格代表一次机会，失败也推进进度。四个圆标位于各格中心。
+    local step=116
+    progressBar(p,360,697,step*4,8,n/4)
     D.rect(p,360,621,247,54,colors[lv],"#FFDA8B",17)
     text(p,names[lv].." · "..lv.."阶",360,621,163,26,"#FFF2BE")
     local function close()
@@ -33,18 +36,23 @@ function M.show(v,pulse)
         mask:Destroy()
     end
     mask.props.onClick=close
-    local same=true
-    for i=2,n do if tries[i]~=tries[1] then same=false end end
-    if same and n>=2 then D.rect(p,186+58*(n-1),697,116*(n-1),5,"#FFDA80") end
+    -- 四个结果在本次展示期间不变，复用同层图标合批。纹理就绪前沿用单帧绘制。
+    local row=D.put(p,UI.Panel{pointerEvents="none"},360,697,432,84)
+    local batch=require("ui_nav_atlas_batch").Attach(UI,row,648,126,{
+        id="library_results",sheet="hero_library",pattern="^atlas:hero_library:(%w+)$"})
     for i=1,4 do
-        local x=186+(i-1)*116
         local active=i==n+1
-        art(p,tries[i]==1 and "yes" or tries[i]==0 and "no" or active and "ready" or "wait",x,697,84)
-        if not tries[i] then text(p,({"一","二","三","四"})[i],x,697,45,21,active and "#62381A" or "#EBCCA3") end
+        local key=tries[i]==1 and "yes" or tries[i]==0 and "no" or active and "ready" or "wait"
+        batch:AddIcon(art(row,key,42+(i-1)*step,42,84))
+    end
+    -- 先连续画完同页的四个图块，再统一叠加未尝试位置的文字。
+    for i=n+1,4 do
+        text(p,({"一","二","三","四"})[i],360+(i-2.5)*step,697,45,21,i==n+1 and "#62381A" or "#EBCCA3")
     end
     local status="每次成功，神像提升一阶"
     if last==1 then
-        status=done and same and "四次全成　神像连升四阶" or "参悟成功　"..names[lv-1].." -> "..names[lv]
+        local allSuccess=done and tries[1]==1 and tries[2]==1 and tries[3]==1
+        status=allSuccess and "四次全成　神像连升四阶" or "参悟成功　"..names[lv-1].." -> "..names[lv]
     elseif last==0 then status="本次未成　神像仍为 "..lv.." 阶" end
     text(p,status,360,791,307,23,last==0 and W.red or W.jade)
     local list=L.prizes(b,lv)

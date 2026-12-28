@@ -198,6 +198,7 @@ end
 
 function M.open(opt,game,back)
     if not L.unlocked(GD.main.heroResources) then return opt.notify("藏经楼尚未开放") end
+    require("ui_atlas_images").prefetch({"hero_library"})
     M.close()
     if not GD.main.heroResources.gear.library then
         local ok,r=B.change{action="library",op="open"}

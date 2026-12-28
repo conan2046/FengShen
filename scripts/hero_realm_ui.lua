@@ -45,12 +45,12 @@ local function claimable(host)
 end
 local function compare(p,offset,a,b)
     local function badge(x,name,index)
-        put(p,UI.Panel{backgroundImage="atlas:hero_realm:dj_ys_0"..index,backgroundFit="sliced",
+        put(p,UI.Panel{backgroundImage="atlas:common:image__hero_realm__dj_ys_0"..index,backgroundFit="sliced",
             backgroundSlice={12,18,12,18},pointerEvents="none"},x,offset+91,228,58).atlasSliceScale=1.5
         word(p,name,x,offset+91,190,46,28,"#FFFFFF",index==1 and "#214369" or "#822E2B")
     end
     local function arrow(y)
-        put(p,UI.Panel{backgroundImage="atlas:hero_realm:dj_ys_03",backgroundFit="contain",
+        put(p,UI.Panel{backgroundImage="atlas:common:image__hero_realm__dj_ys_03",backgroundFit="contain",
             pointerEvents="none"},314,offset+y,32,26)
     end
     badge(164,a.name,1)
@@ -134,7 +134,6 @@ function M.open(opt)
     end
     dialog=layer(opt,"realm_view",close)
     window=dialog
-    require("ui_atlas_images").prefetch({"hero_realm"})
     local p=S.titledCard(require("hero_fullscreen").centerPage(dialog),360,675,628,874,nil,"境界晋升","realm_close",close,56)
     compare(p,0,data.rank,data.next)
     S.art(p,"jb_bg_01",314,570,560,330)
