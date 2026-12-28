@@ -362,7 +362,12 @@ return function(M, ctx)
             and (M.rt.state=='advance' or M.rt.state=='stageClear' or M.rt.state=='bossReady')
             and M.CanShowDrops() then
             local hero=M.UsesHeroGear()
-            M.EquipmentUI.TickRecommendations({root=ctx.view.root,sw=ctx.width,sh=ctx.height,confirm=M.ShowChoice,onOpen=M.RefreshTasks,hero=hero,battle=ctx.battle,
+            M.EquipmentUI.TickRecommendations({root=ctx.view.root,sw=ctx.width,sh=ctx.height,confirm=M.ShowChoice,hero=hero,battle=ctx.battle,
+                onOpen=function()
+                    local tip=ctx.skill_tips.activeSkillTip
+                    if hero and tip and tip.id=="hero_skill_tip" then M.CloseSkillTip() end
+                    M.RefreshTasks()
+                end,
                 getState=function() return GD.main and GD.main.equipmentState end,
                 change=function(...) return GD.ChangeEquipment(...) end,
                 renderSlices=M.RenderPageSlices,

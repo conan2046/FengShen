@@ -161,7 +161,7 @@ local function details(ctx,s)
     local equipped=v.active[tostring(s.slot)]==s.id
     local locked=v.level<s.level
     button(card,470,703,340,locked and s.level.."级解锁" or equipped and "已装配" or "装配",
-        not (locked or equipped) and function()commit(ctx,{action="active",slot=s.slot,id=s.id})end or nil,"skill_equip")
+        not (locked or equipped) and function()commit(ctx,{action="active",slot=s.slot,id=s.id})end or nil,"skill_equip").skillId=s.id
 end
 local function slotHint(st,need,gate)
     if need then
