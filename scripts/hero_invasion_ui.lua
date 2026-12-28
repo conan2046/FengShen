@@ -147,18 +147,12 @@ local function ranking()
     local owner,v=c,c.v
     local best=Rank.best(v)
     local h=942
-    local p=modal("历史排行榜",h)
-    local mask=c.mask
+    local mask=shade()
+    local Board=require("hero_rank_ui")
+    local p,body,status,empty=Board.list(mask,c.width/2,c.centerY,c.opt,{
+        title="历史排行榜",metric="历史最高伤害",height=h,closeId="invasion_cancel",close=dismiss,
+        note="所有首领的历史最高单次伤害，跨日保留"})
     local function valid()return c==owner and c.mask==mask and c.v==v end
-    D.rect(p,323,110,564,56,{176,131,77,53})
-    for i,s in ipairs({"名次","玩家","历史最高伤害"}) do label(p,s,({84,279,514})[i],110,150,22,D.ink) end
-    local listH=565
-    local sc=put(p,UI.ScrollView{scrollY=true,showScrollbar=false},323,149+listH/2,550,listH)
-    c.opt.setupScroll(sc)
-    local body=UI.Column{width=825,gap=9,flexShrink=0}
-    sc:AddChild(body)
-    D.rect(p,323,h-196,550,1,{176,131,77,140})
-    local status=label(p,"榜单加载中",323,h-155,550,21,D.ink)
     local finished=false
     local function show(rows)
         if not valid() or finished then return end
@@ -167,15 +161,15 @@ local function ranking()
         if localOnly then rows=best>0 and {{self=true,layer=best,name=GD.TXT("me")}} or {} end
         c.game.RenderRiftRank(body,rows,localOnly)
         if localOnly then
-            if best==0 then label(p,"暂无历史战绩",323,425,500,24,D.ink) end
+            if best==0 then empty("暂无历史战绩") end
             status:SetVisible(false)
-            label(p,"离线，仅显示本人历史最高",244,h-155,376,21,D.ink)
+            label(p,"离线，仅显示本人历史最高",244,h-155,376,21,Board.ink)
             Skin.press(c.opt,D.button(p,"invasion_retry","刷新",500,h-155,false,function()
                 if valid() then ranking() end
             end,true))
             return
         end
-        if #rows==0 then label(p,"暂无排名记录",323,425,500,24,D.ink) end
+        if #rows==0 then empty("暂无排名记录") end
         local mine="未进前 50 名"
         for i,r in ipairs(rows) do if r.self then mine="第 "..i.." 名" end end
         status:SetText(mine.."   ·   历史最高 "..fmt(best))
@@ -186,7 +180,6 @@ local function ranking()
         elapsed=elapsed+dt
         if finished or elapsed>=6 then self.Update=nil;show(nil) end
     end
-    label(p,"所有首领的历史最高单次伤害，跨日保留",323,h-76,558,21,D.ink)
     Rank.list(v,show)
 end
 

@@ -213,6 +213,7 @@ function M.logs(c,p)
 end
 
 function M.ranking(c,p)
+    local Board=require("hero_rank_ui")
     local initial,total=c.api.ranking(0,10)
     landscape(p,360,356,590,298)
     local clip=put(p,UI.Panel{overflow="hidden",borderRadius=20,pointerEvents="box-none"},360,356,590,298)
@@ -234,13 +235,13 @@ function M.ranking(c,p)
             tap(clip,"leader"..i,x,149,188,294,function()ui.action("profile",row)end)
         end
     end
-    rect(p,360,779,590,520,base,rim,16)
-    for i,x in ipairs({126,330,566}) do text(p,({"名次","玩家","积分"})[i],x,545,116,21,brown) end
-    text(p,"我的排名",143,1080,113,22)
+    rect(p,360,779,590,520,Board.header,Board.line,16)
+    for i,x in ipairs({126,330,566}) do text(p,({"名次","玩家","积分"})[i],x,545,116,21,Board.ink) end
+    text(p,"我的排名",143,1080,113,22,Board.ink)
     text(p,c.v.rank>0 and c.v.rank or "未上榜",245,1080,95,26,red)
-    text(p,"我的积分",467,1080,105,22)
+    text(p,"我的积分",467,1080,105,22,Board.ink)
     text(p,c.v.score,578,1080,114,28,red)
-    if total<=3 then text(p,"暂无更多排名",360,796,390,22,brown);return end
+    if total<=3 then text(p,"暂无更多排名",360,796,390,22,Board.muted);return end
     -- 分页按真实名次对齐，前三名只在台上出现。虚拟行仅保留视口及缓冲区。
     local chunks={[0]=initial}
     local data={}
@@ -253,13 +254,13 @@ function M.ranking(c,p)
         local b=put(cell,UI.Panel{pointerEvents="box-none"},288,54.5,576,109)
         cell.body=b
         if not row then return end
-        rect(b,288,54,572,102,paper,rim,11)
+        rect(b,288,54,572,102,Board.rowColor(rank),Board.line,11)
         Skin.ornament(b,55,54,52,52,function(path)
             path({26,1,51,26,26,51,1,26},0xf7e0b8,0xb58043,2)
         end)
         text(b,rank,55,54,45,24)
         ui.portrait(b,152,54,36,row)
-        left(b,ui.nameOf(row),209,54,210,23,ink)
+        left(b,ui.nameOf(row),209,54,210,23,Board.ink)
         text(b,row.score,493,54,130,26,red)
         tap(b,"row"..rank,288,54,572,102,function()ui.action("profile",row)end)
     end

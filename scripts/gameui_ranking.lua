@@ -5,6 +5,8 @@ local GD = require("gamedata")
 local RankCounters = require("rank_counters")
 local A = GD.cfg.assets
 local GEO = require("gameui_layout")
+local Board = require("hero_rank_ui")
+local Skin = require("hero_scroll_skin")
 
 return function(M, ctx)
     local api = {}
@@ -24,14 +26,13 @@ return function(M, ctx)
     function api.buildRankPage()
         local page = ctx.common.makePageFrame()
         page.id = "rank_page"
+        page:SetStyle{backgroundImage=false}
+        Skin.art(page,"qc_bg_02",(GEO.W-2)/3,GEO.PAGE_H/3,(GEO.W-2)/1.5,GEO.PAGE_H/1.5)
         -- 整体下移 30px：scroll 为 flexGrow，下方榜单区随之等高缩小 30px
         local tabRow = UI.Row { height = 52, gap = 10, alignItems = "center", marginTop = 30 }
         ctx.view.rankTabs = {}
-        -- 按钮底框与技能页「品质排序/一键合成」一致：Dropdown_Bg 烘焙图 fill 直贴，
-        -- 选中态用 imageTint 乘色（主线=金，试炼=深蓝灰），未选中保持底图原色
         for _, md in ipairs({ { "main", GD.TXT("mode_main") }, { "trial", GD.TXT("mode_trial") } }) do
             local btn = UI.Panel { id = "rank_mode_" .. md[1], width = 176, height = 60,
-                backgroundImage = A.ui_dropdown_bg, backgroundFit = "fill",
                 justifyContent = "center", alignItems = "center" }
             local lbl = UI.Label { text = md[2], fontSize = 22, fontColor = ctx.common.colors.ink, fontWeight = "bold" }
             btn:AddChild(lbl)
@@ -48,7 +49,7 @@ return function(M, ctx)
             tabRow:AddChild(btn)
         end
         tabRow:AddChild(UI.Spacer(1))
-        ctx.view.rankSummary = UI.Label { text = GD.TXT("rank_loading"), fontSize = 18, fontColor = ctx.common.colors.ink }
+        ctx.view.rankSummary = UI.Label { text = GD.TXT("rank_loading"), fontSize = 18, fontColor = Board.ink }
         tabRow:AddChild(ctx.view.rankSummary)
         page:AddChild(tabRow)
 
@@ -57,7 +58,7 @@ return function(M, ctx)
         for _, metric in ipairs({ { "layer", "层数榜" }, { "deaths", "死亡榜" }, { "kills", "杀怪榜" } }) do
             local id, title = metric[1], metric[2]
             local button = UI.Panel { id = "rank_metric_" .. id, width = 150, height = 48,
-                backgroundImage = A.ui_dropdown_bg, backgroundFit = "fill", justifyContent = "center", alignItems = "center" }
+                justifyContent = "center", alignItems = "center" }
             local label = UI.Label { text = title, fontSize = 20, fontColor = ctx.common.colors.ink, fontWeight = "bold" }
             button:AddChild(label)
             button.props.onClick = function() rankMetric = id; M.RefreshRank() end
@@ -68,8 +69,9 @@ return function(M, ctx)
         page:AddChild(metricRow)
 
         -- 层数榜为 12/40/24/24；死亡、杀怪榜为 12/60/28，姓名列扩大 50%。
-        local HDR_COL = { 110, 96, 72, 255 }
-        local hdr = UI.Row { height = 36, alignItems = "center", paddingLeft = 24, paddingRight = 24 }
+        local HDR_COL = Board.ink
+        local hdr = UI.Row { height = 36, alignItems = "center", paddingHorizontal = Board.padding,
+            backgroundColor = Board.header, borderRadius = 8 }
         hdr:AddChild(UI.Label { text = GD.TXT("rank_col_rank"),  width = "12%", textAlign = "center", fontSize = 17, fontColor = HDR_COL })
         ctx.view.rankHeaderName = UI.Label { text = GD.TXT("rank_col_name"), width = "40%", textAlign = "center", fontSize = 17, fontColor = HDR_COL }
         hdr:AddChild(ctx.view.rankHeaderName)
@@ -139,13 +141,10 @@ return function(M, ctx)
         local list=destination or ctx.view.rankList
         list:ClearChildren()
         for i, r in ipairs(rows) do
-            local bg = ctx.common.rgba(ctx.common.colors.row)
-            if i == 1 then bg = { 232, 184, 75, 220 } elseif i == 2 then bg = { 160, 180, 200, 210 } elseif i == 3 then bg = { 200, 140, 90, 210 } end
-            if r.self then bg = ctx.common.rgba(ctx.common.colors.blue, 230) end
-            ---@type any
-            local txtCol = r.self and ctx.common.colors.white or (i <= 3 and { 60, 45, 20, 255 } or { 235, 235, 235, 255 })
+            local bg = Board.rowColor(i,r.self)
+            local txtCol = r.self and ctx.common.colors.white or Board.ink
             -- 计数榜不占用空战力列，把空间留给姓名与次数。
-            local row = UI.Row { height = 68, alignItems = "center", backgroundColor = bg, borderRadius = 10, paddingLeft = 24, paddingRight = 24 }
+            local row = UI.Row { height = 68, alignItems = "center", backgroundColor = bg, borderRadius = 10, paddingHorizontal = Board.padding }
             local rankImages = { "image/ui_common_diyi.png", "image/ui_common_dier.png", "image/ui_common_disan.png" }
             if not localOnly and rankImages[i] then
                 local rankCell = UI.Row { width = "12%", alignItems = "center", justifyContent = "center" }
@@ -161,7 +160,7 @@ return function(M, ctx)
             nameBox:AddChild(ctx.common.icon(avatar, 40, 40, avatar == A.rank_self_avatar and "contain" or "cover"))
             local name = r.name or GD.TXT("player_fallback", tostring(r.userId or ""))
             -- 按真实字宽缩小，显式限制 Label 宽度，避免自动宽度触发换行。
-            local maxNameWidth = math.floor(((destination and 825 or GEO.PAGE_CONTENT_W) - 48) * nameRatio - 40 - 8 - 4)
+            local maxNameWidth = math.floor(((destination and Board.listWidth or GEO.PAGE_CONTENT_W) - 2*Board.padding) * nameRatio - 40 - 8 - 4)
             local fontSize, fontFace = 21, Theme.FontFace(nil, "bold")
             local function measureName(text)
                 return UI.MeasureTextWidth(text, Theme.FontSize(fontSize), fontFace)
@@ -201,22 +200,16 @@ return function(M, ctx)
     -- 打开榜单时刷新（按当前页签）：先上传我的最新成绩，再拉云端真实榜；云不可用时回退本地榜
     function M.RefreshRank()
         if not RankCounters.Unlocked(GD.main and GD.main.bestLayer) then return end
-        -- 选中态：底框图染成该页签配色（主线=金，试炼=深蓝灰）；未选中用白色乘色还原底图原色
-        -- （SetStyle 的 pairs 合并不会清除 nil 键，必须显式重置）
-        local TINT = { main = ctx.common.rgba(ctx.common.colors.gold), trial = ctx.common.rgba(ctx.common.colors.row) }
         local trialLocked = trialRankLocked()
         if trialLocked and rankMode == "trial" then rankMode = "main" end
         for id, t in pairs(ctx.view.rankTabs or {}) do
             local sel = id == rankMode
             local locked = id == "trial" and trialLocked
-            t.btn:SetStyle({ imageTint = locked and { 135, 135, 135, 255 }
-                or (sel and TINT[id] or { 255, 255, 255, 255 }) })
-            t.lbl:SetStyle({ fontColor = locked and { 105, 105, 105, 255 }
-                or ((sel and id == "trial") and ctx.common.colors.white or ctx.common.colors.ink) })
+            Skin.paint(t.btn,not sel,locked,t.lbl)
         end
         ctx.view.rankMetricRow:SetVisible(rankMode == "main")
         for id, tab in pairs(ctx.view.rankMetricTabs or {}) do
-            tab.btn:SetStyle({ imageTint = id == rankMetric and ctx.common.rgba(ctx.common.colors.gold) or { 255, 255, 255, 255 } })
+            Skin.paint(tab.btn,id~=rankMetric,false,tab.lbl)
         end
         local mode = rankMode
         local metric = mode == "main" and rankMetric or "layer"
