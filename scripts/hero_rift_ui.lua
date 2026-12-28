@@ -318,6 +318,7 @@ local function shop(c,offset)
     local balance=R.balance(c.st,F.rule.token)
     D.icon(p,F.rule.token,202,105,45)
     D.word(p,"太古精华  "..balance,359,106,254,45,26,ink)
+    Access.hit(p,F.rule.token,325,106,295,54)
     local pitch=120
     local grid,sc=scroll(p,323,500,584,6*pitch,#F.offers*pitch)
     sc.id="rift_shop_list"
@@ -352,7 +353,7 @@ local function shop(c,offset)
             action(confirm,"rift_buy",sold and "售罄" or "兑换",323,345,sold,function()
                 if current~=c or c.mask~=mask then return end
                 if sold then notify("本周已售罄");return end
-                if balance<v.price then notify("太古精华不足");return end
+                if balance<v.price then return Access.show(F.rule.token,v.price) end
                 commit({op="riftShop",offer=id,week=week.index,price=v.price},reopen)
             end)
         end
@@ -553,12 +554,12 @@ end
 local function watchTicket(c)
     watchVideo(c,"rift_ticket")
 end
-local function ticketSources(c)
+local function ticketSources(c,need)
     local v=c.v
     Access.open(c.opt,v.ticket,function(route,id)
         if route.page=="riftTicket" then watchTicket(c)
         elseif c.opt.go then M.close();c.opt.go(route,id) end
-    end,{{name="器灵秘境",action=v.extra>0 and "观看广告领"..v.adAmount.."把" or "今日已领完",video=v.extra>0,page="riftTicket"}})
+    end,{{name="器灵秘境",action=v.extra>0 and "观看广告领"..v.adAmount.."把" or "今日已领完",video=v.extra>0,page="riftTicket"}},need)
 end
 local function giftPanel(c,rows,floor,count,plan,backToPlan)
     local height=425+#rows*116
@@ -599,7 +600,7 @@ local function giftPanel(c,rows,floor,count,plan,backToPlan)
         local d=View.describe(id)
         rect(panel,94,y,79,79,d.base,d.border,7)
         local art=icon(panel,id,94,y,68,79)
-        tap(panel,"gift_detail"..i,94,y,92,100,function(node)Access.detail(c.opt.root,id,node)end,art)
+        tap(panel,"gift_detail"..i,94,y,92,100,function()Access.show(id)end,art)
         D.word(panel,d.name,248,y-19,186,38,26,ink,nil,"left")
         D.word(panel,"拥有 "..held,248,y+19,186,38,23,rust,nil,"left")
         if locked then
@@ -622,7 +623,7 @@ local function giftPanel(c,rows,floor,count,plan,backToPlan)
                     local n=draft[key] or 0
                     local delta=j==1 and -1 or j==2 and 1 or math.min(held-n,count-total)
                     if n+delta<0 then return end
-                    if j>1 and n>=held then notify("赐福不足");return end
+                    if j>1 and n>=held then return Access.show(id,n+1) end
                     if total+delta>count or delta==0 then notify("已达本次赐福上限");return end
                     total=total+delta
                     draft[key]=n+delta>0 and n+delta or nil
@@ -802,7 +803,8 @@ main=function(c,p)
     D.icon(key,v.ticket,28,27,37)
     text(key,v.amount,75,27,58,22)
     tap(p,"key_info",139,111,55,56,function()ticketSources(c)end,roundButton(p,139,111,38,false,"+",24))
-    tap(p,"key_mode",63,111,96,55,function()
+    tap(p,"key_source",38,111,46,55,function()ticketSources(c)end)
+    tap(p,"key_mode",87,111,49,55,function()
         if v.guide then ticketSources(c);return end
         switchMode()
     end,key)
@@ -878,7 +880,7 @@ main=function(c,p)
             else notify("需要秘境倍率特权") end
             return
         end
-        if delta>0 and v.amount<rule.costs[target] then ticketSources(c);return end
+        if delta>0 and v.amount<rule.costs[target] then ticketSources(c,rule.costs[target]);return end
         tier,count=target,rule.costs[target]
         c.count=count
         if delta<0 and c.gifts then
@@ -900,7 +902,7 @@ main=function(c,p)
         if not active then
             if chosen~=nextLevel then c.selected=nil;c.gifts=nil;draw("main");notify("已定位当前挑战层")
             else notify(v.reason) end
-        elseif v.amount<count then ticketSources(c)
+        elseif v.amount<count then ticketSources(c,count)
         else challenge(c,{op="challenge",floor=selected.id,gifts=c.gifts,count=count}) end
     end,startBtn)
     back()
@@ -929,12 +931,14 @@ main=function(c,p)
         draw("main")
         runAuto(c,plan)
     end
-    local auto=side(p,"auto","自动挑战",630,1189,function()
+    local function autoPanel()
         if remaining()>0 and v.amount<1 then ticketSources(c);return end
         require("hero_rift_auto_ui")(c,{modal=modal,action=action,dismiss=dismiss,notify=notify,
             tap=tap,remaining=remaining,countdown=countdown,start=start,gifts=giftPanel,
             activate=function()dismiss();watchVideo(c,"rift_auto")end},selected,count,gifts)
-    end,true)
+    end
+    local auto=side(p,"auto","自动挑战",630,1189,autoPanel,true)
+    c.autoPanel=autoPanel
     put(auto,require("hero_icon")("actions",1,67),60,40,44,44)
     local lock=glyph(auto,35,81,57,26)
     local timeLeft=text(p,"24:00:00",630,1252,144,15,gold)
@@ -1331,7 +1335,7 @@ exchange=function(c,p,reason)
             local id=key and h or h.trophy
             local n=R.balance(c.st,id)
             rows[#rows+1]={View.describe(id).name.."  × "..n,function()
-                if n<1 then notify("材料不足");return end
+                if n<1 then return Access.show(id,1) end
                 if key then c.key=id else c.loot=h.id end
                 draw("exchange")
             end,n>0 and green or ink}
@@ -1347,6 +1351,7 @@ exchange=function(c,p,reason)
         if id then D.icon(face,id,49,47,68);text(face,R.balance(c.st,id).." / 1",49,82,80,16)
         else D.symbol(face,"slotPlus",49,49,38) end
         tap(p,"socket"..i,x,926+sockets,112,116,function()choose(i==2)end,face)
+        if id then Access.hit(p,id,x,926+sockets,68,68,1) end
     end
     local ready=c.loot and c.key
     text(p,ready and "消耗各 1 件，提交后获得随机绘章" or "请先放入战利品和钥匙",360,1016+c.extra,540,20,ink,true)
@@ -1429,7 +1434,12 @@ function M.open(opt,game,page)
     -- 未完成的挑战由 draw 优先恢复原模式，不能用任务跳转覆盖。
     current.normal=opt.normalRift
     current.markHeight=math.max(1080,h-top-bottom)
-    draw(page or "main")
+    local source=opt.sourcePage
+    if st.gear.rift and st.gear.rift.active then source=nil end
+    draw((source=="vault" or source=="hunt") and source or page or "main")
+    if source=="riftShop" then shop(current)
+    elseif source=="riftAuto" and current.autoPanel then current.autoPanel()
+    elseif source=="ticket" then ticketSources(current) end
 end
 function M.menu(game,feedback)
     local rows={}

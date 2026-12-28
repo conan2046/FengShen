@@ -122,6 +122,15 @@ talents=function()
     local p=modal("塔印",605)
     local v=c.v
     text(p,"可用塔印  "..v.free.." / "..v.p.cleared.."   ·   仅在玲珑塔生效",323,82,500,24)
+    local function source()
+        require("hero_item_access_ui").show({name="塔印",amount=v.free,quality=3,
+            description="每层首次通关可得一枚。重置塔印可返还已分配的点数。",
+            drawIcon=function(parent,x,y,size)
+                put(parent,UI.Panel{backgroundImage="atlas:hero_town:tower_unlocked",
+                    backgroundFit="contain",pointerEvents="none"},x,y,size,size)
+            end,routes={{name="玲珑塔",action="挑战下一层",run=dismiss}}},1)
+    end
+    bind(p,"point_source",323,82,500,46,source)
     for i,t in ipairs(C.talents) do
         local y=171+(i-1)*110
         local n=v.p.points[tostring(i)] or 0
@@ -135,7 +144,7 @@ talents=function()
                 local req=T.request(v,"upgrade")
                 req.index,req.level=i,n
                 commit(req,talents)
-            end)
+            end or n<t.cap and source or nil)
     end
     text(p,"每次提升消耗 1 枚塔印，重置后全部返还",323,478,540,22)
     local used=v.free<v.p.cleared

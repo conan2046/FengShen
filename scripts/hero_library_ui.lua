@@ -25,6 +25,7 @@ local function video(v)
     if left==0 then return v.warn("今日补充次数已用完") end
     local c=W.dialog(v,"补充寻幽镜",410)
     D.icon(c,R.mirror,306,115,89)
+    require("hero_item_access_ui").hit(c,R.mirror,306,115,94,94,nil,function()require("hero_item_access_ui").show(R.mirror,nil,{amount=v.energy})end)
     W.text(c,"完整观看视频，可获得 "..R.adAmount.." 枚寻幽镜",306,198,538,23)
     W.text(c,"今日剩余 "..left.." / "..R.adLimit.." 次",306,249,412,20,W.jade)
     W.button(c,"ad","观看视频",306,331,233,67,function()
@@ -73,6 +74,11 @@ local function odds(v)
 end
 local function explore(v,p)
     local b=v.p.board
+    local function mirror()
+        require("hero_item_access_ui").open(v.opt,R.mirror,nil,{
+            {name="藏经楼",action="视频补充",page="library",video=true,run=function()video(v)end}},
+            v.p.mult,{amount=v.energy,description="寻幽镜随时间恢复，也可观看视频补充。"})
+    end
     local visible=L.visible(b)
     D.put(p,UI.Panel{backgroundImage="atlas:hero_town:library_unlocked",backgroundFit="contain",pointerEvents="none"},100,164,146,144)
     require("hero_realm_skin").titlePlate(p,"第 "..v.p.floor.." 层书阁",360,157,282,32)
@@ -91,7 +97,7 @@ local function explore(v,p)
         local tile=W.tap(p,"cell"..i,x,y,118,112,function()
             if c.left==0 and row.kind==4 then return statue() end
             if c.used==1 or c.left==0 and row.kind==0 then return end
-            if c.left>0 and v.energy<v.p.mult then return video(v) end
+            if c.left>0 and v.energy<v.p.mult then return mirror() end
             v.commit({op="cell",index=i,left=c.left})
         end)
         if c.left>0 then
@@ -142,7 +148,7 @@ local function explore(v,p)
     W.text(p,"寻幽镜",174,1050,128,21)
     v.stock=W.text(p,"0 / "..R.cap,353,1050,151,22,W.jade)
     v.bar=require("hero_progress_bar")(p,278,1082,289,17)
-    W.tap(p,"energy",220,1063,380,77,function()video(v)end)
+    W.tap(p,"energy",220,1063,380,77,mirror)
     Blue.actionFace(p,558,1060,178,58,true)
     require("hero_entry_icons").video(p,499,1060,37)
     v.adText=W.text(p,"补充  2/2",579,1060,124,23,W.paper)

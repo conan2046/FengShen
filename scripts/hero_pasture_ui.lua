@@ -79,7 +79,7 @@ local function sweep()
     local req=Q.request(v,"sweep")
     if v.cost==0 then commit(req);return end
     local owned=R.balance(c.st,v.currency)
-    if owned<v.cost then c.opt.notify("金锭不足，还差 "..(v.cost-owned).." 金锭");return end
+    if owned<v.cost then return require("hero_item_access_ui").show(v.currency,v.cost) end
     local p=modal("确认扫荡",328)
     D.word(p,"扫荡第 "..v.passed.id.." 层",323,106,546,52,33,D.ink)
     require("hero_detail_ui").cost(p,v.currency,v.cost,owned,323,169,433,44)
@@ -202,6 +202,7 @@ draw=function()
                 local owned=R.balance(c.st,v.currency)
                 local amount=require("hero_detail_ui").amount(v.cost,owned)
                 D.icon(p,v.currency,x-68,y-59,32)
+                require("hero_item_access_ui").hit(p,v.currency,x,y-59,181,40,v.cost)
                 D.word(p,amount,x+20,y-59,136,34,21,owned>=v.cost and gold or red,"#35281a")
             end
         end

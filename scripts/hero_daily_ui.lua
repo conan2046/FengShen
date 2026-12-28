@@ -119,11 +119,12 @@ local function buyWeekly(p,st,owner,period)
     local owned=tonumber(st.items[tostring(Weekly.coupon)]) or 0
     local enough=owned>=price
     word(p,"消耗 "..price.." 张广告券",173,750,248,38,24)
+    require("hero_item_access_ui").hit(p,Weekly.coupon,173,767,248,74,price)
     word(p,"持有 "..GD.fmtNum(owned).." 张",173,785,248,32,20,enough and "#38623b" or "#a63922")
     local modal
     local function ask()
         if modal or curtain~=owner or Award.isOpen(opt.root) then return end
-        if not enough then opt.notify("广告券不足，还差 "..(price-owned).." 张");return end
+        if not enough then return require("hero_item_access_ui").coupon(price) end
         modal=UI.Panel{id="weekly_confirm",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
             backgroundColor={16,22,28,170},zIndex=5}
         owner:AddChild(modal)
@@ -282,8 +283,8 @@ show=function(index,fromTab)
     end
 end
 
-function M.open()
-    if not M.active() then show(1) end
+function M.open(index)
+    if not M.active() then show(index or 1) end
 end
 
 function M.bind(options)

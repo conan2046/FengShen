@@ -164,7 +164,7 @@ local function exchange(v)
         n=math.max(0,math.min(cap,math.max(1,k)))
         setQuantity(GD.fmtNum(n))
         if payment then payment:Destroy() end
-        payment=put(p,UI.Panel{pointerEvents="none"},299,103,500,58)
+        payment=put(p,UI.Panel{pointerEvents="box-none"},299,103,500,58)
         require("hero_detail_ui").cost(payment,deal.cost,math.max(1,n)*deal.price,have,250,29,492,54)
         total:SetText(n==0 and "可兑换数量不足" or "获得"..v.material.." ×"..GD.fmtNum(n))
     end
@@ -172,7 +172,7 @@ local function exchange(v)
         {"fill",456,"补足本级",function()
             if gap==0 then v.opt.notify("本级"..v.material.."已足够");return end
             set(gap)
-            if cap<gap then v.opt.notify("天工神心不足，已选可兑数量") end
+            if cap<gap and have<gap*deal.price then require("hero_item_access_ui").show(deal.cost,gap*deal.price) end
         end}}) do
         local w=a[1]=="fill" and 154 or 61
         if a[1]=="fill" then
@@ -184,6 +184,7 @@ local function exchange(v)
     set(n)
     D.button(p,"duobao_cancel","取消",184,408,true,close)
     D.button(p,"duobao_confirm","兑换",414,408,false,function()
+        if n==0 and have<deal.price then return require("hero_item_access_ui").show(deal.cost,deal.price) end
         if n==0 then v.opt.notify("可兑换数量不足");return end
         commit(v,{action="artifactExchange",level=v.lv,count=n})
     end)
@@ -442,12 +443,12 @@ local function training(v,p)
             if route.page=="compose" then
                 require("hero_warehouse_ui").open(v.opt,function()v.back(true)end,v.opt.refreshAuto)
             else v.opt.go(route) end
-        end,{{name="多宝殿",action="天工神心兑换",page="duobao"},{name="仓库",action="碎片合成",page="compose"}})
+        end,{{name="多宝殿",action="天工神心兑换",page="duobao"}},row.count)
     end
     tap(p,"material",365,1150,300,59,function()if not v.up then source() end end)
     btn(v,p,"upgrade","修炼",1222,218,71,not enough or v.breaking,function()
         if v.up then return end
-        if not enough then v.opt.notify(v.material.."不足，还需 "..(row.count-have).." 枚");return end
+        if not enough then return source() end
         commit(v,{action="artifact",level=v.lv})
     end)
     icon(p,"exchange",652,1203,66)

@@ -118,6 +118,11 @@ function M.bind(root,options,menuBottomInset)
     entry:SetVisible(false)
 end
 
+function M.fromSource(page)
+    M.close()
+    Views.open(getOptions(),page)
+end
+
 local function refreshBadges()
     local st=state()
     if observed==st or not entry or not entry:IsVisible() then return end

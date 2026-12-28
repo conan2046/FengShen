@@ -596,18 +596,13 @@ upgrade=function(slot)
    end
   end)
  end
+ if n==0 and need then return require("hero_item_access_ui").show(120,need) end
  if not slot then
   if n==0 then c.opt.notify(reason) else submit() end
   return
  end
  local funds=c.st.items["120"] or 0
- if n==0 then
-  if not need then info("器灵强化",reason);return end
-  local p=modal("器灵强化",258)
-  word(p,reason,303,102,510,45,23,ink)
-  require("hero_detail_ui").cost(p,120,need,funds,303,177,460,46)
-  return
- end
+ if n==0 then info("器灵强化",reason);return end
  local preview={}
  for i,l in ipairs(levels) do
   local before=Q.level(c.st,i)
@@ -681,6 +676,7 @@ refine=function(v)
   entries[i]={desc(e)..(e.refreshable and "    已洗炼" or ""),function()
    if n>=row.limit and not e.refreshable then c.opt.notify("洗炼位置已达上限");return end
    local price=Q.price(v)
+   if (c.st.items["121"] or 0)<price then return require("hero_item_access_ui").show(121,price) end
    confirm("确认洗炼",desc(e).."\n生成新词条后可二选一，材料不返还。",function()
      commit({action="roll",uid=v.uid,index=i,cost=price},function()refine()end)
     end,function()refine(v)end,{id=121,need=price,have=c.st.items["121"] or 0})
@@ -759,6 +755,7 @@ local function forgePage(v,stone)
   local range=F.stones[id]
   word(p,v.goldFive and id==240 and "固定 5 格" or range.low.." 至 "..range.high.." 格",x,636,140,31,20,chosen and active or muted)
   tap(p,"stone_"..id,x,613,159,98,function()forgePage(v,id)end)
+  require("hero_item_access_ui").hit(p,id,x-47,594,47,48,m[2])
  end
  spend(stone,need,697)
  local cost=Forge.nextCost(v)
@@ -768,12 +765,13 @@ local function forgePage(v,stone)
  local warning="返还百炼铁 ×"..refund.."，铸石不返。\n"..(sealed and "第5、6条和铸造效果会清除。" or "铸造效果和升星会清除。")
  D.button(p,"forge_cast",f and "重铸" or "铸造",128,836,false,function()
   if f and stone<f.stone then c.opt.notify("不能使用更低品质铸石");return end
-  if held(stone)<need then c.opt.notify("铸石不足");return end
+  if held(stone)<need then return require("hero_item_access_ui").show(stone,need) end
   local function cast()commit({action="forge",uid=v.uid,level=level,stone=stone},done)end
   if f then confirm("确认重铸",warning,cast,back,{id=stone,need=need,have=held(stone)}) else cast() end
  end,true)
  D.button(p,"forge_upgrade","升级",303,836,not cost,function()
   if not cost then c.opt.notify(f and "当前格数已达上限" or "请先铸造");return end
+  if held(242)<cost then return require("hero_item_access_ui").show(242,cost) end
   commit({action="forgeUp",uid=v.uid,level=level,cost=cost},done)
  end,true)
  D.button(p,"forge_reset","重置",478,836,true,function()
@@ -800,9 +798,14 @@ local function trainPage(quick)
  local nextRow=Forge.cfg.parts[part]
  word(p,"下一级  "..V.slots[slots[part]].suffix.." · "..attr.definition(nextRow.stat).nameCN..value(nextRow.scale,true),303,362,532,41,23,brown)
  word(p,"熟练度  "..(bag.proficiency or 0).." / "..cost,303,406,522,40,24,(bag.proficiency or 0)>=cost and active or "#983D28")
+ local function masterySource()
+  require("hero_item_access_ui").show(374,cost,{amount=bag.proficiency or 0,name="器灵熟练度",
+   description="洗炼消耗幽冥精华，铸造消耗铸石或百炼铁可获得。"})
+ end
+ require("hero_item_access_ui").hit(p,374,303,406,495,43,cost,masterySource)
  D.button(p,"train_quick",quick and "已选快速" or "快速",131,467,not quick,function()trainPage(not quick)end,true)
  D.button(p,"train_up","提升"..(target-steps).."次",304,467,false,function()
-  if (bag.proficiency or 0)<cost then c.opt.notify("熟练度不足");return end
+  if (bag.proficiency or 0)<cost then return masterySource() end
   commit({action="train",target=target,cost=cost,quick=quick},again)
  end)
  D.button(p,"train_help","说明",478,467,true,function()
@@ -868,7 +871,14 @@ local function fusionPanel(p,shown)
    end
   end
   local candidates=byLevel[level] or {}
-  if #candidates+#ids<max then c.opt.notify("当前筛选下可合成的同级器灵不足五件");return end
+  if #candidates+#ids<max then
+   local n=#candidates+#ids
+   if not level then for _,group in pairs(byLevel)do n=math.max(n,#group) end end
+   return require("hero_item_access_ui").show(ids[1] and all[ids[1]].id or 400001,max,{
+    name=level and (level.."级器灵") or "同级器灵",amount=n,
+    description="当前筛选下，同级且可用于合成的器灵不足。可调整筛选或前往蚀梦秘境。",
+    routes={{name="蚀梦秘境",action="挑战掉落",page="season"}}})
+  end
   local perfect=require("hero_special").perfectCount
   table.sort(candidates,function(a,b)
    local x,y=perfect(a),perfect(b)

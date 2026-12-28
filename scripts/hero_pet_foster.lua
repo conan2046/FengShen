@@ -47,6 +47,7 @@ function M.refund(c,reset)
     end
     cancel(p,158,h-68,179,close)
     button(p,"pet_accept","确 定",410,h-68,179,function()
+        if reset and n>0 and P.balance(id)<n then return require("hero_item_access_ui").show(id,n) end
         if c:submit{action=reset and "reset" or "release"} then c:notice("灵宠已"..verb.."，材料已返还") end
     end,false,true)
 end
@@ -85,7 +86,7 @@ local function success(c,old,change,start)
     p.props.onClick=close
 end
 local function material(c,list)
-    if #list==0 then return c:notice("缺少未上阵的同名灵宠") end
+    if #list==0 then return require("hero_item_access_ui").show(c.v.s.item,1,{amount=0,description="升星需要未上阵、可作为材料的同名灵宠。"}) end
     local p,close=c:popup("选择升星材料",584)
     local h=math.max(435,#list*106)
     local scroll=D.put(p,UI.ScrollView{scrollY=true,showScrollbar=false},285,324,510,436)
@@ -188,6 +189,7 @@ local function wash(c,p)
     P.price(p,cost[1],cost[2],518,717)
     button(p,"detail_wash",v.pending and "查 看" or "洗 练",516,784,158,function()
         if v.pending then return result(c) end
+        if P.balance(cost[1])<cost[2] then return require("hero_item_access_ui").show(cost[1],cost[2]) end
         c:submit{action="wash",locks=c.locks}
     end,false,true)
     if v.pending then result(c) end

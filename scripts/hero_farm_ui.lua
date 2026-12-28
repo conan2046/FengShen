@@ -16,7 +16,7 @@ local function timeText(sec)
     if sec>=60 then return (sec//60).."分"..(sec%60).."秒" end
     return sec.."秒"
 end
-return function(root,opt,state,now,art,label,show,screen)
+return function(root,opt,state,now,art,label,show,screen,source)
     local p=UI.Panel{id="farm_main",position="absolute",left=0,top=0,width="100%",height="100%"}
     root:AddChild(p)
     local footer=UI.Panel{position="absolute",bottom=0,left=0,width=1080,height=1920,pointerEvents="box-none"}
@@ -97,6 +97,11 @@ return function(root,opt,state,now,art,label,show,screen)
         S.art(panel,"sy_ys_01",107,298,148,41)
         for n=0,2 do S.art(panel,"jb_ys_04",350,166+52*n,279,38) end
         art(panel,hire and "icon_105" or "icon_106",107,210,108,108)
+        local function showCost()
+            local index=hire and 1 or 2
+            source(view,index,cost,function()dismiss();message("请派遣仆役前往"..F.names[index])end)
+        end
+        require("hero_item_access_ui").hit(panel,key,107,210,108,108,nil,showCost)
         put(panel,D.label(name,28,"#FFFFFF"),107,298,130,38)
         local function stat(y)
             local t=D.label("",30,white,"#35587D")
@@ -122,8 +127,8 @@ return function(root,opt,state,now,art,label,show,screen)
         S.button(panel,"farm_confirm",hire and "招募" or "升级",384,414,false,function()
             if not mask then return end
             refresh(now())
+            if view[key]<cost then return showCost() end
             dismiss()
-            if view[key]<cost then message(name.."不足，还需 "..(cost-view[key]));return end
             submit(hire and {op="hire",count=view.workers} or {op="field",index=i,rank=lv})
         end)
     end
@@ -161,6 +166,9 @@ return function(root,opt,state,now,art,label,show,screen)
         art(box,"df_ys_30",360,107,696,211)
         art(box,"df_ys_29",360,174,650,42)
         art(box,"icon_"..(104+i),102,78,106,106)
+        hit("stock_"..i,102,78,106,106,function()
+            source(view,i,nil,function()message("请派遣仆役前往"..F.names[i])end)
+        end,nil,box)
         row.wood=art(box,"icon_106",522,127,30,30)
         local set,minus,plus=require("hero_detail_ui").stepper(box,476,632,174,26)
         row.setMen=set

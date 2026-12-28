@@ -124,7 +124,7 @@ function M.open(p,opt,alive,shop,rates)
     local function source()
         Access.open(opt,cfg.one[1],function(route)
             if route.page=="treasure" then shop() elseif opt.go then opt.go(route) end
-        end,{{name="藏宝阁",action="兑换灵液",page="treasure"}})
+        end,{{name="藏宝阁",action="兑换灵液",page="treasure"}},view().need)
     end
     local function buy()
         local v=view()

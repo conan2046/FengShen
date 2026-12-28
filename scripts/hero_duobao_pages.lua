@@ -57,7 +57,7 @@ local function submit(v,q,label)
     v.opt.notify(label,"success")
     return true
 end
-local function source(v,id)
+local function source(v,id,need)
     local extra=id==1903 and {{name="器灵",action="分解获取",page="power"}} or nil
     require("hero_item_access_ui").open(v.opt,id,function(route)
         if route.page=="power" then
@@ -66,7 +66,7 @@ local function source(v,id)
             api.close(v)
             require("hero_spirit_ui").open(v.opt,function()v.back(true)end)
         else api.close(v);v.opt.go(route) end
-    end,extra)
+    end,extra,need)
 end
 local function confirm(p,close,h,label,fn)
     D.button(p,"duobao_cancel","取消",184,h-68,true,close)
@@ -183,11 +183,11 @@ function M.guard(v,p)
     p=api.band(v,space*.82)
     if cost then
         require("hero_detail_ui").cost(p,r.item,cost,count(v.st,r.item),453,1064,372,46)
-        tap(p,"source",453,1064,386,51,function()source(v,r.item)end)
+        tap(p,"source",453,1064,386,51,function()source(v,r.item,cost)end)
     end
     local label=not cost and why or why=="神石不足" and "获取途径" or s<0 and "铸造" or "升星"
     btn(v,api.band(v,space),"forge",label,1128,253,66,why and why~="神石不足",function()
-        if why=="神石不足" then source(v,r.item) elseif why then v.opt.notify(why) elseif not v.up then forge(v,r,s,cost) end
+        if why=="神石不足" then source(v,r.item,cost) elseif why then v.opt.notify(why) elseif not v.up then forge(v,r,s,cost) end
     end)
 end
 local function formation(v,eyes,rank,row)
@@ -259,10 +259,11 @@ function M.array(v,p)
     elseif row then
         txt(p,row.attempts==0 and "本阶无归墟胜场要求" or "归墟胜场 "..tries.." / "..row.attempts,360,1000,474,45,22,tries<row.attempts and gray or jade)
         require("hero_detail_ui").cost(p,row.item,row.count,count(v.st,row.item),360,1054,365,48)
-        tap(p,"source",360,1055,374,58,function()source(v,row.item)end)
+        tap(p,"source",360,1055,374,58,function()source(v,row.item,row.count)end)
     else txt(p,"四象归位，已臻圆满",360,1036,580,66,26,jade) end
     btn(v,p,"activate",not row and "已满阶" or on and "升阶" or "点亮阵眼",1126,238,73,why~=nil,function()
-        if why then v.opt.notify(why) elseif not v.up then formation(v,eyes,rank,row) end
+        if why=="太虚本源不足" then source(v,row.item,row.count)
+        elseif why then v.opt.notify(why) elseif not v.up then formation(v,eyes,rank,row) end
     end)
 end
 local function pot(v,flash)
@@ -300,6 +301,7 @@ local function pot(v,flash)
         local row=Blue.art(p,"js_bg_02",299,y,518,94)
         if not active then row:SetStyle{imageTint={215,220,228,255}} end
         D.icon(p,r.material,87,y,53)
+        require("hero_item_access_ui").hit(p,r.material,87,y,60,60)
         balances[i]=D.word(p,active and "" or "持有 "..GD.fmtNum(have),205,y-18,174,39,20,active and jade or gray)
         txt(p,"每枚 "..r.value.." 经验",202,y+19,172,37,18,active and jade or gray)
         if active then
@@ -312,6 +314,7 @@ local function pot(v,flash)
                     Blue.actionLabel(p,a[3],a[2],y,w,45,20)
                 end
                 tap(p,"pot_"..a[1]..i,a[2],y,w,58,function()
+                    if j>1 and have==0 then return require("hero_item_access_ui").show(r.material,1) end
                     local low,high=0,math.min(have,9999)
                     if j<3 then high=math.max(0,math.min(high,q[i]+(j==1 and -1 or 1))) end
                     while low<high do
@@ -339,7 +342,17 @@ local function pot(v,flash)
     end)
     D.button(p,"duobao_feed",target and "祭炼" or "已满级",415,906,not target,function()
         if not target or v.up then return end
-        if q[1]+q[2]+q[3]==0 then v.opt.notify("请先选择满级神器的余料");return end
+        if q[1]+q[2]+q[3]==0 then
+            local shortage
+            for i,r in ipairs(C.relics) do
+                if T.maxed(v.st,i) then
+                    if count(v.st,r.material)>0 then return v.opt.notify("请先选择满级神器的余料") end
+                    shortage=shortage or r.material
+                end
+            end
+            if shortage then return require("hero_item_access_ui").show(shortage,1) end
+            return v.opt.notify("请先将一件神器升至满级")
+        end
         if submit(v,{op="pot",amounts=q,level=lv,exp=exp},"祭炼成功") then pot(v,true) end
     end)
 end

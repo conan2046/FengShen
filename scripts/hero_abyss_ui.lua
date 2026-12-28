@@ -169,6 +169,7 @@ function M.create(p,opt,st,leave,text,actions)
         require("hero_detail_ui").cost(card,keyId,row.cost,keys,323,451,428,41)
         text(card,row.id==passed and "重战胜利扣密钥并计次，不重复发放首通奖励" or "战败、超时或退出不扣密钥",323,507,529,21,D.ink,true)
         S.press(opt,D.button(card,"abyss_start","开始挑战",323,574,false,function()
+            if keys<row.cost then return require("hero_item_access_ui").show(keyId,row.cost) end
             actions.start(row.id,mask)
         end))
     end
@@ -214,6 +215,7 @@ function M.create(p,opt,st,leave,text,actions)
     text(p,hint,360,actionY-96,450,23,gold)
     local button=S.challengeFace(p,360,actionY,enabled,"挑战",keyId,home.cost)
     tap(p,"challenge",360,actionY,273,86,function()
+        if enabled and keys<home.cost then return require("hero_item_access_ui").show(keyId,home.cost) end
         if enabled then showChallenge(home) else opt.notify(hint) end
     end,button)
     rect(p,360,height-96,664,1.5,{93,165,175,125})

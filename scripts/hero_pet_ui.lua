@@ -236,6 +236,8 @@ local function jadeAmount(p,x,y,amount)
 end
 local function trade(c,req,tab)
     if c.busy or c.entry or c.adRequest then return end
+    local cost=req.action=="buy" and P.items[req.id].price or req.action=="refresh" and P.cfg.pool.refresh
+    if cost and c.view.jade<cost[2] then return require("hero_item_access_ui").show(cost[1],cost[2]) end
     c.busy=true
     local ok,why=c.trade(req)
     c.busy=false
@@ -297,7 +299,7 @@ local function recruit(c)
     end
     updateBalance(view.jade)
     D.symbol(p,"slotPlus",215,147+c.top,34)
-    tap(p,"jade",215,147+c.top,52,56,function()c.opt.notify("集齐灵宠图鉴组合可获得引魂玉")end)
+    tap(p,"jade",137,147+c.top,210,56,function()require("hero_item_access_ui").show(106)end)
     for i,r in ipairs(record.offers) do
         local s=P.items[tonumber(r.item)]
         local p=put(p,UI.Panel{id="pet_offer_"..i,pointerEvents="box-none"},140+220*(i-1),471,200,418)
@@ -325,6 +327,7 @@ local function recruit(c)
                 tap(buy,"buy_"..i,85,31,170,62,function()
                     if not sold then trade(c,{action="buy",slot=i,id=s.item,round=round}) end
                 end)
+                require("hero_item_access_ui").hit(buy,106,56,31,42,48,s.price[2])
             end
         end
         showPrice(sold)
@@ -393,6 +396,7 @@ local function recruit(c)
     local empty=info.left<=0
     text(button,("今日免费 %d/%d"):format(info.left,P.cfg.pool.ads),left,22,265,40,21,empty and brown or jade)
     jadeAmount(button,right,22,cost[2])
+    require("hero_item_access_ui").hit(button,106,right,22,168,44,cost[2])
     Skin.actionFace(button,left,83,246,66,true,empty)
     if not empty then require("hero_rift_skin").video(button,left-74,83,42) end
     text(button,empty and "今日已用完" or "免费刷新",left+(empty and 0 or 24),83,181,53,24,white):SetStyle{textStroke={width=2,color="#325C81"}}
@@ -473,6 +477,11 @@ local function bookEditor(c,b,p,list,y)
     end)
     button("submit",512,291,184,edit.confirm and "确认消耗" or "升 级",function()
         if b.stars<row[1] then return c.opt.notify("组合总星级不足") end
+        if #pool<row[3] then
+            return require("hero_item_access_ui").show(b.g.members[1],row[3],{
+                name=row[2].."品灵宠",amount=#pool,description="需要未上阵、1级零星的同品质灵宠，可通过招募获得。",
+                routes={{name="灵宠招募",action="前往招募",page="pet"}}})
+        end
         if #ids~=row[3] then return c.opt.notify("请选择足够的灵宠材料") end
         if not edit.confirm then edit.confirm=true;return redraw() end
         if c.upgrade~=edit then return end
@@ -518,7 +527,9 @@ local function book(c)
             local icon=actor(p,s,x,y+113,math.min(118,112*s.w/s.h),not owned)
             if batch then batch:AddIcon(icon) end
             tap(p,"book_"..s.id,x,y+90,138,174,function()
-                c.opt.notify(s.name.." · "..(owned and "已收集" or P.eligible[id] and "可前往招募" or s.season>0 and "赛季限定" or "限定灵宠"))
+                local amount=0
+                for _,pet in ipairs(view.all) do if pet.s.item==id then amount=amount+1 end end
+                require("hero_item_access_ui").show(id,nil,{amount=amount,hideCount=false})
             end)
         end
         if b.n==n then complete=complete+1 end
@@ -571,6 +582,17 @@ local function book(c)
     text(c.root,"集齐组合 "..complete.."/"..#view.books,511,c.bottom-132,250,34,19)
 end
 local pages={home,recruit,book}
+function M.openTab(c,i)
+    if not c or c.adRequest then return end
+    if i==2 and not c.view.record then trade(c,{action="open"},2);return end
+    if i~=c.tab then
+        entry.stop(c)
+        M.leave(c)
+        c.tab,c.reveal=i,i==2
+        if i==3 then c.bookOffset=0 end
+        c.refresh()
+    end
+end
 function M.show(c)
     local p=c.root
     c.updatePurchase,c.tabDots=nil,{}
@@ -599,15 +621,7 @@ function M.show(c)
         local x=tabX(i)
         page.bottomTab(p,x,tabY,name,i==tab)
         tap(p,"tab_"..i,x,tabY,154,78,function()
-            if c.adRequest then return end
-            if i==2 and not c.view.record then trade(c,{action="open"},2);return end
-            if i~=tab then
-                entry.stop(c)
-                M.leave(c)
-                c.tab,c.reveal=i,i==2
-                if i==3 then c.bookOffset=0 end
-                c.refresh()
-            end
+            M.openTab(c,i)
         end)
     end
     syncTabDots(c)

@@ -413,6 +413,15 @@ local function peak(ctx)
     local rowH=math.floor(height/visible)
     local scroll=scrollArea(p,"wudao_rows",540,top+rowH*visible/2,914,rowH*visible,ctx.access)
     local left=v.left
+    local function pointSource(i)
+        require("hero_item_access_ui").show({name="悟道点",amount=left,quality=3,
+            description="角色达到"..C.peak.."级获得"..C.initial.."点，此后每升一级再获得"..C.step.."点。重置可返还已分配的点数。",
+            drawIcon=function(parent,x,y,size) icon(parent,24+i,x*1.5,y*1.5,size*1.5) end,
+            routes={{name="主线征战",action="升级角色",run=function()
+                p.leaveSkill(function()require("gameui").ShowPage("battle")end)
+            end}}},1)
+    end
+    box(p,540,ctx.top+303,542,66,nil,0,nil,function()pointSource(1)end,"wudao_source")
     local cells={}
     local save,refresh
     for i,r in ipairs(C.points) do
@@ -427,7 +436,8 @@ local function peak(ctx)
         local setQuantity,minus,plus=detail.stepper(row,minusX/1.5,plusX/1.5,cy/1.5,24)
         local function adjust(delta)
             local n=(draft[key] or 0)+delta
-            if n<0 or left<delta or r.limit>0 and n>r.limit then return end
+            if n<0 or r.limit>0 and n>r.limit then return end
+            if left<delta then return pointSource(i) end
             draft[key]=n
             left=left-delta
             refresh()

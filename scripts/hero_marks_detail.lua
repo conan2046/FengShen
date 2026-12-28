@@ -212,13 +212,17 @@ local function compare(u,m)
         if amount>0 then
             local id=M.level(item).cost[1]
             u.reward(p,id,"",79,h-150,53)
+            require("hero_item_access_ui").hit(p,id,79,h-150,59,58,amount)
             local amountText,color=require("hero_detail_ui").amount(amount,u.balance(id))
             t(p,amountText,181,h-157,137,17,color)
             t(p,"目标 "..target.." 级",181,h-134,137,16,u.brown)
             btn(p,"quick_"..item.uid,"快捷强化",153,h-99,145,r.quickMark==1,function()
                 u.commit{op="quickMark",previous=r.quickMark or 0}
             end,35)
-            btn(p,"up_"..item.uid,"强化",yes and 218 or 153,h-47,yes and 118 or 78,yes,function() send("upgradeMark") end)
+            btn(p,"up_"..item.uid,"强化",yes and 218 or 153,h-47,yes and 118 or 78,yes,function()
+                if u.balance(id)<amount then return require("hero_item_access_ui").show(id,amount) end
+                send("upgradeMark")
+            end)
         else t(p,"强化已满级",153,h-126,256,21,u.brown) end
         if not yes then
             btn(p,"split_"..item.uid,"分解",66,h-47,78,false,function()

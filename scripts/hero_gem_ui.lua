@@ -114,6 +114,7 @@ choose=function(c,pos)
     socket(p,104,128,86,true,old>0)
     if old>0 then
         badge(p,old,104,122,65)
+        require("hero_item_access_ui").hit(p,old,104,122,75,75)
         word(p,(old%1000).."级"..s.part.."宝石",291,107,251,42,24,ink,nil,"left")
         word(p,G.effect(old),291,148,251,39,22,jade,nil,"left")
         local remove=hot(p,"remove",506,128,142,65,function() submit(nil) end)
@@ -125,13 +126,19 @@ choose=function(c,pos)
     skin.art(p,"qc_bg_02",320,428,558,474)
     local list=scroll(c,p,"candidates",320,428,538,456,#bag*114)
     local selected,choices,prompt=nil,{}
-    local ready=button(c,p,"install",320,725,"镶嵌",function() if selected and selected~=old then submit(selected) end end)
+    local function source()
+        require("hero_item_access_ui").show(require("equipment_icons").GemId(s.slot,1),1)
+    end
+    local ready=button(c,p,"install",320,725,"镶嵌",function()
+        if #bag==0 then source() elseif selected and selected~=old then submit(selected) end
+    end)
     ready:SetStyle{opacity=.42}
     local arrow=dot(ready,245,9,"gem_install_dot")
     arrow:SetVisible(false)
     if #bag==0 then
         word(list,"暂无"..s.part.."宝石",269,208,480,42,24,ink)
         word(list,"参与器灵秘境可获得宝石",269,257,480,42,20,red)
+        hot(list,"empty_source",269,234,460,94,source)
     end
     for i,item in ipairs(bag) do
         local id=item.id
@@ -149,6 +156,7 @@ choose=function(c,pos)
         choices[id]:SetVisible(false)
         if i==1 and id>old then prompt=dot(row,17,16,"gem_best") end
         badge(row,id,66,48,68)
+        require("hero_item_access_ui").hit(row,id,66,48,76,76)
         word(row,item.level.."级"..s.part.."宝石",262,34,270,40,23,ink,nil,"left")
         word(row,G.effect(id),262,74,270,40,22,jade,nil,"left")
         word(row,"拥有 "..item.count,451,53,132,43,20,ink)
@@ -167,7 +175,7 @@ merge=function(c)
         local id=item.id
         local ok=item.level<20 and item.count>=G.cfg.cost
         local b=hot(list,"bag_"..id,55.5+(i-1)%5*111,54+(i-1)//5*108,104,102,function(cell)
-            if c.modal==owner then require("hero_item_access_ui").detail(c.opt.root,id,cell) end
+            if c.modal==owner then require("hero_item_access_ui").show(id,item.level<20 and G.cfg.cost or nil) end
         end)
         local tile=skin.art(b,"bb_bg_01",52,51,102,100)
         if ok then tile:SetStyle{imageTint={255,230,161,255}} end
@@ -181,7 +189,13 @@ merge=function(c)
     word(p,"3 颗同部位、同等级的宝石可合成 1 颗高一级宝石",320,757,561,36,21,ink)
     if plan.times>0 then word(p,"消耗背包宝石 "..plan.spent.." 颗，连续合成 "..plan.times.." 次",320,790,548,31,18,red) end
     local action=button(c,p,"merge",320,840,"快速合成",function()
-        if c.modal==owner and plan.times>0 then commit(c,{op="merge"}) end
+        if c.modal~=owner then return end
+        if plan.times>0 then return commit(c,{op="merge"}) end
+        for _,r in ipairs(bag) do
+            if r.level<20 then return require("hero_item_access_ui").show(r.id,G.cfg.cost) end
+        end
+        if #bag>0 then return c.opt.notify("背包中的宝石已满级") end
+        require("hero_item_access_ui").show(require("equipment_icons").GemId(c.selected.slot,1),G.cfg.cost)
     end,true)
     if plan.times==0 then action:SetStyle{opacity=.42} end
 end
@@ -294,6 +308,10 @@ draw=function(c)
     if G.plan(st).times>0 then dot(b,244,10,"gem_merge_dot") end
     if old then old:Destroy() end
 end
+function M.closeForSource()
+    local c=active
+    if c then c.root:Destroy();c.close() end
+end
 function M.open(opt,close)
     if active then return end
     if not G.open(state()) then opt.notify((G.hint(state())));return end
@@ -314,5 +332,6 @@ function M.open(opt,close)
         return destroy(self)
     end
     draw(c)
+    if opt.gemSlot=="merge" then merge(c) end
 end
 return M

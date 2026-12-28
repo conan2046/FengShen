@@ -63,7 +63,7 @@ return function(c,ui,selected,count,gifts)
             for i=1,v.tiers do if rule.costs[i]==draft.unit then target=i+d end end
             if not target or target<1 or target>v.tiers then ui.notify("已到当前可选倍率边界");return end
             local unit=rule.costs[target]
-            if unit>v.amount then ui.notify("钥匙不足");return end
+            if unit>v.amount then return require("hero_item_access_ui").show(v.ticket,unit) end
             draft.unit,draft.budget=unit,A.maxBudget(v.amount,unit)
             A.trim(c.st,v,draft)
             draw()
@@ -76,6 +76,7 @@ return function(c,ui,selected,count,gifts)
         setUnit(draft.unit.." 倍掉落")
         word(p,"使用钥匙",116,347,140)
         D.icon(p,v.ticket,317,329,30)
+        require("hero_item_access_ui").hit(p,v.ticket,317,329,40,40,draft.unit)
         local budget=word(p,"999999/999999",415,329,164,25,brown)
         local slider
         local amounts={}
@@ -156,6 +157,7 @@ return function(c,ui,selected,count,gifts)
         end)
         ui.action(p,"rift_auto_start","开始挑战",323,h-61,false,function()
             if ui.remaining()==0 then ui.dismiss();ui.notify("自动挑战已到期");return end
+            if draft.unit>v.amount then return require("hero_item_access_ui").show(v.ticket,draft.unit) end
             ui.start(draft)
         end)
         if menu then

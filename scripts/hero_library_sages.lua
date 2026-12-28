@@ -91,6 +91,7 @@ local function detail(v,pos)
                 v.back()
                 return v.game.OpenHeroDestination(target)
             end
+            if not ok and s.unlock[1]==21 then return require("hero_item_access_ui").show(s.unlock[2],s.unlock[3]) end
             if not ok then return v.warn(hint) end
             v.commit({op="invite",id=s.id},"friend")
         end,(ok or target) and "gold" or "off")
@@ -108,6 +109,7 @@ local function detail(v,pos)
         W.text(card,View.describe(a[1]).name.." ×"..(v.st.items[tostring(a[1])] or 0),x,508,138,17)
         W.text(card,"好感 +"..a[2],x,537,130,18,W.jade)
         W.tap(card,"gift"..i,x,479,146,164,function()v.slot=i;detail(v,pos)end)
+        require("hero_item_access_ui").hit(card,a[1],x,451,78,78,v.ten and 10 or 1)
     end
     local count=v.ten and 10 or 1
     local a=s.gifts[v.slot]
@@ -117,6 +119,7 @@ local function detail(v,pos)
     W.check(card,"ten","赠送十份",70,732,v.ten,function()v.ten=not v.ten;detail(v,pos)end)
     W.button(card,"send","赠礼",306,734,138,62,function()
         if not nextLevel then return v.warn("已达当前好感上限") end
+        if (v.st.items[tostring(a[1])] or 0)<count then return require("hero_item_access_ui").show(a[1],count) end
         v.commit({op="gift",id=s.id,count=count,slot=v.slot},"friend")
     end,nextLevel and "gold" or "off")
     W.button(card,"return","领取回礼",481,734,158,62,function()

@@ -205,6 +205,16 @@ local function fragment(p,x,y,size)
     end)
 end
 local essenceArt={159,160,170,202}
+local function source(kind,have,need,v)
+    local access=require("hero_item_access_ui")
+    if kind then
+        if kind==157 then return access.show(kind,need) end
+        return access.show(kind,need,{amount=have,hideCount=false})
+    end
+    access.show({name=v.nameCN.."残片",description="寻宝获得，用于合成"..v.nameCN.."或将其升至五星。",
+        amount=have,base=fills[v.grade],border=lines[v.grade],drawIcon=fragment,
+        routes={{name="灵宝寻宝",action="前往寻宝",run=function()show(2)end}}},need)
+end
 local function material(p,x,y,id,kind,have,need,v)
     local amountText,color=require("hero_detail_ui").amount(need,have)
     local w=math.max(206,74+#amountText*14)
@@ -213,11 +223,7 @@ local function material(p,x,y,id,kind,have,need,v)
     local anchor
     anchor=tap(p,id,x-w/2+9,y,52,52,function()
         if c.entry then entry.stop(c);return end
-        local item=kind and require("hero_reward_view").describe(kind) or {
-            name=v.nameCN.."残片",description="寻宝获得，用于合成"..v.nameCN.."或将其升至五星。",
-            base=fills[v.grade],border=lines[v.grade],drawIcon=fragment}
-        item.amount,item.hideCount=have,false
-        require("hero_item_access_ui").itemTip(c.mask or p,anchor,item)
+        source(kind,have,need,v)
     end)
     if kind then D.icon(anchor,kind,26,26,48) else fragment(anchor,26,26,41) end
 end
@@ -342,8 +348,8 @@ detail=function(v,tab,maximum)
         word(p,"通关第 "..v.gate.." 关后可寻得",321,510,524,44,22,ink)
         return
     end
-    local b=button(p,mode,321,512,202,58,ready and label or "去寻宝",ready,function()
-        if ready then action(v,mode) else show(2) end
+    local b=button(p,mode,321,512,202,58,label,ready,function()
+        if ready then action(v,mode) else source(kind,have,need,v) end
     end)
     if ready then dot(b,196,5) end
 end
@@ -577,7 +583,7 @@ local function seek()
         if c.entry then entry.stop(c);return end
         local _,available=Q.view(c.st,day())
         if available~=c.left then show(2);return end
-        if not enough then c.opt.notify("还缺 "..(batch-c.hammers).." 把开宝锤");return end
+        if not enough then return source(157,c.hammers,batch) end
         commit({op="draw",count=batch,free=free})
     end)
     if heading and x.skip==0 then
@@ -624,9 +630,10 @@ render=function()
         tap(p,"tab_"..i,x,navY,152,72,function()if i~=c.tab then show(i) end end)
     end
 end
-function M.open(opt,close)
+function M.closeForSource() if c then leave() end end
+function M.open(opt,close,tab)
     if c or not Q.open(GD.main.heroResources) then return end
-    c={tab=1,filter=1,offset={},opt=opt,close=close}
+    c={tab=tab or 1,filter=1,offset={},opt=opt,close=close}
     local layer=F.mount(UI.Panel{id="relic_main",zIndex=9800,onClick=function()end},"js_bg_01")
     c.layer=layer
     opt.root:AddChild(layer)

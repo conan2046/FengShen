@@ -270,7 +270,11 @@ local function array(field,ctx,g,st,level,progress,need,offer)
             local lit=B.lit(st,id)
             local can=need>0 and B.available(st,id)>0
             local b=box(field,dest[1],dest[2],127,127,nil,0,nil,function()
-                if can then offer(id,lit,total,batch) end
+                if can then offer(id,lit,total,batch)
+                elseif need>0 then
+                    local tier=require("hero_rune").tier(id,4)
+                    require("hero_item_access_ui").show(tier.card,1,{description="先将同名符文激活至传奇，再用多余的传奇符文点亮或转化共鸣。"})
+                end
             end,"synergy_rune_"..id)
             if lit then
                 if can then halo(b)

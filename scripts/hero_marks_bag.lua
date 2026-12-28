@@ -160,8 +160,10 @@ local function expand(u)
     t(p,"->",275,183,80,31,u.brown)
     t(p,row.capacity,400,183,132,31,u.jade)
     u.reward(p,row.item,row.cost,180,281,69)
+    require("hero_item_access_ui").hit(p,row.item,180,281,77,77,row.cost)
     t(p,u.balance(row.item).." / "..row.cost,342,281,215,23,u.jade)
     u.btn(p,"expand_ok","确认扩容",275,371,195,true,function()
+        if u.balance(row.item)<row.cost then return require("hero_item_access_ui").show(row.item,row.cost) end
         u.commit({op="expandMark",previous=tier},function() u.s.popup=nil end)
     end)
 end

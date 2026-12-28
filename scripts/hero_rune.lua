@@ -161,7 +161,7 @@ function R.options(st,id)
 end
 -- 明细预览和实际扣除共用逐级价格，不能把不同符文的碎片混用。
 function R.upgradePlan(st,id,all,single)
-    local rows,total,levels={},0,0
+    local rows,total,levels,missing={},0,0,nil
     for _,skill in ipairs(S.active) do
         if all or skill.id==C.runes[id].parent then
             for _,v in ipairs(skill.variants) do
@@ -170,7 +170,10 @@ function R.upgradePlan(st,id,all,single)
                     local have,used,target=R.count(st,v),0,lv
                     while target<R.tier(v,q).limit do
                         local cost=C.level[target+1].cost
-                        if used+cost>have then break end
+                        if used+cost>have then
+                            missing=missing or {id=v,need=cost}
+                            break
+                        end
                         target,used=target+1,used+cost
                         if single then break end
                     end
@@ -182,7 +185,7 @@ function R.upgradePlan(st,id,all,single)
             end
         end
     end
-    return rows,total,levels
+    return rows,total,levels,missing
 end
 function R.unread(st,s)
     local x=st.skills or {}
