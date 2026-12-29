@@ -96,6 +96,10 @@ local function receive(c,p,row,x,y)
         word(p,"已领取",x,y,139,42,23,muted)
     elseif not row.ready and not paid then
         local target=r.cond and destinations[r.cond[1]]
+        -- 有可培养的灵宠时直达列表。品质目标或只缺数量时仍前往招募。
+        if target=="pet" and (r.cond[4]>0 or r.cond[5]>0) and #c.v.roster>row.have then
+            target="petTrain"
+        end
         if target then
             D.link(p,"seven_go_"..r.id,"前往",x,y,122,58,24,function()
                 if c.active() and c.day==r.day and c.tab==1 then require("hero_item_access_ui").go(target) end
