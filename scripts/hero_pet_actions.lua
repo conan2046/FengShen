@@ -73,6 +73,8 @@ local function strike(core,p,m,scale,skill,element,name,action,kind)
     local dots=id==6026 and ailments(e,m) or 0
     local crit=skill and not kind and dots*3000 or 0
     local hit,defender=Battle.hit(core,p,m,false,scale,skill,element,kind,crit)
+    -- 闪避结果没有伤害类型，仍须让表现层识别独立召唤物的攻击。
+    if hit.dodged and kind then hit.kind=kind end
     if not hit.dodged then
         if p.alive and hit.kind=="HurtSkill" then
             local bonus=t<(e.recoverUntil or 0) and e.recover*10000 or 0

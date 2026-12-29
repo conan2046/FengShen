@@ -6,6 +6,7 @@ local GEO = require("gameui_layout")
 local Ride = require("ride_visual")
 local Generals = require("hero_general_view")
 local Motion = require("hero_motion_view")
+local PetMotion = require("hero_pet_motion")
 local W = GEO.W
 local HERO_X, HERO_W, HERO_H = GEO.HERO_X, GEO.HERO_W, GEO.HERO_H
 
@@ -507,6 +508,8 @@ return function(M, ctx)
                 m._renderHpLeft, m._renderHpTop = left + (m._hpOffsetX or 0), top + m._hpBarTop
             end
         end
+        PetMotion.update(ctx.view,visualDt,M.rt and M.rt.activePet,M.SkillEffectPose,
+            shieldCx,#ctx.battle.monsters>1)
         M.UpdateCombatIcons(dt)
         if M.rt then M.SkillEffects.SyncCombat(ctx.view.skillEffects,ctx.battle) end
         M.SkillEffects.Follow(ctx.view.skillEffects)

@@ -3,6 +3,7 @@ local GD = require("gamedata")
 local Audio = require("audio")
 local CloudSave = require("cloudsave")
 local Motion = require("hero_motion_view")
+local PetMotion = require("hero_pet_motion")
 
 return function(M, ctx)
     local api = {}
@@ -263,6 +264,7 @@ return function(M, ctx)
         end
         ctx.battle.events.onActivePet = function(kind,pet,other,hit)
             if kind=='begin' then M.RefreshPetMascot(pet,true);return end
+            PetMotion.event(ctx.view.petMascot,kind,pet,other,hit,M.SkillEffectPose)
             if pet and ctx.view.petHpFill then ctx.view.petHpFill:SetStyle({width=110*math.max(0,pet.hp)/pet.maxHp}) end
             if pet and ctx.view.petHpLabel then ctx.view.petHpLabel:SetText(pet.alive and '' or '复活中') end
             if kind=='enemy_attack' and hit and ctx.view.petMascot then

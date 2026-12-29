@@ -6,6 +6,7 @@ local GEO = require("gameui_layout")
 local Ride = require("ride_visual")
 local Mount = require("hero_mount")
 local Generals = require("hero_general_view")
+local PetMotion = require("hero_pet_motion")
 local W = GEO.W
 local HERO_X, HERO_W, HERO_H = GEO.HERO_X, GEO.HERO_W, GEO.HERO_H
 
@@ -377,7 +378,9 @@ return function(M, ctx)
         if not ctx.view.scene or not def or GD.session.mode~='main' then return end
         local mascot=UI.Panel{id='pet_mascot',position='absolute',left=HERO_X-125,top=GEO.heroY-67.5,width=150,height=135,
             justifyContent='center',alignItems='center',pointerEvents='auto'}
-        if def.art then mascot:SetStyle{backgroundImage=def.art,backgroundFit='contain'}
+        if def.art then
+            mascot:SetStyle{zIndex=3}
+            PetMotion.attach(mascot,def,activePet)
         else mascot:AddChild(UI.Label{text=def.name,fontSize=18,fontColor={255,255,255,255},fontWeight='bold'}) end
         ctx.view.petMascot=mascot;ctx.view.scene:AddChild(mascot)
         if activePet then
@@ -394,6 +397,8 @@ return function(M, ctx)
             mascot:AddChild(ctx.view.petHpLabel)
         end
         mascot.props.onClick=function()
+            local current=M.rt and M.rt.activePet
+            if current and activePet and current.uid==activePet.uid and current.id==activePet.id then activePet=current end
             if activePet and activePet.panel then
                 M.ShowTips(string.format("%s · 攻击 %d   防御 %d   生命 %d/%d",def.name,activePet.atk,
                     activePet.reference.def,activePet.hp,activePet.maxHp),nil,nil,true)
@@ -401,9 +406,6 @@ return function(M, ctx)
             end
             M.ShowTips(def.name,nil,nil,true)
         end
-        -- 所有宠物共用轻微浮动，保持在战场固定位置。
-        mascot:Animate{keyframes={[0]={translateY=0},[1]={translateY=-8}},
-            duration=1.2,easing='easeInOut',loop=true,direction='alternate'}
     end
 
     function M.SkillEffectPose(unit)
@@ -447,7 +449,7 @@ return function(M, ctx)
         M.SkillEffects.Clear(ctx.view.skillEffects)
         local oldSword=ctx.view.heroSword
         ctx.view.scene:ClearChildren()
-        ctx.view.petMascot=nil
+        ctx.view.petMascot,ctx.view.petHpFill,ctx.view.petHpLabel=nil,nil,nil
     --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
         R.arenaMyName, R.arenaCountdownPanel, R.arenaCountdownLabel = nil, nil, nil
     ]====]
