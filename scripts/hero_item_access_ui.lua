@@ -270,7 +270,7 @@ local function locked(page,st)
     elseif activities[page] then
         local p=require("hero_progress")
         if not p.activityUnlocked(st) then return "活动尚未开放" end
-        if page=="alchemy" and not p.drawUnlocked(st) then return "丹炉祈珍尚未开放" end
+        if page=="alchemy" then return p.drawLock(st) end
         if page=="fund" and not require("hero_activity").fund.open(st) then return "成长基金尚未开放" end
         if page=="seven" and not require("hero_seven").visible(st) then return "七日目标当前不可用" end
     elseif gates[page] then

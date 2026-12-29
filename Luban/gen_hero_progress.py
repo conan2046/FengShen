@@ -10,7 +10,7 @@ BOOK = ROOT / "Luban/Datas/func/R-进度结算_HeroProgress.xlsx"
 OUTPUT = ROOT / "scripts/hero_progress_config.lua"
 SCHEMA = {"进度": "id kind goal rewards",
           "周期": "activity feature pointItem",
-          "保底": "id group gtType target limit guaranteed free ads max one continuous ten preview feature",
+          "保底": "id group gtType target limit guaranteed free ads max one continuous ten preview feature openDay tasks",
           "版本": "file sha256"}
 FILES = ["OfflineConfig/realm-base.bin", "OfflineConfig/realm-patch.bin"]
 
@@ -30,9 +30,12 @@ def snapshot(resources):
             require(len(row[4]) == 1 and not row[6] and row[8] == row[11] == 0, f"tGTask {key}")
             tasks.append([key, row[1], row[4][0], row[7]])
     g = rows("alchemyGacha")[1]
-    # OfflineActivityHub.draw 的 requireFeature(62)
+    # 封神从活动第八天开放，主线领奖条数沿用 Cocos 功能 62。
+    feature = rows("OpenFeat")[62]
+    require(feature[4] == [[24, 10], [23, 36]] and not feature[5], "OpenFeat 62")
+    open_day = 8
     return {"进度": tasks, "周期": [[activity[0], activity[3], activity[10]]],
-            "保底": [[*g[:13], rows("OpenFeat")[62][0]]],
+            "保底": [[*g[:13], feature[0], open_day, feature[4][1][1]]],
             "版本": [[f, hashlib.sha256((resources / f).read_bytes()).hexdigest().upper()] for f in FILES]}
 
 
@@ -42,6 +45,7 @@ def render(tables):
         return dict(zip(SCHEMA[sheet].split(), tables[sheet][0], strict=True))
 
     daily, draw = single("周期"), single("保底")
+    require(draw["feature"] == 62 and draw["openDay"] > 0 and draw["tasks"] > 0, "丹炉祈珍开放条件")
     require(draw["gtType"] == 1 and draw["continuous"] == 10 and draw["limit"] > 0 and
             draw["group"] == draw["preview"] and min(draw["free"], draw["ads"]) >= 0 and
             draw["free"] + draw["ads"] <= draw["max"] and all(len(draw[k]) == 2 and min(draw[k]) > 0
