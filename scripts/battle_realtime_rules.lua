@@ -124,7 +124,8 @@ M.spawnAhead = 720
 M.monsterStride = 150
 -- 怪潮体验初版：即时制主线普通波，奖励仍以原波次怪物为基准。
 M.crowd = { maxCount=24, countPerLayer=3, normalHpBp=700, rows=8, columnSpacing=125,
-    rowSpacing=48, frontOffset=50, positionJitterX=45, positionJitterY=5, maxAttackers=5 }
+    rowSpacing=48, frontOffset=50, positionJitterX=45, positionJitterY=5, maxAttackers=5,
+    closeInDistance=300, contactStagger=40 }
 -- 封神路普通房。各批共用房间进度，列间距按战斗坐标计算。
 -- 1080 宽画布的主角锚点为 260，右边界距锚点 820。整列从屏外跑入，越过边缘才可受击。
 M.roomCrowd = { firstLayer=8, batches=4, size=12, rows=4, columnSpacing=155,
