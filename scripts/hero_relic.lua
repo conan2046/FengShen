@@ -140,12 +140,12 @@ function M.attributes(x)
     end
     return fixed,growth
 end
--- 同一结算只记一次，未合成的不追溯。调用者必须传入事务草稿。
-function M.credit(st,mode)
+-- 同一结算只调用一次，按本次计入的场次数累加。未合成的不追溯，调用者必须传入事务草稿。
+function M.credit(st,mode,count)
     if not st.relic then return end
     for k,a in pairs(st.relic.items) do
         local p=C.items[tonumber(k)].passive
-        if a.level>0 and p[1]==0 and p[2]==mode then a.hits=math.min(a.hits+1,p[3]) end
+        if a.level>0 and p[1]==0 and p[2]==mode then a.hits=math.min(a.hits+(count or 1),p[3]) end
     end
 end
 function M.pool(st)

@@ -9,6 +9,8 @@ from hero_workbook import ROOT, generate, require
 BOOK = ROOT / "Luban/Datas/func/R-个人外观_HeroProfile.xlsx"
 OUT = ROOT / "scripts/hero_profile_config.lua"
 SCHEMA = {name: "id nameCN icon cleared sourceId hurt hurtDef" for name in ("面具", "头像框", "称号")}
+SCHEMA["称号"] += " price"
+TITLE_PRICES = {25:10, 50:20, 100:40, 125:50, 150:60, 175:70, 200:80, 225:90, 250:100}
 KINDS = (("mask", "Mask", "headIcon", 27), ("frame", "AvatarFrame", "headIconFrame", 11),
          ("title", "Title", "personalTitle", 19))
 
@@ -41,6 +43,8 @@ def snapshot(folder):
             require([a[0] for a in attrs] == [47, 48] and all(a[1][:3] == [0, 0, 0] for a in attrs), table)
             name = names[f"{art}_{i+1:03}"]
             result[sheet].append([i+1, name, i+1, stages[k, i], r[0], attrs[0][1][3], attrs[1][1][3]])
+            if sheet == "称号":
+                result[sheet][-1].append(TITLE_PRICES[attrs[0][1][3]])
     return result
 
 
@@ -52,6 +56,8 @@ def render(data):
         out.append(key + "={")
         for i, r in enumerate(rows, 1):
             require(r[0] == i and r[1] and 1 <= r[3] <= 4988 and min(r[4:]) > 0, f"{sheet} {i}")
+            if key == "title":
+                require(r[7] > 0, f"称号 {i} 广告券价")
             fields = zip(SCHEMA[sheet].split(), r, strict=True)
             out.append("{" + ",".join(f"{k}={json.dumps(v, ensure_ascii=False)}" for k,v in fields) + "},")
         out.append("},")

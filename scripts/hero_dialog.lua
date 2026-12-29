@@ -117,6 +117,16 @@ local function icon(host,id,x,y,size,frameSize)
     if frameSize then fx.attach(host,item,frameSize) end
     return widget
 end
+local function prize(parent,row,x,y,side,id,click)
+    local item=View.describe(row.itemId)
+    local b=put(parent,UI.Panel{id=id,onClick=click,pointerEvents=not click and "none" or nil},x,y,side,side)
+    local c=side/2
+    put(b,UI.Panel{backgroundImage="atlas:hero_equipment:equip_quality_"..item.quality.."_helmet",
+        backgroundFit="contain",pointerEvents="none"},c,c,side,side)
+    icon(b,row.itemId,c,c-2,side*.76)
+    word(b,tostring(row.count),c-1,side*.78,side*.8,26,side<70 and 17 or 20,"#FFFFFF","#39230f","right")
+    return b
+end
 local function reward(root,host,row,x,y,size,click,id)
     local v=View.describe(row.itemId)
     local cell=put(host,UI.Panel{id=id,borderColor=v.border,borderWidth=4,borderRadius=10,
@@ -126,5 +136,5 @@ local function reward(root,host,row,x,y,size,click,id)
     word(cell,tostring(row.count),size/2-4,size-14,size-9,23,21,white,"#27150B","right")
     return cell
 end
-return {ink=ink,white=white,put=put,selection=selection,label=label,card=card,word=word,rect=rect,
+return {prize=prize,ink=ink,white=white,put=put,selection=selection,label=label,card=card,word=word,rect=rect,
     button=btn,symbol=symbol,icon=icon,reward=reward,powerBadge=powerBadge,progressText=progressText}

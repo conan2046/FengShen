@@ -134,16 +134,21 @@ info=function(c)
     effects(p,318,882,v,green)
 end
 
-local function commit(c,op,k,id)
+local function commit(c,op,k,id,price)
     if current~=c or c.busy then return false end
     c.busy=true
-    local ok,r=Battle.change{action="profile",op=op,kind=k,id=id}
+    local ok,r=Battle.change{action="profile",op=op,kind=k,id=id,price=price}
     c.busy=false
     if not ok then c.opt.notify(r);return false end
+    if op=="exchange" then c.opt.titleChanged() end
     if c.opt.syncPortrait then c.opt.syncPortrait() end
     return true
 end
 local function condition(row)
+    if row.price then
+        local balance=tonumber(GD.main.heroResources.items[tostring(require("hero_coupon_config").id)]) or 0
+        return ("广告券  %d / %d　兑换后永久生效"):format(balance,row.price)
+    end
     local stage=require("hero_campaign").get(row.cleared)
     return ("通关封神路 %d-%d 获得"):format(stage.chapter-999,stage.sort)
 end
@@ -161,7 +166,7 @@ local function grid(c,p,v,k,chosen,offset)
         local row=rows[id]
         local index=id-first
         local x,y=(index%cols+.5)*w,(index//cols+.5)*h
-        local owned=id==0 or row.cleared<=tonumber(GD.main.heroResources.gear.cleared)
+        local owned=id==0 or P.owned(GD.main.heroResources.gear,row)
         local selected=id==chosen
         local cw,ch=w-8,h-8
         Blue.art(body,"jb_bg_01",x,y,cw,ch)
@@ -198,12 +203,12 @@ local function grid(c,p,v,k,chosen,offset)
     list:SetScrollDirect(0,math.min(bottom,math.max(0,target)))
 end
 
-wardrobe=function(c,k,chosen,offset)
+wardrobe=function(c,k,chosen,offset,confirm)
     c.kind=k
     local v=P.view(GD.main.heroResources.gear)
     chosen=chosen or v[k].wear
     local row=P.config[k][chosen]
-    local owned=not row or row.cleared<=tonumber(GD.main.heroResources.gear.cleared)
+    local owned=not row or P.owned(GD.main.heroResources.gear,row)
     local using=chosen==v[k].wear
     local p=window(c,"个性化设置",v)
     local function preview(kind) return kind==k and chosen or v[kind].wear end
@@ -219,12 +224,31 @@ wardrobe=function(c,k,chosen,offset)
     local list=c.list
     text(p,"已获得  "..v[k].count.."/"..#P.config[k],318,823,426,34,20,muted)
     local remove=k=="mask" and chosen>0 and using
-    local disabled=not owned or using and not remove
+    local exchange=k=="title" and not owned
+    local disabled=not owned and not exchange or using and not remove
     local label=remove and "卸下面具" or k=="mask" and chosen==0 and "未佩戴"
         or using and "使用中" or owned and "使用" or "未获得"
-    button(p,"profile_use",label,318,872,190,function()
+    if exchange then
+        label=confirm and "确认兑换" or row.price.." 券兑换"
+        if confirm then
+            button(p,"profile_cancel","取消",210,872,185,function()
+                if current==c and c.list==list then wardrobe(c,k,chosen,select(2,list:GetScroll())) end
+            end)
+        end
+    end
+    button(p,"profile_use",label,exchange and confirm and 426 or 318,872,190,function()
         if current~=c or c.list~=list or disabled then return end
         local scroll=select(2,list:GetScroll())
+        if exchange then
+            local balance=tonumber(GD.main.heroResources.items[tostring(require("hero_coupon_config").id)]) or 0
+            if balance<row.price then return require("hero_item_access_ui").coupon(row.price) end
+            if not confirm then wardrobe(c,k,chosen,scroll,true);return end
+            if commit(c,"exchange",k,chosen,row.price) then
+                c.opt.notify("已永久获得「"..row.nameCN.."」")
+                wardrobe(c,k,chosen,scroll)
+            end
+            return
+        end
         local id=remove and 0 or chosen
         if commit(c,"wear",k,id) then wardrobe(c,k,id,scroll) end
     end,disabled)

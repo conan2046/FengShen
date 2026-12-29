@@ -47,6 +47,8 @@ function M.validate(st,validDay)
             local id=tonumber(k)
             local row=listed[id]
             local limit=row and row.period==period and key(id)==k and row.limit
+            -- 兼容下架前保存的周限购记录。
+            if period==2 and id==20 then limit=1 end
             if period==1 and legacy[id] then limit=legacy[id].daily end
             assert(limit and tostring(id)==k and math.tointeger(v) and v>=1 and v<=limit,"藏宝阁限购记录无效")
         end

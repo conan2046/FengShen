@@ -143,6 +143,17 @@ end
 function M.seasonAge(st,day)
     return dayNumber(day)-M.start(st,day).first+1
 end
+function M.energy(st)
+    local energy=Marks.energy(st.gear.rift or {})
+    local slots=st.skills and st.skills.powerSlots or {}
+    for _,p in ipairs(st.powers and st.powers.list or {}) do
+        local spec=cfg.spirits[tonumber(p.id)]
+        if spec and slots[tostring(p.type)]==p.uid then
+            energy=energy+spec.power+require("hero_forge").energy(p)
+        end
+    end
+    return energy
+end
 function M.view(st,day,normalMode,now)
     local r=calendar(st,day,now)
     local guide=not require("hero_main_task").claimed(st,1206)
@@ -155,13 +166,7 @@ function M.view(st,day,normalMode,now)
     local ticket=normal and rule.normalTicket or rule.ticket
     local age=r.day-r.first+1
     local nextFloor=cfg.floors[base+cleared+1]
-    local rank,energy=1,Marks.effects(r)
-    local slots=st.skills and st.skills.powerSlots or {}
-    for _,p in ipairs(st.powers and st.powers.list or {}) do
-        if slots[tostring(p.type)]==p.uid and cfg.spirits[p.id] then
-            energy=energy+cfg.spirits[p.id].power+require("hero_forge").energy(p)
-        end
-    end
+    local rank,energy=1,M.energy(st)
     for k,v in ipairs(cfg.energy) do if v.required<=energy then rank=math.max(k,rank) end end
     local reason
     if not M.unlocked(st) then reason=M.lockHint(st)

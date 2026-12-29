@@ -62,6 +62,10 @@ def snapshot(path):
     # 初次导入来自已审核的原创美术清单。重建时不依赖竞品的图片。
     data = json.loads((path/'item-art.json').read_text(encoding='utf-8'))
     for row in data['物品']:
+        if row[0]==316:
+            row[3]="已停用的同心钱。"
+        elif row[0]==2029:
+            row[1],row[3]="已下架道具","此道具已下架。"
         if row[0]==105:
             row[2]=445
         for i in (1,3):

@@ -365,6 +365,10 @@ return function(M, ctx)
             M.ProfileUI=require("hero_profile_ui")
             local opt=M.HeroEquipmentOptions()
             opt.syncPortrait=ctx.view.syncHome
+            opt.titleChanged=function()
+                if ctx.battle and ctx.battle.heroGear then require("hero_skill_battle").sync(ctx.battle) end
+                M.RefreshHeroHome()
+            end
             opt.mountSettings=ctx.settings.mountSettings
             opt.copyId=ctx.settings.copyId
             M.ProfileUI.open(opt)
@@ -754,6 +758,7 @@ return function(M, ctx)
                         M.RefreshAll()
                     end})
                 if openSummon=="runeSummon" and skillView.view.runeOpen then require("hero_rune_ui").summon(skillView) end
+                if openSummon=="plans" then require("hero_skill_plans_ui").open(skillView) end
             else
                 ctx.view.page_shentong.leaveSkill=nil
                 ctx.view.page_shentong:ClearChildren()

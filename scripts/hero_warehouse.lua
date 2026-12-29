@@ -3,6 +3,23 @@ local cfg=require("hero_warehouse_config")
 local R=require("hero_resources")
 local View=require("hero_reward_view")
 local M={}
+-- 仅检查持有且本期可开启的礼包，多个礼包对应同一奖励时固定优先较小的编号。
+function M.findGift(st,id,day)
+    local gifts=require("hero_gifts")
+    local gift
+    for key,count in pairs(st.items) do
+        local keyId=tonumber(key)
+        if keyId~=id and count>0 and (not gift or keyId<gift) and gifts.entry(keyId) then
+            local info=gifts.preview(keyId)
+            if info and not gifts.reason(st,info,day) then
+                for _,row in ipairs(info.rows) do
+                    if row.itemId==id then gift=keyId;break end
+                end
+            end
+        end
+    end
+    return gift
+end
 local recipes={}
 for id,row in pairs(cfg.recipes) do
     -- 封神未启用赛季，不能从请求传入赛季绕过限制。
@@ -78,6 +95,7 @@ function M.selection(rows)
 end
 
 function M.apply(st,req,change)
+    if req.op=="gift" then return require("hero_gifts").apply(st,req,change) end
     local id=req.id
     local recipe=assert(recipes[id],"配方未开放")
     local spent,total={},0

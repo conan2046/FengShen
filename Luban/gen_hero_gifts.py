@@ -1,0 +1,58 @@
+"""从 Cocos 整表导入礼包规则。奖励仍由正式掉落组按职业 2 解析。"""
+import gzip
+import json
+from hero_workbook import ROOT, compact_rows, generate, require
+from lua_table import compact_lua
+
+BOOK = ROOT / "Luban/Datas/func/R-仓库礼包_HeroGifts.xlsx"
+OUT = ROOT / "scripts/hero_gift_config.lua"
+SCHEMA = {"使用": "id giftPackOpenMaxNum assistantProgress",
+          "物品确认": "id type target",
+          "礼包": "id itemType type content consumeitem guarantee guaranteeitem usemaxnum professions giftmaxnum "
+                "personalizationdroptype PersonalizationDropFactor mail secondaryconfirmation openDay "
+                "Theme_mark mounttrinketcheck reGuarantee reGuaranteeItem"}
+ARRAYS = {"consumeitem", "professions", "personalizationdroptype", "PersonalizationDropFactor"}
+
+
+def snapshot(resources):
+    def load(name, key):
+        with gzip.open(resources / ("OfflineConfig/realm-" + name + ".bin")) as f:
+            return json.load(f)[key]
+    base, patch = load("base", "lib"), load("patch", "data")
+
+    def merged(key):
+        fields = {v["k"]: v["s"] for v in base[key]["key"]}
+        return {v[0]: {k: v[i] for k, i in fields.items()} for v in base[key]["data"] + patch.get(key, [])}
+
+    items = merged("tItem")
+    gifts = merged("giftPack")
+    goal = merged("OpenFeat")[41]
+    condition = next(v for v in goal.values() if isinstance(v, list) and v and isinstance(v[0], list) and v[0][0] == 23)
+    require(len(condition) == 1, "小助手条件变化")
+    rules = {**base["tGlobalConfig"]["data"], **patch.get("tGlobalConfig", {})}
+    return {"使用": [[1, rules["giftPackOpenMaxNum"], condition[0][1]]],
+            "物品确认": [[i, *v["twiceConfirm"]] for i, v in items.items() if v["twiceConfirm"][0]],
+            "礼包": [[i, items[i]["type"], *(g[k] if k != "Theme_mark" else [g[k]]
+                   for k in SCHEMA["礼包"].split()[2:])] for i, g in gifts.items()]}
+
+
+def render(tables):
+    _, limit, target = tables["使用"][0]
+    require(limit > 0 and target > 0 and len(tables["使用"]) == 1, "批量使用与助手")
+    fields = SCHEMA["礼包"].split()
+    rows = []
+    for raw in tables["礼包"]:
+        v = dict(zip(fields, raw, strict=True))
+        require(v["type"] in (1, 2, 3) and v["content"] >= 0, "礼包类型")
+        require(all(len(x) == 2 and min(x) > 0 for x in v["consumeitem"]), "礼包消耗")
+        require(v["openDay"] >= 0 and v["usemaxnum"] >= 0 and v["secondaryconfirmation"] in (0, 1), "礼包限制")
+        rows.append([compact_lua(x) for x in raw])
+    lines = compact_rows(fields, rows)
+    confirm = {i: [kind, target] for i, kind, target in tables["物品确认"]}
+    return ("-- 由 R-仓库礼包_HeroGifts.xlsx 生成。\n" + "\n".join(lines)
+            + f"\nreturn {{limit={limit},assistant={target},items=rows,confirm={compact_lua(confirm)}}}\n")
+
+
+if __name__ == "__main__":
+    generate(BOOK, OUT, SCHEMA, ARRAYS | {"Theme_mark"}, set(), snapshot, render)
+

@@ -53,7 +53,7 @@ local fx=require("hero_item_fx")
 M.plainIcon=itemIcon
 function M.itemIcon(row,size,frameSize)
     local widget=itemIcon(row,size)
-    fx.attach(widget,row,frameSize or size/1.5)
+    if not row.rune then fx.attach(widget,row,frameSize or size/1.5) end
     return widget
 end
 local function cell(row,index,inspect)
@@ -62,7 +62,7 @@ local function cell(row,index,inspect)
         backgroundColor=row.pet and row.base or nil,
         backgroundGradient=not row.pet and {type="linear",direction="to-bottom",from={46,20,15,255},to=row.base} or nil,
         onClick=function(anchor)inspect(row,anchor)end}
-    if row.spirit then
+    if row.spirit or row.rune then
         frame=UI.Panel{id="hero_reward_item_"..index,width=150,height=150,onClick=function(anchor)inspect(row,anchor)end}
     elseif row.mount then
         local style=require("hero_art").frame("helmet",row.quality)
@@ -71,8 +71,8 @@ local function cell(row,index,inspect)
         style.onClick=function(anchor) inspect(row,anchor) end
         frame=UI.Panel(style)
     end
-    frame:AddChild(itemIcon(row,row.spirit and 150 or 126))
-    fx.attach(frame,row,100)
+    frame:AddChild(itemIcon(row,(row.spirit or row.rune) and 150 or 126))
+    if not row.rune then fx.attach(frame,row,100) end
     if row.amount~="" then
         local number=label("hero_reward_amount_"..index,row.amount,math.min(26,math.floor(138/utf8.len(row.amount))),{255,255,255,255})
         number:SetStyle{position="absolute",bottom=0,right=5,textStroke={width=1.5,color="#1d0a06"}}

@@ -31,16 +31,21 @@ function M.read(main)
     local state=convert(section,false)
     local g,arena=state.gear,main.heroArena
     -- 旧档仅在解码副本中补算仍可核实的主动胜场。随下一次资源写入固化，含零胜。
-    if g and g.arenaWins==nil and arena and arena.logs then
+    if g and (g.arenaWins==nil or g.arenaChallenges==nil) and arena and arena.logs then
         local seen={}
-        g.arenaWins=0
+        local wins,total=0,0
         for _,row in ipairs(arena.logs) do
             local id=tonumber(row.id)
-            if id and not seen[id] and row.won==true and row.defending==false and not row.skipped then
+            if id and not seen[id] and row.defending==false and (not row.skipped or row.count) then
                 seen[id]=true
-                g.arenaWins=g.arenaWins+1
+                local count=tonumber(row.count) or 1
+                total=total+count
+                if row.won==true then wins=wins+count end
             end
         end
+        g.arenaWins=g.arenaWins or wins
+        local seven=state.activity and state.activity.seven
+        g.arenaChallenges=g.arenaChallenges or math.max(total,g.arenaWins,seven and seven.arena or 0)
     end
     return R.restoreDecoded(state)
 end
@@ -57,7 +62,7 @@ function M.prepareNext(main)
     if prepared and prepared.main==main and prepared.source==source then return false end
     prepared={main=main,source=source}
     -- 旧档的胜场需要从另一个资源段补算，仍在正式事务内处理。
-    if source.gear.arenaWins==nil and main.heroArena and main.heroArena.logs then return false end
+    if (source.gear.arenaWins==nil or source.gear.arenaChallenges==nil) and main.heroArena and main.heroArena.logs then return false end
     local ok,text=pcall(cjson.encode,source)
     if not ok then return false end
     local valid,draft=pcall(M.read,main)
@@ -69,7 +74,8 @@ local function combatDraft(main)
     local p=prepared
     prepared=nil
     if p and p.draft and p.main==main and p.source==main.heroResources
-        and p.source.gear and not (p.source.gear.arenaWins==nil and main.heroArena and main.heroArena.logs) then
+        and p.source.gear and not ((p.source.gear.arenaWins==nil or p.source.gear.arenaChallenges==nil)
+            and main.heroArena and main.heroArena.logs) then
         local ok,text=pcall(cjson.encode,p.source)
         if ok and text==p.text then return p.draft end
     end
@@ -143,7 +149,13 @@ function M.prepare(main,kind,sequence,...)
     if kind=="cast" then
         nextState,receipt=R.cast(current,sequence,...)
     elseif kind=="compose" then
-        nextState,receipt=R.compose(current,sequence,...)
+        local req=(...)
+        if req.op=="gift" then
+            local clock=require("hero_gear_battle")
+            req=clone(req,{})
+            req.day,req.now=clock.day(),clock.now()
+        end
+        nextState,receipt=R.compose(current,sequence,req)
     elseif kind=="activity" then
         nextState,receipt=R.activity(current,sequence,(...),main.bestLayer,main.pets)
     elseif kind=="adCoupon" then

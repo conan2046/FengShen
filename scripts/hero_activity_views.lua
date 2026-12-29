@@ -36,9 +36,10 @@ local function window(title,w,h,id,close,layer)
         zIndex=layer,onClick=close}
     opt.root:AddChild(host)
     local center=require("hero_fullscreen").centerPage(host)
+    if id=="fund" then return host,center end
     if id=="attendance" then return host,art.attendance(center,w,h,close) end
     if id=="seven" then return host,art.seven(center,close) end
-    local furnace=id=="alchemy" or id=="alchemy_rates"
+    local furnace=id=="alchemy" or id=="alchemy_rates" or id=="assistant"
     local panel=S.titledCard(center,360,furnace and 640 or 644,w,h,nil,title,id.."_close",close,furnace and 68 or 62)
     return host,panel
 end
@@ -229,18 +230,79 @@ function M.sync(options)
     return true
 end
 
-function M.open(options,name,offset)
+function M.open(options,name,offset,back)
     M.close()
     opt,page,openedDay=options,name,Battle.day()
     if not state().activity or Activity.needsSync(state(),openedDay) then
         opt.notify("活动日期已变化，请稍后重试")
+        if back then back() end
         return
     end
-    if name=="alchemy" then
-        if not require("hero_progress").drawUnlocked(state()) then return end
+    if name=="fund" then
+        if not require("hero_fund").open(state()) then return end
+        local center,close
+        mask,center=window("",666,1110,"fund",function() if close then close() end end,420)
+        local owner=mask
+        local function ready()
+            return mask==owner and not alert and not opt.root.heroItemDetail and not Award.isOpen(opt.root)
+        end
+        local function confirm()
+            local box
+            alert,box=window("确认激活",546,402,"fund_confirm",dismiss,460)
+            local dialog=alert
+            return box,function()
+                if owner~=mask or alert~=dialog then return false end
+                dismiss()
+                return true
+            end
+        end
+        close=require("hero_fund_ui").open(center,opt,ready,confirm,function(req)
+            req.day=openedDay
+            local ok,result=submit(req)
+            if not ok then opt.notify(tostring(result):gsub("^.-:%d+: ",""),"warning");return false end
+            if result.duplicate then return false end
+            Award.enqueue(opt.root,true,result)
+            return owner==mask
+        end,M.close)
+    elseif name=="assistant" then
+        local guide=require("hero_assistant_ui")
+        if not guide.available(state()) then return end
+        local p
+        mask,p=window("玩法助手",664,1118,"assistant",M.close,420)
+        local owner=mask
+        local optionsAtOpen=opt
+        guide.open(p,opt,offset,function(target,position)
+            if owner~=mask then return end
+            M.close()
+            local function resume() M.open(optionsAtOpen,"assistant",position) end
+            local game=require("gameui")
+            if target=="alchemy" then M.open(optionsAtOpen,"alchemy",nil,resume)
+            elseif target=="warehouse" then
+                game.WarehouseUI=require("hero_warehouse_ui")
+                game.WarehouseUI.open(optionsAtOpen,resume,game.RefreshPetRedDot)
+            elseif target=="plans" then game.ShowPage("skill","plans")
+            elseif target=="marks" then
+                local options=setmetatable({onClose=resume},{__index=optionsAtOpen})
+                options.onMarksChanged=function() game.RefreshHeroHome() end
+                game.RiftUI=require("hero_rift_ui")
+                game.RiftUI.open(options,game,"marks")
+            else
+                game.SpiritUI=require("hero_spirit_ui")
+                game.SpiritUI.open(optionsAtOpen,function()game.RefreshHeroHome();resume()end,target)
+            end
+        end)
+        return
+    elseif name=="alchemy" then
+        if not require("hero_progress").drawUnlocked(state()) then
+            if back then back() end
+            return
+        end
         local owner
         local function exit()
-            if owner==mask and alchemy and not alchemy.busy() then M.close() end
+            if owner==mask and alchemy and not alchemy.busy() then
+                M.close()
+                if back then back() end
+            end
         end
         local p
         mask,p=window("丹炉祈珍",666,1080,"alchemy",exit,420)
@@ -250,7 +312,7 @@ function M.open(options,name,offset)
             if owner~=mask then return end
             M.close()
             require("hero_coupon_ui").open(optionsAtOpen,function()
-                M.open(optionsAtOpen,"alchemy")
+                M.open(optionsAtOpen,"alchemy",nil,back)
             end)
         end,function()
             if owner~=mask or alert then return end

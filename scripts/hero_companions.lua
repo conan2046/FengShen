@@ -145,6 +145,27 @@ function M.canClaim(st,old)
     return false
 end
 
+local function addPet(st,s,grant,rng)
+    local p,size=st.companions,0
+    for _,def in ipairs(C.species) do size=size+(st.items[tostring(def.item)] or 0) end
+    assert(size<200,"灵宠已满")
+    grant(s.item,1)
+    local uid=s.item.."_"..require("hero_pet_growth").serial(p,s.item,st.items[tostring(s.item)])
+    p.talents[uid]=M.talents(s,rng)
+    return uid
+end
+
+function M.gift(st,id,n,change)
+    local s=assert(M.items[id],"该灵宠尚未开放")
+    if not st.companions then
+        st.sequence.companions=(st.sequence.companions or 0)+1
+        M.apply(st,{action="open"},change)
+    end
+    local rng=random(st.random.companions or st.random.gear)
+    for _=1,n do addPet(st,s,function(item,num) change(st,item,num) end,rng) end
+    st.random.companions=rng.state
+end
+
 function M.apply(st,req,change,old)
     local p=st.companions
     local rng=random(st.random.companions or assert(st.random.gear,"请先进入主线"))
@@ -190,15 +211,10 @@ function M.apply(st,req,change,old)
         else
             local r=assert(p.offers[req.slot],"候选无效")
             assert(r.item==req.id and r.bought==0,"该灵宠已被招募")
-            local size=0
-            for _,s in ipairs(C.species) do size=size+(st.items[tostring(s.item)] or 0) end
-            assert(size<200,"灵宠已满")
             local s=M.items[r.item]
             spend(s.price)
-            grant(s.item,1)
+            out.uid=addPet(st,s,grant,rng)
             r.bought=1
-            out.uid=s.item.."_"..require("hero_pet_growth").serial(p,s.item,st.items[tostring(s.item)])
-            p.talents[out.uid]=M.talents(s,rng)
             out.item=s.item
         end
     elseif req.action~="open" then

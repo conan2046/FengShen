@@ -1,6 +1,6 @@
 -- 由 Luban/gen_hero_arena.py 导出，请改 R-封神擂台_HeroArena.xlsx。
 local config={
-rule={id=18,unlockTask=1051,quickTask=101205,quickDays=15,ticket=125,limit=3,refreshItem=101,refreshCost=100,baseScore=1000,logLimit=20,multiple=3,seconds=45},
+rule={id=18,unlockTask=1051,quickTask=101205,quickDays=15,ticket=125,limit=3,refreshItem=101,refreshCost=100,baseScore=1000,logLimit=20,multiple=3,seconds=45,sweepTask=101205,sweepWins=3},
 task={id=1052,kind=27,target=1,reward=7},
 ranks={
 {rank=1,daily=5101,weekly=5201,win=5001,lose=5002,slots={

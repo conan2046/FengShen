@@ -24,6 +24,25 @@ end
 function M.quick(st,days)
     return days~=nil and days>=rule.quickDays and Tasks.claimed(st,rule.quickTask)
 end
+local function attempts(st,cal,record)
+    return record.triple and M.quick(st,cal.days) and rule.multiple or 1
+end
+local function rewardGroups(id,count)
+    local ids={}
+    for i=1,count do ids[i]=id end
+    return ids
+end
+-- 旧档只能从尚未滚出战报的主动胜场恢复。此后按对手编号独立保留，不随换榜或刷新清零。
+local function recoverWins(logs)
+    local wins,seen={},{}
+    for _,row in ipairs(logs) do
+        if row.id and not seen[row.id] and row.uid and row.defending==false and row.won then
+            seen[row.id]=true
+            wins[row.uid]=(wins[row.uid] or 0)+(row.count or 1)
+        end
+    end
+    return wins
+end
 function M.lockHint(st) return Tasks.stageHint(st,rule.unlockTask) end
 function M.menu(st)
     if not M.unlocked(st) then return {locked=true,label=select(2,M.lockHint(st))} end
@@ -92,6 +111,13 @@ function M.localSession(opt)
             list=Bots.nearest(rule.baseScore),logs={},triple=false}
     end
     assert(record.owner==opt.uid and #record.list==5 and record.score>=0,"擂台档案与角色不匹配")
+    local legacyWins=not record.rivalWins and recoverWins(record.logs)
+    local function victories(uid)
+        return (record.rivalWins or legacyWins)[uid] or 0
+    end
+    local function maySweep(uid)
+        return victories(uid)>=rule.sweepWins and Tasks.claimed(st,rule.sweepTask)
+    end
     local rows,index
     local defense=record.defense
     local function sync()
@@ -99,7 +125,7 @@ function M.localSession(opt)
         local fresh=currentDefense(st,defense,opt.pets and opt.pets())
         local changed=not defense or fresh.version~=defense.version
         defense=fresh
-        local cal=opt.calendar()
+        local cal=opt.calendar(st)
         local clock=Period.clock(cal)
         if not record.periods or record.periods.daily.key~=clock.day then
             local nextRecord=copy(record)
@@ -115,19 +141,22 @@ function M.localSession(opt)
     function api.view()
         local cal,clock=sync()
         local quick=M.quick(st,cal.days)
+        local count=attempts(st,cal,record)
         local rank=index[opt.uid]
         local v={rank=rank,score=record.score,revision=record.revision,tickets=R.balance(st,rule.ticket),
             cap=rule.limit+(cal.extraLimit or 0),cash=R.balance(st,rule.refreshItem),quick=quick,
             triple=quick and record.triple,top={},rivals={},power=defense.power,
             day=clock.date,unread=record.unread,hasReward=Period.hasReward(record),
             title=titles[st.actor.title],
-            wins=Drops.fixed({Bots.band(rank).win},st.actor.profession)}
+            count=count,sweepOpen=Tasks.claimed(st,rule.sweepTask),
+            wins=Drops.fixed(rewardGroups(Bots.band(rank).win,count),st.actor.profession)}
         for i=1,math.min(6,#rows) do v.top[i]=profile(rows[i]) end
         for i,ref in ipairs(record.list) do
             local row=rows[index[ref.uid]]
             if row then
                 local p=profile(row,true)
                 p.slot=ref.slot
+                p.victories,p.canSweep=victories(row.uid),maySweep(row.uid)
                 v.rivals[#v.rivals+1]=p
             end
         end
@@ -181,7 +210,7 @@ function M.localSession(opt)
         return Period.preview(st,record,clock,weekly)
     end
     function api.clock(weekly)
-        local clock=Period.clock(opt.calendar())
+        local clock=Period.clock(opt.calendar(st))
         return Period.countdown(clock,weekly),clock.date
     end
 
@@ -190,14 +219,15 @@ function M.localSession(opt)
         if req.revision~=record.revision then return nil,"名单已更新，请重新选择" end
         if req.day and req.day~=clock.date then return nil,"日期已更新，请重新选择" end
         local draft,resources=copy(record),st
+        if not draft.rivalWins then draft.rivalWins=copy(legacyWins) end
         local result={}
         local rank=index[opt.uid]
         local stream=Random(draft.seed)
-        local function log(target,slot,won,defending,skipped)
+        local function log(target,slot,won,defending,skipped,count)
             table.insert(draft.logs,1,{id=record.revision+1,uid=target.uid,day=cal.day,
                 seconds=clock.seconds,week=clock.week,opponent=profile(target,true),
                 won=won,delta=draft.score-record.score,score=draft.score,slot=slot,
-                defending=defending,skipped=skipped})
+                defending=defending,skipped=skipped,count=count})
             if #draft.logs>rule.logLimit then table.remove(draft.logs) end
         end
         if incoming then
@@ -229,8 +259,8 @@ function M.localSession(opt)
             draft.list=Bots.search(rows,rank,cal.week,draft.losses,Random(draft.rivalSeed))
             resources=R.restore(st)
             resources.items[tostring(rule.refreshItem)]=cash-rule.refreshCost
-        elseif req.op=="fight" or req.op=="revenge" then
-            if cal.closed then return nil,"赛季结算中，暂不可挑战" end
+        elseif req.op=="fight" or req.op=="revenge" or req.op=="sweep" then
+            if cal.closed then return nil,"擂台结算中，暂不可挑战" end
             local ref
             local revenge=req.op=="revenge"
             if revenge then
@@ -244,20 +274,22 @@ function M.localSession(opt)
             end
             local target=ref and rows[index[ref.uid]]
             if not target or ref.uid==opt.uid then return nil,"对手已变化，请刷新" end
-            local count=not revenge and M.quick(st,cal.days) and draft.triple and rule.multiple or 1
+            local sweep=req.op=="sweep"
+            if sweep and not maySweep(target.uid) then return nil,"尚未达到扫荡条件" end
+            local count=revenge and 1 or attempts(st,cal,record)
+            if req.count and req.count~=count then return nil,"挑战消耗已变化，请重新选择" end
             if R.balance(st,rule.ticket)<count then return nil,"挑战虎符不足" end
-            -- 三倍与单次分别结算。未经确认的三倍收益不由客户端推导。
-            if count>1 then return nil,"三倍结算暂未接入" end
             local opponent=target.bot and Duel.capture(Bots.build(target.bot))
                 or target.defense and target.defense.battle or target.battle
             if not opponent then return nil,"防守阵容不可用，请刷新" end
             local seed=stream:nextInt(0xffffffff)+1
             local start=st
-            local step=req.play and Duel.field(st,seed,profile(target),req.play)
+            -- 扫荡只省去演出，种子、敌方构筑、战斗事件和判胜均与手动挑战一致。
+            local step=not sweep and req.play and Duel.field(st,seed,profile(target),req.play)
             local battle=Duel.run(defense.battle,opponent,seed,step)
             if step then
                 step(battle.elapsed)
-                local now=opt.calendar()
+                local now=opt.calendar(st)
                 if req.cancelled or now.closed or Period.clock(now).date~=clock.date
                     or start~=st or opt.currentResources and opt.currentResources()~=start
                     or opt.pets and currentDefense(st,defense,opt.pets()).version~=defense.version then
@@ -266,22 +298,25 @@ function M.localSession(opt)
             end
             local band=Bots.band(rank)
             local score=band.slots[ref.slot]
-            draft.score=math.max(0,record.score+(battle.won and score.gain or -score.loss))
-            draft.losses=battle.won and 0 or record.losses+1
+            draft.score=math.max(0,record.score+count*(battle.won and score.gain or -score.loss))
+            draft.losses=battle.won and 0 or record.losses+count
             resources,result=R.reward(st,st.sequence.reward+1,{day=cal.day,mode="fixed",
-                ids={battle.won and band.win or band.lose},costs={{itemId=rule.ticket,count=count}},
+                ids=rewardGroups(battle.won and band.win or band.lose,count),costs={{itemId=rule.ticket,count=count}},
                 accepts=function(id) return id==rule.refreshItem or id==108 end})
-            Tasks.record(resources.gear,27,1)
-            require("hero_seven").record(resources,"arena",1)
+            Tasks.record(resources.gear,27,count)
+            resources.gear.arenaChallenges=(resources.gear.arenaChallenges or 0)+count
+            require("hero_seven").record(resources,"arena",count)
             -- 主动挑战和复仇共用结算草稿，随奖励和战报一起保存。守擂不计。
             if battle.won then
-                resources.gear.arenaWins=(resources.gear.arenaWins or 0)+1
+                resources.gear.arenaWins=(resources.gear.arenaWins or 0)+count
+                draft.rivalWins[target.uid]=victories(target.uid)+count
             end
-            if resources.relic then require("hero_relic").credit(resources,8) end
+            if resources.relic then require("hero_relic").credit(resources,8,count) end
+            result.count,result.skipped=count,sweep
             result.battle=battle
             result.delta=draft.score-record.score
             draft.participated=true
-            log(target,ref.slot,battle.won,false,false)
+            log(target,ref.slot,battle.won,false,sweep,count)
             draft.seed=stream.state
             if not draft.rivalSeed then draft.list=Bots.nearest(draft.score) end
         else return nil,"无效擂台操作" end
@@ -318,10 +353,12 @@ function M.localSession(opt)
 end
 
 -- 使用主线同一时钟和东八区日界。按本周周四的年内序号计算守擂池周次。
-local function calendar()
+local function calendar(st)
     local at=require("hero_gear_battle").now()//1000+28800
     local thursday=at+(3-(at//86400+3)%7)*86400
-    return {day=os.date("!%Y-%m-%d",at),seconds=at%86400,
+    local today=os.date("!%Y-%m-%d",at)
+    local first=st.activity and tonumber(st.activity.start)
+    return {day=today,seconds=at%86400,days=first and require("hero_weekly").dayIndex(today)-first+1,
         week=(tonumber(os.date("!%j",thursday))-1)//7+1}
 end
 
@@ -344,6 +381,7 @@ function M.mainSession(gd,name)
             or (record and record.revision or 0)~=expected then return false end
         -- 首次写入也可能只是守擂，先把旧档胜场固化，避免新战报挤掉旧记录。
         local imported=section.gear.arenaWins==nil and st.gear.arenaWins~=nil
+            or section.gear.arenaChallenges==nil and st.gear.arenaChallenges~=nil
         local nextSection=section
         if nextState.resources~=st or imported then
             nextSection=save.stage(main,nextState.resources).heroResources

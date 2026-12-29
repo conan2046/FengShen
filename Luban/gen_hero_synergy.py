@@ -35,7 +35,7 @@ def snapshot(resources):
     cols={col["k"]:col["s"] for col in base["tGShop"]["key"]}
     market=[]
     for key,r in {r[cols["ID"]]:r for r in rows("tGShop")}.items():
-        if r[cols["type"]]!=0 or r[cols["SeasonID"]]:
+        if r[cols["type"]]!=0 or r[cols["SeasonID"]] or key==20:
             continue
         require(not r[cols["unlock"]] and not r[cols["holdingLimit"]],"新增解锁或持有条件")
         market.append([key]+[r[cols[k]] for k in
@@ -78,10 +78,10 @@ def render(t):
     # 原充值券价与黑市 ID 重复，两个编号空间不能混用。
     shop+="},market={\n"
     market=sorted(t["藏宝阁"],key=lambda r:(r[1],r[0]))
-    require(len(market)==24 and market[0]==[1,10,6001,0,0,0,1,1],"常规商品与每日封神石")
+    require(len(market)==23 and market[0]==[1,10,6001,0,0,0,1,1],"常规商品与每日封神石")
     for key,order,drop,token,price,before,period,limit in market:
         require(drop>0 and order>0 and key>0 and before>=price,"商品参数")
-        require(key==1 or (price>0 and token in (105,316)),"原货币与广告券价格")
+        require(key!=20 and drop!=6020 and (key==1 or (price>0 and token in (105,316))),"原货币与广告券价格")
         require((period==0 and limit==0) or (period in (1,2) and limit>0),"日周限购")
         shop+=f"{{id={key},drop={drop},price={price},before={before},period={period},limit={limit}}},\n"
     return {OUT:data+"}\n",SHOP:shop+"}}\n"}

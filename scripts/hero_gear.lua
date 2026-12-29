@@ -85,7 +85,7 @@ end
 
 function M.init(state,seed)
     assert(state.actor and not state.gear and not state.random.gear,"需未启用装备的职业档")
-    local g={world=cfg.initial,nextId=1,worn={},pending={},seen={},run=0,cleared=0}
+    local g={world=cfg.initial,nextId=1,worn={},pending={},seen={},run=0,cleared=0,profile={titles=0}}
     for _,v in ipairs(origin.seed(state.actor.profession).gear) do
         local spec=assert(M.item(v[1]))
         assert(not g.worn[spec.slot] and spec.quality==v[4])
@@ -198,6 +198,7 @@ function M.validate(state)
     assert(state.actor and cfg.worlds[g.world] and state.random.gear and state.sequence.gear,"装备段不完整")
     int(state.sequence.gear,1)
     int(g.run,0)
+    if g.arenaChallenges~=nil then int(g.arenaChallenges,0) end
     if g.run>0 then int(g.stage,1) end
     if g.endsAt then assert(cfg.worlds[g.world+1]) int(g.endsAt,1) end
     if g.worldCharge then
