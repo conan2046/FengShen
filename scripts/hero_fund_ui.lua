@@ -203,11 +203,32 @@ function M.open(center,opt,ready,confirm,submit,exit)
         if not ready() then return end
         if c.tier then c.draw(nil,c.offset) else exit() end
     end
+    -- 同一页可能在征战结算后新增达标行。仅当领取状态改变时按原位置重绘。
+    local function marks()
+        local st=state()
+        local parts={}
+        local seasonal=F.season(st,Battle.day())
+        for _,chain in ipairs(F.groups) do
+            if chain.season==0 or seasonal then
+                for _,t in ipairs(chain) do
+                    local v=F.status(st,t)
+                    if v.ready then
+                        for _,r in ipairs(v.rows) do
+                            if r.ready then parts[#parts+1]=t.id.."/"..r.row.id end
+                        end
+                    end
+                end
+            end
+        end
+        return table.concat(parts,",")
+    end
+    local previous
     function c.draw(t,offset)
         center:ClearChildren()
         c.tier,c.list=t,nil
         c.p=S.titledCard(center,360,640,666,1110,"fund_window",t and t.name or "成长基金","fund_close",back,68)
         if t then detail(c,F.status(state(),t),offset) else directory(c,offset) end
+        previous=marks()
     end
     function c.take(req)
         if not ready() or not c.tier or c.tier.id~=req.tier then return end
@@ -215,6 +236,8 @@ function M.open(center,opt,ready,confirm,submit,exit)
         if submit(req) then c.draw(c.tier,pos) end
     end
     c.draw()
-    return back
+    return back,function()
+        if ready() and previous~=marks() then c.draw(c.tier,select(2,c.list:GetScroll())) end
+    end
 end
 return M

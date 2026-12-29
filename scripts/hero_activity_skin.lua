@@ -54,13 +54,13 @@ function M.seven(host,close)
     return put(panel,UI.Panel{pointerEvents="box-none"},360,596,720,1280)
 end
 
-function M.day(b,w,wide,ready,signed)
+function M.day(b,w,wide,ready,signed,top)
     local card
     if ready or wide then
         card=art(b,"qr_ys_05",w/2,90,w,180,{61,16,12,16})
     else
         -- 154 以下压缩留白，让原图分隔线位于奖励下方。
-        card=art(b,"qr_ys_03",w/2,90,w,180,{154,14,9,14})
+        card=art(b,"qr_ys_03",w/2,90,w,180,{top or 154,14,9,14})
     end
     if signed then card:SetStyle{opacity=.57} end
 end

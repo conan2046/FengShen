@@ -92,7 +92,7 @@ local function list(p,opt,level,reached,offset,upgrade)
             local name=current and "生效中" or done and "已解锁" or i==1 and "待激活"
                 or lit and ("先升 "..(level+1).." 级") or level==0 and "待解锁" or "未达成"
             word(row,name,486,59,124,43,22,current and green or done and blue or lit and gold or muted)
-            if lit then diamond(row,537,27) end
+            -- 后续等级仍需逐级升级，红点只标在当前可操作的升级按钮。
         end
     end
     local total=(#rows-.5)*step

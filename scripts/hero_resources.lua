@@ -41,7 +41,7 @@ local itemById=require("hero_config_pages")(config.pages)
 local artById=require("hero_item_art_config")
 local displayItems={}
 local coupon=require("hero_coupon_config")
-displayItems[coupon.id]={nameCN="广告券",quality=4,type=2,icon=201,displayDesc="完整观看激励视频可获得。可兑换永久称号、藏宝阁道具，激活基金超值奖励或解锁每周进阶赏赐。"}
+displayItems[coupon.id]={nameCN="广告券",quality=4,type=2,icon=201,displayDesc="累计在线达标或完整观看激励视频可获得。可兑换永久称号、藏宝阁道具，激活基金超值奖励或解锁每周进阶赏赐。"}
 -- 已下架的职业道具只保留旧档原始余额，不能参与新发奖或消费。
 function M.retiredItem(id)
     local ranges=config.retired

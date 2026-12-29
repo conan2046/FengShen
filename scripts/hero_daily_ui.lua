@@ -20,7 +20,16 @@ local F=require("hero_auto_fx")
 local Battle=require("hero_gear_battle")
 local M={}
 local opt,curtain,tab,lastCheck,timer
-local show
+local show,displayed
+-- 结算可能先于弹窗本秒的 tick 完成。以实际展示的进度为准，无关资源变化不打断滚动。
+local function status(st)
+    local w=st.progress.weekly
+    local g=st.gear
+    return table.concat({st.progress.daily.day,table.concat(Progress.ready(st,2),","),
+        table.concat(Progress.ready(st,6),","),w.score,w.claimed,w.advancedClaimed or "-",
+        g.cleared or 0,g.rift and g.rift.normal or 0,Tasks.open(st,Tasks.rift) and 1 or 0,
+        st.sequence.progress or 0},"/")
+end
 local function state() return GD.main.heroResources end
 local function todayRed(st) return #Progress.ready(st,2)>0 or #Progress.ready(st,6)>0 end
 local function submit(kind,group,period,id,price)
@@ -247,6 +256,7 @@ show=function(index,fromTab)
         backgroundColor={3,3,7,194},onClick=M.close}
     opt.root:AddChild(curtain)
     local st,owner=state(),curtain
+    displayed=status(st)
     local labels={"每日功课","每周赏赐","封神之路"}
     if Tasks.open(st,Tasks.rift) then labels[4]="秘境挑战" end
     if not labels[index] then index=1;tab=index end
@@ -301,9 +311,9 @@ function M.tick()
     local sec=Battle.now()//1000
     if lastCheck==sec then return end
     lastCheck=sec
-    local before=state()
     if not sync() then return end
-    if curtain and before~=state() then show(tab) end
+    if curtain and displayed~=status(state()) and not Award.isOpen(opt.root)
+        and not opt.root.heroItemDetail and not curtain:FindById("weekly_confirm") then show(tab) end
     if timer then timer:SetText(timeLeft()) end
 end
 return M
