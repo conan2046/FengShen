@@ -256,6 +256,8 @@ function M.open(opt,game,back,source)
         v.tab,v.volume,v.directHunt=3,5,source
     elseif source=="sage" then
         v.tab=2
+    elseif source=="scrolls" then
+        v.tab=3
     end
     current=v
     v.draw=function(mode,pulse)draw(v,mode,pulse)end

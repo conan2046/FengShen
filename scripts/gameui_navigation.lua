@@ -350,7 +350,7 @@ return function(M, ctx)
         end
     end
 
-    function M.OpenHeroDestination(id,key,anchor)
+    function M.OpenHeroDestination(id,key,anchor,onClose)
         if id=="adventure" and M.UsesHeroGear() and Loading.wait(ctx.view.root,"历练",
             {"hero_camp","monster_icon","hero_skills"},function() M.OpenHeroDestination(id,key,anchor) end) then return end
         if id=="town" then
@@ -397,8 +397,8 @@ return function(M, ctx)
             end
             M.RiftUI=require("hero_tower_ui")
             M.RiftUI.open(opt,M)
-        elseif id=="farm" and M.UsesHeroGear() then
-            openJuling(true)
+        elseif (id=="farm" or id=="juling") and M.UsesHeroGear() then
+            openJuling(id=="farm")
         elseif id=="arena" and M.UsesHeroGear() then
             if not active then M.ShowWarning("请在主线实时战斗中使用");return end
             if M.RiftUI and M.RiftUI.active() then return end
@@ -422,7 +422,11 @@ return function(M, ctx)
                 if ctx.battle and ctx.battle.heroGear then require("hero_skill_battle").sync(ctx.battle) end
             end
             if id=="marks" then
-                opt.onClose=function() if ctx.view.camp then ctx.view.camp.select(nil) end end
+                opt.markPage=key=="markMastery" and "mastery" or key=="rebuild" and "rebuild" or nil
+                opt.onClose=function()
+                    if ctx.view.camp then ctx.view.camp.select(nil) end
+                    if onClose then onClose() end
+                end
             end
             if id=="abyss" then opt.sourcePage=key end
             if id=="rift" then
@@ -450,7 +454,7 @@ return function(M, ctx)
                     M.RefreshAll()
                 end
                 if ctx.view.town then ctx.view.town.select(nil);refreshTown() end
-            end)
+            end,nil,key=="parts" and 2 or key=="duobao" and 1 or nil)
         elseif id=="treasure" and M.UsesHeroGear() then
             require("hero_coupon_ui").open(M.HeroEquipmentOptions(),function()
                 if ctx.view.town then ctx.view.town.select(nil);refreshTown() end
@@ -762,9 +766,12 @@ return function(M, ctx)
                     confirm=M.ShowChoice,refresh=function()
                         if ctx.battle and ctx.battle.heroGear then require("hero_skill_battle").sync(ctx.battle) end
                         M.RefreshAll()
-                    end})
+                    end},openSummon=="peak")
                 if openSummon=="runeSummon" and skillView.view.runeOpen then require("hero_rune_ui").summon(skillView) end
-                if openSummon=="plans" then require("hero_skill_plans_ui").open(skillView) end
+                if openSummon=="resonance" and skillView.view.runeOpen then require("hero_rune_ui").book(skillView) end
+                if openSummon=="plans" or openSummon=="recommend" then
+                    require("hero_skill_plans_ui").open(skillView,nil,openSummon=="recommend")
+                end
             else
                 ctx.view.page_shentong.leaveSkill=nil
                 ctx.view.page_shentong:ClearChildren()

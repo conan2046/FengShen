@@ -28,9 +28,9 @@ local function riftTask(st,page)
     end
     return false,"征战","领取秘境任务奖励","battle"
 end
-local function gate(st,row,bestLayer)
+local function gate(st,row,bestLayer,today)
     local key=row.gate
-    local day=st.manual.day
+    local day=today or st.manual.day
     if key=="level" or key=="plan" or key=="peak" then
         local target=key=="peak" and skill.peak or skill.level
         return tonumber(st.actor.level)>=target,"角色 "..target.." 级","开启","battle"
@@ -111,6 +111,11 @@ local function gate(st,row,bestLayer)
         return true
     end
     error("未知预告条件 "..tostring(key))
+end
+
+-- 助手与预告共用开放条件，已领过预告奖励的功能也要按当前状态检查。
+function M.featureGate(st,id,bestLayer,day)
+    return gate(st,assert(features[id]),bestLayer,day)
 end
 
 -- 未开放的预告也算未领，新增配置后旧档会重新显示入口。

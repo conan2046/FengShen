@@ -337,15 +337,24 @@ function M.open(options,name,offset,back)
             elseif target=="warehouse" then
                 game.WarehouseUI=require("hero_warehouse_ui")
                 game.WarehouseUI.open(optionsAtOpen,resume,game.RefreshPetRedDot)
-            elseif target=="plans" then game.ShowPage("skill","plans")
-            elseif target=="marks" then
-                local options=setmetatable({onClose=resume},{__index=optionsAtOpen})
-                options.onMarksChanged=function() game.RefreshHeroHome() end
-                game.RiftUI=require("hero_rift_ui")
-                game.RiftUI.open(options,game,"marks")
-            else
+            elseif target=="power" or target=="refine" or target=="forge" or target=="train" then
                 game.SpiritUI=require("hero_spirit_ui")
                 game.SpiritUI.open(optionsAtOpen,function()game.RefreshHeroHome();resume()end,target)
+            elseif target=="marks" or target=="markMastery" or target=="rebuild" then
+                game.OpenHeroDestination("marks",target,nil,resume)
+            elseif target=="skill" or target=="rune" or target=="passive" or target=="plans"
+                or target=="peak" or target=="resonance" or target=="recommend" then
+                game.ShowPage("skill",target)
+            elseif target=="relic" then
+                require("hero_relic_ui").open(optionsAtOpen,function()
+                    game.RefreshHeroHome();game.RefreshPetRedDot();resume()
+                end)
+            elseif target=="equipmentGems" then game.OpenHeroDestination(target)
+            elseif target=="scrolls" then game.OpenHeroDestination("library","scrolls")
+            elseif target=="duobao" or target=="parts" then game.OpenHeroDestination("duobao",target)
+            elseif target=="petGrowth" then game.ShowPage("pet","petTrain")
+            elseif target=="trinket" then Access.go("mount")
+            else Access.go(target)
             end
         end)
         return

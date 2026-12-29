@@ -494,7 +494,7 @@ draw=function(v)
         end
     end)
 end
-function M.open(opt,back,direct)
+function M.open(opt,back,direct,tab)
     local hint=require("hero_arrival").hint(GD.main.heroResources)
     if hint then opt.notify(hint);return end
     M.close()
@@ -505,7 +505,7 @@ function M.open(opt,back,direct)
     page.mount(layer,"js_bg_01")
     local v={opt=setmetatable({},{__index=opt}),layer=layer,back=back or function()end,training=direct,direct=direct,selected=1,clock=0}
     local relic,parts,array=T.dots(GD.main.heroResources)
-    v.tab=parts and 2 or not relic and array and 3 or 1
+    v.tab=tab or (parts and 2 or not relic and array and 3 or 1)
     current=v
     local watch=require("gameui_layout").watchViewport(function(w,h,area)
         local top,bottom=math.max(area.sysTopInset,area.menuBottomInset),area.bottomInset
