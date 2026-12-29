@@ -61,7 +61,7 @@ help={
 {id=10,page=2,title="二、分配与确认",text="向上滑动可查看全部十项属性。点击加减号预览累计加成，确认加点后生效。攻击、防御和生命仅受可用点数限制，其余各项最多分配50点。"},
 {id=11,page=2,title="三、重置",text="点选重置并确认，返还已分配的全部悟道点，同时清除本次未确认的改动。"},
 },
-artifactTask=36,artifactDays=20,fourthLevel=45,
+artifactTask=36,artifactDays=8,fourthLevel=45,
 artifactExchange={shop=140002,cost=368,price=1,item=296},
 effects={
 [1000]={original=1000,params={0,0,150,2350},threshold=4000,duration=0},

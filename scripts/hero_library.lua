@@ -332,6 +332,7 @@ function M.apply(st,req,change)
         if c.left>0 then
             assert(energy>=p.mult,"寻幽镜不足")
             change(st,R.mirror,-p.mult)
+            require("hero_arrival").record(st,"mirror",p.mult)
             c.left=c.left-1
             b.flips=b.flips+1
             result.tip=c.left>0 and "封印松动，再探索一次即可揭开" or

@@ -10,6 +10,7 @@ local tile=require("hero_icon")
 local Activity=require("hero_activity")
 local Online=require("hero_online")
 local Seven=require("hero_seven")
+local Arrival=require("hero_arrival")
 local Fund=require("hero_fund")
 local Views=require("hero_activity_views")
 local Battle=require("hero_gear_battle")
@@ -31,6 +32,7 @@ local function badge(parent,x,y,icon)
     D.put(parent,base,x,y,68,70)
     local pic=icon=="alchemy" and "image/effects/alchemy/df_ys_06.png"
         or icon=="online" and "image/online_reward.png"
+        or icon=="arrival" and "atlas:duobao:banner"
         or icon=="assistant" and "atlas:hero_pets:pet_fox"
     center:AddChild(pic and UI.Panel{width=75,height=75,pointerEvents="none",
         backgroundImage=pic,backgroundFit="contain"} or tile("rewards",icon,75))
@@ -68,6 +70,7 @@ local function badges(st,expanded)
     check("task",Progress.unlocked(st),function()return Daily.ready(st)end)
     check("alchemy",Progress.drawUnlocked(st),function()return Progress.drawView(st,day).ready end)
     check("seven",Seven.visible(st),function()return Seven.red(st,GD.main.pets)end)
+    check("arrival",Arrival.visible(st),function()return Arrival.red(st)end)
     check("fund",Fund.open(st),function()return Fund.red(st,day)end)
     if expanded and require("hero_assistant_ui").available(st) then dots.assistant=false end
     entry.red:SetVisible(any)
@@ -125,6 +128,10 @@ local function expand()
     if dots.seven~=nil then
         action("seven","七日目标",require("hero_reward_view").describe(Seven.cfg.point).icon)
         require("ui_atlas_images").prefetch({"hero_seven"})
+    end
+    if dots.arrival~=nil then
+        require("ui_atlas_images").prefetch({"hero_seven","duobao"})
+        action("arrival","神器降临","arrival")
     end
     if dots.fund~=nil then
         action("fund","成长基金",445)

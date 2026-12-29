@@ -23,8 +23,8 @@ for level,row in ipairs(C.artifact) do
 end
 function M.artifact(st)
     local level=tonumber(st.skills and st.skills.artifact) or 0
-    local remaining=require("hero_main_task").remaining(st,C.artifactTask)
-    return level,C.artifact[level+1],remaining==0,remaining
+    local open,remaining,wait=require("hero_arrival").gate(st)
+    return level,C.artifact[level+1],open,remaining,wait
 end
 function M.slot(st,i)
     local lv=M.artifact(st)

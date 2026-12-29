@@ -31,14 +31,15 @@ function M.close()
 end
 
 local function window(title,w,h,id,close,layer)
+    local goals=id=="seven" or id=="arrival"
     local host=UI.Panel{id=id,position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
-        backgroundColor=id=="forecast" and {0,0,0,128} or id=="seven" and {5,8,17,212} or {3,3,7,194},
+        backgroundColor=id=="forecast" and {0,0,0,128} or goals and {5,8,17,212} or {3,3,7,194},
         zIndex=layer,onClick=close}
     opt.root:AddChild(host)
     local center=require("hero_fullscreen").centerPage(host)
     if id=="fund" then return host,center end
     if id=="attendance" then return host,art.attendance(center,w,h,close) end
-    if id=="seven" then return host,art.seven(center,close) end
+    if goals then return host,art.seven(center,close) end
     local furnace=id=="alchemy" or id=="alchemy_rates" or id=="assistant"
     local y=id=="online" and 628 or furnace and 640 or 644
     local panel=S.titledCard(center,360,y,w,h,nil,title,id.."_close",close,furnace and 68 or 62)
@@ -378,10 +379,12 @@ function M.open(options,name,offset,back)
             alert,box=window("祈珍概率",666,908,"alchemy_rates",dismiss,460)
             return box
         end)
-    elseif name=="seven" then
-        if not require("hero_seven").visible(state()) then return end
+    elseif name=="seven" or name=="arrival" then
+        local event=name=="seven" and require("hero_seven") or require("hero_arrival")
+        if not event.visible(state()) then return end
+        if name=="arrival" then require("ui_atlas_images").prefetch({"hero_seven","duobao"}) end
         local p
-        mask,p=window("七日目标",720,1280,"seven",M.close,420)
+        mask,p=window(event.name,720,1280,name,M.close,420)
         local owner=mask
         local function ready()
             return owner==mask and not alert and not opt.root.heroItemDetail and not Award.isOpen(opt.root)
@@ -401,10 +404,10 @@ function M.open(options,name,offset,back)
             local ok,result=submit(req)
             if not ok then opt.notify(result);return false end
             if result.duplicate then return false end
-            if not require("hero_seven").visible(state()) then M.close() end
+            if not event.visible(state()) then M.close() end
             Award.enqueue(opt.root,true,result)
             return owner==mask
-        end)
+        end,event)
     elseif name=="manual" then
         if not Activity.manualVisible(state().manual) then return end
         local p

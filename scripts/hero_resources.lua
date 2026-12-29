@@ -166,6 +166,9 @@ function M.item(id)
         item.nameCN,item.icon,item.displayDesc=art.nameCN,art.icon,art.desc
         if id==116 then item.displayDesc="用于挑战器灵秘境的普通模式。"
         elseif id==2000001 then item.displayDesc="用于挑战器灵秘境的蚀梦模式。"
+        elseif id==275 then item.nameCN,item.displayDesc="神器降临积分","在神器降临中累计积分可领取晶刺碎片，领奖不扣积分。"
+        elseif id==278 then item.displayDesc="在仓库用100个晶刺碎片可合成1枚天魔晶刺。"
+        elseif id==273 then item.displayDesc="在多宝殿用于修炼万灵幡，每修炼十级觉醒一阶。"
         elseif id==248 then
             local floor=require("hero_forge_config").rule[1].floor
             item.displayDesc="通关器灵秘境普通模式第"..floor.."层后，可在秘境商店兑换太古器灵。"
@@ -497,6 +500,7 @@ function M.cast(state,seq,now,grant,multiplier,modifier,day,owner)
     refresh(draft,day)
     if draft.gear and cost>0 then
         require("hero_realm").record(draft,7,cost)
+        require("hero_arrival").record(draft,"stone",cost)
         require("hero_main_task").record(draft.gear,7,cost)
     end
     if draft.progress and cost>0 then require("hero_progress").event(draft,{type=7,count=cost}) end

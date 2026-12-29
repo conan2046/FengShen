@@ -7,6 +7,7 @@ local progress=require("hero_progress")
 local drops=require("hero_drops")
 local date=require("hero_weekly").dayIndex
 local Seven=require("hero_seven")
+local Arrival=require("hero_arrival")
 local Online=require("hero_online")
 local M={sign=sign,fund=require("hero_fund")}
 
@@ -32,7 +33,14 @@ local function gate(st,row,bestLayer)
     if key=="level" or key=="plan" or key=="peak" then
         local target=key=="peak" and skill.peak or skill.level
         return tonumber(st.actor.level)>=target,"角色 "..target.." 级","开启","battle"
-    elseif key=="runeTask" or key=="artifactTask" then
+    elseif key=="artifactTask" then
+        local open,left,wait=Arrival.gate(st)
+        if wait then
+            return false,"第 "..skill.artifactDays.." 天",left>0 and "主线还差 "..left.." 条" or "开启",left>0 and "battle" or nil
+        end
+        if open then return true end
+        return tasks(st,skill.artifactTask)
+    elseif key=="runeTask" then
         return tasks(st,skill[key])
     elseif key=="pet" or key=="petBook" then
         local pets=require("pets")
@@ -146,6 +154,7 @@ function M.validate(st)
     assert(a.start<=a.last and a.seen<bit(today+1) and a.seen&bit(today)~=0 and
         a.claimed&a.seen==a.claimed,"签到日期或凭证无效")
     Seven.validate(a)
+    Arrival.validate(st)
     Online.validate(a)
     if a.funds then require("hero_fund").validate(a) end
     for key,v in pairs(a.forecast) do
@@ -155,7 +164,7 @@ function M.validate(st)
 end
 
 function M.needsSync(st,today)
-    return not st.activity or not st.activity.seven or date(today)~=tonumber(st.activity.last)
+    return not st.activity or not st.activity.seven or Arrival.needsSync(st) or date(today)~=tonumber(st.activity.last)
 end
 
 function M.calendar(st)
@@ -224,12 +233,14 @@ function M.apply(st,req,change,balance,bestLayer,pets)
         if not a then
             a={start=n,last=n,seen=0,claimed=0,forecast={}}
             st.activity=a
+            Arrival.sync(st)
         end
         assert(n>=a.last,"设备日期早于签到记录")
         Online.clock(a,n,req.elapsed)
         Seven.login(a,n)
         if cycle(a,n)~=cycle(a,a.last) then a.seen,a.claimed=0,0 end
         a.last=n
+        Arrival.sync(st)
         a.seen=a.seen|bit(day(a,n))
         return {}
     end
@@ -248,6 +259,8 @@ function M.apply(st,req,change,balance,bestLayer,pets)
         grants=require("hero_fund").apply(st,req,change,balance)
     elseif req.kind=="sevenClaim" or req.kind=="sevenAll" or req.kind=="sevenExchange" then
         grants=Seven.apply(st,req,change,pets)
+    elseif req.kind=="arrivalClaim" or req.kind=="arrivalAll" or req.kind=="arrivalExchange" then
+        grants=Arrival.apply(st,req,change)
     elseif req.kind=="forecast" then
         local row=assert(features[req.id],"未知预告")
         local key=tostring(math.tointeger(req.id))

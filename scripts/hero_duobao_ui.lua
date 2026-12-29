@@ -495,8 +495,8 @@ draw=function(v)
     end)
 end
 function M.open(opt,back,direct)
-    local _,_,open,left=S.artifact(GD.main.heroResources)
-    if not open then opt.notify("再完成 "..left.." 条主线任务后开放多宝殿");return end
+    local hint=require("hero_arrival").hint(GD.main.heroResources)
+    if hint then opt.notify(hint);return end
     M.close()
     require("ui_atlas_images").prefetch({"duobao"})
     local layer=UI.Panel{id="duobao",position="absolute",left=0,top=0,backgroundColor="#DFEFFF",

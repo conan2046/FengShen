@@ -298,7 +298,8 @@ return function(M, ctx)
             if key=="tower" then M.ShowWarning(require("hero_tower").hint(),nil,nil,true);return end
             if key=="library" then M.ShowWarning("完成 "..require("hero_library").rule.tasks.." 条主线任务后开放",nil,nil,true);return end
             if key=="palace" then M.ShowWarning("完成 "..require("hero_yuxu").rule.tasks.." 条主线任务后开放",nil,nil,true);return end
-            local left=key=="treasure" and townRemaining() or key=="relic" and select(4,require("hero_skill").artifact(GD.main.heroResources))
+            if key=="relic" then M.ShowWarning(require("hero_arrival").hint(GD.main.heroResources),nil,nil,true);return end
+            local left=key=="treasure" and townRemaining()
             local hint=left and ("再完成 "..left.." 条主线任务后开放") or "暂未开放"
             M.ShowWarning(hint,nil,nil,true)
         end

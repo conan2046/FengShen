@@ -140,6 +140,7 @@ function M.apply(st,req)
     if nextState.progress then
         require("hero_progress").event(nextState,{type=10,adventureId=rule.id,levelId=level.id,count=1})
     end
+    require("hero_arrival").record(nextState,"pasture",1)
     return nextState,receipt
 end
 return M

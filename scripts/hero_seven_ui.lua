@@ -1,4 +1,4 @@
--- 七日目标。弹窗生命周期、跨日、领奖反馈与其他活动共用 hero_activity_views。
+-- 七日目标与神器降临共用卷轴。弹窗生命周期、跨日、领奖反馈与其他活动共用 hero_activity_views。
 local UI=require("urhox-libs/UI")
 local GD=require("gamedata")
 local D=require("hero_dialog")
@@ -22,9 +22,10 @@ end
 local function rewards(root,p,items,x,y,size,gap)
     for j,item in ipairs(items) do D.reward(root,p,item,x+(j-1)*gap,y,size) end
 end
-local function confirm(c,r)
+local function confirm(c,row)
+    local r=row.r
     local box,close=c.exchange()
-    local list=Seven.grants(r)
+    local list=c.event.grants(r)
     word(box,r.title,273,100,440,40,27,"#244E79")
     rewards(c.opt.root,box,list,273-(#list-1)*48.5,174,77,97)
     D.icon(box,Seven.coupon,108,263,42)
@@ -32,27 +33,35 @@ local function confirm(c,r)
     word(box,"消耗 "..r.cost.." 张广告券    持有 "..c.v.coupons.." 张",301,262,367,42,23,"#244E79")
     action(box,"seven_cancel",162,337,169,66,"取消",false,close):SetStyle{opacity=1}
     action(box,"seven_buy",384,337,169,66,"确认兑换",true,function()
-        if close() then c.take({kind="sevenExchange",id=r.id,cost=r.cost}) end
+        if close() then c.take({kind=c.event.prefix.."Exchange",id=r.id,cost=r.cost,bought=row.count}) end
     end)
 end
 local function header(c)
     local p,v=c.p,c.v
     local function title(y,col,edge,width)
-        local t=D.label("七日目标",70,col)
+        local t=D.label(c.event.name,c.arrival and 64 or 70,col)
         t:SetStyle{textStroke={width=width,color=edge}}
         put(p,t,234,y,340,100)
     end
     title(170,"#82331C","#82331C",7)
     title(164,"#FFF5BE","#F3761C",4)
     word(p,"逐日解锁  ·  奖励永久可领",231,234,317,36,22,"#FFE8A0","#9E3B1C")
-    D.icon(p,Seven.cfg.point,114,287,34)
+    D.icon(p,c.event.cfg.point,114,287,34)
     word(p,"当前积分   "..v.points,238,286,215,38,24,"#FFECAF")
     local chest=put(p,UI.Panel{id="seven_chest",onClick=function()c.jump(2)end},531,212,180,190)
     art(chest,"ys_04",92,79,143,143)
-    local last=Seven.cfg.rows[48]
-    D.icon(chest,Seven.grants(last)[1].itemId,92,78,117)
-    word(chest,last.goal.."积分大奖",90,165,180,36,23,"#FFFAD7","#AD3F18")
-    for i,name in ipairs({"目标任务","积分奖励","七日礼包"}) do
+    local labels
+    if c.arrival then
+        put(chest,UI.Panel{pointerEvents="none",backgroundImage="atlas:duobao:banner",backgroundFit="contain"},90,87,150,151)
+        word(chest,"万灵幡",90,183,180,36,25,"#FFFAD7","#AD3F18")
+        labels={"神器任务","积分奖励","神器礼包"}
+    else
+        local last=Seven.cfg.rows[48]
+        D.icon(chest,Seven.grants(last)[1].itemId,92,78,117)
+        word(chest,last.goal.."积分大奖",90,165,180,36,23,"#FFFAD7","#AD3F18")
+        labels={"目标任务","积分奖励","七日礼包"}
+    end
+    for i,name in ipairs(labels) do
         local active=i==c.tab
         local b=put(p,UI.Panel{id="seven_tab_"..i,onClick=function()c.jump(i)end},128+125*(i-1),403,116,56)
         art(b,active and "btn_05" or "btn_04",58,28,116,56)
@@ -64,7 +73,9 @@ local function header(c)
         require("hero_item_access_ui").hit(p,Seven.coupon,554,404,178,46)
         word(p,"广告券 "..v.coupons,566,402,139,36,21,ink)
     else
-        word(p,"已领 "..v.claimed.." / "..#v.rows,553,403,166,36,22,ink)
+        local taken,total=v.claimed,#v.rows
+        if c.arrival then taken,total=v.taken[c.tab],v.totals[c.tab] end
+        word(p,"已领 "..taken.." / "..total,553,403,166,36,22,ink)
     end
 end
 
@@ -95,7 +106,7 @@ local function receive(c,p,row,x,y)
     if row.got then
         word(p,"已领取",x,y,139,42,23,muted)
     elseif not row.ready and not paid then
-        local target=r.cond and destinations[r.cond[1]]
+        local target=r.page or r.cond and destinations[r.cond[1]]
         -- 有可培养的灵宠时直达列表。品质目标或只缺数量时仍前往招募。
         if target=="pet" and (r.cond[4]>0 or r.cond[5]>0) and #c.v.roster>row.have then
             target="petTrain"
@@ -117,7 +128,7 @@ local function receive(c,p,row,x,y)
         local b=action(p,"seven_get_"..r.id,x,y,122,48,paid and "兑换" or r.cost and "免费领取" or "领取",row.ready,function()
             if not c.active() then return end
             if not row.ready then return require("hero_item_access_ui").coupon(r.cost) end
-            if paid then confirm(c,r) else c.take({kind="sevenClaim",id=r.id}) end
+            if paid then confirm(c,row) else c.take({kind=c.event.prefix.."Claim",id=r.id}) end
         end)
         if row.ready then diamond(b,114,5) end
     end
@@ -127,12 +138,13 @@ local function score(c,rows)
         local r,y=row.r,494+(i-1)*106
         art(c.p,"ys_06",360,y-1.5,570,101,{39,15,15,15},1.13)
         word(c.p,"累计获得 "..r.goal.." 积分",257,y-36,320,30,21,ink,nil,"left")
-        local item=Seven.grants(r)[1]
+        local item=c.event.grants(r)[1]
         D.reward(c.opt.root,c.p,item,128,y+14,57)
         word(c.p,require("hero_reward_view").describe(item.itemId).name,316,y+13,278,36,22,ink,nil,"left")
         receive(c,c.p,row,557,y+14)
     end
-    word(c.p,"领取奖励不会消耗积分",360,1100,480,36,21,ink)
+    local hint=c.arrival and "领取不扣积分，集齐100片可合成1枚天魔晶刺" or "领取奖励不会消耗积分"
+    word(c.p,hint,360,1100,565,36,21,ink)
 end
 local function rank(row) return row.got and 2 or row.ready and 0 or 1 end
 local function list(c,rows,offset)
@@ -152,14 +164,15 @@ local function list(c,rows,offset)
     for i,row in ipairs(rows) do
         local r,y=row.r,66.5+(i-1)*step
         local title=r.title
-        if r.cond and r.cond[1]==10 then title="器灵秘境·普通模式通关第"..row.goal.."层" end
+        if not c.arrival and r.cond and r.cond[1]==10 then title="器灵秘境·普通模式通关第"..row.goal.."层" end
         if r.cond and r.cond[1]==31 then title="合成装备宝石"..row.goal.."次" end
         if r.cond and r.cond[1]==4 then title=title..require("hero_realm_config").titles[r.cond[2]].name end
         art(body,"ys_06",246,y,484,133)
-        word(body,title,202,y-47,360,36,22,ink,nil,"left")
-        local progress=task and math.min(row.have,row.goal).."/"..row.goal or row.got and "1/1" or "0/1"
-        word(body,progress,429,y-47,81,34,22,(row.ready or row.got) and green or ink,nil,"right")
-        rewards(c.opt.root,body,Seven.grants(r),50,y+18,62,75)
+        local wide=c.arrival and task
+        word(body,title,wide and 173 or 202,y-47,wide and 302 or 360,36,22,ink,nil,"left")
+        local progress=task and math.min(row.have,row.goal).."/"..row.goal or row.count.."/"..(r.limit or 1)
+        word(body,progress,wide and 394 or 429,y-47,wide and 151 or 81,34,22,(row.ready or row.got) and green or ink,nil,"right")
+        rewards(c.opt.root,body,c.event.grants(r),50,y+18,62,75)
         receive(c,body,row,409,y+18)
         if row.got then count=count+1 end
     end
@@ -169,10 +182,11 @@ local function list(c,rows,offset)
         action(c.p,"seven_all",521,1093,166,65,"一键领取",c.v.red[1][c.day],function()
             if not c.active() then return end
             if not c.v.red[1][c.day] then c.opt.notify("暂无可领取任务","info");return end
-            c.take({kind="sevenAll",index=c.day})
+            c.take({kind=c.event.prefix.."All",index=c.day})
         end)
     else
-        word(c.p,"每份礼包限领一次，兑换需消耗广告券",360,1091,533,40,23,ink)
+        local hint=c.arrival and "按所示次数限购，兑换需消耗广告券" or "每份礼包限领一次，兑换需消耗广告券"
+        word(c.p,hint,360,1091,533,40,23,ink)
     end
 end
 
@@ -180,19 +194,20 @@ local function same(a,b)
     if a.points~=b.points or a.coupons~=b.coupons or a.days~=b.days or a.claimed~=b.claimed then return false end
     for i,r in ipairs(a.rows) do
         local v=b.rows[i]
-        if v.got~=r.got or r.have~=v.have then return false end
+        if v.count~=r.count or r.have~=v.have then return false end
     end
     return true
 end
-function M.open(p,opt,ready,exchange,submit)
+function M.open(p,opt,ready,exchange,submit,event)
+    event=event or Seven
     local current
     local function draw(tab,day,offset,refresh)
-        local v=Seven.view(GD.main.heroResources,GD.main.pets)
+        local v=event.view(GD.main.heroResources,GD.main.pets)
         if refresh and current and same(v,current.v) then return end
         if not day then
             for i=1,v.days do if v.red[1][i] then day=i;break end end
         end
-        local c={p=p,opt=opt,v=v,day=day or v.days,tab=tab,exchange=exchange}
+        local c={event=event,arrival=event.prefix=="arrival",p=p,opt=opt,v=v,day=day or v.days,tab=tab,exchange=exchange}
         current=c
         function c.active() return current==c and ready() end
         function c.jump(t,d) if c.active() then draw(t,d or c.day) end end

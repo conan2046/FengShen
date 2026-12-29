@@ -165,7 +165,8 @@ local function details(ctx,s)
 end
 local function slotHint(st,need,gate)
     if need then
-        local _,_,open,left=S.artifact(st)
+        local _,_,open,left,wait=S.artifact(st)
+        if wait then return "第"..S.cfg.artifactDays.."天开放" end
         if not open then return "主线还差"..left.."条" end
         return "神器需"..need.."级"
     end
