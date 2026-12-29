@@ -76,6 +76,8 @@ function M.new(run, data)
     b.petRng = Rng.new((b.seed ~ 0x4D327AC1) & 0x7FFFFFFF)
     b.activePetRng = Rng.new((b.seed ~ 0x78A49C5D) & 0x7FFFFFFF)
     b.equipmentRng = Rng.new((b.seed ~ 0x24B7A193) & 0x7FFFFFFF)
+    -- 分批出怪只用独立随机流打乱各列移速，不额外消耗命中、技能或掉落的随机数。
+    b.crowdRng = Rng.new((b.seed ~ 0x3B57C215) & 0x7FFFFFFF)
     b.g = b.data.cfg.global
     b.time = 0
     b.layer = run.layer
