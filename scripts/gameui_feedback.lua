@@ -355,7 +355,15 @@ return function(M, ctx)
             -- 即时制怪物的 Move 按车道位移推进，每份位移只消费一次。
             -- 位移已含战斗倍速，抵消 Spine 自带倍速。受击停顿、攻击等沿用原时钟。
             local poseDt = dt
-            if dt>0 and self._rtMoveStep and self._currentAnimation==GD.cfg.monsters.spine.animMonster.move then
+            local cast=self._skillWindup
+            if dt>0 and cast then
+                -- 施法跟随所属战场的逻辑时间。暂停和切换倍速都不改骨架的全局速度。
+                local speed=self.props.speed or 1
+                local progress=math.min(1,(cast.core.time-cast.start)/cast.windup)
+                local remaining=cast.duration*progress-self:GetTrackTime(0)
+                poseDt=speed>0 and math.max(0,remaining)/speed or 0
+                if progress>=1 then self._skillWindup=nil end
+            elseif dt>0 and self._rtMoveStep and self._currentAnimation==GD.cfg.monsters.spine.animMonster.move then
                 local speed = self.props.speed or 1
                 poseDt = speed>0 and self._rtMoveStep/speed or 0
                 self._rtMoveStep = 0
@@ -382,6 +390,7 @@ return function(M, ctx)
                 return
             end
             if track ~= 0 then return end
+            if animation~=GD.cfg.monsters.spine.animPlayer.skill then spine._skillWindup=nil end
             spine._currentAnimation = animation
             spine._completedAnimation = nil
             spine._neutralHurt = spine._overlayHurt or animation == GD.cfg.monsters.spine.animMonster.hurt or animation == GD.cfg.monsters.spine.animPlayer.hurt
@@ -517,7 +526,7 @@ return function(M, ctx)
     -- 按"语义动作"（attack/hurt）从对应动画表取动画名播放（主角/怪物表分开配置）
     -- 攻击/施法动画：把真实时长回填给 battle（驱动状态机等动画播完再收招回位）
     -- 返回动画时长（秒），资源缺失返回 nil
-    function api.playAct(who, kind)
+    function api.playAct(who, kind, windup)
         local sp = GD.cfg.monsters.spine
     --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
         local anim = ((who.__isPlayer or who.__arenaPlayer) and sp.animPlayer or sp.animMonster)[kind]
@@ -537,8 +546,14 @@ return function(M, ctx)
         elseif kind == "skill" then
             -- 施法攻击音效（技能仅主角释放）
             Audio.PlaySfx("skill_cast")
-            local pc = ctx.battle and ctx.battle.pendingCast
-            if pc and not pc.struck and dur then pc.dur = dur end
+            if windup and windup>0 and dur and M.rt then
+                local core=M.rt.core
+                w._skillWindup={core=core,start=core.time,windup=windup,duration=dur}
+                w:Update(0)
+            else
+                local pc = ctx.battle and ctx.battle.pendingCast
+                if pc and not pc.struck and dur then pc.dur = dur end
+            end
         elseif kind == "hurt" and who.__isPlayer then
             -- 受击音效：仅主角（怪物受击/死亡只有动画，不出声）
             Audio.PlaySfx("player_hit")

@@ -1,0 +1,125 @@
+
+efx_skill_charge_front.png
+size: 888,840
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+cf_yanshi/yanshi_00
+  rotate: false
+  xy: 566, 758
+  size: 320, 80
+  orig: 320, 80
+  offset: 0, 0
+  index: -1
+cf_yanshi/yanshi_02
+  rotate: false
+  xy: 566, 676
+  size: 320, 80
+  orig: 320, 80
+  offset: 0, 0
+  index: -1
+cf_yanshi/yanshi_04
+  rotate: false
+  xy: 566, 594
+  size: 320, 80
+  orig: 320, 80
+  offset: 0, 0
+  index: -1
+cf_yanshi/yanshi_06
+  rotate: false
+  xy: 566, 512
+  size: 320, 80
+  orig: 320, 80
+  offset: 0, 0
+  index: -1
+cf_yanshi/yanshi_08
+  rotate: true
+  xy: 164, 32
+  size: 320, 80
+  orig: 320, 80
+  offset: 0, 0
+  index: -1
+cf_yanwu2/yanwu2_01
+  rotate: true
+  xy: 2, 438
+  size: 400, 160
+  orig: 400, 160
+  offset: 0, 0
+  index: -1
+cf_yanwu2/yanwu2_02
+  rotate: true
+  xy: 2, 36
+  size: 400, 160
+  orig: 400, 160
+  offset: 0, 0
+  index: -1
+cf_yanwu2/yanwu2_03
+  rotate: false
+  xy: 164, 678
+  size: 400, 160
+  orig: 400, 160
+  offset: 0, 0
+  index: -1
+cf_yanwu2/yanwu2_04
+  rotate: false
+  xy: 164, 516
+  size: 400, 160
+  orig: 400, 160
+  offset: 0, 0
+  index: -1
+cf_yanwu2/yanwu2_05
+  rotate: false
+  xy: 164, 354
+  size: 400, 160
+  orig: 400, 160
+  offset: 0, 0
+  index: -1
+cf_zhuti/zhuti_00
+  rotate: true
+  xy: 425, 82
+  size: 270, 178
+  orig: 320, 240
+  offset: 38, 35
+  index: -1
+cf_zhuti/zhuti_02
+  rotate: true
+  xy: 246, 77
+  size: 275, 177
+  orig: 320, 240
+  offset: 33, 35
+  index: -1
+cf_zhuti/zhuti_04
+  rotate: false
+  xy: 605, 9
+  size: 258, 174
+  orig: 320, 240
+  offset: 50, 29
+  index: -1
+cf_zhuti/zhuti_06
+  rotate: false
+  xy: 605, 185
+  size: 260, 160
+  orig: 320, 240
+  offset: 47, 40
+  index: -1
+cf_zhuti/zhuti_08
+  rotate: false
+  xy: 605, 347
+  size: 265, 163
+  orig: 320, 240
+  offset: 42, 39
+  index: -1
+glow_00
+  rotate: false
+  xy: 246, 24
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+guangzhao_00
+  rotate: false
+  xy: 425, 2
+  size: 102, 78
+  orig: 102, 78
+  offset: 0, 0
+  index: -1

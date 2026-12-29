@@ -439,10 +439,11 @@ function M:strike(attacker, target, attackerIsPlayer, isComboAttack)
     if not attackerIsPlayer and attacker.staggerMark and core.heroGear and core.heroGear.art and require("hero_rift_battle").marks.enemyCast(core,core.heroGear.art,attacker) then return nil end
     if attackerIsPlayer then
         if core.heroGear and not isComboAttack then require("hero_gear_battle").cast(core) end
-        core:emit('onUnitAttackStart',attacker)
         local volley=Swords.Begin(self.swords)
         if core.heroGear and not isComboAttack then volley.art=HeroSkills.begin(core) end
         volley.isComboAttack=isComboAttack==true
+        -- 选定神通后再通知表现层，沿用本次齐射的实际前摇。
+        core:emit('onUnitAttackStart',attacker,volley.art and volley.art.s.id,volley.cfg.windup)
         return volley.art
     end
     if not attackerIsPlayer and PetSystem.ShouldTarget(core,self.activePet) then

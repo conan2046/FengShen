@@ -1,0 +1,55 @@
+
+efx_skill_xaunfengzhan_up.png
+size: 571,571
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+image/旋风斩/xuanfengzhan_waiquan_dg_up_00
+  rotate: true
+  xy: 392, 13
+  size: 183, 114
+  orig: 396, 138
+  offset: 209, 15
+  index: -1
+image/旋风斩/xuanfengzhan_waiquan_dg_up_01
+  rotate: true
+  xy: 392, 198
+  size: 371, 117
+  orig: 396, 138
+  offset: 21, 4
+  index: -1
+image/旋风斩/xuanfengzhan_waiquan_dg_up_02
+  rotate: false
+  xy: 2, 329
+  size: 387, 115
+  orig: 396, 138
+  offset: 5, 3
+  index: -1
+image/旋风斩/xuanfengzhan_waiquan_dg_up_03
+  rotate: false
+  xy: 2, 446
+  size: 388, 123
+  orig: 396, 138
+  offset: 4, 3
+  index: -1
+image/旋风斩/xuanfengzhan_waiquan_dg_up_04
+  rotate: false
+  xy: 2, 2
+  size: 348, 102
+  orig: 396, 138
+  offset: 4, 6
+  index: -1
+image/旋风斩/xuanfengzhan_waiquan_dg_up_05
+  rotate: false
+  xy: 2, 217
+  size: 388, 110
+  orig: 396, 138
+  offset: 4, 12
+  index: -1
+image/旋风斩/xuanfengzhan_waiquan_dg_up_06
+  rotate: false
+  xy: 2, 106
+  size: 388, 109
+  orig: 396, 138
+  offset: 4, 13
+  index: -1

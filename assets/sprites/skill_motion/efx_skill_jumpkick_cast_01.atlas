@@ -1,0 +1,62 @@
+
+efx_skill_jumpkick_cast_01.png
+size: 396,396
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+suduxian/suduxian_00
+  rotate: false
+  xy: 2, 199
+  size: 120, 195
+  orig: 120, 195
+  offset: 0, 0
+  index: -1
+suduxian/suduxian_02
+  rotate: false
+  xy: 2, 2
+  size: 120, 195
+  orig: 120, 195
+  offset: 0, 0
+  index: -1
+suduxian/suduxian_04
+  rotate: false
+  xy: 124, 199
+  size: 120, 195
+  orig: 120, 195
+  offset: 0, 0
+  index: -1
+yanwu1/yanwu1_00
+  rotate: false
+  xy: 124, 107
+  size: 120, 90
+  orig: 120, 90
+  offset: 0, 0
+  index: -1
+yanwu1/yanwu1_02
+  rotate: false
+  xy: 246, 304
+  size: 120, 90
+  orig: 120, 90
+  offset: 0, 0
+  index: -1
+yanwu1/yanwu1_04
+  rotate: false
+  xy: 124, 15
+  size: 120, 90
+  orig: 120, 90
+  offset: 0, 0
+  index: -1
+yanwu1/yanwu1_06
+  rotate: false
+  xy: 246, 212
+  size: 120, 90
+  orig: 120, 90
+  offset: 0, 0
+  index: -1
+yanwu1/yanwu1_08
+  rotate: false
+  xy: 246, 120
+  size: 120, 90
+  orig: 120, 90
+  offset: 0, 0
+  index: -1
