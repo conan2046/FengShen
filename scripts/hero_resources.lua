@@ -74,6 +74,17 @@ function M.item(id)
     end
     local item=itemById(id)
     assert(item,"未知源物品")
+    if item.type==12 then
+        local relic=require("hero_relic_config").items[id]
+        if relic then
+            item=copy(item)
+            item.relicFragment=true
+            item.nameCN=relic.nameCN.."残片"
+            item.displayDesc="用于合成"..relic.nameCN.."和升星，五星后转为同品质灵宝精华。"
+            displayItems[id]=item
+            return item
+        end
+    end
     if id==453 or id==452 then
         item=copy(item)
         item.nameCN="新春月卡"
@@ -292,12 +303,16 @@ local function validate(state)
         assert(state.actor and checked(state.sequence.progress)>0,"进度序号无效")
         require("hero_progress").validate(state.progress,validDay)
     else assert(state.sequence.progress==nil,"进度段缺失") end
-    local hasLegacy=false
+    local hasLegacy,materials=false,nil
     for id,n in pairs(state.items) do
         local key=math.tointeger(tonumber(id))
         assert(key and tostring(key)==id,"无效源物品键")
-        if not M.retiredItem(key) then M.item(key) end
+        local item=not M.retiredItem(key) and M.item(key)
         checked(n)
+        if n>0 and (key==158 or item and item.relicFragment) then
+            materials=materials or {}
+            materials[id]=key
+        end
         if n>0 and key>=90100001 and key<=90500028 then hasLegacy=true end
     end
     for _,k in ipairs({"lastSkillAt","expPool","crystalPool","earnedXp"}) do checked(state[k]) end
@@ -320,10 +335,18 @@ local function validate(state)
     end
     if state.skills or state.sequence.skills then require("hero_skill").validate(state) end
     if state.relic or state.sequence.relic then require("hero_relic").validate(state) end
-    return hasLegacy
+    return hasLegacy,materials
 end
 
-local function normalize(restored,hasLegacy)
+local function normalize(restored,hasLegacy,materials)
+    -- 只移动旧背包中的余额。原档保持不变，下次保存后不会重复合并。
+    if materials then
+        local relic=require("hero_relic")
+        for key,id in pairs(materials) do
+            relic.changeMaterial(restored,id,restored.items[key])
+            restored.items[key]=nil
+        end
+    end
     restored.items["2029"]=nil
     local shop=restored.couponShop
     if shop and shop.weeklyCounts then shop.weeklyCounts["20"]=nil end
@@ -346,8 +369,8 @@ local function normalize(restored,hasLegacy)
 end
 
 function M.restore(state)
-    local hasLegacy=validate(state)
-    return normalize(duplicate(state),hasLegacy)
+    local hasLegacy,materials=validate(state)
+    return normalize(duplicate(state),hasLegacy,materials)
 end
 
 -- 仅供存档层刚解码出的独立草稿使用。外部传入的状态仍由 restore 隔离。
@@ -356,16 +379,25 @@ function M.restoreDecoded(state)
 end
 
 function M.balance(state,id)
-    M.item(id)
-    return state.items[tostring(math.tointeger(id))] or 0
+    local item=M.item(id)
+    local key=tostring(math.tointeger(id))
+    local n=state.items[key] or 0
+    local x=state.relic
+    if x and id==158 then return tonumber(n)+tonumber(x.sand) end
+    if x and item.relicFragment and x.items[key] then return tonumber(n)+tonumber(x.items[key].pieces) end
+    return n
 end
 
 local function change(state,id,delta)
     if delta>0 and state.gear and id>=90100001 and id<=90500028 and require("hero_trinket").cfg.items[id] then
         return require("hero_trinket").grant(state,id,delta)
     end
-    local value=checked(M.balance(state,id)+delta)
-    state.items[tostring(math.tointeger(id))]=value
+    local item=M.item(id)
+    if id==158 or item.relicFragment then
+        return require("hero_relic").changeMaterial(state,id,delta)
+    end
+    local key=tostring(math.tointeger(id))
+    state.items[key]=checked((state.items[key] or 0)+delta)
     if id==rules.crystalItemId and delta>0 and state.gear then
         require("hero_main_task").record(state.gear,1,delta)
     end

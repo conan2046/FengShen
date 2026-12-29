@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>遗物奇遇 · 效果图待确认</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:14px 8px 18px;background:#101c2d;color:#fff2d1;text-align:center;font:15px/1.5 "Microsoft YaHei",sans-serif}
+h1{margin:0;font-size:20px}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:10px auto}
+nav a{padding:6px clamp(5px,2vw,16px);border:1px solid #566376;border-radius:7px;color:#fff2d1;text-decoration:none;font-size:clamp(12px,3.5vw,15px)}
+nav a[aria-current]{color:#552e1e;background:#ffcb81;border-color:#ffc577;font-weight:bold}
+img{display:block;width:min(720px,100%,max(280px,calc((100dvh - 148px)*.5625)));height:auto;margin:auto}
+p{color:#bbcada;font-size:13px;margin:8px auto 0}
+</style>
+</head>
+<body>
+<h1>遗物奇遇 · 效果图待确认</h1>
+<nav aria-label="切换效果图">
+<a href="01-每日任务.png" aria-current="page">每日任务</a>
+<a href="02-累计寻宝.png">累计寻宝</a>
+<a href="03-奇遇礼包.png">奇遇礼包</a>
+<a href="04-残片奖励.png">残片奖励</a>
+<a href="05-礼包下半页.png">礼包下半页</a>
+</nav>
+<a id="original" href="01-每日任务.png"><img src="01-每日任务.png" alt="遗物奇遇首屏" width="720" height="1280"></a>
+<p>首通第 60 关开放 · 常驻活动 · 进度为示例 · 点击图片查看 720×1280 原图</p>
+<script>
+const original = document.getElementById("original");
+const picture = original.querySelector("img");
+for (const link of document.querySelectorAll("nav a")) {
+  link.addEventListener("click", event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    document.querySelector("nav [aria-current]").removeAttribute("aria-current");
+    link.setAttribute("aria-current","page");
+    original.href = picture.src = link.href;
+    picture.alt = "遗物奇遇" + link.textContent;
+  });
+}
+</script>
+</body>
+</html>

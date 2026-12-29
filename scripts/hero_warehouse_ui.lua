@@ -13,7 +13,7 @@ local M={}
 local current
 local showGrid,compose
 local function state() return GD.main.heroResources end
-local function balance(id) return tonumber(state().items[tostring(id)]) or 0 end
+local function balance(id) return tonumber(require("hero_resources").balance(state(),id)) end
 local function curtain(c,id,layer,alpha)
     local veil=UI.Panel{id=id,position="absolute",left=0,top=0,width=c.opt.sw,height=c.opt.sh,
         backgroundColor={3,3,7,alpha},zIndex=layer,onClick=function()end}

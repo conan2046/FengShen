@@ -271,7 +271,7 @@ local function action(v,op)
 end
 detail=function(v,tab,maximum)
     local a=Q.info(c.x,v.id)
-    local can,star,level,cost,price,balance=Q.cost(c.x,v)
+    local can,star,level,cost,price,balance=Q.cost(c.x,v,c.st)
     local owned=a.level>0
     tab=tab or (price and "level" or "star")
     if v.maxLevel==1 then tab="star" end
@@ -355,7 +355,7 @@ detail=function(v,tab,maximum)
 end
 local function collectible(p,v,x,y,w,id)
     local a=Q.info(c.x,v.id)
-    local can,star,level=Q.cost(c.x,v)
+    local can,star,level=Q.cost(c.x,v,c.st)
     rect(p,x,y+50,93,8,"#BAD8E9",nil,18)
     icon(p,v,x,y,iconSize,a.level==0)
     if a.level>0 then
@@ -387,7 +387,7 @@ local function album()
         for _,v in ipairs(Q.byGrade[g]) do
             local a=Q.info(c.x,v.id)
             if a.level>0 then stats.owned=stats.owned+1;stats.stars=stats.stars+a.star end
-            if c.filter==1 or select(c.filter-1,Q.cost(c.x,v)) then
+            if c.filter==1 or select(c.filter-1,Q.cost(c.x,v,c.st)) then
                 if not row or #row==4 then row={grade=g};rows[#rows+1]=row end
                 row[#row+1]=v
             end
@@ -607,7 +607,7 @@ render=function()
     if c.root then c.root:Destroy() end
     c.st=Save.read(GD.main)
     c.x,c.left,c.hammers=Q.view(c.st,day())
-    c.flags=Q.dots(c.x)
+    c.flags=Q.dots(c.x,c.st)
     local h=1280+c.extra
     local p=put(c.content,UI.Panel{pointerEvents="box-none"},360,h/2,720,h)
     c.root=p
