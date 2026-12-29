@@ -257,9 +257,9 @@ function M.hit(parent,id,x,y,w,h,need,fn)
 end
 
 local daily={daily=1,weekly=2,story=3,challenge=4}
-local activities={attendance=true,online=true,seven=true,arrival=true,manual=true,alchemy=true,fund=true}
+local activities={attendance=true,online=true,seven=true,arrival=true,encounter=true,manual=true,alchemy=true,fund=true}
 local gates={arena="arena",pasture="pasture",invasion="invasion",tower="tower",
-    palace="yuxu",library="library",rift="rift",normal="rift",riftAuto="rift"}
+    palace="yuxu",library="library",sage="library",rift="rift",normal="rift",riftAuto="rift"}
 local petPages={pet=true,petBook=true,petTrain=true}
 local function locked(page,st)
     if not st or not st.gear then return "请先进入征战" end
@@ -274,6 +274,7 @@ local function locked(page,st)
         if page=="fund" and not require("hero_activity").fund.open(st) then return "成长基金尚未开放" end
         if page=="seven" and not require("hero_seven").visible(st) then return "七日目标当前不可用" end
         if page=="arrival" and not require("hero_arrival").visible(st) then return "神器降临当前不可用" end
+        if page=="encounter" and not require("hero_encounter").visible(st) then return "请先开放封神灵宝" end
     elseif gates[page] then
         local q=require("hero_"..gates[page])
         if not q.unlocked(st) then
@@ -360,6 +361,7 @@ local function follow(route,id,opt,selectRoute)
     elseif page=="season" then game.OpenHeroDestination("rift","season")
     elseif page=="greed" then game.OpenHeroDestination("abyss","greed")
     elseif page=="huntRewards" then game.OpenHeroDestination("library","huntRewards")
+    elseif page=="sage" then game.OpenHeroDestination("library","sage")
     elseif page=="rift" and route.video then game.OpenHeroDestination("rift","ticket")
     elseif page=="vault" or page=="hunt" or page=="riftAuto" or page=="riftShop" then
         game.OpenHeroDestination("rift",page)

@@ -126,6 +126,23 @@ local function icon(host,id,x,y,size,frameSize)
     if frameSize then fx.attach(host,item,frameSize) end
     return widget
 end
+-- 只用于独立的持有量栏。兑换单价、确认消耗和材料进度保留各自布局。
+local function wallet(p,id,x,y,amount,key,need)
+    rect(p,x,y,166,40,{25,61,103,235},"#94C9F4",20)
+    icon(p,id,x-60,y,46)
+    local count=put(p,label("",22,white,nil,key),x+18,y,114,40)
+    Access.hit(p,id,x,y,166,50,need)
+    local function update(n)
+        local s=require("gamedata").fmtNum(n)
+        local face=Theme.FontFace(nil,"bold")
+        local size=22
+        while size>13 and UI.MeasureTextWidth(s,Theme.FontSize(size),face)>168 do size=size-1 end
+        count:SetStyle{fontSize=size}
+        count:SetText(s)
+    end
+    update(amount)
+    return update
+end
 local function prize(parent,row,x,y,side,id,click)
     local item=View.describe(row.itemId)
     local b=put(parent,UI.Panel{id=id,onClick=click,pointerEvents=not click and "none" or nil},x,y,side,side)
@@ -146,4 +163,4 @@ local function reward(root,host,row,x,y,size,click,id)
     return cell
 end
 return {prize=prize,ink=ink,white=white,put=put,selection=selection,label=label,card=card,word=word,rect=rect,link=link,
-    button=btn,symbol=symbol,icon=icon,reward=reward,powerBadge=powerBadge,progressText=progressText}
+    button=btn,symbol=symbol,icon=icon,wallet=wallet,reward=reward,powerBadge=powerBadge,progressText=progressText}

@@ -144,6 +144,7 @@ local function draw(st,req,change)
     d.used,d.total=d.used+n,d.total+n
     d.date=tonumber((req.day:gsub("-","")))
     st.skills.summon=d
+    require("hero_encounter").record(st,"rune",#results,req.day)
     st.random.rune=rng.state
     return {action="summon",results=results}
 end

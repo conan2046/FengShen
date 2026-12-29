@@ -79,6 +79,7 @@ function M.item(id)
         if relic then
             item=copy(item)
             item.relicFragment=true
+            item.icon="relic:"..id
             item.nameCN=relic.nameCN.."残片"
             item.displayDesc="用于合成"..relic.nameCN.."和升星，五星后转为同品质灵宝精华。"
             displayItems[id]=item

@@ -267,6 +267,7 @@ local function challenge(st,req,v,change,pets)
     if v.normal then
         st.gear.riftAttempts=(st.gear.riftAttempts or 0)+1
         require("hero_arrival").record(st,"rift",1)
+        require("hero_encounter").record(st,"rift",1,req.day)
     end
     local stream=v.normal and "riftNormal" or "riftSeason"
     local events={powers={},marks={},ticket=count}

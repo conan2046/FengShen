@@ -2,6 +2,7 @@
 import gzip
 import json
 from hero_workbook import ROOT, generate, require
+from hero_activity_price import coupon_price
 
 BOOK=ROOT/"Luban/Datas/func/R-符文共鸣与坊市_HeroSynergy.xlsx"
 OUT=ROOT/"scripts/hero_synergy_config.lua"
@@ -27,7 +28,7 @@ def snapshot(resources):
     for r in rows("rechargeTableData"):
         key,kind,cents=r[0],r[7],r[4]
         if cents>0:
-            prices.append([key,cents,(cents+99)//100])
+            prices.append([key,cents,coupon_price(key,cents,100)])
         if kind not in (0,24) or not r[9] or r[20] not in ([],[0]):
             continue
         require((r[12]==0 if kind==0 else r[12]==1) and not r[15] and not r[18],"专属商品")
@@ -69,7 +70,7 @@ def render(t):
     require(unit>0,"券面值")
     shop=head+f"id={item},nameCN={lua(name)},task={task},prices={{\n"
     for key,cents,price in t["券价"]:
-        require(price==(cents+unit-1)//unit and price>0,"券价")
+        require(price==coupon_price(key,cents,unit) and price>0,"券价")
         shop+=f"[{key}]={price},\n"
     shop+="},offers={\n"
     for key,tab,drop,bonus,daily in sorted(t["坊市"]):

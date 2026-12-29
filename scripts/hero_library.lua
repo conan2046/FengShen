@@ -268,6 +268,7 @@ local function friend(st,p,req,change,give)
         end
         assert(f.level<cap or exp<item[2],"请减少赠礼数量")
         change(st,item[1],-req.count)
+        require("hero_encounter").record(st,"gift",req.count,req.day)
         f.exp=exp
     end
 end

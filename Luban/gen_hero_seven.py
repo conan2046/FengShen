@@ -1,5 +1,6 @@
 """七日目标。原任务编号、条件和掉落均保留，单机特殊处理只映射第 5 天公会挑战和券种。"""
 import gzip
+from hero_activity_price import gift_cost
 import json
 from hero_workbook import ROOT, generate, require
 from lua_table import compact_lua
@@ -53,7 +54,7 @@ def snapshot(resources):
             r = shop[i]
             require(r[12] == 4 and r[15] == 19 and not r[23] and (not r[4] or r[8]), f"礼包 {i}")
             name = r[2].replace("侍从", "灵宠").replace("遗物", "灵宝").replace("嘉年华登录", "七日登录")
-            data["礼包"].append([i, day, name, r[8], r[3], r[13]])
+            data["礼包"].append([i, day, name, gift_cost(r[4]), r[3], r[13]])
     for i, r in tasks.items():
         if r[1] == 9 and r[4] and r[4][0][:2] == [6, event[10]]:
             require(len(r[4]) == len(r[7]) == 1, "积分奖励")

@@ -254,6 +254,8 @@ function M.open(opt,game,back,source)
     local v={opt=opt,game=game,layer=layer,tab=1,elapsed=0,lock=0,slot=1}
     if source=="huntAlbum" or source=="huntRewards" then
         v.tab,v.volume,v.directHunt=3,5,source
+    elseif source=="sage" then
+        v.tab=2
     end
     current=v
     v.draw=function(mode,pulse)draw(v,mode,pulse)end
