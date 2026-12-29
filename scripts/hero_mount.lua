@@ -101,8 +101,6 @@ function M.canClaim(v,item)
 end
 
 function M.ready(st,v,item)
-    -- 马厩仅提示领取和首次解锁。旧档星级继续用于收集属性。
-    if v.stars[item]~=nil then return false end
     local n=M.nextStar(v,item)
     return M.canClaim(v,item) or n~=nil and M.count(st,item)>=n.cost
 end

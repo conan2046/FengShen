@@ -138,7 +138,7 @@ function M.panel(state,preview,trace,scoring,petState,arena,context)
         appearance=require("hero_profile").attributes(state.gear),
         fragment=state.gear.yuxu and require("hero_yuxu").attributes(state),
         sage=state.gear.library and require("hero_library").attributes(state),
-        CardBag=state.gear.scrolls and require("hero_scrolls").attributes(state),
+        CardBag=state.gear.scrolls and require("hero_scrolls").attributes(state,nil,arena==true),
         AttendantBook=require("hero_pet_roster").bookAttributes(state.companions),
         peakLevel=state.skills and require("hero_skill").attributes(state),
         sqPassSkill=state.skills and state.skills.artifact and require("hero_skill").artifactAttributes(state),

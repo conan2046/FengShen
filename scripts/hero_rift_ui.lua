@@ -915,6 +915,7 @@ main=function(c,p)
     badge(chest,121,60,40,51)
     local huntBtn=side(p,"hunt","狩猎",635,763,guarded(function()draw("hunt","enter")end),true)
     glyph(huntBtn,13,60,40,46)
+    if require("hero_scrolls").huntDot(c.st) then require("hero_auto_fx").diamond(huntBtn,87,17,"rift_album_dot") end
     if v.normal then side(p,"shop","秘境商店",635,876,function()shop(c)end) end
     -- 台阶及其上的按钮、点击区共用同一个纵向位移。
     p=put(p,UI.Panel{id="rift_footer",pointerEvents="box-none"},360,640+extra,720,1280)
@@ -1278,7 +1279,8 @@ end
 local function counter(c,p,sell,reason)
     heading(p,"秘境狩猎","scene_hunt",{
         {"狩猎与掉落","通关秘境有机会遇到已选择的猎物。","击败猎物获得对应战利品。"},
-        {"图鉴绘章","选择战利品和钥匙，提交后随机获得图鉴绘章。","集齐每一组绘章可领取任务奖励。"}})
+        {"图鉴绘章","提交战利品和钥匙后，点「绘章」进入卡册，消耗一张同名绘章激活。",
+            "每组激活九张可领组奖。每集齐三组可领一档收集奖励，含紫霞莲台。"}})
     FX.counter(p,reason=="enter",reason=="exchange")
     banner(p,sell and "战利品兑换处" or "任务柜台",443)
     local menuY=1228+c.extra
@@ -1291,6 +1293,9 @@ local function counter(c,p,sell,reason)
         local face=Skin.face(p,x,menuY,154,100)
         if i==1 then glyph(face,13,77,31,51) else badge(face,15,77,31,51) end
         text(face,name,77,75,140,21,active and gold or white)
+        if i==2 and not sell and require("hero_scrolls").huntDot(c.st) then
+            require("hero_auto_fx").diamond(face,104,15,"rift_album_tab_dot")
+        end
         tap(p,"tab"..i,x,menuY,154,100,function()draw(i==1 and "hunt" or "exchange")end,face)
     end
 end
@@ -1320,7 +1325,7 @@ local function cards(p,c,t,y,x,width)
             backgroundColor=d.base,pointerEvents="none"},x,y,side,side)
         put(cell,Reward.itemIcon(d,side*1.5),x,y,side,side)
         text(cell,"×"..Q.cardAmount(t,j),x+13,y+23,38,15)
-        if R.balance(c.st,id)>0 then glyph(cell,45,x-23,y+23,20) end
+        if require("hero_scrolls").huntCollected(c.st,id) then glyph(cell,45,x-23,y+23,20) end
         text(row,d.name,cx,100+dy,91,16,ink,true)
     end
     return grow+2*gap
@@ -1449,10 +1454,17 @@ exchange=function(c,p,reason)
     button(p,"submit","提交",360,1092+c.extra,233,68,ready,function()
         if not ready then choose(c.loot~=nil) else commit{op="exchange",target=c.loot,key=c.key} end
     end)
-    if showAlbumRewards then
-        local book=badge(p,138,611,1077+c.extra,55);text(p,"绘章",611,1120+c.extra,100,18)
-        tap(p,"quests",611,1091+c.extra,108,109,function()quests(c)end,book)
-    end
+    local book=badge(p,138,611,1077+c.extra,55)
+    text(p,"绘章",611,1120+c.extra,100,18)
+    local album=require("hero_scrolls")
+    if album.huntDot(c.st) then require("hero_auto_fx").diamond(p,640,1056+c.extra,"rift_album_entry_dot") end
+    tap(p,"album",611,1091+c.extra,108,109,function()
+        local ok,hint=album.huntOpen(c.st)
+        if not ok then notify(hint);return end
+        M.close()
+        c.game.OpenHeroDestination("library","huntAlbum",{loot=c.loot,key=c.key,viewHunt=c.viewHunt})
+    end,book)
+    if showAlbumRewards then tap(p,"quests",110,1091+c.extra,108,109,function()quests(c)end) end
 end
 draw=function(page,reason)
     local c=current
@@ -1536,7 +1548,14 @@ function M.open(opt,game,page)
     current.markHeight=math.max(1080,h-top-bottom)
     local source=opt.sourcePage
     if st.gear.rift and st.gear.rift.active then source=nil end
-    draw((source=="vault" or source=="hunt") and source or page or "main")
+    if source=="exchange" then
+        if not Q.seasonOpen(st,B.day()) then source=nil
+        elseif opt.huntSelection then
+            local s=opt.huntSelection
+            current.loot,current.key,current.viewHunt=s.loot,s.key,s.viewHunt
+        end
+    end
+    draw((source=="vault" or source=="hunt" or source=="exchange") and source or page or "main")
     if source=="riftShop" then shop(current)
     elseif source=="riftAuto" and current.autoPanel then current.autoPanel()
     elseif source=="ticket" then ticketSources(current) end

@@ -208,6 +208,11 @@ local function supplement(state,item)
     if id==1610 and not (state.gear.mount and state.gear.mount.claimed==1) then
         add("mount","洞府·坐骑","首次领取")
     end
+    if id==1611 then
+        local album=require("hero_scrolls")
+        local _,_,nextRow=album.huntStatus(state)
+        add("huntRewards","狩猎绘章",nextRow and "每集齐3组领取" or "已全部领取")
+    end
     if bag.recipe(id) then add("compose","仓库","前往合成") end
     for _,row in ipairs(channels[id] or {}) do
         if row.page~="fund" or require("hero_activity").fund then add(row.page,row.name,row.action) end

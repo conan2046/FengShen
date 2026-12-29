@@ -1,9 +1,11 @@
 -- 图集顺序只管展示。持久化键分别是原卡 ID、奖励掉落组 ID 和秘境掉落组 ID。
 local C=require("hero_scrolls_config")
 local D=require("hero_drops")
-local M={cfg=C,byItem={},byId={},reward={},packs={},product=C.shop[1]}
+local M={cfg=C,byItem={},byId={},reward={},packs={},product=C.shop[1],
+    hunt={volume=5,name="狩猎图鉴",start=325,size=162,firstTeam=37,teams=18}}
 for i,c in ipairs(C.cards) do
-    c.index,c.volume,c.group=i,(i-1)//81+1,(i-1)//9+1
+    c.index,c.group=i,(i-1)//9+1
+    c.volume=C.teams[c.group].volume
     M.byItem[c.item],M.byId[c.id]=c,c
 end
 for i,t in ipairs(C.teams) do
@@ -11,6 +13,9 @@ for i,t in ipairs(C.teams) do
 end
 for i,v in ipairs(C.volumes) do
     M.reward[v.reward]={start=(i-1)*81+1,size=81,name=v.name,volume=i}
+end
+for _,row in ipairs(C.milestones) do
+    M.reward[row.id]={size=row.required,name=M.hunt.name,volume=5,milestone=row}
 end
 for id in pairs(C.packs) do M.packs[#M.packs+1]=id end
 table.sort(M.packs)
@@ -34,12 +39,26 @@ function M.lockText(volume)
     return v.name.."在绘卷开放第 "..v.openDay.." 天开启"
 end
 
+-- 狩猎绘章不占普通四卷的开放日、登录天数或掉落池。
+function M.huntOpen(st,day)
+    if not require("hero_library").unlocked(st) then return false,"藏经楼尚未开放" end
+    return require("hero_rift").seasonOpen(st,day or require("hero_gear_battle").day())
+end
+local function checkOpen(st,req,volume,opened)
+    if volume==5 then
+        local ok,hint=M.huntOpen(st,req.day)
+        assert(ok,hint)
+    elseif volume>opened then error(M.lockText(volume)) end
+end
+
 function M.art(c)
+    if c.volume==5 then return require("hero_reward_view").huntArt(c.group-M.hunt.firstTeam+1) end
     return "atlas:hero_scrolls_"..c.volume..":card_"..c.id
 end
 function M.describe(id)
     local c=M.byItem[id]
     if c then
+        if c.volume==5 then return c.name,"狩猎绘章 · "..C.teams[c.group].name,M.art(c) end
         return c.name.."绘卷",C.volumes[c.volume].name.." · "..C.teams[c.group].name..
             "\n"..c.star.."星，前往主城的藏经楼，在绘卷中激活。",M.art(c)
     end
@@ -75,6 +94,10 @@ function M.claimed(st,id)
 end
 function M.progress(st,id)
     local range=assert(M.reward[id],"图集无效")
+    if range.milestone then
+        local n=math.min(M.huntStatus(st),range.size)
+        return n,n==range.size and not M.claimed(st,id)
+    end
     local total,dot=0,false
     for i=range.start,range.start+range.size-1 do
         local c=C.cards[i]
@@ -88,6 +111,32 @@ function M.progress(st,id)
         end
     end
     return total,dot or (total==range.size and not M.claimed(st,id))
+end
+function M.huntStatus(st)
+    local full,red=0,false
+    for i=M.hunt.firstTeam,M.hunt.firstTeam+M.hunt.teams-1 do
+        local n,ready=M.progress(st,C.teams[i].reward)
+        if n==9 then full=full+1 end
+        red=red or ready
+    end
+    local nextReward,available
+    for _,row in ipairs(C.milestones) do
+        if not M.claimed(st,row.id) then
+            nextReward=row
+            available=full>=row.required
+            break
+        end
+    end
+    return full,red or available or false,nextReward,available
+end
+function M.huntDot(st,day)
+    if not M.huntOpen(st,day) then return false end
+    local _,red=M.huntStatus(st)
+    return red
+end
+function M.huntCollected(st,item)
+    local c=M.byItem[item]
+    return M.amount(st,item)>0 or c and c.volume==5 and M.active(st,c) or false
 end
 function M.dot(st,day)
     if not st or not st.gear then return false end
@@ -105,7 +154,7 @@ function M.dot(st,day)
     if data(st) and next(data(st).cards) then
         for i=1,opened do if select(2,M.progress(st,C.volumes[i].reward)) then return true end end
     end
-    return false
+    return M.huntDot(st,day)
 end
 function M.validate(st)
     local p=data(st)
@@ -114,10 +163,13 @@ function M.validate(st)
         local c=M.byId[tonumber(k)]
         assert(c and k==tostring(c.id) and n==1,"绘卷激活记录无效")
     end
+    local full
     for k,n in pairs(p.claimed) do
         local id=tonumber(k)
         local t=M.reward[id]
-        assert(t and k==tostring(id) and n==1 and M.progress(st,id)==t.size,"绘卷领奖记录无效")
+        assert(t and k==tostring(id) and n==1,"绘卷领奖记录无效")
+        if t.milestone then full=full or M.huntStatus(st) end
+        assert((t.milestone and full or M.progress(st,id))>=t.size,"绘卷领奖进度不足")
     end
     if p.daily then
         assert(math.tointeger(p.daily.day) and p.daily.day>0,"绘卷掉落日无效")
@@ -130,7 +182,7 @@ function M.validate(st)
 end
 
 -- CardBag 在 hero_stats_config 的原 atrGroup 内汇总，星级不参与倍率。
-function M.attributes(st,range)
+function M.attributes(st,range,arena)
     local rows,byType={},{}
     local p=data(st)
     if not p then return rows end
@@ -138,6 +190,7 @@ function M.attributes(st,range)
         local c=M.byId[tonumber(k)]
         if c and (not range or (c.index>=range.start and c.index<range.start+range.size)) then
             for _,a in ipairs(c.attr) do
+                if arena==false and (a[1]==60 or a[1]==61) then goto continue end
                 local tag=a[1].."/"..a[5]
                 local row=byType[tag]
                 if not row then
@@ -145,6 +198,7 @@ function M.attributes(st,range)
                     rows[#rows+1],byType[tag]=row,row
                 end
                 row.up,row.scale,row.res=row.up+a[2],row.scale+a[3],row.res+a[4]
+                ::continue::
             end
         end
     end
@@ -167,8 +221,10 @@ local function give(st,change,out,id,count)
     grants[#grants+1]={itemId=id,count=count}
 end
 function M.rewards(st,id)
-    assert(M.reward[id],"奖励无效")
-    return D.fixed({id},st.actor.profession)
+    local row=assert(M.reward[id],"奖励无效").milestone
+    local list=D.fixed({id},st.actor.profession)
+    if row then table.insert(list,1,{itemId=row.item,count=row.count}) end
+    return list
 end
 function M.convertible(st,c)
     return c and c.frame<6 and c.fragment==M.product.currency and c.value>0 and M.active(st,c)
@@ -204,7 +260,7 @@ function M.apply(st,req,change)
         for _,g in ipairs(grants) do give(st,change,out,g.itemId,g.count) end
     elseif req.op=="activate" then
         local c=assert(M.byId[id],"人物卡无效")
-        if c.volume>opened then error(M.lockText(c.volume)) end
+        checkOpen(st,req,c.volume,opened)
         assert(not M.active(st,c),"已经激活")
         assert(M.amount(st,c.item)>=c.cost,"人物卡不足")
         change(st,c.item,-c.cost)
@@ -212,7 +268,7 @@ function M.apply(st,req,change)
         out.activated=id
     elseif req.op=="claim" then
         local r=assert(M.reward[id],"奖励无效")
-        if r.volume>opened then error(M.lockText(r.volume)) end
+        checkOpen(st,req,r.volume,opened)
         assert(not M.claimed(st,id),"已经领取")
         assert(M.progress(st,id)==r.size,"尚未集齐")
         for _,g in ipairs(M.rewards(st,id)) do give(st,change,out,g.itemId,g.count) end

@@ -425,19 +425,21 @@ return function(M, ctx)
             if id=="rift" then
                 if key=="normal" or key=="riftShop" then opt.normalRift=true end
                 opt.sourcePage=key
+                if key=="exchange" then opt.huntSelection=anchor end
             end
             local openingRift=id=="rift" and not M.RiftUI.active()
             M.RiftUI.open(opt,M,(id=="marks" or id=="abyss") and id or nil)
             if openingRift and M.RiftUI.active() then parkRiftBackground(opt) end
         elseif (id=="palace" or id=="library") and M.UsesHeroGear() then
             local page=id=="library" and require("hero_library_ui") or require("hero_yuxu_ui")
-            page.open(M.HeroEquipmentOptions(),M,function(changed)
+            page.open(M.HeroEquipmentOptions(),M,function(changed,destination)
                 if changed then
                     if ctx.battle and ctx.battle.heroGear then require("hero_skill_battle").sync(ctx.battle) end
                     M.RefreshAll()
                 end
                 if ctx.view.town then ctx.view.town.select(nil);refreshTown() end
-            end)
+                if destination then M.OpenHeroDestination("rift",destination,anchor) end
+            end,id=="library" and key or nil)
         elseif id=="duobao" and M.UsesHeroGear() then
             require("hero_duobao_ui").open(M.HeroEquipmentOptions(),function(changed)
                 if changed then
