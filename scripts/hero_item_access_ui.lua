@@ -128,8 +128,9 @@ local function sourceTitle(D,box,extra)
     D.word(box,"获得途径",274,169+extra,127,41,28,rust)
 end
 local function detailOverlay(root,kind,afterClose)
+    -- 器灵等全屏页在 9800 层，玩法指引与获得途径同层，普通物品详情保持原层级。
     local overlay=UI.Panel{id="hero_item_tip",position="absolute",left=0,top=0,width="100%",height="100%",
-        backgroundColor={9,5,2,80},zIndex=650}
+        backgroundColor={9,5,2,80},zIndex=kind=="guide" and 12000 or 650}
     overlay.props.onClick=function()if root.heroItemDetail==overlay then M.closeDetail(root) end end
     overlay.afterClose=afterClose
     overlay.detailKind=kind
@@ -259,6 +260,7 @@ local daily={daily=1,weekly=2,story=3,challenge=4}
 local activities={attendance=true,online=true,seven=true,manual=true,alchemy=true,fund=true}
 local gates={arena="arena",pasture="pasture",invasion="invasion",tower="tower",
     palace="yuxu",library="library",rift="rift",normal="rift",riftAuto="rift"}
+local petPages={pet=true,petBook=true,petTrain=true}
 local function locked(page,st)
     if not st or not st.gear then return "请先进入征战" end
     if daily[page] and not require("hero_progress").unlocked(st) then return "每日功课尚未开放" end
@@ -296,7 +298,7 @@ local function locked(page,st)
     elseif page=="summon" then
         local r=require("hero_rune")
         if not r.open(st) then return "再完成 "..r.tasksRemaining(st).." 条主线任务开放符文召唤" end
-    elseif page=="pet" or page=="petBook" then
+    elseif petPages[page] then
         if not require("gameui").CampPetUnlocked() then return "灵宠尚未开放" end
     elseif page=="power" or page=="powerTrain" then
         local q=require("hero_spirit")
@@ -329,19 +331,18 @@ local function follow(route,id,opt,selectRoute)
     local game=require("gameui")
     local options=game.HeroEquipmentOptions()
     local function refresh() game.RefreshHeroHome();game.RefreshPetRedDot() end
-    -- 仙乘阁层高于藏经楼。以实际挂载的页面为准，避免模块缓存未命中时遮住目标页。
+    -- 以实际挂载的页面为准。仅查 package.loaded 可能漏掉来源弹窗，返回时会露出旧页面。
     if options.root:FindById("mount_screen") then require("hero_mount_ui").closeForSource() end
-    for _,module in ipairs({"hero_relic_ui","hero_gem_ui"}) do
-        local ui=package.loaded[module]
-        if ui and ui.closeForSource then ui.closeForSource() end
-    end
+    if options.root:FindById("relic_main") then require("hero_relic_ui").closeForSource() end
+    if options.root:FindById("hero_gems") then require("hero_gem_ui").closeForSource() end
+    if options.root:FindById("spirit_main") then require("hero_spirit_ui").close() end
     game.ShowPage("battle")
     if page=="battle" then
         if not route.stage then options.go(route) end
     elseif page=="buffs" then game.OnAdBtn()
     elseif page=="speed" then options.notify("点击征战加速按钮，选择视频加速档","info")
     elseif page=="summon" then game.ShowPage("skill","runeSummon")
-    elseif page=="pet" or page=="petBook" then game.ShowPage("pet",page)
+    elseif petPages[page] then game.ShowPage("pet",page)
     elseif page=="seek" then require("hero_relic_ui").open(options,refresh,2)
     elseif page=="mount" then
         require("hero_mount_ui").open(options,refresh,function()game.OpenHeroDestination("library")end)
@@ -374,7 +375,7 @@ local function prerequisite(page,st)
     if page=="riftShop" then return require("hero_rift").unlocked(st) and "normal" or "battle" end
     if page=="mount" and require("hero_main_task").remaining(st,require("hero_mount").cfg.rules.tasks)>0 then return "battle" end
     if page=="power" or page=="powerTrain" then return require("hero_rift").entryTask(st) or "battle" end
-    if gates[page] or page=="pet" or page=="petBook" or page=="equipmentGems" or page=="seek"
+    if gates[page] or petPages[page] or page=="equipmentGems" or page=="seek"
         or page=="summon" or page=="duobao" or page=="challenge" then return "battle" end
 end
 

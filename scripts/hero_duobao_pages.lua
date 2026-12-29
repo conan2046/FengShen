@@ -63,7 +63,7 @@ local function source(v,id,need)
         if route.page=="power" then
             if require("hero_item_access_ui").guideLocked("power") then return end
             api.close(v)
-            require("hero_spirit_ui").open(v.opt,function()v.back(true)end)
+            require("hero_spirit_ui").open(v.opt,function()v.back(true)end,"salvage")
         else api.close(v);v.opt.go(route) end
     end,extra,need)
 end
