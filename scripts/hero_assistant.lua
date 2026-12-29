@@ -145,8 +145,8 @@ local function mainline(v)
         local slot=require("hero_gear").item(item.configId).slot
         if empty[slot] then empty[slot]=nil;fill=fill+1 end
     end
-    if fill>0 then note(v,"bag","行囊可补齐 "..fill.." 个空位",6)
-    else note(v,"bag","待处理装备 "..pending.." 件",pending>0 and 30 or nil) end
+    if fill>0 then note(v,"pendingGear","可补齐 "..fill.." 个空位",6)
+    else note(v,"pendingGear","待处理装备 "..pending.." 件",pending>0 and 30 or nil) end
     local auto=require("hero_auto")
     local enabled=auto.enabled(g)
     local low=enabled and not auto.canPay(st)
@@ -443,7 +443,7 @@ local function activities(v)
     end
 end
 
-local byTask={[4]="advance",[9]="bag",[10]="pasture",[11]="bag",[12]="petTrain",[13]="pet",
+local byTask={[4]="advance",[9]="pendingGear",[10]="pasture",[11]="pendingGear",[12]="petTrain",[13]="pet",
     [14]="petGrowth",[15]="petGrowth",[17]="wing",[18]="wing",[27]="arena",[28]="normal",[29]="power",[30]="equipmentGems"}
 function M.inspect(st,pets,bestLayer,day,now)
     local v={st=st,pets=pets,bestLayer=bestLayer,day=day,now=now,byKey={},rows={},suggestions={}}
@@ -459,7 +459,7 @@ function M.inspect(st,pets,bestLayer,day,now)
     local t=v.task
     if t and not t.complete then
         local key=byTask[t.task.guideKind]
-        if key=="bag" and #st.gear.pending==0 then
+        if key=="pendingGear" and #st.gear.pending==0 then
             note(v,"battle","继续击怪获得待选装备",1)
         elseif key then note(v,key,t.task.description,1) end
     end

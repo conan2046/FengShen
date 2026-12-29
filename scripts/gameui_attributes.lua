@@ -41,16 +41,9 @@ return function(M, ctx)
     function api.buildAttrPage()
         local page = ctx.common.makePageFrame()
         local head = UI.Row { height = 62, alignItems = "center", justifyContent = "space-between", paddingLeft = 24, paddingRight = 24 }
-        -- 预留兑换按钮的位置，解锁前后标题区域保持稳定。
-        -- 26pt的四字标题约139设计像素；为标题、间距和兑换按钮分别保留156、8、44，避免挤压换行。
         local heading = UI.Row { width = 208, padding = 0, borderWidth = 0, flexShrink = 0, gap = 8, alignItems = "center" }
         heading:AddChild(UI.Label { text = GD.TXT("attr_title"), width = 156, height = 44, padding = 0,
             flexShrink = 0, whiteSpace = "nowrap", fontSize = 26, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
-        ctx.view.exchangeButton = UI.Panel { width = 44, height = 44, flexShrink = 0, backgroundImage = A.ui_btn_plus, backgroundFit = "contain" }
-        ctx.view.exchangeButton.props.onClick = function() M.ShowExchange() end
-        ctx.view.exchangeButton:SetVisible(false)
-        ctx.common.bindPressFeedback(ctx.view.exchangeButton)
-        heading:AddChild(ctx.view.exchangeButton)
         head:AddChild(heading)
         local right = UI.Row { gap = 10, alignItems = "center" }
         ctx.view.freeLabel = UI.Label { text = "", fontSize = 20, fontColor = { 152, 104, 22, 255 }, fontWeight = "bold" }
@@ -112,6 +105,7 @@ return function(M, ctx)
     end
 
     function M.RefreshAttr()
+        if ctx.pageShown~="attr" then return end
         if M.frameRefreshPending then M.frameRefreshPending.attr = true; return end
         return M.RefreshAttrImmediate()
     end
@@ -138,7 +132,6 @@ return function(M, ctx)
         if not panel then
             if ctx.view.heroPage then
                 ctx.view.heroPage:SetVisible(false)
-                ctx.view.page_attr:SetVisible(true)
             end
             return false
         end
@@ -151,15 +144,19 @@ return function(M, ctx)
                 close=function() M.OpenHeroDestination("battle") end})
             ctx.view.stage:AddChild(ctx.view.heroPage)
         end
-        ctx.view.page_attr:SetVisible(false)
+        if ctx.view.page_attr then ctx.view.page_attr:SetVisible(false) end
         ctx.view.heroPage:SetVisible(true)
         ctx.view.updateHeroPage(panel,ctx.view.heroPreview~=nil)
         return true
     end
 
     function M.RefreshAttrImmediate()
-        if M.RefreshHeroPanel() then return end
-        M.RefreshExchangeEntry()
+        if ctx.pageShown~="attr" or M.RefreshHeroPanel() then return end
+        if not ctx.view.page_attr then
+            ctx.view.page_attr=api.buildAttrPage()
+            ctx.view.stage:AddChild(ctx.view.page_attr)
+        end
+        ctx.view.page_attr:SetVisible(true)
         local run = (ctx.battleTestActive and ctx.battle and ctx.battle.run) or GD.session.run
         if not run then return end
         local buildSettings = GD.main and GD.main.autoBuildSettings

@@ -5,9 +5,6 @@ local UI = require("urhox-libs/UI")
 local HeroHome = require("hero_home")
 local GD = require("gamedata")
 local CloudSave = require("cloudsave")
-local AttrFlash = require("attr_flash")
-local TipStyle = require('tips_style')
-local A = GD.cfg.assets
 local SPEED_RULES = GD.cfg.speedRules
 local GEO = require("gameui_layout")
 local W = GEO.W
@@ -18,7 +15,7 @@ local ArenaDuel = require("arena_duel")
 local ArenaSnapshot = require("arena_snapshot")
 ]====]
 
-local M = {Evolution=require("evolution"),EvolutionUI=require("evolution_ui"),TrialBackground=require("trial_background"),Pets=require("pets"),PetUI=require("pet_ui")}
+local M = {TrialBackground=require("trial_background"),Pets=require("pets")}
 M.RealtimeHitFeedback = require('realtime_hit_feedback')
 function M.InitializeEquipment()
     local equipment = GD.Equipment
@@ -28,18 +25,13 @@ function M.InitializeEquipment()
         print("[gameui] 装备后端接口不完整，暂不加载装备界面")
         return false
     end
-    local ok, modules = pcall(function()
-        return {
-            detail = require("equipment_detail_ui"),
-            inventory = require("equipment_ui"),
-        }
-    end)
+    local ok, inventory = pcall(require,"equipment_ui")
     if not ok then
-        M.equipmentLoadError = tostring(modules)
+        M.equipmentLoadError = tostring(inventory)
         print("[gameui] 装备界面依赖加载失败，已禁用装备界面: " .. M.equipmentLoadError)
         return false
     end
-    M.EquipmentDetail, M.EquipmentUI = modules.detail, modules.inventory
+    M.EquipmentUI = inventory
     M.equipmentEnabled = true
     return true
 end
@@ -47,10 +39,7 @@ function M.EquipmentEnabled()
     return M.equipmentEnabled == true
 end
 M.InitializeEquipment()
-M.MonsterAtlasUI = require("monster_atlas_ui")
-M.SkillTreeUI = require("skill_tree_ui")
 M.SkillPointFly = require("skill_point_fly")
-M.SkillDetailText = require("skill_detail_text")
 M.CombatFloaters = require("combat_floaters")
 M.CombatPowerBanner = require("combat_power_banner")
 M.SkillCombatPower = require("skill_combat_power")
@@ -112,7 +101,6 @@ require("gameui_common")(M, ctx)
 require("gameui_speed")(M, ctx)
 require("gameui_hud")(M, ctx)
 require("gameui_attributes")(M, ctx)
-require("gameui_inventory")(M, ctx)
 require("gameui_skill_tips")(M, ctx)
 require("gameui_skill_slots")(M, ctx)
 require("gameui_settings")(M, ctx)
@@ -127,13 +115,9 @@ require("gameui_dialogs")(M, ctx)
 require("gameui_session")(M, ctx)
 require("gameui_update")(M, ctx)
 
-local function refreshPanels()
-    M.RefreshAttr(); M.RefreshEquip(); M.RefreshBag(); M.RefreshGemBag()
-end
-
 function M.RefreshAll()
     M.RefreshHeroHome()
-    M.RefreshTop(); refreshPanels(); M.RefreshTasks()
+    M.RefreshTop(); M.RefreshAttr(); M.RefreshEquip(); M.RefreshTasks()
     if ctx.pageShown == "rank" then M.RefreshRank() end
 end
 
@@ -157,13 +141,12 @@ end
 
 function M.PrepareLayer()
     -- UI.GetRoot() 同时由SDK宿主使用。所有游戏内层级只在此容器内排序，
-    -- 容器整体低于宿主默认0层；进化、拖拽、提示等不能越过SDK全屏界面。
+    -- 容器整体低于宿主默认0层，页面和提示不能越过SDK全屏界面。
     local rootPanel = UI.Panel { id = "game_ui_layer", position = "absolute", left = 0, top = 0,
         width = "100%", height = "100%", zIndex = -1, pointerEvents = "box-none" }
     ctx.view.root = rootPanel
     M.powerBanner = M.CombatPowerBanner.New(UI,rootPanel,ctx.width,ctx.height,GD.fmtNum)
     M.powerBattle=nil; M.powerRun=nil
-    ctx.view.skillPointFlights = M.SkillPointFly.New()
     ctx.view.equipmentFlights = M.SkillPointFly.New()
     ctx.view.pendingEquipmentFlights = {}
     ctx.speed.localGmSpeed = nil
@@ -177,99 +160,14 @@ function M.PrepareLayer()
         GD.SaveSettingsNow()
     end
     M.ApplyModeSpeed()
-    M.SetupDrag()
-
     -- 自适应几何：先按实际屏高算出上/下UI预留与战斗区中心，再据此搭建
     M.ComputeGeometry()
-
-    ctx.inventory.dragCtx:SetZIndex(20)
-    rootPanel:AddChild(ctx.inventory.dragCtx)
 
     -- 舞台居中，各页面自行绘制背景，舞台外沿用根节点底色。
     local stage = UI.Panel { position = "absolute", left = GEO.OX, top = 0, width = W, height = ctx.height, zIndex = 10, pointerEvents = "box-none" }
     ctx.view.stage = stage
     ctx.bindBattleStage(stage)
     stage:AddChild(ctx.hud.buildTopBattle())
-    ctx.view.page_attr = ctx.attributes.buildAttrPage(); stage:AddChild(ctx.view.page_attr)
-    ctx.view.page_skill = ctx.inventory.buildSkillPage(false); stage:AddChild(ctx.view.page_skill)
-    ctx.view.page_gem = ctx.inventory.buildSkillPage(true)
-    ctx.view.page_skill_tree = M.SkillTreeUI.Build { page=ctx.common.makePageFrame(), data=GD,renderSlices=M.RenderPageSlices,
-        plusImage=A.ui_btn_plus,
-        showPointTip=function(widget)
-            local bounds=widget:GetAbsoluteLayoutForHitTest()
-            M.ShowAttrDescription({desc='击败主线或试炼首领可获得 1 点技能点。技能点用于学习和升级技能树，重置技能树可返还已消耗的技能点。'},bounds)
-        end,
-        attachPointFlash=function(widget) return AttrFlash.Attach(widget,'skill_points') end,
-        resetImage=A.ui_btn_reset,
-        reset=function()
-            M.ShowChoice('重置技能树','重置全部五个分页并返还已使用的技能点。\n由技能树学习并上阵的技能将卸下。','确认重置',function()
-                local ok,result=GD.ResetSkillTree()
-                if not ok then M.ShowWarning(result,nil,nil,true); return end
-                M.OnEquipChanged()
-                M.ShowTips('已返还技能点 ×'..tostring(result),nil,nil,true)
-            end)
-        end,
-        setupScroll=function(scroll) ctx.common.enableMousePanScroll(scroll,function() return ctx.inventory.synthPickup or ctx.inventory.bagPressOnCell end); ctx.common.enableScrollInertia(scroll) end,
-        bindDrag=function(button,skill) M.BindTreeSkillDrag(button,skill) end,
-        notify=function(message,kind) M.ShowTips(message,TipStyle.Color(kind or 'warning'),nil,true) end,
-        showSkill=function(id, x, y, h) M.ShowSkillTip(id, x, y, h,nil,nil,true) end }
-    ctx.view.page_skill_tree:AddChild(ctx.view.page_gem)
-    local function skillTab(id,text,left,target)
-        local tab=UI.Panel{id=id,position='absolute',left=left,top=16,width=210,height=52,
-            backgroundColor={248,230,201,255},borderWidth=2,borderColor={169,127,84,255},
-            borderRadius=11,boxShadow={{x=0,y=3,blur=4,color={88,52,29,100}}},
-            justifyContent='center',alignItems='center',
-            onClick=function() M.ShowPage(target) end}
-        local caption=UI.Label{text=text,fontSize=23,fontWeight='bold',fontColor=ctx.common.colors.ink,pointerEvents='none'}
-        tab:AddChild(caption)
-        ctx.common.bindPressFeedback(tab)
-        ctx.view.page_skill_tree:AddChild(tab)
-        return tab,caption
-    end
-    ctx.view.skillTreeTab,ctx.view.skillTreeTabLabel=skillTab('skill_tree_tab','技能树',316,'skill_tree')
-    ctx.view.skillGemTab,ctx.view.skillGemTabLabel=skillTab('skill_tree_gem_bag','技能宝石',534,'gem')
-    M.RefreshSkillGemAccess()
-    ctx.view.skillGemBagRedDot=UI.Panel{position='absolute',right=3,top=2,width=20,height=20,
-        backgroundImage=A.ui_red_dot,backgroundFit='contain',pointerEvents='none'}
-    ctx.view.skillGemBagRedDot:SetVisible(false)
-    ctx.view.skillGemTab:AddChild(ctx.view.skillGemBagRedDot)
-    stage:AddChild(ctx.view.page_skill_tree)
-    ctx.view.page_pet=M.PetUI.Build{page=UI.Panel{position="absolute",left=0,top=GEO.pageTop,width=W,height=GEO.PAGE_H},
-        renderSlices=M.RenderPageSlices,
-        pageTop=GEO.pageTop,root=rootPanel,sw=ctx.width,sh=ctx.height,
-        back=function() M.ShowPage(M.UsesHeroGear() and "camp" or "battle") end,
-        isRealtime=function() return M.realtimeMode() and GD.session.mode=='main' end,
-        showPage=function(id)M.ShowPage(id)end,bindPressFeedback=ctx.common.bindPressFeedback,
-        setupScroll=function(scroll)ctx.common.enableMousePanScroll(scroll);ctx.common.enableScrollInertia(scroll)end,
-        notify=function(message,kind)M.ShowTips(message,TipStyle.Color(kind or 'warning'),nil,true)end,
-        confirm=function(title,body,fn)M.ShowChoice(title,body,'重生',fn)end,
-        changed=function(isTest,repeated,kind)
-            M.RefreshPetRedDot()
-            if kind=='equip' or kind=='unequip' or kind=='formation' then M.RefreshPetMascot() end
-            if not isTest and not repeated and kind~='formation' then M.ShowTips('本层结束后生效',nil,nil,true) end
-        end}
-    stage:AddChild(ctx.view.page_pet)
-    ctx.view.page_evolution=M.EvolutionUI.Build{page=ctx.common.makePageFrame(),root=rootPanel,sw=ctx.width,sh=ctx.height,
-        guideEnabled=false, -- 技能页改为技能树后，暂不引导玩家点击已隐藏的进化入口。
-        bindPressFeedback=ctx.common.bindPressFeedback,
-        setupScroll=function(scroll)ctx.common.enableMousePanScroll(scroll);ctx.common.enableScrollInertia(scroll)end,
-        notify=function(text,kind)M.ShowTips(text,TipStyle.Color(kind or 'warning'),nil,true)end,showPage=function(id)M.ShowPage(id)end,
-        refreshTabs=function()M.RefreshEvolutionTabs()end,
-        refreshDot=function()M.RefreshEvolutionRedDot()end,
-        changed=function()M.RefreshBag();M.RefreshSkillRedDot()end}
-    stage:AddChild(ctx.view.page_evolution)
-    ctx.view.page_monster_atlas=M.MonsterAtlasUI.Build{page=ctx.common.makePageFrame(),
-        bindPressFeedback=ctx.common.bindPressFeedback,
-        setupScroll=function(scroll)ctx.common.enableMousePanScroll(scroll);ctx.common.enableScrollInertia(scroll)end,
-        close=function()M.ShowPage(ctx.view.atlasReturnPage or 'attr')end,
-        notify=function(text,kind)M.ShowTips(text,TipStyle.Color(kind or 'warning'),nil,true)end,
-        changed=function()M.RefreshTop();M.RefreshAttr()end}
-    stage:AddChild(ctx.view.page_monster_atlas)
-    ctx.view.bagDropTarget = { props = { slotData = { kind = "bag" } } }
-    ctx.view.page_rank = ctx.ranking.buildRankPage(); stage:AddChild(ctx.view.page_rank)
---[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
-    R.page_arena = M.BuildArenaPage(); R.page_arena:SetVisible(false); stage:AddChild(R.page_arena)
-]====]
     GD.onSkillBookGranted = function(run, equippedSlot)
         if ctx.battleTestActive or run ~= GD.session.run then return end
         if equippedSlot and ctx.battle then
@@ -278,28 +176,16 @@ function M.PrepareLayer()
             M.RefreshEquip()
             M.RefreshAttr()
         end
-        M.RefreshSkillRedDot()
-        if ctx.pageShown == "skill" then M.RefreshBag() end
-        if ctx.pageShown == 'skill_tree' and not ctx.inventory.dragCtx:IsDragging() then M.SkillTreeUI.Refresh() end
     end
-    GD.onPetMaterialGranted = function(run)
-        if not ctx.battleTestActive and run == GD.session.run then M.RefreshPetRedDot() end
-    end
-    ctx.view.page_battle_test = ctx.simulation.buildBattleTestPage(); ctx.view.page_battle_test:SetVisible(false); stage:AddChild(ctx.view.page_battle_test)
-    ctx.view.page_battle_test_scenarios = ctx.simulation.buildBattleTestScenarioPage(); ctx.view.page_battle_test_scenarios:SetVisible(false); stage:AddChild(ctx.view.page_battle_test_scenarios)
-    ctx.view.page_battle_test_custom = ctx.simulation.buildBattleTestCustomPage(); ctx.view.page_battle_test_custom:SetVisible(false); stage:AddChild(ctx.view.page_battle_test_custom)
-    -- 设置页勾选状态必须在创建控件前与实际帧率开关保持一致。
+    -- 设置列表与个人信息共用。先读取帧率开关，首次使用时再创建列表。
     ctx.settings.fpsEnabled = GD.main and GD.main.showFps == true or false
-    ctx.view.page_auto_push_settings = ctx.settings.buildAutoPushSettingsPage(); ctx.view.page_auto_push_settings:SetVisible(false); stage:AddChild(ctx.view.page_auto_push_settings)
     ctx.view.page_battle=UI.Panel{position="absolute",left=0,top=GEO.pageTop,width=W,
         height=ctx.height-GEO.pageTop,pointerEvents="box-none"}
-    local legacy=ctx.common.makePageFrame()
-    legacy:SetStyle{top=0}
     local summary=UI.Panel{id="home_summary",position="absolute",left=0,top=50,width=W,
         height=ctx.height-GEO.pageTop-50,backgroundColor={255,245,221,255},pointerEvents="box-none"}
     ctx.view.homeProfile,ctx.view.syncHome=require("hero_home_hud").build(stage,summary,M.OpenHeroDestination,ctx.common.bindPressFeedback)
     ctx.view.refreshHome,ctx.view.homeSlots,ctx.view.updateHomeTask,ctx.view.homeIndicator=
-        HeroHome.home(ctx.view.page_battle,M.OpenHeroDestination,ctx.common.bindPressFeedback,legacy,summary)
+        HeroHome.home(ctx.view.page_battle,M.OpenHeroDestination,ctx.common.bindPressFeedback,ctx.common.makePageFrame,summary)
     stage:AddChild(ctx.view.page_battle)
     M.ActivityUI=require("hero_activity_ui")
     M.ActivityUI.bind(rootPanel,function()
@@ -315,24 +201,12 @@ function M.PrepareLayer()
             elseif route=="normalRift" then M.OpenHeroDestination("rift","normal")
             elseif route=="skill" then M.ShowPage("skill","runeSummon")
             elseif route=="wing" then M.OpenHeroDestination("wing")
-            elseif route=="bag" then M.OpenHeroDestination("bag")
+            elseif route=="pendingGear" then M.OpenHeroDestination(route)
             else opt.notify(title.." · 在征战中施法斩妖即可推进功课") end
         end
         return opt
     end,GEO.menuBottomInset)
-    ctx.view.page_shentong=require("hero_fullscreen").mount(UI.Panel{id="hero_shentong",position="absolute",
-        top=0,left=0,width=W,height=ctx.height,visible=false,onClick=function()end})
-    ctx.view.page_shentong.skillBottom=GEO.tabsTop
-    ctx.view.page_shentong.skillTop=math.max(GEO.sysTopInset,GEO.menuBottomInset-125,0)
-    stage:AddChild(ctx.view.page_shentong)
-    ctx.view.camp=nil
-    ctx.view.page_camp=UI.Panel{id="camp_page",position="absolute",left=-GEO.OX,top=0,width=ctx.width,height=ctx.height,
-        alignItems="center",backgroundColor="#B9EAF5",visible=false}
-    stage:AddChild(ctx.view.page_camp)
-    ctx.view.town=nil
-    ctx.view.page_town=UI.Panel{id="town_page",position="absolute",left=-GEO.OX,top=0,width=ctx.width,height=ctx.height,
-        alignItems="center",backgroundColor="#b9e5ff",visible=false}
-    stage:AddChild(ctx.view.page_town)
+    ctx.navigation.resetPages()
     stage:AddChild(ctx.navigation.buildBottomTabs())
     rootPanel:AddChild(stage)
     -- 预建初始场景以并行请求人物贴图。显示页面后 main 才订阅战斗 Update。
@@ -342,7 +216,7 @@ function M.PrepareLayer()
     require("page_loading").beforeEnter(UI.GetRoot(),{
         function() M.ShowPage("battle",nil,true) end,
         M.RefreshTop,
-        refreshPanels,
+        M.RefreshEquip,
         function()
             tuneCollector()
             rootPanel.homePrepared=true
@@ -356,7 +230,8 @@ function M.StartBattlePage()
         -- 无加载页的直接构建、无头运行仍同步初始化。
         M.ShowPage("battle")
         M.RefreshTop()
-        refreshPanels()
+        M.RefreshAttr()
+        M.RefreshEquip()
         tuneCollector()
     end
     ctx.view.root.homePrepared=nil

@@ -14,7 +14,27 @@ return function(M, ctx)
     local api = {}
     ctx.navigation = api
 
-    ctx.pageShown = "attr"
+    local buildPage={
+        rank=ctx.ranking.buildRankPage,
+        battle_test=ctx.simulation.buildBattleTestPage,
+        battle_test_scenarios=ctx.simulation.buildBattleTestScenarioPage,
+        battle_test_custom=ctx.simulation.buildBattleTestCustomPage,
+        auto_push_settings=ctx.settings.buildAutoPushSettingsPage,
+    }
+    function api.resetPages()
+        ctx.pageShown=nil
+        ctx.view.camp,ctx.view.town=nil,nil
+        ctx.view.page_attr,ctx.view.heroPage,ctx.view.attrRows=nil,nil,nil
+        for id in pairs(buildPage) do ctx.view["page_"..id]=nil end
+    end
+    local function ensurePage(id)
+        local create=buildPage[id]
+        if not create or ctx.view["page_"..id] then return end
+        local page=create()
+        page:SetVisible(false)
+        ctx.view["page_"..id]=page
+        ctx.view.stage:AddChild(page)
+    end
 
     -- UI.Update 也递归更新不可见控件。战斗期间仅暂离相互独立的整页，
     -- 不销毁实例，不摘除可随时弹出的属性层、提示层或任何战斗控件。
@@ -37,7 +57,7 @@ return function(M, ctx)
         if parked then return end
         parked={stage=stage}
         local pages={}
-        for _,id in ipairs({"skill","skill_tree","pet","evolution","monster_atlas","rank",
+        for _,id in ipairs({"pet","rank",
             "battle_test","battle_test_scenarios","battle_test_custom","auto_push_settings"}) do
             local page=view["page_"..id]
             if page then pages[page]=true end
@@ -69,17 +89,6 @@ return function(M, ctx)
         return {frame=quality.frame,icon=icon}
     end
 
-    function M.FlyDropToBag(origin,visual)
-        if not origin or not M.CanShowDrops() then return false end
-        local tab=ctx.view.tabBtns and ctx.view.tabBtns.camp and ctx.view.tabBtns.camp.btn
-        local to=tab and tab:GetAbsoluteLayoutForHitTest()
-        if to and to.w>0 and to.h>0 then
-            return M.SkillPointFly.Play(ctx.view.equipmentFlights,UI,ctx.view.root,origin.x,origin.y,
-                to.x+to.w/2,to.y+to.h/2,nil,visual)
-        end
-        return false
-    end
-
     local function refreshSlots()
         ctx.view.refreshHome(require("hero_gear_view").state(),true)
     end
@@ -98,13 +107,8 @@ return function(M, ctx)
             bindPressFeedback=ctx.common.bindPressFeedback,
             playRiftVideo=function(done,entry) ctx.speed.gameShowAd(done,entry or "rift_ticket") end,
             go=function(route)
-                if route.page=="bag" then
-                    if ctx.pageShown=="bag" then M.EquipmentUI.RefreshBag()
-                    else M.OpenHeroDestination("bag") end
-                elseif route.page=="battle" then
-                    if ctx.pageShown~="battle" then M.ShowPage("battle") end
-                    if not route.stage then ctx.common.gameToast("击败怪物获得装备后，可在行囊中分解。",{duration=2}) end
-                end
+                if route.page=="pendingGear" then M.OpenHeroDestination(route.page)
+                elseif route.page=="battle" and ctx.pageShown~="battle" then M.ShowPage("battle") end
             end,
             pageHeight=GEO.PAGE_H,renderSlices=M.RenderPageSlices,
             setupScroll=function(scroll)ctx.common.enableMousePanScroll(scroll);ctx.common.enableScrollInertia(scroll)end,
@@ -147,7 +151,6 @@ return function(M, ctx)
                     ctx.battle:applyPassives()
                 end
                 M.RefreshHeroHome()
-                if ctx.pageShown=="bag" then M.EquipmentUI.RefreshBag() end
                 M.RefreshTop()
             end
         end
@@ -155,8 +158,7 @@ return function(M, ctx)
     end
 
     function M.CampPetUnlocked()
-        return GD.session.mode=="main" and (M.Pets.Unlocked(GD.main and GD.main.bestLayer)
-            or (M.PetUI.testState and CloudSave.IsGM()))==true
+        return GD.session.mode=="main" and M.Pets.Unlocked(GD.main and GD.main.bestLayer)==true
     end
 
     function api.campOpenState()
@@ -372,8 +374,14 @@ return function(M, ctx)
                 if ctx.battle and ctx.battle.heroGear then require("hero_skill_battle").sync(ctx.battle) end
                 M.RefreshHeroHome()
             end
-            opt.mountSettings=ctx.settings.mountSettings
-            opt.copyId=ctx.settings.copyId
+            opt.mountSettings=function(parent)
+                ensurePage("auto_push_settings")
+                return ctx.settings.mountSettings(parent)
+            end
+            opt.copyId=function()
+                ensurePage("auto_push_settings")
+                ctx.settings.copyId()
+            end
             M.ProfileUI.open(opt,key)
         elseif id=="equipmentGems" and M.UsesHeroGear() then
             local opt=M.HeroEquipmentOptions()
@@ -465,7 +473,7 @@ return function(M, ctx)
             require("hero_item_access_ui").open(M.HeroEquipmentOptions(),key)
         elseif id=="task" then
             local row=ctx.view.taskRows[1]
-            if row and row.item then row.panel.props.onClick() end
+            if row and row.item then row.activate() end
         elseif id=="auto" then
             if not active or not M.UsesHeroGear() then M.ShowWarning("请在主线实时战斗中使用");return end
             M.AutoUI=require("hero_auto_ui")
@@ -480,37 +488,27 @@ return function(M, ctx)
             M.WingUI.open(M.HeroEquipmentOptions())
         elseif id=="advance" or id=="world" or id=="wing" then
             M.ShowWarning(({advance="进阶",world="天命等级",wing="羽翼"})[id].."暂未开放",nil,nil,true)
-        elseif id=="bag" or id=="slot" or id=="layer" then
+        elseif id=="pendingGear" or id=="slot" or id=="layer" then
             if not active or (id~="layer" and not M.UsesHeroGear()) then
                 M.ShowWarning("请在主线实时战斗中使用",nil,nil,true)
                 return
             end
             local options=M.HeroEquipmentOptions()
-            if id=="bag" then
-                M.ShowPage(id)
-                if ctx.view.page_bag then ctx.view.page_bag:Destroy() end
-                options.pageWidth=W;options.bottomInset=GEO.bottomInset
-                ctx.view.page_bag=M.EquipmentUI.BuildBag(options)
-                ctx.view.stage:AddChild(ctx.view.page_bag)
-                M.RefreshSkillRedDot()
-            elseif id=="layer" then
+            if id=="layer" then
                 M.EquipmentUI.OpenLayerSelect(options)
-            else
-                local slot=ctx.view.homeSlots[key]
-                local model=require("hero_gear_view").state()
-                local compare=require("hero_compare")
-                for _,item in ipairs(model.pending) do
-                    if item.slot==key then compare.tick(options,nil,item.id);return end
-                end
-                local worn=model.equipped[key]
-                if worn then compare.tick(options,nil,worn,true)
-                else options.notify("尚未获得"..slot.label,"info") end
+                return
             end
+            if ctx.pageShown~="battle" then M.ShowPage("battle") end
+            local compare=require("hero_compare")
+            local model=require("hero_gear_view").state()
+            local slot=id=="slot" and key or nil
+            local item=compare.nextPending(model.pending,slot)
+            if item then compare.tick(options,nil,item.id)
+            elseif not slot then options.notify("暂无待处理装备，继续征战可获得装备","info")
+            elseif model.equipped[slot] then compare.tick(options,nil,model.equipped[slot],true)
+            else options.notify("尚未获得"..ctx.view.homeSlots[slot].label,"info") end
         else
-            if id=="monster_atlas" then ctx.view.atlasReturnPage="battle" end
             M.ShowPage(id)
-            if id=="pet" and ctx.pageShown=="pet" and GD.main.petGuideState=="legacy"
-                and not M.PetUI.testState and not M.PetUI.guide then M.PetUI.OpenGuide(false) end
         end
     end
 
@@ -539,41 +537,6 @@ return function(M, ctx)
         return bar
     end
 
-    function M.RefreshEvolutionTabs()
-        if not ctx.view.stage or not ctx.view.tabBar then return end
-        ctx.view.tabBar:Destroy();ctx.view.stage:AddChild(api.buildBottomTabs())
-        if ctx.pageShown=='evolution'and not M.Evolution.Unlocked(GD.session.run)then M.ShowPage('skill')
-        else M.ShowPage(ctx.pageShown)end
-        M.RefreshSkillRedDot()
-    end
-
-    function M.GMTestEvolutionGuide()
-        if not CloudSave.IsGM()or GD.session.mode~='main'or ctx.battleTestActive then return false end
-        M.EvolutionUI.OpenGuide(true)
-        return true
-    end
-
-    function M.GMTestPet()
-        if not CloudSave.IsGM() or GD.session.mode~='main' or ctx.battleTestActive then return false end
-        M.ShowPage('skill')
-        M.PetUI.BeginTest()
-        if ctx.view.stage and ctx.view.tabBar then ctx.view.tabBar:Destroy();ctx.view.stage:AddChild(api.buildBottomTabs()) end
-        M.ShowPage('pet')
-        M.RefreshPetMascot()
-        M.PetUI.OpenGuide(true)
-        return true
-    end
-
-    function M.GMEndPetTest()
-        if not CloudSave.IsGM() or not M.PetUI.testState then return false end
-        M.PetUI.CloseGuide()
-        if ctx.pageShown=='pet' then M.ShowPage('skill') end
-        M.PetUI.EndTest()
-        M.RefreshPetMascot()
-        M.RefreshEvolutionTabs()
-        return true
-    end
-
     function M.GMAddEquipmentFixture()
         if not CloudSave.IsLocalPreview() or not CloudSave.IsGM() or not GD.main
             or GD.session.mode~='main' or ctx.battleTestActive then return false end
@@ -591,37 +554,6 @@ return function(M, ctx)
         end
         M.RefreshAttr();M.RefreshTop()
         ctx.common.gameToast('已生成八件测试装备、八种 1 级符文各 20 个和 1000 符文精华');return true
-    end
-
-    function M.GMAddSkillBooks()
-        if not CloudSave.IsGM()or GD.session.mode~='main'or ctx.battleTestActive then return false end
-        local run=GD.session.run
-        if #run.bag+10>GD.cfg.global.bagCapacity then ctx.common.gameToast('请先留出10个技能背包空位',{variant='warning'});return false end
-        local pool,total={},0
-        for _,entry in ipairs(GD.cfg.monsters.boxes[1001])do
-            local item=entry.reward and GD.cfg.items[entry.reward[1]]
-            if entry.type==GD.cfg.types.drop.single and item and item.type==GD.cfg.types.item.skill_book
-                and GD.isDropEntryUnlocked(run,entry)and GD.itemQualityAllowed(run,entry.reward[1])then
-                pool[#pool+1]={sid=GD.cfg.skills.byId[item.parameter],weight=entry.prob};total=total+entry.prob
-            end
-        end
-        if total<=0 then return false end
-        local oldUid,oldUnread,oldMainUnread,oldExchange=GD.nextUid,run.skillBagUnread,GD.main.skillBagUnread,GD.main.exchangeUnlocked
-        local oldDex={};for k,v in pairs(run.dex)do oldDex[k]=v end
-        local oldCount=#run.bag
-        for _=1,10 do
-            local roll=ctx.synthRng:range(1,total)
-            for _,item in ipairs(pool)do roll=roll-item.weight;if roll<=0 then assert(GD.addSkillToBag(run,item.sid));break end end
-        end
-        run.skillBagUnread=true;GD.main.skillBagUnread=true
-        if not GD.SaveNow()then
-            for i=#run.bag,oldCount+1,-1 do table.remove(run.bag,i)end
-            for k in pairs(run.dex)do run.dex[k]=nil end;for k,v in pairs(oldDex)do run.dex[k]=v end
-            GD.nextUid=oldUid;run.skillBagUnread=oldUnread;GD.main.skillBagUnread=oldMainUnread;GD.main.exchangeUnlocked=oldExchange
-            ctx.common.gameToast('保存失败，未增加技能书',{variant='warning'});return false
-        end
-        M.RefreshBag();M.RefreshSkillRedDot();M.EvolutionUI.Refresh()
-        ctx.common.gameToast('已随机增加10本技能书（本次不触发自动合成）');return true
     end
 
     -- GM：给英雄资源账本加灵晶（测试期入口）。
@@ -652,7 +584,37 @@ return function(M, ctx)
         return true
     end
 
+    function buildPage.shentong()
+        local page=require("hero_fullscreen").mount(UI.Panel{id="hero_shentong",position="absolute",
+            top=0,left=0,width=W,height=ctx.height,onClick=function()end})
+        page.skillBottom=GEO.tabsTop
+        page.skillTop=math.max(GEO.sysTopInset,GEO.menuBottomInset-125,0)
+        return page
+    end
+    local function cityPage(id,color)
+        return UI.Panel{id=id,position="absolute",left=-GEO.OX,top=0,width=ctx.width,height=ctx.height,
+            alignItems="center",backgroundColor=color}
+    end
+    function buildPage.camp() return cityPage("camp_page","#B9EAF5") end
+    function buildPage.town() return cityPage("town_page","#b9e5ff") end
+    function buildPage.pet()
+        M.PetUI=require("pet_ui")
+        return M.PetUI.Build{
+            root=ctx.view.root,sw=ctx.width,sh=ctx.height,
+            back=function() M.ShowPage(M.UsesHeroGear() and "camp" or "battle") end,
+            bindPressFeedback=ctx.common.bindPressFeedback,
+            setupScroll=function(scroll)ctx.common.enableMousePanScroll(scroll);ctx.common.enableScrollInertia(scroll)end,
+            notify=function(message,kind)M.ShowTips(message,TipStyle.Color(kind or 'warning'),nil,true)end,
+            changed=function(formation)
+                M.RefreshPetRedDot()
+                if formation then M.RefreshPetMascot() end
+            end}
+    end
+
     function M.ShowPage(id,openSummon,preparingHome)
+        -- 历史页名仍可能来自返回路径，统一回到可用页面。
+        if id=="bag" or id=="monster_atlas" or id=="gem" then id="battle" end
+        if id=="skill_tree" or id=="evolution" then id="skill" end
         -- 首次排版发生在加载遮罩下，只有玩家主动切页时才取消等待。
         if not preparingHome then Loading.cancel() end
         if M.WarehouseUI then M.WarehouseUI.close() end
@@ -670,7 +632,7 @@ return function(M, ctx)
         if ctx.view.root then require("hero_item_access_ui").close(ctx.view.root) end
         if M.EquipmentUI then M.EquipmentUI.World.close() end
         if id=="battle" and (GD.session.mode~="main" or not M.EquipmentEnabled() or not M.realtimeMode()) then id="attr" end
-        if id=="skill" or (id=="skill_tree" and M.UsesHeroGear()) then
+        if id=="skill" or id=="shentong" then
             local actor=M.UsesHeroGear() and GD.main.heroResources.actor
             local c=require("hero_skill_config")
             if actor and tonumber(actor.profession)==c.job then
@@ -679,26 +641,13 @@ return function(M, ctx)
                     return
                 end
                 id="shentong"
-            else id="skill_tree" end
-        end
-        if id=='gem' and not GD.SkillGemUnlocked(GD.session.run) then
-            M.ShowWarning('通关第 '..tostring(GD.cfg.gems.settings.unlockLayer-1)..' 层后解锁技能宝石',nil,nil,true)
-            return
-        end
-        if id=='skill_tree' and not GD.IsSkillTreeUnlocked(GD.session.run) then
-            M.ShowWarning(GD.skillTreeUnlockHint,nil,nil,true)
-            return
-        end
-        if id~='pet' then M.PetUI.CancelUpgradeHold() end
-        if id=='evolution'and not M.Evolution.Unlocked(GD.session.run)then
-            M.ShowWarning('主线达到第 '..tostring(M.Evolution.config.unlockLayer)..' 层后解锁进化',nil,nil,true)
-            return
+            else
+                M.ShowWarning("请在主线征战中使用神通",nil,nil,true)
+                return
+            end
         end
         if id=='pet' and not M.CampPetUnlocked() then
             M.ShowWarning("灵宠尚未解锁",nil,nil,true);return
-        end
-        if id=='monster_atlas' and not M.MonsterAtlasUI.Unlocked(GD.main and GD.main.bestLayer) then
-            M.ShowWarning("妖兽图鉴尚未解锁",nil,nil,true);return
         end
     --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
         if id == "arena" then
@@ -717,24 +666,16 @@ return function(M, ctx)
         local title,groups
         if id=="camp" then title,groups="洞府",require("hero_camp_ui").atlases
         elseif id=="town" then title,groups="主城",require("hero_town_ui").atlases
-        elseif id=="shentong" or id=="skill_tree" then title,groups="神通",{"hero_skills"}
-        elseif id=="monster_atlas" then title,groups="妖兽图鉴",{"monster_icon"} end
+        elseif id=="shentong" then title,groups="神通",{"hero_skills"} end
         if groups and Loading.wait(ctx.view.root,title,groups,function() M.ShowPage(id,openSummon) end) then return end
-        if id~='pet' and M.PetUI.guide then M.PetUI.CloseGuide() end
         local pt0 = time:GetElapsedTime()
         if ctx.battleTestActive and id ~= "battle_test" then M.StopBattleTest() end
         if id ~= ctx.pageShown then
-            ctx.inventory.cancelActiveDrag()
             M.CloseSkillTip()
             if ctx.pageShown=="battle" then M.ClearDropFlights() end
         end
         if id ~= "attr" then
             for _, row in pairs(ctx.view.attrRows or {}) do row.flash:Stop() end
-        end
-        if id ~= 'skill_tree' then
-            M.SkillPointFly.Clear(ctx.view.skillPointFlights)
-            ctx.view.pendingSkillPointFlights={}
-            M.SkillTreeUI.CancelPendingPoints()
         end
         if id=="shentong" and ctx.pageShown~="shentong" then
             ctx.view.shentongReturnPage=ctx.pageShown
@@ -742,13 +683,14 @@ return function(M, ctx)
         if ctx.pageShown=="pet" and id~="pet" then M.PetUI.StopEntry() end
         if ctx.pageShown=="town" and id~="town" then placeTownTabs(0,GEO) end
         if id~="battle" then parkPages(false) end
+        ensurePage(id)
         ctx.pageShown = id
         if ctx.view.tabBar then ctx.view.tabBar:SetVisible(id~="pet") end
         if ctx.view.page_camp then
             ctx.view.page_camp:SetVisible(id=="camp")
             if id=="camp" then M.ShowCamp() end
         end
-        ctx.view.page_town:SetVisible(id=="town")
+        if ctx.view.page_town then ctx.view.page_town:SetVisible(id=="town") end
         if id=="town" then showTown() end
         if ctx.view.page_shentong then
             ctx.view.page_shentong:SetVisible(id=="shentong")
@@ -777,76 +719,30 @@ return function(M, ctx)
                 ctx.view.page_shentong:ClearChildren()
             end
         end
-        if ctx.view.atlasSceneDismiss then ctx.view.atlasSceneDismiss:SetVisible(id == "monster_atlas") end
-        -- The evolution prototype is taller than the original pages. Keep the
-        -- equipped combat slots above its frame instead of clipping their bottom.
-        if ctx.view.equipArea then
-            local tall=(id=='evolution' and ctx.view.page_evolution)
-            M.LayoutHome(id,tall)
-        end
-    --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
-        for _, pid in ipairs({ "attr", "skill", "gem", "rank", "arena", "battle_test", "battle_test_scenarios", "battle_test_custom", "auto_push_settings" }) do
-    ]====]
-        for _, pid in ipairs({ "battle", "attr", "bag", "pet", "skill", "skill_tree", "gem", "rank", "evolution", "monster_atlas", "battle_test", "battle_test_scenarios", "battle_test_custom", "auto_push_settings" }) do
+        if ctx.view.equipArea then M.LayoutHome(id) end
+        for _,pid in ipairs({"battle","attr","pet","rank","battle_test","battle_test_scenarios","battle_test_custom","auto_push_settings"}) do
             if ctx.view["page_" .. pid] then
-                ctx.view["page_" .. pid]:SetVisible(pid == id or (pid=='skill_tree' and id=='gem'))
+                ctx.view["page_" .. pid]:SetVisible(pid == id)
             end
         end
         if id=="battle" then parkPages(true) end
-        M.RefreshHeroPanel()
-        M.SkillTreeUI.SetTreeContentVisible(id=='skill_tree')
-        M.RefreshSkillGemAccess()
-        if ctx.view.skillTreeTab and ctx.view.skillGemTab then
-            ctx.view.skillTreeTab:SetStyle{backgroundColor=id=='skill_tree' and {195,66,42,255} or {248,230,201,255},
-                borderColor=id=='skill_tree' and {135,50,27,255} or {169,127,84,255},
-                backgroundGradient={type='linear',direction='to-bottom',
-                    from=id=='skill_tree' and {232,107,75,255} or {255,247,230,255},
-                    to=id=='skill_tree' and {173,47,31,255} or {231,201,160,255}}}
-            ctx.view.skillGemTab:SetStyle{backgroundColor=id=='gem' and {195,66,42,255} or {248,230,201,255},
-                borderColor=id=='gem' and {135,50,27,255} or {169,127,84,255},
-                backgroundGradient={type='linear',direction='to-bottom',
-                    from=id=='gem' and {232,107,75,255} or {255,247,230,255},
-                    to=id=='gem' and {173,47,31,255} or {231,201,160,255}}}
-            ctx.view.skillTreeTabLabel:SetStyle{fontColor=id=='skill_tree' and {255,255,255,255} or ctx.common.colors.ink}
-            ctx.view.skillGemTabLabel:SetStyle{fontColor=id=='gem' and {255,255,255,255} or ctx.common.colors.ink}
-        end
+        if id=="attr" then M.RefreshAttrImmediate() else M.RefreshHeroPanel() end
         local pt1 = time:GetElapsedTime()
-        local group={camp="camp",bag="camp",pet="camp",skill_tree="skill",gem="skill",shentong="skill",
-            town="town",rank="town",evolution="town",monster_atlas="adventure"}
+        local group={camp="camp",pet="camp",shentong="skill",town="town",rank="town"}
         ctx.view.selectTab(group[id] or "battle")
         M.RefreshHeroHome()
         M.RefreshTasks()
         local pt2 = time:GetElapsedTime()
         if id == "rank" then M.RefreshRank() end
-        if id=='evolution'then M.EvolutionUI.OnShown()end
         if id=='pet' then
             M.PetUI.OnShown()
             if openSummon=="pet" or openSummon=="petBook" then
                 require("hero_pet_ui").openTab(M.PetUI.roster,openSummon=="pet" and 2 or 3)
             end
         end
-        if id=='monster_atlas'then M.MonsterAtlasUI.OnShown()end
-        if id=='skill_tree' then M.SkillTreeUI.OnShown()
-        elseif id=='gem' then M.SkillTreeUI.RefreshPoints() end
     --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
         if id == "arena" then M.RefreshArena() end
     ]====]
-        if id == "gem" then
-            local run = GD.session.run
-            if run and run.gemBagUnread then
-                run.gemBagUnread = false
-                if GD.session.mode == "main" then GD.main.gemBagUnread = false; GD.SaveNow() end
-            end
-            M.RefreshSkillRedDot(); M.RefreshGemBag()
-        end
-        if id == "skill" then
-            local run = GD.session.run
-            if run and run.skillBagUnread then
-                run.skillBagUnread = false
-                if GD.session.mode == "main" then GD.main.skillBagUnread = false; GD.SaveNow() end
-            end
-            M.RefreshSkillRedDot(); M.RefreshBag()
-        end
         if id == "battle_test" or id == "battle_test_scenarios" then M.RefreshBattleTest() end
         if id == "battle_test_custom" then M.RefreshBattleTestCustom() end
         -- 设置页可能停留很久，打开时先按最新累计刷一次，不必等下一秒的采样。

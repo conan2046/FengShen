@@ -16,8 +16,8 @@ return function(M, ctx)
     api.fpsTimer = 0
 
     function api.refreshAutoStatsHud()
-        if M.frameRefreshPending then M.frameRefreshPending.autoStats = true; return end
         if not ctx.view.autoStatsLabel then return end
+        if M.frameRefreshPending then M.frameRefreshPending.autoStats = true; return end
         if not ctx.common.showGmSettings() or not CloudSave.IsGM() then
             ctx.view.autoStatsLabel:SetText("")
             ctx.view.autoStatsLabel:SetVisible(false)
@@ -63,8 +63,6 @@ return function(M, ctx)
         GD.RequestCombatSave(run)
         if (pointsChanged or skillsChanged) and M.RefreshAttr then M.RefreshAttr() end
         if skillsChanged and M.RefreshEquip then M.RefreshEquip() end
-        if skillsChanged and M.RefreshBag then M.RefreshBag() end
-        if skillsChanged and ctx.pageShown == 'skill_tree' and M.SkillTreeUI then M.SkillTreeUI.Refresh() end
         if M.RefreshTop then M.RefreshTop() end
         return true
     end
@@ -544,7 +542,6 @@ return function(M, ctx)
                 M.ShowChoice("确认重置进度", "将清除主线与试炼进度、境界、装备、属性分配、技能、宝石及主线击杀和死亡计数，此操作无法撤销。", "确认重置", function()
                     if not CloudSave.IsGM() then return end
                     if ctx.battleTestActive then M.StopBattleTest() end
-                    if M.PetUI.testState then M.GMEndPetTest() end
                     local reset, reason = GD.ResetPlayerProgress()
                     if not reset then ctx.common.gameToast(reason or '重置失败', {duration=2,variant='warning'}); return end
                     resetAutoPushStats()
@@ -554,22 +551,6 @@ return function(M, ctx)
                 end)
             end
             ctx.common.bindPressFeedback(assert(instance:Find("gm_reset")))
-            local evolutionTests=UI.Row{height=64,gap=14,flexShrink=0}
-            for _,test in ipairs({{'gm_evolution_guide','测试进化引导',function()M.GMTestEvolutionGuide()end},
-                {'gm_skill_books_10','随机增加10本技能书',function()M.GMAddSkillBooks()end}})do
-                local btn=UI.Button{id=test[1],text=test[2],width=430,height=58,fontSize=22,
-                    backgroundColor=ctx.common.rgba(ctx.common.colors.navy),fontColor=ctx.common.rgba(ctx.common.colors.white),onClick=test[3]}
-                ctx.common.bindPressFeedback(btn);evolutionTests:AddChild(btn)
-            end
-            assert(instance:Find('settings_content')):AddChild(evolutionTests)
-            local petTests=UI.Row{height=64,gap=14,flexShrink=0}
-            local petTestButton=UI.Button{id='gm_pet_test',text='测试宠物',width=210,height=58,fontSize=22,
-                backgroundColor=ctx.common.rgba(ctx.common.colors.navy),fontColor=ctx.common.rgba(ctx.common.colors.white),onClick=function()M.GMTestPet()end}
-            ctx.common.bindPressFeedback(petTestButton);petTests:AddChild(petTestButton)
-            local petTestEndButton=UI.Button{id='gm_pet_test_end',text='结束宠物测试',width=210,height=58,fontSize=22,
-                backgroundColor=ctx.common.rgba(ctx.common.colors.navy),fontColor=ctx.common.rgba(ctx.common.colors.white),onClick=function()M.GMEndPetTest()end}
-            ctx.common.bindPressFeedback(petTestEndButton);petTests:AddChild(petTestEndButton)
-            assert(instance:Find('settings_content')):AddChild(petTests)
             local equipmentTests=UI.Row{height=64,gap=14,flexShrink=0}
             local equipmentTestButton=UI.Button{id='gm_equipment_test',text='生成装备符文测试套装',width=430,height=58,fontSize=22,
                 backgroundColor=ctx.common.rgba(ctx.common.colors.navy),fontColor=ctx.common.rgba(ctx.common.colors.white),onClick=function()M.GMAddEquipmentFixture()end}

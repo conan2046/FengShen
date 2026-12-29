@@ -195,7 +195,6 @@ return function(M, ctx)
         local granted = GD.rollDropBox(ctx.synthRng, tempRun, 1001, 0)
         ctx.settings.applyConfiguredAutoBuild(GD.session.run)
         GD.SaveNow()
-        M.RefreshBag()
         for _, g in ipairs(granted) do
             if g.skillId and GD.skillsById[g.skillId] then
                 ctx.common.gameToast("获得技能书", { duration = 2.5, skillId = g.skillId })

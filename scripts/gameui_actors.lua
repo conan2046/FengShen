@@ -367,7 +367,7 @@ return function(M, ctx)
     function M.RefreshPetMascot(activePet, fromBattle)
         if ctx.view.petMascot then ctx.view.petMascot:Destroy(); ctx.view.petMascot=nil end
         ctx.view.petHpFill,ctx.view.petHpLabel=nil,nil
-        local state=M.PetUI.testState or (GD.main and GD.main.pets)
+        local state=GD.main and GD.main.pets
         if not fromBattle then activePet=M.rt and M.rt.activePet end
         local petId=(fromBattle or M.rt) and ctx.battle and ctx.battle.petId or (state and state.equipped)
         if activePet then petId=activePet.id end
@@ -398,12 +398,7 @@ return function(M, ctx)
                     activePet.reference.def,activePet.hp,activePet.maxHp),nil,nil,true)
                 return
             end
-            local effect=state and state.pets[petId] and M.Pets.Effect(petId,state.pets[petId].level)
-                or (ctx.battle and ctx.battle.petId==petId and ctx.battle.petRate)
-            local level=state and state.pets[petId] and state.pets[petId].level
-                or (ctx.battle and ctx.battle.petId==petId and ctx.battle.petLevel)
-            local bounds=mascot:GetAbsoluteLayout()
-            M.ShowPetTip(petId,effect,level,bounds.x+bounds.w/2,bounds.y+bounds.h/2,bounds.h)
+            M.ShowTips(def.name,nil,nil,true)
         end
         -- 所有宠物共用轻微浮动，保持在战场固定位置。
         mascot:Animate{keyframes={[0]={translateY=0},[1]={translateY=-8}},

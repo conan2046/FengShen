@@ -8,7 +8,7 @@ local slots={}
 for _,row in ipairs(E.config.slots) do slots[row.id]=row.name end
 local M={}
 local queue,overlay={},nil
-local page,stage,homeWindow
+local page,stage,homeWindow,lastKept
 local batchSize=6
 
 local function describe(item,affixInfo)
@@ -48,15 +48,28 @@ end
 local function discardHome()
     if homeWindow then homeWindow:Destroy();homeWindow=nil end
 end
-function M.clear() close();discardHome();queue={} end
+function M.clear() close();discardHome();queue={};lastKept=nil end
 
--- 征战详情随页面一起收起，保留试穿方向和原实例。行囊重建时不沿用旧控件。
+-- 点空白暂存后，再次查看可轮到下一件。只移动浏览位置，不改存档或掉落顺序。
+function M.nextPending(items,slot)
+    local first,after
+    for _,item in ipairs(items) do
+        if not slot or item.slot==slot then
+            if after then return item end
+            first=first or item
+            after=item.id==lastKept
+        end
+    end
+    return first
+end
+
+-- 征战详情随页面一起收起，保留试穿方向和原实例。
 function M.showPage(id,host)
     stage=host
     if id==page then return end
     if overlay and page=="battle" then
         homeWindow,overlay=overlay,nil
-        -- 摘下后，行囊查找同名按钮或引导节点时不会命中旧卡片。
+        -- 摘下后，其他页面查找同名按钮或引导节点时不会命中旧卡片。
         stage:RemoveChild(homeWindow)
     else
         close()
@@ -163,19 +176,16 @@ function M.tick(opt,affixInfo,selected,inspect)
             else ok=change(action,id,oldId) end
             if ok then
                 close()
-                -- 在行囊中处理过同一部位，返回时不能再显示旧比较。
-                if homeWindow and homeWindow.slot==slot and (action~="dismantle" or homeWindow.candidateId==id) then
-                    if homeWindow.candidateId and homeWindow.candidateId~=id then
-                        M.enqueue({{id=homeWindow.candidateId}})
-                    end
-                    discardHome()
-                end
                 if opt.changed then opt.changed(action,current) end
             end
         end
         local function choose(kind)
             if not active() or waiting then return end
-            if kind=="keep" then close();return end
+            if kind=="keep" then
+                if adapter then lastKept=id end
+                close()
+                return
+            end
             if kind=="toggle" or (kind=="equip" and worn and not auto) then
                 if kind=="toggle" then
                     local main=GD.main
@@ -211,7 +221,12 @@ function M.tick(opt,affixInfo,selected,inspect)
         end
         window=render(opt,{worn=swapped and right or left,new=swapped and left or right,
             delta=swapped and -delta or delta,auto=auto},choose,stage)
-        window.slot,window.candidateId=slot,id
+        -- 手动查看的实例可能还在自动展示队列里，避免暂存后立即再弹同一件。
+        if adapter and selected then
+            for i,entry in ipairs(queue) do
+                if entry.id==id then table.remove(queue,i);break end
+            end
+        end
         overlay=window
     end
     show()

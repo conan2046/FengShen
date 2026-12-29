@@ -46,8 +46,8 @@ topic(1,"advance",nil,"image/fengshen_ui/action_2.png","境界进阶","等级到
     "点征战右侧的进阶，查看本境界的三项目标。",
     "分别领取达成奖励，达到等级上限后再晋升。",
     "若目标是天命等级，记得在征战提升天命。")
-topic(1,"bag",nil,"atlas:common:image__fengshen_ui__nav_battle_normal","装备更换","新装备要穿戴还是分解？","看行囊",
-    "在行囊对比新旧装备的属性和战力变化。",
+topic(1,"pendingGear",nil,"atlas:common:image__fengshen_ui__nav_battle_normal","装备更换","新装备要穿戴还是分解？","看装备",
+    "在征战点装备格，对比新旧装备的属性和战力变化。",
     "先补空位，再看同部位替换后的得失。",
     "确认用不上的装备再分解，可回收灵晶。")
 topic(1,"world",nil,10,"天命等级","怎样提高掉落装备的品质？","看天命",

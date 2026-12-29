@@ -53,18 +53,23 @@ local function badge(cell)
     return foot,cell==1 and fx.spin(foot,face,center,icon)
 end
 
-function M.home(page,go,feedback,legacy,summary)
-    page:AddChild(legacy)
+function M.home(page,go,feedback,makeLegacyFrame,summary)
     page:AddChild(summary)
-    local head=UI.Row{height=98,alignItems="center",paddingHorizontal=12,gap=20}
-    head:AddChild(text(nil,"随身装备",40))
-    head:AddChild(UI.Panel{flexGrow=1})
-    local profile=UI.Panel{id="legacy_hero_profile",width=236,height=64,borderRadius=30,
-        backgroundColor={137,65,26,255},borderWidth=3,borderColor=gold,alignItems="center",
-        justifyContent="center",onClick=function()go("attr")end}
-    profile:AddChild(text(nil,"角色属性  >",26,white))
-    head:AddChild(profile)
-    legacy:AddChild(head)
+    local legacy
+    local function buildLegacyHeader()
+        legacy=makeLegacyFrame()
+        legacy:SetStyle{top=0}
+        page:InsertChild(legacy,1)
+        local head=UI.Row{height=98,alignItems="center",paddingHorizontal=12,gap=20}
+        head:AddChild(text(nil,"随身装备",40))
+        head:AddChild(UI.Panel{flexGrow=1})
+        local profile=UI.Panel{id="legacy_hero_profile",width=236,height=64,borderRadius=30,
+            backgroundColor={137,65,26,255},borderWidth=3,borderColor=gold,alignItems="center",
+            justifyContent="center",onClick=function()go("attr")end}
+        profile:AddChild(text(nil,"角色属性  >",26,white))
+        head:AddChild(profile)
+        legacy:AddChild(head)
+    end
     local grid=UI.Panel{position="absolute",left=65,top=130,height=350,width=950}
     local slots={}
     for order,v in ipairs(M.slots) do
@@ -168,7 +173,8 @@ function M.home(page,go,feedback,legacy,summary)
         refreshWing(active and state.source)
         if compact~=modern then
             compact=modern
-            legacy:SetVisible(not modern)
+            if not modern and not legacy then buildLegacyHeader() end
+            if legacy then legacy:SetVisible(not modern) end
             summary:SetVisible(modern)
             grid:SetStyle{top=modern and 206 or 130}
             -- 加宽三组文字和热区，保留原按钮中心间距。
@@ -212,7 +218,7 @@ end
 
 local menus={
     legacyCamp={{"pet","灵宠"},{"attr","角色属性"}},
-    adventure={{"layer","选择关卡"},{"monster_atlas","妖兽图鉴"}},
+    adventure={{"layer","选择关卡"}},
 }
 
 local openMenu

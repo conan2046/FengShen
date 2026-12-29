@@ -48,30 +48,12 @@ return function(M, ctx)
                 ctx.autoWaveDamage = ctx.autoWaveDamage + math.max(0, dmg or 0)
             end
         end
-        ctx.battle.events.onSkillPoint = function(count,monster,firstUnlock)
-            local from=monster and monster._w and monster._w:GetAbsoluteLayoutForHitTest()
-            local switchToSkills=firstUnlock and not M.UsesHeroGear()
-            local animate=(switchToSkills or ctx.pageShown=='skill_tree') and from and from.w>0 and from.h>0
-            if animate then M.SkillTreeUI.BeginPendingPoints(count) end
-            if firstUnlock then
-                local tab=ctx.view.tabBtns and ctx.view.tabBtns.skill
-                if tab then
-                    if tab.ic then tab.ic:SetStyle{opacity=1,imageTint={255,255,255,255}} end
-                end
+        ctx.battle.events.onSkillPoint = function(_,_,firstUnlock)
+            if firstUnlock and ctx.battle then
+                ctx.battle:applyPassives()
+                ctx.battle:syncUnlockedSkillStates()
                 M.RefreshEquip()
-                if ctx.battle then ctx.battle:applyPassives(); ctx.battle:syncUnlockedSkillStates() end
-                -- 新主线留在征战页，避免解锁技能树后挡住首通奖励及后续掉落。
-                if switchToSkills then M.ShowPage('skill_tree') else M.RefreshSkillRedDot() end
-            else
-                M.SkillTreeUI.RefreshPoints()
-                if ctx.pageShown=='skill_tree' and not ctx.inventory.dragCtx:IsDragging() then M.SkillTreeUI.Refresh() end
             end
-            if animate then
-                ctx.view.pendingSkillPointFlights=ctx.view.pendingSkillPointFlights or {}
-                ctx.view.pendingSkillPointFlights[#ctx.view.pendingSkillPointFlights+1]={
-                    x=from.x+from.w/2,y=from.y+from.h/2,count=count,elapsed=0,layoutFrames=0}
-            end
-            if not ctx.battleTestActive then ctx.common.gameToast('获得技能点 ×'..tostring(count),{duration=2}) end
         end
         ctx.battle.events.onKill = function(m)
             if not ctx.battleTestActive and not ctx.view.activity then
@@ -109,9 +91,6 @@ return function(M, ctx)
             if ctx.view.activity then return end
             M.RefreshAttr()
             M.RefreshTop()
-        end
-        ctx.battle.events.onMonsterAtlasDrop = function()
-            if ctx.pageShown=='monster_atlas' then M.MonsterAtlasUI.Refresh(false) end
         end
         ctx.battle.events.onWaveClear = function(w)
             if not ctx.battleTestActive then
@@ -272,8 +251,6 @@ return function(M, ctx)
                 ctx.settings.applyConfiguredAutoBuild(ctx.battle.run)
                 M.SaveCheck()
             end
-            M.RefreshSkillRedDot()
-            if ctx.pageShown == "skill" then M.RefreshBag() end
             local it = GD.cfg.items[itemId]
             local name = it and it.name or ("#" .. tostring(itemId))
             if ctx.battleTestActive then ctx.simulation.appendBattleTestLog("获得掉落：" .. name) end
@@ -289,16 +266,6 @@ return function(M, ctx)
             local from=monster and monster._w and monster._w:GetAbsoluteLayoutForHitTest()
             if from and from.w>0 and from.h>0 then
                 return {x=from.x+from.w/2,y=from.y+from.h/2}
-            end
-        end
-        ctx.battle.events.onGemDrop = function(gemId, monster)
-            if ctx.battleTestActive then return end
-            M.RefreshSkillRedDot()
-            if ctx.pageShown == "gem" then M.RefreshGemBag() end
-            local gem = GD.gemsById[gemId]
-            if gem then
-                local quality=GD.qById[gem.quality] or GD.qById.q1
-                M.FlyDropToBag(dropOrigin(monster),{frame=quality.frame,icon=gem.icon})
             end
         end
         ctx.battle.events.onGemDropFailed = function(reason)
@@ -317,7 +284,6 @@ return function(M, ctx)
                 end
             end
             if result.autoEquipped then M.RefreshHeroHome() end
-            if ctx.pageShown=='bag' and M.EquipmentUI then M.EquipmentUI.RefreshBag() end
             if result.error then ctx.common.gameToast(result.error, {duration=2,variant='warning'}) end
             if result.items and #result.items > 0 then
                 local origin=dropOrigin(monster)
@@ -332,8 +298,6 @@ return function(M, ctx)
                             ctx.view.pendingEquipmentFlights=ctx.view.pendingEquipmentFlights or {}
                             ctx.view.pendingEquipmentFlights[#ctx.view.pendingEquipmentFlights+1]={
                                 x=origin.x,y=origin.y,slot=item.slot,visual=visual,frames=0}
-                        else
-                            M.FlyDropToBag(origin,visual)
                         end
                     end
                 end
@@ -341,9 +305,6 @@ return function(M, ctx)
                     M.EquipmentUI.QueueRecommendations(result.items,defer and origin or nil)
                 end
             end
-        end
-        ctx.battle.events.onPetEssence = function()
-            if not ctx.battleTestActive and ctx.pageShown=='pet' then M.PetUI.Refresh() end
         end
         ctx.battle.events.onActivePet = function(kind,pet,other,hit)
             if kind=='begin' then M.RefreshPetMascot(pet,true);return end
@@ -381,19 +342,15 @@ return function(M, ctx)
             GD.TryAutoSynthesize(ctx.battle.run, "skill", ctx.synthRng)
             GD.TryAutoSynthesize(ctx.battle.run, "gem", ctx.synthRng)
             M.FlushAutoSynthesis()
-            if ctx.view.refreshSynthBox then ctx.view.refreshSynthBox() end
-            if ctx.view.refreshGemSynthBox then ctx.view.refreshGemSynthBox() end
             M.SaveCheck()
             if GD.session.mode == "main" then GD.UploadCounterRank("kills"); GD.UploadCounterRank("deaths") end
             ctx.settings.applyConfiguredAutoBuild(ctx.battle.run) -- 新解锁技能槽时，用已有技能立即补齐流派槽位。
-            M.RefreshEquip()   -- bestLayer 提升后，新解锁的技能槽需从锁链图恢复为可用状态
-            M.RefreshSkillGemAccess()
-            M.RefreshSkillRedDot()
-            M.RefreshTop()     -- 到达解锁层时立即显示图鉴入口。
-            if newLayer==M.Pets.config.unlockLayer and GD.session.mode=='main' then M.RefreshEvolutionTabs() end
+            M.RefreshEquip()
+            M.RefreshTop()
             M.RefreshPetMascot()
-            M.RefreshPetRedDot()
-            if ctx.pageShown=='pet' then M.PetUI.Refresh() end
+            if ctx.view.camp and newLayer==M.Pets.config.unlockLayer then
+                ctx.view.camp.setUnlocked("pet",M.CampPetUnlocked())
+            end
             if GD.main.cloudSaveMode == "layer" then
                 if M.rt and M.frameRefreshPending then M.frameRefreshPending.combatSync=GD.main
                 else CloudSave.Push("auto") end
