@@ -434,8 +434,8 @@ return function(M, ctx)
                         -- 出手前冲：近战怪向左扑 30px、远程怪后坐 14px，与主角前冲同步可读
                         left = left + M.rtLungeOff(m)
                         m._rtShownX, m._rtShownY = left, top
-                        -- 入场淡入：出生 0.45 秒内由 0 渐显到 1，避免新怪瞬间弹出。
-                        if (m._rtOpacity ~= 1 or m.rt.spawnDt < 0.45) then
+                        -- 分批怪物从屏幕外跑入，只有其他出场方式需要原地渐显。
+                        if not m.rt.entryStart and (m._rtOpacity ~= 1 or m.rt.spawnDt < 0.45) then
                             local op = math.min(1, m.rt.spawnDt / 0.45)
                             if op ~= m._rtOpacity then
                                 m._rtOpacity = op

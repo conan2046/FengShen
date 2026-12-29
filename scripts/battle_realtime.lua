@@ -41,7 +41,9 @@ local EnemyEffects = require("hero_enemy_effects")
 ---@field atkTimer number 距下次出手的剩余时间（秒）
 ---@field ranged boolean 是否远程
 ---@field walkSpeed number 逼近速度（逻辑单位/秒）
----@field spawnDt number 出场累计时间（UI 淡入）
+---@field spawnDt number 出场累计时间
+---@field entryStart? number 分批怪物从屏外跑入的起点，相对主角锚点
+---@field entering? boolean 尚未进入可受击区域
 ---@field walkAcc number 行走累计时间（UI 步频相位）
 
 ---@class BattleRealtime 横版推图即时制引擎实例（由 M.new(core) 创建）
@@ -268,17 +270,22 @@ function M:spawnCurrentWave(first)
     local mons = core.monsters or {}
     local base = self.distance + RULES.spawnAhead
     local tier = core.waveType
+    local group = core.heroGear and core.heroGear.crowd
+    local formation = group and group.rules or RULES.crowd
     -- 波内逻辑秒起点：waveRound 由此折算，供技能波内延迟判断。
     if not first then core.waveStartRound = core.round or 0 end
     for slot=first or 1,#mons do
         local mon,i=mons[slot],slot-(first or 1)+1
         local monTier = mon.tier or tier
         local crowd = core.run.mode=='main' and monTier=='normal' and #mons>3
-        local row = crowd and ((i-1)%RULES.crowd.rows) or 0
+        local column = math.floor((i-1)/formation.rows)
+        local row = crowd and ((i-1)%formation.rows) or 0
+        -- 四只一列，前后列错开半行，沿用原有八条显示车道。
+        if group then row=row*2+column%2 end
         local jitterX = crowd and math.floor((core.rng:float()*2-1)*RULES.crowd.positionJitterX) or 0
         local jitterY = crowd and math.floor((core.rng:float()*2-1)*RULES.crowd.positionJitterY) or 0
         local groundOffset = crowd and (RULES.crowd.frontOffset-row*RULES.crowd.rowSpacing+jitterY) or 0
-        local ahead = base + (crowd and math.floor((i-1)/RULES.crowd.rows)*RULES.crowd.columnSpacing
+        local ahead = base + (crowd and column*formation.columnSpacing
             or (i-1)*RULES.monsterStride)
         -- 怪物 AI 独立 CD 通道：刷出时随机固化「个体抖动」，此后该怪的出手
         -- 周期 = RULES.monsterAtkCadence(tier, 自身 spd, 抖动)，只随自身属性
@@ -299,16 +306,18 @@ function M:spawnCurrentWave(first)
             skillTimer = special and special.interval or nil,
             ranged = mon.ranged == true,
             walkSpeed = RULES.monsterWalkFor(monTier),
-            spawnDt = 0.0,                    -- 出场时间（UI 表现层用：淡入）
+            spawnDt = 0.0,
+            entryStart = group and formation.entryStart+(column*formation.columnSpacing+jitterX)*formation.farScale,
             walkAcc = 0.0,                    -- 行走累计时间（UI 表现层用：步频相位）
             crowdRow = row,
             isCrowd = crowd,
-            crowdSpacing = crowd and RULES.crowd.columnSpacing*0.65 or nil,
+            crowdSpacing = crowd and formation.columnSpacing*0.65 or nil,
             crowdOffsetX = jitterX,
             laneGroundOffset = groundOffset,
             laneTargetY = -40+groundOffset,
         }
     end
+    if group then self:updateSwordTargetLanes(0) end
     if first then return end -- 只初始化增援，保留同一战场原有单位的血量、位置和冷却。
     self:emit("onWaveBegin", core.wave, tier, mons)
     print(string.format("[RT] spawn layer=%d wave=%d/%d tier=%s count=%d atD=%.0f",
@@ -363,19 +372,34 @@ function M:updateSwordTargetLanes(dt)
     end)
     local widths={normal=150,elite=200,strong=220,boss=300}
     local previous,previousWidth={},{}
+    local group=self.core.heroGear and self.core.heroGear.crowd
     for _,m in ipairs(ordered) do
         local width=(widths[m.tier] or (#ordered==1 and 200 or 150))*(m.rt.bodyScale or 1)
         local row=m.rt.crowdRow or 0
         local origin=M.screenOrigin(self)
-        local desired=math.max(40,m.rt.wx+RULES.visualCenterOffset-origin+(m.rt.crowdOffsetX or 0))
+        local rel=m.rt.wx-origin+(m.rt.crowdOffsetX or 0)
+        -- 分批怪潮的远端压入可视区，飞剑与模型共用落点。AI、技能范围仍用原世界距离。
+        if group and rel>RULES.engageGap then
+            rel=RULES.engageGap+(rel-RULES.engageGap)*group.rules.farScale
+        end
+        local desired=math.max(40,rel+RULES.visualCenterOffset)
         local spacing=m.rt.isCrowd and m.rt.crowdSpacing
             or ((previousWidth[row] or width)+width)*0.52
         if previous[row] then desired=math.max(desired,previous[row]+spacing) end
-        local current=m.rt.laneRel
-        if current==nil then current=desired end
+        local current=m.rt.laneRel or desired
         local maxStep=math.max(180,m.rt.walkSpeed or 0)*math.max(0,dt or 0)
-        local step=math.max(-maxStep,math.min(maxStep,desired-current))
+        local step
+        if group and m.rt.entryStart and m.rt.spawnDt<group.rules.entrySeconds then
+            -- 从屏外跑入并逐渐减速，结束时衔接正在移动的车道。后列起点更靠右。
+            local left=1-m.rt.spawnDt/group.rules.entrySeconds
+            step=desired+(m.rt.entryStart-desired)*left*left-current
+        else
+            step=math.max(-maxStep,math.min(maxStep,desired-current))
+        end
         m.rt.laneRel=current+step
+        if group and m.rt.entering~=false then
+            m.rt.entering=m.rt.laneRel>group.rules.visibleAt and m.rt.spawnDt<group.rules.entrySeconds
+        end
         m.rt.laneWorldX=origin+m.rt.laneRel
         m.rt.laneMoving=math.abs(step)>0.001
         previous[row],previousWidth[row]=desired,width
@@ -951,11 +975,18 @@ function M:updateCombat(dt)
         end
     end
 
-    -- 4) 本波全灭 → 结算。波末 on_kill 触发的施法交给管线自行收敛
-    --    （updateCast 检测到无存活敌人会即时结算治疗/护盾类并清队）。
-    if self:waveCleared() then
-        self:finishWave()
+    -- 房内清组立即接战，不走换房结算、重置飞剑或冷却。
+    if not self:waveCleared() then return end
+    if core.heroGear and core.heroGear.crowd and core.state~="dead" and core.player.hp>0 then
+        local first=GD.ReinforceRoom(core)
+        if first then
+            core.pendingWaveClear=nil
+            self:spawnCurrentWave(first)
+            core:emit("onReinforce",first)
+            return
+        end
     end
+    self:finishWave()
 end
 
 --- 波次结算：最后一波→层末过场；否则继续推进到下一波点。

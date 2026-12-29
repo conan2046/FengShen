@@ -28,6 +28,8 @@ return function(M, ctx)
                 ctx.simulation.appendBattleTestLog(string.format("第%d波开始（%s）：%s", w, GD.waveTypeLabel(tier), table.concat(names, "；")))
             end
         end
+        -- 房内增援只增加新怪物，不重建场景或重置整房伤害统计。
+        ctx.battle.events.onReinforce = ctx.actors.appendMonsters
         ctx.battle.events.onMonsterHurt = function(m, dmg, sourceName, critical)
             if ctx.battleTestActive then
                 ctx.simulation.appendBattleTestLog(string.format("%s 对 %s 造成 %s 点伤害，剩余生命 %s/%s",
