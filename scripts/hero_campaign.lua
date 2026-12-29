@@ -23,7 +23,7 @@ function M.progress(g,layer)
     return g.stage==layer and g.replayRoom or 0
 end
 
--- 只复用封神主题与数值，不修改其它战斗共享的波组和缓存。
+-- 波组用于封神外观和掉落。战斗面板按房间取独立配置。
 function M.plan(data,layer,boss,seed)
     local row,rooms=M.get(layer)
     local base=data.resolveLayer("main",layer)
@@ -36,7 +36,7 @@ function M.plan(data,layer,boss,seed)
     local ids={}
     if boss then
         local id=groups.boss[1]
-        -- 前两关原有的新手首领数值继续使用。
+        -- 保留新手首领外观。
         for _,original in ipairs(base.waveIds) do
             if data.cfg.waves[original].type=="boss" then id=original;break end
         end
@@ -54,6 +54,6 @@ function M.plan(data,layer,boss,seed)
             ids[i]=pool[index[kind]]
         end
     end
-    return setmetatable({waveIds=ids,waveCount=#ids,bossRoom=boss and row.boss or nil},{__index=base})
+    return setmetatable({combat=require("hero_campaign_combat").stage(layer),waveIds=ids,waveCount=#ids,bossRoom=boss and row.boss or nil},{__index=base})
 end
 return M

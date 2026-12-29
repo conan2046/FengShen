@@ -1,0 +1,222 @@
+-- 新主线房间的敌方实体。外观 tid 和掉落标记归封神波次，属性和命中效果按原 role 解析。
+local cfg=require("hero_campaign_combat_config")
+local stage=require("hero_config_pages")(cfg.pages)
+local A=require("hero_attributes")
+local X=require("hero_math")
+local D=require("hero_damage")
+local timing=require("hero_timing")
+local M={stage=stage}
+local player=cfg.roles[require("hero_stats_config").professions[2]]
+
+local function choose(list,rng,field)
+    if #list==1 then return list[1] end
+    local n=0
+    for _,v in ipairs(list) do n=n+v[field] end
+    local r=rng:nextInt(n)
+    for _,v in ipairs(list) do
+        r=r-v[field]
+        if r<0 then return v end
+    end
+end
+
+function M.room(core)
+    local h=core.heroGear
+    local rooms=h.plan.combat
+    local row=rooms[h.plan.bossRoom and #rooms or core.wave]
+    local pool=row[h.plan.bossRoom and 7 or core.waveType=="elite" and 6 or 5]
+    if #pool==0 then pool=#row[5]>0 and row[5] or row[6] end
+    local rng=require("hero_random")(((core.seed or 1)+core.wave+core.layer*101)%0xffffffff+1)
+    local ids=choose(pool,rng,1)[2]
+    local group=ids[rng:nextInt(#ids)+1]
+    local r={row=row,group=group,roles={},panels={},deadline=row[4]>0 and core.time+row[4] or nil}
+    for _,entry in ipairs(cfg.groups[group].spawns) do
+        for _=1,entry[1]+rng:nextInt(entry[2]-entry[1]+1) do
+            r.roles[#r.roles+1]=choose(entry[3],rng,2)[1]
+        end
+    end
+    h.combatRoom=r
+end
+
+function M.profile(row,id)
+    local levels,adds,buffs={},{},{}
+    for i=1,3 do levels[i]={type=i+3,scale=row[i]-10000.0} end
+    for _,a in ipairs(row[8]) do adds[#adds+1]={type=a[1],up=a[2],arg=a[3]} end
+    local role=cfg.roles[id]
+    local profile={role=role}
+    for _,cond in ipairs(row[9]) do
+        if cond[2]==role.type then
+            for _,pid in ipairs(cond[4]) do
+                local spec=cfg.passives[pid]
+                if spec.protection[1]>0 then profile.protection=spec.protection end
+                if spec.state[1]==1 then profile.body=true end
+                if #spec.triggers>0 then profile.trigger=spec.triggers[1] end
+                for _,a in ipairs(spec.attrs) do
+                    buffs[#buffs+1]={type=a[1],up=X.pow(a[2],1),scale=X.pow(a[3],1),arg=a[5]}
+                end
+            end
+        end
+    end
+    profile.panel=A.role(id,{level=levels,global=adds,link=buffs})
+    return profile
+end
+
+function M.populate(core,monsters,first)
+    local room=core.heroGear.combatRoom
+    for i=first or 1,#monsters do
+        local m=monsters[i]
+        local id=room.roles[(i-1)%#room.roles+1]
+        room.panels[id]=room.panels[id] or M.profile(room.row,id)
+        local p=room.panels[id]
+        local a=p.panel
+        m.campaign,m.heroPanel=p,a
+        m.hp,m.maxHp,m.atk,m.def=A.get(a,6),A.get(a,6),A.get(a,4),A.get(a,5)
+        m.spd,m.acc,m.crit,m.evasion=A.get(a,43),A.get(a,7),A.get(a,68),A.get(a,8)
+        m.counter,m.combo,m.lifesteal,m.controlResist,m.effectHit=0,0,0,0,0
+        local basic=assert(cfg.skills[p.role.skills[1]])
+        m.ranged=basic.reach>=400
+        m.nextHits,m.ready={},{}
+        for k,sid in ipairs(p.role.skills) do
+            m.ready[k]=core.time+cfg.skills[sid].start/1000
+        end
+        if p.trigger and p.trigger[1]==1 then m.triggerAt=core.time+p.trigger[6]/1000 end
+    end
+end
+
+function M.limitDamage(m,damage,t)
+    local hp=m.campaign.protection
+    if not hp then return damage end
+    local log=m.hpWindow or {}
+    m.hpWindow=log
+    local used=0
+    for i=#log,1,-1 do
+        if log[i][1]<=t-hp[1]/1000+1e-8 then table.remove(log,i)
+        else used=used+log[i][2] end
+    end
+    local actual=math.min(damage,math.max(0,X.round(m.maxHp*hp[2]/10000-used)))
+    if actual>0 then log[#log+1]={t,actual} end
+    return actual
+end
+
+-- g.ai.role.skill.release 只为配置了 hitBack 的命中创建位移。
+function M.push(core,target,source,eid)
+    local fx=cfg.effects[eid]
+    if not fx or fx.hitBack[1]==0 or target.hp<=0 then return end
+    local toHero=target.__isPlayer
+    local p=toHero and source and source.campaign or target.campaign
+    if not p or not toHero and (p.body or p.role.ignore~=0 or (target.immune or 0)>core.time) then return end
+    local a=toHero and require("hero_gear_battle").panel(core) or target.heroPanel
+    local weight=toHero and player.mass or p.role.mass
+    local other=toHero and p.role.mass or player.mass
+    local v=fx.hitBack
+    local idx=v[1]>=9 and 4 or 6
+    local lo,hi=v[idx+1],v[idx+2]
+    local d=hi and X.round(lo+core.rng:float()*(hi-lo)) or lo
+    if weight>other then d=d*math.max(cfg.rules[1].minMassPercent/100,other/weight) end
+    if v[idx-1]==1 then d=-d end
+    target.campaignPush={left=timing.pushDistance(a,d),speed=v[idx]}
+end
+
+function M.move(rt,m,dt)
+    local v=m.campaignPush
+    if not v then return end
+    local d=math.min(math.abs(v.left),dt*v.speed)*(v.left<0 and -1 or 1)
+    if m.__isPlayer then
+        rt.distance=math.max(0,(rt.actorOrigin or rt.distance)+rt.rules.heroScreenMin,rt.distance-d)
+    else
+        m.rt.wx=math.max(rt.distance,m.rt.wx+d)
+    end
+    v.left=v.left-d
+    if math.abs(v.left)<1e-6 then m.campaignPush=nil end
+    return true
+end
+
+function M.setup(m)
+    local rt=m.rt
+    local skill=cfg.skills[m.campaign.role.skills[1]]
+    rt.atkCd=skill.cd/1000
+    rt.atkTimer=skill.start/1000
+    rt.walkSpeed=m.spd
+    rt.skill,rt.skillTimer=nil,nil
+    rt.reach=skill.reach
+end
+
+local elements={[4]="EleFire",[5]="EleIce",[6]="EleThunder"}
+local function impact(core,m,id,eid)
+    local fx=cfg.effects[eid]
+    if not fx then return end
+    local art=require("hero_skill_battle")
+    local a=art.enemy(m,core)
+    local b=require("hero_gear_battle").panel(core)
+    if core.heroGear.art then b=art.defensePanel(core,b) end
+    local function random(l,h)
+        local f=core.rng:float()
+        if l then return l+math.floor(f*(h-l+1)) end
+        return f
+    end
+    for _,v in ipairs(fx.damages) do
+        if core.player.hp<=0 or not m.alive then return end
+        local c={kind=v[1]==5 and "HurtDot" or "HurtSkill",skill=id,level=1,scale=v[2],
+            element=elements[v[3]] or "Phy",critType="critDef",hitType="dodge",effectId=eid,resolved=true,trueHit=true}
+        if not D.hit(a,b,c,random) then
+            core:emit("onUnitDodge",core.player)
+            art.onDodge(core)
+            return
+        end
+        c.critical=v[1]~=5 and D.crit(a,b,c,random)
+        local result=D.direct(a,b,c,random)
+        c.blocked,c.crit=result.blocked,c.critical
+        local damage=art.receive(core,m,result.totalHurt*(1-(m.attackDown or 0)),c)
+        if not c.dodged then
+            core:applyDamage(core.player,damage,m.name,false,m,c.critical,c)
+            core:emit("onAttackImpact",m,core.player,c.critical)
+        end
+    end
+end
+
+function M.tick(core,m)
+    if m.triggerAt and core.time>=m.triggerAt then
+        local z=m.campaign.trigger
+        m.triggerAt=m.triggerAt+z[6]/1000
+        for _,id in ipairs(z[3]) do impact(core,m,id,id) end
+    end
+    while m.nextHits[1] and m.nextHits[1][1]<=core.time and m.alive and core.player.hp>0 do
+        local hit=table.remove(m.nextHits,1)
+        impact(core,m,hit[2],hit[3])
+    end
+end
+
+function M.cast(core,m)
+    local t=core.time
+    if core.player.hp<=0 or (m.busy or 0)>t then return end
+    local ids=m.campaign.role.skills
+    for i=#ids,1,-1 do
+        local sid=ids[i]
+        local skill=cfg.skills[sid]
+        if m.ready[i]<=t and #skill.frames>0 then
+            local frame=skill.frames[1]
+            if #skill.frames>1 then
+                local r=core.rng:float()*100
+                for _,v in ipairs(skill.frames) do
+                    r=r-v[1]
+                    if r<=0 then frame=v;break end
+                end
+            end
+            if #frame[3]>0 then
+                local rate=math.max(.1,1+A.get(m.heroPanel,42)/10000)
+                m.ready[i]=t+skill.cd/(1000*math.max(.1,1+A.get(m.heroPanel,44)/10000))
+                m.busy=t+frame[2]/(1000*rate)
+                m.rt.atkTimer=math.max(0,math.min(table.unpack(m.ready))-t,m.busy-t)
+                if i>1 then core:emit("onBossSkill",m,{skill=sid}) end
+                core:emit("onUnitAttackStart",m)
+                if not require("hero_skill_battle").intercept(core,m) then
+                    for _,hit in ipairs(frame[3]) do
+                        m.nextHits[#m.nextHits+1]={t+hit[1]/(1000*rate),sid,hit[2]}
+                    end
+                    table.sort(m.nextHits,function(x,y) return x[1]<y[1] end)
+                end
+                return
+            end
+        end
+    end
+end
+return M

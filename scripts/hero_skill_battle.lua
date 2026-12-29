@@ -522,6 +522,7 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
             core:emit("onRuneImpact",family,m)
         end
     end
+    c.effectId=eid or (cast and c.kind=="HurtSkill" and s.id*100 or nil)
     core:applyDamage(m,result.totalHurt,v~=0 and R.name(v) or s.name,true,nil,c.critical,c)
     if c.front then return nil end
     if not ally and not cast and eid~=411 and c.kind=="HurtSkill" then

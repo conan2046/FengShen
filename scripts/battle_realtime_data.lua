@@ -61,7 +61,7 @@ local function fillCrowd(battle, monsters, sources, first, last)
     end
     for i=first,#monsters do
         local m=monsters[i]
-        if m.tier=='normal' then
+        if m.tier=='normal' and not (battle.heroGear and battle.heroGear.combatRoom) then
             m.maxHp=math.max(1,math.floor(m.maxHp*RULES.crowd.normalHpBp/10000+0.5))
             m.hp=m.maxHp
         end
@@ -71,7 +71,12 @@ end
 function T.ConfigureWave(battle, monsters)
     if not (battle.run and battle.run.mode=='main') then return end
     if battle.heroGear then battle.heroGear.crowd=nil end
-    if battle.heroGear and battle.heroGear.plan.bossRoom then return end
+    local campaign=battle.heroGear and battle.heroGear.plan.combat and require("hero_campaign_combat")
+    if campaign then campaign.room(battle) end
+    if battle.heroGear and battle.heroGear.plan.bossRoom then
+        if campaign then campaign.populate(battle,monsters) end
+        return
+    end
     local original=#monsters
     if original==0 then return end
     local target,room=T.WaveTargetCount(battle.layer,battle.heroGear,battle.waveType)
@@ -89,6 +94,7 @@ function T.ConfigureWave(battle, monsters)
     end
     if #sources==0 then return end
     fillCrowd(battle,monsters,sources,1,target)
+    if campaign then campaign.populate(battle,monsters) end
     if room then
         battle.heroGear.crowd={index=1,rules=room,sources=sources}
     end
@@ -99,6 +105,7 @@ function T.ReinforceRoom(battle)
     if not group or group.index>=group.rules.batches then return end
     local first=#battle.monsters+1
     fillCrowd(battle,battle.monsters,group.sources,first,first+group.rules.size-1)
+    if battle.heroGear.combatRoom then require("hero_campaign_combat").populate(battle,battle.monsters,first) end
     group.index=group.index+1
     return first
 end

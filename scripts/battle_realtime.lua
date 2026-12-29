@@ -154,9 +154,15 @@ function M:playerScreenOffset()
 end
 
 --- 只在即时制中修改受击者的世界位置，后续走位和距离判定继续使用该位置。
-function M:knockback(target, damage)
+function M:knockback(target, damage, context, source)
     if self.state ~= 'combat' or not target or not damage or damage <= 0 then return end
     local now = self.core.time or 0
+    if self.core.heroGear and self.core.heroGear.combatRoom then
+        if context and context.effectId then
+            require("hero_campaign_combat").push(self.core,target,source,context.effectId)
+        end
+        return
+    end
     if target._rtLastKnockback and now - target._rtLastKnockback < RULES.hitKnockback.repeatInterval then return end
     if target.__isPlayer then
         if target.hp <= 0 then return end
@@ -328,6 +334,9 @@ function M:spawnCurrentWave(first)
             laneGroundOffset = groundOffset,
             laneTargetY = -40+groundOffset,
         }
+    end
+    if core.heroGear and core.heroGear.combatRoom then
+        for i=first or 1,#mons do require("hero_campaign_combat").setup(mons[i]) end
     end
     if group then self:updateSwordTargetLanes(0) end
     if first then return end -- 只初始化增援，保留同一战场原有单位的血量、位置和冷却。
@@ -798,6 +807,17 @@ end
 function M:updateStep(dt)
     local core = self.core
     if core.heroGear then
+        local room=core.heroGear.combatRoom
+        if room and self.state=="combat" and core.state~="dead" then
+            if room.deadline and core.time+dt>=room.deadline-1e-8 and not self:waveCleared() then
+                core.time=room.deadline
+                room.timedOut=true
+                self.state="dead"
+                core:playerDead()
+                return
+            end
+            require("hero_campaign_combat").move(self,core.player,dt)
+        end
         if core.heroGear.main and (not core.run.riftPanel or core.heroGear.petOwner) then
             local companions=require("hero_pet_battle")
             self.activePet=companions.sync(core,self.activePet)
@@ -905,6 +925,10 @@ end
 
 local function monsterTurn(self, m)
     local core, rt = self.core, m.rt
+    if m.campaign then
+        if rt.atkTimer<=0 then require("hero_campaign_combat").cast(core,m) end
+        return
+    end
     if rt.atkTimer <= 0 then
         rt.atkTimer = rt.atkCd
         if not HeroSkills.intercept(core,m) then self:strike(m, core.player, false) end
@@ -943,9 +967,10 @@ function M:updateCombat(dt)
             m.rt.spawnDt = m.rt.spawnDt + dt
             if m.seal or m.energyDownTo or m.petWeakTo then EnemyEffects.update(m,core.time) end
             local stop = m.rt.ranged and m ~= frontRanged and RULES.rangedStopGap or RULES.engageGap
-            stop=stop*(m.rt.bodyScale or 1)
+            stop=m.rt.reach or stop*(m.rt.bodyScale or 1)
+            local pushed=m.campaign and require("hero_campaign_combat").move(self,m,dt)
             m.rt.stopGap = stop
-            if (m.heroStun or 0)<=core.time and (m.rt.wx - self.distance > stop or not canReach(m.rt,self.distance)) then
+            if not pushed and (m.heroStun or 0)<=core.time and (m.rt.wx - self.distance > stop or not canReach(m.rt,self.distance)) then
                 if m.rt.wx - self.distance > stop then
                     local speed = m.rt.walkSpeed * RULES.monsterCatchupMultiplier(m.rt.wx,frontX)*HeroSkills.slowFactor(core,m,true)
                     m.rt.wx = math.max(self.distance + stop, m.rt.wx - speed * dt)
@@ -1008,6 +1033,10 @@ function M:updateCombat(dt)
     local available, waiting = RULES.crowd.maxAttackers, nil
     for _, m in ipairs(core.monsters) do
         if m.alive and m.rt then
+            if m.campaign then
+                require("hero_campaign_combat").tick(core,m)
+                if core.state=="dead" then return end
+            end
             local aura=core.heroGear and core.heroGear.petEnemy
             if m.rt.skillTimer then m.rt.skillTimer=math.max(0,m.rt.skillTimer-dt*(1+(aura and aura[44] or 0)/10000)) end
             local rt = m.rt
