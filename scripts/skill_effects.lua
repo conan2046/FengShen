@@ -80,6 +80,10 @@ function M.WarmHero(state,st)
         local id=tonumber(sid)
         Combat.warm(state,id,enqueue)
         local v=rune.equipped(st,id)
+        if id==1130 and v and rune.info(st,v)==4 then
+            -- 只预热当前装备的传奇形态。战将动作和对应特效共用一页。
+            enqueue(state,v==1133 and "pagoda" or v==1132 and "thunderbolt" or "cleave")
+        end
         if v==1052 then enqueue(state,"cyclone") end
         if id==1150 or (id==1060 and v) then enqueue(state,"storm") end
         local routes=v and rune.cfg.routes[v*10+rune.info(st,v)]
@@ -184,6 +188,9 @@ local function place(state,e)
         end
         if e.key=="dizzy" then
             y=math.max(2,(pose.hpTop or pose.feet-pose.h-28)-h-7)
+        elseif e.key=="pagoda" then
+            -- 露出血条上方的塔身，光柱向下衔接角色脚下的金阵。
+            y=math.max(2,(pose.hpTop or pose.feet-pose.h-28)-h*.45-7)
         else
             local center=cfg.pivot==.5 or e.key=="wound"
             y=pose.feet-pose.h*(center and .48 or .09)-h*cfg.pivot
