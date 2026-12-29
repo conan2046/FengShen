@@ -392,6 +392,12 @@ function M.receive(core,p,m,hit)
     while e.blessings[1] and e.blessings[1]<=t do table.remove(e.blessings,1) end
     if #e.blessings>0 and dmg>p.maxHp*.1 then table.remove(e.blessings,1);dmg=dmg*.1 end
     dmg=H.takePetShield(p,t,dmg)
+    -- 托塔护法持续至盾破，独立于限时灵宠盾，优先消耗限时盾。
+    if p.generalBarrier and dmg>0 then
+        local absorbed=math.min(dmg,p.generalBarrier)
+        dmg=dmg-absorbed
+        p.generalBarrier=p.generalBarrier>absorbed and p.generalBarrier-absorbed or nil
+    end
     if dmg>=p.hp and id==6031 and t>=(e.rescue or 0) and roll(core,p.args[3] or .25) then
         e.rescue=t+30
         p.energy=0
@@ -401,6 +407,7 @@ function M.receive(core,p,m,hit)
     hit.dmg=math.max(0,math.floor(dmg))
     Pet.Damage(p,hit.dmg,function(kind) core:emit("onActivePet",kind,p,m,hit) end)
     if not p.alive then
+        p.generalBarrier=nil
         if id==6011 then cast(core,p,m)
         elseif id==6015 and p.energy>=p.active.fee then
             p.energy=p.args[2] or 0

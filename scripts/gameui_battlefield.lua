@@ -4,6 +4,7 @@ local Widget = UI.Widget
 local GD = require("gamedata")
 local GEO = require("gameui_layout")
 local Ride = require("ride_visual")
+local Generals = require("hero_general_view")
 local W = GEO.W
 local HERO_X, HERO_W, HERO_H = GEO.HERO_X, GEO.HERO_W, GEO.HERO_H
 
@@ -45,7 +46,7 @@ return function(M, ctx)
         if not web then return end
         local draw,check=stage.CustomRenderChildren,stage.CheckOverflow
         local function playing()
-            return ctx.pageShown=="battle" and M.rt and GD.session.mode=="main" and not ctx.battleTestActive
+            return ctx.pageShown=="battle" and M.rt and GD.session.mode=="main"
         end
         if check then
             function stage:CheckOverflow(recursive)
@@ -372,26 +373,14 @@ return function(M, ctx)
                 local scale=1
                 if art then
                     local t=M.rt.core.time
-                    if t<art.leap then
-                        local arc=math.sin((art.leap-t)/.65*math.pi)
+                    if t<art.leap and art.motion then
+                        local arc=math.sin((art.leap-t)/art.motion.duration*math.pi)
                         bottom=bottom-116*arc
                     end
                     if t<art.rage then scale=1.10+(art.rageRune==1142 and art.surge*(art.rageMax and .04 or .02) or 0) end
                     if art.spirit then scale=scale*require("hero_spirit_proc").body(art,t) end
                 end
-                if (art and art.allies) or ctx.view.artAllies then
-                    ctx.view.artAllies=ctx.view.artAllies or {}
-                    for i=1,3 do
-                        local unit=art and art.allies and art.allies[i]
-                        local node=ctx.view.artAllies[i]
-                        if unit and unit.alive and M.rt.core.time<unit.untilTime then
-                            node=node or require("hero_skill_ui").parts.icon(ctx.view.scene,14,bodyCx,bottom,104)
-                            ctx.view.artAllies[i]=node
-                            node:SetVisible(true)
-                            node:SetStyle{left=bodyCx+unit.wx-M.rt.distance-52,top=bottom-154-(i-1)*95+8*math.sin(M.rt.core.time*5)}
-                        elseif node then node:SetVisible(false) end
-                    end
-                end
+                Generals.sync(ctx.view,M.rt,art and art.allies)
                 local pose={left=bodyCx-fit.boxW*fit.frac*scale,top=bottom-fit.targetH*scale}
                 if scale~=(fit.artScale or 1) then
                     pose.width,pose.height=fit.boxW*scale,fit.targetH*scale

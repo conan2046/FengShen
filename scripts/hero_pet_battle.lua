@@ -107,6 +107,7 @@ function M.create(owner,previous,member)
     if previous and previous.uid==v.uid then
         local e=previous.effects
         pet.petShield,pet.petProtection=previous.petShield,previous.petProtection
+        pet.generalBarrier=previous.alive and previous.generalBarrier or nil
         pet.rallyTo,pet.rallyHeal,pet.restoreTo=previous.rallyTo,previous.rallyHeal,previous.restoreTo
         if e then
             if stackKey and e.stacks>0 then applyStacks(pet,e.stacks) end

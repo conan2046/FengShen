@@ -15,7 +15,7 @@ local Mastery=require("hero_spirit_mastery")
 local Timing=require("hero_timing")
 local Rules=require("hero_spirit_proc_config")
 local M={}
-local summon
+local summon,canReach
 local function overlay(a,extra)
     local values=setmetatable({},{__index=a.values})
     for k,v in pairs(extra) do values[k]=A.get(a,k)+v end
@@ -140,8 +140,10 @@ local function clearEffect(x,id,pet)
         for _,u in ipairs(x.allies or {}) do u.restore=0 end
     elseif id==1130 then
         x.extraBarrier=0
+        if pet then pet.generalBarrier=nil end
         for i=#(x.allies or {}),1,-1 do
             local u=x.allies[i]
+            u.barrier=0
             if not u.bonus then
                 u.alive,u.hp=false,0
                 table.remove(x.allies,i)
@@ -362,7 +364,7 @@ function M.begin(core)
             fee=usage==2 and x.spirit and x.spirit.free and 0 or math.max(0,fee*(1+A.get(a,38,usage)/10000))
         end
         if x.spirit and x.spirit.season and usage==2 then fee=math.max(0,fee+A.get(a,40,usage)) end
-        if s and (x.untilTime[s.id] or 0)<=t and fee<=x.energy then
+        if s and (x.untilTime[s.id] or 0)<=t and fee<=x.energy and canReach(core,s.id,tier) then
             local v,q=tier and tier.rune or 0,tier and tier.grade or 0
             local binding=sourceFor(x,s.id)
             x.applied[s.id]=binding
@@ -405,10 +407,9 @@ function M.begin(core)
             local motion=S.cfg.actions[s.id]
             if s.id==1130 or s.id==1140 then
                 immunity(x,binding,t+motion.duration/1000)
-            elseif s.id==1070 then
-                x.rush=t+motion.travel/1000
-                if v==1072 and q>=2 then x.boost=t+(q==4 and 5 or 3) end
-            elseif s.id==1080 then x.leap=t+motion.travel/1000 end
+            elseif v==1072 and q>=2 then
+                x.boost=t+(q==4 and 5 or 3)
+            end
             local route=F.action(v,q,x.random)
             local first=route and route.strikes[1]
             local effect=first and first[2]
@@ -776,7 +777,6 @@ end
 summon=function(core,x,s,a,v,max,bonus)
     local rate=bonus and Rules[15230].params[1]/10000 or v==1131 and 1 or s.ratios[1]/10000
     local barrier=v==1133 and (max and .30 or .15) or 0
-    if barrier>0 then x.extraBarrier=shield(core,x,a,barrier) end
     local kept={}
     for _,old in ipairs(x.allies or {}) do
         if old.bonus~=(not not bonus) and old.alive and old.untilTime>core.time then kept[#kept+1]=old
@@ -791,7 +791,16 @@ summon=function(core,x,s,a,v,max,bonus)
             parent=x,basic=basic,extra=extra,queue=x.queue,random=x.random,storm=0,stormStacks=0,
             wind=0,windCount=0,haste=0,spin=0,
             hp=hp,maxHp=hp,def=A.get(panel,5),atk=A.get(panel,4),alive=true,wx=position(core)+i*42,
-            rally=0,restore=0,energy=0,barrier=H.shield(a,hp,barrier*10000,0,0,0)}
+            rally=0,restore=0,energy=0,barrier=0}
+    end
+    -- 召请完成后给在场单位分别上盾。额外神将也能领盾，后续入场者不补发。
+    if barrier>0 then
+        x.extraBarrier=shield(core,x,a,barrier)
+        local pet=core.heroGear.petUnit
+        if pet and pet.alive then pet.generalBarrier=H.shield(a,pet.maxHp,barrier*10000,0,0,0) end
+        for _,unit in ipairs(x.allies) do
+            unit.barrier=H.shield(a,unit.maxHp,barrier*10000,0,0,0)
+        end
     end
 end
 
@@ -801,17 +810,20 @@ local function updateAllies(core,x,t)
         if ally.alive then
             local best,distance=nil,math.huge
             for _,m in ipairs(core.monsters) do
-                if m.alive and m.rt then
+                if m.alive and m.rt and not m.rt.entering then
                     local d=math.abs(m.rt.wx-ally.wx)
                     if d<distance then best,distance=m,d end
                 end
             end
             ally.target=best
             if best then
-                local dest=best.rt.wx-42*i
+                local direction=best.rt.wx<ally.wx and -1 or 1
+                local dest=best.rt.wx-direction*math.min(42*i,S.cfg.actions[1010].radius)
                 local speed=A.get(ally.panel,43)*(t<ally.rally and 1.1 or 1)*M.slowFactor(core,ally,true)
                 local step=math.max(0,t-(ally.last or t))*speed
-                ally.wx=math.max(position(core),ally.wx+math.max(-step,math.min(step,dest-ally.wx)))
+                -- 主角冲过目标后，神将仍可回身追击。向前推进时保持原来的跟队下限。
+                local floorX=best.rt.wx<position(core) and 0 or position(core)
+                ally.wx=math.max(floorX,ally.wx+math.max(-step,math.min(step,dest-ally.wx)))
                 if t+1e-8>=ally.next and math.abs(best.rt.wx-ally.wx)<=S.cfg.actions[1010].radius then
                     if x.spirit and x.spirit.flags[16360] and ally.role>10 and t>=(ally.controlAt or 0) then
                         local skill=S.byId[Rules[16360].params[ally.role-10]]
@@ -822,6 +834,8 @@ local function updateAllies(core,x,t)
                     local sid,v,q,route,interval=F.allyAction(ally,t,enemyAura and enemyAura[105])
                     local aura=x.spirit and x.spirit.flags[1992080] and require("hero_rift_config").combat[1992081].mods[2][2] or 0
                     ally.next=t+interval/math.max(.01,M.slowFactor(core,ally,false)*(1+aura/10000))
+                    -- 仅记录已出手的时间和方向。帧图播放不参与索敌、随机或伤害。
+                    ally.swingAt,ally.swingLeft=t,best.rt.wx<ally.wx
                     local effect=route.strikes[1][2]
                     local cast={s=S.byId[sid],panel=Proc.ally(x,ally.panel,t),owner=ally,wave=core.wave,v=v,q=q,route=route,
                         proc=effect==106140 or effect==106240 or effect==106340}
@@ -864,7 +878,7 @@ local function move(core,x,t)
     local motion=x.motion
     if not motion then return end
     local rt=core.realtimePosition
-    if not rt or motion.wave~=core.wave then x.motion=nil;return end
+    if not rt or motion.wave~=core.wave then x.motion=nil;x.leap,x.rush=0,0;return end
     local f=math.min(1,(t-motion.start)/motion.duration)
     rt.distance=motion.origin+motion.delta*f
     rt.actorOrigin=math.max(rt.actorOrigin or 0,rt.distance-rt.rules.heroScreenMax)
@@ -874,7 +888,7 @@ end
 local function leapDistance(core,origin,motion)
     local delta=motion.distance
     for _,m in ipairs(core.monsters) do
-        if m.alive and m.rt and m.rt.wx<=origin+motion.reach then delta=math.max(delta,m.rt.wx-origin) end
+        if m.alive and m.rt and not m.rt.entering and m.rt.wx<=origin+motion.reach then delta=math.max(delta,m.rt.wx-origin) end
     end
     return math.min(motion.reach,math.max(0,delta)+motion.radius/2)
 end
@@ -895,6 +909,25 @@ local function strikeArea(id,motion,row,index,origin,center,travel,landing)
     return center,row and row[3] or motion.radius
 end
 
+-- 近身技在扣费、开冷却和抽动作之前检查可命中目标。使用动作表里的实际分段半径。
+-- 擂台原地直接结算，普通远程御剑按原选敌规则。
+canReach=function(core,id,tier)
+    if not core.realtimePosition or (id~=1070 and id~=1080 and id~=1100) then return true end
+    local motion,origin=S.cfg.actions[id],position(core)
+    local landing=id==1080 and origin+leapDistance(core,origin,motion) or origin
+    local routes=tier and R.cfg.routes[tier.rune*10+tier.grade].routes
+    for j=1,routes and #routes or 1 do
+        local nodes=routes and R.cfg.actions[routes[j][2]].strikes
+        for i=1,strikeCount(id,nodes) do
+            local center,radius=strikeArea(id,motion,nodes and nodes[i],i,origin,origin,id~=1100,landing)
+            for _,m in ipairs(core.monsters) do
+                if near(m,center,radius) and not m.rt.entering then return true end
+            end
+        end
+    end
+    return false
+end
+
 -- 每个敌人按本次动作的各段覆盖范围只入选一次，不按显示车道距离裁掉后排。
 -- 没有直接攻击目标时只施法，不出剑。
 function M.swordTargets(core,cast,target)
@@ -909,7 +942,7 @@ function M.swordTargets(core,cast,target)
     for index=1,strikeCount(id,nodes) do
         local center,radius=strikeArea(id,motion,nodes and nodes[index],index,origin,target.rt.wx,travel,landing)
         for _,m in ipairs(core.monsters) do
-            if not seen[m] and near(m,center,radius) then
+            if not seen[m] and near(m,center,radius) and not m.rt.entering then
                 seen[m]=true
                 if m==target then table.insert(targets,1,m) else targets[#targets+1]=m end
             end
@@ -974,13 +1007,14 @@ function M.impact(core,cast,target)
         end)
     end
     local origin=x.parent and x.wx or position(core)
-    if not x.parent and (id==1070 or id==1080) and core.realtimePosition then
-        local delta=motion.distance
-        if id==1080 then
-            delta=leapDistance(core,origin,motion)
-            x.leap=t+motion.travel/1000
-        else x.rush=t+motion.travel/1000 end
-        x.motion={start=t,origin=origin,delta=delta,wave=core.wave,duration=motion.travel/1000}
+    if not x.parent and (id==1070 or id==1080) then
+        -- 防护只随实际动作开启一次。位移、落地伤害和免伤共用同一速度。
+        local duration=motion.travel/1000/(cast.speed or 1)
+        if id==1080 then x.leap=t+duration else x.rush=t+duration end
+        if core.realtimePosition then
+            local delta=id==1080 and leapDistance(core,origin,motion) or motion.distance
+            x.motion={start=t,origin=origin,delta=delta,wave=core.wave,duration=duration}
+        end
     end
     if not x.parent and (id==1090 or id==1110 or id==1120 or id==1130 or id==1140) then
         core:emit("onCombatEffect",id,core.player)
@@ -1004,7 +1038,7 @@ function M.impact(core,cast,target)
             if max then x.moveUntil=t+4 end
         end
         for _,unit in ipairs(x.allies or {}) do
-            if unit.alive and math.abs(unit.wx-origin)<=R.cfg.skills[id].radius then
+            if unit.alive and t<unit.untilTime then
                 unit.rally,unit.hitHeal=x.rally,x.hitHeal
                 unit.slowResist=x.slowResist
             end
@@ -1020,7 +1054,7 @@ function M.impact(core,cast,target)
             end
         end
         for _,unit in ipairs(x.allies or {}) do
-            if unit.alive and math.abs(unit.wx-origin)<=R.cfg.skills[id].radius then unit.restore=x.restore end
+            if unit.alive and t<unit.untilTime then unit.restore=x.restore end
         end
     elseif id==1140 then
         x.rage=t+(v==1143 and max and 18 or 12)
