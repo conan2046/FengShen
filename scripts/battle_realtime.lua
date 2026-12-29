@@ -406,7 +406,6 @@ function M:updateSwordTargetLanes(dt)
             m.rt.entering=m.rt.laneRel>group.rules.visibleAt and m.rt.spawnDt<m.rt.entrySeconds
         end
         m.rt.laneWorldX=origin+m.rt.laneRel
-        m.rt.laneMoving=math.abs(step)>0.001
         previous[row],previousWidth[row]=desired,width
     end
 end
