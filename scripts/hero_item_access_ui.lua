@@ -183,12 +183,14 @@ function M.detail(root,id,anchor,afterClose,powerUid,markUid,onLeave)
         local _,_,instances=spirits.index(st)
         local piece=instances[powerUid]
         if piece and piece.id==id then
+            if piece.mutation then item.name=spirits.displayName(piece) end
             local lines={"评分  "..spirits.score(st,piece).."   ·   "..piece.level.."级"}
             local attrs=require("hero_attributes")
             for _,pair in ipairs(piece.attributes) do
                 lines[#lines+1]=attrs.definition(pair[1]).nameCN..string.format("  %+.4g%%",pair[2]/100)
             end
-            for _,e in ipairs(piece.randomAttributes) do
+            for i=1,require("hero_forge").available(piece) do
+                local e=require("hero_forge").entry(piece,i)
                 local a=attrs.definition(e.type)
                 local skill=require("hero_skill").byId[e.arg]
                 local name=skill and skill.name.."·"..a.nameCN:gsub("技能","") or a.nameCN
@@ -267,7 +269,7 @@ local function locked(page,st)
         if (tonumber(st.gear.rift and st.gear.rift.normal) or 0)<floor then
             return "通关普通秘境第"..floor.."层开放商店"
         end
-    elseif page=="season" or page=="abyss" or page=="marks" or page=="vault" or page=="hunt" then
+    elseif page=="season" or page=="abyss" or page=="greed" or page=="marks" or page=="vault" or page=="hunt" then
         local ok,hint=require("hero_rift").seasonOpen(st,require("hero_gear_battle").day())
         if not ok then return hint end
     elseif page=="summon" then
@@ -327,6 +329,7 @@ local function follow(route,id,opt,selectRoute)
     elseif page=="equipmentGems" then game.OpenHeroDestination(page,"merge")
     elseif page=="normal" then game.OpenHeroDestination("rift","normal")
     elseif page=="season" then game.OpenHeroDestination("rift")
+    elseif page=="greed" then game.OpenHeroDestination("abyss","greed")
     elseif page=="rift" and route.video then game.OpenHeroDestination("rift","ticket")
     elseif page=="vault" or page=="hunt" or page=="riftAuto" or page=="riftShop" then
         game.OpenHeroDestination("rift",page)

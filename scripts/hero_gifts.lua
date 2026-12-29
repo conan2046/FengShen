@@ -224,7 +224,13 @@ local function deliver(st,out,row,change,now,day)
             st.random.gift=rng.state
         end
         out.riftLevel=lv
-        for _,uid in ipairs(award.powerIds) do out.powerIds[#out.powerIds+1]=uid end
+        for i,uid in ipairs(award.powerIds) do
+            out.powerIds[#out.powerIds+1]=uid
+            if st.powers.list[#st.powers.list-n+i].mutation then
+                out.starred=out.starred or {}
+                out.starred[uid]=true
+            end
+        end
         row.kind,row.level="power",lv
     elseif item.type==33 then
         local card,days=table.unpack(assert(C.cards[id]))

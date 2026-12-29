@@ -507,6 +507,15 @@ local function abyss(c,content)
         })
     end
     local function help()
+        if c.greed then
+            local r=require("hero_depths").rule
+            return instructions("贪婪深渊说明",{
+                {"挑战消耗","每天可挑战 "..r.daily.." 次，每次消耗 "..r.cost.." 枚贪念密钥。",
+                 "蚀梦秘境第 80 层起可获得贪念密钥。"},
+                {"击破宝箱","限时 "..r.seconds.." 秒，按击破的血条数量发奖。战败或超时也计次并扣除密钥，主动退出不结算。",
+                 "300 份残片可到仓库合成自选箱。第 49 天可开启残片包和自选箱。",
+                 "自选有 20% 概率升华。星辉器灵第四条词条自带 2 星，重置仍保留。"}})
+        end
         local row=mode.current(c.st)
         local target=row and cfg.energy[row.rank]
         local challenge={"挑战与结算"}
@@ -516,11 +525,92 @@ local function abyss(c,content)
         challenge[#challenge+1]="秘境灵韵低于推荐等级也可挑战。"
         challenge[#challenge+1]="施放神通消耗灵韵，不会扣除秘境灵韵。"
         challenge[#challenge+1]="胜利后扣除密钥，战败、超时或退出不扣。"
-        instructions("归墟深渊说明",{{"秘境灵韵",spiritSummary(c.v),spiritSource,spiritGain,spiritUpgrade},challenge})
+        local rules=require("hero_depths").rule
+        instructions("归墟深渊说明",{{"秘境灵韵",spiritSummary(c.v),spiritSource,spiritGain,spiritUpgrade},challenge,
+            {"无尽挑战","每周归墟胜利 "..rules.unlock.." 次开启，重战也计入。本周最多挑战 "..rules.weekly.." 次。",
+            "逐波击败首领。战败或超时按实际通过波次结算，主动退出不记录。",
+            "每周一重置次数、排行榜和任务，请及时领取奖励。"}})
     end
-    require("hero_abyss_ui").create(content,c.opt,c.st,leave,text,{
-        rank=ranking,modal=modal,help=help,start=start,
-        age=c.v.age})
+    local Depths=require("hero_depths")
+    local pages=require("hero_depths_ui")
+    local a={rank=ranking,modal=modal,help=help,start=start,age=c.v.age,scroll=scroll,
+        v=Depths.view(c.st,B.day()),greed=c.greed or false,offset=c.levelOffset}
+    c.levelOffset=nil
+    local function remember()
+        local old=content:FindById("abyss_levels")
+        if old then c.levelOffset=select(2,old.scrollView_:GetScroll()) end
+    end
+    function a.redraw()
+        if valid() then remember();draw("abyss") end
+    end
+    function a.switch(greed)
+        if not valid() or c.mask or c.fighting then return end
+        if a.greed==greed then if a.home then a.home() end;return end
+        if greed then remember();c.returnLevel=c.levelOffset;c.levelOffset=nil
+        else c.levelOffset=c.returnLevel;c.returnLevel=nil end
+        c.greed=greed
+        draw("abyss")
+    end
+    function a.compose()
+        if not valid() then return end
+        M.close()
+        c.game.WarehouseUI=require("hero_warehouse_ui")
+        c.game.WarehouseUI.open(c.opt,function()
+            c.opt.sourcePage="greed"
+            M.open(c.opt,c.game,"abyss")
+        end,function()c.game.RefreshHeroHome()end,nil,2009001)
+    end
+    function a.tasks(offset)
+        if valid() then pages.tasks(c.opt,c.st,a.v,a,offset) end
+    end
+    function a.claim(i,week,offset)
+        if not valid() or c.busy then return end
+        c.busy=true
+        local ok,receipt=B.change{action="depths",op="claim",index=i,week=week}
+        c.busy=false
+        if not ok then c.opt.notify(receipt);return end
+        if receipt.duplicate then return end
+        c.st=Save.read(GD.main)
+        a.v=Depths.view(c.st,B.day())
+        local dot=content:FindById("abyss_week_dot")
+        if dot and not a.v.ready then dot:SetVisible(false) end
+        a.tasks(offset)
+        Reward.enqueue(c.opt.root,true,receipt)
+        c.game.RefreshTasks()
+        c.game.RefreshHeroHome()
+    end
+    function a.startExtra(op)
+        if not valid() or c.busy or c.fighting then return end
+        local st=Save.read(GD.main)
+        local ok,req=pcall(Depths.request,st,B.day(),op)
+        if not ok then c.opt.notify((tostring(req):gsub("^.-:%d+: ","")));return end
+        local endless=op=="endless"
+        remember()
+        dismiss()
+        require("hero_rift_combat_ui").runWaves(c,req,{
+            prefix=endless and "abyss" or "greed",label="深渊",title=endless and "无尽挑战" or "贪婪深渊",
+            objective=endless and "限时击败本波首领" or "限时击破贪念宝箱",
+            endless=endless,damageText=not endless and GD.fmtNum or nil,
+            modal=modal,dismiss=dismiss,valid=valid,abandon=backToScene,fail=fail,
+            fight=function(play)return Depths.fight(st,req,play,GD.main.pets)end,
+            commit=function(result)
+                c.busy=true
+                local saved,receipt=B.change(result)
+                if not saved then fail(receipt);return end
+                backToScene()
+                if receipt.duplicate then return end
+                c.game.RefreshTasks()
+                c.game.RefreshHeroHome()
+                if endless then
+                    local v=Depths.view(Save.read(GD.main),B.day())
+                    Depths.rank(v).upload(v)
+                    c.opt.notify("本次通过 "..receipt.wave.." 波，本周最高 "..receipt.best.." 波")
+                elseif receipt.boxes>0 then
+                    Reward.enqueueRiftVictory(c.opt.root,receipt,c.opt.setupScroll)
+                else c.opt.notify("本次未击破宝箱，已消耗 "..Depths.rule.cost.." 枚贪念密钥") end
+            end})
+    end
+    require("hero_abyss_ui").create(content,c.opt,c.st,leave,text,a)
 end
 local function watchVideo(c,entry,slot)
     local v=c.v
@@ -955,27 +1045,27 @@ ranking=function()
     local abyssRank=c.page=="abyss"
     local mask=shade(dismiss)
     local panel,body,status,empty=require("hero_rank_ui").list(mask,c.width/2,c.height/2,c.opt,{
-        title=abyssRank and "归墟深渊排行榜" or "秘境排行榜",height=985,
-        metric=abyssRank and "成绩" or "通关层数",closeId="rift_close",close=dismiss})
-    -- 深渊尚无独立榜源，不能把普通秘境的层数上传或显示在这里。
-    if abyssRank then
-        c.game.RenderRiftRank(body,{},false)
-        empty("暂无排名记录")
-        status:SetText("我的名次  未上榜")
-        return
-    end
-    local mine=GD.myRankScore("rift")
-    GD.UploadRank("rift")
+        title=abyssRank and "归墟无尽周榜" or "秘境排行榜",height=985,
+        metric=abyssRank and "最高波次" or "通关层数",closeId="rift_close",close=dismiss})
+    local depth=abyssRank and require("hero_depths")
+    local v=depth and depth.view(c.st,B.day())
+    local mine=v and v.best or GD.myRankScore("rift")
+    if not abyssRank then GD.UploadRank("rift") end
     local finished=false
     local function show(rows,rank)
         if current~=c or c.mask~=mask or finished then return end
         finished=true
         local offline=not rows
-        if offline then rows={{self=true,layer=mine,name=GD.TXT("me")}} end
+        if offline then rows=mine>0 and {{self=true,layer=mine,name=GD.TXT("me")}} or {} end
+        if v then
+            for i,row in ipairs(rows) do
+                if row.self then rank=i;mine=math.max(mine,row.layer) end
+            end
+        end
         c.game.RenderRiftRank(body,rows,offline)
         if #rows==0 then empty("暂无通关记录") end
         local label=offline and "离线  ·  —" or rank or "未上榜"
-        status:SetText("我的名次  "..label.."       通关 "..mine.." 层")
+        status:SetText("我的名次  "..label..(v and "     本周最高 "..mine.." 波" or "       通关 "..mine.." 层"))
         if offline then
             button(panel,"retry","刷新",323,809,142,55,true,ranking)
         end
@@ -986,7 +1076,7 @@ ranking=function()
         elapsed=elapsed+dt
         if not finished and elapsed>=6 then show(nil) end
     end
-    GD.FetchRank("rift",nil,show)
+    if v then depth.rank(v).list(v,show) else GD.FetchRank("rift",nil,show) end
 end
 
 -- 宝阁未揭晓格与随机奖池详情共用宝箱图标，品质读取该格正式预览物品。
@@ -1396,8 +1486,16 @@ draw=function(page,reason)
             if scroll then content:FindById("abyss_levels").scrollView_:SetScrollDirect(0,scroll) end
         end,true)
         watch(true)
+        local date,second=B.day(),B.now()//1000
         function host:Update()
-            if current==c and c.root==self and not c.mask and not c.fighting and not c.busy then watch() end
+            if current==c and c.root==self and not c.fighting and not c.busy then
+                local now=B.now()//1000
+                if now~=second then
+                    second=now
+                    if date~=B.day() then draw("abyss");return end
+                end
+                if not c.mask then watch() end
+            end
         end
         return
     end
@@ -1431,7 +1529,8 @@ function M.open(opt,game,page)
     local spare=math.max(0,h-1280)
     local bottom=math.min(spare,(opt.bottomInset or 0)/1.5)
     local top=math.min(spare-bottom,(opt.topInset or 0)/1.5)
-    current={opt=opt,game=game,width=w,height=h,bottom=bottom,extra=spare-top-bottom,centerY=(top+h-bottom)/2}
+    current={opt=opt,game=game,width=w,height=h,bottom=bottom,extra=spare-top-bottom,centerY=(top+h-bottom)/2,
+        greed=page=="abyss" and opt.sourcePage=="greed"}
     -- 未完成的挑战由 draw 优先恢复原模式，不能用任务跳转覆盖。
     current.normal=opt.normalRift
     current.markHeight=math.max(1080,h-top-bottom)

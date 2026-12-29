@@ -4,18 +4,18 @@ local Rift=require("hero_rift")
 local cfg=require("hero_abyss_config")
 local M={cfg=cfg}
 local victories=setmetatable({},{__mode="k"})
-local groups
-local function monsterGroups()
-    if groups then return groups end
+local indices={}
+local function monsterGroups(source)
+    if indices[source] then return indices[source] end
     local index={}
-    for _,row in pairs(cfg.variants) do
+    for _,row in pairs(source) do
         local rows=index[row.group] or {}
         index[row.group]=rows
         rows[#rows+1]=row
     end
     for _,rows in pairs(index) do table.sort(rows,function(a,b)return a.order<b.order end) end
-    groups=index
-    return groups
+    indices[source]=index
+    return index
 end
 
 function M.validate(v)
@@ -74,7 +74,7 @@ local function pick(rng,list,step,weight)
 end
 local function variant(rows,i)return rows[i].weight end
 local function role(pool,i)return pool[i+2] end
-local function schedule(row,rng)
+function M.schedule(row,rng,variants)
     local waves,t={},0
     for i,group in ipairs(row.waves[2]) do
         t=t+row.waves[1][i]
@@ -83,7 +83,7 @@ local function schedule(row,rng)
             wave={at=t,ids={}}
             waves[#waves+1]=wave
         end
-        local chosen=pick(rng,monsterGroups()[group],1,variant)
+        local chosen=pick(rng,monsterGroups(variants or cfg.variants)[group],1,variant)
         for _,spawn in ipairs(chosen.spawns) do
             local count=spawn[3]
             for _=1,count[1]+rng:nextInt(count[2]-count[1]+1) do
@@ -98,7 +98,7 @@ function M.fight(st,req,play,pets)
     local row=check(st,req)
     local seed=st.random.abyss or st.random.gear
     local rng=require("hero_random")(seed)
-    local waves=schedule(row,rng)
+    local waves=M.schedule(row,rng)
     local activity={pets=pets,abyssTags=cfg.tags,roles=cfg.roles,seconds=row.seconds,scale=row.scale,attrs=row.attrs,
         bossSrc=require("hero_pasture").bossSrc,bossGoal=true,bossName="归墟首领",guardName="归墟守卫"}
     function activity.run(fight,report)
@@ -115,7 +115,7 @@ function M.fight(st,req,play,pets)
     local won,_,_,report=require("hero_rift_rooms").run(st,row,seed,nil,play,nil,nil,activity)
     if not won then return nil,report end
     local token={}
-    victories[token]={id=row.id,seq=st.sequence.gear+1,seed=seed,nextSeed=rng.state,season=Rift.rule.id}
+    victories[token]={id=row.id,seq=st.sequence.gear+1,seed=seed,nextSeed=rng.state,season=Rift.rule.id,day=req.day}
     return token,report
 end
 
@@ -127,6 +127,7 @@ function M.apply(st,req)
     st.random.abyss=win.nextSeed
     -- 仅有胜场回执可计次。重战消耗同等密钥，不重复发放首通掉落，不重置进度。
     require("hero_duobao").victory(st)
+    require("hero_depths").victory(st,win.day,row)
     if row.id==M.passed(st) then
         local key=tostring(cfg.keyId)
         st.items[key]=st.items[key]-row.cost

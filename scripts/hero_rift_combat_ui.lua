@@ -320,6 +320,7 @@ function M.new(c,req,opt)
             progress:SetText("第 "..math.min(r.total,r.boxes+1).." 条   ·   宝箱 "..r.boxes)
         elseif core.abyss and core.abyss.boss then
             local a=core.abyss
+            if opt.endless then objective:SetText("无尽挑战 · 第 "..r.wave.." 波") end
             local ratio=math.max(0,a.boss.hp/a.boss.maxHp)
             soul(ratio)
             progress:SetText(("首领生命 %.1f%%"):format(ratio*100))

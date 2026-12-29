@@ -235,6 +235,7 @@ local function validate(state)
         if state.gear.library then require("hero_library").validate(state) end
         if state.gear.scrolls then require("hero_scrolls").validate(state) end
         if state.gear.abyssFloor then require("hero_abyss").validate(state.gear.abyssFloor) end
+        if state.gear.depths then require("hero_depths").validate(state.gear.depths) end
         local drops=state.gear.daily
         if drops then
             validDay(drops.day)
@@ -716,6 +717,8 @@ function M.gear(state,seq,req,petState,owner)
         return draft,result
     elseif op=="abyss" then
         return require("hero_abyss").apply(draft,req)
+    elseif op=="depths" then
+        return require("hero_depths").apply(draft,req,change)
     elseif op=="mainTask" then
         return require("hero_main_task").claim(draft,req,petState)
     elseif op=="autoSettings" then
