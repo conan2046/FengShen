@@ -439,7 +439,7 @@ return function(M, ctx)
             collecting=false
             queue=nil
         end
-        -- 按击杀或按波同步时，等本帧掉落结算后再同步最终快照。
+        -- 清波或换层时，等本帧掉落结算后再同步最终快照。
         if pending.combatSync and pending.combatSync == GD.main then CloudSave.RequestCombatSync() end
         -- 同帧只提交最终显示；奖励、配装、被动和技能状态已在原回调即时更新。
         if pending.equip and not M.DeferBattleView("equip",M.RefreshEquip) then M.RefreshEquip() end

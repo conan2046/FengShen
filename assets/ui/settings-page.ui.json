@@ -351,14 +351,14 @@
                   "flexDirection": "row",
                   "alignItems": "center",
                   "height": 64,
-                  "gap": 12,
+                  "gap": 8,
                   "children": [
                     {
                       "type": "Label",
                       "text": "自动云同步",
-                      "width": 130,
-                      "height": 28,
-                      "fontSize": 18,
+                      "width": 160,
+                      "height": 42,
+                      "fontSize": 23,
                       "fontWeight": "bold",
                       "whiteSpace": "nowrap",
                       "verticalAlign": "middle",
@@ -374,7 +374,7 @@
                       "id": "sync_mode",
                       "flexGrow": 1,
                       "flexBasis": 0,
-                      "height": 52,
+                      "height": 56,
                       "itemHeight": 48,
                       "fontSize": 14,
                       "options": [
@@ -385,10 +385,6 @@
                         {
                           "value": "wave",
                           "label": "每波怪物清完后同步"
-                        },
-                        {
-                          "value": "kill",
-                          "label": "击杀一只怪物后同步"
                         }
                       ],
                       "value": "wave"
@@ -396,8 +392,8 @@
                     {
                       "type": "Panel",
                       "id": "save_sync",
-                      "width": 90,
-                      "height": 52,
+                      "width": 92,
+                      "height": 60,
                       "borderRadius": 9,
                       "backgroundColor": [
                         255,
@@ -411,7 +407,7 @@
                         {
                           "type": "Label",
                           "text": "保存",
-                          "fontSize": 18,
+                          "fontSize": 23,
                           "fontColor": [
                             42,
                             35,
@@ -428,8 +424,8 @@
                     {
                       "type": "Panel",
                       "id": "manual_sync",
-                      "width": 160,
-                      "height": 52,
+                      "width": 208,
+                      "height": 60,
                       "borderRadius": 9,
                       "backgroundColor": [
                         255,
@@ -443,7 +439,7 @@
                         {
                           "type": "Label",
                           "text": "手动同步存档",
-                          "fontSize": 18,
+                          "fontSize": 23,
                           "fontColor": [
                             42,
                             35,
@@ -575,9 +571,9 @@
                 {
                   "type": "Label",
                   "text": "数据统计",
-                  "height": 32,
+                  "height": 40,
                   "marginTop": 8,
-                  "fontSize": 18,
+                  "fontSize": 23,
                   "fontColor": [
                     42,
                     35,
@@ -592,7 +588,7 @@
                   "id": "traffic",
                   "text": "今日累计流量：0 B",
                   "height": 64,
-                  "fontSize": 18,
+                  "fontSize": 23,
                   "whiteSpace": "normal",
                   "fontColor": [
                     42,
@@ -609,7 +605,7 @@
                   "id": "update_rate",
                   "text": "数据更新频率：等待采样",
                   "height": 64,
-                  "fontSize": 18,
+                  "fontSize": 23,
                   "whiteSpace": "normal",
                   "fontColor": [
                     42,
@@ -636,8 +632,8 @@
                       "type": "Label",
                       "id": "game_version",
                       "text": "当前版本：未获取到",
-                      "height": 32,
-                      "fontSize": 18,
+                      "height": 42,
+                      "fontSize": 23,
                       "fontColor": [
                         92,
                         76,
