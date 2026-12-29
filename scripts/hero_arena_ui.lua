@@ -63,7 +63,7 @@ local function action(id,row)
     elseif id=="logs" or id=="ranking" then return draw(id)
     elseif id=="profile" then return showProfile(c,row)
     elseif c.opt.arenaAction then return c.opt.arenaAction(id,row,c.api)
-    elseif id=="rules" then c.opt.notify("挑战消耗虎符，按积分排名。每周日24时结算赛季。")
+    elseif id=="rules" then c.opt.notify("挑战消耗虎符，按积分排名。每周日 24 时结算周榜。")
     elseif id=="ticket" then require("hero_item_access_ui").show(rule.ticket)
     else c.opt.notify("该功能暂未开放") end
 end
@@ -95,8 +95,8 @@ local function button(p,id,t,x,y,w,h,fn,style)
     tap(p,id,x,y,w,h,fn,b)
 end
 local function arenaFight(c,req)
-    local count=req.op~="revenge" and c.v.quick and c.v.triple and rule.multiple or 1
-    if c.v.tickets<count then return require("hero_item_access_ui").show(rule.ticket,count) end
+    req.count=req.op=="revenge" and 1 or c.v.count
+    if c.v.tickets<req.count then return require("hero_item_access_ui").show(rule.ticket,req.count) end
     local player=c.api.defense()
     local rival,why=c.api.profile(req.uid)
     if not rival then return c.opt.notify(why) end
@@ -156,7 +156,7 @@ local function arenaFight(c,req)
         for _,dir in ipairs({-1,1}) do
             put(card,tile("rewards",16,86),360+dir*168,-9,62,62)
         end
-        text(card,win and "战斗胜利" or "战斗失败",360,-12,310,56,gold,true)
+        text(card,(receipt.skipped and "扫荡" or "战斗")..(win and "胜利" or "失败"),360,-12,310,56,gold,true)
         for i,d in ipairs(party) do
             local x=i==1 and 191 or 529
             portrait(card,x,105,61,d)
@@ -166,7 +166,7 @@ local function arenaFight(c,req)
                 (i==1)==win and gold or {255,154,126,255})
         end
         put(card,tile("home",9,125),360,128,88,88)
-        text(card,"获得奖励",360,294,215,26,gold)
+        text(card,receipt.count>1 and "三倍奖励" or "获得奖励",360,294,215,26,gold)
         for _,dir in ipairs({-1,1}) do rect(card,360+dir*174,294,134,2,gold) end
         for j,g in ipairs(receipt.grants) do
             local x=360+(j-(#receipt.grants+1)/2)*148
@@ -195,6 +195,20 @@ local function arenaFight(c,req)
         close()
         if err then c.opt.notify(tostring(err)) end
     end
+    if req.op=="sweep" then
+        c.busy=true
+        local ok,receipt,err=pcall(c.api.execute,req)
+        c.busy=false
+        if not ok then error(receipt) end
+        if current~=c or root~=c.root then return end
+        if not receipt then
+            c.opt.notify(err)
+            return draw(c.sub)
+        end
+        c.lobby:Destroy()
+        c.lobby=nil
+        return result(receipt)
+    end
     c.lobby:Destroy()
     c.lobby=nil
     c.width,c.height,c.bottom=w,h,(c.opt.bottomInset or 0)/1.5
@@ -218,7 +232,7 @@ end
 submit=function(op,uid,logId)
     local c=current
     local req={revision=c.v.revision,day=c.v.day,op=op,uid=uid,logId=logId}
-    if op=="fight" or op=="revenge" then return arenaFight(c,req) end
+    if op=="fight" or op=="sweep" or op=="revenge" then return arenaFight(c,req) end
     c.busy=true
     local ok,receipt,err=pcall(c.api.execute,req)
     c.busy=false
@@ -279,7 +293,7 @@ local function main(p,v)
         pointerEvents="none"},297,281.5,594,563)
     rect(scene,146,31,264,36,{20,60,78,204},nil,26)
     D.symbol(scene,"info",33,31,27)
-    text(scene,"每周日 24 时结算赛季",156,31,224,20,cream)
+    text(scene,"每周日 24 时结算周榜",156,31,224,20,cream)
     for _,i in ipairs({2,3,1}) do pedestal(scene,v.top[i],i) end
     tap(scene,"rules",146,30,264,48,function()action("rules")end)
     rect(scene,297,504,596,126,{36,84,90,255},ink,1)
@@ -342,11 +356,17 @@ local function rivals(p,v)
         text(p,row.score,282,y,77,21,red,false,"left")
         glyph(p,12,207,y+32,26)
         text(p,amount(row.power),286,y+31,116,19,ink,false,"left")
-        text(p,v.triple and "单次胜奖" or "胜利奖励",420,y-32,116,17,brown)
+        text(p,v.triple and "三倍胜奖" or "胜利奖励",420,y-32,116,17,brown)
         for j,r in ipairs(v.wins) do
             D.reward(current.opt.root,p,r,389+(j-1)*62,y+11,53,nil,"arena_loot"..i.."_"..j)
         end
-        button(p,"fight"..i,"挑战",568,y-1,135,60,function()submit("fight",row.uid)end,"red")
+        local op=row.canSweep and "sweep" or "fight"
+        button(p,op..i,row.canSweep and "扫荡" or "挑战",568,y-(v.sweepOpen and 12 or 1),135,60,
+            function()submit(op,row.uid)end,"red")
+        if v.sweepOpen then
+            text(p,row.canSweep and "按实战结算" or ("已胜 %d/%d"):format(row.victories,rule.sweepWins),
+                568,y+31,139,18,brown)
+        end
     end
     if #v.rivals==0 then text(p,"暂无对手，请刷新",360,590,480,23) end
     require("hero_detail_ui").cost(p,rule.refreshItem,rule.refreshCost,v.cash,360,929,297,36,21)
@@ -357,13 +377,16 @@ local function rivals(p,v)
     if v.quick then
         rect(p,497,986,30,30,{255,237,198,255},brown,8)
         if v.triple then glyph(p,44,498,984,38) end
-        text(p,"三倍消耗",567,985,102,21)
+        text(p,"三倍挑战",567,985,102,21)
         tap(p,"toggle",552,985,160,64,function()submit("toggle")end)
         if v.triple then
             local n=rule.multiple
             require("hero_detail_ui").cost(p,rule.ticket,n,v.tickets,156,985,199,39,22)
             text(p,v.tickets<n and "还差 "..(n-v.tickets).." 枚虎符" or "本次消耗",156,941,178,19,red)
         end
+    end
+    if v.sweepOpen then
+        text(p,("战胜同一对手 %d 次可扫荡，跳过演出，胜负按实战计算"):format(rule.sweepWins),360,1039,579,19,brown)
     end
 end
 

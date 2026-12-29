@@ -179,16 +179,28 @@ function M.entry(v,a)
     end
     return {type=a[1],up=value(a[2]),scale=value(a[3]),arg=a[5]}
 end
+-- 基金红点也读取发布后的十进制字符串快照，只统计已装配的铭印。
+function M.energy(r)
+    local n=0
+    for _,m in ipairs(r.marks or {}) do
+        local def=cfg.marks[tonumber(m.id)]
+        if (r.markSlots or {})[tostring(def.slot)]==m.uid then
+            for _,a in ipairs(levels[def.levelGroup][tonumber(m.level)].attrs) do
+                if a[1]==129 then n=n+a[2] end
+            end
+        end
+    end
+    return n
+end
 function M.effects(r)
-    local attrs,skills,count,energy={},{},{},0
+    local attrs,skills,count={},{},{}
     for _,m in ipairs(r.marks or {}) do
         if M.equipped(r,m) then
             local def=cfg.marks[m.id]
             if def.skill>0 and cfg.markSkills[def.skill].applicable==1 then skills[def.skill]=true end
             for _,id in ipairs(m.elements) do count[id]=(count[id] or 0)+1 end
             for _,a in ipairs(M.level(m).attrs) do
-                if a[1]==129 then energy=energy+a[2]
-                else attrs[#attrs+1]={type=a[1],up=a[2],scale=a[3],arg=a[5]} end
+                if a[1]~=129 then attrs[#attrs+1]={type=a[1],up=a[2],scale=a[3],arg=a[5]} end
             end
             for _,v in ipairs(m.entries) do
                 for _,a in ipairs(cfg.entries[v.id].values) do
@@ -206,7 +218,7 @@ function M.effects(r)
         end
     end
     for _,a in ipairs(M.masteryAttrs(r)) do attrs[#attrs+1]=a end
-    return energy,attrs,skills,count
+    return M.energy(r),attrs,skills,count
 end
 local ops={wearMark=1,upgradeMark=1,recycleMark=0,lockMark=0,batchMark=0,expandMark=0,readMark=0,
     claimMark=0,quickMark=0,quickMastery=0,upgradeMastery=1,learnMastery=1}

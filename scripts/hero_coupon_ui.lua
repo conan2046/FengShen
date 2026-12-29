@@ -62,7 +62,7 @@ local function buy(view,row,title)
     word(p,"持有广告券 "..owned,345,145,345,40,22,"#38623b")
     require("hero_item_access_ui").hit(p,C.id,345,145,345,42,price)
     local single=limit==1
-    local y=single and item.itemId==2029 and 204 or 230
+    local y=230
     local minusX,plusX=104,353
     local detail=require("hero_detail_ui")
     local setQuantity,minus,plus
@@ -89,8 +89,6 @@ local function buy(view,row,title)
             opt.bindPressFeedback(b,i==1 and minus or plus)
         end
         button("max","最大",490,230,true,function()set(limit)end)
-    elseif item.itemId==2029 then
-        word(p,"仅发放称号道具，暂未开放佩戴",286,256,506,38,22,"#993a24")
     end
     set(1)
     button("return","取消",176,369,false,close)

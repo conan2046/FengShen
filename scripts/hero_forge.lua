@@ -126,8 +126,8 @@ local function base(a,l)
 end
 function M.energy(v)
     if v.forge then
-        for _,a in ipairs(C.items[v.id].base) do
-            if a[1]==129 then return base(a,v.forge.level) end
+        for _,a in ipairs(C.items[tonumber(v.id)].base) do
+            if a[1]==129 then return base(a,tonumber(v.forge.level)) end
         end
     end
     return 0
@@ -192,19 +192,30 @@ local function draw(weights,rng)
         x=x-n
     end
 end
-local function enhance(v,rng)
+local function enhance(v,rng,selected)
     local options={}
     for i=1,M.available(v) do
         if C.stars[v.randomAttributes[i].entryId] then options[#options+1]=i end
     end
     -- 位置权重未见服务端表；命中后按原词条的档位、概率取增量。
-    local index=options[1+rng:nextInt(#options)]
+    local index=selected or options[1+rng:nextInt(#options)]
     local star=C.stars[v.randomAttributes[index].entryId]
     local key=tostring(index)
     local f=v.forge
     f.bonuses[key]=(f.bonuses[key] or 0)+star.values[draw(star.weights,rng)]
     f.stars[key]=(f.stars[key] or 0)+1
     return index
+end
+-- 预铸礼盒指定成品，不模拟玩家逐次铸造，不扣铸石、不发熟练度。所有星落在同一词条。
+function M.gift(v,factor,rng)
+    local mode,level,stars,stone,count=table.unpack(factor)
+    assert(mode==0 and M.sealed(v.id)>0 and not v.forge,"预铸造器灵配置不符")
+    v.forge={level=level,count=count,stone=stone,bonuses={},stars={}}
+    assert(level<=M.maxLevel(v) and tier(v).stars==stars,"预铸造星级无效")
+    for i=#v.randomAttributes+1,M.available(v) do require("hero_special").unseal(v,i,rng) end
+    local index
+    for _=1,stars do index=enhance(v,rng,index) end
+    if count==5 and stone==240 and v.quality~=11 then v.goldFive=1 end
 end
 local function reset(st,v,change)
     local refund=M.refund(v)

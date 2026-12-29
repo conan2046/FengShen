@@ -6,7 +6,7 @@ from hero_workbook import ROOT, generate, require
 BOOK = ROOT / "Luban/Datas/func/R-封神擂台_HeroArena.xlsx"
 OUT = ROOT / "scripts/hero_arena_config.lua"
 SCHEMA = {
-    "规则": "id unlockTask quickTask quickDays ticket limit refreshItem refreshCost baseScore logLimit multiple seconds",
+    "规则": "id unlockTask quickTask quickDays ticket limit refreshItem refreshCost baseScore logLimit multiple seconds sweepTask sweepWins",
     "首件": "id kind target reward",
     "名次": "id daily weekly win lose rivals",
     "守擂池": "id team score job level title passives equipment skills attendant head",
@@ -24,11 +24,12 @@ def snapshot(resources):
 
     g = {**base["tGlobalConfig"]["data"], **patch.get("tGlobalConfig", {})}
     feats, tasks = table("OpenFeat"), table("tGTask")
-    gate, quick = feats[18], feats[184]
+    gate, quick, sweep = feats[18], feats[184], feats[55]
     require(not gate[5] and not quick[5] and len(gate[4]) == 1 and
             [r[0] for r in quick[4]] == [23, 24] and gate[4][0][0] == 23, "擂台条件变化")
+    require(not sweep[5] and len(sweep[4]) == 1 and sweep[4][0][0] == 23, "扫荡条件变化")
     task, chain = 1001, []
-    while task in tasks and len(chain) < max(gate[4][0][1], quick[4][0][1]):
+    while task in tasks and len(chain) < max(gate[4][0][1], quick[4][0][1], sweep[4][0][1]):
         require(task not in chain, "固定任务循环")
         chain.append(task)
         task = tasks[task][8]
@@ -39,7 +40,8 @@ def snapshot(resources):
     return {
         "规则": [[18, unlock, triple, quick[4][1][1], g["pvpTicketItemId"], g["pvpTicketLimit"],
                 cost["itemID"], cost["count"], g["pvpBaseScore"], g["pvpFightLogLimit"],
-                g["PvpQuickFight"], table("tPVPMap")[1][3]]],
+                g["PvpQuickFight"], table("tPVPMap")[1][3],
+                chain[sweep[4][0][1]-1], g["pvpWipeoutFightCount"]]],
         "首件": [[first[0], *first[4][0], first[7][0]]],
         "名次": sorted(table("tArena").values()),
         "守擂池": sorted([[r[0], r[2], r[3], *r[4], *r[5:9]] for r in table("tArenaRobot").values()]),
@@ -49,7 +51,7 @@ def snapshot(resources):
 def render(data):
     require(len(data["规则"]) == len(data["首件"]) == 1, "本服规则必须唯一")
     rule, first = data["规则"][0], data["首件"][0]
-    require(rule[:3] == [18, 1051, 101205] and all(v > 0 for v in rule) and rule[4] != rule[6]
+    require(rule[:2] == [18, 1051] and all(v > 0 for v in rule) and rule[4] != rule[6]
             and rule[10] == 3 and first[:3] == [1052, 27, 1] and first[3] > 0, "规则或任务异常")
     ranks = sorted(data["名次"])
     require(ranks and ranks[0][0] == 1, "缺少首档")

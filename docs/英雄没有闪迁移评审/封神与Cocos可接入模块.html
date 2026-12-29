@@ -16,7 +16,7 @@
 <header><small>封神　/　单机 · 金吒　　 进度更新 2026.12.29　　含本地工作区改动</small>
 <h1>封神与 Cocos 功能接入清单</h1>
 <p>封神绘卷（178）与常驻绘卷包（179）已接入。主城 → 藏经楼 → 绘卷。第 1、14、21、28 天依次开放四卷，秘境第 72 层起只判定已开放卷的掉落。限时绘卷（180）暂缓。</p>
-<p><b>建议先补</b>　在仓库标明绘卷包的开启位置，补齐器灵铸造、专精和绘卷教学。铭印重构仍缺结算规则。绘卷常驻奖励已接入，Cocos 四期活动的 420 条任务另列在「活动日历与主题任务」。</p></header>
+<p><b>建议先补</b>　在仓库标明绘卷包的开启位置，补齐器灵铸造、专精和绘卷教学。铭印重构仍缺结算规则。绘卷常驻奖励已接入，<a href="封神绘卷活动任务评审.html">Cocos 四期活动的 420 条任务与单机适配</a>已完成评审，任务尚未接入。</p></header>
 <div class="cards" id="latest">
 
 
@@ -32,9 +32,9 @@
 <div id="filters"><input id="q" type="search" aria-label="搜索" placeholder="搜索名称、源码或功能编号"><select id="zone" aria-label="按入口筛选"><option value="">全部入口</option></select><button id="reset">重置</button><span id="total" aria-live="polite"></span></div>
 <div class="list"><div class="cols"><span>封神模块</span><span>现状与验收</span><span>下一步与依据</span></div><div id="body"></div></div>
 </section>
-<footer><p><b>范围</b>　本次复核以封神 main · 01b1be3 和本地未提交改动为准，对照 E 盘 yx-local 下的 Creator 工程，未计入本地测试预览。合并 OpenFeat 基表 91 条、补丁 92 条，共 183 个不同编号，另有 11 条冒险配置、159 条活动配置。同一玩法可有多个编号，通用功能也可能没有独立编号。归组不代表上线率。</p>
+<footer><p><b>范围</b>　本次复核以封神 main · f49e1ac 和本次五项功能改动为准，对照 E 盘 yx-local 下的 Creator 工程，未计入本地测试预览。合并 OpenFeat 基表 91 条、补丁 92 条，共 183 个不同编号，另有 11 条冒险配置、159 条活动配置。同一玩法可有多个编号，通用功能也可能没有独立编号。归组不代表上线率。</p>
 <p><b>如何查证</b>　展开每项依据可看两边文件与原始条件。功能 30 和 148 分开记录，离线训练走 148。源条件仅供比对。2 为角色等级，23 为固定任务进度，24 为开服天数，70、71 涉及跨职业进度。实际可见性还依赖功能状态和屏蔽判断，不把开服天数直接套用到封神。原版客户端、Creator 单机代码与原服结算分开看。</p>
-<p><b>核验边界</b>　35 组覆盖 183 个功能编号。2026-12-29 复核了合表、热更及两边相关代码，实跑记录沿用各模块原验收。对照 Maker 01b1be3 与 GitHub b540ab7，成长基金、玩法助手、通用仓库礼包、永久称号兑换和擂台扫荡仍有本地未提交实现。隔离档验收不代表真机、正式存档或云端通过。</p>
+<p><b>核验边界</b>　35 组覆盖 183 个功能编号。2026-12-29 复核了合表、热更及两边相关代码，实跑记录沿用各模块原验收。本次纳入成长基金、玩法助手、通用仓库礼包、永久称号兑换和擂台扫荡。隔离档验收不代表真机、正式存档或云端通过。</p>
 <p><a href="file:///E:/yx-local/creator-client/assets/scripts/FeatureCatalog.ts">Cocos 功能目录</a> · <a href="file:///E:/yx-local/creator-client/assets/resources/RecoveredGuide/GuideCatalog.json">引导表</a> · <a href="file:///E:/yx-local/creator-client/assets/resources/RecoveredBattleRuntime/hot-main-sample.bin">热更源码包</a> · <a href="file:///E:/yx-local/creator-client/assets/scripts/OriginalConfigMerge.ts">合表规则</a> · <a href="file:///E:/yx-local/.local/creator-checks/FeatOpenManager.ts.hot-source.js">热更开放判断</a> · <a href="file:///E:/yx-local/creator-client/assets/scripts/OfflineBootstrap.ts">单机开放配置</a> · <a href="../../docs/英雄没有闪迁移评审/功能对照表.html">历史来源索引</a></p>
 <a id="top" href="#start">回到顶部 ↑</a></footer></main>
 <script type="application/json" id="rows">
@@ -50,7 +50,7 @@
 ["保留取舍","主城","蚀梦回廊",[125],"Cocos 可取当季各部位最佳器灵评分，提交更高总分、保留纪录并分档领奖。封神已有器灵评分与秘境灵韵，未见独立回廊。","本轮明确不考虑独立回廊，保留现有秘境灵韵和器灵评分。","C:CityEntry C:OriginalSeasonCorridorWindow C:OfflineSolo C:OfflineCharacterService F:hero_spirit F:hero_rift F:hero_town_ui"],
 ["保留取舍","历练","蚀梦任务与个人评价",[124,133,137],"Cocos 有赛季任务入口、评价配置与称号展示。封神已有蚀梦秘境、铭印、灵韵与归墟，现配周期 9,999 天。","单机无赛季，不接赛季任务和个人评价。评价基金 20301 已移除，保留蚀梦秘境及现有常驻养成。","C:MainInterfaceSession C:OriginalSeasonTitleWindow F:hero_rift_config F:hero_rift F:hero_abyss D:引导逐项对照"],
 ["保留取舍","洞府","灵宠外观",[],"Cocos 有外观预览、觉醒或碎片解锁、穿戴与升星。封神已有灵宠图鉴、觉醒、主战和助战，未见独立换装页。","本轮明确不考虑灵宠换装，保留已有图鉴与觉醒。","C:OriginalAttendantSkinTab C:OfflineSolo F:hero_pet_roster F:hero_pet_detail F:hero_pet_awaken"],
-["可扩展","活动","活动日历与主题任务",[83,91,105],"Cocos 离线版用 105 打开日历，源表该编号为推送礼包。已找到遗物奇遇（活动 26）、神器降临（40）及绘章活动任务页。绘章活动 1101–1104 属于 179，每期 105 条，共 84 条登录、300 条开包、36 条集齐主题任务。","封神已有 36 组与 4 卷的收集奖励，未接独立活动任务。若做常驻目标，先排除重复发奖。可复用七日目标做多宝殿或寻宝主题，多期并行后再加日历。保留丹炉普通组的灵宝灵砂。","C:OriginalActivityHub C:OfflineTimedEvents C:OfflineActivitySchedule F:hero_seven D:遗物模块与封神包装 C:OriginalEventPages F:hero_scrolls F:hero_activity_ui D:封神绘卷"],
+["可扩展","活动","活动日历与主题任务",[83,91,105],"Cocos 离线版用 105 打开日历，源表该编号为推送礼包。已找到遗物奇遇（活动 26）、神器降临（40）及绘章活动任务页。绘章活动 1101–1104 属于 179，每期 105 条，共 84 条登录、300 条开包、36 条集齐主题任务。","封神已有 36 组与 4 卷收集奖。建议在绘卷内按卷常驻，7 组展示、本卷一键领，每天只给一卷记登录。开包与集齐按卷并行，需确定五星包第三池能否跨日保留未中次数。可复用七日目标做多宝殿或寻宝主题，多期并行后再加日历。保留丹炉普通组的灵宝灵砂。","C:OriginalActivityHub C:OfflineTimedEvents C:OfflineActivitySchedule F:hero_seven D:遗物模块与封神包装 C:OriginalEventPages F:hero_scrolls F:hero_activity_ui D:封神绘卷",{"date":"2026-12-29","review":"封神绘卷活动任务评审.html","check":"功能 179 的 420 条任务已逐项对照，普通与赛季各 105 组奖励匹配。仅完成评审，未开发任务与领取。"}],
 ["可扩展","活动","个人冲刺与研读目标",[49,50,51,52,53,90,109,113,114,115,171,172,173,181],"离线版有等级、主线、秘境三类冲榜任务和排名页。源表另列灵宠、符文、遗物、研读、秘境与深渊等目标，尚未证实每期活动都可运行。","选一种验证个人累计目标和阶段奖励。与七日目标、功课分开计奖，不接全服排名。涉及消耗的冲刺先排查囤材料压力。","C:OfflineTimedEvents C:OfflineActivitySchedule F:hero_seven F:hero_milestones F:hero_yuxu C:OriginalEventPages"],
 ["已接入","主城","藏经楼减负",[177],"主城 → 藏经楼 → 探索。热更 LibrarySearchWindow 通过 ReducingBurdenLibraries（177）控制三倍探索与跳过动画。封神已提供两个选项，首翻前可改倍数，跳过偏好随角色保存。","原表条件为开服第 15 天，封神随藏经楼开放。无需另做减负页。神像额外抽奖、仙师生平与特殊效果见主城建筑。","C:OriginalLibraryController C:FeatureCatalog F:hero_library_ui D:藏经楼模块 F:hero_library F:hero_library_config"],
 ["可扩展","活动","玩家回归",[183],"源表有活动 1800、1801。rangerReturns 配置含 49 条可查到的回归任务和 6 档积分奖，ReturnCheck 为空。未确认回归认定、补领及发奖。","改为本地回归指引，展示离开后可以继续的目标。若补发资源，先排除已结算的灵田与活动收益。","C:OfflineActivitySchedule F:hero_activity F:hero_farm F:gamedata"],

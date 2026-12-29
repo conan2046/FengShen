@@ -978,7 +978,6 @@ id=99800001,nameCN="广告代金券",task=36,prices={
 {id=25,drop=6025,price=50,before=50,period=2,limit=50},
 {id=26,drop=6026,price=10,before=50,period=2,limit=70},
 {id=27,drop=6027,price=5,before=25,period=2,limit=70},
-{id=20,drop=6020,price=1500,before=1500,period=2,limit=1},
 {id=24,drop=6024,price=150,before=150,period=2,limit=400},
 {id=19,drop=6019,price=30,before=30,period=1,limit=5000},
 {id=16,drop=6016,price=50,before=50,period=1,limit=500},

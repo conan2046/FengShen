@@ -41,7 +41,7 @@ local itemById=require("hero_config_pages")(config.pages)
 local artById=require("hero_item_art_config")
 local displayItems={}
 local coupon=require("hero_coupon_config")
-displayItems[coupon.id]={nameCN="广告券",quality=4,type=2,icon=201,displayDesc="完整观看激励视频可获得，可在藏宝阁兑换道具或解锁每周进阶赏赐。"}
+displayItems[coupon.id]={nameCN="广告券",quality=4,type=2,icon=201,displayDesc="完整观看激励视频可获得。可兑换永久称号、藏宝阁道具，激活基金超值奖励或解锁每周进阶赏赐。"}
 -- 已下架的职业道具只保留旧档原始余额，不能参与新发奖或消费。
 function M.retiredItem(id)
     local ranges=config.retired
@@ -192,6 +192,12 @@ local function validate(state)
     end
     if state.gear then
         require("hero_gear").validate(state)
+        if state.gear.giftUses then
+            for k,n in pairs(state.gear.giftUses) do
+                local v=require("hero_gift_config").items[tonumber(k)]
+                assert(v and v.guarantee>0 and k==tostring(v.id) and checked(n)>=0,"礼包保底记录无效")
+            end
+        end
         if state.gear.arenaWins~=nil then checked(state.gear.arenaWins) end
         if state.gear.duobao then require("hero_duobao").validate(state) end
         require("hero_main_task").validate(state.gear)
@@ -263,6 +269,9 @@ local function validate(state)
 end
 
 local function normalize(restored,hasLegacy)
+    restored.items["2029"]=nil
+    local shop=restored.couponShop
+    if shop and shop.weeklyCounts then shop.weeklyCounts["20"]=nil end
     -- 原档没有观看次数字段，已激活的等级和累计收益原样保留。
     local manual=restored.manual
     if manual.videoCount==nil then
@@ -273,6 +282,7 @@ local function normalize(restored,hasLegacy)
     end
     if restored.gear and restored.gear.rift then require("hero_rift_marks").restore(restored) end
     if restored.gear then
+        require("hero_profile").restore(restored.gear)
         require("hero_auto").restore(restored.gear)
         local m=restored.gear.mount
         if hasLegacy or m and m.slots and not m.trinkets then require("hero_trinket").migrate(restored) end
@@ -673,7 +683,7 @@ function M.gear(state,seq,req,petState,owner)
     elseif op=="scrolls" then
         return draft,require("hero_scrolls").apply(draft,req,change)
     elseif op=="profile" then
-        return draft,require("hero_profile").apply(g,req)
+        return draft,require("hero_profile").apply(g,req,draft,change)
     elseif op=="mount" then
         refresh(draft,req.day)
         return draft,require("hero_mount").apply(draft,req,change)

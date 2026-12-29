@@ -9,6 +9,7 @@ local diamond=require("hero_auto_fx").diamond
 local tile=require("hero_icon")
 local Activity=require("hero_activity")
 local Seven=require("hero_seven")
+local Fund=require("hero_fund")
 local Views=require("hero_activity_views")
 local Battle=require("hero_gear_battle")
 local pointItem=require("hero_progress_config").daily.pointItem
@@ -26,8 +27,10 @@ local function badge(parent,x,y,icon)
         center:SetStyle{backgroundColor="#E8F7FF",borderColor="#679FCB"}
     end
     D.put(parent,base,x,y,68,70)
-    center:AddChild(icon=="alchemy" and UI.Panel{width=75,height=75,pointerEvents="none",
-        backgroundImage="image/effects/alchemy/df_ys_06.png",backgroundFit="contain"} or tile("rewards",icon,75))
+    local pic=icon=="alchemy" and "image/effects/alchemy/df_ys_06.png"
+        or icon=="assistant" and "atlas:hero_pets:pet_fox"
+    center:AddChild(pic and UI.Panel{width=75,height=75,pointerEvents="none",
+        backgroundImage=pic,backgroundFit="contain"} or tile("rewards",icon,75))
 end
 
 local function dismiss()
@@ -52,7 +55,9 @@ local function expand()
     local unlocked=Progress.unlocked(st)
     local seven=Seven.visible(st)
     local alchemy=Progress.drawUnlocked(st)
-    local count=3+(unlocked and 1 or 0)+(alchemy and 1 or 0)+(seven and 1 or 0)
+    local assistant=require("hero_assistant_ui").available(st)
+    local fund=Fund.open(st)
+    local count=3+(unlocked and 1 or 0)+(alchemy and 1 or 0)+(seven and 1 or 0)+(assistant and 1 or 0)+(fund and 1 or 0)
     local h=firstY*2+(count-1)*stride
     -- 与遮罩共用收起操作，列表内只有各功能入口单独响应。
     -- 贴近“活动”文字下沿，首项与末项各留 13 像素，保留每项 96×102 的热区。
@@ -100,6 +105,15 @@ local function expand()
         host.sevenRed:SetVisible(Seven.red(st,GD.main.pets))
         require("ui_atlas_images").prefetch({"hero_seven"})
     end
+    if fund then
+        local b=action("activity_fund","成长基金",445,function()Views.open(opt,"fund")end)
+        host.fundRed=diamond(b,78,9,"activity_fund_red")
+        host.fundRed:SetVisible(Fund.red(st,Battle.day()))
+        require("ui_atlas_images").prefetch({"hero_fund"})
+    end
+    if assistant then
+        action("activity_assistant","玩法助手","assistant",function()Views.open(opt,"assistant")end)
+    end
     panel:Animate{duration=.15,keyframes={[0]={translateX=menuWidth*1.5},[1]={translateX=0}}}
 end
 
@@ -135,15 +149,17 @@ local function refreshBadges()
     local drawRed=alchemy and Progress.drawView(st,Battle.day()).ready
     local otherRed=red or preview or sign or manual or drawRed
     local sevenRed=(menu or not otherRed) and Seven.red(st,GD.main.pets)
-    entry.red:SetVisible(otherRed or sevenRed)
+    local fundRed=(menu or not (otherRed or sevenRed)) and Fund.red(st,Battle.day())
+    entry.red:SetVisible(otherRed or sevenRed or fundRed)
     if menu then
         menu.previewRed:SetVisible(preview)
         menu.signRed:SetVisible(sign)
         menu.manualRed:SetVisible(manual)
         if menu.sevenRed then menu.sevenRed:SetVisible(sevenRed) end
         if menu.drawRed then menu.drawRed:SetVisible(drawRed) end
+        if menu.fundRed then menu.fundRed:SetVisible(fundRed) end
         if (menu.taskRed~=nil)~=unlocked or (menu.sevenRed~=nil)~=Seven.visible(st)
-            or (menu.drawRed~=nil)~=alchemy then dismiss();expand()
+            or (menu.drawRed~=nil)~=alchemy or (menu.fundRed~=nil)~=Fund.open(st) then dismiss();expand()
         elseif menu.taskRed then menu.taskRed:SetVisible(red) end
     end
 end

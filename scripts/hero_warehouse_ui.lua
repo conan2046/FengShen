@@ -56,6 +56,17 @@ end
 
 -- 道具、配方和材料共用征战方形品质框，保留图标、数量和原有特效。
 local function reward(root,host,row,x,y,size,click,id)
+    local data=View.describe(row.itemId)
+    if data.rune or data.pet or data.spirit or data.huntCard then
+        local b=D.put(host,UI.Panel{id=id,onClick=click or function(self) Access.detail(root,row.itemId,self) end},x,y,size,size)
+        if not data.spirit and not data.rune then
+            D.put(b,UI.Panel(Art.frame("helmet",data.quality)),size/2,size/2,size,size):SetStyle{pointerEvents="none"}
+        end
+        local side=(data.rune or data.spirit) and size or size*.84
+        D.put(b,Award.itemIcon(data,side*1.5,size),size/2,size/2,side,side)
+        if row.count~="" then D.word(b,tostring(row.count),size/2-4,size-14,size-8,24,20,D.white,"#27150B","right") end
+        return b
+    end
     local cell=D.reward(root,host,row,x,y,size,click,id)
     local style=Art.frame("helmet",require("hero_resources").item(row.itemId).quality)
     style.borderWidth,style.borderRadius,style.backgroundColor=0,0,{0,0,0,0}
@@ -150,54 +161,38 @@ compose=function(c,id)
     D.put(p,submit,300,h-69,177,66)
 end
 
-local function ancientGift(c)
-    local F=require("hero_forge")
-    local Q=require("hero_spirit")
-    local stock=balance(F.rule.box)
-    local owner=curtain(c,"ancient_gift",440,168)
+local function useItem(c,id)
+    local owner=curtain(c,"warehouse_use",440,168)
     c.dialog=owner
-    local function close() if c.dialog==owner then hideRecipe(c) end end
-    local h=math.min(960,c.opt.sh/1.5-94)
-    local p=Skin.titledCard(owner,c.opt.sw/3,c.center,624,h,"gift_card","太古自选匣","gift_close",close,60)
-    c.recipeCard=p
-    D.word(p,"选择 50 级器灵 · 词条随机     持有 "..stock.." 匣",312,102,560,45,24,D.ink)
-    local scroll=D.put(p,UI.ScrollView{id="gift_list",scrollY=true,showScrollbar=false},312,h/2-26,556,h-320)
-    c.opt.setupScroll(scroll)
-    local body=UI.Panel{width=556*1.5,height=math.ceil(#F.pool/4)*138*1.5,flexShrink=0,pointerEvents="box-none"}
-    scroll:AddChild(body)
-    local id,n,box=nil,1,nil
-    local function footer()
-        if box then box:Destroy() end
-        box=D.put(p,UI.Panel{},312,h-106,584,166)
-        D.word(box,id and ("已选  "..Q.cfg.items[id].nameCN.."  × "..n) or "请点选一件器灵",292,22,554,42,25,D.ink)
-        D.button(box,"gift_minus","减少",84,86,true,function()n=math.max(n-1,1);footer()end,true)
-        D.button(box,"gift_plus","增加",224,86,true,function()n=math.min(stock,n+1);footer()end,true)
-        D.button(box,"gift_max","全部",84,140,true,function()n=math.min(stock,Q.bagCapacity);footer()end,true)
-        D.button(box,"gift_open","开匣",454,102,false,function()
-            if not id then c.opt.notify("请先选择器灵");return end
-            if c.dialog~=owner then return end
-            local ok,receipt=require("hero_gear_battle").change{action="rift",op="ancientGift",item=id,count=n}
-            if not ok then c.opt.notify(tostring(receipt):gsub("^.-:%d+: ",""));return end
-            close();showGrid(c,false);c.refresh()
-            if not receipt.duplicate then Award.enqueue(c.opt.root,true,receipt) end
-        end)
+    local function live() return current==c and c.dialog==owner end
+    local function close()
+        if live() then Access.closeDetail(c.opt.root);hideRecipe(c) end
     end
-    local highlight
-    for i,key in ipairs(F.pool) do
-        local row=Q.cfg.items[key]
-        local x,y=70+(i-1)%4*138,56+(i-1)//4*138
-        local slot=Q.slots[row.slot]
-        local cell=D.put(body,UI.Panel(Art.frame(slot,row.quality)),x,y,96,96)
-        D.put(cell,UI.Panel{backgroundImage=Art.icon(slot,row.art),backgroundFit="contain",pointerEvents="none"},48,48,78,78)
-        D.word(body,row.nameCN,x,y+66,136,34,math.min(20,122/utf8.len(row.nameCN)),D.ink)
-        D.put(body,UI.Panel{id="gift_item_"..key,onClick=function()
-            id=key
-            if highlight then highlight:Destroy() end
-            highlight=D.word(cell,"已选",48,77,90,32,21,"#FFFFFF","#236146")
-            footer()
-        end},x,y+11,134,132)
+    local function resume()
+        if not current then M.open(c.opt,c.onClose,c.refresh,c.offset) end
     end
-    footer()
+    local function route(name)
+        if not live() then return end
+        c.offset=select(2,c.scroll:GetScroll())
+        close()
+        M.close()
+        if name=="alchemy" then
+            require("hero_activity_views").open(c.opt,"alchemy",nil,resume)
+        elseif name=="shop" then
+            require("hero_coupon_ui").open(c.opt,resume)
+        else
+            require("hero_spirit_ui").open(c.opt,function()c.refresh();resume()end,"salvage")
+        end
+    end
+    local function finish(receipt)
+        if not live() then return end
+        local offset=select(2,c.scroll:GetScroll())
+        close()
+        showGrid(c,false,offset)
+        c.refresh()
+        if not receipt.duplicate then Award.enqueue(c.opt.root,true,receipt) end
+    end
+    require("hero_gift_ui").open(c,id,owner,reward,live,close,route,finish)
 end
 
 -- 仓库沿用原页签热区。图案和字色取自修仙背包的分类按钮。
@@ -207,35 +202,48 @@ local function tab(frame,id,name,x,y,selected,click)
     D.word(button,name,61,25,105,37,28,selected and "#AE691D" or "#FFFFFF",not selected and "#247DAB" or nil)
 end
 
-showGrid=function(c,recipes)
+showGrid=function(c,recipes,offset)
     c.compose=recipes
     if c.panel then c.panel:Destroy() end
     -- 保持基准屏上下留白，标题、格子和页签不随高度缩放。
     local cardH=c.opt.sh/1.5-c.top-c.bottom-60
-    local listH=cardH-64-45
-    local listY=64+listH/2
+    local listH=cardH-84-45
+    local listY=84+listH/2
     local frame=D.put(c.veil,UI.Panel{},c.opt.sw/3,c.top+(cardH+60)/2,649,cardH+60)
-    local p=Skin.titledCard(frame,324.5,cardH/2,649,cardH,"warehouse_card","仓库","warehouse_close",M.close)
+    local p=Skin.titledCard(frame,324.5,cardH/2,649,cardH,"warehouse_card","仓库","warehouse_close",M.close,68)
     c.panel=frame
     -- 以列表底板裁切滚动内容，原视口、五列坐标和可滚动距离不变。
-    local inset=Skin.headerHeight+4-64
+    local inset=0
     local plate=Skin.art(p,"js_bg_02",324.5,listY+inset/2,587,listH-inset)
     plate:SetStyle{overflow="hidden",pointerEvents="box-none"}
     local rows=Bag.list(state(),recipes)
     local scroll=D.put(plate,UI.ScrollView{id="warehouse_list",scrollY=true,showScrollbar=false},
         587/2,listH/2-inset,587,listH)
     c.opt.setupScroll(scroll)
+    c.scroll=scroll
     local body=UI.Panel{width=880,height=math.max(listH,math.ceil(#rows/5)*115+14)*1.5,flexShrink=0,pointerEvents="box-none"}
     scroll:AddChild(body)
+    if offset and offset>0 then
+        local update=scroll.Update
+        function scroll:Update(dt)
+            if update then update(self,dt) end
+            if self:GetAbsoluteLayout().h>0 then self:SetScroll(0,offset);self.Update=update end
+        end
+    end
     if #rows==0 then D.word(p,"暂无道具",324.5,listY,520,50,27) end
     for i,item in ipairs(rows) do
+        local gift=not recipes and require("hero_gifts").entry(item.id)
         local icon=reward(c.opt.root,body,{itemId=item.id,count=item.count},
             64+(i-1)%5*115,64+(i-1)//5*115,102,function()
                 if current~=c or c.dialog or frame~=c.panel then return end
                 if recipes then compose(c,item.id)
-                elseif item.id==462 then ancientGift(c)
+                elseif gift or item.id==181 then useItem(c,item.id)
                 else inspect(c,item.id) end
             end,"warehouse_item_"..item.id)
+        if gift then
+            D.rect(icon,17,17,33,31,"#FFDC86","#885424",7)
+            D.word(icon,gift.type==2 and "选" or "开",17,17,31,30,21,"#733912")
+        end
         if item.red then dot(icon,96,6,"warehouse_ready_"..item.id) end
     end
     tab(frame,"warehouse_items","道具",397,cardH+22,not recipes,function()
@@ -247,7 +255,7 @@ showGrid=function(c,recipes)
     if Bag.red(state()) then dot(frame,590,cardH+1,"warehouse_recipes_red") end
 end
 
-function M.open(opt,onClose,refresh,offset,recipe)
+function M.open(opt,onClose,refresh,offset,recipe,gift)
     if current then return end
     local c={opt=setmetatable({},{__index=opt}),onClose=onClose,refresh=refresh}
     current=c
@@ -256,7 +264,7 @@ function M.open(opt,onClose,refresh,offset,recipe)
         local top=math.max(area.sysTopInset,area.menuBottomInset)/1.5
         local bottom=area.bottomInset/1.5
         local center=(h/1.5+top-bottom)/2
-        top,bottom=math.max(158.5,top+32),math.max(98.5,bottom)
+        top,bottom=math.max(80,top+12),math.max(80,bottom)
         if c.top==top and c.bottom==bottom and c.center==center and c.opt.sw==w and c.opt.sh==h then return end
         c.top,c.bottom,c.center=top,bottom,center
         c.opt.sw,c.opt.sh=w,h
@@ -266,10 +274,12 @@ function M.open(opt,onClose,refresh,offset,recipe)
             local box=c.recipeCard
             box:SetStyle{left=(w-box.props.width)/2,top=center*1.5-box.props.height/2}
         end
-        showGrid(c,c.compose or false)
+        showGrid(c,c.compose or false,offset)
+        offset=nil
     end,true)
     watch(true)
-    if recipe and Bag.recipe(recipe) then showGrid(c,true);compose(c,recipe) end
+    if recipe and Bag.recipe(recipe) then showGrid(c,true);compose(c,recipe)
+    elseif gift and balance(gift)>0 then useItem(c,gift) end
     local elapsed=0
     function c.veil:Update(dt)
         if current~=c then return end

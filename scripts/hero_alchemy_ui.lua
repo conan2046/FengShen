@@ -16,16 +16,7 @@ local pending=setmetatable({},{__mode="k"})
 local coords={{316,89,108},{124,105},{508,105},{74,217},{215,201},
     {417,201},{558,217},{122,339},{316,276},{510,339}}
 
-local function prize(parent,row,x,y,side,id,click)
-    local item=View.describe(row.itemId)
-    local b=put(parent,UI.Panel{id=id,onClick=click,pointerEvents=not click and "none" or nil},x,y,side,side)
-    local c=side/2
-    put(b,UI.Panel{backgroundImage="atlas:hero_equipment:equip_quality_"..item.quality.."_helmet",
-        backgroundFit="contain",pointerEvents="none"},c,c,side,side)
-    D.icon(b,row.itemId,c,c-2,side*.76)
-    word(b,tostring(row.count),c-1,side*.78,side*.8,26,side<70 and 17 or 20,"#FFFFFF","#39230f","right")
-    return b
-end
+local prize=D.prize
 
 local function probability(box,rows,root)
     word(box,"普通奖池",118,103,159,40,23,ink)

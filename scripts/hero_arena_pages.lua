@@ -203,6 +203,8 @@ function M.logs(c,p)
             text(b,1,127,24,30,21,"#9C5920")
             tap(body,"revenge"..i,460,y+22,163,52,function()ui.submit("revenge",v.uid,v.id)end,b)
         elseif v.action then text(body,v.action,460,y+21,169,21,v.action=="已复仇" and green or brown)
+        elseif not v.defending and (v.skipped or (v.count or 1)>1) then
+            text(body,((v.count or 1)>1 and "三倍" or "")..(v.skipped and "扫荡" or "挑战"),460,y+21,169,21,brown)
         else
             for _,x in ipairs({428,488}) do rect(body,x,y+19,30,2,rim) end
             Skin.ornament(body,458,y+19,16,16,function(path)

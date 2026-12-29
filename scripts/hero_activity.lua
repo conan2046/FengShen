@@ -7,7 +7,7 @@ local progress=require("hero_progress")
 local drops=require("hero_drops")
 local date=require("hero_weekly").dayIndex
 local Seven=require("hero_seven")
-local M={sign=sign}
+local M={sign=sign,fund=require("hero_fund")}
 
 -- 预告读取入口条件，次数、材料、能否立即挑战不影响功能开放。兼容界面字符串档与领奖数字草稿。
 local stages={arena="hero_arena",wing="hero_wing",pasture="hero_pasture",
@@ -122,6 +122,7 @@ function M.validate(st)
     assert(a.start<=a.last and a.seen<bit(today+1) and a.seen&bit(today)~=0 and
         a.claimed&a.seen==a.claimed,"签到日期或凭证无效")
     Seven.validate(a)
+    if a.funds then require("hero_fund").validate(a) end
     for key,v in pairs(a.forecast) do
         local id=tonumber(key)
         assert(tostring(id)==key and features[id] and v==1,"预告领取凭证无效")
@@ -202,7 +203,9 @@ function M.apply(st,req,change,balance,bestLayer,pets)
         return manualApply(st.manual,req)
     end
     local grants
-    if req.kind=="sevenClaim" or req.kind=="sevenAll" or req.kind=="sevenExchange" then
+    if req.kind=="fundClaim" or req.kind=="fundActivate" then
+        grants=require("hero_fund").apply(st,req,change,balance)
+    elseif req.kind=="sevenClaim" or req.kind=="sevenAll" or req.kind=="sevenExchange" then
         grants=Seven.apply(st,req,change,pets)
     elseif req.kind=="forecast" then
         local row=assert(features[req.id],"未知预告")
