@@ -5,7 +5,42 @@ local quiet=0
 local visible=false
 local available=0
 local textures={}
+-- 已下载的整卷 WebP 仍需解码。只在首次实际绘制时排队，上传纹理仍在渲染线程进行。
+local decoding={}
+local function sourceImage(key,path)
+    if cache.BackgroundLoadResource and cache.GetExistingResource then
+        local job=decoding[path]
+        if job then
+            job.discard=false
+            if not cache:GetExistingResource("Image",path) and cache:GetNumBackgroundLoadResources()>0 then return nil,true end
+            decoding[path]=nil
+        elseif not cache:GetExistingResource("Image",path) and cache:BackgroundLoadResource("Image",path,false) then
+            decoding[path]={key=key}
+            return nil,true
+        end
+    end
+    return cache:GetResource("Image",path)
+end
+if SubscribeToEvent then
+    SubscribeToEvent("ResourceBackgroundLoaded",function(_,event)
+        local path=event:GetString("ResourceName")
+        local job=decoding[path]
+        if job and job.discard then
+            decoding[path]=nil
+            cache:ReleaseResource("Image",path,true)
+        end
+    end)
+end
 local function release(keep)
+    for path,job in pairs(decoding) do
+        if job.key~=keep and (not visible or job.key~="hero_scroll_headers") then
+            job.discard=true
+            if cache:GetExistingResource("Image",path) then
+                decoding[path]=nil
+                cache:ReleaseResource("Image",path,true)
+            end
+        end
+    end
     if not next(textures) then return end
     local ctx=require("urhox-libs/UI/Core/ImageCache").GetContext()
     for key,t in pairs(textures) do
@@ -41,7 +76,8 @@ function M.texture(ctx,key,path,w,h)
     if not ctx or not M.ready(key) then return 0 end
     local t=textures[key]
     if t and t.ctx==ctx then return t.handle end
-    local source=cache:GetResource("Image",path)
+    local source,waiting=sourceImage(key,path)
+    if waiting then return 0 end
     if not source or source.width~=w or source.height~=h then
         downloaded[key]=nil
         return 0

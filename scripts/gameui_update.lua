@@ -346,6 +346,8 @@ return function(M, ctx)
     end
 
     M.LuaTween=require("LuaTween")
+    -- 在线跨日不依赖活动侧栏、所在页面或打开绘卷。写盘失败稍后重试。
+    local scrollCheck=0
     function M.Update(dt)
         -- 从更新入口切帧，避免把下一帧的自动穿戴保存计入上一帧的群杀。
         M.SkillPerf.Frame(dt)
@@ -353,6 +355,19 @@ return function(M, ctx)
         local equipped=false
         M.LuaTween.Update(dt)
         ConfigPack.update()
+        scrollCheck=scrollCheck-dt
+        if scrollCheck<=0 and GD.offlineSessionActive and GD.session.mode=="main" and not ctx.battleTestActive then
+            scrollCheck=1
+            local st=GD.main.heroResources
+            if st and st.gear and st.gear.rift then
+                local clock=require("hero_gear_battle")
+                local day=clock.day()
+                if require("hero_scroll_tasks").pending(st,day) then
+                    local ok=clock.change{action="scrolls",op="taskLogin"}
+                    if not ok then scrollCheck=5 end
+                end
+            end
+        end
         if not inBattle() then M.WarmNextMonsters() end
         local world=M.EquipmentUI and M.EquipmentUI.World
         if world and world.active() then world.tick() end

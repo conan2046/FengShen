@@ -199,6 +199,7 @@ local function draw(v,mode,pulse)
     local bottom=D.put(page,UI.Panel{backgroundColor="#DFEFFF"},360,v.height-46,720,92)
     D.rect(bottom,360,1,720,2,"#8FB5D7")
     if scrolls and v.volume then
+        if not v.team then require("hero_scroll_tasks_ui").entry(v,bottom) end
         F.back(bottom,v.opt,"library_back",function()
             if v.team then v.team=nil else v.volume=nil end
             v.draw()
@@ -256,7 +257,7 @@ function M.open(opt,game,back)
             v.warn(ok and "操作已处理" or tostring(r):gsub("^.-:%d+: ",""))
             return
         end
-        if req.op=="invite" or req.op=="gift" or r.activated then v.changed=true end
+        if req.op=="invite" or req.op=="gift" or r.activated or v.tab==3 and r.grants then v.changed=true end
         v.tip,v.flip=r.tip,req.index
         if req.op=="multi" then v.tip=v.p.mult==1 and "每次消耗 3 枚，当前层奖励三倍" or "已切回单次探索" end
         draw(v,mode,r.success)
@@ -275,7 +276,11 @@ function M.open(opt,game,back)
         if v.tab==3 then require("hero_scroll_images").update(v,dt) end
         v.lock=math.max(0,v.lock-dt)
         v.elapsed=v.elapsed+dt
-        if v.elapsed>=1 and not v.mask then
+        if v.elapsed>=1 and v.tab==3 and v.mask and v.mask.scrollTasks and v.scrollDay~=B.day() then
+            v.elapsed=0
+            v.draw()
+            if v.volume then require("hero_scroll_tasks_ui").show(v) end
+        elseif v.elapsed>=1 and not v.mask then
             v.elapsed=0
             if v.tab==1 then timers(v)
             elseif v.tab==3 and v.scrollDay~=B.day() then v.draw() end

@@ -20,9 +20,9 @@ h2{font-size:23px;color:var(--teal);margin:29px 0 10px}h2 i{font:normal 17px Geo
 </head>
 <body>
 <header><div>
-<span>封神　/　藏经楼　　功能 179　　2026.12.29　　策划评审 · 尚未接入</span>
+<span>封神　/　藏经楼　　功能 179　　2026.12.29　　已接入 · 本地隔离实跑通过</span>
 <h1>绘卷活动的 420 条任务</h1>
-<p>四期共用一套 105 档奖励。建议按卷常驻，登录每天计入一卷，开包和集齐进度按实际卷别同时累计。</p>
+<p>四期共用一套 105 档奖励。按卷常驻，登录每天计入一卷，开包和集齐进度按实际卷别同时累计。</p>
 <nav><a href="#rules">原版规则</a><a href="#rewards">奖励分档</a><a href="#adapt">单机方案</a><a href="#list">420 条明细</a><a href="#source">依据与边界</a></nav>
 </div></header>
 <main>
@@ -54,20 +54,20 @@ h2{font-size:23px;color:var(--teal);margin:29px 0 10px}h2 i{font:normal 17px Geo
 <p><b>每卷开包最少 84 个</b>，分别要开满 25、20、20、12、7 个。四卷至少 336 个。随机卡会重复，达到开包门槛不能保证集齐 324 张。</p>
 <div class="panel slim"><table><thead><tr><th>道具 ID</th><th>Cocos 道具</th><th>封神对应</th><th>单卷全领</th><th>四卷全领</th></tr></thead><tbody id="budgets"></tbody></table></div>
 <p class="note">钥匙两种合计每卷 210 把。离线服按领取时的赛季匹配第 5 列，找不到该赛季则回退 0，普通和赛季不会叠加。宝石袋按袋计，未折算随机内容。以上均不含秘境、绘卷包本体和原有 40 份图集奖励。</p>
-<h2 id="adapt"><i>03</i>单机适配建议 · 保留原来的任务与奖励</h2>
+<h2 id="adapt"><i>03</i>已确认的单机方案 · 保留原来的任务与奖励</h2>
 <div class="card">
-<h3>主城 → 藏经楼 → 绘卷 → 本卷任务</h3>
-<p>建议把入口放在每卷的主题列表，显示本卷已领数 / 105。窗口按登录、一至五星开包和集齐主题显示 7 行，点行可看后续档位。底部一键领取本卷所有达标档，领完停在原卷。可领时卷封和上级入口亮红点，领完只清除任务红点，保留可开包、激活、图集领奖等已有提醒。</p>
+<h3>主城 → 藏经楼 → 绘卷 → 对应卷的主题列表 → 本卷任务</h3>
+<p><a href="../../Outputs/蓝金界面方案/封神绘卷任务效果图/预览.html">查看入口、任务与领取后的四张效果图</a>　2026-12-29 规则及界面已确认，正式版已接入。样稿复用封神绘卷图集、通用弹窗和品质格，示例进度 67 → 70。底部保留返回键，右侧新增本卷任务入口，显示本卷已领数 / 105。窗口按登录、一至五星开包和集齐主题显示 7 行，点行可看后续档位。底部一键领取本卷所有达标档，领完停在原卷。可领时卷封和上级入口亮红点，领完只清除任务红点，保留可开包、激活、图集领奖等已有提醒。</p>
 <p>「前往」分别回到绘卷开包、对应缺卡组或秘境。秘境未解锁时显示实际条件，已有对局先提示继续挑战。任务永久保留，不照搬过期倒计时，不增加日历、邮寄补发或新货币。</p>
 </div>
 <div class="grid">
-<article><h3>登录 · 每个自然日只记一卷</h3><p>开卷仍按第 1、14、21、28 天。北京时间每天第一次登录，把 1 天记给最早已开放且登录不足 21 天的卷。不要求当天领奖。连续登录时四卷依次为第 1–21、22–42、43–63、64–84 天，漏登顺延。</p><p>这是建议调整。原表各期没有重叠，直接让常驻四卷各记一次，连续登录的第 21 天和第 28–34 天最多一天发 30 把钥匙，老号四卷同开可达 40 把。顺序计天保持每日 10 把，四卷总量仍为 840 把。</p></article>
+<article><h3>登录 · 每个自然日只记一卷</h3><p>开卷仍按第 1、14、21、28 天。北京时间每天第一次登录，把 1 天记给最早已开放且登录不足 21 天的卷。不要求当天领奖。连续登录时四卷依次为第 1–21、22–42、43–63、64–84 天，漏登顺延。</p><p>这是单机版调整。原表各期没有重叠，直接让常驻四卷各记一次，连续登录的第 21 天和第 28–34 天最多一天发 30 把钥匙，老号四卷同开可达 40 把。顺序计天保持每日 10 把，四卷总量仍为 840 把。</p></article>
 <article><h3>开包 · 只记成功消耗</h3><p>各卷开启后即可累计，不等该卷登录轮到。按条件 178 指定的普通、专属两个包 ID 合计。批量开 n 包记 n，获得包、开出的卡张数、取消、失败、兑换包尾号 168 均不计。</p><p>每卷五种普通包的正权重内容合计覆盖该卷 81 张卡。专属包可加速，但无需为任务额外加来源。后三卷兑换包缺掉落组 80902100，另行修复，不影响这 420 档。</p></article>
 <article><h3>集齐 · 读取已激活的卡</h3><p>封神激活一张会扣除材料。按 hero_scrolls.progress 的第一个返回值判断每组 9/9，再汇总本卷满组数，避免出现已激活、仓库为零却永远无法完成的情况。转化重复卡不倒扣，领取图集奖也不重置。</p><p>原有 36 组和 4 卷的收集奖励保留。新任务奖励独立发一次。旧档可以从已激活卡回算满组数。登录和历史开包没有可靠记录时从接入起算，不按建号天数或现有库存推算。</p></article>
 </div>
-<div class="notice"><b>优先解决五星包的获取节奏。</b> 在当前秘境绘卷掉落中，普通第 72–240 层、蚀梦第 72–800 层按实际扣钥匙数逐卷判定。第三池每天前 20 把无机会，第 21 把起每把 2%，第 120 把保底中池。中池后四星占 30%，五星占 70%，每卷每天该池最多中一次。每天只用 10 把登录钥匙，第三池始终不会出包。仅靠该渠道开满 7 个五星包，至少要有 7 个成功拿到五星的日期。</div>
+<div class="notice"><b>改动前的五星包获取节奏。</b> 在原先每日清零的规则下，普通第 72–240 层、蚀梦第 72–800 层按实际扣钥匙数逐卷判定。第三池每天前 20 把无机会，第 21 把起每把 2%，第 120 把保底中池。中池后四星占 30%，五星占 70%，每卷每天该池最多中一次。每天只用 10 把登录钥匙，第三池始终不会出包。仅靠该渠道开满 7 个五星包，至少要有 7 个成功拿到五星的日期。</div>
 <div class="card">
-<h3>每卷当天拿到五星包的理论概率</h3>
+<h3>从零次未命中起算的单卷五星包理论概率</h3>
 <label for="keys">当天在有效楼层实际消耗的钥匙　</label><input id="keys" type="range" min="0" max="120" value="21" step="1"> <output id="rate" for="keys"></output>
 <p class="note">按当天从零起算、两种秘境共用同一卷的计数。20 把及以下为 0，21–119 把为 70% × [1 − 0.98<sup>把数−20</sup>]，120 把及以上为 70%。只计算第三池，基于配置概率独立判定，未作自然掉率实测。</p>
 <div class="panel slim"><table><thead><tr><th>每卷每日</th><th>判定概率</th><th>保底 / 上限</th><th>中池后分布</th></tr></thead><tbody>
@@ -75,14 +75,14 @@ h2{font-size:23px;color:var(--teal);margin:29px 0 10px}h2 i{font:normal 17px Geo
 <tr><td>第二池</td><td>3.33%</td><td>40 把 / 3 包</td><td>二星 30%、三星 50%、四星 20%</td></tr>
 <tr><td>第三池</td><td>第 21 把起 2%</td><td>120 把 / 1 包</td><td>四星 30%、五星 70%</td></tr>
 </tbody></table></div>
-<p><b>建议仅让第三池未命中的次数跨日保留。</b> 各卷独立，每次中池重置，日上限仍为 1。举例，今天 10 把、明天 10 把、后天第 1 把开始判定。这样轻度玩家也能推进，仍不保证每次中池给五星。调整会提高低消耗玩家获得高星包的频率，需先比较不同消耗档的完成天数。本次未改掉落、保底或任务数值。</p>
+<p><b>正式版仅让第三池未命中的次数跨日保留，第一、二池维持现状。</b> 各卷独立，每次中池后重置未命中数，抽到四星也重置。每日仅刷新第三池的已中次数，上限仍为每卷 1 包。举例，今天 10 把、明天 10 把、后天第 1 把开始判定。这样轻度玩家也能推进，仍不保证每次中池给五星。第三池按累计未命中数推进。三个池的概率、保底阈值和每日上限均未改，长期掉率及完成天数未实测。</p>
 </div>
-<details open><summary>存档和结算建议</summary>
+<details open><summary>已确认的存档和结算规则</summary>
 <ul>
-<li>按卷建任务进度，保存登录天数、五档开包数和已领任务 ID。全局保存最后计入登录日期，防止跨卷重复、重登叠加和日期回拨。分卷沿用 gear.rift.first 与 hero_scrolls.availability。</li>
-<li>建议登录达成时按 hero_rift.seasonOpen 确定钥匙，未开启蚀梦给玄门钥，已开启给蚀梦钥，存下该档选择。与离线版领取时判赛季的做法有差异，可避免压着奖励等赛季切换。使用 hero_drops.fixed 时显式传 season=0 或 1，防止不分季把两套奖励都发出。</li>
+<li>按卷建任务进度，保存登录天数、达成当日的钥匙种类、五档开包数和各组已领档位。全局保存最后计入登录日期，防止跨卷重复、重登叠加和日期回拨。分卷沿用 gear.rift.first 与 hero_scrolls.availability。</li>
+<li>登录达成时按 hero_rift.seasonOpen 确定钥匙，未开启蚀梦给玄门钥，已开启给蚀梦钥，存下该档选择。与离线版领取时判赛季的做法有差异，可避免压着奖励等赛季切换。使用 hero_drops.fixed 时显式传 season=0 或 1，防止不分季把两套奖励都发出。</li>
 <li>本卷可领任务逐条复核，按卷号和任务 ID 防重。先合并奖励，再把道具、标记和资源序号一起提交。开包计数也随原开包事务提交，任一写入失败全部回滚。禁止用掉落组 ID 或组号代替任务 ID。</li>
-<li>待验收项包括跨日及跨卷、旧档全激活、批量跨档、最后一包失败、三种宝石袋开启、赛季切换、重复领取、写入失败重试、重启读回及奖励实际到账。完成设计确认后再制作界面和配置。</li>
+<li>按组保留最近已领取的原任务 ID。按领取时的进度快照核对请求，过期请求不发奖。</li>
 </ul></details>
 <h2 id="list"><i>04</i>逐条核对任务和奖励</h2>
 <p>选择卷别、任务类型或奖励，可按任务 ID、包 ID、掉落组、原名及封神名搜索。两套名称指同一份奖励。切换赛季查看对应结果，导出文件同时保留普通和赛季两列。</p>
@@ -103,7 +103,8 @@ h2{font-size:23px;color:var(--teal);margin:29px 0 10px}h2 i{font:normal 17px Geo
 <p><b>热更与预制体</b>　RecoveredBattleRuntime/hot-main-sample.bin 内 CardPackDropMgr、CardPackDropPopup、CommonTaskWindow.refreshList、CommonTaskItem.btnClick、DBTaskPerson.getCardPackTasksReward、RedDotFeat.initCardPackDrop。RecoveredOriginal/Layouts 下的 CardPackDropPopup（Go、Task、CardJump、Drop、RemainTime）、CommonTaskWindow（ScrollView、btn_close）、CommonTaskItem（lb_pro、tableView、btn_get、red、btn_has）。</p>
 <p><b>Creator 离线实现</b>　assets/scripts 下 OriginalActivityHub.ts、OriginalEventPages.ts 第 308–364 行、OfflineTimedEvents.ts 第 63–68、138–246 行、OfflineDropCatalog.ts 的 seasonFixedRewards、OfflineCharacterService.ts 第 1499–1539 行。离线实现可解释本地计算，无法证明线上服务端扣发和实际开服条件。</p>
 <p><b>封神现有实现</b>　<a href="封神绘卷.md">绘卷评审</a> · <a href="../../scripts/hero_scrolls.lua">激活与开包</a> · <a href="../../scripts/hero_scrolls_config.lua">分卷及掉落池</a> · <a href="../../scripts/hero_rift.lua">秘境结算</a> · <a href="../../scripts/hero_drops.lua">奖励解析</a> · <a href="../../scripts/hero_item_art_config.lua">道具映射</a> · <a href="../../scripts/hero_gifts.lua">仓库礼包</a></p>
-<p><b>已核验</b>　420 个任务 ID，105 个不同奖励组。四卷逐档同奖，Lua 隔离核对普通及赛季两套，共 210 组结果。抽查第三池跨日 20 + 20、同日混用秘境、21 次首次命中及保底出四星。仅验证现有配置与逻辑分支。新任务尚未开发，未做实机、服务器、长期自然概率和真实存档验证。</p>
+<p><b>开包领奖窗</b>　Cocos OriginalAwardWindow.ts 按同一格宽绑定图标、品质框与数量，参照 .local/creator-checks/award-parity/reward.png。封神从 hero_library_ui 调用 hero_reward_ui.enqueue，按品质排序，点卡查看详情、点空白翻页或关闭。绘卷卡是满版肖像，等比裁入品质框内沿；其他道具保留留白。数量保持右下角，展示不重复结算。云纹靠近标题，左右金线平分余宽。</p>
+<p><b>正式配置</b>　<a href="../../Luban/Datas/func/R-绘卷任务_HeroScrollTasks.xlsx">绘卷任务源表</a> · <a href="../../Luban/gen_hero_scroll_tasks.py">导表及比对</a> · <a href="../../scripts/hero_scroll_tasks_config.lua">420 条任务</a> · <a href="../../scripts/hero_scroll_tasks.lua">分卷进度与领奖</a> · <a href="../../scripts/hero_scroll_tasks_ui.lua">本卷任务</a> · <a href="../../scripts/hero_reward_ui.lua">奖励展示</a></p><h3 id="run">2026-12-29　单机版验收</h3><p>420 个任务 ID 和 105 个不同奖励组已与 Cocos 表比对。Lua 隔离档覆盖 84 个登录日、40 种有效包 ID、四卷各领 105 档并逐项核对到账总数。核对旧档激活回算、跨季钥匙、三种宝石袋开启、防重领、末包失败重试和兑换包排除。仓库 3 包与藏经楼 6 包合计计入 9 包。</p><p>在隔离档将正常秘境第 72 层的第三池未中数置为 119，跨天读档后从正式挑战结算扣 1 把钥匙，核对已开一至四卷各自中池。另验跨日 10 + 10 + 1、四星或五星命中清零和每日上限 6 / 3 / 1。固定分支不代表自然掉率。</p><p>Maker 540×960 隔离实跑从藏经楼选卷，逐档查看、一键领取 67 → 70、取消开包、批量开包、单领至 71、返回重开及本地存档读回。模拟写盘失败，奖励与进度一起回滚。主题进度条及数字居中，绘卷肖像铺满品质框内沿。本地原图目录为 .local/scroll-task-1229/picsfinal/，fsTasks29_01 至 05 为入口与任务状态，07 为六张指定绘卷卡的领奖窗，09 为长标题回归。配置和游戏逻辑沿用正式入口，数据由隔离档构造。分卷图集改为异步解码。早期验证出现过超 100 毫秒帧，最后一次完整交互 2,900 帧，最大 74.87 毫秒，长标题补测 760 帧，最大 44.33 毫秒，均为零报错。真机、云档、长期帧率和自然掉率未测。</p>
 </div>
 <footer><a href="封神与Cocos可接入模块.html">返回封神与 Cocos 可接入模块</a>　·　功能 178 的图集奖励保持独立</footer>
 </main>
@@ -571,7 +572,7 @@ for(const id of ["volume","kind","season","reward"])$(id).onchange=render;
 $("query").oninput=render;
 $("reset").onclick=()=>{for(const id of ["volume","kind","reward","query"])$(id).value="";$("season").value="0";render()};
 function csv(){
- const headers=["活动ID","活动配置","Cocos期名","生效日配置","结束日配置","封神卷别","开卷日","类别","任务ID","组号","原任务","单机目标建议","条件","掉落组","Cocos普通","Cocos赛季","封神普通","封神蚀梦","固定奖励原值"];
+ const headers=["活动ID","活动配置","Cocos期名","生效日配置","结束日配置","封神卷别","开卷日","类别","任务ID","组号","原任务","单机目标","条件","掉落组","Cocos普通","Cocos赛季","封神普通","封神蚀梦","固定奖励原值"];
  const lines=visible.map(r=>[r.v.id,r.v.cfg,r.v.title,r.v.start,r.v.end,r.v.volume,r.v.day,types[r.kind],r.id,r.group,r.desc,r.goal,JSON.stringify(r.cond),r.drop,award(r,0,names),award(r,1,names),award(r,0,local),award(r,1,local),JSON.stringify(r.loot)]);
  return "\uFEFF"+[headers,...lines].map(a=>a.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(",")).join("\r\n");
 }

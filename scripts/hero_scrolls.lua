@@ -92,6 +92,9 @@ end
 function M.dot(st,day)
     if not st or not st.gear then return false end
     local opened=M.availability(st,day)
+    for i=1,opened do
+        if require("hero_scroll_tasks").red(st,i) then return true end
+    end
     for k,n in pairs(st.items) do
         local id=tonumber(k)
         local c=M.byItem[id]
@@ -106,6 +109,7 @@ function M.dot(st,day)
 end
 function M.validate(st)
     local p=data(st)
+    if p.tasks then require("hero_scroll_tasks").validate(st,p.tasks) end
     for k,n in pairs(p.cards) do
         local c=M.byId[tonumber(k)]
         assert(c and k==tostring(c.id) and n==1,"绘卷激活记录无效")
@@ -187,11 +191,18 @@ end
 function M.apply(st,req,change)
     local opened=M.availability(st,req.day)
     assert(opened>0,"藏经楼尚未开放")
+    if req.op=="taskLogin" then
+        assert(require("hero_scroll_tasks").login(st,req.day),"今日登录已记录")
+        return {}
+    end
     assert(not (st.gear.rift and st.gear.rift.active),"请先完成当前秘境对局")
     local p=ensure(st)
     local out={}
     local id=req.id
-    if req.op=="activate" then
+    if req.op=="taskClaim" or req.op=="taskAll" then
+        local grants=require("hero_scroll_tasks").claim(st,req,opened)
+        for _,g in ipairs(grants) do give(st,change,out,g.itemId,g.count) end
+    elseif req.op=="activate" then
         local c=assert(M.byId[id],"人物卡无效")
         if c.volume>opened then error(M.lockText(c.volume)) end
         assert(not M.active(st,c),"已经激活")
@@ -237,11 +248,23 @@ function M.apply(st,req,change)
                 give(st,change,out,g.itemId,g.count)
             end
         end
+        require("hero_scroll_tasks").opened(p,pack.volume,id,n)
     else error("未知绘卷操作") end
     return out
 end
 
--- OfflineTimedEvents 的普通路线。每张实际扣除的钥匙逐卷逐池判定，普通/赛季共用当天计数。
+-- 两种秘境共用各卷的三池。跨日只保留第三池未中数，不沿用昨天的已中次数。
+local carry={}
+for _,realm in ipairs(C.realms) do carry[tostring(realm.groups[3])]=true end
+local function newDay(previous,current)
+    local pools={}
+    if previous then
+        for key,n in pairs(previous.pools) do
+            if carry[key] and n.miss>0 then pools[key]={won=0,miss=n.miss} end
+        end
+    end
+    return {day=current,pools=pools}
+end
 function M.onClear(st,day,rift,level,tickets,change,out)
     local opened=M.availability(st,day)
     local current=require("hero_rift").dayNumber(day)
@@ -249,7 +272,7 @@ function M.onClear(st,day,rift,level,tickets,change,out)
     for _,realm in ipairs(C.realms) do
         if realm.volume<=opened and realm.rift==rift and level>=realm.first and level<=realm.last then
             local p=ensure(st)
-            if not p.daily or current>p.daily.day then p.daily={day=current,pools={}} end
+            if not p.daily or current>p.daily.day then p.daily=newDay(p.daily,current) end
             if current<p.daily.day then return end
             rng=rng or require("hero_random")(st.random.scrollDrop or st.random.gear)
             for _=1,tickets do

@@ -23,9 +23,9 @@ local function gold(p,s,x,y,w,size)
 end
 local function progress(p,x,y,w,n,max)
     require("hero_progress_bar")(p,x,y,w,23,n/max,nil,"#FCBA38")
-    gold(p,n.." / "..max,x,y,w-5,18)
+    D.progressText(text(p,n.." / "..max,x,y,w-5,18,"#FFF3C9","#1B334D"))
 end
-local function dialog(v,title,h,back)
+local function dialog(v,title,h,back,width)
     if v.mask then v.mask:Destroy() end
     local mask=tap(v.page,"scroll_mask",360,v.height/2,720,v.height,function()end)
     mask:SetStyle{backgroundColor={5,21,41,167}}
@@ -36,7 +36,7 @@ local function dialog(v,title,h,back)
         mask:Destroy()
         if back then back() end
     end
-    local card=Blue.titledCard(mask,360,v.height/2,610,h,"scroll_popup",title,"scroll_close",close,72,v.opt.bindPressFeedback)
+    local card=Blue.titledCard(mask,360,v.height/2,width or 610,h,"scroll_popup",title,"scroll_close",close,72,v.opt.bindPressFeedback)
     if h+32>v.height then card:SetStyle{scale=v.height/(h+32)} end
     return card,close
 end
@@ -151,7 +151,7 @@ local function list(v,p)
             gold(a,"第 "..t.openDay.." 天开放 · 还需 "..(t.openDay-v.scrollAge).." 天",163,166,275,20)
         else
             progress(a,151,164,245,n,81)
-            if red then W.dot(a,625,8) end
+            if red or require("hero_scroll_tasks").red(v.st,i) then W.dot(a,625,8) end
         end
     end
     local trade=require("hero_scroll_trade")
@@ -193,11 +193,12 @@ local function grid(v,p)
             box(a,100,137,200,274,color[team.frame],nil,14)
             image(a,S.art(S.byId[team.cover]),100,137,194,268,10)
             gold(a,team.name,100,210,182,26)
-            progress(a,74,247,121,count,9)
-            local reward=tap(a,"scroll_chest"..(j+1),164,243,67,60,function()rewards(v,team)end)
+            local centerY=244
+            progress(a,74,centerY,121,count,9)
+            local reward=tap(a,"scroll_chest"..(j+1),164,centerY,67,60,function()rewards(v,team)end)
             if S.claimed(v.st,team.reward) then
                 put(reward,require("ui_atlas_images").checkmark(),33,30,38,38)
-            else image(reward,"atlas:hero_rewards:item_203",33,31,47,47) end
+            else image(reward,"atlas:hero_rewards:item_203",33,30,47,47) end
             if red then W.dot(a,196,6) end
         end
     end
@@ -219,6 +220,11 @@ end
 function M.help(v)
     W.help(v,"绘卷",{
         {"收集绘卷","四卷各有九个主题，每个主题有九张人物卡。","秘境第 72 层起，每把钥匙分别判定已开放卷的掉落。","在绘卷列表点「绘卷包」开启。"},
+        {"本卷任务","各卷开放后永久保留 105 档任务。每天只计最早未登满 21 天的卷，漏登顺延。",
+            "同卷同星的普通包与专属包合计，兑换包不计。每激活一个完整主题计一组。",
+            "点任务名称看各档奖励。「一键领取」只领本卷已达成的奖励。"},
+        {"高星绘卷包","普通与蚀梦秘境共用本卷的掉落次数。第三池前 20 把不中，第 21 把起有机会掉落，120 把保底中池。",
+            "第三池未命中次数跨天保留，每卷每天最多掉落 1 包。掉落四星包或五星包都会重置次数。"},
         {"激活属性","每张卡消耗一张激活，永久属性只计算一次。","集齐一组或一卷，点对应宝箱领奖。"},
         {"重复转化","前两卷已激活的非红色重复卡可转化为碎片。","金色、橙色需再次确认。碎片可在转化页进入商店兑换。"}
     })

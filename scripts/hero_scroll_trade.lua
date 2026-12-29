@@ -20,17 +20,17 @@ local function preview(p,id,name)
     V.prize(p,{itemId=id,count=1},305,203,153)
     text(p,name,305,335,538,29)
 end
-local function openPack(v,id,back,n)
+local function openPack(v,id,back,n,after)
     require("hero_scroll_images").demand(C.packs[id].volume)
     local held=S.amount(v.st,id)
     local card=V.dialog(v,"开启绘卷包",752,back)
     preview(card,id,S.describe(id))
     text(card,"持有 "..held.." 包，本次开启 "..n.." 包",305,404,531,24,W.jade)
-    stepper(card,305,496,n,math.min(held,100),function(nextN)openPack(v,id,back,nextN)end)
+    stepper(card,305,496,n,math.min(held,100),function(nextN)openPack(v,id,back,nextN,after)end)
     text(card,"开启后剩余   "..(held-n).." 包",305,584,515,23)
     btn(card,"scroll_cancel","取消",172,672,192,67,back,"pale")
     btn(card,"scroll_open","开启 "..n.." 包",432,672,196,67,function()
-        v.commit({op="open",id=id,count=n})
+        v.commit({op="open",id=id,count=n},nil,after)
     end)
 end
 function M.havePack(st,opened)
@@ -38,14 +38,14 @@ function M.havePack(st,opened)
         if C.packs[id].volume<=opened and S.amount(st,id)>0 and require("hero_drops").group(C.packs[id].group) then return true end
     end
 end
-function M.packs(v,volume)
-    local card,close=V.dialog(v,"绘卷包",792)
+function M.packs(v,volume,filter,back)
+    local card,close=V.dialog(v,"绘卷包",792,back)
     local list=W.list(v,card,"scroll_packs",305,365,554,528)
     local index=0
     for _,id in ipairs(S.packs) do
         local cfg=C.packs[id]
         local held=S.amount(v.st,id)
-        if held>0 and (not volume or volume==cfg.volume) then
+        if held>0 and (not volume or volume==cfg.volume) and (not filter or filter[id]) then
             local row=W.row(list,554,128)
             Blue.art(row,"js_bg_02",277,64,548,121)
             V.prize(row,{itemId=id,count=held},60,64,88)
@@ -58,7 +58,7 @@ function M.packs(v,volume)
             btn(row,"scroll_unpack"..id,locked and "未开放" or "开启",466,64,127,58,function()
                 if locked then return v.warn(S.lockText(cfg.volume)) end
                 if not ok then return v.warn("该绘卷包尚不能开启，已保留原物品") end
-                openPack(v,id,function()M.packs(v,volume)end,1)
+                openPack(v,id,function()M.packs(v,volume,filter,back)end,1,back)
             end,not ok and "off" or "gold")
             index=index+1
         end
