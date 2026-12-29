@@ -12,7 +12,7 @@ active={
 {id=1010,slot=1,icon=1,name="金光斩",level=0,cd=0,fee=0,restore=10,ratios={11000},variants={1011,1012},desc="挥剑斩出一道金光，对前方小范围内的敌人造成1次攻击力110%的物理伤害。"},
 {id=1020,slot=1,icon=2,name="狂锋诀",level=6,cd=0,fee=0,restore=7,ratios={8000},variants={1021,1022},desc="催动剑气，对前方小范围内的敌人造成1次攻击力80%的物理伤害，自身获得1层狂锋。"},
 {id=1030,slot=1,icon=3,name="断脉斩",level=14,cd=0,fee=0,restore=10,ratios={5000,12000},variants={1031,1032},desc="剑气透体，对前方小范围内的敌人造成1次攻击力50%的物理伤害，并施加攻击力120%的创伤。"},
-{id=1050,slot=2,icon=4,name="回天剑舞",level=3,cd=0,fee=30,restore=0,ratios={24000},variants={1051,1052,1053},desc="旋身御剑，对周身小范围内的敌人造成6次物理伤害，合计为攻击力的240%。"},
+{id=1050,slot=2,icon=4,name="回天剑舞",level=3,cd=0,fee=30,restore=0,ratios={24000},variants={1051,1052,1053},desc="御剑环绕主目标，对主目标及其周围小范围内的敌人造成6次物理伤害，合计为攻击力的240%。"},
 {id=1060,slot=2,icon=5,name="截脉式",level=11,cd=0,fee=20,restore=0,ratios={8000,24000},variants={1061,1062,1063},desc="横剑截脉，对前方中等范围内的敌人造成1次攻击力80%的物理伤害，并施加攻击力240%的创伤。"},
 {id=1040,slot=2,icon=6,name="番天印",level=18,cd=0,fee=40,restore=0,ratios={30000},variants={1041,1042,1043},desc="祭起番天印，对前方中等范围内的敌人造成1次攻击力300%的物理伤害。"},
 {id=1070,slot=3,icon=7,name="破阵突",level=8,cd=12000,fee=0,restore=0,ratios={8000},variants={1071,1072},desc="挺剑向前突进，推开沿途敌人，最多造成3次物理伤害，每次为攻击力的80%。突进期间伤害减免提高80%。"},
