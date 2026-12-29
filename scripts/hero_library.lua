@@ -44,6 +44,15 @@ function M.stage(b)
     for _,success in ipairs(b.tries) do k=k+success end
     return steps[k][1],steps[k+1] and steps[k+1][2]
 end
+local function qualifies(b)
+    local a=b.tries
+    return #a==4 and a[1]==a[2] and a[2]==a[3] and a[3]==a[4]
+end
+-- 三个独立图案。只有三个金锭为特等奖，其余三同为一等奖。
+function M.tier(a,b,c)
+    if a==b and b==c then return a==1 and 1 or 2 end
+    return (a==b or a==c or b==c) and 3 or 4
+end
 function M.prizes(b,lv)
     local list={}
     for _,v in ipairs(C.statues[b.kind].awards) do
@@ -55,15 +64,46 @@ function M.prizes(b,lv)
 end
 
 local function balance(st,id) return tonumber(st.items[tostring(id)]) or 0 end
+local function value(a,n)
+    if #a~=4 then return 0 end
+    return ((a[1]*n+a[2])*n+a[3])*n+a[4]
+end
+-- 特权随邀约生效，按好感表的被动档位成长。36 每日红包留待福利入口。
+local specials={}
+for _,s in ipairs(C.sages) do
+    local kind=s.special[1]
+    if kind~=38 and kind~=36 then
+        specials[kind]=specials[kind] or {}
+        table.insert(specials[kind],s)
+    end
+end
+function M.effect(s,level)
+    local a=s.special
+    if not specials[a[1]] then return 0 end
+    local row=C.levels[tonumber(level)]
+    return value(a[#a],row and row.passiveLevel or 0)
+end
+function M.privilege(st,kind)
+    local p=st and st.gear and st.gear.library
+    if not specials[kind] or not p or not p.friends then return 0 end
+    local total=0
+    for _,s in ipairs(specials[kind]) do
+        local f=p.friends[tostring(s.id)]
+        if f then total=total+M.effect(s,f.level) end
+    end
+    return total
+end
+function M.cap(st) return R.cap+M.privilege(st,19) end
 -- 寻幽镜与其他来源共享背包。自然恢复上限不截断已有的额外补充。
 function M.energy(st,now)
     local p=st.gear.library
     local n=balance(st,R.mirror)
-    if n>=R.cap then return n,0 end
+    local cap=M.cap(st)
+    if n>=cap then return n,0 end
     local since=p.since==0 and now or p.since
     local elapsed=math.max(0,now-since)
-    n=math.min(R.cap,n+elapsed//R.seconds)
-    return n,n==R.cap and 0 or R.seconds-elapsed%R.seconds
+    n=math.min(cap,n+elapsed//R.seconds)
+    return n,n==cap and 0 or R.seconds-elapsed%R.seconds
 end
 function M.ads(p,now)
     local day=(now+28800)//86400
@@ -90,6 +130,7 @@ function M.validate(st)
     for _,n in ipairs(b.tries) do number(n,1) end
     assert(#b.tries==0 or M.visible(b))
     assert(b.taken==0 or #b.tries==4)
+    if b.blessing then assert(b.blessing==1 and b.taken==1 and qualifies(b),"赐福状态无效") end
     for k,a in pairs(p.friends) do
         local row=assert(C.sages[tonumber(k)])
         number(a.level,math.min(#C.levels,row.maxLevel))
@@ -123,6 +164,7 @@ function M.dot(st)
     if require("hero_scrolls").dot(st) then return true end
     local p=st.gear.library
     if p then
+        if p.board.blessing then return true end
         if tonumber(p.board.taken)==0 then
             local ready=true
             for _,c in ipairs(p.board.cells) do if tonumber(c.id)==9 and tonumber(c.left)>0 then ready=false;break end end
@@ -136,10 +178,6 @@ function M.dot(st)
     return false
 end
 
-local function value(a,n)
-    if #a~=4 then return 0 end
-    return ((a[1]*n+a[2])*n+a[3])*n+a[4]
-end
 function M.bonus(s,level)
     local out={}
     local function add(list,n)
@@ -268,6 +306,17 @@ function M.apply(st,req,change)
             assert(kind==1 or kind==2,"这里没有可收取的宝物")
             collect()
         end
+    elseif op=="bless" then
+        assert(b.blessing==1 and b.taken==1 and qualifies(b),"本层没有待抽赐福")
+        local eyes={rng:nextInt(3)+1,rng:nextInt(3)+1,rng:nextInt(3)+1}
+        local tier=M.tier(table.unpack(eyes))
+        local group=C.lottery[tier].group
+        local drops
+        drops,rng.state=require("hero_drops").randomized({group},st.actor.profession,rng.state)
+        assert(#drops==1 and drops[1].kind=="item","赐福奖池异常")
+        give({{drops[1].itemId,drops[1].count}},p.mult)
+        b.blessing=nil
+        result.eyes,result.tier=eyes,tier
     elseif op=="try" or op=="take" or op=="next" then
         assert(M.visible(b) and #b.tries==req.attempt,"神像状态已变化")
         if op=="try" then
@@ -279,8 +328,10 @@ function M.apply(st,req,change)
             assert(b.taken==0 and #b.tries==4,"请先完成四次参悟")
             give(M.prizes(b,M.stage(b)),p.mult)
             b.taken=1
+            if qualifies(b) then b.blessing=1 end
         else
             assert(b.taken==1,"请先领取神像奖励")
+            assert(not b.blessing,"请先领取神像赐福")
             collect()
             newFloor(p,rng)
         end
@@ -288,7 +339,7 @@ function M.apply(st,req,change)
         friend(st,p,req,change,give)
     end
     local after=balance(st,R.mirror)
-    p.since=after>=R.cap and 0 or (wait==0 and now or math.max(p.since,now+wait-R.seconds))
+    p.since=after>=M.cap(st) and 0 or (wait==0 and now or math.max(p.since,now+wait-R.seconds))
     p.rng=rng.state
     return result
 end

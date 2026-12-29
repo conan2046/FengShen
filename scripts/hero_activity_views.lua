@@ -73,7 +73,7 @@ local images={
     [123]="atlas:hero_camp:mark_unlocked",[138]="image/monster_atlas_spine/icon/031.png",
     [193]="atlas:hero_camp:mount_unlocked",
 }
-local icons={[82]=17,[84]=96,[88]=123,[153]=7,[165]=148,[166]=414}
+local icons={[82]=17,[84]=96,[88]=123,[153]=7,[165]=148,[166]=414,[178]=78}
 local function featureIcon(b,id)
     if id==5 then Parts.icon(b,37,88,86,116);return end
     local node

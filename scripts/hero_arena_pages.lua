@@ -132,7 +132,7 @@ local function skills(c,p,loadout)
     end
     show(false)
 end
-function M.profile(c,p,d)
+local function baseProfile(c,p,d)
     local v=d.loadout
     landscape(p,360,316,592,318)
     rect(p,360,190,586,63,{39,85,99,192},nil,12)
@@ -160,13 +160,71 @@ function M.profile(c,p,d)
     tap(p,"attributes",617,446,51,51,function()c.opt.notify(table.concat(exact,"　"))end)
     gear(c,p,v)
     skills(c,p,v)
-    for i,label in ipairs({"基础","仙侍","器灵","坐骑","铭印"}) do
-        tab(p,"category"..i,125+(i-1)*117,906,113,label,i==1,function()
-            c.opt.notify(label.."资料尚未开放")
-        end,i>1)
+end
+local categories={"基础","仙侍","器灵","坐骑","铭印"}
+local keys={[2]="pets",[3]="spirits",[4]="mount",[5]="marks"}
+local counts={0,3,12,5,5}
+local function slotLabel(index,i)
+    if index==2 then return require("hero_pet_roster").names[i] end
+    if index==4 then return i==1 and "出战坐骑" or "骑装 "..(i-1) end
+    if index==5 then return i==1 and "核心" or "铭印 "..(i-1) end
+    return "第"..i.."位"
+end
+local function slotText(v)
+    local info={}
+    if v.level then info[#info+1]=v.level.."级" end
+    if v.star then info[#info+1]=v.star.."星" end
+    if v.enhance and v.enhance>0 then info[#info+1]="强化+"..v.enhance end
+    if v.forge then info[#info+1]="铸造+"..v.forge end
+    return table.concat(info,"  ")
+end
+local function equipmentProfile(c,p,d,index)
+    local skin=require("hero_scroll_skin")
+    local a=d.loadout.slots and d.loadout.slots[keys[index]]
+    local size=counts[index]
+    local n=0
+    for i=1,size do if a and a[tostring(i)] then n=n+1 end end
+    rect(p,360,310,558,202,"#27456D",nil,14)
+    text(p,ui.nameOf(d).."  ·  守擂阵容",360,273,513,31,gold,true)
+    local status=not a and "该快照未记录"..categories[index].."资料" or
+        n==0 and (d.self and "当前" or "对手").."未"..(index==2 and "上阵" or "装配")..categories[index] or
+        categories[index].."   "..n.." / "..size
+    text(p,status,360,348,514,25,cream)
+    for i=1,size do
+        local v=a and a[tostring(i)]
+        local grid=size==12
+        local x=grid and 155+(i-1)%4*136 or 360
+        local y=grid and 505+((i-1)//4)*146 or 650+(i-(size+1)/2)*87
+        skin.art(p,"js_bg_02",x,y,grid and 118 or 558,grid and 128 or 78)
+        local label=slotLabel(index,i)
+        text(p,label,grid and x or 161,grid and y+39 or y,110,19,ink)
+        if v then
+            local name=require("hero_reward_view").describe(v.id).name
+            local info=slotText(v)
+            D.icon(p,v.id,grid and x or 257,grid and y-24 or y,grid and 58 or 64)
+            text(p,name,grid and x or 449,grid and y+14 or y-14,grid and 112 or 298,grid and 17 or 21,ink)
+            if not grid then text(p,info,449,y+15,298,18,green) end
+            tap(p,"detail_"..index.."_"..i,x,y,grid and 118 or 558,grid and 128 or 78,
+                function()c.opt.notify(name.."  "..info)end)
+        else
+            text(p,a and "空位" or "未同步",grid and x or 397,grid and y-11 or y,112,22,"#536B85")
+        end
     end
-    rect(p,360,1004,560,88,base,rim,16)
-    text(p,d.self and "自动使用当前配装守擂" or "仅可查看对手的守擂配装",360,1004,520,21,brown)
+end
+function M.profile(c,p,d)
+    local host
+    local function selectPage(index)
+        if host then host:Destroy() end
+        host=put(p,UI.Panel{id="arena_page_"..index,pointerEvents="box-none"},360,640,720,1280)
+        if index==1 then baseProfile(c,host,d) else equipmentProfile(c,host,d,index) end
+        for i,label in ipairs(categories) do
+            local x=124+(i-1)*118
+            require("hero_scroll_skin").tab(host,x,930,label,index==i,false,113,56)
+            if index~=i then tap(host,"category"..i,x,930,113,60,function()selectPage(i)end) end
+        end
+        text(host,d.self and "自动使用当前配装守擂" or "仅可查看对手的守擂配装",360,1034,520,21,ink)
+    end
+    selectPage(1)
 end
 local function timeText(log)
     if not log.seconds then return log.day or "时间未同步" end

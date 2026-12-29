@@ -27,6 +27,15 @@ end
 local function attempts(st,cal,record)
     return record.triple and M.quick(st,cal.days) and rule.multiple or 1
 end
+local function winBonus(st,count,stream)
+    local chance=require("hero_library").privilege(st,16)
+    if chance<=0 then return end
+    local extra=0
+    for _=1,count do
+        if stream:nextInt(10000)<chance then extra=extra+1 end
+    end
+    return {itemId=108,count=extra}
+end
 local function rewardGroups(id,count)
     local ids={}
     for i=1,count do ids[i]=id end
@@ -51,9 +60,42 @@ function M.menu(st)
 end
 
 -- 只保留公开防守快照，不持有来源角色存档。
+-- 只存对外展示的当前阵位。字典键避免稀疏数组在保存后错位。
+local function publicSlots(st,battle)
+    local slots={pets={},spirits={},mount={},marks={}}
+    local team=battle.panel.formation
+    for k,v in pairs(team and team.slots or {}) do
+        local growth=st.companions and st.companions.growth
+        local g=growth and growth[v.uid]
+        local species=require("hero_pet_roster").byId[v.species]
+        slots.pets[tostring(k)]={id=species.item,level=v.level,star=g and g.star or 0}
+    end
+    if st.powers then
+        local spirit=require("hero_spirit")
+        for k,v in pairs(spirit.index(st)) do
+            slots.spirits[tostring(k)]={id=v.id,level=v.level,forge=v.forge and v.forge.level,
+                enhance=spirit.level(st,k)}
+        end
+    end
+    if st.gear.mount then
+        local v=require("hero_mount").view(st)
+        if v.riding>0 then
+            slots.mount["1"]={id=v.riding,level=v.level,star=v.stars[v.riding] or 0}
+        end
+        for k,item in pairs(v.slots) do slots.mount[tostring(k+1)]={id=item.id,star=item.star} end
+    end
+    local r=st.gear.rift
+    if r and r.markSlots then
+        for k,uid in pairs(r.markSlots) do
+            local item=require("hero_rift_marks").find(r,uid)
+            if item then slots.marks[tostring(tonumber(k)+1)]={id=item.id,level=item.level} end
+        end
+    end
+    return slots
+end
 function M.defense(st,version,pets)
     local battle=Duel.capture(st,pets)
-    local loadout={level=st.actor.level,gear={},active={},passive={}}
+    local loadout={level=st.actor.level,gear={},active={},passive={},slots=publicSlots(st,battle)}
     local wing=require("hero_wing").view(st)
     if wing then loadout.wing={wear=wing.wear,stage=wing.row.stage,level=wing.row.level} end
     for slot,item in pairs(st.gear.worn) do
@@ -301,6 +343,7 @@ function M.localSession(opt)
             draft.score=math.max(0,record.score+count*(battle.won and score.gain or -score.loss))
             draft.losses=battle.won and 0 or record.losses+count
             resources,result=R.reward(st,st.sequence.reward+1,{day=cal.day,mode="fixed",
+                bonusItem=battle.won and winBonus(st,count,stream) or nil,
                 ids=rewardGroups(battle.won and band.win or band.lose,count),costs={{itemId=rule.ticket,count=count}},
                 accepts=function(id) return id==rule.refreshItem or id==108 end})
             Tasks.record(resources.gear,27,count)

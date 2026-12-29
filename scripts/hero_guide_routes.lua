@@ -90,7 +90,10 @@ M.jadeDetails={[20]=925,[30]=927,[40]=933,[80]=931,[90]=929}
 for _,level in ipairs({20,30,40,80,90}) do
     add(M.jadeDetails[level],"duobao_feature_"..level,"点此查看"..level.."级特性效果")
 end
+building(339,camp,"power","器灵","spirit_forge","铸造太古器灵，解锁词条")
+building(934,camp,"power","器灵","spirit_train","洗炼、铸造积累熟练度")
 building(939,camp,"mark","铭印","rift_mark_mastery","打开专精，查看部位与技能效果")
+building(948,town,"library","藏经楼","yx_library_tab3","收集绘卷，集齐领奖")
 building(952,camp,"mount","坐骑","mount_tab_bag","到马厩查看坐骑","mount_look_*","选择坐骑查看解锁或升星条件",
     "mount_tab_equip","返回坐骑页","mount_food","喂养可提升坐骑共享等级")
 add(14,"rift_back","已选好猎物，返回秘境","rift_challenge","挑战秘境有机会遇到猎物")
@@ -128,7 +131,7 @@ M.main={
 -- 非主线教学仅在玩家已进入对应功能后，从功能内部接起，不回退到导航栏。
 M.inside={
     [210]=3,[300]=5,[310]=5,[348]=5,[358]=5,[369]=5,
-    [381]=3,[385]=3,[909]=5,[914]=5,[919]=5,[939]=5,[952]=5,
+    [381]=3,[385]=3,[909]=5,[914]=5,[919]=5,[339]=5,[934]=5,[939]=5,[948]=5,[952]=5,
 }
 -- 这些提示的首个节点本身就在功能内。
 for _,id in ipairs({14,372,373,374,376,389,905,924,925,926,927,928,929,930,931,932,933}) do

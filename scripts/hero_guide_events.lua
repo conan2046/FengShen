@@ -55,7 +55,13 @@ function M.snapshot(st,pet,day,navigation)
     }
     local b=Routes.bosses[stage]
     if b then flags[b]=true end
+    flags[948]=require("hero_scrolls").availability(st,day)>0
     if g.rift and g.rift.first then
+        if flags[270] then
+            local forge=require("hero_forge")
+            flags[339]=not forge.hint(st,day,false)
+            flags[934]=not forge.hint(st,day,true)
+        end
         if flags[270] and require("hero_rift").seasonOpen(st,day) then
             local masteryOpen=require("hero_rift_marks").masteryOpen
             flags[939]=masteryOpen and masteryOpen(st)

@@ -9,6 +9,83 @@ local names={[0]="白玉","碧霄","紫霞","鎏金","丹阳","赤焰","七彩"}
 local colors={[0]="#465B6A","#1C6098","#6B419B","#8C530E","#A54019","#A8242C","#674197"}
 local M={colors=colors,names=names}
 local text,art=W.text,W.image
+local Blue=require("hero_scroll_skin")
+local symbols={105,106,108}
+local patterns={"三个金锭","三个相同，金锭除外","恰有两个相同","三个均不同"}
+local function preview(v)
+    local p=W.dialog(v,"赐福奖励",957)
+    local function back()M.blessing(v)end
+    v.mask.props.onClick=back
+    v.mask:FindById("yx_close").props.onClick=back
+    text(p,"每档按权重抽一件，数量已计入探索倍数",306,92,527,21,W.gold)
+    local drops=require("hero_drops")
+    for i,a in ipairs(L.cfg.lottery) do
+        local y=147+(i-1)*196
+        local pool=drops.randomCandidates(a.group,v.st.actor.profession,0)
+        local total=0
+        for _,r in ipairs(pool) do total=total+r.weight end
+        text(p,a.name.."  ·  "..patterns[i],306,y,526,23,W.ink)
+        for j,r in ipairs(pool) do
+            local x=306+(j-(#pool+1)/2)*123
+            D.reward(v.opt.root,p,{itemId=r.id,count=r.count*v.p.mult},x,y+74,88)
+            text(p,("%.2f%%"):format(100*r.weight/total),x,y+139,117,18,W.jade)
+        end
+        if i<4 then D.rect(p,306,y+167,495,1,"#A4C4DC") end
+    end
+end
+function M.blessing(v,result)
+    local p=W.dialog(v,"神像赐福",890)
+    local mask=v.mask
+    D.rect(p,306,270,564,390,"#27456D",nil,14)
+    W.art(p,"fx_ring",306,260,366)
+    art(p,"immortal",306,255,355)
+    text(p,"四次全成或全败，获得一次赐福",306,510,542,24,W.gold)
+    local icons={}
+    for i=1,3 do
+        local x=306+(i-2)*159
+        Blue.art(p,"js_bg_02",x,612,126,126)
+        icons[i]={}
+        for j,id in ipairs(symbols) do
+            local node=D.icon(p,id,x,612,92)
+            node:SetVisible(i==j)
+            icons[i][j]=node
+        end
+    end
+    local title=text(p,"图案组合决定奖档，每次获得一件奖励",306,712,535,21)
+    if not result then
+        W.button(p,"bless_preview","奖励预览",168,804,184,68,function()
+            if v.mask==mask then preview(v) end
+        end,"pale")
+        W.button(p,"bless_draw","开始抽奖",408,804,230,73,function()
+            if v.mask==mask then v.commit({op="bless"}) end
+        end,"gold")
+        return
+    end
+    -- 奖励和种子已在同一事务落盘，动画只负责展示。关闭可直接看奖励。
+    local function finish()
+        if v.mask~=mask or v.rolling~=result then return end
+        v.rolling=nil
+        v.draw()
+        require("hero_reward_ui").enqueue(v.opt.root,true,result,false,L.cfg.lottery[result.tier].name)
+    end
+    mask.props.onClick=finish
+    mask:FindById("yx_close").props.onClick=finish
+    W.button(p,"bless_skip","跳过动画",306,804,216,68,finish,"pale")
+    local time,step=0,-1
+    local stop={6,12,9}
+    function mask:Update(dt)
+        time=time+dt
+        if time>=1.85 then return finish() end
+        local n=math.floor(time*10)
+        if step==n then return end
+        step=n
+        for i,list in ipairs(icons) do
+            local id=n>=stop[i] and result.eyes[i] or (n+i-1)%3+1
+            for j,node in ipairs(list) do node:SetVisible(j==id) end
+        end
+        if n>=12 then title:SetText(L.cfg.lottery[result.tier].name) end
+    end
+end
 function M.show(v,pulse)
     local b=v.p.board
     local lv,chance=L.stage(b)
@@ -21,7 +98,6 @@ function M.show(v,pulse)
     v.mask=mask
     local p=D.put(mask,UI.Panel{id="library_shrine",onClick=function()end},360,v.height/2,720,1280)
     if v.height<1060 then p:SetStyle{scale=v.height/1060} end
-    local Blue=require("hero_scroll_skin")
     Blue.floatingCard(p,360,644,648,980,"library_paper","神像参悟","yx_shrine_close",function()mask.props.onClick()end,v.opt.bindPressFeedback)
     require("hero_library_fx")(p,lv,v.p.skip==0,pulse and v.p.skip==0)
     Blue.art(p,"js_bg_02",360,691,600,119)
