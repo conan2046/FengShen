@@ -154,7 +154,7 @@ end
 
 local cold={[1020]=true,[1050]=true,[1080]=true,[1090]=true,[1120]=true,[1150]=true}
 
-function M.SyncCombat(s,rt,heroX,groundY)
+function M.SyncCombat(s,rt,heroX,groundY,projectHero)
     if not s or not rt or not rt.swords then return end
     warmCombat(s,rt)
     s.combatWidgets=s.combatWidgets or {}
@@ -179,7 +179,14 @@ function M.SyncCombat(s,rt,heroX,groundY)
             w._combatPoolKey=key;w:SetVisible(true);s.combatWidgets[p.id]=w
         end
         local x,angle=p.x-origin,p.angle
-        if p.volley.mirrorX then x,angle=p.volley.mirrorX-x,180-angle end
+        if p.volley.mirrorX then
+            x,angle=p.volley.mirrorX-x,180-angle
+        elseif projectHero and p.x0 then
+            -- 只修正发射点，二次曲线在命中时回到原目标，不改变碰撞坐标。
+            local launch=heroX+p.x0-origin
+            local remain=math.max(0,1-p.time/p.duration)
+            x=x+(projectHero(launch)-launch)*remain*remain
+        end
         moveCombatVisual(w,sceneLayout,heroX+x-size/2,groundY+p.y-height/2,size,height,angle)
         if family then
             local trail=s.combatTrails[p.id]
@@ -233,6 +240,7 @@ function M.SyncCombat(s,rt,heroX,groundY)
             local a=(rt.core.time or 0)*1.5+(i-1)*math.pi*2/n
             local hover=guard and rt.rules.heroHoverOffset(rt.core.time) or 0
             local dx=guard and rt.rules.heroHoverOffsetX(rt.core.time) or 0
+            if projectHero then dx=projectHero(heroX+rt:playerScreenOffset()+dx)-heroX end
             local width=guard and 78 or 48
             moveCombatVisual(sword,s.scene:GetAbsoluteLayout(),heroX+dx+math.cos(a)*95-width/2,
                 groundY+(guard and -65 or -105)+hover+math.sin(a)*35-6,width,width*33/193,math.deg(a)+90)

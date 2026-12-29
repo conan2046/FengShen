@@ -284,9 +284,11 @@ local function ready(p,id)
     -- 每阶主动表已经包含觉醒减耗。
     if p.energy>=a.fee then return a.fee end
 end
+-- 后排施法沿用主线远程标准。仅调整取敌距离，群攻仍读各自的原始半径。
+local CAST_REACH=400
 function M.reach(p,minimum)
     local action=ready(p,p.spec.s.item) and p.active or p.attack
-    return math.max(minimum,action.range)
+    return math.max(minimum,CAST_REACH,action.range)
 end
 function M.update(core,p,dt,m)
     local e,id,t=effects(p),p.spec.s.item,core.time
