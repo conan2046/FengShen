@@ -9,6 +9,12 @@ ATLAS = ROOT / 'assets/image/ui_atlases/hero_rewards.json'
 SCHEMA = {'物品': 'id nameCN art definitionCN sourceName note', '美术': 'art sourceKey width height batch cell note'}
 TEXTS = {'nameCN','definitionCN','note','sourceKey','sourceName'}
 ART_DIR = ROOT / 'Outputs/GeneratedImages/道具图标_装备风格_v1'
+ARENA_PARTS = {400101: '照心璎、护心符、降魔戒', 400102: '镇岳肩、缚魔手、逐日履',
+               400103: '璇光冠、踏云胫、定风腕'}
+
+
+def stone_text(item):
+    return f'封神擂台周榜前50名可得。用于铸造和升星护法金身的{ARENA_PARTS[item]}。'
 
 
 def render(tables):
@@ -62,6 +68,8 @@ def snapshot(path):
     # 初次导入来自已审核的原创美术清单。重建时不依赖竞品的图片。
     data = json.loads((path/'item-art.json').read_text(encoding='utf-8'))
     for row in data['物品']:
+        if row[0] in ARENA_PARTS:
+            row[3] = stone_text(row[0])
         if row[0]==316:
             row[3]="已停用的同心钱。"
         elif row[0]==2029:
