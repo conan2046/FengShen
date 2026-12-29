@@ -72,7 +72,7 @@ local function finish(v,b)
     v.commit({op="finish",slot=v.slot,uid=b.uid},function(r)
         local rows={}
         for i,label in ipairs({"攻击","防御","生命"}) do rows[i]={label,b.base[i],b.base[i]} end
-        local a=b.attrs[1]
+        local a=r.book.attrs[1]
         local seq={}
         if r.level>d.lv then seq[#seq+1]={"level",{name=d.lv.." 级  ->  "..r.level.." 级"}} end
         if r.quality>d.q then seq[#seq+1]={"store",{name=d.q.." 级  ->  "..r.quality.." 级"}} end

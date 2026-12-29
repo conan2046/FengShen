@@ -12,7 +12,7 @@ local function number(n,max)
     return n
 end
 local function fresh()
-    return {done=0,serial=0,base={0,0,0},grid={},books={},team={},skip=0,multi=0,auto=0,day=0,ads=0}
+    return {affixVersion=1,done=0,serial=0,base={0,0,0},grid={},books={},team={},skip=0,multi=0,auto=0,day=0,ads=0}
 end
 function M.unlocked(st)
     return st and st.actor and st.gear and (rule.openNow==1 or require("hero_main_task").remaining(st,rule.tasks)==0)
@@ -54,13 +54,13 @@ function M.totals(p,jade)
     local totals,caps={},level(p.done).allLimit
     for key,uid in pairs(p.team) do
         local book=assert(p.books[tostring(uid)])
-        for _,a in ipairs(book.attrs) do
-            local extra=C.slots[tonumber(key)].addAttr+(jade.seats[tonumber(key)] or 0)
-            local high=a[3]>=localRule.highRank and jade.high or 0
-            totals[a[1]]=(totals[a[1]] or 0)+a[2]*(10000+extra)*(10000+high)
+        local extra=C.slots[tonumber(key)].addAttr+(jade.seats[tonumber(key)] or 0)
+        for i,a in ipairs(book.attrs) do
+            if i>1 and not book.other then break end
+            totals[a[1]]=(totals[a[1]] or 0)+a[2]*(10000+extra)
         end
     end
-    for id,n in pairs(totals) do totals[id]=math.min(n//100000000,limit(caps,id)*(10000+jade.cap)//10000) end
+    for id,n in pairs(totals) do totals[id]=math.min(n//10000,limit(caps,id)*(10000+jade.cap)//10000) end
     return totals
 end
 function M.attributes(st)
@@ -122,6 +122,43 @@ local function weighted(rng,rows,key)
         if roll<0 then return row end
     end
 end
+local function affix(rng,def,jade)
+    local weights=def.attrQualityPro
+    if jade and jade.quality[1]>0 then
+        weights={table.unpack(weights)}
+        weights[jade.quality[1]+1]=jade.quality
+    end
+    local a=def.attr[rng:nextInt(#def.attr)+1]
+    local rank=weighted(rng,weights,2)[1]
+    local n=a[3][1]+rng:nextInt(a[3][2]-a[3][1]+1)
+    return {a[1],math.max(1,n*def.attrQualityValue[rank+1]//10000),rank}
+end
+
+-- 高级属性指研读取得的词条，不限稀有度。以完成时的数值入库，供奉只计算席位加成。
+local function study(b,jade)
+    local function boost(a)
+        a[2]=a[2]*(10000+jade.high)//10000
+    end
+    boost(b.attrs[1])
+    if b.real==1 then
+        local index=b.other and 3 or 2
+        local extra=b.attrs[index] or affix(random(b.seed),C.books[b.id],jade)
+        boost(extra)
+        extra[2]=extra[2]*jade.third//10000
+        if b.other then b.attrs[3]=extra
+        else b.extra=extra;b.attrs[2]=nil end
+    end
+end
+
+-- 旧版成书可能缺少第三条。只迁移已入库的书，格内残卷仍在完成研读时结算。
+function M.restore(st)
+    local p=st.gear.yuxu
+    if p.affixVersion then return end
+    local jade=blessing(st)
+    for _,b in pairs(p.books) do study(b,jade) end
+    p.affixVersion=1
+end
+
 local function roll(rng,q,kind,exp,jade)
     local pool={}
     for side=0,1 do
@@ -134,20 +171,11 @@ local function roll(rng,q,kind,exp,jade)
     for i=1,q do qualities[i]=C.quality[i] end
     local tier=weighted(rng,qualities,"probability")
     local function range(r) return r[1]+rng:nextInt(r[2]-r[1]+1) end
-    local weights=def.attrQualityPro
-    if jade and jade.quality[1]>0 then
-        weights={table.unpack(weights)}
-        weights[jade.quality[1]+1]=jade.quality
-    end
-    local function affix()
-        local a=def.attr[rng:nextInt(#def.attr)+1]
-        local rank=weighted(rng,weights,2)[1]
-        return {a[1],math.max(1,range(a[3])*def.attrQualityValue[rank+1]//10000),rank}
-    end
-    local b={id=def.id,q=tier.id,read=0,need=exp.readMaxUse,base={0,0,0},target={},attrs={affix()}}
+    local b={id=def.id,q=tier.id,read=0,need=exp.readMaxUse,base={0,0,0},target={},attrs={affix(rng,def,jade)}}
     if jade and jade.real>0 and rng:nextInt(10000)<jade.real then
         b.real=1
-        if rng:nextInt(10000)<jade.third then b.attrs[2]=affix() end
+        -- 保持旧版祈愿随机序列和书友奖励。未预抽的词条由 study 用书内种子生成，真卷必有一条。
+        if rng:nextInt(10000)<jade.third then b.attrs[2]=affix(rng,def,jade) end
     end
     for i,row in ipairs(tier.attr) do b.target[i]=range(row[2]) end
     return b
@@ -172,13 +200,19 @@ local function checkedBook(b,p)
     for i=1,3 do number(b.base[i]) end
     local expected=b.other and 2 or 1
     assert((not b.real or b.real==1) and (#b.attrs==expected or b.real==1 and #b.attrs==expected+1))
-    for _,a in ipairs(b.attrs) do
+    local function check(a)
         assert(limit(C.exp[1].allLimit,a[1]) and C.ranks[a[3]+1])
         number(a[2])
+    end
+    for _,a in ipairs(b.attrs) do check(a) end
+    if b.extra then
+        assert(b.real==1 and not b.other and #b.attrs==1)
+        check(b.extra)
     end
 end
 function M.validate(st)
     local p=st.gear.yuxu
+    assert(p.affixVersion==nil or p.affixVersion==1,"玉虚宫词条版本无效")
     number(p.done);number(p.serial);number(p.day);number(p.ads,rule.freeLimit)
     number(p.auto,1);number(p.skip,1);number(p.multi,1)
     local exp=level(p.done)
@@ -198,6 +232,9 @@ function M.validate(st)
     for k,b in pairs(p.books) do
         checkedBook(b,p)
         assert(k==tostring(b.uid) and not seen[b.uid] and b.read==b.need)
+        if p.affixVersion and b.real==1 then
+            assert(b.other and #b.attrs==3 or b.extra,"真卷词条缺失")
+        end
         if b.other then
             assert(C.books[b.other].type~=C.books[b.id].type)
             number(b.plus,1);number(b.favorite,1);number(b.reward);number(b.new,1)
@@ -300,6 +337,7 @@ function M.apply(st,req,change)
             p.done=p.done+1
             s.book=nil
             b.target=nil
+            study(b,v.jade)
             p.books[tostring(b.uid)]=b
             gain(p,b.base)
             local nextCap=level(p.done).localMaxEnergy
@@ -331,10 +369,11 @@ function M.apply(st,req,change)
             result.left,result.right=M.icon(item),M.icon(peer)
             result.before={table.unpack(item.base)}
             item.other,item.favorite,item.reward,item.new=peer.id,0,peer.award,1
-            table.insert(item.attrs,2,peer.attrs[1])
+            local other=peer.attrs[1]
+            other[2]=math.min(other[2],limit(v.exp.pairLimit,other[1]))
+            item.attrs[2],item.attrs[3],item.extra=other,item.extra,nil
             item.plus=item.real or 0
             for _,a in ipairs(item.attrs) do
-                a[2]=math.min(a[2],limit(v.exp.pairLimit,a[1]))
                 if a[3]>=localRule.highRank then item.plus=1 end
             end
             for j,n in ipairs(peer.target) do
