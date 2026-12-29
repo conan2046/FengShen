@@ -774,7 +774,38 @@ local function position(core)
     return core.realtimePosition and core.realtimePosition.distance or 0
 end
 
-summon=function(core,x,s,a,v,max,bonus)
+local function allyTarget(core,wx,preferred)
+    local best,distance=nil,math.huge
+    for _,m in ipairs(core.monsters) do
+        if m.alive and m.rt and not m.rt.entering then
+            if m==preferred then return m end
+            local d=math.abs(m.rt.wx-wx)
+            if d<distance then best,distance=m,d end
+        end
+    end
+    return best
+end
+
+local function allyDestination(core,target,from,index)
+    local x=target.rt.wx
+    local gap=math.min(42*index,S.cfg.actions[1010].radius)
+    if x<from then return x+gap end
+    return math.max(x>=position(core) and position(core) or 0,x-gap)
+end
+
+-- 直接站到敌人近侧。首次落位才播召请阵，换敌不刷新攻击计时和助战时限。
+local function landAlly(core,ally,target,index)
+    ally.target,ally.generalSlot=target,index
+    ally.swingAt=nil
+    if not target then return end
+    ally.wx=allyDestination(core,target,position(core),index)
+    if ally.callEffect then
+        ally.callEffect=nil
+        core:emit("onCombatEffect",1130,ally)
+    end
+end
+
+summon=function(core,x,s,a,v,max,bonus,target)
     local rate=bonus and Rules[15230].params[1]/10000 or v==1131 and 1 or s.ratios[1]/10000
     local barrier=v==1133 and (max and .30 or .15) or 0
     local kept={}
@@ -783,15 +814,18 @@ summon=function(core,x,s,a,v,max,bonus)
         else old.alive=false end
     end
     x.allies=kept
+    local enemy=allyTarget(core,position(core),target)
     for i=1,(v==1131 and max and 2 or 1) do
         local role=max and ((v==1131 and i==2 and 11) or (v==1132 and 12) or (v==1133 and 13)) or 10
         local panel,basic,extra=F.ally(a,role,rate,x.random)
         local hp=A.get(panel,6)
-        x.allies[#x.allies+1]={bonus=not not bonus,untilTime=core.time+(bonus and Rules[15230].params[2]/1000 or 15),next=core.time,s=s,panel=panel,v=v,max=max,role=role,
+        local ally={bonus=not not bonus,untilTime=core.time+(bonus and Rules[15230].params[2]/1000 or 15),next=core.time,s=s,panel=panel,v=v,max=max,role=role,
             parent=x,basic=basic,extra=extra,queue=x.queue,random=x.random,storm=0,stormStacks=0,
             wind=0,windCount=0,haste=0,spin=0,
-            hp=hp,maxHp=hp,def=A.get(panel,5),atk=A.get(panel,4),alive=true,wx=position(core)+i*42,
+            hp=hp,maxHp=hp,def=A.get(panel,5),atk=A.get(panel,4),alive=true,wx=position(core),callEffect=not bonus and i==1,
             rally=0,restore=0,energy=0,barrier=0}
+        x.allies[#x.allies+1]=ally
+        landAlly(core,ally,enemy,#x.allies)
     end
     -- 召请完成后给在场单位分别上盾。额外神将也能领盾，后续入场者不补发。
     if barrier>0 then
@@ -808,17 +842,12 @@ local function updateAllies(core,x,t)
     for i,ally in ipairs(x.allies) do
         if t>=ally.untilTime or ally.hp<=0 then ally.alive=false end
         if ally.alive then
-            local best,distance=nil,math.huge
-            for _,m in ipairs(core.monsters) do
-                if m.alive and m.rt and not m.rt.entering then
-                    local d=math.abs(m.rt.wx-ally.wx)
-                    if d<distance then best,distance=m,d end
-                end
-            end
-            ally.target=best
+            -- 先打施法选中的敌人，首击后沿用就近索敌。
+            local best=allyTarget(core,ally.wx,not ally.swingAt and ally.target)
+            if best~=ally.target then landAlly(core,ally,best,i) end
+            ally.generalSlot=i
             if best then
-                local direction=best.rt.wx<ally.wx and -1 or 1
-                local dest=best.rt.wx-direction*math.min(42*i,S.cfg.actions[1010].radius)
+                local dest=allyDestination(core,best,ally.wx,i)
                 local speed=A.get(ally.panel,43)*(t<ally.rally and 1.1 or 1)*M.slowFactor(core,ally,true)
                 local step=math.max(0,t-(ally.last or t))*speed
                 -- 主角冲过目标后，神将仍可回身追击。向前推进时保持原来的跟队下限。
@@ -834,7 +863,7 @@ local function updateAllies(core,x,t)
                     local sid,v,q,route,interval=F.allyAction(ally,t,enemyAura and enemyAura[105])
                     local aura=x.spirit and x.spirit.flags[1992080] and require("hero_rift_config").combat[1992081].mods[2][2] or 0
                     ally.next=t+interval/math.max(.01,M.slowFactor(core,ally,false)*(1+aura/10000))
-                    -- 仅记录已出手的时间和方向。帧图播放不参与索敌、随机或伤害。
+                    -- 仅记录已出手的时间和方向。动画不参与索敌、随机或伤害。
                     ally.swingAt,ally.swingLeft=t,best.rt.wx<ally.wx
                     local effect=route.strikes[1][2]
                     local cast={s=S.byId[sid],panel=Proc.ally(x,ally.panel,t),owner=ally,wave=core.wave,v=v,q=q,route=route,
@@ -856,7 +885,7 @@ function M.intercept(core,m)
     local nearest,gap=nil,math.abs(m.rt.wx-position(core))
     for _,ally in ipairs(x.allies) do
         local d=math.abs(ally.wx-m.rt.wx)
-        if ally.alive and core.time<ally.untilTime and d<gap then nearest,gap=ally,d end
+        if ally.alive and ally.target and core.time<ally.untilTime and d<gap then nearest,gap=ally,d end
     end
     if not nearest then return end
     local res=core:resolveHit({atk=m.atk*(1-(m.attackDown or 0)),crit=m.crit,acc=m.acc},nearest,core.layer,nil,
@@ -1016,7 +1045,7 @@ function M.impact(core,cast,target)
             x.motion={start=t,origin=origin,delta=delta,wave=core.wave,duration=duration}
         end
     end
-    if not x.parent and (id==1090 or id==1110 or id==1120 or id==1130 or id==1140) then
+    if not x.parent and (id==1090 or id==1110 or id==1120 or id==1140) then
         core:emit("onCombatEffect",id,core.player)
     end
     if id==1090 then
@@ -1061,7 +1090,7 @@ function M.impact(core,cast,target)
         Spirit.rage(x,t)
         x.rageRune,x.rageMax,x.surge=special and v or 0,max,0
     elseif id==1130 then
-        summon(core,x,s,a,special and v or 0,max)
+        summon(core,x,s,a,special and v or 0,max,false,target)
         if max and v==1133 then core:emit("onCombatEffect","pagoda",core.player) end
     else
         if id==1020 and not x.parent then

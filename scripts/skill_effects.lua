@@ -81,7 +81,7 @@ function M.WarmHero(state,st)
         Combat.warm(state,id,enqueue)
         local v=rune.equipped(st,id)
         if id==1130 and v and rune.info(st,v)==4 then
-            -- 只预热当前装备的传奇形态。战将动作和对应特效共用一页。
+            -- 只预热已装备的传奇神将法术，角色沿用战斗骨架。
             enqueue(state,v==1133 and "pagoda" or v==1132 and "thunderbolt" or "cleave")
         end
         if v==1052 then enqueue(state,"cyclone") end
@@ -189,7 +189,7 @@ local function place(state,e)
         if e.key=="dizzy" then
             y=math.max(2,(pose.hpTop or pose.feet-pose.h-28)-h-7)
         elseif e.key=="pagoda" then
-            -- 露出血条上方的塔身，光柱向下衔接角色脚下的金阵。
+            -- 玲珑塔标记主角获得护盾，召请阵另随神将落位。
             y=math.max(2,(pose.hpTop or pose.feet-pose.h-28)-h*.45-7)
         else
             local center=cfg.pivot==.5 or e.key=="wound"
