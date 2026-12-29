@@ -14,8 +14,10 @@ SCHEMA = {
     "熟练度": "id material unit exp gain quality task",
     "专精技能": "id group level nameCN attrs limit",
     "融合等级": "id normal mythic need",
+    "重构": "id sandPerDew stonesPerDew swapCost fusionCost coreCost normalBase mythicBase mythicEntries",
 }
-KEYS = ["book","skills","capacity","mastery","rule","buffs","fusion"]
+KEYS = ["book","skills","capacity","mastery","rule","buffs","fusion","rebuild"]
+ARRAYS = {"reward","attrs","mythicEntries"}
 
 
 def snapshot(resources):
@@ -46,9 +48,10 @@ def snapshot(resources):
     data["熟练度"].append([1,*rule[2],*rule[6],3,1208])
     for k,g,level,buff,attrs,limit in rows("skillfulErodeBuff").values():
         data["专精技能"].append([k,g,level,lang[f"passiveskill_name_{buff[0][4]}"][1],attrs,limit])
-    # 实机 afca31d5 仅完整显示前六档加成。0 表示未核实升级需求，禁止用于结算。
-    data["融合等级"] = [[1,2000,500,2000],[2,2400,600,0],[3,2800,700,0],
-                        [4,3200,800,0],[5,3600,900,0],[6,4000,1000,0]]
+    # 实机 afca31d5 六档加成，升级费用、词条分类和基础成功率按封神单机规则。
+    data["融合等级"] = [[i,1600+400*i,400+100*i,2000 if i<6 else 0] for i in range(1,7)]
+    mythic = sorted(k for k in rows("seasonErodeMarkEntry") if k//100%10==5)
+    data["重构"] = [[1,10,1,20000,100,200,3000,500,mythic]]
     return data
 
 
@@ -60,6 +63,12 @@ def render(data):
     require(len(data["图鉴"])==300 and len(data["专精"])==5 and len(data["专精技能"])==500,"铭印表缺行")
     require(all(r[4]>0 and r[2]>=0 and r[3]>=0 for r in data["专精"]),"专精消耗无效")
     require(all(r[1]>0 and r[3]>=0 for r in data["扩容"]),"容量无效")
+    rule, = data["重构"]
+    require(rule[0]==1 and min(rule[1:6])>0 and rule[5]>rule[4] and rule[8],"重构规则无效")
+    ranks = data["融合等级"]
+    for i,(level,normal,mythic,need) in enumerate(ranks,1):
+        require(level==i and (need>0 if i<len(ranks) else need==0) and
+                0<=mythic+rule[7]<normal+rule[6]<=10000,"融合档位或概率无效")
     lines = ["-- 由 gen_hero_marks.py 从 "+BOOK.name+" 导出，禁止手改。","return {"]
     for name,(sheet,header) in zip(KEYS,SCHEMA.items(),strict=True):
         lines.append(name+"={")
@@ -71,4 +80,4 @@ def render(data):
 
 
 if __name__=="__main__":
-    generate(BOOK, OUT, SCHEMA, {"reward","attrs"}, {"nameCN","description"}, snapshot, render)
+    generate(BOOK, OUT, SCHEMA, ARRAYS, {"nameCN","description"}, snapshot, render)

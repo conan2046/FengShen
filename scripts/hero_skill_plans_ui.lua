@@ -64,8 +64,8 @@ local function detail(ctx,st,id,rune,i,back)
         local spec=R.cfg.runes[rune]
         local q,lv=0,0
         if spec then q,lv=R.info(st,rune) end
-        text(card,spec and (spec.nameCN..(q>0 and "  "..lv.."级" or "  未获得")) or "未佩戴符文",303,343,485,24,deep)
-        if q>0 then P.paragraph(card,R.tier(rune,q).definitionCN,454,650,760,186) end
+        text(card,spec and (spec.nameCN..(q>0 and "  "..lv.."级" or "  未获得 · 初始效果")) or "未佩戴符文",303,343,485,24,deep)
+        if spec then P.paragraph(card,R.tier(rune,math.max(q,1)).definitionCN,454,650,760,186) end
     end
 end
 local function commit(ctx,state,op,value)
@@ -147,6 +147,125 @@ local function compare(ctx,state)
         if active(ctx,owner) then state.equip("apply",p,owner,hint) end
     end)
 end
+local red="#AB422C"
+local function recommendIcon(host,row,id,x,y)
+    local art=require("hero_art")
+    local slot,quality,path
+    if row.kind=="mark" then
+        quality=require("hero_rift_config").marks[id].quality+2
+    elseif row.kind=="power" then
+        local spirits=require("hero_spirit")
+        local def=spirits.cfg.items[id]
+        slot,quality=spirits.slots[def.slot],def.quality
+        path=art.icon(slot,def.art)
+    else
+        local pet=require("hero_companions").items[id]
+        quality,path=pet.q,pet.art
+    end
+    local style=art.frame(slot or "helmet",quality)
+    style.pointerEvents="none"
+    put(host,UI.Panel(style),x,y,65,65)
+    if path then
+        put(host,UI.Panel{backgroundImage=path,backgroundFit="contain",pointerEvents="none"},x,y,51,51)
+    else put(host,require("hero_marks_art")(id,78),x,y,52,52) end
+end
+local function candidates(ctx,row,back)
+    local h=235+#row.options*89
+    local p=pane(ctx,row.title.."推荐",h,back)
+    text(p,"当前　"..row.current,303,109,531,23,green)
+    text(p,#row.options>1 and "以下任选一件即可" or "对照当前阵位",303,151,531,21,muted)
+    for i,v in ipairs(row.options) do
+        local y=i*89+139
+        if i>1 then split(p,y-44,512,303) end
+        recommendIcon(p,row,v.id,93,y)
+        text(p,v.name,286,y,275,23,ink,"left")
+        text(p,v.match and "已装配" or v.owned and "已拥有" or "缺少",487,y,132,22,v.owned and green or red)
+    end
+end
+local function recommendations(ctx,state)
+    local Rec=require("hero_recommend")
+    local hint=Rec.lock(state.st)
+    if hint then ctx.tip(hint);return end
+    local index=Rec.index(state.st,GD.main.pets)
+    local views={}
+    for i,spec in ipairs(Rec.plans) do views[i]=Rec.compare(index,spec) end
+    local list,show
+    local function scroll(p,id,y,h,content,offset)
+        local sc=put(p,UI.ScrollView{id=id,scrollY=true,showScrollbar=false},303,y,552,h)
+        ctx.access.setupScroll(sc)
+        local body=UI.Panel{width=828,height=math.max(h,content)*1.5,flexShrink=0}
+        sc:AddChild(body)
+        if offset and offset>0 then
+            local update=sc.Update
+            function sc:Update(dt)
+                if update then update(self,dt) end
+                if self:GetAbsoluteLayout().h>0 then self:SetScroll(0,offset);self.Update=update end
+            end
+        end
+        return body,function()return select(2,sc:GetScroll()) end
+    end
+    local tab=0
+    list=function()
+        local p=pane(ctx,"神通推荐",981,state.back)
+        for i,title in ipairs({"常规","蚀梦"}) do
+            local x=303+(i-1.5)*259
+            skin.tab(p,x,119,title,i-1==tab,false,243,56)
+            put(p,UI.Panel{id="recommend_tab_"..i,onClick=function()tab=i-1;list()end},x,119,247,63)
+        end
+        text(p,"查看金吒搭配，按当前装配和库存对比",303,190,540,23,muted)
+        local n=0
+        for i,v in ipairs(views) do
+            if v.plan.season==tab then
+                n=n+1
+                local y=277+(n-1)*117
+                skin.art(p,"js_bg_02",303,y,554,110)
+                drawSkill(state.st,p,v.rows[2].id,84,y-4,67,false,v.rows[2].rune)
+                text(p,v.plan.name,265,y-20,261,25,deep,"left")
+                text(p,"已装配 "..v.matched.."/"..#v.rows.."　缺 "..v.missing.." 项",265,y+20,261,20,muted,"left")
+                D.button(p,"recommend_"..i,"对比",483,y,true,function()show(i,false)end,true)
+            end
+        end
+        text(p,"仅供参考，不改变当前搭配或已存方案",303,931,540,20,muted)
+    end
+    show=function(i,missing,offset)
+        local v=views[i]
+        local p=pane(ctx,v.plan.name,981,list)
+        local rows={}
+        for _,row in ipairs(v.rows) do if not missing or row.missing then rows[#rows+1]=row end end
+        for j,title in ipairs({"全部 "..#v.rows,"缺少 "..v.missing}) do
+            local x=303+(j-1.5)*259
+            skin.tab(p,x,119,title,(j==2)==missing,false,243,56)
+            put(p,UI.Panel{id="recommend_filter_"..j,onClick=function()show(i,j==2)end},x,119,247,63)
+        end
+        text(p,"推荐搭配",163,187,230,23,deep)
+        text(p,"当前搭配",439,187,228,23,green)
+        local body,getOffset=scroll(p,"recommend_rows",549,664,#rows*105+8,offset)
+        if #rows==0 then text(body,"所需搭配已集齐",276,262,497,26,green) end
+        for n,row in ipairs(rows) do
+            local y=54+(n-1)*105
+            if n>1 then split(body,y-52,533,276) end
+            if row.options then recommendIcon(body,row,row.id,46,y)
+            else drawSkill(state.st,body,row.id,46,y-5,64,row.kind=="passive",row.rune) end
+            local label=row.title
+            if row.options and #row.options>1 then label=label.." · "..#row.options.." 选 1" end
+            text(body,label,189,y-20,189,19,muted,"left")
+            text(body,row.name,193,y+18,202,22,ink,"left")
+            text(body,row.current,414,y-20,215,21,muted)
+            local status=row.status or (row.match and "已装配" or row.missing and "缺少" or "已拥有")
+            text(body,status,414,y+18,190,21,row.missing and red or green)
+            text(body,"›",535,y,23,30,muted)
+            put(body,UI.Panel{id="recommend_row_"..n,onClick=function()
+                local saved=getOffset()
+                local function back() show(i,missing,saved) end
+                if row.options then candidates(ctx,row,back)
+                else detail(ctx,state.st,row.id,row.rune,row.slot,back) end
+            end},276,y,550,102)
+        end
+        split(p,889,530,303)
+        text(p,"点条目查看详情　·　第四被动保持不变",303,929,555,21,muted)
+    end
+    list()
+end
 function M.open(ctx,index)
     local st=require("hero_resource_save").read(GD.main)
     local book=st.skills and st.skills.plans or {list={}}
@@ -172,14 +291,17 @@ function M.open(ctx,index)
     end
     local p=pane(ctx,"神通方案",982)
     for i=1,Plans.count do
-        local x=303+(i-2)*181
+        local x=303+(i-2.5)*142
         local item=book.list[tostring(i)]
         local title=item and item.skillPlanName or "空方案"
         if utf8.len(title)>4 then title=title:sub(1,utf8.offset(title,4)-1).."…" end
-        skin.tab(p,x,115,title,i==index,false,159,55)
-        if i==current then P.icon(p,45,(x+63)*1.5,132,54) end
-        put(p,UI.Panel{id="plan_slot_"..i,onClick=function()M.open(ctx,i)end},x,112,159,76)
+        skin.tab(p,x,115,title,i==index,false,135,55)
+        if i==current then P.icon(p,45,(x+53)*1.5,132,49) end
+        put(p,UI.Panel{id="plan_slot_"..i,onClick=function()M.open(ctx,i)end},x,112,136,76)
     end
+    local locked=require("hero_recommend").lock(st)~=nil
+    skin.tab(p,516,115,"推荐",false,locked,135,55)
+    put(p,UI.Panel{id="plan_recommend",onClick=function()recommendations(ctx,state)end},516,112,136,76)
     local v=banner(p,303,223,564,102)
     text(v,saved and m.skillPlanName or "空方案 "..index,132,39,214,30,deep,"left")
     text(v,not saved and "预览当前搭配" or index==current and "当前使用" or "正在预览",146,79,238,21,

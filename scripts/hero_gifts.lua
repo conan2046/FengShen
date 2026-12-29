@@ -14,8 +14,7 @@ end
 function M.entry(id) return allowed(C.items[id]) end
 
 local function special(v)
-    if v.personalizationdroptype[1]~=1 then return "需结算试炼专属掉落" end
-    if v.reGuarantee>0 then return "需结算周年活动追加保底" end
+    if v.personalizationdroptype[1]~=1 and v.personalizationdroptype[1]~=0 then return "未知试炼掉落规则" end
     if #v.professions>0 then
         local ok=false
         for _,id in ipairs(v.professions) do if id==2 then ok=true end end
@@ -24,12 +23,30 @@ local function special(v)
 end
 
 -- 固定掉落的第 4 列、随机掉落的第 5 列只在 kind=3 时表示指定等级。
-function M.preview(id)
+local function used(st,v)
+    local counts=st and st.gear and st.gear.giftUses
+    return tonumber(counts and counts[tostring(v.id)]) or 0
+end
+local function pool(v,n)
+    local p=v.personalizationdroptype
+    if p[1]==0 and n>=p[2] and n<=p[3] then return p[4] end
+    return v.content
+end
+function M.preview(id,st)
     local v,reason=M.entry(id)
     if not v then return nil,reason end
-    local g=D.group(v.content)
+    local pack=id>=80900001 and id<=80903174 and require("hero_scrolls").cfg.packs[id]
+    local nextUse=used(st,v)+1
+    local g=D.group(pack and pack.group or pool(v,nextUse))
     local info={cfg=v,rows={},choice=v.type==2,limit=math.min(C.limit,v.usemaxnum>0 and v.usemaxnum or C.limit),
         blocked=special(v),fixed=0,random=0}
+    if pack then info.volume=pack.volume;info.limit=math.min(info.limit,100) end
+    if id==210015 then info.batch=true;info.limit=1 end
+    if v.personalizationdroptype[1]==0 then
+        -- 预览、抽取和实际开箱次数使用同一组，跨池时分两批确认。
+        local last=v.personalizationdroptype[3]
+        if nextUse<=last then info.limit=math.min(info.limit,last-nextUse+1) end
+    end
     if not g then
         info.blocked=info.blocked or "当前活动奖励未开放"
         return info
@@ -39,10 +56,13 @@ function M.preview(id)
         local rand=i>2
         local pos=rand and 3 or 2
         for _,r in ipairs(list) do
-            local key=r[pos]
+            local key=C.gear[r[pos]] or r[pos]
             local item=R.item(key)
             local row={itemId=key,count=r[pos+1],level=r[1]==3 and r[pos+2] or nil,random=rand}
-            if C.confirm[id] and C.confirm[id][1]==12 and not require("hero_rift_config").huntCards[key] then
+            if pack then
+                local card=require("hero_scrolls").byItem[key]
+                assert(card and card.volume==pack.volume,"绘卷包与图集不符")
+            elseif C.confirm[id] and C.confirm[id][1]==12 and not require("hero_rift_config").huntCards[key] then
                 info.blocked="对应绘章活动未开放"
             elseif item.type==9 then
                 row.kind="power"
@@ -50,8 +70,10 @@ function M.preview(id)
                     local entry=require("hero_forge_config").pool[key]
                     assert(entry and entry.level==row.level,"太古自选池不一致")
                 end
-            elseif item.type==5 and not require("hero_gear").item(key) then info.blocked="旧版装备套装暂未开放"
-            elseif item.type==33 then info.blocked="月卡期限奖励暂未开放"
+            elseif item.type==5 and not require("hero_gear").item(key) then info.blocked="缺少装备配置"
+            elseif item.type==33 then
+                local card=assert(C.cards[key],"缺少期限奖励")
+                info.days=card[2]
             elseif R.retiredItem(key) then info.blocked="礼包包含已下架物品" end
             info.rows[#info.rows+1]=row
             if rand then info.random=info.random+1 else info.fixed=info.fixed+1 end
@@ -63,8 +85,11 @@ end
 
 function M.remaining(st,v)
     if v.guarantee>0 then
-        local used=st.gear and st.gear.giftUses or {}
-        return v.guarantee-(tonumber(used[tostring(v.id)]) or 0)%v.guarantee
+        local n=used(st,v)
+        if v.reGuarantee>0 and n>=v.guarantee then
+            return v.reGuarantee-(n-v.guarantee)%v.reGuarantee,v.reGuaranteeItem
+        end
+        return v.guarantee-n%v.guarantee,v.guaranteeitem
     end
 end
 
@@ -73,8 +98,31 @@ function M.reason(st,info,day)
     local r=st.gear and st.gear.rift
     if not r then return "请先进入征战" end
     if r.active then return "请先完成当前秘境对局" end
+    if info.volume then
+        local scrolls=require("hero_scrolls")
+        if info.volume>scrolls.availability(st,day) then return scrolls.lockText(info.volume) end
+    end
     local age=require("hero_rift").dayNumber(day)-tonumber(r.first)+1
     if age<info.cfg.openDay then return "第"..info.cfg.openDay.."天开放，还需 "..(info.cfg.openDay-age).." 天" end
+end
+
+-- 只在领完时扣整箱。批次游标、首批等级、发奖和随机流随同一次 compose 保存。
+function M.batch(st,info)
+    local cursor=st.gear.spiritGift
+    local offset=cursor and cursor.offset or 0
+    local free=M.space(st)
+    return offset,math.min(free,#info.rows-offset)
+end
+function M.validate(st)
+    local cursor=st.gear.spiritGift
+    if cursor then
+        local info=assert(M.preview(210015))
+        assert(R.balance(st,210015)>0 and math.type(cursor.offset)=="integer" and cursor.offset>0
+            and cursor.offset<#info.rows and math.type(cursor.level)=="integer" and cursor.level>0,"整套器灵领取记录无效")
+    end
+    for _,card in ipairs(st.privilegeCards or {}) do
+        assert(math.type(card.id)=="integer" and math.type(card.expireTime)=="integer" and card.expireTime>=0,"特权有效期无效")
+    end
 end
 
 function M.space(st)
@@ -126,15 +174,17 @@ local function collect(st,info,n,chosen)
     if chosen then for _,row in ipairs(chosen) do add(row,1) end
     elseif info.random==0 then for _,row in ipairs(info.rows) do add(row,n) end
     else
-        local left=M.remaining(st,v)
-        for _=1,n do
+        local left,target=M.remaining(st,v)
+        local start=used(st,v)
+        for i=1,n do
             if left==1 then
                 -- 热更描述按 totalUsedNum % guarantee 计数，提前命中不重置。
-                add({itemId=v.guaranteeitem,count=1},1)
-                left=v.guarantee
+                add({itemId=target,count=1},1)
+                left=v.reGuarantee>0 and v.reGuarantee or v.guarantee
+                if v.reGuarantee>0 then target=v.reGuaranteeItem end
             else
                 local rolled
-                rolled,st.random.gift=D.randomized({v.content},st.actor.profession,st.random.gift,1)
+                rolled,st.random.gift=D.randomized({pool(v,start+i)},st.actor.profession,st.random.gift,1)
                 assert(#rolled>0,"该礼包未配置有效奖励")
                 for _,row in ipairs(rolled) do add(row,1) end
                 if left then left=left-1 end
@@ -176,6 +226,17 @@ local function deliver(st,out,row,change,now,day)
         out.riftLevel=lv
         for _,uid in ipairs(award.powerIds) do out.powerIds[#out.powerIds+1]=uid end
         row.kind,row.level="power",lv
+    elseif item.type==33 then
+        local card,days=table.unpack(assert(C.cards[id]))
+        local nowSec=now//1000
+        local cards=st.privilegeCards or {}
+        local existing
+        for _,c in ipairs(cards) do if c.id==card then existing=c;break end end
+        assert(not existing or existing.expireTime~=0,"已永久生效，无需续期")
+        if not existing then existing={id=card,expireTime=nowSec};cards[#cards+1]=existing end
+        existing.expireTime=math.max(nowSec,existing.expireTime)+days*n*86400
+        st.privilegeCards=cards
+        out.cardDays,out.expires=days*n,existing.expireTime
     elseif item.type==25 then
         require("hero_rift_marks").grant(st,row,"gift")
         out.riftLevel=out.riftLevel or 1
@@ -197,7 +258,7 @@ local function deliver(st,out,row,change,now,day)
 end
 
 function M.apply(st,req,change)
-    local info=assert(M.preview(req.id))
+    local info=assert(M.preview(req.id,st))
     local reason=M.reason(st,info,req.day)
     assert(not reason,reason)
     local v=info.cfg
@@ -205,7 +266,30 @@ function M.apply(st,req,change)
     assert(held==req.held,"库存已变化，请重新打开")
     local n,chosen=selection(info,req)
     assert(n<=held,"礼包数量不足")
+    if info.volume then
+        local out=require("hero_scrolls").apply(st,{op="open",id=v.id,day=req.day,count=n},change)
+        out.spent,out.giftId={[v.id]=n},v.id
+        return out
+    end
     local spent={[v.id]=n}
+    if info.batch then
+        local offset,take=M.batch(st,info)
+        assert(take>0,"器灵背包已满，请先分解")
+        assert((req.offset or 0)==offset and (not req.take or req.take==take),"领取进度已变化，请重新打开")
+        local cursor=st.gear.spiritGift or {level=require("hero_rift_config").floors[math.max(1,st.gear.rift.normal)].powerLevel}
+        chosen={}
+        for i=offset+1,offset+take do
+            local row=info.rows[i]
+            assert(row.kind=="power" and row.count==1,"整套器灵配置无效")
+            row.level=cursor.level
+            chosen[#chosen+1]=row
+        end
+        cursor.offset=offset+take
+        if cursor.offset<#info.rows then
+            st.gear.spiritGift=cursor
+            spent[v.id]=nil
+        else st.gear.spiritGift=nil end
+    end
     for _,pair in ipairs(v.consumeitem) do
         local key=pair[1]
         spent[key]=(spent[key] or 0)+n*pair[2]

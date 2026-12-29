@@ -52,7 +52,7 @@ local function open(c,id,owner,reward,live,close,route,finish)
     local st=assert(require("hero_resource_save").read(GD.main))
     local held=st.items[tostring(id)] or 0
     if id==181 then material(c,owner,reward,close,route,held);return end
-    local info=assert(G.preview(id))
+    local info=assert(G.preview(id,st))
     local v,rows=info.cfg,info.rows
     local item=V.describe(id)
     local limit=math.min(held,info.limit)
@@ -68,6 +68,13 @@ local function open(c,id,owner,reward,live,close,route,finish)
     local root,body=c.opt.root,nil
     local amounts,qty,index,page={},1,1,1
     local rooms,capacity=G.space(st)
+    local offset,take=0,0
+    if info.batch then
+        offset,take=G.batch(st,info)
+        local rest={}
+        for i=offset+1,#rows do rest[#rest+1]=rows[i] end
+        rows=rest
+    end
     local notice,busy,render
     local function dismiss() if notice then notice:Destroy();notice=nil end end
     local function dialog(name)
@@ -115,6 +122,7 @@ local function open(c,id,owner,reward,live,close,route,finish)
             if not r.random and count>0 and (v.secondaryconfirmation==1 or require("hero_gift_config").confirm[r.itemId])
                 and ((st.items[tostring(r.itemId)] or 0)>0 or count*r.count>1) then repeatName=V.describe(r.itemId).name end
         end
+        if info.batch then need=1 end
         if need>rooms then full(need);return end
         if not confirmed and (repeatName or v.secondaryconfirmation==1) then
             local alert=dialog("确认开启")
@@ -126,6 +134,7 @@ local function open(c,id,owner,reward,live,close,route,finish)
         end
         busy=true
         local req={op="gift",id=id,held=held,amounts=picks}
+        if info.batch then req.offset,req.take=offset,take end
         if not picks then req.count=n end
         local ok,res=GD.ChangeHeroResources("compose",seq,req)
         if not ok then busy=false;c.opt.notify(tostring(res):gsub("^.-:%d+: ",""),"warning");return end
@@ -208,15 +217,19 @@ local function open(c,id,owner,reward,live,close,route,finish)
         if id==131 then desc="每个锦囊随机开出一枚 1～2 级宝石" end
         local factor=v.PersonalizationDropFactor
         if factor[1]==0 then desc="铸造 +"..factor[2].."，含一条 "..factor[3].." 星词缀" end
-        local leftCount=G.remaining(st,v)
-        if leftCount then desc="再开 "..leftCount.." 个必得「"..V.describe(v.guaranteeitem).name.."」" end
+        local leftCount,target=G.remaining(st,v)
+        if leftCount then desc="再开 "..leftCount.." 个必得「"..V.describe(target).name.."」" end
         if info.random==0 then
             local count=0
             for _,r in ipairs(rows) do if r.kind=="power" then count=count+r.count end end
             if count>rooms then desc="每箱需 "..count.." 个器灵空位，当前剩余 "..rooms.." 个" end
         end
+        if info.batch then desc="已领 "..offset.." / "..#info.rows.." 件，领完扣除礼包"
+        elseif info.days then desc="立即生效，已有月卡自动续期"
+        elseif info.volume then desc="与藏经楼共用本卷卡池"
+        elseif id==246 then desc="七件 66 级装备，可逐件穿戴或分解" end
         left(body,desc,177,169,408,22)
-        title(body,info.random==0 and "固定获得" or mixed and "开启奖励" or id==131 and page.." 级宝石" or "可能获得",246)
+        title(body,info.batch and "剩余器灵" or info.random==0 and "固定获得" or mixed and "开启奖励" or id==131 and page.." 级宝石" or "可能获得",246)
         local function preview(i,x,y,size)
             local r=rows[i]
             local amount=r.count>1 and r.count or r.level and r.level.."级" or ""
@@ -246,6 +259,13 @@ local function open(c,id,owner,reward,live,close,route,finish)
         end
         if #rows==0 then word(body,restricted or "暂无奖励",310,399,520,50,24,sub) end
         local footer=put(body,UI.Panel{pointerEvents="box-none"},310,extra+430,620,860)
+        if info.batch then
+            word(footer,"器灵背包 "..(capacity-rooms).." / "..capacity.."　还剩 "..#rows.." 件待领",310,567,535,44,24,ink)
+            word(footer,take>0 and "按列表顺序领取，剩余进度自动保存" or "背包已满，请先分解器灵",310,630,540,44,22,take>0 and sub or red)
+            button(footer,"gift_open",take>0 and "领取 "..take.." 件" or "查看空间",310,730,238,74,restricted~=nil,function()submit()end,26)
+            if restricted then word(footer,restricted,310,800,545,42,21,red) end
+            return
+        end
         left(footer,"开启数量",46,571,193,24)
         word(footer,"持有 "..held.." 个",472,571,208,40,23,sub,nil,"right")
         local qtyText=word(footer,tostring(qty),310,571,164,40,34,orange)
@@ -264,6 +284,7 @@ local function open(c,id,owner,reward,live,close,route,finish)
             qtyText:SetText(tostring(qty))
             caption:SetText(restricted and "暂不可用" or "开启 "..qty.." 个")
             local msg="开启后剩余 "..(held-qty).." 个"
+            if info.days then msg="月卡时长增加 "..(info.days*qty).." 天" end
             local cost=v.consumeitem[1]
             if cost then msg="消耗 "..V.describe(cost[1]).name.." ×"..cost[2]*qty.."　持有 "..(st.items[tostring(cost[1])] or 0) end
             hint:SetText(restricted or msg)

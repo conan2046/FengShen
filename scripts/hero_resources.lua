@@ -74,6 +74,14 @@ function M.item(id)
     end
     local item=itemById(id)
     assert(item,"未知源物品")
+    if id==453 or id==452 then
+        item=copy(item)
+        item.nameCN="新春月卡"
+        item.icon=artById[id].icon
+        item.displayDesc=(id==453 and "在洞府仓库开启" or "获得后立即生效").."，增加 "..require("hero_gift_config").cards[452][2].." 天月卡时长。已有月卡可叠加时长。"
+        displayItems[id]=item
+        return item
+    end
     if id>=80900001 and id<=80903174 then
         local name,desc,icon=require("hero_scrolls").describe(id)
         if name then
@@ -84,6 +92,18 @@ function M.item(id)
         end
     end
     local art=artById[id]
+    if not art and (item.type==3 or item.type==22) and item.nameCN=="" then
+        local gifts=require("hero_gift_config")
+        if gifts.names[id] then
+            item=copy(item)
+            item.nameCN=gifts.names[id]
+            local choice=gifts.items[id].type==2
+            item.icon=artById[choice and 139 or 246].icon
+            item.displayDesc=choice and "在洞府仓库中选择一项奖励。" or "在洞府仓库中开启，领取对应奖励。"
+            displayItems[id]=item
+            return item
+        end
+    end
     if item.type==34 then
         local mount=require("hero_mount").items[id]
         if mount then
@@ -156,6 +176,7 @@ local function duplicate(state)
     if state.relic then draft.relic=copyTree(state.relic) end
     if state.couponShop then draft.couponShop=copyTree(state.couponShop) end
     if state.companions then draft.companions=copyTree(state.companions) end
+    if state.privilegeCards then draft.privilegeCards=copyTree(state.privilegeCards) end
     return draft
 end
 
@@ -192,6 +213,7 @@ local function validate(state)
     end
     if state.gear then
         require("hero_gear").validate(state)
+        if state.gear.spiritGift or state.privilegeCards then require("hero_gifts").validate(state) end
         if state.gear.giftUses then
             for k,n in pairs(state.gear.giftUses) do
                 local v=require("hero_gift_config").items[tonumber(k)]

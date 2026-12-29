@@ -155,7 +155,7 @@ local function commit(req,onSaved)
     local markChange=Marks.isOp(req.op)
     if markChange then
         if ok and not receipt.duplicate then
-            if onSaved then onSaved() end
+            if onSaved then onSaved(receipt) end
             if Marks.changesStats(req.op) and c.opt.onMarksChanged then c.opt.onMarksChanged() end
         end
         draw(c.page)
@@ -186,6 +186,7 @@ local function commit(req,onSaved)
     elseif not markChange then
         if receipt.season==0 and c.v.guide and not req.autoPlan then M.close() else draw(c.page,req.op) end
     end
+    if receipt.sand then notify("置换砂 +"..receipt.sand.."　融合石 +"..receipt.stones,"success") end
     if receipt.vaultSlot then notify("已解锁本周第"..receipt.vaultSlot.."项宝阁任务","success") end
     if receipt.hunted then c.opt.notify("狩猎成功 · "..cfg.hunts[receipt.hunted].name,"success") end
     if req.op=="challenge" then

@@ -54,7 +54,9 @@ def snapshot(folder):
     for k,row in sorted(gifts.items()):
         if 80900000<=k<80904000 and row["content"]:
             require(row["type"]==1 and not row["consumeitem"] and not row["guarantee"],"绘卷包规则变化")
-            result["绘卷包"].append([k,(k-80900000)//1000+1,row["content"]])
+            # 后三卷的兑换包共用不存在的 80902100，沿用各自覆盖全部 81 张卡的同卷池。
+            group = gifts[k-1]["content"] if k in (80901168,80902168,80903168) and row["content"]==80902100 else row["content"]
+            result["绘卷包"].append([k,(k-80900000)//1000+1,group])
     product = table("tGShop")[150001]
     result["商店"].append([product["ID"],product["tokenId"],product["price"],product["FallingId"]])
     pools = {k:r for r in table("cardPackDropType").values() for k in r["dropId"]}

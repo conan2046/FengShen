@@ -4,6 +4,7 @@ local D=require("hero_dialog")
 local F=require("hero_fullscreen")
 local M=require("hero_rift_marks")
 local data=require("hero_marks_config")
+local recipe=data.rebuild[1]
 local A=require("hero_attributes")
 local P={}
 local function percent(n) return string.format("%g%%",n/100) end
@@ -98,27 +99,30 @@ local function rank(u)
     local p=u.modal("融合等级",610,972,u.go("popup"))
     local t=u.text
     t(p,"消耗铭印融合石可提升融合等级",305,119,476,22,u.brown)
-    t(p,"1 级",91,169,92,23)
-    u.meter(p,359,169,402,0,data.fusion[1].need)
+    local level,xp,need=M.rank(u.r)
+    t(p,level.." 级",91,169,92,23)
+    if need>0 then u.meter(p,359,169,402,xp,need)
+    else t(p,"已满级",359,169,402,22,u.jade) end
     u.head(p,"融合等级                    效果加成",305,239,536)
     for i,row in ipairs(data.fusion) do
         local y=317+(i-1)*96
-        if i==1 then u.art(p,"bb_bg_01",305,y,534,90)
-        else D.rect(p,305,y-48,530,1,"#9FC4E3") end
-        t(p,"等级 "..i,117,y,136,21,i==1 and u.jade or u.brown)
+        if i==level then u.art(p,"bb_bg_01",305,y,534,90) end
+        if i>1 then D.rect(p,305,y-48,530,1,"#9FC4E3") end
+        t(p,"等级 "..i,117,y,136,21,i==level and u.jade or u.brown)
         for j,v in ipairs({row.normal,row.mythic}) do
             t(p,(j==1 and "普通" or "神话").."词条成功率",310,y-54+36*j,201,20)
             t(p,"+"..percent(v),490,y-54+36*j,112,21,j==1 and u.jade or "#A54A23")
         end
     end
-    t(p,"融合基础成功率受融合等级影响",305,907,485,19,u.brown)
+    t(p,"基础成功率　普通 "..percent(recipe.normalBase).."　神话 "..percent(recipe.mythicBase),305,907,520,19,u.brown)
 end
 local function help(u)
     u.help({{"铭印置换","两枚强化满级的神话铭印可以互换全部随机属性。铭印品质、元素共鸣和铭印技能保持不变。每次置换获得专精经验。"},
         {"铭印融合","选择当季强化满级的神话主铭印，保留其元素共鸣、强化等级和铭印技能。",
         "选择将被消耗的满级神话副铭印及其中一条随机属性。成功时该属性随机替换主铭印的一条属性。普通词条比神话词条更容易融合成功。",
         "融合消耗融合石，核心部位消耗更多。消耗融合石可提高融合等级，提升成功率。",
-        "副铭印消耗后不返还强化甘露。每次融合获得铭印专精经验。"}})
+        "无论成败均消耗副铭印，不返还强化甘露。失败时主铭印不变。若已有同一词条，成功时只替换该条。每次融合获得专精经验。"},
+        {"重构材料","分解铭印每返还 1 甘露，另得 "..recipe.sandPerDew.." 置换砂和 "..recipe.stonesPerDew.." 融合石。锁定或装配中的铭印须先解锁并卸下。"}})
 end
 function P.rebuild(u)
     local s,r,p,t,go=u.s,u.r,u.p,u.text,u.go
@@ -126,6 +130,12 @@ function P.rebuild(u)
     local mid=(top+bottom)/2-7
     local fusion=s.fusion
     local first,second=M.find(r,s.first),M.find(r,s.second)
+    local entry=second and second.entries[s.affix]
+    local stones,chance,high=M.quote(r,first,entry)
+    local balance=fusion and (r.fusionStones or 0) or (r.markSand or 0)
+    local price=fusion and stones or recipe.swapCost
+    local currency=fusion and "融合石" or "置换砂"
+    local level,xp,need=M.rank(r)
     local function choose(which)
         s.pick=which
         s.pickOffset=nil
@@ -135,16 +145,17 @@ function P.rebuild(u)
     local function chip(key,x)
         u.art(p,"bb_bg_01",x,132,174,48)
         u.image(p,key,x-60,132,43,43)
-        t(p,"—",x,132,77,20)
+        local n=key=="fusion_stone" and (r.fusionStones or 0) or (r.markSand or 0)
+        t(p,n>=1000000 and (n//10000).."万" or n,x,132,89,18)
         D.symbol(p,"plus",x+61,132,25)
-        u.tap(p,"mark_"..key,x,132,174,54,function() u.notify("暂未开放获取途径") end)
+        u.tap(p,"mark_"..key,x,132,174,54,go("popup","source"))
     end
     chip(fusion and "fusion_stone" or "swap_sand",120)
     if fusion then
         chip("swap_sand",311)
         u.image(p,"sun_seat",87,237,84,86)
-        t(p,"1级",87,237,60,18,u.brown)
-        u.progress(p,87,285,83,9,0)
+        t(p,level.."级",87,237,60,18,u.brown)
+        u.progress(p,87,285,83,9,need>0 and xp/need or 1)
         D.word(p,"融合等级",87,309,112,32,23,u.white,"#204369")
         u.tap(p,"mark_rank",87,259,111,140,go("popup","rank"))
     end
@@ -163,19 +174,23 @@ function P.rebuild(u)
         t(p,data.book[first.id].nameCN,360,mid-31,194,20,u.brown)
         u.btn(p,"second",second and data.book[second.id].nameCN or fusion and "选择副铭印" or "选择另一枚",360,mid+14,190,false,function() choose("second") end,40)
         if fusion and second then
-            u.btn(p,"affix",s.affix and u.entry(second.entries[s.affix]) or "选择转移词条",360,cost,288,false,go("popup","affix"))
+            u.btn(p,"affix",entry and u.entry(entry) or "选择转移词条",360,cost,375,false,go("popup","affix"))
         end
     end
     if not fusion then
         D.word(p,"置换后，两枚铭印的随机属性将互换",360,note,540,36,26,u.white,"#214369")
         u.image(p,"swap_sand",270,cost,33,38)
-        D.word(p,"—  /  —",375,cost,187,37,27,u.white,"#214369")
+        D.word(p,balance.." / "..price,400,cost,220,37,25,u.white,"#214369")
+    elseif first then
+        local odds=entry and ((high and "神话" or "普通").."词条　成功率 "..percent(chance).."　") or ""
+        D.word(p,odds.."融合石 "..balance.." / "..price,360,note,644,42,23,u.white,"#214369")
     end
-    u.btn(p,"execute",fusion and "融合" or "置换",360,action,222,not first or not second,function()
+    u.btn(p,"execute",fusion and "融合" or "置换",360,action,222,balance>=price,function()
         if not first then choose("first")
         elseif not second then choose("second")
-        elseif fusion and not s.affix then go("popup","affix")()
-        else u.notify("暂未开放重构结算") end
+        elseif fusion and not entry then go("popup","affix")()
+        elseif balance<price then go("popup","source")()
+        else go("popup","confirm")() end
     end)
     for i,name in ipairs({"铭印置换","铭印融合"}) do
         local x=245+(i-1)*230
@@ -189,10 +204,61 @@ function P.rebuild(u)
     end
     if s.popup=="help" then help(u)
     elseif s.popup=="rank" then rank(u)
+    elseif s.popup=="source" then
+        local box=u.modal("重构材料",560,453,go("popup"))
+        for i,v in ipairs({{"swap_sand","置换砂",r.markSand or 0,recipe.sandPerDew},
+                {"fusion_stone","融合石",r.fusionStones or 0,recipe.stonesPerDew}}) do
+            local y=139+(i-1)*94
+            u.image(box,v[1],94,y,59,59)
+            t(box,v[2].."　持有 "..v[3],326,y-18,353,21)
+            t(box,"每分解出 1 甘露，另得 "..v[4].." 个",326,y+19,377,18,u.jade)
+        end
+        t(box,"先卸下并解锁，再选择要分解的铭印",280,310,506,19)
+        u.btn(box,"source_go","前往分解",280,384,233,true,function()
+            s.page,s.popup,s.first,s.second,s.affix,s.batch="bag",nil,nil,nil,nil,{}
+            s.filter,s.offset={},nil
+            u.refresh()
+        end,60)
+    elseif s.popup=="confirm" and first and second then
+        local box=u.modal(fusion and "确认融合" or "确认置换",612,648,go("popup"))
+        for i,m in ipairs({first,second}) do
+            local x=161+(i-1)*290
+            u.badge(box,m,x,136,85)
+            t(box,data.book[m.id].nameCN,x,203,272,19)
+            for j,v in ipairs(m.entries) do
+                t(box,u.entry(v),x,216+j*34,276,16,fusion and i==2 and j==s.affix and u.jade or u.brown)
+            end
+        end
+        t(box,currency.."  "..balance.." / "..price..(fusion and "　成功率 "..percent(chance) or ""),306,427,552,21)
+        t(box,fusion and "无论成败都消耗右侧副铭印，不返甘露" or "只交换上方随机属性，等级、共鸣和技能不变",306,475,570,19,"#A23D25")
+        if fusion then
+            local same=false
+            for _,v in ipairs(first.entries) do if v.id==entry.id then same=true end end
+            t(box,same and "成功替换同一词条，失败主件不变" or "成功随机覆盖一条，失败主件不变",306,516,554,18)
+        end
+        u.btn(box,"cancel_rebuild","取消",172,580,189,false,go("popup"),58)
+        u.btn(box,"confirm_rebuild","确认"..(fusion and "融合" or "置换"),440,580,202,true,function()
+            u.commit({op=fusion and "fuseMark" or "swapMark",previous=u.st.sequence.gear,
+                first=first.uid,second=second.uid,affix=s.affix},function(result)
+                s.first,s.second,s.affix,s.popup,s.result=nil,nil,nil,"result",result
+            end)
+        end,58)
+    elseif s.popup=="result" then
+        local out=s.result
+        local box=u.modal(out.swapped and "置换完成" or out.fused and "融合成功" or "融合失败",565,410,go("popup"))
+        if out.fused then
+            t(box,"替换前　"..u.entry(out.replaced),282,130,505,19)
+            t(box,"替换后　"..u.entry(out.transferred),282,178,505,19,u.jade)
+        else
+            t(box,out.swapped and "两枚铭印的随机属性已互换" or "主铭印保持不变，副铭印已消耗",282,153,510,20)
+        end
+        t(box,"专精熟练度 +"..out.mastery..(out.swapped and "" or "　融合等级 "..level),282,246,508,20,u.jade)
+        u.btn(box,"result_ok","确定",282,338,203,true,go("popup"),57)
     elseif s.popup=="affix" and second then
         local box=u.modal("选择转移词条",520,160+#second.entries*66,go("popup"))
         for i,v in ipairs(second.entries) do
-            u.btn(box,"affix_"..i,u.entry(v),260,117+i*66-45,408,i==s.affix,function()
+            local _,rate,rare=M.quote(r,first,v)
+            u.btn(box,"affix_"..i,(rare and "神话 " or "普通 ")..u.entry(v).."  "..percent(rate),260,117+i*66-45,461,i==s.affix,function()
                 s.affix,s.popup=i,nil;u.refresh()
             end)
         end
