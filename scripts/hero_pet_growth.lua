@@ -86,7 +86,7 @@ function M.cost(v,n,available)
     end
     return item,total,n
 end
-function M.refund(v,reset)
+function M.refund(v,reset,st)
     local s=C.species[v.s.item]
     local rate=reset and s.resetRatio or s.releaseRatio
     local rows,index={},{}
@@ -103,6 +103,14 @@ function M.refund(v,reset)
     if not reset then add(s.price) end
     for j=1,v.awake do add(C.awake[v.s.item*100+j].cost) end
     for _,r in ipairs(rows) do r[2]=(r[2]*r[3]+9999)//10000 end
+    if not reset and st then
+        local bonus=require("hero_library").privilege(st,17)
+        local buy=v.s.price
+        if bonus>0 and buy and buy[1]==106 then
+            local n=buy[2]*bonus//10000
+            if n>0 then rows[#rows+1]={buy[1],n,bonus} end
+        end
+    end
     return rows,s.resetCost[1],poly(s.resetCost,v.awake,2)
 end
 function M.starMaterial(u)
@@ -208,7 +216,7 @@ function M.apply(st,req,old,change,rng,out)
         end
         v.star=target
         M.remove(st,p,u,change)
-        give(M.refund(u,false))
+        give(M.refund(u,false,st))
     elseif op=="wash" then
         assert(v.star>=C.rules.washStar,"灵宠星级不足")
         local count,free=0,{}
@@ -242,7 +250,7 @@ function M.apply(st,req,old,change,rng,out)
         v.floorLevel,v.level,v.awake=1,1,0
     elseif op=="release" then
         M.remove(st,p,v,change)
-        give(M.refund(v,false))
+        give(M.refund(v,false,st))
         return
     elseif op=="awaken" then
         local row,limit=M.awakeStatus(v,view)

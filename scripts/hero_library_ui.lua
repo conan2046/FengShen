@@ -47,10 +47,11 @@ local function timers(v)
     local energy,wait=L.energy(v.st,now)
     local left=L.ads(v.p,now)
     v.timer:SetText(wait==0 and "已恢复满" or string.format("%02d分%02d秒后恢复",wait//60,wait%60))
-    if energy~=v.energy then
-        v.energy=energy
-        v.stock:SetText(energy.." / "..R.cap)
-        v.bar(energy/R.cap)
+    local cap=L.cap(v.st)
+    if energy~=v.energy or cap~=v.cap then
+        v.energy,v.cap=energy,cap
+        v.stock:SetText(energy.." / "..cap)
+        v.bar(energy/cap)
     end
     if left~=v.left then
         v.left=left
@@ -84,11 +85,12 @@ local function explore(v,p)
     D.put(p,UI.Panel{backgroundImage="atlas:hero_town:library_unlocked",backgroundFit="contain",pointerEvents="none"},100,164,146,144)
     require("hero_realm_skin").titlePlate(p,"第 "..v.p.floor.." 层书阁",360,157,282,32)
     W.button(p,"odds","概率",613,151,115,51,function()odds(v)end,"pale")
-    W.text(p,b.taken==1 and "通道已开，点击前往下一层" or visible and "点击神像参悟，开启下一层" or "揭开神像所在的全部书格",360,214,440,20,W.paper,W.ink)
+    W.text(p,b.blessing and "点击神像，领取本层赐福" or b.taken==1 and "通道已开，点击前往下一层" or visible and "点击神像参悟，开启下一层" or "揭开神像所在的全部书格",360,214,440,20,W.paper,W.ink)
     Blue.art(p,"qc_bg_02",360,598,648,720)
     Blue.art(p,"js_bg_02",360,598,609,688)
     local function statue()
-        if b.taken==1 then v.commit({op="next",attempt=4})
+        if b.blessing then Shrine.blessing(v)
+        elseif b.taken==1 then v.commit({op="next",attempt=4})
         elseif visible then v.shrine=true;Shrine.show(v)
         else v.warn("请先揭开神像的全部书格") end
     end
@@ -134,20 +136,20 @@ local function explore(v,p)
         local lv=L.stage(b)
         D.rect(p,x,y,w,h,b.taken==1 and W.jade or Shrine.colors[lv],"#F8C364",15)
         W.art(p,"fx_ring",x,y-9,w-14,h-14)
-        if b.taken==1 then
+        if b.taken==1 and not b.blessing then
             D.put(p,UI.Panel{backgroundImage="atlas:hero_town:library_unlocked",backgroundFit="contain",pointerEvents="none"},x,y-h*.084,w*.7,h*.68)
         else
             W.image(p,"immortal",x,y-h*.084,math.min(w*.69,h*.68))
             W.dot(p,x+w/2-10,y-h/2+10)
         end
-        W.text(p,b.taken==1 and "下一层" or "参悟神像",x,y+h*.35,w-9,s.height==1 and 17 or 23,W.paper,W.ink)
+        W.text(p,b.blessing and "神像赐福" or b.taken==1 and "下一层" or "参悟神像",x,y+h*.35,w-9,s.height==1 and 17 or 23,W.paper,W.ink)
         W.tap(p,"statue",x,y,w,h,statue)
     end
     W.text(p,v.tip or "点已揭宝物可一并收取，雷符可破除整行整列封印",360,987,661,20,W.jade)
     Blue.art(p,"qc_bg_02",360,1095,662,155)
     D.icon(p,R.mirror,87,1066,61)
     W.text(p,"寻幽镜",174,1050,128,21)
-    v.stock=W.text(p,"0 / "..R.cap,353,1050,151,22,W.jade)
+    v.stock=W.text(p,"0 / "..L.cap(v.st),353,1050,151,22,W.jade)
     v.bar=require("hero_progress_bar")(p,278,1082,289,17)
     W.tap(p,"energy",220,1063,380,77,mirror)
     Blue.actionFace(p,558,1060,178,58,true)
@@ -182,8 +184,11 @@ local function draw(v,mode,pulse)
         W.help(v,"藏经楼",{
             {"探索与参悟","揭开全部神像书格即可参悟，四次后领奖。","成功提升一阶，失败保留当前档。",
                 "双层封印需揭两次，雷符可破除整行整列。","换层时自动收取已揭开的普通宝物。"},
+            {"神像赐福","四次全成或全败，领完神像奖励后可抽一次。",
+                "三个图案独立等概率，三个金锭为特等奖，其他三同为一等奖，两个相同为二等奖，三个不同为三等奖。",
+                "三倍探索时抽一次，奖励数量乘三。跳过动画时自动抽取。"},
             {"消耗与恢复","首翻前可切换三倍消耗与三倍探索奖励。",
-                "每 "..(R.seconds//60).." 分钟恢复 1 枚寻幽镜，上限 "..R.cap.." 枚。"},
+                "每 "..(R.seconds//60).." 分钟恢复 1 枚寻幽镜，上限 "..L.cap(v.st).." 枚。"},
             {"仙师邀约","邀约仙师后可赠礼、升级并领取回礼。"}
         })
     end)
@@ -219,7 +224,7 @@ local function draw(v,mode,pulse)
         end)
     end
     if S.dot(v) then W.dot(bottom,F.tabX(2,3)+63,20) end
-    if v.p.board.taken==0 and L.visible(v.p.board) then W.dot(bottom,F.tabX(1,3)+63,20) end
+    if v.p.board.blessing or v.p.board.taken==0 and L.visible(v.p.board) then W.dot(bottom,F.tabX(1,3)+63,20) end
     if require("hero_scrolls").dot(v.st) then W.dot(bottom,F.tabX(3,3)+63,20) end
     v.shrine=mode=="shrine"
     if v.shrine then Shrine.show(v,pulse)
@@ -255,6 +260,7 @@ function M.open(opt,game,back)
         v.busy=false
         if not ok or r.duplicate then
             v.warn(ok and "操作已处理" or tostring(r):gsub("^.-:%d+: ",""))
+            if req.op=="bless" then v.draw() end
             return
         end
         if req.op=="invite" or req.op=="gift" or r.activated or v.tab==3 and r.grants then v.changed=true end
@@ -262,19 +268,33 @@ function M.open(opt,game,back)
         if req.op=="multi" then v.tip=v.p.mult==1 and "每次消耗 3 枚，当前层奖励三倍" or "已切回单次探索" end
         draw(v,mode,r.success)
         if onSaved then onSaved(r) end
-        if r.grants then require("hero_reward_ui").enqueue(opt.root,true,r,false,"领取成功") end
+        if req.op=="take" and v.p.board.blessing then v.offer=true end
+        if r.eyes and v.p.skip==0 then
+            v.rolling=r
+            Shrine.blessing(v,r)
+        elseif r.grants then
+            require("hero_reward_ui").enqueue(opt.root,true,r,false,r.tier and L.cfg.lottery[r.tier].name or "领取成功")
+        end
     end
     local watch=require("gameui_layout").watchViewport(function(w,h,area)
         v.w,v.h,v.top,v.bottom=w,h,math.max(area.sysTopInset,area.menuBottomInset),area.bottomInset
         layer:SetStyle{width=w,height=h}
         draw(v,v.shrine and "shrine" or nil)
+        if v.rolling then Shrine.blessing(v,v.rolling) end
     end)
     watch(true)
+    v.offer=v.p.board.blessing
     function layer:Update(dt)
         if current~=v then return end
         watch()
         if v.tab==3 then require("hero_scroll_images").update(v,dt) end
         v.lock=math.max(0,v.lock-dt)
+        if v.offer and v.tab==1 and not v.mask and not require("hero_reward_ui").isOpen(opt.root) then
+            v.offer=nil
+            if v.p.board.blessing then
+                if v.p.skip==1 then v.commit({op="bless"}) else Shrine.blessing(v) end
+            end
+        end
         v.elapsed=v.elapsed+dt
         if v.elapsed>=1 and v.tab==3 and v.mask and v.mask.scrollTasks and v.scrollDay~=B.day() then
             v.elapsed=0

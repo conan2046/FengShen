@@ -18,6 +18,7 @@ return {[2]={order=1,gate="level",name="神通",desc="修习仙法，自行搭�
 [84]={order=23,gate="forge",name="器灵铸造",desc="铸造器灵，强化器灵词条。",itemId=105,count=20},
 [88]={order=25,gate="artifactTask",name="多宝殿",desc="入殿修炼开天印，强化被动神通。",itemId=105,count=20},
 [153]={order=27,gate="petBook",name="灵宠图鉴升级",desc="升级图鉴组合，获得属性加成。",itemId=105,count=20},
+[178]={order=28,gate="scrolls",name="封神绘卷",desc="在藏经楼收集绘卷，激活属性并领取集齐奖励。",itemId=105,count=20},
 [123]={order=29,gate="mark",name="铭印",desc="镶嵌蚀梦铭印，提升战斗能力。",itemId=105,count=20},
 [138]={order=30,gate="abyss",name="归墟深渊",desc="逐层挑战深渊，夺取通关奖励。",itemId=105,count=20},
 [165]={order=31,gate="spiritMastery",name="器灵专精",desc="修炼专精，强化器灵效果。",itemId=105,count=20},

@@ -12,15 +12,19 @@ local function range(stage)
     return rows[lo]
 end
 
+local function limit(base,bonus)
+    if base then return base+base*bonus//10000 end
+end
 function M.preview(state,day)
     local g=state.gear
     local highest=math.min(g.cleared+1,require("hero_campaign").last)
     local rule=range(highest)
     local daily=g.daily
+    local bonus=require("hero_library").privilege(state,14)
     local rows={}
     for _,v in ipairs(config.items) do
         local total=daily and daily.day==day and daily.counts[tostring(v.id)] or 0
-        rows[#rows+1]={id=v.id,stage=v.stage,limit=rule.limits[v.id],total=total}
+        rows[#rows+1]={id=v.id,stage=v.stage,limit=limit(rule.limits[v.id],bonus),total=total}
     end
     return rows
 end
@@ -32,6 +36,7 @@ function M.settle(st,req,change,balance)
     local drops=require("hero_drops")
     if not g.daily or g.daily.day~=req.day then g.daily={day=req.day,counts={}} end
     local counts=g.daily.counts
+    local bonus=require("hero_library").privilege(st,14)
     for _=1,#req.monsters do
         local rows
         rows,st.random.gear=drops.randomized(rule.groups,st.actor.profession,st.random.gear)
@@ -39,7 +44,7 @@ function M.settle(st,req,change,balance)
             local id=row.itemId
             local key=tostring(id)
             local used=counts[key] or 0
-            local cap=assert(rule.limits[id],"战利品缺少每日上限")
+            local cap=limit(assert(rule.limits[id],"战利品缺少每日上限"),bonus)
             assert(row.kind=="item","主线额外掉落类型不支持")
             local grant=math.min(row.count,cap-used)
             if id==config.ticket and config.maxOwned>0 then

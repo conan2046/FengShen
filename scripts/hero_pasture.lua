@@ -97,6 +97,10 @@ function M.fight(st,v,play,pets)
     return {token=victory,level=v.level.id},report
 end
 
+function M.sweepBonus(st)
+    return {itemId=103,count=require("hero_library").privilege(st,15)}
+end
+
 function M.apply(st,req)
     if not M.unlocked(st) then error(M.lockHint(st),0) end
     local v=M.view(st,req.day)
@@ -130,6 +134,7 @@ function M.apply(st,req)
     end
     st.gear.pasture=p
     local nextState,receipt=R.reward(st,st.sequence.reward+1,{mode="fixed",day=req.day,ids=ids,costs=costs,
+        bonusItem=req.op=="sweep" and M.sweepBonus(st) or nil,
         accepts=function(id)return id==103 or id==100 end})
     if nextState.relic then require("hero_relic").credit(nextState,4) end
     if nextState.progress then

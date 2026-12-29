@@ -28,7 +28,7 @@ function M.refund(c,reset)
     if v.pending then return c:notice("请先处理洗练结果") end
     if reset and v.level==1 and v.awake==0 then return c:notice("灵宠已是初始状态") end
     if not reset and v.slot then return c:notice("请先将灵宠替换下阵") end
-    local rows,id,n=G.refund(v,reset)
+    local rows,id,n=G.refund(v,reset,GD.main.heroResources)
     local verb=reset and "重置" or "放逐"
     local h=(reset and 448 or 380)+math.max(0,#rows-1)*46
     local p,close=c:popup(verb,h)

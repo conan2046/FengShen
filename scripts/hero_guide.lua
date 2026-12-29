@@ -168,6 +168,8 @@ local function resolveClick(s,ctx)
     if key=="auto_start" and not require("hero_auto").enabled(st.gear) then return end
     if key=="yx_goto" and s.root:FindById("yx_goto") then return end
     if key=="yx_read" and st==e.st then return end
+    if key=="yx_library_tab3" and not s.root:FindById("yx_scroll_attr") then return end
+    if (key=="spirit_forge" or key=="spirit_train") and not s.root:FindById("spirit_mask") then return end
     if key=="hero_boss_entry" and not (ctx.battle and ctx.battle.heroGear and ctx.battle.heroGear.plan.bossRoom) then return end
     if key=="pet_confirm" and s.root:FindById("pet_confirm") then return end
     if key=="rift_back" and not s.root:FindById("rift_main_page") then return end
@@ -324,6 +326,7 @@ local function locate(s,id,row,i,ctx)
         and ctx.pageShown~="battle" then return end
     local host=hostFor(s,ctx,row,i)
     if not host or destination(s,ctx,key) then return end
+    if (id==310 or id==948) and host:FindById("yx_scroll_attr") then return end
     if key=="hero_world_upgrade" then
         local price=require("hero_gear_config").worlds[tonumber(st.gear.world)].cost
         if st.gear.endsAt or (tonumber(st.items[tostring(price[1])]) or 0)<price[2] then return end

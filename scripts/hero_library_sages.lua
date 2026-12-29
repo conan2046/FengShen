@@ -29,7 +29,14 @@ function M.order(v)
     end)
     return rows
 end
-local function detail(v,pos)
+local specials={
+    [14]={"主线战利品每日上限",true},
+    [15]={"牧场每次扫荡额外获得封神石"},
+    [16]={"擂台每胜一场额外获天羽的概率",true},
+    [17]={"升星材料或放逐返还引魂玉",true},
+    [19]={"寻幽镜恢复上限"}
+}
+local function detail(v,pos,story)
     local row=v.order[pos]
     if not row then return end
     local s=row.s
@@ -62,6 +69,28 @@ local function detail(v,pos)
         end)
     end
     W.button(card,"attrs","属性",511,110,96,46,attributes,"pale")
+    W.button(card,"story","生平",101,110,96,46,function()detail(v,pos,true)end,"pale")
+    if story then
+        local function back()detail(v,pos)end
+        v.mask.props.onClick=back
+        v.mask:FindById("yx_close").props.onClick=back
+        W.text(card,f and "好感 "..f.level.." 级" or "尚未结缘",306,318,287,24,W.jade)
+        Blue.art(card,"js_bg_02",306,528,526,300)
+        W.text(card,"仙师生平",306,422,440,26,W.gold)
+        local line1,line2=C.stories[s.id].story:match("^([^|]+)|(.+)$")
+        W.text(card,line1,306,482,508,math.min(22,math.floor(498/utf8.len(line1))))
+        W.text(card,line2,306,521,508,math.min(22,math.floor(498/utf8.len(line2))))
+        local label=specials[s.special[1]]
+        if label then
+            local up=L.effect(s,f and f.level or 0)
+            W.text(card,(f and "" or "邀约后  ")..label[1].." +"..(label[2] and ("%g%%"):format(up/100) or up),
+                306,618,509,21,W.jade)
+        else
+            W.text(card,"赠礼提升好感，可在属性页查看加成",306,618,508,21,W.jade)
+        end
+        W.button(card,"story_back","返回结缘",306,747,206,67,back,"gold")
+        return
+    end
     if not f then
         local ok,hint=L.canInvite(v.st,s)
         W.text(card,"邀约条件",306,351,490,26,W.gold)

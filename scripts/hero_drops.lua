@@ -70,6 +70,13 @@ function M.fixed(ids,profession,opt)
             item.count=natural(item.count+natural(row[3]))
         end
     end
+    -- 由结算方计算的固定加成，仍通过 reward 的物品白名单、入账与进度事件。
+    if opt.bonusItem and opt.bonusItem.count>0 then
+        local bonus=opt.bonusItem
+        local row=byId[natural(bonus.itemId)]
+        if row then row.count=natural(row.count+natural(bonus.count))
+        else out[#out+1]={itemId=bonus.itemId,count=natural(bonus.count)} end
+    end
     return out
 end
 

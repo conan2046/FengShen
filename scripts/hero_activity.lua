@@ -41,6 +41,8 @@ local function gate(st,row,bestLayer)
         local api=require(key=="library" and "hero_library" or "hero_yuxu")
         if api.unlocked(st) then return true end
         return tasks(st,api.rule.tasks)
+    elseif key=="scrolls" then
+        return require("hero_scrolls").availability(st,day)>0,"藏经楼","首卷开放"
     elseif key=="mount" then
         local mount=require("hero_mount")
         if mount.open(st,day) then return true end

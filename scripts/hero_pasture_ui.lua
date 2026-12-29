@@ -128,7 +128,8 @@ local function rewards(p,x,y,w,row,passed)
     D.rect(p,x,y,w,146,{154,88,18,28},{165,105,48,89},12)
     local title=(passed and "扫荡奖励" or "关卡奖励").." · "..row.id.."层"
     label(p,title,x,y-49,w-8,row.id>=100 and 19 or 21,D.ink)
-    local rows=require("hero_drops").fixed(passed and row.sweepDrops or row.passDrops,c.st.actor.profession)
+    local rows=require("hero_drops").fixed(passed and row.sweepDrops or row.passDrops,c.st.actor.profession,
+        passed and {bonusItem=Q.sweepBonus(c.st)} or nil)
     for i,item in ipairs(rows) do
         local cell=D.reward(c.opt.root,p,item,x+(i-(#rows+1)/2)*115,y+16,85,nil,
             "pasture_"..(passed and "sweep_" or "pass_")..i)
