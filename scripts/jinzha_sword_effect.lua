@@ -127,18 +127,25 @@ local function moveCombatVisual(widget, sceneLayout, left, top, width, height, a
 end
 
 -- 每帧准备一组，复用时保留原有剑身、拖尾和逐帧轨迹。
-local function warmCombat(s)
+local function warmCombat(s,rt)
     s.swordPool=s.swordPool or {}; s.trailPool=s.trailPool or {}
     s.warmIndex=(s.warmIndex or 0)+1
     local index=s.warmIndex
-    local family,scale
-    if index<=20 then family,scale=5,2.0
+    local family,scale,side
+    if rt.core.heroGear then
+        -- 群攻最多一把主剑，其他目标复用同一组侧剑和暖色拖尾。
+        if index==1 then family,scale=5,2.0
+        elseif index==2 then family,scale=1,1.8
+        elseif index==3 then family,scale=0,1.4
+        elseif index<=rt.rules.crowd.maxCount+2 then family,scale,side=1,1.8,true
+        else return end
+    elseif index<=20 then family,scale=5,2.0
     elseif index<=25 then family,scale=1,1.8
     elseif index==26 then family,scale=0,1.4
     else return end
-    local key=tostring(family)..':'..tostring(scale)
+    local key=side and 'side' or tostring(family)..':'..tostring(scale)
     local swords=s.swordPool[key] or {};s.swordPool[key]=swords
-    local sword=makeCombatSword(s,family,scale);sword:SetVisible(false);swords[#swords+1]=sword
+    local sword=makeCombatSword(s,side and 0 or family,scale);sword:SetVisible(false);swords[#swords+1]=sword
     if family~=0 then
         local trails=s.trailPool[key] or {};s.trailPool[key]=trails
         local trail=makeCombatTrail(s,family,scale);trail:SetVisible(false);trails[#trails+1]=trail
@@ -149,7 +156,7 @@ local cold={[1020]=true,[1050]=true,[1080]=true,[1090]=true,[1120]=true,[1150]=t
 
 function M.SyncCombat(s,rt,heroX,groundY)
     if not s or not rt or not rt.swords then return end
-    warmCombat(s)
+    warmCombat(s,rt)
     s.combatWidgets=s.combatWidgets or {}
     s.combatTrails=s.combatTrails or {}
     local seen={}

@@ -25,7 +25,7 @@ local function currentVelocity(p)
 end
 
 function M.New(rt, cfg)
-    return {rt=rt,cfg=cfg,active={},windups={},serial=0}
+    return {rt=rt,cfg=cfg,active={},windups={},casts={},serial=0}
 end
 
 function M.Begin(s, override, payload)
@@ -79,34 +79,17 @@ local function launch(s,volley,index,target,sideAngle)
     s.active[#s.active+1]={id=s.serial,index=index,volley=volley,target=target,side=sideAngle~=nil,
         x=x0,y=y0,x0=x0,y0=y0,cx=cx,hitTargets={},hitCount=0,
         cy=cy,tx=tx,ty=ty,time=0,angle=0,duration=flightDuration}
+    return s.active[#s.active]
 end
 
-local fan={[1040]=2,[1050]=2,[1060]=2,[1070]=2,[1080]=2,[1100]=2,[1130]=4,[1140]=4,[1150]=4}
-
--- 每次取离已选车道最远的一行，同样远时优先前排，避免前后两剑叠在一起。
-local function sideTargets(choices,target,count,lo,hi)
-    local picked={target}
-    local gaps={}
-    for i=1,count do
-        local y=picked[i].rt.laneTargetY or -40
-        local best,largest=nil,-1
-        gaps[picked[i]]=-1
-        for _,m in ipairs(choices) do
-            if gaps[m]~=-1 and m.rt.wx>=lo and m.rt.wx<=hi then
-                local gap=math.min(gaps[m] or math.huge,math.abs((m.rt.laneTargetY or -40)-y))
-                gaps[m]=gap
-                if not best or gap>largest or (gap==largest and m.rt.wx<best.rt.wx) then
-                    best,largest=m,gap
-                end
-            end
-        end
-        if not best then break end
-        picked[i+1]=best
-    end
-    table.remove(picked,1)
-    table.sort(picked,function(a,b) return (a.rt.laneTargetY or -40)<(b.rt.laneTargetY or -40) end)
-    return picked
+local function byLane(a,b)
+    local ay,by=a.rt.laneTargetY or -40,b.rt.laneTargetY or -40
+    if ay~=by then return ay<by end
+    return (a.rt.laneWorldX or a.rt.wx)<(b.rt.laneWorldX or b.rt.wx)
 end
+
+-- 基础剑数沿用各招原表现，不取伤害段数。目标多于基础剑数时补足到每敌一剑。
+local minimumSwords={[1040]=3,[1050]=3,[1060]=3,[1070]=3,[1080]=3,[1100]=3,[1150]=5}
 
 local function spawn(s,volley,index)
     local rt,core,cfg=s.rt,s.rt.core,volley.cfg
@@ -129,21 +112,34 @@ local function spawn(s,volley,index)
         unassigned=choices
     end
     local target=unassigned[core.rng:range(1,#unassigned)] --[[@as any]]
+    local others
+    local skillId=volley.art and volley.art.s.id or volley.visualSkill
+    if skillId then
+        -- 擂台回放已经结算，只对单个对手重放原招的基础剑数。
+        others=volley.art and require("hero_skill_battle").swordTargets(core,volley.art,target) or {target}
+        if #others==0 then
+            core.rng:float() -- 保留原主剑的角度抽样，不改变随后战斗随机序列。
+            s.casts[#s.casts+1]={art=volley.art,target=target,left=cfg.duration}
+            return
+        end
+        local n=#others
+        for i=n+1,minimumSwords[skillId] or 1 do
+            others[i]=others[(i-1)%n+1]
+        end
+        target=table.remove(others,1)
+        table.sort(others,byLane)
+    end
     volley.assigned[target]=true
-    launch(s,volley,index,target)
-
-    -- 保留原主剑的选敌、角度和随机序列。两翼按上下车道分散，逐剑追踪、碰撞。
-    local count=fan[volley.art and volley.art.s.id or volley.visualSkill]
-    if not count or cfg.count~=1 then return end
+    local primary=launch(s,volley,index,target)
+    if not others or #others==0 then return end
     volley.primary=target
-    local lo,hi=-math.huge,math.huge
-    if volley.art then lo,hi=require("hero_skill_battle").swordBounds(core,volley.art,target) end
-    local others=sideTargets(choices,target,count,lo,hi)
-    -- 敌人少于剑数时，每个目标都分到一剑后再轮转。
-    for i=1,count do
-        local slot=(i-1)%(#others+1)+1
-        local angle=math.rad(-52+72*(i-1)/(count-1))
-        launch(s,volley,i+1,others[slot] or target,angle)
+    -- 保留主剑原有弹道，避开最接近其出射角的扇形位置，同一目标的多剑也能分辨。
+    local step=72/#others
+    local angle=math.deg(math.atan(primary.cy-primary.y0,primary.cx-primary.x0))
+    local reserved=math.max(0,math.min(#others,math.floor((angle+52)/step+.5)))
+    for i,m in ipairs(others) do
+        local slot=i<=reserved and i-1 or i
+        launch(s,volley,i+1,m,math.rad(-52+step*slot))
     end
 end
 
@@ -156,6 +152,23 @@ function M.Update(s,dt,onHit)
             v.launched=v.launched+1;spawn(s,v,v.launched)
         end
         if v.launched>=cfg.count then table.remove(s.windups,i) end
+    end
+    -- 没有攻击目标的施法也在飞剑阶段生效，不能提前到本帧的神将行动之前。
+    for i=#s.casts,1,-1 do
+        local c=s.casts[i]
+        c.left=c.left-dt
+        if c.left<=1e-8 then
+            table.remove(s.casts,i)
+            if core.player and core.player.hp>0 and c.art.wave==core.wave then
+                local target=c.target
+                if not target.alive or not target.rt then
+                    for _,m in ipairs(core.monsters) do
+                        if m.alive and m.rt then target=m;break end
+                    end
+                end
+                require("hero_skill_battle").impact(core,c.art,target)
+            end
+        end
     end
     for i=#s.active,1,-1 do
         local p=s.active[i]
@@ -181,11 +194,17 @@ function M.Update(s,dt,onHit)
         if dt>0 and dx*dx+dy*dy>1e-8 then p.lastVx,p.lastVy=dx/dt,dy/dt end
         if dx*dx+dy*dy>1e-8 then p.angle=math.deg(math.atan(dy,dx)) end
         local hit,best
-        for _,m in ipairs(core.monsters or {}) do
-            if m.alive and m.rt and not p.hitTargets[m] and (cfg.pierce~=nil or p.continue or m==p.target) then
-                local mx=m.rt.laneWorldX or (m.rt.wx+rt.rules.visualCenterOffset)
-                local t=crossing(oldx,oldy,p.x,p.y,mx,m.rt.laneTargetY or -40,cfg.hitRadius*(m.rt.bodyScale or 1))
-                if t and (not best or t<best) then hit,best=m,t end
+        if cfg.pierce==nil and not p.continue then
+            -- 普通锁定剑只需检测自己的目标，整轮的碰撞检测次数与剑数成正比。
+            best=crossing(oldx,oldy,p.x,p.y,p.tx,p.ty,cfg.hitRadius*(p.target.rt.bodyScale or 1))
+            if best then hit=p.target end
+        else
+            for _,m in ipairs(core.monsters or {}) do
+                if m.alive and m.rt and not p.hitTargets[m] then
+                    local mx=m.rt.laneWorldX or (m.rt.wx+rt.rules.visualCenterOffset)
+                    local t=crossing(oldx,oldy,p.x,p.y,mx,m.rt.laneTargetY or -40,cfg.hitRadius*(m.rt.bodyScale or 1))
+                    if t and (not best or t<best) then hit,best=m,t end
+                end
             end
         end
         if hit then
