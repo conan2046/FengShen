@@ -362,6 +362,7 @@ local function normalize(restored,hasLegacy,materials)
     if restored.gear and restored.gear.rift then require("hero_rift_marks").restore(restored) end
     if restored.gear then
         require("hero_profile").restore(restored.gear)
+        if restored.gear.yuxu then require("hero_yuxu").restore(restored) end
         require("hero_auto").restore(restored.gear)
         local m=restored.gear.mount
         if hasLegacy or m and m.slots and not m.trinkets then require("hero_trinket").migrate(restored) end
