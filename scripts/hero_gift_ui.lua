@@ -30,7 +30,12 @@ local function material(c,owner,reward,close,route,held)
     left(p,V.describe(181).name,189,124,322,32,navy)
     left(p,"持有 "..held.." 瓶",189,170,340,23,sub)
     left(p,"用于丹炉祈珍。",189,213,340,23)
-    local need=require("hero_coupon_shop").remaining(GD.main.heroResources)
+    local function lock(target)
+        local st=GD.main.heroResources
+        if target=="alchemy" then return require("hero_progress").drawLock(st) end
+        local need=require("hero_coupon_shop").remaining(st)
+        if need>0 then return "再领"..need.."条主线奖励" end
+    end
     for i,row in ipairs({{"使用去向","丹炉祈珍","单次 1 瓶，十连 10 瓶","去祈珍","alchemy"},
             {"获得途径","藏宝阁","使用广告券兑换","去兑换","shop"}}) do
         local y=373+(i-1)*188
@@ -40,9 +45,10 @@ local function material(c,owner,reward,close,route,held)
             put(p,UI.Panel{backgroundImage="image/effects/alchemy/df_ys_06.png",backgroundFit="contain",pointerEvents="none"},93,y,91,91)
         else put(p,require("hero_icon")("rewards",158,102),94,y,68,68) end
         left(p,row[2],152,y-20,245,25,navy)
-        left(p,need==0 and row[3] or "再完成 "..need.." 个主线任务开放",152,y+19,248,20,sub)
+        left(p,lock(row[5]) or row[3],152,y+19,248,20,sub)
         button(p,"gift_"..row[5],row[4],486,y,132,59,i==2,function()
-            if need>0 then c.opt.notify("请先完成主线任务");return end
+            local reason=lock(row[5])
+            if reason then c.opt.notify(reason);return end
             route(row[5])
         end,22)
     end

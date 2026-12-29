@@ -12,8 +12,20 @@ function M.unlocked(st)
     return st.gear and (tonumber(st.gear.taskIndex) or 1)>dailyCfg.unlock
 end
 
+-- 与七日目标共用首次活动日。按已同步的自然日判断，不随签到换期或七日目标领完重置。
+function M.drawLock(st)
+    local g,a=cfg.draw,st.activity
+    local days=a and tonumber(a.last)-tonumber(a.start)+1 or 0
+    local left=st.gear and require("hero_main_task").remaining(st,g.tasks) or g.tasks
+    if days<g.openDay then
+        if left>0 then return "第"..g.openDay.."天且主线领奖"..g.tasks.."条" end
+        return "活动第"..g.openDay.."天开放"
+    end
+    if left>0 then return "再领"..left.."条主线奖励" end
+end
+
 function M.drawUnlocked(st)
-    return st.gear~=nil and require("hero_coupon_shop").remaining(st)==0
+    return M.drawLock(st)==nil
 end
 
 -- 界面与红点读取同一视图。可直接读取十进制字符串存档，跨日显示不写回。
@@ -30,7 +42,7 @@ function M.drawView(st,day)
     local left=g.max-used
     return {free=free,ads=g.ads-ads,usedAds=ads,left=left,ten=ten,skip=tonumber(d.skip)==1,
         pity=g.limit-(tonumber(d.pity) or 0),item=cost[1],need=cost[2],have=have,
-        ready=left>=(ten and g.continuous or 1) and (free>0 or have>=cost[2])}
+        ready=M.drawUnlocked(st) and left>=(ten and g.continuous or 1) and (free>0 or have>=cost[2])}
 end
 
 function M.available(st,id)
@@ -161,8 +173,10 @@ end
 local function draw(draft,req,change)
     local g=cfg.draw
     if draft.gear then
-        assert(M.drawUnlocked(draft),"丹炉祈珍尚未开放")
-        assert(req.day==require("hero_gear_battle").day(),"日期已变化，请重新祈珍")
+        local lock=M.drawLock(draft)
+        assert(not lock,lock)
+        assert(req.day==require("hero_gear_battle").day() and Weekly.dayIndex(req.day)==draft.activity.last,
+            "日期已变化，请重新祈珍")
     end
     local d=draft.progress.draw or {day=req.day,free=0,draws=0,pity=0,random=check(req.seed,1,0xffffffff)}
     assert(d.day==req.day,"丹炉日期无效")

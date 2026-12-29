@@ -349,7 +349,9 @@ function M.open(options,name,offset,back)
         end)
         return
     elseif name=="alchemy" then
-        if not require("hero_progress").drawUnlocked(state()) then
+        local lock=require("hero_progress").drawLock(state())
+        if lock then
+            opt.notify(lock)
             if back then back() end
             return
         end
