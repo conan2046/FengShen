@@ -74,19 +74,24 @@ return function(M, ctx)
         return true
     end
 
-    function M.CanShowDrops()
-        if ctx.pageShown~="battle" or HeroHome.menuActive() then return false end
+    -- 征战浮层占用输入，战斗和自动挑战仍按已保存的设置推进。
+    function M.BattlePanelOpen()
         local world=M.EquipmentUI and M.EquipmentUI.World
-        return not (world and world.active())
-            and not (M.ActivityUI and M.ActivityUI.active())
-            and not (M.RealmUI and M.RealmUI.active())
-            and not (M.WingUI and M.WingUI.active())
-            and not (M.ProfileUI and M.ProfileUI.active())
+        return (world and world.active())
+            or (M.ActivityUI and M.ActivityUI.active())
+            or (M.RealmUI and M.RealmUI.active())
+            or (M.WingUI and M.WingUI.active())
+            or (M.ProfileUI and M.ProfileUI.active())
+            or (M.AutoUI and M.AutoUI.active())
+            or (ctx.pageShown=="battle" and HeroHome.menuActive())
+    end
+
+    function M.CanShowDrops()
+        return ctx.pageShown=="battle" and not M.BattlePanelOpen() and not require("page_loading").active(ctx.view.root)
             and not require("hero_coupon_ui").active()
             and not require("hero_duobao_ui").active()
             and not require("hero_yuxu_ui").active()
             and not require("hero_library_ui").active()
-            and not (M.AutoUI and M.AutoUI.active())
             and not ctx.dialogs.newPlayerGuideOverlay and not ctx.dialogs.offlineRewardOverlay
             and not (M.RiftUI and M.RiftUI.active())
             and not require("hero_reward_ui").isOpen(ctx.view.root)
@@ -178,14 +183,9 @@ return function(M, ctx)
                 and not ctx.dialogs.offlineRewardOverlay and not (M.ProfileUI and M.ProfileUI.active()) and not shopOpen,
                 M.DeferBattleView)
         end
-        -- 征战页的装备弹窗只占用输入。继续模拟战斗，但不在比较时自动领取或跳页。
-        local comparing=M.EquipmentUI and M.EquipmentUI.ComparingDrop()
+        local occupied=M.BattlePanelOpen() or (M.EquipmentUI and M.EquipmentUI.ComparingDrop())
         if (M.RiftUI and M.RiftUI.active()) or (M.WarehouseUI and M.WarehouseUI.active()) or (M.SpiritUI and M.SpiritUI.active()) or ctx.dialogs.newPlayerGuideOverlay or ctx.dialogs.offlineRewardOverlay
-            or (M.ActivityUI and M.ActivityUI.active()) or (comparing and (ctx.pageShown~="battle" or not M.UsesHeroGear()))
-            or (M.AutoUI and M.AutoUI.active())
-            or (M.WingUI and M.WingUI.active())
-            or (M.ProfileUI and M.ProfileUI.active()) or shopOpen
-            or (M.EquipmentUI and M.EquipmentUI.World.active()) or (M.RealmUI and M.RealmUI.active()) then
+            or shopOpen or (occupied and (ctx.pageShown~="battle" or not M.UsesHeroGear())) then
             M.updateRealtimeGround(dt)
             return
         end
@@ -203,9 +203,8 @@ return function(M, ctx)
             M.RefreshTasks(); taskRefreshTimer = 0.25
             local item = ctx.view.taskRows[1] and ctx.view.taskRows[1].item
             local g=M.UsesHeroGear() and GD.main.heroResources.gear
-            if not comparing and ctx.pageShown=="battle" and item and item.complete and item.task.autoTask and require("hero_auto").enabled(g)
-                and require("hero_auto").selected(g,"task") and not HeroHome.menuActive()
-                and not (M.WingUI and M.WingUI.active())
+            if not occupied and ctx.pageShown=="battle" and item and item.complete and item.task.autoTask and require("hero_auto").enabled(g)
+                and require("hero_auto").selected(g,"task")
                 and not require("hero_reward_ui").isOpen(ctx.view.root) then
                 if ctx.view.autoClaimCode~=item.task.code then ctx.view.autoClaimCode,ctx.view.autoClaimTime=item.task.code,0 end
                 ctx.view.autoClaimTime=ctx.view.autoClaimTime+.25
@@ -220,7 +219,7 @@ return function(M, ctx)
                 GD.SaveNow()
             end
         end
-        if not comparing and GD.session.mode=='main' and GD.main and GD.main.petGuideState=='pending'
+        if not occupied and GD.session.mode=='main' and GD.main and GD.main.petGuideState=='pending'
             and GD.main.newPlayerGuideDone and not ctx.battleTestActive and not M.PetUI.testState
             and not M.PetUI.guide and not M.EvolutionUI.guide and M.PetUI.page then
             M.ShowPage('pet'); M.PetUI.OpenGuide(false)
@@ -268,7 +267,7 @@ return function(M, ctx)
                     print('[death-feedback] animation complete; retrying')
                     ctx.battle_events.retryCountdown = nil
                     GD.RestartCurrentRun()
-                    M.NewBattle(); M.InitScene(); ctx.actors.rebuildMonsters(); M.RefreshAll()
+                    M.NewBattle(M.BattlePanelOpen()); M.InitScene(); ctx.actors.rebuildMonsters(); M.RefreshAll()
                 end
             end
         end
@@ -372,6 +371,11 @@ return function(M, ctx)
         local world=M.EquipmentUI and M.EquipmentUI.World
         if world and world.active() then world.tick() end
         if M.RealmUI and M.RealmUI.active() then M.RealmUI.tick() end
+        local rewards=ctx.view.pendingBattleRewards
+        if rewards and M.CanShowDrops() and not M.EquipmentUI.ComparingDrop() then
+            ctx.view.pendingBattleRewards=nil
+            for _,receipt in ipairs(rewards) do ctx.common.showHeroRewards(true,receipt) end
+        end
         -- 波间才消费掉落，其他页面不抢焦点。手选装备仍逐件确认。
         if M.EquipmentUI and M.rt and GD.session.mode=='main' and not ctx.battleTestActive
             and (M.rt.state=='advance' or M.rt.state=='stageClear' or M.rt.state=='bossReady')

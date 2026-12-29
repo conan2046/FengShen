@@ -80,7 +80,7 @@ local realm=require("hero_realm")
 local battle=require("hero_gear_battle")
 local rewards=require("hero_reward_ui")
 local M={}
-local dialog,finish,options,deadline
+local dialog,finish,options,deadline,refreshTasks
 local function description(t)
     if t.kind==2 then return "角色等级达到"..t.target.."级" end
     if t.kind==3 then return "天命等级达到"..t.target.."级" end
@@ -92,12 +92,15 @@ function M.active() return dialog~=nil end
 function M.close()
     if finish then finish:Destroy();finish=nil end
     if dialog then dialog:Destroy();dialog=nil end
-    deadline,options=nil,nil
+    deadline,options,refreshTasks=nil,nil,nil
 end
 function M.tick()
-    if deadline and battle.now()>=deadline and not finish and not rewards.isOpen(options.root) then
+    if not dialog or finish or rewards.isOpen(options.root) then return end
+    if deadline and battle.now()>=deadline then
         deadline=nil
         M.open(options)
+    elseif refreshTasks then
+        refreshTasks()
     end
 end
 function M.open(opt)
@@ -156,8 +159,13 @@ function M.open(opt)
         word(node,got and "已领取" or ready and "可领取" or "进行中",88,30,151,41,23,
             ready and "#914B16" or "#FFFFFF",not ready and "#335987" or nil)
         word(node,description(t),88,80,160,31,18)
-        require("hero_progress_bar")(node,88,112,150,29,t.value/t.target)
-        require("hero_dialog").progressText(word(node,t.value.."/"..t.target,88,112,145,30,26,"#FFFFFF","#153553"))
+        local bar=require("hero_progress_bar")(node,88,112,150,29,t.value/t.target)
+        local amount=require("hero_dialog").progressText(word(node,t.value.."/"..t.target,88,112,145,30,26,"#FFFFFF","#153553"))
+        function t.update(value)
+            t.value=value
+            bar(value/t.target)
+            amount:SetText(value.."/"..t.target)
+        end
         local drops=require("hero_drops").fixed(t.rewards,st.actor.profession)
         local g=drops[1]
         local reward=view.describe(g.itemId)
@@ -188,6 +196,17 @@ function M.open(opt)
     end
     if data.next then
         for i,t in ipairs(data.tasks) do task(i,t) end
+        -- 击杀、消耗和等级随结算变化。只在出现领取按钮时重建窗口。
+        local observed=GD.main.heroResources
+        refreshTasks=function()
+            if observed==GD.main.heroResources then return end
+            observed=GD.main.heroResources
+            for i,t in ipairs(realm.view(observed).tasks) do
+                local shown=data.tasks[i]
+                if t.ready~=shown.ready then M.open(opt);return end
+                if t.value~=shown.value then shown.update(t.value) end
+            end
+        end
         word(p,data.canUpgrade and "已满足所有条件，可晋升" or "满足所有条件后可晋升",314,701,545,47,25,ink)
     else
         word(p,"已达最高境界",314,562,555,65,34,ink)

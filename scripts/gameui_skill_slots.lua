@@ -221,6 +221,7 @@ return function(M, ctx)
     -- 仅征战页重排共用控件，切页时还原布局与冷却遮罩，战斗状态不变。
     function M.LayoutHome(id,tall)
         local home=id=="battle" and not not M.UsesHeroGear()
+        if M.EquipmentUI then require("hero_compare").showPage(id,ctx.view.stage) end
         if not ctx.view.homeProfile then return end
         ctx.view.homeProfile:SetVisible(home)
         local changed=ctx.view.compactHome~=home
