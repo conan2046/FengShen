@@ -394,9 +394,10 @@ function M:updateSwordTargetLanes(dt)
         local maxStep=math.max(180,m.rt.walkSpeed or 0)*math.max(0,dt or 0)
         local step
         if m.rt.entrySeconds and m.rt.spawnDt<m.rt.entrySeconds then
-            -- 从屏外跑入并逐渐减速，结束时衔接正在移动的车道。后列起点更靠右。
-            local left=1-m.rt.spawnDt/m.rt.entrySeconds
-            step=desired+(m.rt.entryStart-desired)*left*left-current
+            -- 起步接近匀速，后半程逐渐减速，结束时平滑衔接车道移动。
+            local progress=m.rt.spawnDt/m.rt.entrySeconds
+            local remaining=(1-progress)^2*(1+progress)
+            step=desired+(m.rt.entryStart-desired)*remaining-current
         else
             step=math.max(-maxStep,math.min(maxStep,desired-current))
         end
