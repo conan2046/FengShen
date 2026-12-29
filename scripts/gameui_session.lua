@@ -8,6 +8,20 @@ local GEO = require("gameui_layout")
 local W = GEO.W
 
 return function(M, ctx)
+    -- 旧存档仍可触发自动合成。保留数据结算，不依赖背包控件。
+    function M.FlushAutoSynthesis()
+        local run=GD.session.run
+        if ctx.battleTestActive or not run or not run.autoSynthDirty then return end
+        GD.TryAutoSynthesize(run,"skill",ctx.synthRng)
+        GD.TryAutoSynthesize(run,"gem",ctx.synthRng)
+        run.autoSynthDirty=nil
+        ctx.settings.applyConfiguredAutoBuild(run)
+        GD.RequestCombatSave(run)
+        if GD.session.mode=="trial" then GD.SaveTrial() end
+        if ctx.battle then ctx.battle:applyPassives();ctx.battle:syncUnlockedSkillStates() end
+        M.RefreshEquip();M.RefreshAttr();M.RefreshTop()
+    end
+
     function M.NewBattle(keepPanels)
         -- 同一主线战败重试时保留当前窗口和未提交的设置。
         if not keepPanels then
@@ -209,7 +223,7 @@ return function(M, ctx)
         ctx.battle.action,ctx.battle.pendingCast,ctx.battle.castQueue=nil,nil,{}
         ctx.battle.player.adv=0
         ctx.actors.rebuildMonsters()
-        ctx.view.page_attr:SetVisible(false)
+        if ctx.view.page_attr then ctx.view.page_attr:SetVisible(false) end
         if ctx.view.heroPage then ctx.view.heroPage:SetVisible(false) end
         local panel=UI.Panel{id="skill_effect_demo_panel",position="absolute",left=24,top=GEO.pageTop,
             width=W-48,height=ctx.height-GEO.pageTop-48,zIndex=150,backgroundColor={20,31,45,248},borderRadius=20}

@@ -239,8 +239,7 @@ function M.get(state,id)
         supplement(state,item)
         if id==require("hero_coupon_config").id then return item end
         if id==rules.crystalItemId then
-            local hasGear=#g.pending>0
-            item.routes[#item.routes+1]={name="主线战斗",action="装备分解",page=hasGear and "bag" or "battle"}
+            item.routes[#item.routes+1]={name="主线战斗",action="装备分解",page="pendingGear"}
         end
         local stage=nextFirstClear(state.actor.profession,g.cleared+1,id)
         if stage then

@@ -91,17 +91,6 @@ return function(M, ctx)
         M.BuildRealtimeField(top)
         local scene=ctx.view.scene
 
-        -- 图鉴打开时点击战斗画面，返回进入图鉴前的页面。
-        ctx.view.atlasSceneDismiss = UI.Panel {
-            position = "absolute", left = 0, top = GEO.sceneTop, width = W, height = GEO.sceneH,
-            backgroundColor = { 0, 0, 0, 0 }, pointerEvents = "auto",
-        }
-        ctx.view.atlasSceneDismiss.props.onClick = function()
-            if ctx.pageShown == "monster_atlas" then M.ShowPage(ctx.view.atlasReturnPage or "attr") end
-        end
-        ctx.view.atlasSceneDismiss:SetVisible(false)
-        top:AddChild(ctx.view.atlasSceneDismiss)
-
         -- 两端固定，中段横向伸缩；切线避开左侧剑饰和祥云。
         local waveBlock = UI.Panel { id = "wave_round_panel", position = "absolute", left = (W - 400) / 2, top = GEO.hudTop + GEO.HUD_PAD_TOP, width = 400, height = 72,
             alignItems = "center", justifyContent = "center", paddingLeft = 123, paddingRight = 50 }
@@ -142,12 +131,13 @@ return function(M, ctx)
         ctx.view.hudButtonBounds = { left = buttonLeft, top = btnY,
             width = buttonSize + 2 * buttonStride, height = buttonSize }
         ctx.view.combatButtons={}
-        for i, b in ipairs(btnSpec) do
+        local function addButton(i)
+            local b=btnSpec[i]
             local btn = UI.Panel { position = "absolute", left = buttonLeft + (i - 1) * buttonStride,
                 top = btnY, width = buttonSize, height = buttonSize,
                 backgroundImage = b.img, backgroundFit = "contain", pointerEvents = "auto" }
             btn.props.onClick = b.fn
-            if i<=3 then ctx.view.combatButtons[i]=btn end
+            ctx.view.combatButtons[i]=btn
             if i ~= 2 then ctx.common.bindPressFeedback(btn) end
             if b.key then ctx.view[b.key] = btn end
             if b.key == "speedBtn" then
@@ -158,11 +148,20 @@ return function(M, ctx)
             end
             top:AddChild(btn)
         end
-        ctx.view.autoStatsLabel = UI.Label { position = "absolute", left = 420, top = btnY + 72 + 10 + 7, width = 638, height = 58,
-            text = "", fontSize = 22, fontColor = ctx.common.colors.white, fontWeight = "bold", whiteSpace = "nowrap",
-            textAlign = "right", textStroke = { width = 2, color = "#17232e" }, pointerEvents = "none" }
-        top:AddChild(ctx.view.autoStatsLabel)
-        ctx.settings.refreshAutoStatsHud()
+        addButton(1)
+        addButton(2)
+        function ctx.view.ensureSettingsButton()
+            if not ctx.view.combatButtons[3] then addButton(3) end
+        end
+        local gm=ctx.common.showGmSettings() and require("cloudsave").IsGM()
+        ctx.view.autoStatsLabel,ctx.view.localGmSpeedLabel=nil,nil
+        if gm then
+            ctx.view.autoStatsLabel = UI.Label { position = "absolute", left = 420, top = btnY + 72 + 10 + 7, width = 638, height = 58,
+                text = "", fontSize = 22, fontColor = ctx.common.colors.white, fontWeight = "bold", whiteSpace = "nowrap",
+                textAlign = "right", textStroke = { width = 2, color = "#17232e" }, pointerEvents = "none" }
+            top:AddChild(ctx.view.autoStatsLabel)
+            ctx.settings.refreshAutoStatsHud()
+        end
         -- X3 剩余时长倒计时（仅 X3 档显示，贴在加速图标下方）
         -- 留足文字与内边距宽度，禁止倒计时在窄屏布局中折行。
         local cdBox = UI.Panel { position = "absolute", left = 0, top = btnY + 84, width = 160,
@@ -172,10 +171,12 @@ return function(M, ctx)
             textAlign = "center", backgroundColor = { 0, 0, 0, 150 }, borderRadius = 10,
             paddingLeft = 12, paddingRight = 12, paddingTop = 3, paddingBottom = 3, pointerEvents = "none" }
         cdBox:AddChild(ctx.view.speedCd)
-        ctx.view.localGmSpeedLabel = UI.Label { text = "", fontSize = 22, fontColor = ctx.common.colors.white, fontWeight = "bold",
-            textAlign = "center", backgroundColor = { 0, 0, 0, 150 }, borderRadius = 10,
-            paddingLeft = 12, paddingRight = 12, paddingTop = 3, paddingBottom = 3, pointerEvents = "none" }
-        cdBox:AddChild(ctx.view.localGmSpeedLabel)
+        if gm then
+            ctx.view.localGmSpeedLabel = UI.Label { text = "", fontSize = 22, fontColor = ctx.common.colors.white, fontWeight = "bold",
+                textAlign = "center", backgroundColor = { 0, 0, 0, 150 }, borderRadius = 10,
+                paddingLeft = 12, paddingRight = 12, paddingTop = 3, paddingBottom = 3, pointerEvents = "none" }
+            cdBox:AddChild(ctx.view.localGmSpeedLabel)
+        end
         top:AddChild(cdBox)
         ctx.view.speedCdBox = cdBox
         ctx.speed.gameRefreshSpeedBtn()   -- 按存档/当前档位初始化加速按钮贴图
@@ -216,11 +217,11 @@ return function(M, ctx)
         end
         M.RefreshHudScreenLayout()
 
-        -- 任务栏保留足够的触控高度；刷新时避让宿主胶囊和统计文字。
-        local taskTop = GEO.hudTop + GEO.HUD_PAD_TOP + 4
-        ctx.view.taskRows = {}
-        for i = 1, 1 do
-            local row = UI.Panel { id = "task_reward_" .. i, position = "absolute", right = 10, top = taskTop + (i - 1) * 72,
+        -- 征战任务卡与二级页的小任务栏共用操作，只有二级页需要右上角控件。
+        local task={baseTop=GEO.hudTop+GEO.HUD_PAD_TOP+4}
+        ctx.view.taskRows={task}
+        function task.build()
+            local row = UI.Panel { id = "task_reward_1", position = "absolute", right = 10, top = task.baseTop,
                 width = 40, height = 64, backgroundColor={0,0,0,128}, borderRadius=12,
                 alignItems = "center", justifyContent = "center", pointerEvents = "auto" }
             local label = UI.Label { text = "", width = "100%", fontSize = 22, fontColor = {255,255,255,255},
@@ -228,46 +229,47 @@ return function(M, ctx)
                 textStroke = { width = 2, color = "#000000" },
                 pointerEvents = "none" }
             row:AddChild(label)
-            row.props.onClick = function(automatic)
-                local item = ctx.view.taskRows[i] and ctx.view.taskRows[i].item
-                if not item then return end
-                -- 任务卡按间隔刷新。点击落在结算与下一次刷新之间时，先核对当前目标。
-                if item.task.kind=="hero" and automatic~=true then
-                    local current=GD.TaskVisible()[i]
-                    if not current or current.task.code~=item.task.code then M.RefreshTasks();return end
-                    item=current
-                end
-                if item.complete then
-                    local ok,receipt=GD.ClaimTask(item.task.code,automatic==true)
-                    if ok then
-                        M.RefreshAttr(); M.RefreshTasks()
-                        if item.task.kind=="hero" then
-                            M.RefreshTop()
-                            if item.task.sourceId==require("hero_gem_config").task then
-                                if ctx.view.camp then ctx.view.camp.setUnlocked("gem",true) end
-                                M.RefreshPetRedDot()
-                            end
-                            require("hero_reward_ui").enqueue(ctx.view.root,true,receipt)
-                            return
-                        end
-                        local suffix = M.EquipmentEnabled() and M.realtimeMode() and '（可在回合制使用）' or ''
-                        M.ShowTips("获得属性点×" .. item.task.reward .. suffix, nil, nil, true, nil, nil, nil, true)
-                    elseif receipt then
-                        M.ShowTips(tostring(receipt),TipStyle.Color("warning"),nil,true)
-                    end
-                elseif item.task.kind=="hero" and require("hero_guide").task(item.task) then return
-                elseif item.task.sourceId==1062 then M.OpenHeroDestination("pasture")
-                elseif item.task.sourceId==1206 then M.OpenHeroDestination("rift")
-                elseif item.task.sourceId==1207 then M.ShowPage("camp")
-                elseif item.task.sourceId==1238 then M.OpenHeroDestination("equipmentGems","gloves")
-                elseif item.task.kind == "skill" then M.ShowPage("skill")
-                elseif item.task.kind == "gem" then M.ShowPage("gem") end
-            end
+            row.props.onClick=task.activate
+            task.panel,task.label=row,label
             top:AddChild(row)
-            ctx.view.taskRows[i] = { panel = row, label = label, baseTop = taskTop + (i - 1) * 72 }
+        end
+        function task.activate(automatic)
+            local item=task.item
+            if not item then return end
+            -- 任务卡按间隔刷新。点击落在结算与下一次刷新之间时，先核对当前目标。
+            if item.task.kind=="hero" and automatic~=true then
+                local current=GD.TaskVisible()[1]
+                if not current or current.task.code~=item.task.code then M.RefreshTasks();return end
+                item=current
+            end
+            if item.complete then
+                local ok,receipt=GD.ClaimTask(item.task.code,automatic==true)
+                if ok then
+                    M.RefreshAttr(); M.RefreshTasks()
+                    if item.task.kind=="hero" then
+                        M.RefreshTop()
+                        if item.task.sourceId==require("hero_gem_config").task then
+                            if ctx.view.camp then ctx.view.camp.setUnlocked("gem",true) end
+                            M.RefreshPetRedDot()
+                        end
+                        require("hero_reward_ui").enqueue(ctx.view.root,true,receipt)
+                        return
+                    end
+                    local suffix = M.EquipmentEnabled() and M.realtimeMode() and '（可在回合制使用）' or ''
+                    M.ShowTips("获得属性点×" .. item.task.reward .. suffix, nil, nil, true, nil, nil, nil, true)
+                elseif receipt then
+                    M.ShowTips(tostring(receipt),TipStyle.Color("warning"),nil,true)
+                end
+            elseif item.task.kind=="hero" and require("hero_guide").task(item.task) then return
+            elseif item.task.sourceId==1062 then M.OpenHeroDestination("pasture")
+            elseif item.task.sourceId==1206 then M.OpenHeroDestination("rift")
+            elseif item.task.sourceId==1207 then M.ShowPage("camp")
+            elseif item.task.sourceId==1238 then M.OpenHeroDestination("equipmentGems","gloves")
+            elseif item.task.kind == "skill" then M.ShowPage("skill")
+            elseif item.task.kind == "gem" and M.UsesHeroGear() then M.OpenHeroDestination("equipmentGems") end
         end
 
-        -- 七技能槽
+        -- 战斗技能槽
         local slotsArea = UI.Panel { position = "absolute", left = 0, top = GEO.slotsTop, width = W, height = GEO.SLOTS_H,
             flexDirection = "row", justifyContent = "center", alignItems = "center", gap = GEO.SLOT_GAP,
             paddingTop = GEO.SLOT_GEM_SPACE }
@@ -300,9 +302,7 @@ return function(M, ctx)
             cdOverlay:SetVisible(false)
             slot:AddChild(cdOverlay)
             ctx.view.slotCd[i] = { overlay = cdOverlay, sweep = cdSweep, text = cdText }
-            slot.props.slotData = { kind = "equip", idx = i }
             ctx.view.equipSlots[i] = slot
-            ctx.inventory.dragCtx:RegisterDropTarget(slot)
             slotsArea:AddChild(slot)
         end
         top:AddChild(slotsArea)
@@ -341,29 +341,15 @@ return function(M, ctx)
     -- ============================================================================
     function M.RefreshSkillRedDot()
         M.RefreshPetRedDot()
-        if M.DeferBattleView("skill",M.RefreshSkillDots) then
-            M.DeferBattleView("exchange",M.RefreshExchangeEntry)
-            M.DeferBattleView("evolution",M.RefreshEvolutionRedDot)
-            return
-        end
-        M.RefreshExchangeEntry()
-        M.RefreshEvolutionRedDot()
-        M.RefreshSkillDots()
+        if not M.DeferBattleView("skill",M.RefreshSkillDots) then M.RefreshSkillDots() end
     end
 
     function M.RefreshSkillDots()
-        local newSkillGem = not ctx.battleTestActive and GD.SkillGemUnlocked(GD.session.run)
-            and GD.session.run.gemBagUnread == true
-        if ctx.view.skillRedDot then
-            local st=M.UsesHeroGear() and GD.main.heroResources
-            if st and tonumber(st.actor.profession)==require("hero_skill_config").job then
-                ctx.view.skillRedDot:SetVisible(require("hero_rune").dots(st,require("hero_gear_battle").day()).any==true)
-            else
-                ctx.view.skillRedDot:SetVisible(newSkillGem == true or (not ctx.battleTestActive and GD.session.run and GD.session.run.skillBagUnread == true))
-            end
-        end
-        if ctx.view.bagRedDot then ctx.view.bagRedDot:SetVisible(false) end
-        if ctx.view.skillGemBagRedDot then ctx.view.skillGemBagRedDot:SetVisible(newSkillGem == true) end
+        if not ctx.view.skillRedDot then return end
+        local st=M.UsesHeroGear() and GD.main.heroResources
+        local visible=st and tonumber(st.actor.profession)==require("hero_skill_config").job
+            and require("hero_rune").dots(st,require("hero_gear_battle").day()).any==true
+        ctx.view.skillRedDot:SetVisible(visible or false)
     end
 
     local function arrayReady()
@@ -379,15 +365,7 @@ return function(M, ctx)
     end
 
     local function petReady()
-        local state=M.PetUI.testState or (GD.main and GD.main.pets)
-        local ready=false
-        if not ctx.battleTestActive and GD.session.mode=='main' and state then
-            if M.UsesHeroGear() then ready=require("hero_companions").canClaim(GD.main.heroResources,state) end
-            local pet=(state.pets or {})[state.equipped]
-            local cost=pet and pet.owned and M.Pets.UpgradeCost(pet.level)
-            if cost and state.essence>=cost then ready=true end
-        end
-        return ready
+        return M.UsesHeroGear() and GD.main.pets and require("hero_companions").canClaim(GD.main.heroResources,GD.main.pets) or false
     end
 
     local campChecks={
@@ -428,29 +406,6 @@ return function(M, ctx)
             updateDot(key)
         end
         aggregate()
-    end
-
-    function M.RefreshEvolutionRedDot()
-        if not ctx.view.evolutionRedDot then return end
-        local r=GD.session.mode=='main'and GD.session.run
-        local ready=false
-        if not ctx.battleTestActive and M.Evolution.Unlocked(r)then
-            for _,id in ipairs(r.equip or{})do
-                local skill=GD.skillsById[id]
-                if skill then
-                    local progress=M.Evolution.Progress(r.skillEvolution,skill)
-                    if progress.level<M.Evolution.config.maxLevel and progress.exp>=M.Evolution.Need(progress.level)then ready=true;break end
-                end
-            end
-        end
-        ctx.view.evolutionRedDot:SetVisible(ready)
-    end
-
-    function M.RefreshExchangeEntry()
-        if ctx.view.exchangeButton then
-            ctx.view.exchangeButton:SetVisible(not ctx.battleTestActive and GD.main and GD.main.exchangeUnlocked == true
-                and not (M.EquipmentEnabled() and M.realtimeMode()))
-        end
     end
 
     function M.RefreshTop()
@@ -535,7 +490,6 @@ return function(M, ctx)
             end
             return
         end
-        local menuBottom = M.NativeMenuBottom()
         if ctx.pageShown=="battle" and ctx.view.updateHomeTask then
             ctx.view.displayedTask=visible[1]
             ctx.view.updateHomeTask(visible[1])
@@ -547,14 +501,15 @@ return function(M, ctx)
         for i, row in ipairs(ctx.view.taskRows) do
             local item = visible[i]
             row.item = item
-            row.panel:SetVisible(item ~= nil and ctx.pageShown~="battle")
-            if item then
+            local shown=item~=nil and ctx.pageShown~=nil and ctx.pageShown~="battle"
+            if shown and not row.panel then row.build() end
+            if row.panel then row.panel:SetVisible(shown) end
+            if shown then
+                local menuBottom=M.NativeMenuBottom()
                 local top = math.max(row.baseTop, menuBottom + 16)
                 local text
                 if item.task.kind == "kill" then
                     text = string.format("击杀%d/%d只怪物", item.current, item.total)
-                elseif item.task.kind == "layer" and item.total == M.Evolution.config.unlockLayer then
-                    text = string.format("%d/%d层解锁进化功能", item.current, item.total)
                 elseif item.task.code == 'MAIN_028' then
                     text = string.format("%d/%d层解锁宠物系统", item.current, item.total)
                 else
@@ -618,7 +573,8 @@ return function(M, ctx)
             ctx.view.fpsLabel:SetStyle({top = center - ctx.view.fpsLabel.props.height / 2})
             return
         end
-        local task = ctx.view.taskRows and ctx.view.taskRows[1] and ctx.view.taskRows[1].panel.props
+        local row=ctx.view.taskRows and ctx.view.taskRows[1]
+        local task=row and row.panel and row.panel.props
         ctx.view.fpsLabel:SetStyle({
             top = task and task.top + task.height + 8 or ctx.view.hudButtonBounds.top + ctx.view.hudButtonBounds.height + 8,
             textAlign = "center" })

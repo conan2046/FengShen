@@ -139,8 +139,7 @@ return function(M, ctx)
         D.put(card, D.label(options.trialIntro and "极限挑战规则" or "游戏指南", 34, "#FFFFFF", "#204E85"),
             w/2, 34, w-150, 60)
         local tabButtons = {}
-        local pages = options.trialIntro and {} or { { "gameplay", "玩法" }, { "builds", "流派" }, { "attributes", "属性" },
-            { "skills", "技能" }, { "gems", "宝石" } }
+        local pages = options.trialIntro and {} or { { "gameplay", "玩法" }, { "builds", "流派" }, { "attributes", "属性" } }
         for i, page in ipairs(pages) do
             local id, title = page[1], page[2]
             local step = bodyWidth / #pages
@@ -194,17 +193,11 @@ return function(M, ctx)
             elseif id == "gameplay" then
                 add("主线成长", true)
                 if M.EquipmentEnabled() and M.realtimeMode() then
-                    add('击杀怪物获得修为与装备材料；在装备页穿戴、强化和镶嵌，修为足够时突破。')
+                    add('击败怪物获得装备，在征战页点击装备格可查看、穿戴或分解待选装备。')
                 else add("击杀怪物获得属性点，在属性页自由分配。") end
                 add("挑战当前层的波次，失败后可重新挑战并继续成长。")
-                add("技能与宝石", true, "feature")
-                add("技能书可装备和合成；技能槽随主线层数逐步解锁。")
-                add("主线达到第 " .. tostring(M.Evolution.config.unlockLayer) .. " 层后，将解锁「技能进化」功能。", false, "feature")
-                add("宝石可镶嵌在技能槽，为对应技能提供额外效果。")
-                add("自动合成", true)
-                add("主线达到第 " .. tostring(GD.cfg.global.autoSynthUnlockLayer) .. " 层后，技能、宝石背包的「一键合成」改为「自动合成」，两个勾选开关独立生效并保存。", false, "rule")
-                add("勾选后，每次获得对应资源都会检查合成，并连续合成至当前可达到的最高品质；开启时也会检查已有背包。材料数量和品质解锁条件沿用原合成规则。")
-                add("自动合成只消耗背包中未锁定的物品，已装备技能和已镶嵌宝石不参与；取消勾选即可停止。30层前勾选只影响拖拽批量合成。", false, "warning")
+                add("神通与宝石", true, "feature")
+                add("在神通页查看和装配神通。宝石功能开放后，前往洞府的宝石页进行镶嵌和合成。")
                 add("离线收益", true, "reward")
                 if M.EquipmentEnabled() and M.realtimeMode() then
                     add('即时制不产生离线属性点，之前未领取的回合制收益仍会保留。',false,'reward')
@@ -242,43 +235,6 @@ return function(M, ctx)
                 for _, attr in ipairs(GD.attrList) do
                     add(attr.name, true)
                     add(attr.desc or "暂无说明。")
-                end
-            elseif id == "skills" then
-                add("技能", true)
-                add("以下展示各技能最低品质的配置说明，不同品质的具体数值以游戏内技能详情为准。")
-                local families, order = {}, {}
-                for _, skill in ipairs(GD.cfg.skills.list) do
-                    local key = skill.familyId or skill.id
-                    local current = families[key]
-                    if not current then order[#order + 1] = key end
-                    if not current or (GD.qOrder[skill.quality] or 0) < (GD.qOrder[current.quality] or 0) then families[key] = skill end
-                end
-                for _, key in ipairs(order) do
-                    local skill = families[key]
-                    local quality = GD.qById[skill.quality]
-                    add(skill.name .. (quality and "（" .. quality.name .. "）" or ""), true)
-                    add("触发方式：" .. GD.skillTriggerText(skill))
-                    add(GD.skillDescription(skill))
-                    add(GD.skillGemAdvice(skill))
-                end
-            elseif id == "gems" then
-                add("宝石", true)
-                add("点击上阵技能的空孔，选择适用的宝石并确认镶嵌。同槽类型不可重复。换技能后宝石留在原槽，不适用时会提示。")
-                local settings = GD.cfg.gems.settings
-                if settings then
-                    add(string.format("第 2 孔第 %d 层解锁，第 3、4 孔分别在第 %d、%d 层解锁。",
-                        settings.secondSocketLayer, settings.thirdSocketLayer, settings.fourthSocketLayer))
-                end
-                add("以下为各类型最低品质效果；实际数值以宝石详情为准。")
-                local seen = {}
-                for _, gem in ipairs(GD.cfg.gems.list) do
-                    if not seen[gem.kind] then
-                        seen[gem.kind] = true
-                        add(gem.name, true)
-                        add(ctx.skill_tips.gemEffectText(gem))
-                        add("适用条件：" .. GD.gemRequirementText(gem))
-                        add(GD.gemCompatibleSkillText(gem))
-                    end
                 end
             end
             local body, _, visible = Help.content(bodyWidth, sections, "gameplay_tips_content", view)
@@ -417,61 +373,5 @@ return function(M, ctx)
         ctx.common.bindPressFeedback(button)
         card:AddChild(button); card:AddChild(errorLabel); overlay:AddChild(card); ctx.view.root:AddChild(overlay)
         return true
-    end
-
-    -- 两类物品使用同一品质兑换比例，仅处理主线背包中的未锁定实例。
-    function M.ShowExchange()
-        if M.EquipmentEnabled() and M.realtimeMode() then M.ShowWarning('即时制不使用属性点兑换',nil,nil,true);return end
-        if not ctx.view.root or not GD.main or not GD.main.exchangeUnlocked then return end
-        if GD.session.mode ~= "main" then M.ShowWarning("请返回主线后兑换", nil, nil, true); return end
-        local overlay = UI.Panel { position = "absolute", left = 0, top = 0, width = ctx.width, height = ctx.height,
-            backgroundColor = { 0, 0, 0, 165 }, justifyContent = "center", alignItems = "center", zIndex = 200 }
-        local card = UI.Panel { width = 820, backgroundColor = { 243, 233, 210, 255 }, borderRadius = 22, padding = 26,
-            alignItems = "center", gap = 8, borderWidth = 6, borderColor = { 201, 183, 138, 255 } }
-        card:AddChild(UI.Label { text = "兑换属性点", fontSize = 32, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
-        card:AddChild(UI.Label { text = "仅消耗背包物品，已锁定技能不会被兑换", fontSize = 18, fontColor = ctx.common.colors.ink })
-        for _, kind in ipairs({ "skill", "gem" }) do
-            card:AddChild(UI.Label { text = kind == "skill" and "技能" or "宝石", fontSize = 23,
-                fontColor = ctx.common.colors.ink, fontWeight = "bold", alignSelf = "flex-start" })
-            for _, q in ipairs(GD.qList) do
-                if GD.ExchangeQualityAllowed(q.id) then
-                    local available = GD.ExchangeAvailable(kind, q.id)
-                    local row = UI.Row { width = 750, height = 58, gap = 10, alignItems = "center" }
-                    row:AddChild(UI.Label { text = string.format("%s %d 个 = %d 个属性点", q.name,
-                        q.exchangeCount, q.exchangePoints), width = 390, fontSize = 21, fontColor = q.rgba })
-                    local button = UI.Panel { width = 180, height = 52, justifyContent = "center", alignItems = "center" }
-                    local btnLabel = UI.Label { text = "兑换", fontSize = 22, fontColor = ctx.common.colors.ink, fontWeight = "bold" }
-                    button:AddChild(btnLabel)
-                    require("hero_scroll_skin").paint(button, false, false, btnLabel)
-                    button.props.onClick = function()
-                        if GD.ExchangeAvailable(kind, q.id) < q.exchangeCount then
-                            M.ShowWarning("可兑换数量不足", nil, nil, true); return
-                        end
-                        M.ShowChoice("确认兑换", string.format("消耗 %d 个%s%s，获得 %d 属性点。",
-                            q.exchangeCount, q.name, kind == "skill" and "技能" or "宝石", q.exchangePoints), "兑换", function()
-                            local ok, result = GD.ExchangeReward(kind, q.id)
-                            if not ok then M.ShowWarning(result, nil, nil, true); return end
-                            overlay:Destroy()
-                            M.RefreshAttr(); M.RefreshTop(); M.RefreshBag(); M.RefreshGemBag()
-                            M.ShowTips("获得 " .. result .. " 属性点", nil, nil, true)
-                            M.ShowExchange()
-                        end)
-                    end
-                    ctx.common.bindPressFeedback(button)
-                    row:AddChild(button)
-                    row:AddChild(UI.Label { text = "可用 " .. available, width = 130, fontSize = 19, fontColor = ctx.common.colors.ink })
-                    card:AddChild(row)
-                end
-            end
-        end
-        local close = UI.Panel { width = 220, height = 58, marginTop = 8, justifyContent = "center", alignItems = "center" }
-        local btnLabel = UI.Label { text = "关闭", fontSize = 23, fontColor = ctx.common.colors.ink, fontWeight = "bold" }
-        close:AddChild(btnLabel)
-        require("hero_scroll_skin").paint(close, true, false, btnLabel)
-        close.props.onClick = function() overlay:Destroy() end
-        ctx.common.bindPressFeedback(close)
-        card:AddChild(close)
-        overlay:AddChild(card)
-        ctx.view.root:AddChild(overlay)
     end
 end

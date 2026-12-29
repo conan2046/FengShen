@@ -6,7 +6,6 @@ local GEO={
     SLOT_GEM_SPACE=36, SLOT_BORDER=3, SLOT_SIZE=118, SLOT_FRAME_SIZE=148,
     SLOT_ICON=128, CD_MASK_SIZE=128, SLOT_GAP=33,
     PAGE_FRAME_IMG='image/fengshen_ui/panel_sliced.png', PAGE_PAD_H=64,
-    BAG_COLS=6, BAG_GAP=40, BAG_FRAME_SIZE=150, BAG_ICON=128,
     topInset=0, bottomInset=0, menuBottomInset=0, sysTopInset=0, platform="Unknown",
     hudTop=0, sceneH=560, centerY=280, heroY=220, groundFront=520, groundBack=365,
     groundBottom=640, slotsTop=700, pageTop=1000, tabsTop=1760, OX=0,
@@ -16,11 +15,8 @@ GEO.sceneTop=GEO.HUD_H
 GEO.TEXT_SAFE=4*GEO.W/720
 GEO.SLOTS_H=170+GEO.SLOT_GEM_SPACE
 GEO.PAGE_CONTENT_W=1032-GEO.PAGE_PAD_H*2
--- 六列背包格居中，向两侧扩展视口，避免裁掉比格子更大的底框。
-local bagSize=math.floor((GEO.PAGE_CONTENT_W-(GEO.BAG_COLS-1)*GEO.BAG_GAP-1)/GEO.BAG_COLS)
-GEO.BAG_OVERFLOW=(GEO.BAG_FRAME_SIZE-bagSize)/2
 
--- 平台判定：取不到时返回 "Unknown"，供诊断及拖拽图标定位使用。
+-- 平台判定失败时返回 "Unknown"，供诊断使用。
 function GEO.platformName()
     local ok, p = pcall(GetPlatform)
     if ok and type(p) == "string" then return p end

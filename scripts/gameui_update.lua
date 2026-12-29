@@ -1,7 +1,6 @@
 -- 每帧更新与同帧刷新合并。由 gameui 统一装配。
 local UI = require("urhox-libs/UI")
 local HeroHome = require("hero_home")
-local UIInput = require("urhox-libs/UI/Core/Input")
 local GD = require("gamedata")
 local BalanceSim = require("balance_sim")
 local ConfigPack = require("hero_config_pack")
@@ -66,7 +65,7 @@ return function(M, ctx)
         local key=table.remove(queue,1)
         local refresh=queue.jobs[key]
         queue.jobs[key]=nil
-        -- 背包等旧界面会间接要求更新红点，同样排到后续帧。
+        -- 刷新任务可能触发红点更新，继续排到后续帧。
         collecting=true
         local ok,err=xpcall(refresh,debug.traceback,key)
         collecting=false
@@ -107,39 +106,14 @@ return function(M, ctx)
     -- 每帧
     -- ============================================================================
     function M.UpdateImmediate(dt)
-        M.SkillPointFly.Update(ctx.view.skillPointFlights,dt)
         local flights=ctx.view.equipmentFlights
         if (flights and #flights.items>0 or #(ctx.view.pendingEquipmentFlights or {})>0) and not M.CanShowDrops() then
             M.ClearDropFlights()
         else
             M.SkillPointFly.Update(flights,dt)
         end
-        for i=#(ctx.view.pendingSkillPointFlights or {}),1,-1 do
-            local f=ctx.view.pendingSkillPointFlights[i]
-            f.elapsed=f.elapsed+math.max(0,dt)
-            f.layoutFrames=f.layoutFrames+1
-            local icon=M.SkillTreeUI.PointIcon()
-            -- 技能树刚显示时先等一帧渲染布局，避免读取到隐藏页面的旧坐标。
-            local to=f.layoutFrames>1 and ctx.pageShown=='skill_tree' and icon and icon:GetAbsoluteLayoutForHitTest()
-            if to and to.w>0 and to.h>0 and ctx.view.root then
-                local started=M.SkillPointFly.Play(ctx.view.skillPointFlights,UI,ctx.view.root,f.x,f.y,
-                    to.x+to.w/2,to.y+to.h/2,function()
-                        M.SkillTreeUI.EndPendingPoints(f.count)
-                        if ctx.pageShown=='skill_tree' then
-                            M.SkillTreeUI.Refresh()
-                            M.SkillTreeUI.PulsePoints()
-                        end
-                    end)
-                if not started then M.SkillTreeUI.EndPendingPoints(f.count) end
-                table.remove(ctx.view.pendingSkillPointFlights,i)
-            elseif f.elapsed>=1 then
-                M.SkillTreeUI.EndPendingPoints(f.count)
-                table.remove(ctx.view.pendingSkillPointFlights,i)
-            end
-        end
         -- 仅在征战页等待装备格布局就绪。
-        if #(ctx.view.pendingEquipmentFlights or {})>0 and #(ctx.view.pendingSkillPointFlights or {})==0
-            and #(ctx.view.skillPointFlights and ctx.view.skillPointFlights.items or {})==0 then
+        if #(ctx.view.pendingEquipmentFlights or {})>0 then
             local tab=ctx.view.tabBtns and ctx.view.tabBtns.battle and ctx.view.tabBtns.battle.btn
             for i=#ctx.view.pendingEquipmentFlights,1,-1 do
                 local f=ctx.view.pendingEquipmentFlights[i]
@@ -169,13 +143,6 @@ return function(M, ctx)
             return
         end
         M.CheckAdWatchdog(dt) -- 引导/离线弹窗提前返回时，广告等待也必须能结束。
-        M.PetUI.Tick(dt,ctx.pageShown=='pet')
-        if ctx.pageShown=='monster_atlas' then M.MonsterAtlasUI.UpdateScale() end
-        -- 只检查起拖的那根手指；另一根手指仍按住时也不能保留已松开的拖拽。
-        if ctx.inventory.dragCtx and ctx.inventory.dragCtx:IsDragging() and not ctx.inventory.dragIsMouse and ctx.inventory.dragPointerId ~= nil
-            and not UIInput.GetPointer(ctx.inventory.dragPointerId) then
-            ctx.inventory.cancelActiveDrag()
-        end
         local shopOpen=require("hero_coupon_ui").active() or require("hero_duobao_ui").active() or require("hero_yuxu_ui").active()
             or require("hero_library_ui").active()
         if M.ActivityUI then
@@ -196,7 +163,6 @@ return function(M, ctx)
                 ctx.common.gameToast(string.format("后台极限挑战已结束，第%d层第%d波，纪录已保存。", ended.layer, ended.wave))
             end
         end
-        M.EvolutionUI.Tick(dt)
         M.FlushAutoSynthesis()
         taskRefreshTimer = taskRefreshTimer - dt
         if ctx.view.taskRows and taskRefreshTimer <= 0 then
@@ -210,19 +176,9 @@ return function(M, ctx)
                 ctx.view.autoClaimTime=ctx.view.autoClaimTime+.25
                 if ctx.view.autoClaimTime>=1 then
                     ctx.view.autoClaimTime=0
-                    ctx.view.taskRows[1].panel.props.onClick(true)
+                    ctx.view.taskRows[1].activate(true)
                 end
             else ctx.view.autoClaimCode=nil end
-            if GD.session.mode=='main' and GD.main and GD.main.petGuideState=='waiting'
-                and (GD.HeroPetGuideReady() or (item and item.task.code=='MAIN_028' and item.complete)) then
-                GD.main.petGuideState='pending'
-                GD.SaveNow()
-            end
-        end
-        if not occupied and GD.session.mode=='main' and GD.main and GD.main.petGuideState=='pending'
-            and GD.main.newPlayerGuideDone and not ctx.battleTestActive and not M.PetUI.testState
-            and not M.PetUI.guide and not M.EvolutionUI.guide and M.PetUI.page then
-            M.ShowPage('pet'); M.PetUI.OpenGuide(false)
         end
         if ctx.simulation.balanceJob then
             local job = ctx.simulation.balanceJob
@@ -239,18 +195,6 @@ return function(M, ctx)
                     M.showBalanceResults(job.results, job.batch, job.pointBudget)
                 end
             end
-        end
-        -- 全局兜底：若拖拽中但左键已松开（在格子外松手，格子收不到 pointerUp），取消拖拽，
-        -- 避免拖拽幻影方块残留在屏幕上跟随鼠标。仅对鼠标拖拽生效：
-        -- 触摸端 GetMouseButtonDown 恒为 false；触摸另用上方起拖指针检查兜底。
-        if ctx.inventory.dragCtx and ctx.inventory.dragCtx:IsDragging() and ctx.inventory.dragIsMouse and input and not input:GetMouseButtonDown(MOUSEB_LEFT) then
-            ctx.inventory.synthPickup = false
-            local data = ctx.inventory.dragCtx:GetDragData()
-            local target = data and data.fromTree and ctx.inventory.findDropTarget(ctx.inventory.dragCtx.cursorX_, ctx.inventory.dragCtx.cursorY_)
-                or (data and data.kind == "equip"
-                and (ctx.inventory.pointInWidget(ctx.view.page_skill, ctx.inventory.dragCtx.cursorX_, ctx.inventory.dragCtx.cursorY_)
-                    or ctx.inventory.pointInWidget(ctx.view.page_skill_tree, ctx.inventory.dragCtx.cursorX_, ctx.inventory.dragCtx.cursorY_)) and ctx.view.bagDropTarget or nil)
-            ctx.inventory.dragCtx:EndDrag(target)
         end
         if ctx.battle_events.retryCountdown then
             local rc = ctx.battle_events.retryCountdown
@@ -306,7 +250,7 @@ return function(M, ctx)
         end
     ]====]
         if GD.session.mode == "main" and GD.session.run == ctx.battle.run and ctx.battle.run.mode == "main"
-            and GD.main and GD.main.monsterAtlas and M.MonsterAtlasUI.Unlocked(GD.main.bestLayer)
+            and GD.main and GD.main.monsterAtlas and require("monster_atlas").Unlocked(GD.main.bestLayer)
             and (ctx.battle.state == "fighting" or ctx.battle.state == "break" or ctx.battle.state == "layerClear") then
             require("monster_atlas").Tick(GD.main.monsterAtlas, dt) -- 实际运行时间，不受战斗倍速影响
         end
@@ -443,8 +387,6 @@ return function(M, ctx)
         if pending.combatSync and pending.combatSync == GD.main then CloudSave.RequestCombatSync() end
         -- 同帧只提交最终显示；奖励、配装、被动和技能状态已在原回调即时更新。
         if pending.equip and not M.DeferBattleView("equip",M.RefreshEquip) then M.RefreshEquip() end
-        if pending.bag and not M.DeferBattleView("bag",M.RefreshBag) then M.RefreshBag() end
-        if pending.gemBag and not M.DeferBattleView("gemBag",M.RefreshGemBag) then M.RefreshGemBag() end
         if pending.autoStats and not M.DeferBattleView("autoStats",ctx.settings.refreshAutoStatsHud) then ctx.settings.refreshAutoStatsHud() end
         if pending.attr and not M.DeferBattleView("attr",M.RefreshAttr) then M.RefreshAttr() end
         if pending.top then

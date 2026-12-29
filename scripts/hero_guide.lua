@@ -266,9 +266,6 @@ function M.daily(id)
         return M.request(t.guide,{"rune_draw","查看召唤次数和消耗，再召唤符文"})
     end
     if t.route=="wing" then return M.request(t.guide,{"wing_train","核对材料后培养羽翼"}) end
-    if t.route=="bag" then
-        return M.request(1,{"bag_equipment","点开多余的装备，可分解获得灵晶"})
-    end
 end
 local function eligible(s,id,ctx,api)
     local st=s.st
@@ -347,19 +344,6 @@ local function locate(s,id,row,i,ctx)
         local skill=lessonSkill(row,i)
         local button=host:FindById(key)
         if not button or button.skillId~=skill.id or equipped(st,skill.slot) then return end
-    end
-    if key=="bag_equipment" then
-        local list=s.root:FindById("bag_list")
-        if not list or ctx.pageShown~="bag" then return end
-        local function equipment(p)
-            if p.entry_ and p.entry_.hero and p.entry_.kind=="equipment" then return visible(p) end
-            for _,child in ipairs(p.children or {}) do
-                local item,bounds=equipment(child)
-                if item then return item,bounds end
-            end
-        end
-        local item,bounds=equipment(list)
-        return item,bounds,line
     end
     local node,r=find(host,key)
     if not node and key:sub(1,10)=="camp_icon_" and ctx.pageShown=="camp" then
