@@ -5,6 +5,7 @@ local GD = require("gamedata")
 local GEO = require("gameui_layout")
 local Ride = require("ride_visual")
 local Generals = require("hero_general_view")
+local Motion = require("hero_motion_view")
 local W = GEO.W
 local HERO_X, HERO_W, HERO_H = GEO.HERO_X, GEO.HERO_W, GEO.HERO_H
 
@@ -327,7 +328,8 @@ return function(M, ctx)
                     and (current == config.attack or current == config.hurt)
                 local movingPlayer = who.__isPlayer and M.rt._playerMoving
                 -- 接敌最后一小段位移和起手可能同帧发生，已起手就先让攻击首帧出画。
-                local movingCanInterrupt = movingPlayer and (ctx.gameSpeed <= 1 or current ~= config.attack or spine:GetTrackTime(0) > 0)
+                local movingCanInterrupt = movingPlayer and not spine._skillWindup
+                    and (ctx.gameSpeed <= 1 or current ~= config.attack or spine:GetTrackTime(0) > 0)
                 if anim and current ~= anim and (not current or current == config.idle or current == config.move or monsterFinished
                     or (who.__isPlayer and (actionFinished or movingCanInterrupt))) then
                     local stopping = not who.__isPlayer and current == config.move and anim == config.idle
@@ -382,11 +384,18 @@ return function(M, ctx)
                 end
                 Generals.sync(ctx.view,M.rt,art and art.allies,M.CreateCombatPreview)
                 local pose={left=bodyCx-fit.boxW*fit.frac*scale,top=bottom-fit.targetH*scale}
+                -- 穿过首领时让金吒位于受击白闪和剑星之上，收招后恢复站位层。
+                local moving=art and art.motion~=nil or false
+                if moving~=(fit.inMotion or false) then
+                    pose.zIndex=moving and 3 or 0
+                    fit.inMotion=moving
+                end
                 if scale~=(fit.artScale or 1) then
                     pose.width,pose.height=fit.boxW*scale,fit.targetH*scale
                     fit.artScale=scale
                 end
                 ctx.view.heroSpine:SetStyle(pose)
+                Motion.sync(ctx.view,M.rt,bodyCx,bottom,fit.targetH*scale)
                 shieldCx, shieldFeetY = bodyCx, bottom   -- 护盾跟随身体（含出手位移/闪避）
     --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
                 if arenaTestActive and R.arenaMyName then
@@ -517,7 +526,7 @@ return function(M, ctx)
         core.events=events
         for _,name in ipairs({"onAttackImpact","onMonsterHurt","onKill","onUnitAttackStart",
             "onComboAttackStart","onAttackAnimationEnd","onUnitDodge","onPlayerHurt","onPlayerHeal",
-            "onShield","onSkillImpact","onRuneImpact","onSkillHeal","onActivePet","onCombatEffect","onBossSkill"}) do
+            "onShield","onSkillImpact","onRuneImpact","onSkillHeal","onActivePet","onCombatEffect","onHeroMotion","onBossSkill"}) do
             local prior,visual=events[name],assert(visuals[name])
             events[name]=function(...)
                 if prior then prior(...) end

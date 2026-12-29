@@ -99,11 +99,18 @@ function M.play(state,core,id,target,index,minor,spawn)
     if type(key)~="string" then return end
     local t=core.time or 0
     if not state.nextBurst then state.nextBurst={} end
+    local motion=state.motions and state.motions[id]
+    local sparkHeight
+    if motion and motion.cast then
+        -- 动作骨架已包含主光效，避免按首领身高放大命中剑星而遮住金吒。
+        if id==1080 and target.__isPlayer then return true end
+        minor,sparkHeight=true,motion.height*.65
+    end
     if minor or id==1050 and index and index%2==0 then
         -- 不让多段割草撑满公共池，单个渲染周期最多追加六处。
         if (state.sparks or 0)>=6 or #state.active>=24 then return end
         state.sparks=(state.sparks or 0)+1
-        if spawn(state,"wind_hit",target) then return true end
+        if spawn(state,"wind_hit",target,nil,false,sparkHeight) then return true end
         return
     end
     local angle=id==1030 and -38 or id==1060 and 32 or id==1070 and -16

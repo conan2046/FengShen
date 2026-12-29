@@ -2,6 +2,7 @@
 local GD = require("gamedata")
 local Audio = require("audio")
 local CloudSave = require("cloudsave")
+local Motion = require("hero_motion_view")
 
 return function(M, ctx)
     local api = {}
@@ -93,7 +94,11 @@ return function(M, ctx)
             end
             ctx.settings.refreshAutoStatsHud()
         end
-        ctx.battle.events.onUnitAttackStart = function(who)
+        ctx.battle.events.onUnitAttackStart = function(who,skillId,windup)
+            if M.rt and who.__isPlayer and skillId==1130 then
+                ctx.feedback.playAct(who,"skill",windup)
+                return
+            end
             if who.__isPlayer then
                 ctx.view.jinzhaPendingTarget = (M.rt and M.rt:frontMonster()) or (ctx.battle.action and ctx.battle.action.target)
             end
@@ -172,6 +177,9 @@ return function(M, ctx)
             else
                 M.SkillEffects.Impact(ctx.view.skillEffects,{familyId=family},target)
             end
+        end
+        ctx.battle.events.onHeroMotion=function(cast,target)
+            Motion.start(ctx.view,M.rt,cast,M.SkillEffectPose(cast.s.id==1050 and target or ctx.battle.player))
         end
         ctx.battle.events.onCombatEffect=function(id,target,index,minor)
             M.SkillEffects.CombatEffect(ctx.view.skillEffects,ctx.battle,id,target,index,minor)

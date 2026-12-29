@@ -37,6 +37,7 @@ end
 
 function M.Clear(state)
     if not state then return end
+    if state.motions then require("hero_motion_view").reset(state,true) end
     for _,e in ipairs(state.active) do e.widget:Destroy() end
     for _,list in pairs(state.pool) do for _,w in ipairs(list) do w:Destroy() end end
     state.active,state.pool,state.count = {},{},0
@@ -47,6 +48,7 @@ end
 -- 换波只回收活动效果；场景仍在时保留控件，避免下一波命中帧集中重建。
 function M.Reset(state)
     if not state then return end
+    if state.motions then require("hero_motion_view").reset(state) end
     for i=#state.active,1,-1 do release(state,i) end
     state.held,state.nextBurst,state.sparks=nil,nil,0
 end
@@ -214,6 +216,7 @@ local function place(state,e)
         -- 保留原始锚点；高特效缩小以留出顶部技能名区域，不把落点整体挪走。
         scale = math.min(scale,math.max(40,anchorY-80)/math.max(1,cfg.oy))
         scale = scale*(cfg.displayScale or M.attackScale)
+        if e.maxHeight then scale=math.min(scale,e.maxHeight/cfg.h) end
         -- 落地帧使用同一画布/缩放，只把原始落点放到目标脚底。
         if cfg.groundFromFrame and (e.frame or 1)>=cfg.groundFromFrame then anchorY=pose.feet end
         w,h = cfg.w*scale,cfg.h*scale
@@ -244,7 +247,7 @@ local function frame(e,index)
     e.frame = index
 end
 
-local function spawn(state,key,target,source,hidden)
+local function spawn(state,key,target,source,hidden,maxHeight)
     if not state or not M.clips[key] or not state.pose(target) then return end
     if #state.active >= state.limit then
         local i=1
@@ -271,7 +274,7 @@ local function spawn(state,key,target,source,hidden)
             objectFit="contain",pointerEvents="none",zIndex=2,flipX=key=="slash_f",flipY=false,visible=false}
         state.scene:AddChild(widget)
     end
-    local e={widget=widget,key=key,target=target,source=source,elapsed=0,shown=not hidden}
+    local e={widget=widget,key=key,target=target,source=source,elapsed=0,shown=not hidden,maxHeight=maxHeight}
     state.active[#state.active+1]=e
     if hidden then widget:SetVisible(false) end
     frame(e,1)

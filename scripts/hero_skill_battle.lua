@@ -1045,6 +1045,9 @@ function M.impact(core,cast,target)
             x.motion={start=t,origin=origin,delta=delta,wave=core.wave,duration=duration}
         end
     end
+    if not x.parent and core.realtimePosition and (id==1050 or id==1070 or id==1080) then
+        core:emit("onHeroMotion",cast,target)
+    end
     if not x.parent and (id==1090 or id==1110 or id==1120 or id==1140) then
         core:emit("onCombatEffect",id,core.player)
     end
