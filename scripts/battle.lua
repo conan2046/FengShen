@@ -1558,7 +1558,7 @@ function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical,
             self.player.healRefund = nil
         end
         self.player.hitFlash = self.g.hitFlashSec
-        if self.realtimePosition then self.realtimePosition:knockback(target, dmg) end
+        if self.realtimePosition then self.realtimePosition:knockback(target, dmg, context, srcMon) end
         self:emit("onPlayerHurt", math.floor(dmg), srcName, critical == true)
         if srcMon then
             srcMon.playerShieldAbsorbed = shieldAbsorbed
@@ -1575,9 +1575,10 @@ function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical,
         if srcIsPlayer and self.run and self.run.mode == "main" and self.data.AdBuffSeconds("damage") > 0 then
             dmg = math.floor(dmg * 1.5)
         end
+        if target.campaign then dmg=require("hero_campaign_combat").limitDamage(target,dmg,self.time) end
         target.hp = target.hp - dmg
         target.hitFlash = self.g.hitFlashSec
-        if self.realtimePosition then self.realtimePosition:knockback(target, dmg) end
+        if self.realtimePosition then self.realtimePosition:knockback(target, dmg, context, srcMon) end
         self:emit("onDamage", target, math.floor(dmg), srcName, srcIsPlayer == true)
         self:emit("onMonsterHurt", target, math.floor(dmg), srcName, critical == true)
         if target.hp <= 0 then
