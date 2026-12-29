@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>封神 · 活动入口与在线奖励</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf4fa;color:#143756;font:15px/1.65 "Microsoft Yahei",sans-serif}
+main{display:flex;align-items:flex-start;justify-content:center;gap:32px;padding:20px}
+aside{position:sticky;top:30px;width:285px;flex:none}small{color:#56728a;letter-spacing:1px}h1{margin:6px 0 4px;font-size:26px}
+p{margin:6px 0 16px}section{padding:16px 0;border-top:1px solid #c6d7e4}
+nav{display:flex;gap:8px;margin:8px 0 12px}
+button,a{font:inherit;color:#1e527f}button{border:1px solid #b8ccda;background:white;border-radius:8px;padding:7px 15px;cursor:pointer}
+button[aria-pressed="true"]{background:#235589;color:white;border-color:#235589}
+button:focus-visible,a:focus-visible{outline:3px solid #f49531;outline-offset:2px}
+.icon{display:flex;gap:12px;align-items:center}.icon img{background:#e0edf6;border-radius:10px}
+.icon small{display:block;font-size:13px;letter-spacing:0}
+figure{position:relative;margin:0;line-height:0;width:min(720px,calc((100vh - 40px)*.5625),100%);flex:none;box-shadow:0 6px 26px #183d6225}
+figure.real{width:720px}figure img{width:100%;height:auto}
+#hot{position:absolute;left:85%;top:34.84375%;width:13.33333%;height:7.96875%;padding:0;background:none;border:none}
+#hot.close{left:82.77778%;top:13.515625%;width:8.05556%;height:4.53125%}
+#hot:hover{box-shadow:0 0 0 2px #f29725}#hint{color:#274f70;min-height:50px}
+@media(max-width:1080px){main{justify-content:flex-start}}
+@media(max-width:740px){main{flex-direction:column;padding:12px;gap:12px}aside{width:100%;position:static}h1{font-size:21px}aside>small,.explain{display:none}section{padding:8px 0}nav{margin:4px 0}#hint{min-height:0;margin:4px 0}figure{width:min(100%,720px)}}
+</style>
+</head>
+<body>
+<main>
+<aside>
+<small>封神　/　界面效果图</small>
+<h1>活动入口与在线奖励</h1>
+<p class="explain">每列最多 6 个入口，满列后向左换列。两列共用一张底框。</p>
+<section>
+<strong>可见活动数</strong>
+<nav aria-label="活动数量"><button data-count="6">6 项</button><button data-count="7">7 项</button><button data-count="9" aria-pressed="true">9 项</button></nav>
+<p id="hint" aria-live="polite">点击右列第 3 个沙漏，查看在线奖励。</p>
+<button id="toggle">查看在线奖励</button>
+</section>
+<section class="icon"><img src="在线奖励图标.png" width="50" height="50" alt="在线奖励沙漏"><div><a href="在线奖励图标.png">透明图标原图</a><small>50 × 50 像素</small></div></section>
+<section><button id="size" aria-pressed="false">查看 720 × 1280 原图</button></section>
+<small>仅演示入口与返回，不发奖，不写存档。</small>
+</aside>
+<figure><img id="page" width="720" height="1280" src="活动入口.png" alt="活动入口，右边六项左边三项"><button id="hot" aria-label="在线奖励"></button></figure>
+</main>
+<script>
+const byId=id=>document.getElementById(id),page=byId('page'),hot=byId('hot'),toggle=byId('toggle'),size=byId('size')
+const tabs=[...document.querySelectorAll('[data-count]')],paths={6:'活动入口-六项.png',7:'活动入口-七项.png',9:'活动入口.png'}
+let count=9,open=false
+function show(n,on){
+  count=n;open=on
+  for(const b of tabs)b.setAttribute('aria-pressed',String(+b.dataset.count===n))
+  page.src=on?'在线奖励.png':paths[n]
+  page.alt=on?'七档在线奖励，每天合计一千封神石':'活动侧栏，当前显示'+n+'项'
+  hot.classList.toggle('close',on)
+  toggle.textContent=on?'返回活动栏':'查看在线奖励'
+  hot.setAttribute('aria-label',toggle.textContent)
+  byId('hint').textContent=on?'点击右上角关闭键，返回刚才选择的活动栏。':'点击右列第 3 个沙漏，查看在线奖励。'
+}
+for(const b of tabs)b.onclick=()=>show(+b.dataset.count,false)
+toggle.onclick=hot.onclick=()=>show(count,!open)
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open)show(count,false)})
+size.onclick=()=>{
+ const real=page.parentElement.classList.toggle('real')
+ size.textContent=real?'适应窗口':'查看 720 × 1280 原图'
+ size.setAttribute('aria-pressed',String(real))
+}
+show(9,false)
+</script>
+</body>
+</html>
