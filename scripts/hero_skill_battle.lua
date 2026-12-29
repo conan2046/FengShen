@@ -1062,6 +1062,7 @@ function M.impact(core,cast,target)
         x.rageRune,x.rageMax,x.surge=special and v or 0,max,0
     elseif id==1130 then
         summon(core,x,s,a,special and v or 0,max)
+        if max and v==1133 then core:emit("onCombatEffect","pagoda",core.player) end
     else
         if id==1020 and not x.parent then
             local strong=v==1022 and special
@@ -1091,7 +1092,14 @@ function M.impact(core,cast,target)
             end
             for _,m in ipairs(core.monsters) do
                 if near(m,center,radius) and strike(core,x,cast,m,scale,eid) then
-                    core:emit("onCombatEffect",id,m,index,shown or x.parent~=nil)
+                    -- 传奇神将只在本次出手首次命中时播放专属效果，后排和后续段沿用剑星。
+                    if x.parent and not shown and not cast.generalHit and (x.role==11 or x.role==12) then
+                        cast.generalHit=true
+                        local key=x.role==12 and "thunderbolt" or x.swingLeft and "cleave_left" or "cleave"
+                        core:emit("onCombatEffect",key,m,index)
+                    else
+                        core:emit("onCombatEffect",id,m,index,shown or x.parent~=nil)
+                    end
                     shown=true
                     if id==1100 then stun(core,x,a,m,1+(v==1101 and special and (max and 1 or .5) or 0)) end
                     if id==1070 and m.rt and m.tier~="boss" and not core.arena

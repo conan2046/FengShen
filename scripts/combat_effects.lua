@@ -8,13 +8,14 @@ local arts = {
 
 function M.register(clips)
     -- 720 宽实显帧，按可见高度和帧图原比例缩放。脚底特效用图内落点对齐。
-    local function add(key,sheet,w,h,pivot,seconds,layer,scale)
+    local function add(key,sheet,w,h,pivot,seconds,layer,scale,n)
+        n=n or 8
         local legacy=sheet:find("/",1,true)
         local prefix=legacy and "effect" or key
         local keys={}
-        for i=1,8 do keys[i]=prefix.."_0"..i end
+        for i=1,n do keys[i]=prefix.."_0"..i end
         clips[key]={src="image/skill/"..(legacy and sheet or "arts/"..sheet)..".sprite.json",
-            w=w,h=h,keys=keys,n=8,step=seconds/8,layer=layer,scale=scale,pivot=pivot}
+            w=w,h=h,keys=keys,n=n,step=seconds/n,layer=layer,scale=scale,pivot=pivot}
     end
     add("arc", "blade", 140, 108, 0.5, 0.24, 2, 1.18)
     add("spin", "blade", 154, 126, 0.5, 0.3, 2, 1.4)
@@ -27,6 +28,9 @@ function M.register(clips)
     add("rally", "command", 130, 79, 0.68, 0.65, -1, 1.8)
     add("restore", "command", 122, 128, 0.74, 0.68, -1, 1.7)
     add("summon", "call", 158, 165, 0.76, 0.72, -1, 1.95)
+    add("cleave", "general_forms", 137, 74, 0.5, 0.33, 2, 1.4)
+    add("thunderbolt", "general_forms", 96, 168, 0.85, 0.35, 2, 1.1, 7)
+    add("pagoda", "general_forms", 124, 152, 0.74, 0.81, -1, 1.95, 9)
     add("ascend", "call", 78, 166, 0.86, 0.6, -1, 1)
     add("flame", "flame/skill_304_sf1_hit", 146, 161, 0.62, 0.35556, 2, 1.28)
     add("frost", "elements", 126, 89, 0.74, 0.38, 2, 1.14)
@@ -91,7 +95,7 @@ end
 
 function M.play(state,core,id,target,index,minor,spawn)
     if not state or not target then return end
-    local key=arts[id] or id
+    local key=id=="cleave_left" and "cleave" or arts[id] or id
     if type(key)~="string" then return end
     local t=core.time or 0
     if not state.nextBurst then state.nextBurst={} end
@@ -105,6 +109,7 @@ function M.play(state,core,id,target,index,minor,spawn)
     local angle=id==1030 and -38 or id==1060 and 32 or id==1070 and -16
         or id==1020 and -42 or id==1050 and index and index%4==3 and 55 or 0
     local e=burst(state,key,target,t,angle,spawn)
+    if e and key=="cleave" then e.widget:SetFlipX(id=="cleave_left") end
     if e and key=="arc" then e.sweep=target.__isPlayer and -1 or 1 end
     if id==1030 or id==1060 then
         if target.heroWound then burst(state,"wound",target,t,0,spawn) end
