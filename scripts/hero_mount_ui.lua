@@ -4,6 +4,7 @@ local Book=require('hero_gear_battle')
 local Mount=require('hero_mount')
 local T=require("hero_trinket")
 local mounts=Mount.cfg.looks
+local bagName='仙乘阁'
 local positions=require('ride_positions')
 local Ride=require("ride_visual")
 local UI=require('urhox-libs/UI')
@@ -274,7 +275,7 @@ function details(c,help)
         return
     end
     require("hero_help_ui").show(c.opt,610,function(h)return popup(c,"坐骑说明",h)end,{
-        {"解锁与乘骑","在马厩选择坐骑，消耗同名坐骑解锁。","解锁后，点击坐骑名称右侧的乘骑按钮即可乘骑。",
+        {"解锁与乘骑","在"..bagName.."选择坐骑，消耗同名坐骑解锁。","解锁后，点击坐骑名称右侧的乘骑按钮即可乘骑。",
             "紫霞莲台可从狩猎绘章收集奖励获得。解锁后，点击左上方升星，每次消耗一枚，最高五星。",
             "已解锁坐骑的收集属性同时生效。",c.hint or "默认御剑不增加收集属性。"},
         {"喂养与突破","喂养提升共享等级，突破需消耗裂界灵核。",
@@ -655,7 +656,7 @@ function render(c)
     if page=='bag' then bagpage(c,p)
     else equip(c,p) end
     if previous then previous:Destroy() end
-    S.titlePlate(p,page=='bag' and '马厩' or '坐骑',360,50,214,35,53)
+    S.titlePlate(p,page=='bag' and bagName or '坐骑',360,50,214,35,53)
     Skin.art(p,'phb_btn_01',54,49,46,46)
     hot(p,'help',54,49,89,85,function() details(c,true) end)
     local navY=h-46
@@ -664,7 +665,7 @@ function render(c)
         c.root:Destroy()
         c.onClose()
     end,navY)
-    for i,t in ipairs({{'equip','坐骑'},{'bag','马厩'}}) do
+    for i,t in ipairs({{'equip','坐骑'},{'bag',bagName}}) do
         local x=F.tabX(i,2)
         F.bottomTab(p,x,navY,t[2],page==t[1],false)
         hot(p,'tab_'..t[1],x,navY,160,76,function()

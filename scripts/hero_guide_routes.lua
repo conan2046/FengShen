@@ -94,7 +94,7 @@ building(339,camp,"power","器灵","spirit_forge","铸造太古器灵，解锁�
 building(934,camp,"power","器灵","spirit_train","洗炼、铸造积累熟练度")
 building(939,camp,"mark","铭印","rift_mark_mastery","打开专精，查看部位与技能效果")
 building(948,town,"library","藏经楼","yx_library_tab3","收集绘卷，集齐领奖")
-building(952,camp,"mount","坐骑","mount_tab_bag","到马厩查看坐骑","mount_look_*","选择坐骑查看解锁或升星条件",
+building(952,camp,"mount","坐骑","mount_tab_bag","到仙乘阁查看坐骑","mount_look_*","选择坐骑查看解锁或升星条件",
     "mount_tab_equip","返回坐骑页","mount_food","喂养可提升坐骑共享等级")
 add(14,"rift_back","已选好猎物，返回秘境","rift_challenge","挑战秘境有机会遇到猎物")
 
