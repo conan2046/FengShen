@@ -482,8 +482,14 @@ return function(M, ctx)
                 sp._hurtMixName = animName
             end
             local realtimePlayerAttack = M.rt and who.__isPlayer and animName == playerAnim.attack
+            local realtimeMonster = M.rt and not who.__isPlayer and who.rt
+            local monsterAttack = realtimeMonster and animName == GD.cfg.monsters.spine.animMonster.attack
             local fastAttack = realtimePlayerAttack and ctx.gameSpeed > 1
-            if realtimePlayerAttack then
+            if monsterAttack then
+                -- 接敌与出手可发生在同一帧，攻击起手不混入上一帧的跑姿。
+                local previous = sp._currentAnimation
+                if previous then sp:SetMix(previous, animName, 0) end
+            elseif realtimePlayerAttack then
                 local previous = sp._currentAnimation or playerAnim.idle
                 if previous == playerAnim.idle or previous == playerAnim.move or previous == playerAnim.attack then
                     -- 倍速下默认混合可能只剩一帧，把上一动作的持枪姿势叠在攻击起手上。
@@ -491,12 +497,12 @@ return function(M, ctx)
                 end
             end
             sp:SetAnimation(animName, false)
-            -- 即时制主角动作结束后由当前位移决定后续动画，避免提前排入过期的待机。
-            if not (M.rt and who.__isPlayer) then
+            -- 即时制在动作完成后按当时的接敌和移动状态收招，不预排旧的跑步动画。
+            if not (M.rt and who.__isPlayer) and not realtimeMonster then
                 sp:AddAnimation(api.locomotionAnimation(who), true)
             end
             -- 立即应用切入后的姿势，避免本帧继续渲染上一动作。
-            if hurt or fastAttack then sp:Update(0) end
+            if hurt or fastAttack or monsterAttack then sp:Update(0) end
         end)
     end
 

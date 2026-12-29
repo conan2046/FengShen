@@ -139,7 +139,8 @@ return function(M, ctx)
                     left = HERO_X+HERO_W/2+m.rt.laneRel-m._lay.w/2
                 end
                 m._rtLaneCurrentX = left
-                m._rtVisualMoving = m.rt.laneMoving == true
+                -- 到达射程后，车道排位的微调不再触发跑步和脚步起伏。
+                m._rtVisualMoving = m.rt.laneMoving == true and not m.rt.engaged
                 m._rtLaneX = math.floor(left)
                 m._rtLaneY = top
             end
@@ -309,10 +310,12 @@ return function(M, ctx)
                 local config = who.__isPlayer and GD.cfg.monsters.spine.animPlayer or GD.cfg.monsters.spine.animMonster
                 local current = spine._currentAnimation
                 local actionFinished = current and spine._completedAnimation == current
+                local monsterFinished = not who.__isPlayer and who.rt and actionFinished
+                    and (current == config.attack or current == config.hurt)
                 local movingPlayer = who.__isPlayer and M.rt._playerMoving
                 -- 接敌最后一小段位移和起手可能同帧发生，已起手就先让攻击首帧出画。
                 local movingCanInterrupt = movingPlayer and (ctx.gameSpeed <= 1 or current ~= config.attack or spine:GetTrackTime(0) > 0)
-                if anim and current ~= anim and (not current or current == config.idle or current == config.move
+                if anim and current ~= anim and (not current or current == config.idle or current == config.move or monsterFinished
                     or (who.__isPlayer and (actionFinished or movingCanInterrupt))) then
                     if movingPlayer and current then spine:SetMix(current, anim, 0) end
                     spine:SetAnimation(anim, true)
