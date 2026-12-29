@@ -90,8 +90,6 @@ function M.Destroy(s)
     for _,pool in pairs(s.swordPool or {}) do for _,w in ipairs(pool) do w:Destroy() end end
     for _,pool in pairs(s.trailPool or {}) do for _,w in ipairs(pool) do w:Destroy() end end
     for _,w in ipairs(s.shieldSwords or {}) do w:Destroy() end
-    for _,w in ipairs(s.echoes or {}) do w:Destroy() end
-    for _,w in ipairs(s.echoTrails or {}) do w:Destroy() end
 end
 
 local function makeCombatSword(s, family, scale)
@@ -147,57 +145,13 @@ local function warmCombat(s)
     end
 end
 
--- 剑影只跟随真实弹体展开、收束，不另建弹道，不参与目标分配或命中。
 local cold={[1020]=true,[1050]=true,[1080]=true,[1090]=true,[1120]=true,[1150]=true}
-local fan={[1040]=2,[1050]=2,[1060]=2,[1070]=2,[1080]=2,[1100]=2,[1130]=4,[1140]=4,[1150]=4}
-local function spread(s,p,id,layout,x,y,angle,size,used)
-    local count=fan[id] or 0
-    if count==0 or used>=8 then return used end
-    local t=math.min(1,p.time/math.max(.01,p.volley.cfg.duration))
-    local open=math.sin(t*math.pi)
-    if open<.08 then return used end
-    local a=math.rad(angle)
-    local dx,dy=math.cos(a),math.sin(a)
-    for i=1,math.min(count,8-used) do
-        used=used+1
-        local w=s.echoes[used]
-        if not w then
-            w=makeCombatSword(s,0,1.8)
-            s.echoes[used]=w
-            -- 两翼用暖色剑气勾出方向，浅色战斗背景下仍能看清剑尖。
-            s.echoTrails[used]=makeCombatTrail(s,1,1.8)
-        end
-        local rank=(i+1)//2
-        local sign=i%2==0 and 1 or -1
-        local lateral=sign*rank*open*46
-        local back=rank*open*size*.5
-        local width=size*(1-.08*rank)
-        local height=width*33/193
-        local cx,cy=x-dx*back-dy*lateral,y-dy*back+dx*lateral
-        local dir=angle+sign*rank*14*(1-2*t)
-        moveCombatVisual(w,layout,cx-width/2,cy-height/2,width,height,dir)
-        local trail=s.echoTrails[used]
-        local rad=math.rad(dir)
-        local tw=width*1.36
-        moveCombatVisual(trail,layout,cx-tw/2-width*.87*math.cos(rad),
-            cy-tw*.1-width*.87*math.sin(rad),tw,tw*.2,dir)
-        if used>s.echoCount then
-            w:SetVisible(true)
-            trail:SetVisible(true);trail:Play('effect',{loop=true})
-        end
-    end
-    return used
-end
 
 function M.SyncCombat(s,rt,heroX,groundY)
     if not s or not rt or not rt.swords then return end
     warmCombat(s)
     s.combatWidgets=s.combatWidgets or {}
     s.combatTrails=s.combatTrails or {}
-    s.echoes=s.echoes or {}
-    s.echoTrails=s.echoTrails or {}
-    s.echoCount=s.echoCount or 0
-    local used=0
     local seen={}
     local sceneLayout = #rt.swords.active > 0 and s.scene:GetAbsoluteLayout()
     local origin = #rt.swords.active > 0 and rt:screenOrigin() or 0
@@ -206,20 +160,19 @@ function M.SyncCombat(s,rt,heroX,groundY)
         local w=s.combatWidgets[p.id]
         local art=p.volley.art
         local id=art and art.s.id or p.volley.visualSkill
-        local family=p.volley.cfg.familyId or (id and (cold[id] and 5 or 1))
+        local family=p.side and 1 or p.volley.cfg.familyId or (id and (cold[id] and 5 or 1))
         local scale=id and (family==5 and 2.0 or 1.8) or p.volley.cfg.scale
         local size=55*scale
         local height=size*33/193
         if not w then
-            local key=tostring(family or 0)..':'..tostring(scale)
+            local key=p.side and 'side' or tostring(family or 0)..':'..tostring(scale)
             local pool=s.swordPool[key]
-            w=(pool and table.remove(pool)) or makeCombatSword(s,family,p.volley.cfg.scale)
+            w=(pool and table.remove(pool)) or makeCombatSword(s,p.side and 0 or family,scale)
             w._combatPoolKey=key;w:SetVisible(true);s.combatWidgets[p.id]=w
         end
         local x,angle=p.x-origin,p.angle
         if p.volley.mirrorX then x,angle=p.volley.mirrorX-x,180-angle end
         moveCombatVisual(w,sceneLayout,heroX+x-size/2,groundY+p.y-height/2,size,height,angle)
-        if id then used=spread(s,p,id,sceneLayout,heroX+x,groundY+p.y,angle,size,used) end
         if family then
             local trail=s.combatTrails[p.id]
             local tw=size*1.35
@@ -227,7 +180,7 @@ function M.SyncCombat(s,rt,heroX,groundY)
             if not trail then
                 local key=w._combatPoolKey
                 local pool=s.trailPool[key]
-                trail=(pool and table.remove(pool)) or makeCombatTrail(s,family,p.volley.cfg.scale)
+                trail=(pool and table.remove(pool)) or makeCombatTrail(s,family,scale)
                 trail._combatPoolKey=key;trail:SetVisible(true);trail:Play('effect',{loop=true});s.combatTrails[p.id]=trail
             end
             local radians=math.rad(angle)
@@ -238,11 +191,6 @@ function M.SyncCombat(s,rt,heroX,groundY)
                 groundY+p.y-th/2-offset*math.sin(radians),tw,th,angle)
         end
     end
-    for i=used+1,s.echoCount do
-        s.echoes[i]:SetVisible(false)
-        s.echoTrails[i]:Stop();s.echoTrails[i]:SetVisible(false)
-    end
-    s.echoCount=used
     for id,w in pairs(s.combatWidgets) do
         if not seen[id] then
             w:SetVisible(false);local pool=s.swordPool[w._combatPoolKey] or {}

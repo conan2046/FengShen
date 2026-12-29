@@ -482,6 +482,8 @@ function M:swordHit(projectile, target)
     local core, volley = self.core, projectile.volley
     if not target or not target.alive or not core.player or core.player.hp<=0 then return end
     if volley.art then
+        -- 一轮神通只施放一次。侧剑先到不挪动技能中心，主目标提前死亡才由其余剑接续。
+        if volley.art.done or (projectile.side and volley.primary.alive and volley.primary.rt) then return end
         HeroSkills.impact(core,volley.art,target)
         return
     end
