@@ -2,7 +2,6 @@
 local UI = require("urhox-libs/UI")
 local HeroHome = require("hero_home")
 local GD = require("gamedata")
-local BalanceSim = require("balance_sim")
 local ConfigPack = require("hero_config_pack")
 local CloudSave = require("cloudsave")
 
@@ -157,7 +156,7 @@ return function(M, ctx)
             return
         end
         -- 即时制不再运行极限试炼后台；暂停而不丢弃已有挑战状态。
-        if not ctx.battleTestActive and not M.rt then
+        if not M.rt then
             local ended = M.TrialBackground.Update(dt)
             if ended then
                 ctx.common.gameToast(string.format("后台极限挑战已结束，第%d层第%d波，纪录已保存。", ended.layer, ended.wave))
@@ -179,22 +178,6 @@ return function(M, ctx)
                     ctx.view.taskRows[1].activate(true)
                 end
             else ctx.view.autoClaimCode=nil end
-        end
-        if ctx.simulation.balanceJob then
-            local job = ctx.simulation.balanceJob
-            if not job.current then
-                job.current = BalanceSim.StartCuratedOne(job.index, { trace = true, pointBudget = job.pointBudget })
-            end
-            local done, m = BalanceSim.StepCuratedOne(job.current)
-            if done then
-                job.results[#job.results + 1] = m
-                job.current = nil
-                job.index = job.index + 1
-                if job.index > job.endIndex then
-                    ctx.simulation.balanceJob = nil
-                    M.showBalanceResults(job.results, job.batch, job.pointBudget)
-                end
-            end
         end
         if ctx.battle_events.retryCountdown then
             local rc = ctx.battle_events.retryCountdown
@@ -299,7 +282,7 @@ return function(M, ctx)
         M.LuaTween.Update(dt)
         ConfigPack.update()
         scrollCheck=scrollCheck-dt
-        if scrollCheck<=0 and GD.offlineSessionActive and GD.session.mode=="main" and not ctx.battleTestActive then
+        if scrollCheck<=0 and GD.offlineSessionActive and GD.session.mode=="main" then
             scrollCheck=1
             local st=GD.main.heroResources
             if st and st.gear and st.gear.rift then
@@ -321,7 +304,7 @@ return function(M, ctx)
             for _,receipt in ipairs(rewards) do ctx.common.showHeroRewards(true,receipt) end
         end
         -- 波间才消费掉落，其他页面不抢焦点。手选装备仍逐件确认。
-        if M.EquipmentUI and M.rt and GD.session.mode=='main' and not ctx.battleTestActive
+        if M.EquipmentUI and M.rt and GD.session.mode=='main'
             and (M.rt.state=='advance' or M.rt.state=='stageClear' or M.rt.state=='bossReady')
             and M.CanShowDrops() then
             local hero=M.UsesHeroGear()
@@ -413,7 +396,7 @@ return function(M, ctx)
         if M.powerBanner then M.CombatPowerBanner.Update(M.powerBanner,dt) end
         local phase=M.rt and M.rt.state
         if not reserved and phase=="combat" and ctx.battle and ctx.battle.heroGear
-            and not ctx.battleTestActive and GD.session.mode=="main"
+            and GD.session.mode=="main"
             and GD.CanPrepareDrop(dt,time:GetElapsedTime()-frameStart) then
             reserved=require("hero_gear_battle").prepareDrop(require("hero_compare").pendingId)
         end

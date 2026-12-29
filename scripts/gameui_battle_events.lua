@@ -15,26 +15,14 @@ return function(M, ctx)
             if not target.__isPlayer then Audio.PlaySfx("attack_basic") end
             M.PauseImpact(who, target, critical, action)
         end
-        ctx.battle.events.onWave = function(w, tier, mons)
+        ctx.battle.events.onWave = function()
             M.ApplyGmHitStopForWave() -- 只在新波次读取已确认的值，当前波不受编辑影响。
-            if not ctx.battleTestActive then
-                ctx.autoWaveDamage = 0
-            end
+            ctx.autoWaveDamage = 0
             ctx.actors.rebuildMonsters(); M.RefreshTop()
-            if ctx.battleTestActive then
-                local names = {}
-                for _, mon in ipairs(mons or {}) do names[#names + 1] = string.format("%s 生命%s 攻击%s 防御%s",
-                    mon.name, GD.fmtNum(mon.maxHp), GD.fmtNum(mon.atk), GD.fmtNum(mon.def)) end
-                ctx.simulation.appendBattleTestLog(string.format("第%d波开始（%s）：%s", w, GD.waveTypeLabel(tier), table.concat(names, "；")))
-            end
         end
         -- 房内增援只增加新怪物，不重建场景或重置整房伤害统计。
         ctx.battle.events.onReinforce = ctx.actors.appendMonsters
         ctx.battle.events.onMonsterHurt = function(m, dmg, sourceName, critical)
-            if ctx.battleTestActive then
-                ctx.simulation.appendBattleTestLog(string.format("%s 对 %s 造成 %s 点伤害，剩余生命 %s/%s",
-                    sourceName or "我方", m.name, GD.fmtNum(dmg), GD.fmtNum(math.max(0, m.hp)), GD.fmtNum(m.maxHp)))
-            end
             if m._w and m._w:IsVisible() then
                 -- 致命伤紧接着就会切到死亡轨道，跳过会被覆盖的受击和待机动画。
                 if not M.ContinuousMonsterDeath(m) then ctx.feedback.playAct(m, "hurt") end
@@ -44,7 +32,7 @@ return function(M, ctx)
             end
         end
         ctx.battle.events.onDamage = function(m, dmg, sourceName, fromPlayer)
-            if not ctx.battleTestActive and fromPlayer then
+            if fromPlayer then
                 ctx.autoWaveDamage = ctx.autoWaveDamage + math.max(0, dmg or 0)
             end
         end
@@ -56,7 +44,7 @@ return function(M, ctx)
             end
         end
         ctx.battle.events.onKill = function(m)
-            if not ctx.battleTestActive and not ctx.view.activity then
+            if not ctx.view.activity then
                 GD.RecordMainRankEvent("kills")
                 ctx.settings.applyConfiguredAutoBuild(ctx.battle.run)
                 local stats = GD.main.autoPushStats or { deaths = 0, kills = 0 }
@@ -65,7 +53,6 @@ return function(M, ctx)
                 GD.RequestCombatSave(ctx.battle.run)
                 ctx.settings.refreshAutoStatsHud()
             end
-            ctx.simulation.appendBattleTestLog("击败 " .. m.name)
             -- 击杀反馈：尸体淡出隐藏（不再残留挡画面）
             -- 属性点奖励已加到 run.free 并即时刷新面板数字，不额外做绿色飘字（易与治疗/伤害混淆）
             if m._w and m._w:IsVisible() then
@@ -92,31 +79,23 @@ return function(M, ctx)
             M.RefreshAttr()
             M.RefreshTop()
         end
-        ctx.battle.events.onWaveClear = function(w)
-            if not ctx.battleTestActive then
-                local rounds = math.max(1, math.floor(tonumber(ctx.battle.waveRound) or 0))
-                ctx.autoWaveDamagePerRound = math.floor(ctx.autoWaveDamage / rounds)
-                local stats = GD.main.autoPushStats or { deaths = 0, kills = 0 }
-                GD.main.autoPushStats = stats
-                stats.lastWaveDamagePerRound = ctx.autoWaveDamagePerRound
-                GD.RequestCombatSave(ctx.battle.run)
-                if GD.session.mode == "main" then GD.UploadCounterRank("kills") end
-                if GD.main.cloudSaveMode == "wave" then
-                    if M.rt and M.frameRefreshPending then M.frameRefreshPending.combatSync = GD.main
-                    else CloudSave.Push("auto") end
-                end
-                ctx.settings.refreshAutoStatsHud()
+        ctx.battle.events.onWaveClear = function()
+            local rounds = math.max(1, math.floor(tonumber(ctx.battle.waveRound) or 0))
+            ctx.autoWaveDamagePerRound = math.floor(ctx.autoWaveDamage / rounds)
+            local stats = GD.main.autoPushStats or { deaths = 0, kills = 0 }
+            GD.main.autoPushStats = stats
+            stats.lastWaveDamagePerRound = ctx.autoWaveDamagePerRound
+            GD.RequestCombatSave(ctx.battle.run)
+            if GD.session.mode == "main" then GD.UploadCounterRank("kills") end
+            if GD.main.cloudSaveMode == "wave" then
+                if M.rt and M.frameRefreshPending then M.frameRefreshPending.combatSync = GD.main
+                else CloudSave.Push("auto") end
             end
-            ctx.simulation.appendBattleTestLog("清理完第" .. w .. "波")
+            ctx.settings.refreshAutoStatsHud()
         end
         ctx.battle.events.onUnitAttackStart = function(who)
             if who.__isPlayer then
                 ctx.view.jinzhaPendingTarget = (M.rt and M.rt:frontMonster()) or (ctx.battle.action and ctx.battle.action.target)
-            end
-            if ctx.battleTestActive then
-                local target = ctx.battle.action and ctx.battle.action.target
-                ctx.simulation.appendBattleTestLog((who.__isPlayer and "玩家" or who.name) .. " 对 " ..
-                    (target and (target.__isPlayer and "玩家" or target.name) or "目标") .. " 发动普攻")
             end
             ctx.feedback.playAct(who, "attack")
             -- 即时制：出手瞬间给攻击者一段短前冲（sin 半波），让双方各自独立 CD
@@ -138,64 +117,32 @@ return function(M, ctx)
             end
         end
         ctx.battle.events.onCounter = function(counterer, target)
-            if ctx.battleTestActive then ctx.simulation.appendBattleTestLog((counterer.__isPlayer and "玩家" or counterer.name) ..
-                " 反击 " .. (target and (target.__isPlayer and "玩家" or target.name) or "攻击者")) end
             if counterer then ctx.feedback.playAct(counterer, "attack") end
-        end
-        ctx.battle.events.onCombo = function(who)
-            local message = (who and who.__isPlayer and "玩家" or "单位") .. "触发连击（追加普攻）"
-            ctx.simulation.appendBattleTestLog(message)
-            if not ctx.battleTestActive and ctx.view.logLabel then ctx.view.logLabel:SetText(message) end
         end
         ctx.battle.events.onCritical = function(who, target, dmg, action)
             ctx.feedback.showCombatIcon(who, "crittext", action)
-            local attacker = who and (who.__isPlayer and "玩家" or who.name) or "单位"
-            local victim = target and (target.__isPlayer and "玩家" or target.name) or "目标"
-            ctx.simulation.appendBattleTestLog(string.format("%s 暴击命中 %s，造成 %s 点伤害", attacker, victim, GD.fmtNum(dmg)))
         end
         -- 闪避表现：目标快速后移并归位（Spine 无 dodge 轨道，纯位移驱动；t 在 Update 推进）
         ctx.battle.events.onUnitDodge = function(target)
-            ctx.simulation.appendBattleTestLog((target and (target.__isPlayer and "玩家" or target.name) or "目标") .. "触发闪避")
             if target and target ~= ctx.battle.player and not (target._w and target._w:IsVisible()) then return end
             ctx.feedback.showCombatIcon(target, "dodgetext", nil, true)
             ctx.view.dodges = ctx.view.dodges or {}
             ctx.view.dodges[target] = 0
         end
         ctx.battle.events.onPlayerHurt = function(dmg, sourceName, critical)
-            ctx.simulation.appendBattleTestLog(string.format("%s 对玩家造成 %s 点伤害，剩余生命 %s/%s",
-                sourceName or "敌方", GD.fmtNum(dmg), GD.fmtNum(math.max(0, ctx.battle.player.hp)), GD.fmtNum(ctx.battle.player.maxHp)))
             ctx.feedback.playAct({ __isPlayer = true }, "hurt")
             M.StartRealtimeHitFeedback(ctx.battle.player, critical)
             M.SpawnCombatFloat(ctx.battle.player, dmg, critical and "hurtCritical" or "hurt")
         end
         ctx.battle.events.onPlayerHeal = function(h)
-            ctx.simulation.appendBattleTestLog("玩家恢复 " .. GD.fmtNum(h) .. " 点生命")
             M.SpawnCombatFloat(ctx.battle.player, h, "heal")
         end
         ctx.battle.events.onShield = function(s)
-            ctx.simulation.appendBattleTestLog("玩家获得护盾 " .. GD.fmtNum(s))
             M.SpawnCombatFloat(ctx.battle.player, s, "shield")
         end
         ctx.battle.events.onSkillCast = function(slot, sk)
-            ctx.simulation.appendBattleTestLog("玩家释放技能槽" .. slot .. "：" .. sk.name)
-            if ctx.battleTestActive then
-                local damaging = false
-                for _, effect in ipairs(sk.effects or {}) do
-                    if effect.type == "direct_damage" or effect.type == "lifesteal_damage" then damaging = true; break end
-                end
-                if not damaging then ctx.simulation.appendBattleTestLog(sk.name .. "为辅助技能，本次施法不直接造成伤害") end
-            end
             local q = GD.qById[GD.skillsById[sk.id].quality]
             M.ShowSkillShout(sk.name, q.rgba)
-        end
-        ctx.battle.events.onControlApplied = function(control, target, duration)
-            local names = { stun = "眩晕", silence = "沉默", bleed = "流血" }
-            ctx.simulation.appendBattleTestLog((target and target.name or "目标") .. "受到" .. (names[control] or tostring(control)) ..
-                "效果，持续" .. tostring(duration or 1))
-        end
-        ctx.battle.events.onAccuracyDown = function(target, value, duration)
-            ctx.simulation.appendBattleTestLog((target and target.name or "目标") .. "命中下降" .. GD.fmtNum(value) ..
-                "，持续" .. tostring(duration or 1))
         end
         -- 施法演出：播主角 skill 动画（playAct 回填动画时长，命中帧结算伤害）
         ctx.battle.events.onUnitCastStart = function(who)
@@ -230,9 +177,6 @@ return function(M, ctx)
             M.SkillEffects.CombatEffect(ctx.view.skillEffects,ctx.battle,id,target,index,minor)
         end
         ctx.battle.events.onSkillHeal=function(sk,player) M.SkillEffects.Heal(ctx.view.skillEffects,sk,player) end
-        ctx.battle.events.onSkillCastSkipped = function(sk, reason)
-            if reason == "target_dead" then ctx.simulation.appendBattleTestLog(sk.name .. "：原目标已死亡，跳过对空施法") end
-        end
         ctx.battle.events.onUnitCastCancelled = function(who, sk, reason)
             -- 仅清理仍在预播的视觉；已取消施法不补命中特效。
             if ctx.view.skillEffects then
@@ -241,19 +185,15 @@ return function(M, ctx)
                     if e and e.cast and e.cast.sk==sk then M.SkillEffects.Cancel(ctx.view.skillEffects,e.cast) end
                 end
             end
-            if sk then ctx.simulation.appendBattleTestLog(sk.name .. (reason == "target_dead" and "：原目标已死亡，取消施法" or "：本波已结束，取消施法")) end
             if who and who.__isPlayer and ctx.battle.state == "dead" then return end
             local spine = ctx.feedback.unitSpine(who)
             if spine then spine:SetAnimation(ctx.feedback.locomotionAnimation(who), true) end
         end
         ctx.battle.events.onDrop = function(itemId)
-            if not ctx.battleTestActive then
-                ctx.settings.applyConfiguredAutoBuild(ctx.battle.run)
-                M.SaveCheck()
-            end
+            ctx.settings.applyConfiguredAutoBuild(ctx.battle.run)
+            M.SaveCheck()
             local it = GD.cfg.items[itemId]
             local name = it and it.name or ("#" .. tostring(itemId))
-            if ctx.battleTestActive then ctx.simulation.appendBattleTestLog("获得掉落：" .. name) end
             local skillId = it and it.type == GD.cfg.types.item.skill_book and GD.cfg.skills.byId[it.parameter]
             if skillId and GD.skillsById[skillId] then
                 ctx.common.gameToast("获得技能书", { duration = 2.5, skillId = skillId })
@@ -269,7 +209,7 @@ return function(M, ctx)
             end
         end
         ctx.battle.events.onGemDropFailed = function(reason)
-            if not ctx.battleTestActive then ctx.common.gameToast(reason, { duration = 2, variant = 'warning' }) end
+            ctx.common.gameToast(reason, { duration = 2, variant = 'warning' })
         end
         ctx.battle.events.onEquipmentDrop = function(result,monster,beforeEquipment,afterEquipment)
             if result.grants then
@@ -294,14 +234,14 @@ return function(M, ctx)
                     local equipment=GD.main and GD.main.equipmentState
                     for _,item in ipairs(result.items) do
                         local visual=M.EquipmentFlightVisual(item)
-                        if equipment and equipment.equipped[item.slot]==item.id and not ctx.battleTestActive then
+                        if equipment and equipment.equipped[item.slot]==item.id then
                             ctx.view.pendingEquipmentFlights=ctx.view.pendingEquipmentFlights or {}
                             ctx.view.pendingEquipmentFlights[#ctx.view.pendingEquipmentFlights+1]={
                                 x=origin.x,y=origin.y,slot=item.slot,visual=visual,frames=0}
                         end
                     end
                 end
-                if not ctx.battleTestActive and M.EquipmentUI then
+                if M.EquipmentUI then
                     M.EquipmentUI.QueueRecommendations(result.items,defer and origin or nil)
                 end
             end
@@ -333,12 +273,6 @@ return function(M, ctx)
             end
         end
         ctx.battle.events.onLayerClear = function(newLayer)
-            if ctx.battleTestActive then
-                ctx.battle.state = "testFinished"
-                ctx.view.battleTestStatus:SetText("已通过第" .. ctx.simulation.battleTestLayer .. "层")
-                ctx.simulation.appendBattleTestLog("本场战斗胜利")
-                return
-            end
             GD.TryAutoSynthesize(ctx.battle.run, "skill", ctx.synthRng)
             GD.TryAutoSynthesize(ctx.battle.run, "gem", ctx.synthRng)
             M.FlushAutoSynthesis()
@@ -381,11 +315,6 @@ return function(M, ctx)
                 end
             end
             if not deathSpine then print('[death-feedback] missing player death animation; use retry delay') end
-            if ctx.battleTestActive then
-                ctx.view.battleTestStatus:SetText("战斗失败：第" .. wave .. "波")
-                ctx.simulation.appendBattleTestLog("玩家倒下，本场战斗结束")
-                return
-            end
             local stats = GD.main.autoPushStats or { deaths = 0, kills = 0 }
             GD.main.autoPushStats = stats
             stats.deaths = (stats.deaths or 0) + 1
@@ -404,11 +333,6 @@ return function(M, ctx)
             api.retryCountdown = { left = tonumber(GD.cfg.global.deathRetryDelaySec) or 3,
                 battle = ctx.battle, run = run, deathSpine = deathSpine,
                 deathAnimation = deathAnimation, deathDuration = deathDuration }
-        end
-        ctx.battle.events.onLog = function(s)
-            if ctx.battleTestActive then
-                if s:find("seed=", 1, true) then ctx.simulation.appendBattleTestLog(s) end
-            elseif ctx.view.logLabel then ctx.view.logLabel:SetText(s) end
         end
         if ctx.view.activity then return end
         M.SkillPerf.Install(ctx.battle,function(skill)

@@ -208,7 +208,7 @@ return function(M, ctx)
     -- 即时制不逐帧重算气血上限。领取和到期共用战斗内核的同步规则，续时不额外回血。
     function api.syncAdHealth()
         local battle = ctx.battle
-        if not M.rt or not battle or not battle.player or ctx.battleTestActive
+        if not M.rt or not battle or not battle.player
             or GD.session.mode ~= "main" or battle.run ~= GD.session.run then return end
         local active = GD.AdBuffSeconds("health") > 0
         if battle.adHealthActive == active then return end
@@ -417,7 +417,6 @@ return function(M, ctx)
     end
 
     function M.OnAdBtn()
-        if ctx.battleTestActive then return end
         if api.adInFlight then return end
         local D = require("hero_dialog")
         local skin = require("hero_scroll_skin")

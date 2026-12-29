@@ -7,7 +7,7 @@ local W = GEO.W
 return function(M, ctx)
     function M.RefreshEquip()
         if M.frameRefreshPending then M.frameRefreshPending.equip = true; return end
-        local run = (ctx.battleTestActive and ctx.battle and ctx.battle.run) or GD.session.run
+        local run = GD.session.run
         if not run then return end
         local st=M.UsesHeroGear() and GD.main.heroResources
         ctx.view.shentongBar=not not st
@@ -115,11 +115,8 @@ return function(M, ctx)
         ctx.view.roomProgress:SetStyle{left=home and 216 or 285}
         ctx.view.roomProgress:sync(M.rt)
         local bounds=ctx.view.hudButtonBounds
-        local settings=not M.UsesHeroGear() or id=="auto_push_settings"
-        if settings then ctx.view.ensureSettingsButton() end
         for i,b in ipairs(ctx.view.combatButtons) do
             if i==2 and changed then b:SetBackgroundImage(home and "image/ad.png" or GD.cfg.assets.ui_ad) end
-            if i==3 then b:SetVisible(settings) end
             b:SetStyle{left=(home and 903 or bounds.left)+(i-1)*92,
                 top=home and GEO.pageTop-48 or bounds.top}
         end
