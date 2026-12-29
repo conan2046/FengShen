@@ -404,11 +404,14 @@ function M.open(options,name,offset,back)
             return owner==mask
         end)
     elseif name=="manual" then
+        if not Activity.manualVisible(state().manual) then return end
         local p
         mask,p=window("封神秘典",610,864,"manual",M.close,420)
         local owner=mask
         manualUpdate=require("hero_manual_ui").open(p,opt,submitManual,function()return owner==mask end)
         M.refreshManual()
-    elseif name=="forecast" then forecast(offset) else attendance() end
+    elseif name=="forecast" then
+        if Activity.forecastVisible(state()) then forecast(offset) end
+    else attendance() end
 end
 return M

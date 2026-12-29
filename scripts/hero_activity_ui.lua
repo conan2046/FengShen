@@ -54,6 +54,11 @@ local function badges(st,expanded)
     local dots={preview=preview,sign=sign,online=Online.view(st.activity).red,
         manual=Activity.manualReady(st.manual)}
     local any=preview or sign or dots.online or dots.manual
+    if expanded then
+        -- false 保留入口且无红点，nil 让后续入口补位。
+        if not preview and not Activity.forecastVisible(st) then dots.preview=nil end
+        if not Activity.manualVisible(st.manual) then dots.manual=nil end
+    end
     local function check(key,visible,ready)
         if visible and (expanded or not any) then
             dots[key]=not not ready()

@@ -104,6 +104,15 @@ local function gate(st,row,bestLayer)
     error("未知预告条件 "..tostring(key))
 end
 
+-- 未开放的预告也算未领，新增配置后旧档会重新显示入口。
+function M.forecastVisible(st)
+    local claimed=st.activity and st.activity.forecast or {}
+    for id in pairs(features) do
+        if not claimed[tostring(id)] then return true end
+    end
+    return false
+end
+
 function M.forecast(st,bestLayer)
     local rows={}
     local claimed=st.activity and st.activity.forecast or {}
@@ -183,9 +192,13 @@ function M.red(st,bestLayer)
     return false,hasSign
 end
 
+function M.manualVisible(m)
+    return tonumber(m.level)<#resources.manual
+end
+
 function M.manualReady(m)
     local level=tonumber(m.level)
-    return level>0 and level<#resources.manual and tonumber(m.spent)>=resources.manual[level].need
+    return level>0 and M.manualVisible(m) and tonumber(m.spent)>=resources.manual[level].need
 end
 
 -- 两次观看各自落盘。升级只检查实际累计消耗，不能跳档或再次扣封神石。
