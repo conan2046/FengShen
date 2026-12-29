@@ -470,7 +470,7 @@ return function(M, ctx)
             require("hero_coupon_ui").open(M.HeroEquipmentOptions(),function()
                 if ctx.view.town then ctx.view.town.select(nil);refreshTown() end
                 if onClose then onClose() end
-            end)
+            end,tonumber(key))
         elseif id=="currency_tip" and active and M.UsesHeroGear() then
             require("hero_item_access_ui").detail(ctx.view.root,key,anchor)
         elseif id=="currency" and active and M.UsesHeroGear() then
