@@ -446,7 +446,7 @@ markBag=function(c,content)
         draw("marks")
         return
     end
-    c.markUI=c.markUI or {}
+    c.markUI=c.markUI or {page=c.opt.markPage}
     local root=c.root
     local function valid() return current==c and c.root==root and not c.busy end
     require("hero_marks_ui").open(c,content,{

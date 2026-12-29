@@ -266,7 +266,7 @@ local function recommendations(ctx,state)
     end
     list()
 end
-function M.open(ctx,index)
+function M.open(ctx,index,showRecommended)
     local st=require("hero_resource_save").read(GD.main)
     local book=st.skills and st.skills.plans or {list={}}
     local current=Plans.current(st)
@@ -289,6 +289,7 @@ function M.open(ctx,index)
         p.Update=nil
         commit(ctx,state,op)
     end
+    if showRecommended and not require("hero_recommend").lock(st) then return recommendations(ctx,state) end
     local p=pane(ctx,"神通方案",982)
     for i=1,Plans.count do
         local x=303+(i-2.5)*142
