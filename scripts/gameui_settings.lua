@@ -193,6 +193,14 @@ return function(M, ctx)
         end
         versionNode.text = "当前版本：" .. (version and version ~= "" and tostring(version) or "未获取到")
         local syncNode = assert(findNode(pageNode, "sync_mode"), "设置页 UI 缺少 sync_mode")
+        -- 下拉层会盖住流量统计，普通和 GM 设置都用不透明底，选中文字和勾号共用亮色。
+        syncNode.fontSize, syncNode.fontWeight, syncNode.itemHeight = 25, "bold", 58
+        syncNode.triggerBgColor = { 33, 63, 97, 255 }
+        syncNode.popupBgColor = { 25, 49, 77, 255 }
+        syncNode.arrowColor = { 255, 255, 255, 255 }
+        syncNode.itemHoverBgColor = { 48, 83, 119, 255 }
+        syncNode.itemSelectedColor = { 41, 81, 120, 255 }
+        syncNode.itemSelectedTextColor = { 255, 229, 140, 255 }
         syncNode.value = pendingSyncMode
         syncNode.onChange = function(_, value) pendingSyncMode = value end
         local buildNode = assert(findNode(pageNode, "build_dropdown"), "设置页 UI 缺少 build_dropdown")
@@ -343,7 +351,7 @@ return function(M, ctx)
             refreshModeButtons()
         end
         local syncModeDropdown = assert(instance:Find("sync_mode"), "设置页 UI 缺少 sync_mode")
-        setDropdownTextSize(syncModeDropdown, textStyle.dropdownSize)
+        setDropdownTextSize(syncModeDropdown, syncNode.fontSize)
         local saveSyncModeButton = assert(instance:Find("save_sync"), "设置页 UI 缺少 save_sync")
         saveSyncModeButton.props.onClick = function()
             GD.main.cloudSaveMode = pendingSyncMode
