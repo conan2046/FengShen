@@ -311,7 +311,7 @@ local function locked(page,st)
     elseif page=="duobao" and not require("hero_duobao").open(st) then
         return require("hero_arrival").hint(st)
     elseif page=="seek" and not require("hero_relic").open(st) then
-        return "主线通关第 "..require("hero_relic").threshold.." 关开放灵宝"
+        return require("hero_relic").lockText(st)
     elseif page=="mount" then
         local ok,hint=require("hero_mount").open(st,require("hero_gear_battle").day())
         if not ok then return hint end

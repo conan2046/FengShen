@@ -8,7 +8,7 @@ from lua_table import compact_lua
 BOOK = ROOT / "Luban/Datas/func/R-遗物奇遇_HeroEncounter.xlsx"
 OUT = ROOT / "scripts/hero_encounter_config.lua"
 SCHEMA = {"活动": "id feature progress", "每日": "id title condition reward",
-          "累计": "id draws reward replaceFragment", "礼包": "id title cents cost reward limit"}
+          "累计": "id draws reward", "礼包": "id title cents cost reward limit"}
 DAILY = {
     14: ("pet", "petTrain", "灵宠升级"),
     28: ("rift", "normal", "挑战器灵秘境"),
@@ -41,7 +41,7 @@ def snapshot(resources):
     for i in progress[3]:
         r = tasks[i]
         require(len(r[4]) == len(r[7]) == 1 and r[4][0][0] == 45, f"寻宝次数 {i}")
-        data["累计"].append([i, r[4][0][1], r[7][0], {10607: 8229, 10609: 8230}.get(i, 0)])
+        data["累计"].append([i, r[4][0][1], r[7][0]])
     for j, i in enumerate(progress[4]):
         g = goods[i]
         require(g[12] == 1 and not g[23], f"日礼包 {i}")
@@ -59,12 +59,11 @@ def render(t):
         rows.append(dict(id=i, title=title, cond=cond, key=key, page=page, target=cond[1], group=group))
     require(len(rows) == 4 and len({r["key"] for r in rows}) == 4, "每日种类")
     prev = 0
-    for i, goal, group, replace in sorted(t["累计"]):
-        require(prev < goal and group > 0 and replace == {150: 8229, 300: 8230}.get(goal, 0), f"档位 {i}")
+    for i, goal, group in sorted(t["累计"]):
+        require(prev < goal and group > 0, f"档位 {i}")
         prev = goal
         row = dict(id=i, goal=goal, group=group, page="seek")
-        if replace:
-            row["replace"] = replace
+
         rows.append(row)
     require(len(rows) == 19 and prev == 1500, "累计档数")
     for i, title, cents, cost, group, limit in sorted(t["礼包"]):

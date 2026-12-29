@@ -72,7 +72,9 @@ local function gate(st,row,bestLayer,today)
         return false,"第 "..rule.days.." 天",left>0 and "主线还差 "..left.." 条" or "开启",left>0 and "battle" or nil
     elseif key=="relic" then
         local relic=require("hero_relic")
-        return relic.open(st),"通关主线","第 "..relic.threshold.." 关","battle"
+        local title,hint,left=relic.lock(st)
+        if not title then return true end
+        return false,title,hint,left>0 and "battle" or nil
     elseif key=="spirit" or key=="forge" or key=="spiritMastery" then
         if key=="spirit" then
             local page=require("hero_rift").entryTask(st)

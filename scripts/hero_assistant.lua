@@ -90,7 +90,7 @@ local function gates(v)
         else lock("arrival","当前没有可参与的目标") end
     end
     if not require("hero_encounter").visible(st) then
-        lock("encounter","首通第 "..require("hero_relic").threshold.." 关开放","battle")
+        lock("encounter",require("hero_relic").lockText(st),"battle")
     end
     for _,row in ipairs(v.rows) do
         if row.pre and (not v.byKey[row.pre] or v.byKey[row.pre].lock) then row.pre="battle" end
@@ -276,7 +276,8 @@ local function camp(v)
     end
     if open(v,"relic") then
         local Relic=require("hero_relic")
-        local x,left=Relic.view(st,day)
+        local x,left,hammers,ads,capacity=Relic.view(st,day)
+        left=math.min(capacity,left+ads+hammers)
         local d=Relic.dots(x,st)
         local detail=d.story and "有典故可提升" or d[2] and "有灵宝可激活" or d[3] and "有灵宝可升星" or d[4] and "有灵宝可升级"
         note(v,"relic",detail or "剩余寻宝次数 "..left,detail and 20 or left>0 and 41 or nil)
