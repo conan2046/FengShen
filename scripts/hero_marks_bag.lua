@@ -22,8 +22,7 @@ local function sorted(r,s,filter)
         local def=cfg.marks[m.id]
         local ok=not M.equipped(r,m)
         if s.pick then
-            ok=def.quality==4 and M.full(m) and (s.pick=="first" or
-                (m.uid~=s.first and (not s.fusion or (ok and not m.locked))))
+            ok=M.eligible(r,m) and (s.pick=="first" or m.uid~=s.first)
         end
         if ok and (not filter.slot or def.slot==filter.slot)
             and (not filter.element or contains(m,filter.element))
@@ -173,7 +172,12 @@ local function confirm(u)
     local p=u.modal("分解确认",540,410,u.go("confirm"))
     u.text(p,"分解 "..#s.confirm.." 件铭印后无法恢复",270,123,445,22)
     u.head(p,"分解获得",270,175,412)
-    u.reward(p,data.rule[1].material,total,270,246,78)
+    local sand,stones=M.materials(total)
+    u.reward(p,data.rule[1].material,total,113,246,78)
+    u.image(p,"swap_sand",270,231,40,46)
+    u.image(p,"fusion_stone",431,231,49,40)
+    u.text(p,"砂 ×"..sand,270,276,169,17)
+    u.text(p,"石 ×"..stones,431,276,158,17)
     u.btn(p,"recycle_ok","确认分解",270,342,195,true,function()
         u.commit({op="batchMark",selected=s.confirm,total=total},function()
             s.batch,s.confirm,s.uid=nil,nil,nil
@@ -303,7 +307,7 @@ function B.draw(u)
         local cy=start+h/2
         if h>235 then F.glyph(p,38,360,cy-73,72) end
         local filtered=next(filter)
-        t(p,filtered and "没有符合条件的铭印" or pick and "暂无可选的满级神话铭印" or "暂无未装配的铭印",360,cy,505,23)
+        t(p,filtered and "没有符合条件的铭印" or pick and "须为满级神话铭印，请先卸下并解锁" or "暂无未装配的铭印",360,cy,584,21)
         if not s.batch then btn(p,filtered and "clear" or "abyss",filtered and "重置筛选" or "立即前往归墟深渊",360,cy+58,238,true,
             filtered and function() apply({}) end or abyss) end
     end

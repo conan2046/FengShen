@@ -57,12 +57,12 @@ end
 -- 道具、配方和材料共用征战方形品质框，保留图标、数量和原有特效。
 local function reward(root,host,row,x,y,size,click,id)
     local data=View.describe(row.itemId)
-    if data.rune or data.pet or data.spirit or data.huntCard then
+    if data.rune or data.pet or data.spirit or data.equipment or data.huntCard then
         local b=D.put(host,UI.Panel{id=id,onClick=click or function(self) Access.detail(root,row.itemId,self) end},x,y,size,size)
-        if not data.spirit and not data.rune then
+        if not data.spirit and not data.equipment and not data.rune then
             D.put(b,UI.Panel(Art.frame("helmet",data.quality)),size/2,size/2,size,size):SetStyle{pointerEvents="none"}
         end
-        local side=(data.rune or data.spirit) and size or size*.84
+        local side=(data.rune or data.spirit or data.equipment) and size or size*.84
         D.put(b,Award.itemIcon(data,side*1.5,size),size/2,size/2,side,side)
         if row.count~="" then D.word(b,tostring(row.count),size/2-4,size-14,size-8,24,20,D.white,"#27150B","right") end
         return b
@@ -190,7 +190,10 @@ local function useItem(c,id)
         close()
         showGrid(c,false,offset)
         c.refresh()
-        if not receipt.duplicate then Award.enqueue(c.opt.root,true,receipt) end
+        if not receipt.duplicate then
+            local heading=receipt.cardDays and "月卡时长增加 "..receipt.cardDays.." 天"
+            Award.enqueue(c.opt.root,true,receipt,nil,heading)
+        end
     end
     require("hero_gift_ui").open(c,id,owner,reward,live,close,route,finish)
 end

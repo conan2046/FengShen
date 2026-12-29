@@ -7,6 +7,9 @@ from lua_table import compact_lua
 BOOK = ROOT / "Luban/Datas/func/R-仓库礼包_HeroGifts.xlsx"
 OUT = ROOT / "scripts/hero_gift_config.lua"
 SCHEMA = {"使用": "id giftPackOpenMaxNum assistantProgress",
+          "旧装映射": "id replacement",
+          "期限奖励": "id card days",
+          "周年奖励": "id name",
           "物品确认": "id type target",
           "礼包": "id itemType type content consumeitem guarantee guaranteeitem usemaxnum professions giftmaxnum "
                 "personalizationdroptype PersonalizationDropFactor mail secondaryconfirmation openDay "
@@ -31,6 +34,10 @@ def snapshot(resources):
     require(len(condition) == 1, "小助手条件变化")
     rules = {**base["tGlobalConfig"]["data"], **patch.get("tGlobalConfig", {})}
     return {"使用": [[1, rules["giftPackOpenMaxNum"], condition[0][1]]],
+            "旧装映射": [[91001+i,109000+slot] for i,slot in enumerate((1,2,4,6,7,8,9))],
+            "期限奖励": [[452,1,items[452]["parameter"]]],
+            "周年奖励": [[i,items[i]["name"]] for i in
+                     (1934,1942,1943,1949,*range(1956,1968),1969,1970,1971,*range(1975,1981))],
             "物品确认": [[i, *v["twiceConfirm"]] for i, v in items.items() if v["twiceConfirm"][0]],
             "礼包": [[i, items[i]["type"], *(g[k] if k != "Theme_mark" else [g[k]]
                    for k in SCHEMA["礼包"].split()[2:])] for i, g in gifts.items()]}
@@ -49,10 +56,16 @@ def render(tables):
         rows.append([compact_lua(x) for x in raw])
     lines = compact_rows(fields, rows)
     confirm = {i: [kind, target] for i, kind, target in tables["物品确认"]}
+    gear = dict(tables["旧装映射"])
+    cards = {i: [card,days] for i,card,days in tables["期限奖励"]}
+    names = dict(tables["周年奖励"])
+    require(len(names) == 25 and all(names.values()),"周年金箱奖励名称")
+    require(len(set(gear.values()))==7 and cards[452][1]>0,"装备与期限奖励")
     return ("-- 由 R-仓库礼包_HeroGifts.xlsx 生成。\n" + "\n".join(lines)
-            + f"\nreturn {{limit={limit},assistant={target},items=rows,confirm={compact_lua(confirm)}}}\n")
+            + f"\nreturn {{limit={limit},assistant={target},gear={compact_lua(gear)},cards={compact_lua(cards)},"
+              f"names={compact_lua(names)},items=rows,confirm={compact_lua(confirm)}}}\n")
 
 
 if __name__ == "__main__":
-    generate(BOOK, OUT, SCHEMA, ARRAYS | {"Theme_mark"}, set(), snapshot, render)
+    generate(BOOK, OUT, SCHEMA, ARRAYS | {"Theme_mark"}, {"name"}, snapshot, render)
 

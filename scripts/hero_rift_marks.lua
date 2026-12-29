@@ -10,6 +10,9 @@ end
 local M={capacity=cap.marks}
 local extra=require("hero_marks_config")
 local rule=extra.rule[1]
+local rebuild=extra.rebuild[1]
+local mythic={}
+for _,id in ipairs(rebuild.mythicEntries) do mythic[id]=true end
 local buffs={}
 for _,row in pairs(extra.buffs) do
     buffs[row.group]=buffs[row.group] or {}
@@ -93,6 +96,10 @@ function M.restore(st)
         end
     end
     assert(extra.capacity[r.markBagTier or 1],"铭印容量档位无效")
+    for _,k in ipairs({"markSand","fusionStones","fusionExp"}) do
+        local n=r[k] or 0
+        assert(math.type(n)=="integer" and n>=0 and n<=9007199254740991,"铭印重构计数无效")
+    end
     for key,v in pairs(r.markBook or {}) do
         assert(extra.book[tonumber(key)] and (v==1 or v==2),"铭印图鉴无效")
     end
@@ -221,7 +228,7 @@ function M.effects(r)
     return M.energy(r),attrs,skills,count
 end
 local ops={wearMark=1,upgradeMark=1,recycleMark=0,lockMark=0,batchMark=0,expandMark=0,readMark=0,
-    claimMark=0,quickMark=0,quickMastery=0,upgradeMastery=1,learnMastery=1}
+    claimMark=0,quickMark=0,quickMastery=0,upgradeMastery=1,learnMastery=1,swapMark=0,fuseMark=0}
 function M.isOp(op) return ops[op]~=nil end
 function M.changesStats(op) return ops[op]==1 end
 function M.recycle(r,selected)
@@ -242,10 +249,72 @@ function M.recycle(r,selected)
     assert(count>0 and count==#selected,"请重新选择铭印")
     return total,ids
 end
+function M.materials(dew)
+    return dew*rebuild.sandPerDew,dew*rebuild.stonesPerDew
+end
+function M.rank(r)
+    local xp=r.fusionExp or 0
+    for i,row in ipairs(extra.fusion) do
+        if row.need==0 then return i,0,0 end
+        if xp<row.need then return i,xp,row.need end
+        xp=xp-row.need
+    end
+end
+function M.eligible(r,m)
+    return m and not m.locked and not M.equipped(r,m) and cfg.marks[m.id].quality==4 and M.full(m)
+end
+function M.quote(r,first,entry)
+    local rank=extra.fusion[M.rank(r)]
+    local high=entry and mythic[entry.id]
+    local cost=first and cfg.marks[first.id].slot==0 and rebuild.coreCost or rebuild.fusionCost
+    local chance=high and rebuild.mythicBase+rank.mythic or rebuild.normalBase+rank.normal
+    return cost,chance,high
+end
+local function reconstruct(st,req,change)
+    local r=st.gear.rift
+    local a=M.find(r,req.first)
+    local b,index=M.find(r,req.second)
+    assert(req.previous==st.sequence.gear-1,"铭印已变化，请重新确认")
+    assert(a and b and a~=b and M.eligible(r,a) and M.eligible(r,b),"请选择两枚未锁定、未装配的满级神话铭印")
+    local out={}
+    local dew
+    if req.op=="swapMark" then
+        assert((r.markSand or 0)>=rebuild.swapCost,"置换砂不足")
+        r.markSand=r.markSand-rebuild.swapCost
+        a.entries,b.entries=b.entries,a.entries
+        dew=rebuild.swapCost//rebuild.sandPerDew
+        out.swapped=true
+    else
+        local entry=b.entries[req.affix]
+        assert(entry and #a.entries>0,"请选择转移词条")
+        local cost,chance=M.quote(r,a,entry)
+        assert((r.fusionStones or 0)>=cost,"融合石不足")
+        local rng=random(st.random.mark or st.random.riftSeason or st.random.gear)
+        out.fused=rng:nextInt(10000)<chance
+        if out.fused then
+            local target
+            for i,v in ipairs(a.entries) do if v.id==entry.id then target=i;break end end
+            target=target or rng:nextInt(#a.entries)+1
+            out.replaced=a.entries[target]
+            a.entries[target]=entry
+            out.transferred=entry
+        end
+        st.random.mark=rng.state
+        r.fusionStones=r.fusionStones-cost
+        r.fusionExp=(r.fusionExp or 0)+cost
+        dew=cost//rebuild.stonesPerDew
+        table.remove(r.marks,index)
+    end
+    out.mastery=dew//rule.unit*rule.gain
+    change(st,rule.exp,out.mastery)
+    return st,out
+end
 function M.apply(st,req,change)
     local r=st.gear.rift
     local op=req.op
-    if op=="quickMark" or op=="quickMastery" then
+    if op=="swapMark" or op=="fuseMark" then
+        return reconstruct(st,req,change)
+    elseif op=="quickMark" or op=="quickMastery" then
         assert((r[op] or 0)==req.previous,"设置已变化")
         r[op]=1-req.previous
         return st,{}
@@ -288,7 +357,10 @@ function M.apply(st,req,change)
         for _,m in ipairs(r.marks) do if not ids[m.uid] then keep[#keep+1]=m end end
         r.marks=keep
         change(st,rule.material,total)
-        return st,{grants={{itemId=rule.material,count=total}}}
+        local sand,stones=M.materials(total)
+        r.markSand=(r.markSand or 0)+sand
+        r.fusionStones=(r.fusionStones or 0)+stones
+        return st,{grants={{itemId=rule.material,count=total}},sand=sand,stones=stones}
     end
     local m=M.find(r,req.uid)
     assert(m and m.level==req.previous,"铭印已变化")

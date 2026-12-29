@@ -10,7 +10,7 @@ function M.findGift(st,id,day)
     for key,count in pairs(st.items) do
         local keyId=tonumber(key)
         if keyId~=id and count>0 and (not gift or keyId<gift) and gifts.entry(keyId) then
-            local info=gifts.preview(keyId)
+            local info=gifts.preview(keyId,st)
             if info and not gifts.reason(st,info,day) then
                 for _,row in ipairs(info.rows) do
                     if row.itemId==id then gift=keyId;break end

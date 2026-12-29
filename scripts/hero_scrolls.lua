@@ -48,7 +48,7 @@ function M.describe(id)
     if pack then
         local slot=id%1000-162
         local kind=slot==6 and "兑换" or (slot>6 and "专属"..(slot-6) or tostring(slot)).."星"
-        return C.volumes[pack.volume].name..kind.."绘卷包","在藏经楼的绘卷列表开启，获得对应图集的人物卡。",78
+        return C.volumes[pack.volume].name..kind.."绘卷包","在洞府仓库或藏经楼的绘卷列表开启，获得对应图集的人物卡。",78
     end
 end
 local function data(st)

@@ -899,10 +899,13 @@ buffs={
 },
 fusion={
 [1]={id=1,normal=2000,mythic=500,need=2000},
-[2]={id=2,normal=2400,mythic=600,need=0},
-[3]={id=3,normal=2800,mythic=700,need=0},
-[4]={id=4,normal=3200,mythic=800,need=0},
-[5]={id=5,normal=3600,mythic=900,need=0},
+[2]={id=2,normal=2400,mythic=600,need=2000},
+[3]={id=3,normal=2800,mythic=700,need=2000},
+[4]={id=4,normal=3200,mythic=800,need=2000},
+[5]={id=5,normal=3600,mythic=900,need=2000},
 [6]={id=6,normal=4000,mythic=1000,need=0},
+},
+rebuild={
+[1]={id=1,sandPerDew=10,stonesPerDew=1,swapCost=20000,fusionCost=100,coreCost=200,normalBase=3000,mythicBase=500,mythicEntries={11501,11502,12501,13501,14501,15501}},
 },
 }
