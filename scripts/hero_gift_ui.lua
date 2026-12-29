@@ -87,8 +87,7 @@ local function open(c,id,owner,reward,live,close,route,finish)
         word(alert,"器灵背包仅剩 "..rooms.." 个空位，还差 "..(required-rooms).." 个",280,189,515,40,24,red)
         word(alert,"可减少数量，或先分解多余器灵。",280,242,502,40,22,sub)
         button(alert,"gift_salvage","前往分解",160,326,189,66,true,function()
-            local hint=require("hero_spirit").lockHint(st)
-            if hint then c.opt.notify(hint);return end
+            if require("hero_item_access_ui").guideLocked("power") then return end
             route("salvage")
         end)
         local adjust=single and rooms>0

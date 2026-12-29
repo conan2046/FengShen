@@ -65,7 +65,9 @@ function M.packs(v,volume,filter,back)
     end
     if index==0 then
         text(card,volume and ("暂无「"..C.volumes[volume].name.."」绘卷包") or "暂无绘卷包",305,287,505,27,W.gold)
-        text(card,"通关第 72 层及以上秘境，有机会获得绘卷包。",305,364,555,22)
+        D.link(card,"scroll_pack_go","前往器灵秘境，第72层起有机会获得绘卷包",305,364,555,56,22,function()
+            require("hero_scroll_tasks_ui").goRift(v)
+        end)
         text(card,"每把钥匙分别判定已开放的卷，各档每日有上限。",305,417,555,22)
     end
     btn(card,"scroll_ok","返回",305,717,210,67,close)

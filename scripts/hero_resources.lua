@@ -164,9 +164,21 @@ function M.item(id)
     if art then
         item=copy(item)
         item.nameCN,item.icon,item.displayDesc=art.nameCN,art.icon,art.desc
-        if id==248 then item.displayDesc="普通秘境通关第121层后，可在秘境商店兑换太古器灵。"
-        elseif id==249 then item.nameCN,item.displayDesc="随机太古器灵","随机获得一件普通秘境太古器灵。"
-        elseif id==462 then item.displayDesc="在洞府仓库选取一件普通秘境太古器灵，词条随机。" end
+        if id==116 then item.displayDesc="用于挑战器灵秘境的普通模式。"
+        elseif id==2000001 then item.displayDesc="用于挑战器灵秘境的蚀梦模式。"
+        elseif id==248 then
+            local floor=require("hero_forge_config").rule[1].floor
+            item.displayDesc="通关器灵秘境普通模式第"..floor.."层后，可在秘境商店兑换太古器灵。"
+        elseif id==249 then item.nameCN,item.displayDesc="随机太古器灵","随机获得一件器灵秘境普通模式的太古器灵。"
+        elseif id==462 then item.displayDesc="在洞府仓库选取一件器灵秘境普通模式的太古器灵，词条随机。"
+        elseif id==361 then item.displayDesc="用于挑战归墟深渊中的贪婪深渊。"
+        elseif item.type==2 and require("hero_rift_config").gifts[id] then
+            local gift=require("hero_rift_config").gifts[id]
+            local mode=gift.season==1 and "蚀梦" or "普通"
+            local effect=item.displayDesc:gsub("^.-秘境守卫","守卫"):gsub("幽冥","器灵")
+                :gsub("（%d+层开始可以使用，","（")
+            item.displayDesc="器灵秘境"..mode.."模式第"..gift.level.."层起可用。\n"..effect
+        end
         if item.displayDesc then
             if id==360 then item.displayDesc=item.displayDesc:gsub("绝境幽冥","归墟深渊") end
             item.displayDesc=item.displayDesc:gsub("幽冥秘境","器灵秘境")

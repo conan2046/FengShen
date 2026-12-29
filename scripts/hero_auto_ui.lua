@@ -138,6 +138,10 @@ function M.open(opt)
     local banner=put(floating,UI.Panel{id="auto_unlock_hint",visible=false,zIndex=100,
         backgroundColor={24,57,88,218},pointerEvents="none"},305,103,608,70)
     local hint=word(banner,"",304,34,578,50,25,white)
+    local target
+    local go=dialog.link(banner,"auto_unlock_go","前往",539,35,108,60,25,function()
+        if curtain and target then require("hero_item_access_ui").go(target) end
+    end,"#A4EDFF")
     local remaining=0
     function banner:Update(dt)
         if remaining<=0 then return end
@@ -145,7 +149,11 @@ function M.open(opt)
         if remaining<=0 then self:SetVisible(false)
         elseif remaining<.25 then self:SetStyle{opacity=remaining*4} end
     end
-    local function showHint(message)
+    local function showHint(message,page)
+        target=page
+        banner:SetStyle{pointerEvents=page and "box-none" or "none"}
+        go:SetVisible(page~=nil)
+        hint:SetStyle{width=(page and 466 or 578)*1.5}
         if not message then
             banner:SetVisible(false)
             remaining=0
@@ -154,7 +162,7 @@ function M.open(opt)
         hint:SetText(message)
         banner:SetStyle{opacity=1}
         banner:SetVisible(true)
-        remaining=2
+        remaining=page and 6 or 2
         return true
     end
     local function locked(key) return showHint(auto.lockReason(g,key)) end
@@ -221,7 +229,7 @@ function M.open(opt)
                 local chosen,lock=row[1],row[2]
                 if a[id]==chosen then top=(i-1)*step end
                 local function choose()
-                    if lock then showHint(lock);return end
+                    if lock then showHint(lock,"world");return end
                     if id=="cost" and auto.unreadCost(g,chosen) then
                         if not change{action="autoRead",cost=chosen} then return end
                         dot:SetVisible(auto.unreadCost(g))

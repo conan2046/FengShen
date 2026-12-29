@@ -148,10 +148,10 @@ local function detail(v,c)
         note,label="激活消耗   "..c.name.." ×"..c.cost,"激活"
         run=function() v.commit({op="activate",id=c.id},nil,function() detail(v,c) end) end
     elseif not active and album then
-        note,label="在秘境狩猎提交对应战利品和钥匙","获取绘章"
+        note,label="在器灵秘境的蚀梦模式进入狩猎，提交战利品和钥匙","获取绘章"
         run=function()v.back("exchange")end
     elseif not active then
-        note,label="秘境第 72 层起有机会获得本卷绘卷包","查看绘卷包"
+        note,label="器灵秘境第72层起有机会获得本卷绘卷包","查看绘卷包"
         run=function() require("hero_scroll_trade").packs(v,c.volume) end
     elseif S.convertible(v.st,c) then
         note,label="每张可转化为 "..c.value.." 个绘卷碎片","重复转化"
@@ -159,7 +159,11 @@ local function detail(v,c)
     elseif amount>0 then
         note=c.frame==6 and "红色绘卷不可转化" or "本卷暂无转化收益，保留重复卡"
     end
-    text(card,note,305,859,541,22,W.ink)
+    if not active and not ready and not album then
+        D.link(card,"scroll_rift_go",note,305,859,541,52,22,function()
+            require("hero_scroll_tasks_ui").goRift(v)
+        end)
+    else text(card,note,305,859,541,22,W.ink) end
     btn(card,"scroll_action",label,305,928,236,72,run)
     if ready then W.dot(card,414,901) end
 end
@@ -335,7 +339,7 @@ end
 function M.help(v)
     if v.volume==5 then
         return W.help(v,"狩猎绘章",{
-            {"获取绘章","秘境狩猎中提交战利品和金钥或银钥。每组对应一种猎物。",
+            {"获取绘章","在器灵秘境的蚀梦模式进入狩猎，提交战利品和金钥或银钥。每组对应一种猎物。",
                 "已获得的绘章可以直接使用，重复卡保留在背包。"},
             {"激活属性","点一张绘章查看属性，消耗同名绘章一张，永久激活一次。",
                 "竞技增伤和竞技减伤只在擂台生效。"},
@@ -343,11 +347,11 @@ function M.help(v)
                 "每完成三组可在收集奖励领取一枚紫霞莲台和其他道具，共六档。"}})
     end
     W.help(v,"绘卷",{
-        {"收集绘卷","四卷各有九个主题，每个主题有九张人物卡。","秘境第 72 层起，每把钥匙分别判定已开放卷的掉落。","在绘卷列表点「绘卷包」开启。"},
+        {"收集绘卷","四卷各有九个主题，每个主题有九张人物卡。","器灵秘境第 72 层起，每把钥匙分别判定已开放卷的掉落。","在绘卷列表点「绘卷包」开启。"},
         {"本卷任务","各卷开放后永久保留 105 档任务。每天只计最早未登满 21 天的卷，漏登顺延。",
             "同卷同星的普通包与专属包合计，兑换包不计。每激活一个完整主题计一组。",
             "点任务名称看各档奖励。「一键领取」只领本卷已达成的奖励。"},
-        {"高星绘卷包","普通与蚀梦秘境共用本卷的掉落次数。第三池前 20 把不中，第 21 把起有机会掉落，120 把保底中池。",
+        {"高星绘卷包","器灵秘境的普通和蚀梦模式共用本卷的掉落次数。第三池前 20 把不中，第 21 把起有机会掉落，120 把保底中池。",
             "第三池未命中次数跨天保留，每卷每天最多掉落 1 包。掉落四星包或五星包都会重置次数。"},
         {"狩猎绘章","狩猎开放后可进入独立图鉴。激活绘章可领奖，重复绘章保留。"},
         {"激活属性","每张卡消耗一张激活，永久属性只计算一次。","集齐一组或一卷，点对应宝箱领奖。"},

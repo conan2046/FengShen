@@ -222,20 +222,22 @@ return function(M, ctx)
                 elseif id=="pet" then M.OpenHeroDestination(id) end
             end,function(id)
                 if id=="gem" and M.UsesHeroGear() then
-                    local hint=require("hero_gems").hint(GD.main.heroResources)
-                    M.ShowWarning(hint,nil,nil,true)
+                    require("hero_item_access_ui").guideLocked("equipmentGems")
                     return
                 end
                 if id=="relic" then
-                    M.ShowWarning("通关第"..require("hero_relic").threshold.."关开启封神灵宝",nil,nil,true)
+                    require("hero_item_access_ui").guideLocked("seek")
                     return
                 end
-                if id=="mark" then
-                    local _,hint=require("hero_rift").seasonOpen(GD.main.heroResources,require("hero_gear_battle").day())
-                    M.ShowWarning(hint or "请重新进入洞府",nil,nil,true)
+                if id=="mark" or id=="power" then
+                    require("hero_item_access_ui").guideLocked(id=="mark" and "marks" or "powerTrain")
                     return
                 end
-                M.ShowWarning(id=="pet" and "灵宠尚未解锁" or id=="power" and require("hero_spirit").lockHint(GD.main.heroResources) or "暂未开放",nil,nil,true)
+                if id=="pet" then
+                    require("hero_item_access_ui").guide("征战达到第"..M.Pets.config.unlockLayer.."层后开启灵宠","battle")
+                    return
+                end
+                M.ShowWarning("暂未开放",nil,nil,true)
             end,ctx.common.bindPressFeedback,ctx.common.enableMousePanScroll,ctx.height,GEO.tabsTop)
             ctx.view.page_camp:AddChild(ctx.view.camp.root)
         end

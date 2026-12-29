@@ -29,7 +29,7 @@ local function heading(p,story,n)
         local skin=require("hero_rift_skin")
         skin.prefetch()
         skin.part(image,"gate",279,24,558,327)
-        subtitle="普通秘境已通关 "..n.." 层"
+        subtitle="普通模式已通关 "..n.." 层"
     end
     local tint=story and "#652F1F" or "#FFF3CD"
     local edge=story and "#FFF2D3" or "#092638"
@@ -52,7 +52,7 @@ return function(p,opt,st,kind,bar,act)
         art.achievement(cell)
         local ready=r.rank==1
         local ink=ready and "#98430D" or "#244B75"
-        local title=story and "通关封神路 "..stage(r.target) or "通关普通秘境第 "..r.target.." 层"
+        local title=story and "通关封神路 "..stage(r.target) or "器灵秘境·普通模式通关第"..r.target.."层"
         cell:SetStyle{opacity=r.rank==3 and .64 or 1}
         word(cell,title,207,26,372,38,24,ready and "#FFEA99" or "#FFFFFF","#224D80","left")
         word(cell,r.rank==2 and "(0/1)" or "(1/1)",486,26,103,38,23,ink,nil,"right")

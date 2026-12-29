@@ -62,16 +62,19 @@ local function go(v,row,close)
         require("hero_scroll_trade").packs(v,v.volume,ids,function()M.show(v)end)
         return
     end
+    M.goRift(v,true)
+end
+function M.goRift(v,missing)
     local rift=require("hero_rift")
     if not rift.unlocked(v.st) then
         local hint=rift.lockHint(v.st)
-        return v.warn(hint)
+        return require("hero_item_access_ui").guide(hint,"battle")
     end
     local key="normal"
     if rift.seasonOpen(v.st,v.scrollDay) and (v.st.gear.rift.cleared or 0)>=71 then key="season" end
     v.back()
     v.game.OpenHeroDestination("rift",key)
-    v.warn("暂无对应绘卷包，通关第 72 层起的秘境有机会获得")
+    if missing then v.warn("暂无对应绘卷包，器灵秘境第72层起有机会获得") end
 end
 function M.show(v)
     local volume=v.volume

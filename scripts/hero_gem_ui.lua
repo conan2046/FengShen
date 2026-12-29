@@ -137,8 +137,10 @@ choose=function(c,pos)
     arrow:SetVisible(false)
     if #bag==0 then
         word(list,"暂无"..s.part.."宝石",269,208,480,42,24,ink)
-        word(list,"参与器灵秘境可获得宝石",269,257,480,42,20,red)
-        hot(list,"empty_source",269,234,460,94,source)
+        hot(list,"empty_source",269,208,460,42,source)
+        D.link(list,"gem_go_rift","前往器灵秘境获取宝石",269,257,460,52,22,function()
+            if c.modal==owner then require("hero_item_access_ui").go("rift") end
+        end)
     end
     for i,item in ipairs(bag) do
         local id=item.id

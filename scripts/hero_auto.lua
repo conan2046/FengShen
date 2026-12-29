@@ -11,16 +11,16 @@ local parent={equip="low",stop="boss"}
 function M.lockReason(g,key)
     local rule=assert(cfg.gates[key],"未知自动模式选项")
     if parent[key] then
-        local reason=M.lockReason(g,parent[key])
-        if reason then return reason end
+        local reason,page=M.lockReason(g,parent[key])
+        if reason then return reason,page end
     end
     if rule.world>(tonumber(g.world) or 0) then
-        return "天命等级达到"..rule.world.."级解锁"
+        return "天命等级达到"..rule.world.."级解锁","world"
     end
     if rule.rift>0 then
         local floors=g.riftCleared
         if (tonumber(floors and floors[tostring(rule.rift)]) or 0)<rule.floor then
-            return "通关普通秘境第"..rule.floor.."层解锁"
+            return "器灵秘境普通模式通关第"..rule.floor.."层解锁","normal"
         end
     end
 end

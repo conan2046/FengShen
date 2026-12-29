@@ -300,8 +300,13 @@ function M.bookPreview(opt,parent,id,w,screenH,onClose)
   heading(body,y,suit and "套装效果" or "器灵效果",366)
   for i,line in ipairs(description)do word(body,line,183,y+10+i*31,effectWidth,33,effectSize,brown,nil,"left") end
  end
- local via=row.quality==11 and "贪婪深渊 · 残片合成" or row.season and "蚀梦秘境获取" or "普通秘境获取"
- word(layer,via,360,665+h/2,450,40,22,gold,"#311807")
+ local target=row.quality==11 and "greed" or row.season and "season" or "normal"
+ local via=target=="greed" and "归墟深渊·贪婪深渊获取残片" or target=="season" and "器灵秘境·蚀梦模式获取" or "器灵秘境·普通模式获取"
+ D.link(layer,"spirit_book_go",via,360,665+h/2,450,52,22,function()
+  if not veil then return end
+  close()
+  require("hero_item_access_ui").go(target)
+ end,gold,"#311807")
  word(layer,"点击空白处关闭",360,1225,410,48,24,white,"#311807")
  return close
 end
@@ -703,7 +708,10 @@ local function forgePage(v,stone)
   end
   for i=1,12 do append(c.worn[i],"装配") end
   for _,item in ipairs(c.bag) do append(item,"背包") end
-  if #rows==0 then info("器灵铸造","仅限太古及以上器灵，可从普通秘境第121层起获取。");return end
+  if #rows==0 then
+   require("hero_item_access_ui").guide("器灵秘境普通模式第"..Forge.rule.floor.."层起掉落太古器灵","normal")
+   return
+  end
   options("选择铸造器灵",rows)
   return
  end
@@ -882,8 +890,8 @@ local function fusionPanel(p,shown)
    if not level then for _,group in pairs(byLevel)do n=math.max(n,#group) end end
    return require("hero_item_access_ui").show(ids[1] and all[ids[1]].id or 400001,max,{
     name=level and (level.."级器灵") or "同级器灵",amount=n,
-    description="当前筛选下，同级且可用于合成的器灵不足。可调整筛选或前往蚀梦秘境。",
-    routes={{name="蚀梦秘境",action="挑战掉落",page="season"}}})
+    description="同级器灵不足。请调整筛选或前往器灵秘境的蚀梦模式。",
+    routes={{name="器灵秘境·蚀梦",action="挑战掉落",page="season"}}})
   end
   local perfect=require("hero_special").perfectCount
   table.sort(candidates,function(a,b)
@@ -997,7 +1005,11 @@ local function bagPanel(bagp,lower)
    action(bagp,216,52,102,"合成",true)
    tap(bagp,"fusion_open",216,52,104,54,function()
     local open,hint=Q.fusionOpen(c.st)
-    if not open then c.opt.notify(hint);return end
+    if not open then
+     local _,_,target=require("hero_rift").seasonOpen(c.st,day())
+     require("hero_item_access_ui").guide(hint,target)
+     return
+    end
     c.fusion={};c.offset=nil;draw()
    end)
   end
@@ -1011,16 +1023,10 @@ local function bagPanel(bagp,lower)
  rect(bagp,360,94,614,1,"#8BB4CD")
  if #shown==0 then
   local empty=group(bagp)
-  word(empty,fusion and "暂无可合成器灵，前往秘境获取" or "暂无器灵，可前往秘境获取",302,265,310,48,23,muted)
-  word(empty,"立即前往",511,265,110,48,23,active)
-  rect(empty,511,280,94,2,active)
-  tap(empty,"go_rift",511,265,116,62,function()
-   local rift=require("hero_rift")
-   if not rift.unlocked(c.st) then c.opt.notify((rift.lockHint(c.st)));return end
-   local game=require("gameui")
-   game.OpenHeroDestination("rift")
-   if require("hero_rift_ui").active() then M.close() end
-  end)
+  word(empty,fusion and "暂无可合成器灵" or "暂无器灵",241,265,230,48,23,muted)
+  D.link(empty,"spirit_go_rift","前往器灵秘境",452,265,190,62,23,function()
+   require("hero_item_access_ui").go(fusion and "season" or "rift")
+  end,active)
   return function(delta) empty:SetStyle{top=delta/2} end
  end
  local content=math.ceil(#shown/5)*115
@@ -1199,12 +1205,16 @@ draw=function()
  page.back(footer,opt,"spirit_back",M.close)
  for i,label in ipairs({"器灵","洗炼","铸造","专精"}) do
   local x=177+(i-1)*150
-  local hint=i>=3 and Forge.hint(st,day(),i==4)
+  local hint,reason
+  if i>=3 then hint,reason=Forge.hint(st,day(),i==4) end
   -- 器灵页只用灰色表示未解锁，不为锁图标预留位置。
   S.tab(footer,x,1234,label,i==1,hint~=nil and hint~=false,144,60)
   if i>1 then
    tap(footer,({"","refine","forge","train"})[i],x,1234,148,78,function()
-    if hint then opt.notify(hint);return end
+    if hint then
+     require("hero_item_access_ui").guide(hint,reason=="floor" and "normal" or reason=="task" and "battle" or nil)
+     return
+    end
     if i==2 then refine() elseif i==3 then forgePage() else trainPage() end
    end)
   end

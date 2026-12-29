@@ -294,11 +294,19 @@ local function resume(c,a)
         challenge(c,{op="challenge",floor=a.floor,count=a.count,gift=a.gift,gifts=a.gifts})
     end)
 end
-local function guarded(fn)
+local function guarded(feature,fn)
     return function()
-        if current.v.seasonHint then notify(current.v.seasonHint);return end
+        if current.v.seasonHint then
+            local _,hint,page=Q.seasonOpen(current.st,B.day(),feature)
+            if hint then Access.guide(hint,page);return end
+        end
         fn()
     end
+end
+local function enterSeason(c)
+    if current~=c or c.busy then return end
+    c.normal,c.selected,c.gifts,c.count,c.floorOffset=false,nil,nil,1,nil
+    draw("main")
 end
 local function side(p,id,title,x,y,fn,blue,video)
     local face=Skin.face(p,x,y+14,120,108)
@@ -312,7 +320,16 @@ local function side(p,id,title,x,y,fn,blue,video)
 end
 local function shop(c,offset)
     local F=require("hero_forge")
-    if c.v.r.normal<F.rule.floor then notify("通关普通秘境第"..F.rule.floor.."层开放商店");return end
+    if c.v.r.normal<F.rule.floor then
+        local p=modal("秘境商店",276)
+        D.word(p,"通关器灵秘境普通模式第"..F.rule.floor.."层后开放商店",323,115,580,48,25,ink)
+        D.link(p,"rift_shop_go","前往普通模式第"..(c.v.r.normal+1).."层",323,193,405,68,26,function()
+            if current~=c or c.busy then return end
+            c.selected,c.floorOffset,c.gifts=nil,nil,nil
+            draw("main")
+        end)
+        return
+    end
     -- 确认页沿用打开时的周次与报价，跨周返回列表时重新读取。
     local week=Q.view(c.st,B.day(),true).r.current
     local p=modal("秘境商店",940)
@@ -328,7 +345,7 @@ local function shop(c,offset)
         return function() if current==c then shop(c,y) end end
     end
     D.button(p,"rift_shop_source","来源",536,104,true,function()
-        instructions("太古精华",{{false,"普通秘境第 "..F.rule.floor.." 层起，击败守关首领可获得。","投入多把钥匙时，每把单独结算。"}},nil,backToList())
+        instructions("太古精华",{{false,"器灵秘境普通模式第"..F.rule.floor.."层起，击败守关首领可获得。","投入多把钥匙时，每把单独结算。"}},nil,backToList())
     end,true)
     for i,id in ipairs(F.offers) do
         local v=F.cfg.shop[id]
@@ -436,6 +453,9 @@ markBag=function(c,content)
     local function valid() return current==c and c.root==root and not c.busy end
     require("hero_marks_ui").open(c,content,{
         valid=valid,scroll=scroll,tap=tap,notify=notify,
+        season=function()
+            if valid() then enterSeason(c) end
+        end,
         refresh=function() if valid() then draw("marks") end end,
         commit=function(req,done) if valid() then commit(req,done) end end,
         abyss=function()
@@ -511,10 +531,15 @@ local function abyss(c,content)
             local r=require("hero_depths").rule
             return instructions("贪婪深渊说明",{
                 {"挑战消耗","每天可挑战 "..r.daily.." 次，每次消耗 "..r.cost.." 枚贪念密钥。",
-                 "蚀梦秘境第 80 层起可获得贪念密钥。"},
+                 "器灵秘境蚀梦模式第80层起可获得贪念密钥。"},
                 {"击破宝箱","限时 "..r.seconds.." 秒，按击破的血条数量发奖。战败或超时也计次并扣除密钥，主动退出不结算。",
                  "300 份残片可到仓库合成自选箱。第 49 天可开启残片包和自选箱。",
-                 "自选有 20% 概率升华。星辉器灵第四条词条自带 2 星，重置仍保留。"}})
+                 "自选有 20% 概率升华。星辉器灵第四条词条自带 2 星，重置仍保留。"}},function(panel,y)
+                button(panel,"greed_key_go","前往器灵秘境·蚀梦",323,y,340,67,true,function()
+                    dismiss()
+                    enterSeason(c)
+                end)
+            end)
         end
         local row=mode.current(c.st)
         local target=row and cfg.energy[row.rank]
@@ -865,27 +890,26 @@ main=function(c,p)
     local extra=c.extra
     Skin.gate(p,extra)
     FX.portal(p,extra)
-    local title=v.normal and "普通秘境" or "蚀梦秘境"
-    local target=v.normal and "蚀梦秘境" or "普通秘境"
+    local title=v.normal and "器灵秘境·普通" or "器灵秘境·蚀梦"
+    local target=v.normal and "蚀梦模式" or "普通模式"
     heading(p,title,nil,{
         {"挑战与结算","御剑击敌，手选传送门，集满魂力挑战首领。",
             "清剿房间后可激活祭坛、泉或开启限时宝箱。",
             "局内背包通关后入账，可暂停并保留进度离开。","战败、超时或中途退出不消耗钥匙和赐福。"},
-        {"解锁与切换","参与普通秘境后，回征战领取首件器灵。",
-            "普通秘境通关"..Q.seasonFloor.."层，开启蚀梦和商店。",
+        {"解锁与切换","参与器灵秘境普通模式后，回征战领取首件器灵。",
+            "普通模式通关第"..Q.seasonFloor.."层后，开启蚀梦模式和秘境商店。",
             "开启后点右上角或钥匙切换秘境。","点钥匙旁的加号查看来源。"},
         {"秘境灵韵",spiritSummary(v),spiritSource,spiritGain,spiritUpgrade,"部分秘境楼层需达到指定的秘境灵韵等级。"}
     },function(panel,y)
         button(panel,"option14","已获秘境器灵",181,y,253,60,true,function()dismiss();inventory(c)end)
-        local open=guarded(function()markBag(c)end)
+        local open=guarded("铭印背包",function()markBag(c)end)
         button(panel,"option15","铭印背包  "..#(v.r.marks or {}).." / "..Marks.limit(v.r),465,y,253,60,true,
             function()dismiss();open()end)
     end)
-    local function switchMode()
-        if v.seasonHint then notify(v.seasonHint);return end
+    local switchMode=guarded("蚀梦模式",function()
         c.normal,c.selected,c.gifts,c.count=not v.normal,nil,nil,1
         draw("main")
-    end
+    end)
     if not v.seasonHint then
         button(p,"switch_mode","前往"..target,604,39,196,54,true,switchMode)
     end
@@ -911,9 +935,9 @@ main=function(c,p)
     tap(p,"overview",360,452,716,60,function()overview(v)end,info)
     floorList(c,p,chosen,nextLevel,limit)
     side(p,"rank","排行榜",635,536,ranking)
-    local chest=side(p,"vault","乾坤宝阁",635,650,guarded(function()draw("vault")end),true)
+    local chest=side(p,"vault","乾坤宝阁",635,650,guarded("乾坤宝阁",function()draw("vault")end),true)
     badge(chest,121,60,40,51)
-    local huntBtn=side(p,"hunt","狩猎",635,763,guarded(function()draw("hunt","enter")end),true)
+    local huntBtn=side(p,"hunt","狩猎",635,763,guarded("狩猎",function()draw("hunt","enter")end),true)
     glyph(huntBtn,13,60,40,46)
     if require("hero_scrolls").huntDot(c.st) then require("hero_auto_fx").diamond(huntBtn,87,17,"rift_album_dot") end
     if v.normal then side(p,"shop","秘境商店",635,876,function()shop(c)end) end
@@ -1202,7 +1226,7 @@ vault=function(c,p,reason)
     local double=w.extra and #ids>=2
     heading(p,"乾坤宝阁","scene_vault",{
         {"开启宝阁","本周完成全部已开放任务，可提前开启。","每完整观看一次广告，解锁本周选中的一项任务。",
-            "蚀梦秘境挑战结算时记录任务进度。"},
+            "器灵秘境的蚀梦模式结算时记录任务进度。"},
         {"每周结算","每周一结算，已完成的任务可在下周开箱。","先领取往期奖励，按开箱提示选择器灵。"}})
     FX.chest(p,reason=="open",w.opened,w.claimed)
     local magic=badge(p,203,645,139,53)
@@ -1252,8 +1276,11 @@ vault=function(c,p,reason)
             local preview=randomChest(p,row.previewItem,x-108,y,80)
             tap(p,"vault_preview"..i,x-108,y,94,103,function()vaultPreview(c,w,i)end,preview)
             if cell.level then glyph(p,45,x-134,y-26,34) end
-            local s=row.title:gsub("消耗蚀梦钥(%d+)个","消耗%1把蚀梦钥匙")
-                :gsub("秘境中累积击败(%d+)个敌人","秘境累计击败%1个敌人")
+            local s=row.title:gsub("消耗蚀梦钥(%d+)个","消耗%1把蚀梦钥")
+                :gsub("累计在蚀梦秘境击败守关首领","蚀梦模式击败守关首领")
+                :gsub("秘境中累积击败(%d+)个敌人","蚀梦累计击败%1个敌人")
+                :gsub("通关秘境(%d+)层","通关蚀梦第%1层")
+                :gsub("在秘境中通过","在蚀梦通过")
             local cut=utf8.offset(s,10)
             if cut and s:sub(cut-1,cut-1):match("%d") then
                 while cut>1 and s:sub(cut-1,cut-1):match("%d") do cut=cut-1 end
@@ -1267,7 +1294,14 @@ vault=function(c,p,reason)
             D.progressText(text(p,cell.progress.." / "..max,x+40,y+32,180,17))
         end
     end
-    text(p,"已完成 "..#ids.." / "..total.."     ·     周一结算",360,1121+c.extra,612,21,gold)
+    local pending=w==c.v.r.current and not w.opened and #ids<total
+    text(p,"已完成 "..#ids.." / "..total.."     ·     周一结算",pending and 191 or 360,1121+c.extra,326,21,gold)
+    if pending then
+        local owner=c.root
+        D.link(p,"rift_vault_go","前往器灵秘境·蚀梦",523,1121+c.extra,320,56,24,function()
+            if c.root==owner then enterSeason(c) end
+        end,"#9BEDFF","#112F48")
+    end
     local enabled=w.opened and c.choice and (not double or c.second) or not w.opened and (#ids==total or w~=c.v.r.current)
     button(p,"vault_action",w.claimed and "已领取" or w.opened and "领取奖励" or "开启宝阁",360,1205+c.extra,268,79,enabled and not w.claimed,function()
         if w.claimed then notify("本周奖励已领取");return end
@@ -1278,7 +1312,7 @@ end
 
 local function counter(c,p,sell,reason)
     heading(p,"秘境狩猎","scene_hunt",{
-        {"狩猎与掉落","通关秘境有机会遇到已选择的猎物。","击败猎物获得对应战利品。"},
+        {"狩猎与掉落","通关器灵秘境的蚀梦模式，有机会遇到已选择的猎物。","击败猎物获得对应战利品。"},
         {"图鉴绘章","提交战利品和钥匙后，点「绘章」进入卡册，消耗一张同名绘章激活。",
             "每组激活九张可领组奖。每集齐三组可领一档收集奖励，含紫霞莲台。"}})
     FX.counter(p,reason=="enter",reason=="exchange")
@@ -1384,11 +1418,15 @@ hunt=function(c,p,reason)
         D.word(p,s,left+w/2+8,y,w-38,36,25,gold,nil,"left")
     end
     section("出没地点",284,720,383)
-    local line=t.floor>0 and "通关"..t.floor.."层后有机会遇到"..t.name or "通关秘境后有机会遇到"..t.name
-    if not open and r.submitted<t.gifts then
-        line=(t.floor>0 and "通关"..t.floor.."层，" or "").."累计提交"..t.gifts.."件战利品"
-    end
-    D.word(p,line,478,763,379,40,24,ink,nil,"left")
+    local submit=r.cleared>=t.floor and r.submitted<t.gifts
+    local line=submit and "前往战利品·累计提交"..t.gifts.."件"
+        or r.cleared<t.floor and ("蚀梦通关第"..t.floor.."层"..(r.submitted<t.gifts and "，提交"..t.gifts.."件战利品" or ""))
+        or "前往器灵秘境·蚀梦模式"
+    local owner=c.root
+    D.link(p,"rift_hunt_go",line,478,763,379,44,23,function()
+        if current~=c or c.root~=owner or c.busy then return end
+        if submit then draw("exchange") else enterSeason(c) end
+    end)
     section("图鉴绘章    "..Q.collected(c.st,t).." / "..#Q.cards(t),284,805,383)
     section("委托人    "..t.client,50,989+details,617)
     local storyH=108+c.extra-details
@@ -1526,14 +1564,14 @@ function M.open(opt,game,page)
     if current then return end
     local st=GD.main.heroResources
     if page=="marks" or page=="abyss" then
-        local open,hint=Q.seasonOpen(st,B.day())
+        local open,hint,target=Q.seasonOpen(st,B.day(),page=="abyss" and "归墟深渊" or "铭印")
         if not open then
             if opt.onClose then opt.onClose() end
-            opt.notify(hint)
+            Access.guide(hint,target)
             return
         end
     end
-    if not Q.unlocked(st) then opt.notify((Q.lockHint(st)));return end
+    if not Q.unlocked(st) then Access.guide(Q.lockHint(st),"battle");return end
     if page=="abyss" and require("page_loading").wait(opt.root,"归墟深渊",{},
         function() M.open(opt,game,page) end,nil,"abyss") then return end
     Skin.prefetch()
@@ -1568,8 +1606,9 @@ function M.menu(game,feedback)
     local st=Save.read(GD.main)
     rows.arena=require("hero_arena").menu(st)
     rows.invasion=require("hero_invasion").menu(st,B.day())
-    local open=Q.seasonOpen(st,B.day())
-    rows.abyss=open and require("hero_abyss_ui").menu(st) or {locked=true,label="蚀梦秘境未开放"}
+    local open,_,target,reason=Q.seasonOpen(st,B.day())
+    rows.abyss=open and require("hero_abyss_ui").menu(st) or {locked=true,
+        label=reason=="floor" and "器灵秘境普通"..Q.seasonFloor.."层" or target and "器灵秘境任务" or "暂未开放"}
     local packs=require("hero_config_pack")
     if open then packs.prefetch("abyss") end
     if not rows.arena.locked then packs.prefetch("arena") end
