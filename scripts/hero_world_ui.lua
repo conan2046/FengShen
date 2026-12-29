@@ -11,6 +11,8 @@ local M={}
 ---@type table|nil
 local dialog
 local pendingVideo
+-- 只记当前会话中面板展示过的等级。关窗期间结算的升级，下次打开仍可播放一次。
+local shownLevel=setmetatable({},{__mode="k"})
 local palette=require("hero_gear_view_config").palette
 local S=require("hero_scroll_skin")
 local ink="#23486C"
@@ -171,6 +173,31 @@ local function playVideo(info)
     end)
 end
 
+-- WorldLevelImgLayer 的骨架使用整屏画布，原点在行中心。不要按行高缩小光晕。
+local function upgradeEffect(row,order,info)
+    local fx=UI.Spine{animation="efx_main_shijiecengji",loop=false,pma=false,pointerEvents="none"}
+    local update=fx.Update
+    local delay=order*.05
+    function fx:Update(dt)
+        if not self.spineInstance_ then
+            if info.fxReady==nil then return end
+            delay=delay-dt
+            if delay>=0 then return end
+            if not info.fxReady or not self:LoadSpine("image/effects/world_level/efx_main_shijiecengji.skel") then
+                self.Update=update
+                return
+            end
+            dt=-delay
+        end
+        update(self,dt)
+        if self:IsAnimationComplete() then
+            self:UnloadSpine()
+            self.Update=update
+        end
+    end
+    place(row,fx,rowW/2,rowH/2,720*unit,1280*unit)
+end
+
 local function build(opt,info,close,upgrade)
     local overlay=UI.Panel{id="hero_world_overlay",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
         zIndex=410,backgroundColor={15,9,4,142},onClick=close,justifyContent="center",alignItems="center"}
@@ -188,6 +215,14 @@ local function build(opt,info,close,upgrade)
     place(bar,text(info.next and ("下一等级  "..(info.level+1)) or "已满级",nil,56,27),nextX,20*unit,245,56)
     box:AddChild(bar)
     local list=UI.Panel{id="hero_world_rows",width=rowW,height=9*rowH+8*rowGap,marginTop=10*unit,gap=rowGap}
+    -- 计时中预取贴图。首次开窗恰好到期时，等真实贴图就绪后再统一开始计时。
+    if (info.endsAt or info.upgraded) and cache and cache.DownloadResource then
+        cache:DownloadResource("image/effects/world_level/efx_main_shijiecengji.png",function(ok)
+            info.fxReady=ok
+        end)
+    else
+        info.fxReady=true
+    end
     for index=info.current[1]+2,math.min(#info.current,info.current[1]+10) do
         local q=index-2
         local shade=assert(view.colors[view.backgrounds[q]],"未配置天命等级品质底色")
@@ -196,6 +231,7 @@ local function build(opt,info,close,upgrade)
         -- 两列共用同一品质色，右列稍暗，低档与高档都保留文字对比度。
         place(row,UI.Panel{backgroundColor={61,33,29,32},pointerEvents="none"},401*unit,rowH/2,210*unit,rowH)
         place(row,UI.Panel{borderWidth=2,borderColor={72,37,31,105},pointerEvents="none"},rowW/2,rowH/2,rowW,rowH)
+        if info.upgraded then upgradeEffect(row,q-info.current[1],info) end
         local name=assert(palette[q]).name
         place(row,text(name,151,48,utf8.len(name)>4 and 21 or 23,shade.text,shade.outline,"left"),91,rowH/2,151,48)
         place(row,text(percent(info.current[index]),176,48,24,white,"#38251b"),currentX,rowH/2,176,48)
@@ -295,6 +331,7 @@ function M.open(opt)
     M.close()
     local g=GD.main.heroResources and GD.main.heroResources.gear
     if not g then return end
+    local previous=shownLevel[GD.main] or tonumber(g.world)
     if g.endsAt and tonumber(g.endsAt)<=battle.now() then
         local ok,msg=battle.change({action="world"})
         if not ok then opt.notify(msg);return end
@@ -304,7 +341,7 @@ function M.open(opt)
     local row=worlds[level]
     local endsAt=state.gear.endsAt
     local info={level=level,current=config.rows[level],next=config.rows[level+1],opt=opt,endsAt=endsAt,
-        duration=row.time,gear=state.gear,
+        duration=row.time,gear=state.gear,upgraded=level>previous,
         material=row.cost[1],balance=resources.balance(state,endsAt and config.itemId or row.cost[1]),need=row.cost[2]}
     local function close()
         if dialog==info then M.close() end
@@ -331,6 +368,7 @@ function M.open(opt)
         M.open(opt)
     end
     info.overlay=build(opt,info,close,upgrade)
+    shownLevel[GD.main]=level
     dialog=info
 end
 

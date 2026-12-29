@@ -1,0 +1,83 @@
+
+efx_main_shijiecengji.png
+size: 665,665
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+世界层级/efx_main_shijiecengji_00
+  rotate: false
+  xy: 2, 162
+  size: 494, 51
+  orig: 513, 76
+  offset: 10, 12
+  index: -1
+世界层级/efx_main_shijiecengji_01
+  rotate: false
+  xy: 2, 401
+  size: 501, 64
+  orig: 513, 76
+  offset: 6, 6
+  index: -1
+世界层级/efx_main_shijiecengji_02
+  rotate: false
+  xy: 2, 599
+  size: 502, 64
+  orig: 513, 76
+  offset: 6, 6
+  index: -1
+世界层级/efx_main_shijiecengji_03
+  rotate: false
+  xy: 2, 533
+  size: 502, 64
+  orig: 513, 76
+  offset: 6, 6
+  index: -1
+世界层级/efx_main_shijiecengji_04
+  rotate: false
+  xy: 2, 467
+  size: 502, 64
+  orig: 513, 76
+  offset: 6, 6
+  index: -1
+世界层级/efx_main_shijiecengji_05
+  rotate: false
+  xy: 2, 335
+  size: 495, 64
+  orig: 513, 76
+  offset: 9, 6
+  index: -1
+世界层级/efx_main_shijiecengji_06
+  rotate: false
+  xy: 2, 269
+  size: 495, 64
+  orig: 513, 76
+  offset: 9, 6
+  index: -1
+世界层级/efx_main_shijiecengji_07
+  rotate: false
+  xy: 2, 108
+  size: 493, 52
+  orig: 513, 76
+  offset: 10, 12
+  index: -1
+世界层级/efx_main_shijiecengji_08
+  rotate: false
+  xy: 2, 215
+  size: 494, 52
+  orig: 513, 76
+  offset: 10, 12
+  index: -1
+世界层级/efx_main_shijiecengji_09
+  rotate: false
+  xy: 2, 55
+  size: 486, 51
+  orig: 513, 76
+  offset: 14, 12
+  index: -1
+世界层级/efx_main_shijiecengji_10
+  rotate: false
+  xy: 2, 2
+  size: 486, 51
+  orig: 513, 76
+  offset: 14, 12
+  index: -1
