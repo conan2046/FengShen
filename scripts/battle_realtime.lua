@@ -43,6 +43,7 @@ local EnemyEffects = require("hero_enemy_effects")
 ---@field walkSpeed number 逼近速度（逻辑单位/秒）
 ---@field spawnDt number 出场累计时间
 ---@field entryStart? number 分批怪物从屏外跑入的起点，相对主角锚点
+---@field entrySeconds? number 该怪物从屏外跑入正常车道的用时
 ---@field entering? boolean 尚未进入可受击区域
 ---@field walkAcc number 行走累计时间（UI 步频相位）
 
@@ -272,10 +273,12 @@ function M:spawnCurrentWave(first)
     local tier = core.waveType
     local group = core.heroGear and core.heroGear.crowd
     local formation = group and group.rules or RULES.crowd
+    local rates = group and RULES.roomSpeedRates(formation,core.crowdRng)
     -- 波内逻辑秒起点：waveRound 由此折算，供技能波内延迟判断。
     if not first then core.waveStartRound = core.round or 0 end
     for slot=first or 1,#mons do
         local mon,i=mons[slot],slot-(first or 1)+1
+        local speedRate = rates and rates[i] or 1
         local monTier = mon.tier or tier
         local crowd = core.run.mode=='main' and monTier=='normal' and #mons>3
         local column = math.floor((i-1)/formation.rows)
@@ -305,9 +308,10 @@ function M:spawnCurrentWave(first)
             skill = special,
             skillTimer = special and special.interval or nil,
             ranged = mon.ranged == true,
-            walkSpeed = RULES.monsterWalkFor(monTier),
+            walkSpeed = RULES.monsterWalkFor(monTier)*speedRate,
             spawnDt = 0.0,
             entryStart = group and formation.entryStart+(column*formation.columnSpacing+jitterX)*formation.farScale,
+            entrySeconds = group and formation.entrySeconds/speedRate,
             walkAcc = 0.0,                    -- 行走累计时间（UI 表现层用：步频相位）
             crowdRow = row,
             isCrowd = crowd,
@@ -389,16 +393,16 @@ function M:updateSwordTargetLanes(dt)
         local current=m.rt.laneRel or desired
         local maxStep=math.max(180,m.rt.walkSpeed or 0)*math.max(0,dt or 0)
         local step
-        if group and m.rt.entryStart and m.rt.spawnDt<group.rules.entrySeconds then
+        if m.rt.entrySeconds and m.rt.spawnDt<m.rt.entrySeconds then
             -- 从屏外跑入并逐渐减速，结束时衔接正在移动的车道。后列起点更靠右。
-            local left=1-m.rt.spawnDt/group.rules.entrySeconds
+            local left=1-m.rt.spawnDt/m.rt.entrySeconds
             step=desired+(m.rt.entryStart-desired)*left*left-current
         else
             step=math.max(-maxStep,math.min(maxStep,desired-current))
         end
         m.rt.laneRel=current+step
         if group and m.rt.entering~=false then
-            m.rt.entering=m.rt.laneRel>group.rules.visibleAt and m.rt.spawnDt<group.rules.entrySeconds
+            m.rt.entering=m.rt.laneRel>group.rules.visibleAt and m.rt.spawnDt<m.rt.entrySeconds
         end
         m.rt.laneWorldX=origin+m.rt.laneRel
         m.rt.laneMoving=math.abs(step)>0.001
