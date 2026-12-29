@@ -41,18 +41,18 @@ function M.story(x,s)
     end
     return current,needed and owned==#s.members and minimum>=needed,owned,needed,minimum
 end
-function M.cost(x,v)
+function M.cost(x,v,st)
     local a=M.info(x,v.id)
-    if a.level==0 then return a.pieces>=P.pieces end
+    if a.level==0 then return a.pieces>=P.pieces and progress(st)>=v.gate end
     local need=C.stars[v.grade].costs[a.star+1]
     local balance=a.star>=5 and (x.essence[tostring(v.grade)] or 0) or a.pieces
     local price=a.level<v.maxLevel and C.levels[a.level].costs[v.grade] or nil
     return false,need and balance>=need,price and x.sand>=price,need,price,balance
 end
-function M.dots(x)
+function M.dots(x,st)
     local flags={}
     for id in pairs(x.items) do
-        local c,s,l=M.cost(x,C.items[tonumber(id)])
+        local c,s,l=M.cost(x,C.items[tonumber(id)],st)
         flags[2],flags[3],flags[4]=flags[2] or c,flags[3] or s,flags[4] or l
     end
     for _,s in ipairs(C.stories) do
@@ -65,7 +65,7 @@ function M.hint(st,day)
     if not M.open(st) then return false end
     local x,left,hammers=M.view(st,day)
     if left>0 or hammers>0 then return true end
-    local f=M.dots(x)
+    local f=M.dots(x,st)
     return f.album or f.story or false
 end
 -- HUD 收到的是字符串存档。仅解码灵宝段，避免每次刷新重算整份装备和背包。
@@ -91,7 +91,9 @@ end
 function M.validate(st)
     local x=assert(st.relic,"灵宝段缺失")
     valid(st.sequence.relic)
-    assert(st.sequence.relic>0 and (x.count==1 or x.count==10 or x.count==100),"灵宝偏好异常")
+    -- 首次操作灵宝前也可能收到材料，外部发奖不占用灵宝操作序号。
+    assert(st.sequence.relic>0 or (x.day==0 and x.total==0 and x.last==threshold-1 and x.left==0),"灵宝初始记录异常")
+    assert(x.count==1 or x.count==10 or x.count==100,"灵宝偏好异常")
     valid(x.skip,1);valid(x.day,99991231);valid(x.last);valid(x.left);valid(x.total);valid(x.sand)
     for k,n in pairs(x.essence) do
         assert(k=="1" or k=="2" or k=="3" or k=="4","灵宝精华档位异常")
@@ -179,6 +181,42 @@ local function bonus(x)
     end
     return rate
 end
+-- 寻宝与外部发奖共用同名残片规则。五星起只增加对应品质精华。
+local function addPieces(x,v,n)
+    local k=tostring(v.id)
+    local a=x.items[k] or {level=0,star=0,pieces=0,hits=0}
+    x.items[k]=a
+    if a.star>=5 then
+        local q=tostring(v.grade)
+        x.essence[q]=(x.essence[q] or 0)+n
+        valid(x.essence[q])
+        return 0
+    end
+    a.pieces=a.pieces+n
+    valid(a.pieces)
+    return n
+end
+
+function M.changeMaterial(st,id,n)
+    valid(math.abs(n))
+    if n==0 then return end
+    if not st.relic then
+        st.relic=empty()
+        st.sequence.relic=0
+    end
+    local x=st.relic
+    if id==158 then
+        x.sand=x.sand+n
+        valid(x.sand)
+    elseif n<0 then
+        local a=assert(x.items[tostring(id)],"灵宝残片不足")
+        valid(a.pieces+n)
+        a.pieces=a.pieces+n
+    else
+        addPieces(x,assert(C.items[id],"灵宝不存在"),n)
+    end
+end
+
 local function draw(st,x,n)
     local rng=require("hero_random")(st.random.relic or st.random.gear or 1)
     local lists,total,num=M.pool(st)
@@ -194,21 +232,16 @@ local function draw(st,x,n)
         local guarantee=x.total%P.guarantee==0
         local v
         if guarantee and #missing>0 then v=missing[1+rng:nextInt(#missing)] else v=choose(rng,lists,total) end
-        local key,q=tostring(v.id),tostring(v.grade)
-        local a=x.items[key] or {level=0,star=0,pieces=0,hits=0}
-        x.items[key]=a
+        local q=tostring(v.grade)
+        local a=M.info(x,v.id)
         local pieces=guarantee and #missing>0 and P.pieces-a.pieces or
             (guarantee or rng:nextInt(10000)<P.fullChance) and P.pieces or P.fragment
-        local converted=a.star>=5
-        if not converted then
-            a.pieces=a.pieces+pieces
-            if a.level==0 and a.pieces>=P.pieces then
-                for j,u in ipairs(missing) do if u==v then table.remove(missing,j);break end end
-            end
+        local kept=addPieces(x,v,pieces)
+        if a.level==0 and M.info(x,v.id).pieces>=P.pieces then
+            for j,u in ipairs(missing) do if u==v then table.remove(missing,j);break end end
         end
-        local essence=P.essence+(converted and pieces or 0)
-        x.essence[q]=(x.essence[q] or 0)+essence
-        out.rows[i]={id=v.id,pieces=converted and 0 or pieces,essence=essence}
+        x.essence[q]=(x.essence[q] or 0)+P.essence
+        out.rows[i]={id=v.id,pieces=kept,essence=P.essence+pieces-kept}
     end
     x.sand=x.sand+out.sand
     st.random.relic=rng.state
@@ -251,7 +284,7 @@ function M.apply(st,req,change)
     end
     local v=assert(C.items[req.id],"灵宝不存在")
     local a=assert(x.items[k],"尚未获得残片")
-    local can,star,level,cost,price=M.cost(x,v)
+    local can,star,level,cost,price=M.cost(x,v,st)
     if op=="compose" then
         assert(can,"合成条件不足")
         a.pieces,a.level=a.pieces-P.pieces,1

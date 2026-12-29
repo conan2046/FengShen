@@ -57,14 +57,17 @@ function M.list(st,compose)
             return a.id>b.id
         end)
     else
-        for key,n in pairs(st.items) do
-            local id=tonumber(key)
+        local function append(id,n)
             if tonumber(n)>0 and not cfg.hidden[id] and not R.retiredItem(id) and cfg.types[R.item(id).type] then
                 local item=View.describe(id)
                 item.count=tonumber(n)
                 result[#result+1]=item
             end
         end
+        for key,n in pairs(st.items) do
+            if key~="158" then append(tonumber(key),n) end
+        end
+        append(158,R.balance(st,158))
         table.sort(result,View.before)
     end
     return result
