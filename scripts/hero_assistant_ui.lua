@@ -75,7 +75,7 @@ function M.open(p,opt,position,go)
         end
         local row=v.byKey[key]
         if row.lock then opt.notify(row.lock);draw();return end
-        go(key,state)
+        go(not state.faq and row.arrayReady and "array" or key,state)
     end
     local function showQuestion(key)
         local t=v.byKey[key].topic
@@ -121,12 +121,14 @@ function M.open(p,opt,position,go)
             local y=625+(i-1)*140
             S.art(body,"js_bg_02",332,y,594,127)
             icon(body,t,100,y,88)
-            text(body,t.name,163,y-21,289,26,navy)
-            local why=r.detail
+            text(body,r.arrayReady and "太虚阵" or t.name,163,y-21,289,26,navy)
+            local why=r.arrayReady and "可点亮阵眼或提升阵法" or r.detail
             if rift and r.key=="normal" and not v.byKey.power.lock then why="通关 "..require("hero_rift").seasonFloor.." 层开启蚀梦" end
             text(body,why,163,y+24,289,20,sub)
-            tap(body,"explain_"..r.key,248,y,420,121,function()showQuestion(r.key)end)
-            btn(body,rift and r.key or "suggest_"..i,t.button,537,y,143,62,i==2,function()route(r.key)end)
+            tap(body,"explain_"..r.key,248,y,420,121,function()
+                if r.arrayReady then route(r.key) else showQuestion(r.key) end
+            end)
+            btn(body,rift and r.key or "suggest_"..i,r.arrayReady and "看阵法" or t.button,537,y,143,62,i==2,function()route(r.key)end)
         end
         if #list<2 then
             D.word(body,#list==0 and "暂无待办，可在玩法问答中查看各项进度。" or "已看完这一组建议。",332,#list==0 and 682 or 753,568,48,22,sub)

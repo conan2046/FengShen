@@ -1233,7 +1233,7 @@ function M.open(opt,close,section)
  if c or not Q.open(GD.main.heroResources) then return end
  c={opt=opt,close=close,selected=section=="salvage" and {} or nil}
  draw()
- if c.st.powers and c.st.powers.pending then refine()
+ if section=="refine" or (c.st.powers and c.st.powers.pending) then refine()
  elseif section=="forge" and not Forge.hint(c.st,day(),false) then forgePage()
  elseif section=="train" and not Forge.hint(c.st,day(),true) then trainPage() end
 end

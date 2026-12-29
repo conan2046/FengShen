@@ -254,12 +254,12 @@ wardrobe=function(c,k,chosen,offset,confirm)
     end,disabled)
 end
 
-function M.open(opt)
+function M.open(opt,tab)
     if current then return end
     local root=UI.Panel{id="profile_overlay",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
         zIndex=170,backgroundColor={3,3,7,184},onClick=M.close}
     opt.root:AddChild(root)
     current={mask=root,root=F.centerPage(root),opt=opt}
-    info(current)
+    if tab=="title" then wardrobe(current,"title") else info(current) end
 end
 return M
