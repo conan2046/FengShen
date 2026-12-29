@@ -90,12 +90,15 @@ local function attributes(panel,key,item,other,opt,height,content)
         panel:AddChild(scroll)
     else panel:AddChild(body) end
 end
-return function(opt,view,choose)
+return function(opt,view,choose,stage)
     local width=view.worn and not view.inspect and 924 or 453
     local top=math.max(40,opt.modalTop and opt.modalTop() or 685)
-    local limit=opt.sh-top-40
-    local overlay=UI.Panel{id="equipment_recommend_overlay",position="absolute",left=0,top=0,
-        width=opt.sw,height=opt.sh,zIndex=180,backgroundColor={15,9,4,53},onClick=function()choose("keep")end}
+    local layout=stage and require("gameui_layout")
+    local limit=(layout and layout.tabsTop or opt.sh)-top-40
+    -- 与来源页同在舞台内，位于页面正文和底栏之间。宝石详情、确认窗仍使用全屏根节点。
+    local overlay=UI.Panel{id="equipment_recommend_overlay",position="absolute",
+        left=layout and -layout.OX or 0,top=0,
+        width=opt.sw,height=opt.sh,zIndex=1,backgroundColor={15,9,4,53},onClick=function()choose("keep")end}
     local box=UI.Row{id="equipment_recommend_panel",position="absolute",left=(opt.sw-width)/2,
         top=top,width=width,height=0,gap=18,alignItems="flex-start",onClick=function()end}
     -- 左右卡共用同一条上沿、属性起点和下沿。只让属性区滚动。
@@ -151,6 +154,7 @@ return function(opt,view,choose)
     if view.new then card(view.new,view.worn,true) end
     box:SetStyle{height=h}
     overlay:AddChild(box)
-    opt.root:AddChild(overlay)
+    local host=stage or opt.root
+    host:AddChild(overlay)
     return overlay
 end

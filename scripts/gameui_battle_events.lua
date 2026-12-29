@@ -311,7 +311,14 @@ return function(M, ctx)
         ctx.battle.events.onEquipmentDrop = function(result,monster,beforeEquipment,afterEquipment)
             if result.grants then
                 result.autoClose=ctx.battle.heroGear and require("hero_auto").enabled(GD.main.heroResources.gear)
-                ctx.common.showHeroRewards(true,result)
+                -- 首通奖励已入账。让玩家先完成当前窗口的操作，回到征战只展示回执。
+                if ctx.battle.heroGear and (not M.CanShowDrops() or M.EquipmentUI.ComparingDrop()) then
+                    local pending=ctx.view.pendingBattleRewards or {}
+                    ctx.view.pendingBattleRewards=pending
+                    pending[#pending+1]=result
+                else
+                    ctx.common.showHeroRewards(true,result)
+                end
             end
             if result.autoEquipped then M.RefreshHeroHome() end
             if ctx.pageShown=='bag' and M.EquipmentUI then M.EquipmentUI.RefreshBag() end

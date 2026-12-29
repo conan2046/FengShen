@@ -248,15 +248,24 @@ local function build(opt,info,close,upgrade)
     else
         strip:AddChild(text("升级时间 "..formatTime(info.duration),520,54,24,ink))
         local track=UI.Panel{alignItems="center",justifyContent="center",onClick=info.sources}
-        require("hero_progress_bar")(track,191.5,12,383,24,info.balance/info.need)
-        local amount=info.balance.." / "..info.need
-        track:AddChild(require("hero_dialog").progressText(text(amount,555,39,23,"#FFFFFF","#123353")))
+        local bar=require("hero_progress_bar")(track,191.5,12,383,24,info.balance/info.need)
+        local amount=text(info.balance.." / "..info.need,555,39,23,"#FFFFFF","#123353")
+        track:AddChild(require("hero_dialog").progressText(amount))
         place(box,track,435,stockY,383*unit,24*unit)
         local crystal=UI.Panel{id="hero_world_stock",alignItems="center",justifyContent="center",onClick=info.sources}
         crystal:AddChild(require("hero_reward_ui").plainIcon(require("hero_reward_view").describe(info.material),55))
         place(box,crystal,135,stockY,40*unit,40*unit)
         local btn=action(box,"upgrade","提升",center,buttonY,upgrade)
         if info.balance<info.need then btn:SetStyle{opacity=.68} end
+        -- 自动分解等结算可增加灵晶，进度条和提升按钮共用最新余额。
+        function info.refreshBalance()
+            local n=tonumber(resources.balance(GD.main.heroResources,info.material))
+            if n==info.balance then return end
+            info.balance=n
+            bar(n/info.need)
+            amount:SetText(n.." / "..info.need)
+            btn:SetStyle{opacity=n<info.need and .68 or 1}
+        end
     end
     if opt.bindPressFeedback then
         for _,child in ipairs(box:GetChildren()) do
@@ -327,7 +336,9 @@ end
 
 function M.tick()
     local info=dialog
-    if not info or not info.endsAt then return end
+    if not info then return end
+    if info.refreshBalance then info.refreshBalance();return end
+    if not info.endsAt then return end
     local left=(info.endsAt-battle.now()+999)//1000
     if left<=0 then M.open(info.opt)
     elseif left~=info.left then info.refresh() end

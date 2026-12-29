@@ -8,6 +8,7 @@ local slots={}
 for _,row in ipairs(E.config.slots) do slots[row.id]=row.name end
 local M={}
 local queue,overlay={},nil
+local page,stage,homeWindow
 local batchSize=6
 
 local function describe(item,affixInfo)
@@ -44,7 +45,28 @@ end
 local function close()
     if overlay then overlay:Destroy();overlay=nil end
 end
-function M.clear() close();queue={} end
+local function discardHome()
+    if homeWindow then homeWindow:Destroy();homeWindow=nil end
+end
+function M.clear() close();discardHome();queue={} end
+
+-- 征战详情随页面一起收起，保留试穿方向和原实例。行囊重建时不沿用旧控件。
+function M.showPage(id,host)
+    stage=host
+    if id==page then return end
+    if overlay and page=="battle" then
+        homeWindow,overlay=overlay,nil
+        -- 摘下后，行囊查找同名按钮或引导节点时不会命中旧卡片。
+        stage:RemoveChild(homeWindow)
+    else
+        close()
+    end
+    page=id
+    if id=="battle" and homeWindow then
+        overlay,homeWindow=homeWindow,nil
+        stage:AddChild(overlay)
+    end
+end
 function M.active() return overlay~=nil end
 function M.pending() return overlay~=nil or #queue>0 end
 -- 手动保留的物品仍在存档里，但不在待处理队列中。
@@ -95,7 +117,8 @@ function M.tick(opt,affixInfo,selected,inspect)
     if inspect then
         local item=E.Find(state,selected)
         if item and adapter then
-            overlay=render(opt,{worn=adapter.card(item,state.source),inspect=true},close)
+            overlay=render(opt,{worn=adapter.card(item,state.source),inspect=true},close,stage)
+            overlay.slot=item.slot
         end
         return
     end
@@ -140,6 +163,13 @@ function M.tick(opt,affixInfo,selected,inspect)
             else ok=change(action,id,oldId) end
             if ok then
                 close()
+                -- 在行囊中处理过同一部位，返回时不能再显示旧比较。
+                if homeWindow and homeWindow.slot==slot and (action~="dismantle" or homeWindow.candidateId==id) then
+                    if homeWindow.candidateId and homeWindow.candidateId~=id then
+                        M.enqueue({{id=homeWindow.candidateId}})
+                    end
+                    discardHome()
+                end
                 if opt.changed then opt.changed(action,current) end
             end
         end
@@ -180,7 +210,8 @@ function M.tick(opt,affixInfo,selected,inspect)
             else commit(action) end
         end
         window=render(opt,{worn=swapped and right or left,new=swapped and left or right,
-            delta=swapped and -delta or delta,auto=auto},choose)
+            delta=swapped and -delta or delta,auto=auto},choose,stage)
+        window.slot,window.candidateId=slot,id
         overlay=window
     end
     show()

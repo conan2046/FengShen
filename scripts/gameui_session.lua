@@ -1,6 +1,5 @@
 -- 主线、试炼和战斗会话切换。由 gameui 统一装配。
 local UI = require("urhox-libs/UI")
-local HeroHome = require("hero_home")
 local GD = require("gamedata")
 local Battle = require("battle")
 local Audio = require("audio")
@@ -9,12 +8,15 @@ local GEO = require("gameui_layout")
 local W = GEO.W
 
 return function(M, ctx)
-    function M.NewBattle()
-        if M.AutoUI then M.AutoUI.close() end
+    function M.NewBattle(keepPanels)
+        -- 同一主线战败重试时保留当前窗口和未提交的设置。
+        if not keepPanels then
+            if M.AutoUI then M.AutoUI.close() end
+            if M.RealmUI then M.RealmUI.close() end
+            if M.WingUI then M.WingUI.close() end
+            if M.ProfileUI then M.ProfileUI.close() end
+        end
         ctx.view.autoClaimCode,ctx.view.autoClaimTime,ctx.view.autoEnergyPaused=nil,0,false
-        if M.RealmUI then M.RealmUI.close() end
-        if M.WingUI then M.WingUI.close() end
-        if M.ProfileUI then M.ProfileUI.close() end
         M.ClearMonsterWarmup()
         if M.EquipmentUI then M.EquipmentUI.ClearRecommendations() end
         M.SkillEffects.Clear(ctx.view.skillEffects)
@@ -52,13 +54,11 @@ return function(M, ctx)
                     if ctx.view.monWidgets and #ctx.view.monWidgets>0 then ctx.actors.rebuildMonsters() end
                 end
                 M.rt.events.onBossReady=function(layer)
-                    -- 先让波末自动结算；已弹窗等待玩家时，自动挑战或回刷照常进行。
+                    -- 能弹出装备时先处理波末队列。浮层下队列要等关窗，不能反过来卡住首领或回刷。
+                    if ctx.pageShown~="battle" or ctx.dialogs.newPlayerGuideOverlay or ctx.dialogs.offlineRewardOverlay then return end
                     local compare=require("hero_compare")
-                    if ctx.pageShown~="battle" or ctx.dialogs.newPlayerGuideOverlay or ctx.dialogs.offlineRewardOverlay
-                        or HeroHome.menuActive() or M.EquipmentUI.World.active() or (M.ActivityUI and M.ActivityUI.active())
-                        or (M.WingUI and M.WingUI.active())
-                        or (M.ProfileUI and M.ProfileUI.active())
-                        or (compare.pending() and not compare.active()) or require("hero_reward_ui").isOpen(ctx.view.root) then return end
+                    if not M.BattlePanelOpen() and ((compare.pending() and not compare.active())
+                        or require("hero_reward_ui").isOpen(ctx.view.root)) then return end
                     local section=GD.main.heroResources
                     local auto=require("hero_auto")
                     if auto.mayChallenge(section.gear,layer) then

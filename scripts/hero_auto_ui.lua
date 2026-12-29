@@ -101,7 +101,6 @@ function M.open(opt)
     local g=GD.main.heroResources.gear
     local a=auto.read(g)
     local enabled=a.enabled==1
-    local used=tonumber(g.autoUsed) or 0
     local renew=false
     local close=M.close
     local function change(req)
@@ -203,10 +202,19 @@ function M.open(opt)
     local function selectBox(id,x,y,w)
         ---@type number
         local value=a[id]
-        if id=="count" and enabled and a.boss==1 then value=value-used end
+        if id=="count" and enabled and a.boss==1 then value=value-(tonumber(g.autoUsed) or 0) end
         local node=put(p,UI.Panel{id="auto_"..id},x,y,w,48)
         S.art(node,"jb_btn_01",w/2,24,w,48)
         local txt=word(node,tostring(value),w*.33,23,w*.54,39,27,white,"#2B547B")
+        if id=="count" and enabled then
+            -- 已保存的挑战仍在消耗次数；玩家重新选过次数后保留本次草稿。
+            function node:Update()
+                if renew then return end
+                local used=enabled and a.boss==1 and tonumber(GD.main.heroResources.gear.autoUsed) or 0
+                local left=a.count-used
+                if left~=value then value=left;txt:SetText(tostring(left)) end
+            end
+        end
         local arrow=ornament(node,w*.72,21,28,18,function(path)
             path({1,2,27,2,14,16},0xEFFAFF,0x34628B,2)
         end)
@@ -314,8 +322,16 @@ function M.open(opt)
     end
     local function enable() save(true) end
     if enabled then
-        btn(p,"auto_cancel","取消自动",190,569,true,confirmStop)
-        btn(p,"auto_save","保存设置",438,569,false,enable)
+        local cancel=btn(p,"auto_cancel","取消自动",190,569,true,confirmStop)
+        local apply=btn(p,"auto_save","保存设置",438,569,false,enable)
+        -- 首领战败可能在窗口内触发自动停止，不能让“保存设置”误开自动。
+        function curtain:Update()
+            if not enabled or auto.enabled(GD.main.heroResources.gear) then return end
+            enabled=false
+            cancel:SetVisible(false)
+            apply:SetVisible(false)
+            btn(p,"auto_start","开始自动",305,569,false,enable)
+        end
     else btn(p,"auto_start","开始自动",305,569,false,enable) end
     word(p,"条件不足的装备将自动",284,628,247,36,22,ink,nil,"right")
     word(p,"分解",431,628,50,36,22,{144,40,29,255},nil,"left")
