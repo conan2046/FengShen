@@ -37,6 +37,10 @@ local EnemyEffects = require("hero_enemy_effects")
 ---@class RealtimeMonsterAI 挂在各怪 mon.rt 上的即时制 AI 状态
 ---@field wx number 世界位置（向左走）
 ---@field engaged boolean 是否已进入交战
+---@field stopGap number 本帧的停步与普攻距离，不含显示车道偏移
+---@field contactInset? number 怪潮接敌时向射程内错开的距离
+---@field readySince? number 怪潮普攻就绪且进入射程的时刻
+---@field crowdCooling? boolean 本次出手在自身冷却结束前占用一个名额
 ---@field atkCd number 出手周期（秒）
 ---@field atkTimer number 距下次出手的剩余时间（秒）
 ---@field ranged boolean 是否远程
@@ -45,7 +49,7 @@ local EnemyEffects = require("hero_enemy_effects")
 ---@field entryStart? number 分批怪物从屏外跑入的起点，相对主角锚点
 ---@field entrySeconds? number 该怪物从屏外跑入正常车道的用时
 ---@field entering? boolean 尚未进入可受击区域
----@field walkAcc number 行走累计时间（UI 步频相位）
+---@field walkAcc number 行走累计时间，供 UI 区分走动与车道调整
 
 ---@class BattleRealtime 横版推图即时制引擎实例（由 M.new(core) 创建）
 ---@field core table battle.lua 的 Battle 实例（共享结算内核）
@@ -273,6 +277,7 @@ function M:spawnCurrentWave(first)
     local tier = core.waveType
     local group = core.heroGear and core.heroGear.crowd
     local formation = group and group.rules or RULES.crowd
+    local columns = math.ceil((#mons-(first or 1)+1)/formation.rows)
     local rates = group and RULES.roomSpeedRates(formation,core.crowdRng)
     -- 波内逻辑秒起点：waveRound 由此折算，供技能波内延迟判断。
     if not first then core.waveStartRound = core.round or 0 end
@@ -302,6 +307,7 @@ function M:spawnCurrentWave(first)
         mon.rt = {
             wx = ahead,                       -- 世界位置（向左走）
             engaged = false,                  -- 是否已进入交战
+            stopGap = mon.ranged and RULES.rangedStopGap or RULES.engageGap,
             atkCd = RULES.monsterAtkCadence(monTier, mon.spd,
                 jit.min + core.rng:float() * (jit.max - jit.min)),
             atkTimer = 0.30 + i * 0.18,       -- 错峰首刀（之后每次出手用 atkCd 复位）
@@ -312,9 +318,11 @@ function M:spawnCurrentWave(first)
             spawnDt = 0.0,
             entryStart = group and formation.entryStart+(column*formation.columnSpacing+jitterX)*formation.farScale,
             entrySeconds = group and formation.entrySeconds/speedRate,
-            walkAcc = 0.0,                    -- 行走累计时间（UI 表现层用：步频相位）
+            walkAcc = 0.0,
             crowdRow = row,
             isCrowd = crowd,
+            -- 同一高度的前后排在射程内错开，最后一排最多站在射程边界。
+            contactInset = crowd and (columns-1-column)*RULES.crowd.contactStagger or nil,
             crowdSpacing = crowd and formation.columnSpacing*0.65 or nil,
             crowdOffsetX = jitterX,
             laneGroundOffset = groundOffset,
@@ -364,7 +372,7 @@ function M:frontMonster()
     return best, bestRel
 end
 
--- 交战车道是战斗与渲染共用的空间位置；怪物物理射程仍使用各自 wx。
+-- 车道与飞剑共用位置，接敌时还需检查怪物的真实世界距离。
 function M:updateSwordTargetLanes(dt)
     local ordered={}
     for _,m in ipairs(self.core.monsters or {}) do
@@ -389,7 +397,18 @@ function M:updateSwordTargetLanes(dt)
         local desired=math.max(40,rel+RULES.visualCenterOffset)
         local spacing=m.rt.isCrowd and m.rt.crowdSpacing
             or ((previousWidth[row] or width)+width)*0.52
-        if previous[row] then desired=math.max(desired,previous[row]+spacing) end
+        if m.rt.contactInset then
+            -- 靠近时逐渐收掉随机偏移和排距，前排不能把后排顶在射程外。
+            local gap = m.rt.wx-self.distance
+            local remaining = math.max(0,gap-m.rt.stopGap)
+            local scale = group and group.rules.farScale or 1
+            local contact = self.distance-origin + math.min(gap,m.rt.stopGap) + remaining*scale
+                + RULES.visualCenterOffset - m.rt.contactInset
+            local blend = math.max(0,1-remaining/RULES.crowd.closeInDistance)
+            desired = math.max(40,desired+(contact-desired)*blend)
+        elseif previous[row] then
+            desired=math.max(desired,previous[row]+spacing)
+        end
         local current=m.rt.laneRel or desired
         local maxStep=math.max(180,m.rt.walkSpeed or 0)*math.max(0,dt or 0)
         local step
@@ -876,6 +895,30 @@ function M:updateAdvance(dt)
     end
 end
 
+-- 停步与起手都检查同一个世界距离。飞剑或先出手的怪可能在本帧造成击退。
+local function canReach(rt, distance)
+    local limit = distance + rt.stopGap + 1
+    if rt.wx > limit or rt.entering then return false end
+    return not rt.contactInset or (rt.laneWorldX and rt.laneWorldX - RULES.visualCenterOffset <= limit)
+end
+
+local function monsterTurn(self, m)
+    local core, rt = self.core, m.rt
+    if rt.atkTimer <= 0 then
+        rt.atkTimer = rt.atkCd
+        if not HeroSkills.intercept(core,m) then self:strike(m, core.player, false) end
+        if core.heroGear and m.alive then EnemyEffects.restore(m,core.time) end
+    end
+    if rt.skillTimer and rt.skillTimer<=0 and core.player.hp>0 then
+        if self:monsterSpecialStrike(m) then rt.skillTimer=rt.skill.interval end
+    end
+end
+
+local function readyFirst(a,b)
+    if a.rt.readySince ~= b.rt.readySince then return a.rt.readySince < b.rt.readySince end
+    return a.slot < b.slot
+end
+
 --- 交战态：主角与怪物同时各自按 CD 出手；技能到点即放（秒制 CD），
 --- 施法动画仅暂停主角自己的走位/普攻，怪物照常逼近与攻击。
 function M:updateCombat(dt)
@@ -900,19 +943,27 @@ function M:updateCombat(dt)
             if m.seal or m.energyDownTo or m.petWeakTo then EnemyEffects.update(m,core.time) end
             local stop = m.rt.ranged and m ~= frontRanged and RULES.rangedStopGap or RULES.engageGap
             stop=stop*(m.rt.bodyScale or 1)
-            if (m.heroStun or 0)<=core.time and m.rt.wx - self.distance > stop then
-                local speed = m.rt.walkSpeed * RULES.monsterCatchupMultiplier(m.rt.wx,frontX)*HeroSkills.slowFactor(core,m,true)
-                m.rt.wx = math.max(self.distance + stop, m.rt.wx - speed * dt)
-                m.rt.walkAcc = m.rt.walkAcc + dt   -- 行走时间：UI 用它算步频相位（bob）
+            m.rt.stopGap = stop
+            if (m.heroStun or 0)<=core.time and (m.rt.wx - self.distance > stop or not canReach(m.rt,self.distance)) then
+                if m.rt.wx - self.distance > stop then
+                    local speed = m.rt.walkSpeed * RULES.monsterCatchupMultiplier(m.rt.wx,frontX)*HeroSkills.slowFactor(core,m,true)
+                    m.rt.wx = math.max(self.distance + stop, m.rt.wx - speed * dt)
+                end
+                m.rt.walkAcc = m.rt.walkAcc + dt
             end
-            local inRange = m.rt.wx - self.distance <= stop + 1
+        end
+    end
+
+    -- 先推进车道。后排即使已经走到逻辑距离，也要等画面真正进入攻击范围。
+    self:updateSwordTargetLanes(dt)
+    for _, m in ipairs(core.monsters) do
+        if m.alive and m.rt then
+            local inRange = canReach(m.rt, self.distance)
             if inRange and not m.rt.engaged then self:emit("onEngage", m) end
             m.rt.engaged = inRange
         end
     end
 
-    -- 将每个显示车道写入逻辑层，再按相同位置推进飞剑与碰撞。
-    self:updateSwordTargetLanes(dt)
     -- 飞剑属于战斗逻辑，不能依赖画面或 UI 更新；先推进并结算碰撞。
     local winding = #self.swords.windups>0
     if winding or #self.swords.active>0 or #self.swords.casts>0 or #self.skillSwordVolleys>0 then
@@ -952,29 +1003,43 @@ function M:updateCombat(dt)
     -- 3) 每只进入射程的怪独立出手打主角：计时器只被该怪自己的 atkCd 复位，
     --    不在 casting 块内、不读玩家任何计时字段 → 与玩家并行判定。
     --    未交战（还在行进）的怪同样持续充能，进入射程时可能立刻出手。
-    local activeAttackers=0
+    local capped = core.run.mode=='main' and #core.monsters>6
+    local available, waiting = RULES.crowd.maxAttackers, nil
     for _, m in ipairs(core.monsters) do
         if m.alive and m.rt then
             local aura=core.heroGear and core.heroGear.petEnemy
             if m.rt.skillTimer then m.rt.skillTimer=math.max(0,m.rt.skillTimer-dt*(1+(aura and aura[44] or 0)/10000)) end
-            if m.rt.engaged and (m.heroStun or 0)<=core.time then
-                if m.tier=='normal' then activeAttackers=activeAttackers+1 end
-                local limited=core.run.mode=='main' and m.tier=='normal'
-                    and #core.monsters>6 and activeAttackers>RULES.crowd.maxAttackers
-                if not limited then
-                    m.rt.atkTimer = m.rt.atkTimer - dt*HeroSkills.slowFactor(core,m,false)*(1-(aura and aura[105] or 0)/10000)*(m.riftSpeed or 1)
-                    if m.rt.atkTimer <= 0 then
-                        m.rt.atkTimer = m.rt.atkCd
-                        if not HeroSkills.intercept(core,m) then self:strike(m, core.player, false) end
-                        if core.heroGear and m.alive then EnemyEffects.restore(m,core.time) end
-                    end
-                    if m.rt.skillTimer and m.rt.skillTimer<=0 and core.player.hp>0 then
-                        if self:monsterSpecialStrike(m) then m.rt.skillTimer=m.rt.skill.interval end
+            local rt = m.rt
+            local eligible = rt.engaged and (m.heroStun or 0)<=core.time and canReach(rt,self.distance)
+            local rate = eligible and HeroSkills.slowFactor(core,m,false)*(1-(aura and aura[105] or 0)/10000)*(m.riftSpeed or 1) or 1
+            rt.atkTimer = math.max(0, rt.atkTimer - dt*rate)
+            if capped and m.tier=='normal' then
+                -- 五个名额按各自的出手周期释放，不能每帧重选前五只，也不能每帧放行五只。
+                if rt.atkTimer>0 then
+                    if rt.crowdCooling then available = available - 1 end
+                else
+                    rt.crowdCooling = nil
+                    -- 暂时被击退或眩晕时保留排队时间，但不占名额，也不能隔空出手。
+                    if eligible then
+                        rt.readySince = rt.readySince or core.time
+                        waiting = waiting or {}
+                        waiting[#waiting+1] = m
                     end
                 end
-            elseif m.rt.atkTimer > 0 then
-                -- 行进中只充能不下溢：进射程那一帧即可按已就绪的 CD 出手
-                m.rt.atkTimer = math.max(0.0, m.rt.atkTimer - dt)
+            elseif eligible then
+                monsterTurn(self,m)
+            end
+        end
+    end
+    if waiting and available>0 then
+        table.sort(waiting,readyFirst)
+        for _,m in ipairs(waiting) do
+            if available<=0 or core.player.hp<=0 then break end
+            local rt = m.rt
+            if m.alive and rt.engaged and (m.heroStun or 0)<=core.time and canReach(rt,self.distance) then
+                rt.readySince,rt.crowdCooling = nil,true
+                available = available - 1
+                monsterTurn(self,m)
             end
         end
     end

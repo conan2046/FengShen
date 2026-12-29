@@ -126,6 +126,9 @@ return function(M, ctx)
         return math.floor(cx - w / 2), y, cx, GEO.groundFront
     end
 
+    -- 按设计坐标的实际位移推进跑步骨骼。正常步频每秒前进一个普通怪身位。
+    local MOVE_UNITS_PER_SECOND = 150
+
     --- 即时制并行攻击的车道排布：多只怪逼近/交战时，把横向重叠的怪依次推入更右的
     --- 车道并提高前排层级，保证双方各自出手动画完整可见、互不遮挡。
     --- 每帧重算写入 m._rtLaneX/_rtLaneY，渲染循环直接读取。
@@ -145,8 +148,12 @@ return function(M, ctx)
                 local advance = (m._rtLaneCurrentX or left) - left
                 local walking = (m.rt.walkAcc or 0) > (m._rtLastWalkAcc or 0)
                 m._rtVisualMoving = walking and not m.rt.engaged and advance > minAdvance
+                -- 用实际显示坐标算步幅，尚未跨过一个坐标时不踏步。出手前冲和闪避不计入。
+                local x = math.floor(left)
+                local moved = m._rtVisualMoving and math.max(0,(m._rtLaneX or x)-x) or 0
+                if m._spine then m._spine._rtMoveStep = moved / MOVE_UNITS_PER_SECOND end
                 m._rtLaneCurrentX, m._rtLastWalkAcc = left, m.rt.walkAcc
-                m._rtLaneX = math.floor(left)
+                m._rtLaneX = x
                 m._rtLaneY = top
             end
         end
@@ -437,10 +444,7 @@ return function(M, ctx)
                             Ride.sync(m.ride,m._lay.w/2+2*pos.x-pos.w,m._lay.h,m._lay.h,
                                 M.heroSwordTune,visualDt)
                         end
-                        -- 走动 bob：未交战（仍在逼近）时按步频相位上下起伏，脚底不脱地线。
-                        if m._rtVisualMoving then
-                            top = top - math.floor(3 + 4 * (0.5 + 0.5 * math.sin(m.rt.walkAcc * 9 + m.slot)))
-                        end
+                        -- 起伏只用骨骼自带动作，避免横向已停、外层仍按时间上下跳。
                         -- 出手前冲：近战怪向左扑 30px、远程怪后坐 14px，与主角前冲同步可读
                         left = left + M.rtLungeOff(m)
                         m._rtShownX, m._rtShownY = left, top

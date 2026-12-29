@@ -352,7 +352,15 @@ return function(M, ctx)
             self._realtimeHit = M.RealtimeHitFeedback.Update(self._realtimeHit, dt, ctx.view.hitStops and ctx.view.hitStops[self])
             local before = not self._whiteFlashIndependent and self._whiteFlashRemaining
                 and self:GetTrackTime(self._whiteFlashTrack or 0)
-            update(self, dt)
+            -- 即时制怪物的 Move 按车道位移推进，每份位移只消费一次。
+            -- 位移已含战斗倍速，抵消 Spine 自带倍速。受击停顿、攻击等沿用原时钟。
+            local poseDt = dt
+            if dt>0 and self._rtMoveStep and self._currentAnimation==GD.cfg.monsters.spine.animMonster.move then
+                local speed = self.props.speed or 1
+                poseDt = speed>0 and self._rtMoveStep/speed or 0
+                self._rtMoveStep = 0
+            end
+            update(self, poseDt)
             if self._whiteFlashIndependent and self._whiteFlashRemaining then
                 local advanced = math.max(0, dt) * math.max(0, self.props.speed or 1)
                 self._whiteFlashRemaining = math.max(0, self._whiteFlashRemaining - advanced)
