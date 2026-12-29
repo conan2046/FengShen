@@ -131,6 +131,8 @@ return function(M, ctx)
     --- 每帧重算写入 m._rtLaneX/_rtLaneY，渲染循环直接读取。
     function M.layoutRealtimeLanes(dt)
         if not (M.rt and ctx.battle) then return end
+        -- 在 540 宽窗口过滤每秒不足 5 像素的微小漂移。
+        local minAdvance = 10 * (dt or 0)
         for _, m in ipairs(ctx.battle.monsters) do
             if m.alive and m.rt and m._lay then
                 local left, top = M.rtMonsterPos(m, m.rt.wx-M.rt:screenOrigin())
@@ -138,9 +140,12 @@ return function(M, ctx)
                 if m.rt.laneRel then
                     left = HERO_X+HERO_W/2+m.rt.laneRel-m._lay.w/2
                 end
-                m._rtLaneCurrentX = left
-                -- 到达射程后，车道排位的微调不再触发跑步和脚步起伏。
-                m._rtVisualMoving = m.rt.laneMoving == true and not m.rt.engaged
+                -- 每次绘制都重新判定。停更、击退和车道挪位都不算向前走。
+                -- 用取整前的位置，避免慢速移动时每隔一帧切回待机。
+                local advance = (m._rtLaneCurrentX or left) - left
+                local walking = (m.rt.walkAcc or 0) > (m._rtLastWalkAcc or 0)
+                m._rtVisualMoving = walking and not m.rt.engaged and advance > minAdvance
+                m._rtLaneCurrentX, m._rtLastWalkAcc = left, m.rt.walkAcc
                 m._rtLaneX = math.floor(left)
                 m._rtLaneY = top
             end
@@ -317,8 +322,10 @@ return function(M, ctx)
                 local movingCanInterrupt = movingPlayer and (ctx.gameSpeed <= 1 or current ~= config.attack or spine:GetTrackTime(0) > 0)
                 if anim and current ~= anim and (not current or current == config.idle or current == config.move or monsterFinished
                     or (who.__isPlayer and (actionFinished or movingCanInterrupt))) then
-                    if movingPlayer and current then spine:SetMix(current, anim, 0) end
+                    local stopping = not who.__isPlayer and current == config.move and anim == config.idle
+                    if stopping or (movingPlayer and current) then spine:SetMix(current, anim, 0) end
                     spine:SetAnimation(anim, true)
+                    if stopping then spine:Update(0) end
                 end
             end
             syncLocomotion(ctx.battle.player, ctx.view.heroSpine)
