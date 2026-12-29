@@ -74,7 +74,8 @@ local function gates(v)
     if left>0 then lock("treasure","再领 "..left.." 条主线奖励","battle") end
     local progress=require("hero_progress")
     if not progress.unlocked(st) then lock("daily","每日功课尚未开放","battle") end
-    if not Activity.fund.open(st) then lock("fund","成长基金尚未开放","battle") end
+    local fundLeft=Tasks.remaining(st,Activity.fund.cfg.gate)
+    if fundLeft>0 then lock("fund","再领 "..fundLeft.." 条主线任务奖励","battle") end
     if not Activity.manualVisible(st.manual) then lock("manual","已满级") end
     if not progress.drawUnlocked(st) then lock("alchemy",progress.drawLock(st)) end
     if not require("hero_seven").visible(st) then
@@ -150,8 +151,8 @@ local function mainline(v)
     local enabled=auto.enabled(g)
     local low=enabled and not auto.canPay(st)
     note(v,"auto",low and "封神石不足，检查消耗档位" or enabled and "自动征战已开启" or "自动征战未开启",low and 19 or nil)
-    local profile=require("hero_profile").view(g)
-    note(v,"profile","已收集外观 "..profile.count.." / "..profile.total)
+    local profile=require("hero_profile")
+    note(v,"profile","已收集称号 "..profile.view(g).title.count.." / "..#profile.config.title)
     local w=require("hero_wing").view(st)
     if w then
         local item=w.advance and "凤息" or "天羽"
@@ -390,8 +391,11 @@ local function town(v)
                 note(v,"duobao",name..(hall.level(st,i)<0 and "可激活" or "可提升等级"),24)
             end
         end
-        note(v,"parts",parts and "有神装满足提升条件" or array and "阵眼可提升" or "查看各部位星级与材料",
-            (parts or array) and 29 or nil)
+        note(v,"parts",parts and "金身部件可铸造或升星" or "查看各部件星级与神石",parts and 29 or nil)
+        if array and not parts then
+            local row=v.byKey.parts
+            row.arrayReady,row.priority=true,29
+        end
     end
     if open(v,"tower") then
         local tower=require("hero_tower").view(st)

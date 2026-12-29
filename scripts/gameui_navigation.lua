@@ -374,7 +374,7 @@ return function(M, ctx)
             end
             opt.mountSettings=ctx.settings.mountSettings
             opt.copyId=ctx.settings.copyId
-            M.ProfileUI.open(opt)
+            M.ProfileUI.open(opt,key)
         elseif id=="equipmentGems" and M.UsesHeroGear() then
             local opt=M.HeroEquipmentOptions()
             opt.gemSlot=key
@@ -454,7 +454,7 @@ return function(M, ctx)
                     M.RefreshAll()
                 end
                 if ctx.view.town then ctx.view.town.select(nil);refreshTown() end
-            end,nil,key=="parts" and 2 or key=="duobao" and 1 or nil)
+            end,nil,key=="parts" and 2 or key=="array" and 3 or key=="duobao" and 1 or nil)
         elseif id=="treasure" and M.UsesHeroGear() then
             require("hero_coupon_ui").open(M.HeroEquipmentOptions(),function()
                 if ctx.view.town then ctx.view.town.select(nil);refreshTown() end

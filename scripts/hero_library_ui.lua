@@ -168,6 +168,8 @@ local function draw(v,mode,pulse)
     v.mask=nil
     v.st=Save.read(GD.main)
     v.p=v.st.gear.library
+    -- 直达仙师和手动切页共用初始化。页内重绘时保留排序，避免好友状态刷新后详情跳位。
+    if v.tab==2 and not v.order then v.order,v.pageNo=S.order(v),1 end
     v.packet=L.packetReady(v.st,B.now()//1000)
     v.height=(v.h-v.bottom-v.top)/1.5
     v.extra=v.height-1280
@@ -227,7 +229,7 @@ local function draw(v,mode,pulse)
             if i==v.tab then return end
             if v.tab==3 then require("hero_scroll_images").leave() end
             v.tab=i
-            if i==2 then v.order=S.order(v);v.pageNo=1 end
+            v.order=nil
             v.draw()
         end)
     end
