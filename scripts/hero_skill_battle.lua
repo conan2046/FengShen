@@ -434,6 +434,7 @@ local function woundPool(m,t)
 end
 Attack.enemy,Attack.pool,Attack.vuln=enemy,woundPool,vuln
 local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
+    if m.rt and m.rt.entering then return end
     if x.spirit then a=Proc.target(x,m,core.time,a) end
     if x.parent then ally=x end
     local b=enemy(m,core)

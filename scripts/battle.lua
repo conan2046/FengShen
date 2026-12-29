@@ -1365,6 +1365,8 @@ end
 -- critical 只透传给受伤显示事件；伤害已由 resolveHit 结算完成。
 function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical, context)
     if not target.alive and not target.__isPlayer then return end
+    -- 上一批遗留的持续伤害和灵宠追击不能击杀尚未跑进战场的增援。
+    if target.rt and target.rt.entering then return end
     local horse=self.heroGear and self.heroGear.horse
     if horse and dmg>0 and (srcIsPlayer or srcMon) then
         local ride=require("hero_trinket_battle")

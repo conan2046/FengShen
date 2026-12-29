@@ -44,16 +44,37 @@ local T = {}
 T.equipmentProgression = GD.Equipment.enabled
 
 -- 此处是即时制独立怪潮规则，回合制和极限试炼保留原出怪。
-function T.WaveTargetCount(layer)
+function T.WaveTargetCount(layer, session, tier)
+    local room=RULES.roomCrowd
+    if session and not session.plan.bossRoom and tier=='normal' and layer>=room.firstLayer then
+        return room.size,room
+    end
     return RULES.crowdCount(layer)
 end
+
+-- 只初始化本批的单位，保持房内槽位唯一，之前倒下的怪物仍可播放死亡动画。
+local function fillCrowd(battle, monsters, sources, first, last)
+    for i=#monsters+1,last do
+        local m=battle:makeMonster(sources[(i-1)%#sources+1],battle.wave,'normal',i)
+        m._crowdExtra=true
+        monsters[i]=m
+    end
+    for i=first,#monsters do
+        local m=monsters[i]
+        if m.tier=='normal' then
+            m.maxHp=math.max(1,math.floor(m.maxHp*RULES.crowd.normalHpBp/10000+0.5))
+            m.hp=m.maxHp
+        end
+    end
+end
+
 function T.ConfigureWave(battle, monsters)
     if not (battle.run and battle.run.mode=='main') then return end
+    if battle.heroGear then battle.heroGear.crowd=nil end
     if battle.heroGear and battle.heroGear.plan.bossRoom then return end
     local original=#monsters
     if original==0 then return end
-    local rules=RULES.crowd
-    local target=T.WaveTargetCount(battle.layer)
+    local target,room=T.WaveTargetCount(battle.layer,battle.heroGear,battle.waveType)
     if battle.waveType=='normal' then
         while #monsters>target do table.remove(monsters) end
     end
@@ -67,18 +88,19 @@ function T.ConfigureWave(battle, monsters)
         end
     end
     if #sources==0 then return end
-    for i=#monsters+1,math.max(#monsters,target) do
-        local id=sources[(i-1)%#sources+1]
-        local m=battle:makeMonster(id,battle.wave,'normal',i)
-        m._crowdExtra=true
-        monsters[#monsters+1]=m
+    fillCrowd(battle,monsters,sources,1,target)
+    if room then
+        battle.heroGear.crowd={index=1,rules=room,sources=sources}
     end
-    for _,m in ipairs(monsters) do
-        if m.tier=='normal' then
-            m.maxHp=math.max(1,math.floor(m.maxHp*rules.normalHpBp/10000+0.5))
-            m.hp=m.maxHp
-        end
-    end
+end
+
+function T.ReinforceRoom(battle)
+    local group=battle.heroGear and battle.heroGear.crowd
+    if not group or group.index>=group.rules.batches then return end
+    local first=#battle.monsters+1
+    fillCrowd(battle,battle.monsters,group.sources,first,first+group.rules.size-1)
+    group.index=group.index+1
+    return first
 end
 function T.UsesEquipmentProgression(run)
     return T.equipmentProgression and GD.session and GD.session.mode == 'main'

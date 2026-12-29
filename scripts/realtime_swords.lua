@@ -197,10 +197,10 @@ function M.Update(s,dt,onHit)
         if cfg.pierce==nil and not p.continue then
             -- 普通锁定剑只需检测自己的目标，整轮的碰撞检测次数与剑数成正比。
             best=crossing(oldx,oldy,p.x,p.y,p.tx,p.ty,cfg.hitRadius*(p.target.rt.bodyScale or 1))
-            if best then hit=p.target end
+            if best and not p.target.rt.entering then hit=p.target end
         else
             for _,m in ipairs(core.monsters or {}) do
-                if m.alive and m.rt and not p.hitTargets[m] then
+                if m.alive and m.rt and not m.rt.entering and not p.hitTargets[m] then
                     local mx=m.rt.laneWorldX or (m.rt.wx+rt.rules.visualCenterOffset)
                     local t=crossing(oldx,oldy,p.x,p.y,mx,m.rt.laneTargetY or -40,cfg.hitRadius*(m.rt.bodyScale or 1))
                     if t and (not best or t<best) then hit,best=m,t end

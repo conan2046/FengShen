@@ -189,7 +189,11 @@ return function(M, ctx)
             if ctx.view.monsterWarmup then M.ClearMonsterWarmup() end
             return
         end
-        local nextWave = (ctx.battle.wave or 0) + 1
+        local session = ctx.battle.heroGear
+        local group = session and session.crowd
+        local more = group and group.index < group.rules.batches
+        local nextWave = (ctx.battle.wave or 0) + (more and 0 or 1)
+        local offset = more and #ctx.battle.monsters or 0
         local def = ctx.battle:waveDef(nextWave)
         if not def then
             if ctx.view.monsterWarmup then M.ClearMonsterWarmup() end
@@ -197,21 +201,21 @@ return function(M, ctx)
         end
         local warm = ctx.view.monsterWarmup
         -- 只在还有骨骼要建时占用队列。执行时重读波次，过期请求不会创建上一波的实例。
-        if warm and warm.battle==ctx.battle and warm.layer==ctx.battle.layer and warm.wave==nextWave
+        if warm and warm.battle==ctx.battle and warm.layer==ctx.battle.layer and warm.wave==nextWave and warm.offset==offset
             and not warm.pending[warm.index] then return end
         if not scheduled and M.DeferBattleView("warm",M.WarmNextMonsters) then return end
-        if not warm or warm.battle ~= ctx.battle or warm.layer ~= ctx.battle.layer or warm.wave ~= nextWave then
+        if not warm or warm.battle ~= ctx.battle or warm.layer ~= ctx.battle.layer or warm.wave ~= nextWave or warm.offset ~= offset then
             M.ClearMonsterWarmup()
-            warm = {battle=ctx.battle, layer=ctx.battle.layer, wave=nextWave, ready={}, pending={}, index=1}
+            warm = {battle=ctx.battle, layer=ctx.battle.layer, wave=nextWave, offset=offset, ready={}, pending={}, index=1}
             ctx.view.monsterWarmup = warm
             local original = 0
             for _, group in ipairs(def.mons or {}) do
                 original = original + group.count
             end
             local target = ctx.battle.heroGear and ctx.battle.heroGear.plan.bossRoom and original
-                or ctx.battle.data.WaveTargetCount and ctx.battle.data.WaveTargetCount(ctx.battle.layer) or original
+                or ctx.battle.data.WaveTargetCount and ctx.battle.data.WaveTargetCount(ctx.battle.layer,session,def.type) or original
             local total = original == 0 and 0 or (def.type == 'normal' and target or math.max(original,target))
-            for slot = 1, total do
+            for slot = offset+1, offset+total do
                 local tier = slot <= original and def.type or 'normal'
                 local src = pickSpineSrc(tier, slot, nextWave, ctx.battle.layer)
                 if api.spineUsable(src) then warm.pending[#warm.pending+1] = src end
@@ -342,16 +346,22 @@ return function(M, ctx)
         return w
     end
 
+    api.appendMonsters = function(first)
+        if not ctx.view.scene or not ctx.battle or not ctx.battle.monsters then return end
+        for i=first,#ctx.battle.monsters do
+            local m=ctx.battle.monsters[i]
+            table.insert(ctx.view.monWidgets, M.makeMonsterWidget(m))
+            ctx.view.scene:AddChild(m._w)
+        end
+    end
+
     api.rebuildMonsters = function()
         if not ctx.view.scene or not ctx.battle then return end
         M.SkillEffects.Reset(ctx.view.skillEffects)
         if ctx.view.monWidgets then for _, w in ipairs(ctx.view.monWidgets) do w:Destroy() end end
         M.ShieldEffect.RemoveWhere(ctx.view.shieldEffect, function(entity) return entity.__isMonster end)   -- 旧怪的护盾特效随怪一起清掉
         ctx.view.monWidgets = {}
-        for _, m in ipairs(ctx.battle.monsters or {}) do
-            table.insert(ctx.view.monWidgets, M.makeMonsterWidget(m))
-            ctx.view.scene:AddChild(m._w)
-        end
+        api.appendMonsters(1)
     end
 
     function M.RefreshPetMascot(activePet, fromBattle)
