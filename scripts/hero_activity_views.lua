@@ -13,7 +13,7 @@ local Battle=require("hero_gear_battle")
 local put,word,rect,ink=D.put,D.word,D.rect,D.ink
 local M={}
 local opt,mask,alert,page,openedDay,timeLabel,elapsedDay
-local manualUpdate,sevenUpdate,alchemy
+local manualUpdate,sevenUpdate,alchemy,rewardUpdate
 local function state() return GD.main.heroResources end
 local function dismiss()
     if alert then alert:Destroy();alert=nil end
@@ -27,7 +27,7 @@ function M.close()
         mask:Destroy()
         mask=nil
     end
-    timeLabel,page,manualUpdate,sevenUpdate=nil,nil,nil,nil
+    timeLabel,page,manualUpdate,sevenUpdate,rewardUpdate=nil,nil,nil,nil,nil
 end
 
 local function window(title,w,h,id,close,layer)
@@ -40,7 +40,8 @@ local function window(title,w,h,id,close,layer)
     if id=="attendance" then return host,art.attendance(center,w,h,close) end
     if id=="seven" then return host,art.seven(center,close) end
     local furnace=id=="alchemy" or id=="alchemy_rates" or id=="assistant"
-    local panel=S.titledCard(center,360,furnace and 640 or 644,w,h,nil,title,id.."_close",close,furnace and 68 or 62)
+    local y=id=="online" and 628 or furnace and 640 or 644
+    local panel=S.titledCard(center,360,y,w,h,nil,title,id.."_close",close,furnace and 68 or 62)
     return host,panel
 end
 
@@ -60,7 +61,8 @@ local function claim(owner,req,scroll)
     local ok,result=submit(req)
     if not ok then opt.notify(result);return end
     if result.duplicate then return end
-    M.open(opt,page,scroll and select(2,scroll:GetScroll()))
+    if page=="online" then rewardUpdate(state().activity)
+    else M.open(opt,page,scroll and select(2,scroll:GetScroll())) end
     Award.enqueue(opt.root,true,result)
 end
 
@@ -140,6 +142,15 @@ local function forecast(offset)
         bindItem=bind,showScrollbar=false,poolBuffer=1}
     put(p,list,305,441,546,step*6)
     scroll=list.scrollView_
+    rewardUpdate=function()
+        if opt.root.heroItemDetail or Award.isOpen(opt.root) then return end
+        for i,r in ipairs(Activity.forecast(state(),GD.main.bestLayer)) do
+            if r.id~=rows[i].id or r.rank~=rows[i].rank then
+                M.open(opt,page,select(2,scroll:GetScroll()))
+                return
+            end
+        end
+    end
     opt.setupScroll(scroll)
     if offset then scroll:SetScrollDirect(0,math.max(0,math.min(offset,(#rows-6)*step*1.5))) end
 end
@@ -175,6 +186,11 @@ local function attendance()
     local owner=mask
     local days,today,cycle=Activity.calendar(state())
     elapsedDay=today
+    local repairs={}
+    rewardUpdate=function()
+        local enough=Activity.canRepair(state())
+        for _,dot in ipairs(repairs) do dot:SetVisible(enough) end
+    end
     for i,row in ipairs(days) do
         local wide=i==7
         local w=wide and 553 or 271
@@ -193,7 +209,13 @@ local function attendance()
         local title=signed and "已签到" or "第"..i.."天"..(makeup and " · 补签" or ready and " · 可领取" or "")
         local color=(wide or ready) and "#89420D" or signed and "#82524B" or "#AA292E"
         put(b,D.label(title,22,color,"#FFF5DF"),cx,23,w-24,38)
-        if makeup or ready then diamond(b,w-13,9,"sign_red_"..i) end
+        if makeup or ready then
+            local dot=diamond(b,w-13,9,"sign_red_"..i)
+            if makeup then
+                repairs[#repairs+1]=dot
+                dot:SetVisible(Activity.canRepair(state()))
+            end
+        end
         local rows=Activity.rewards(state(),row)
         for j,r in ipairs(rows) do
             local function inspect(cell)
@@ -211,7 +233,11 @@ end
 
 local function syncDay(day)
     if not Activity.needsSync(state(),day) then return true end
-    return submit{kind="login",day=day}
+    local a=state().activity
+    if a and require("hero_weekly").dayIndex(day)<tonumber(a.last) then return false,"设备日期早于活动记录" end
+    require("hero_online_session").tick()
+    if Activity.needsSync(state(),day) then return false,"活动进度保存失败，请稍后重试" end
+    return true
 end
 
 local function submitManual(req)
@@ -219,6 +245,10 @@ local function submitManual(req)
     local ok,err=syncDay(req.day)
     if not ok then return false,err end
     return submit(req)
+end
+
+function M.refreshRewards()
+    if rewardUpdate then rewardUpdate(state().activity) end
 end
 
 function M.refreshManual()
@@ -233,15 +263,17 @@ function M.refreshAlchemy()
     if alchemy then alchemy.refresh() end
 end
 
-function M.sync(options)
+function M.sync()
     local day=Battle.day()
     if Activity.needsSync(state(),day) then
         local ok,err=syncDay(day)
-        if not ok then options().notify(err);return false end
-        if mask and not manualUpdate and not alchemy then M.open(opt,page) end
+        if not ok then return false,err end
     end
+    if mask and openedDay~=day and not manualUpdate and not alchemy then M.open(opt,page) end
     if alchemy then alchemy.refresh() end
     if timeLabel then timeLabel:SetText(remaining()) end
+    if page=="online" then M.refreshRewards() end
+    if sevenUpdate then sevenUpdate() end
     return true
 end
 
@@ -253,7 +285,16 @@ function M.open(options,name,offset,back)
         if back then back() end
         return
     end
-    if name=="fund" then
+    if name=="online" then
+        local p
+        mask,p=window("在线奖励",610,932,"online",M.close,420)
+        local owner=mask
+        local function active()
+            return mask==owner and not opt.root.heroItemDetail and not opt.root.heroItemAccess and not Award.isOpen(opt.root)
+        end
+        rewardUpdate=require("hero_online_ui")(p,opt.root,active,function(req) claim(owner,req) end,tick)
+        M.refreshRewards()
+    elseif name=="fund" then
         if not require("hero_fund").open(state()) then return end
         local center,close
         mask,center=window("",666,1110,"fund",function() if close then close() end end,420)
@@ -271,7 +312,7 @@ function M.open(options,name,offset,back)
                 return true
             end
         end
-        close=require("hero_fund_ui").open(center,opt,ready,confirm,function(req)
+        close,rewardUpdate=require("hero_fund_ui").open(center,opt,ready,confirm,function(req)
             req.day=openedDay
             local ok,result=submit(req)
             if not ok then opt.notify(tostring(result):gsub("^.-:%d+: ",""),"warning");return false end

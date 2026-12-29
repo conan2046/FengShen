@@ -7,6 +7,7 @@ local progress=require("hero_progress")
 local drops=require("hero_drops")
 local date=require("hero_weekly").dayIndex
 local Seven=require("hero_seven")
+local Online=require("hero_online")
 local M={sign=sign,fund=require("hero_fund")}
 
 -- 预告读取入口条件，次数、材料、能否立即挑战不影响功能开放。兼容界面字符串档与领奖数字草稿。
@@ -136,6 +137,7 @@ function M.validate(st)
     assert(a.start<=a.last and a.seen<bit(today+1) and a.seen&bit(today)~=0 and
         a.claimed&a.seen==a.claimed,"签到日期或凭证无效")
     Seven.validate(a)
+    Online.validate(a)
     if a.funds then require("hero_fund").validate(a) end
     for key,v in pairs(a.forecast) do
         local id=tonumber(key)
@@ -144,7 +146,7 @@ function M.validate(st)
 end
 
 function M.needsSync(st,today)
-    return not st.activity or not st.activity.seven or date(today)>tonumber(st.activity.last)
+    return not st.activity or not st.activity.seven or date(today)~=tonumber(st.activity.last)
 end
 
 function M.calendar(st)
@@ -166,10 +168,15 @@ function M.rewards(st,row)
     return drops.fixed({row.group},tonumber(st.actor.profession),{season=0})
 end
 
+function M.canRepair(st)
+    return tonumber(st.items[tostring(sign.itemId)] or 0)>=sign.cost
+end
+
 function M.red(st,bestLayer)
     local a=st.activity
     if not a then return false,false end
-    local hasSign=tonumber(a.claimed)~=bit(day(a,tonumber(a.last))+1)-1
+    local hasSign=tonumber(a.claimed)~=tonumber(a.seen) or
+        (tonumber(a.seen)~=bit(day(a,tonumber(a.last))+1)-1 and M.canRepair(st))
     for id,row in pairs(features) do
         if not a.forecast[tostring(id)] and gate(st,row,bestLayer) then return true,hasSign end
     end
@@ -206,6 +213,7 @@ function M.apply(st,req,change,balance,bestLayer,pets)
             st.activity=a
         end
         assert(n>=a.last,"设备日期早于签到记录")
+        Online.clock(a,n,req.elapsed)
         Seven.login(a,n)
         if cycle(a,n)~=cycle(a,a.last) then a.seen,a.claimed=0,0 end
         a.last=n
@@ -213,11 +221,17 @@ function M.apply(st,req,change,balance,bestLayer,pets)
         return {}
     end
     assert(a and n==a.last,"活动日期已变化，请重新打开")
+    if req.kind=="onlineTime" then
+        Online.clock(a,n,assert(req.elapsed))
+        return {}
+    end
     if req.kind=="manualVideo" or req.kind=="manualUpgrade" then
         return manualApply(st.manual,req)
     end
     local grants
-    if req.kind=="fundClaim" or req.kind=="fundActivate" then
+    if req.kind=="onlineClaim" or req.kind=="onlineCarry" then
+        grants=Online.claim(a,req)
+    elseif req.kind=="fundClaim" or req.kind=="fundActivate" then
         grants=require("hero_fund").apply(st,req,change,balance)
     elseif req.kind=="sevenClaim" or req.kind=="sevenAll" or req.kind=="sevenExchange" then
         grants=Seven.apply(st,req,change,pets)

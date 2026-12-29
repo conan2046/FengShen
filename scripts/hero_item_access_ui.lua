@@ -256,7 +256,7 @@ function M.hit(parent,id,x,y,w,h,need,fn)
 end
 
 local daily={daily=1,weekly=2,story=3,challenge=4}
-local activities={attendance=true,seven=true,manual=true,alchemy=true,fund=true}
+local activities={attendance=true,online=true,seven=true,manual=true,alchemy=true,fund=true}
 local gates={arena="arena",pasture="pasture",invasion="invasion",tower="tower",
     palace="yuxu",library="library",rift="rift",normal="rift",riftAuto="rift"}
 local function locked(page,st)

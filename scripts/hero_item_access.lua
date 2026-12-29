@@ -172,7 +172,8 @@ local function supplement(state,item)
     end
     if id==require("hero_coupon_config").id then
         item.description="看完一次激励视频得"..require("data").global.adCouponPerWatch..
-            "张广告券。\n上下滑动查看更多，点击玩法前往。"
+            "张广告券。\n在线达标也可领券，每天最多 7 张。"
+        add("online","在线奖励","累计在线领取")
         local clock=require("hero_gear_battle")
         local day,now=clock.day(),clock.now()
         for _,r in ipairs(videos) do

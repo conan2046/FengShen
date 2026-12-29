@@ -170,6 +170,7 @@ function M.open(p,opt,alive,shop,rates)
         toggle(foot,"skip","跳过动画",v.free>0 and 74 or 105,v.skip)
         local buyBtn=button(foot,"draw",333,95,202,72,buy)
         S.actionFace(buyBtn,101,36,202,72,false,false)
+        if v.ready then require("hero_auto_fx").diamond(buyBtn,192,6,"alchemy_draw_red") end
         S.actionLabel(buyBtn,v.free>0 and "免费祈珍" or v.ten and "祈珍十次" or "祈珍一次",101,34,188,50,25,false,false)
         if video then
             word(foot,"剩余 "..v.ads.."/"..cfg.ads,540,34,170,38,22,ink)

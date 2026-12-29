@@ -8,6 +8,7 @@ local GameUI = require("gameui")
 local AtlasBatch = require("ui_atlas_batch")
 local Audio = require("audio")
 local CloudSave = require("cloudsave")
+local OnlineSession = require("hero_online_session")
 local backgroundSince = nil
 local gameReady = false
 local pendingLayer
@@ -159,6 +160,7 @@ end
 
 function HandleAppWillEnterBackground()
     if not gameReady or not GD.main or backgroundSince then return end
+    OnlineSession.pause()
     backgroundSince = os.time()
     local previousExit = GD.main.lastExitAt
     GD.main.lastExitAt = backgroundSince
@@ -189,6 +191,7 @@ end
 function HandleUpdate(eventType, eventData)
     AtlasBatch.CollectRetired()
     if backgroundSince then return end
+    if gameReady then OnlineSession.tick() end
     local dt = eventData["TimeStep"]:GetFloat()
     if dt > 0.1 then dt = 0.1 end   -- 切后台钳制，避免逻辑跳帧
     GameUI.Update(dt)
@@ -198,6 +201,7 @@ function Stop()
     require("page_loading").cancel()
     if pendingLayer then pendingLayer:Destroy();pendingLayer=nil end
     if gameReady and GD.main then
+        if not backgroundSince then OnlineSession.pause() end
         GD.main.lastExitAt = backgroundSince or os.time()
         if GD.SaveNow() then CloudSave.FlushSavedCombat() end
     end
