@@ -172,21 +172,22 @@ local function stats()
             titleColor=white,divider=edge})
 end
 local function rates()
-    local groups,total=Q.pool(c.st)
-    local rows={"普通寻宝按当前可掉落的品质计算"}
-    for i,g in ipairs(groups) do
-        rows[#rows+1]=Q.quality[i].."   "..(#g==0 and "暂无掉落" or string.format("%.2f%%",100*P.weights[i]/total))
+    local rows={}
+    for _,id in ipairs({P.normal,P.high}) do
+        rows[#rows+1]=id==P.normal and "普通寻宝" or ("每第 "..P.guarantee.." 次寻宝")
+        local pool,total=Q.rates(id)
+        for _,r in ipairs(pool) do
+            rows[#rows+1]=r.label.."    "..string.format("%.2f%%",r.weight*100/total)
+        end
     end
-    rows[#rows+1]="同品质内等概率，"..(P.fullChance/100).."% 获得 "..P.pieces.." 残片，其余 "..P.fragment.." 残片"
-    rows[#rows+1]="每 "..P.guarantee.." 次优先随机补齐一件未集齐的灵宝"
-    rows[#rows+1]="当前可获得的灵宝均已集齐时，改得整份残片"
     info("寻宝概率",rows)
 end
 local function help()
     require("hero_help_ui").show(c.opt,606,function(h)return modal("封神灵宝说明",h)end,{
-        {"寻宝与消耗","通关第 "..Q.threshold.." 关开启，推进主线可寻得更多灵宝。",
-            "每日免费增加 "..P.daily.." 次，每首通一关增加 "..P.perStage.." 次。免费次数可累积。",
-            "寻宝同时获得灵砂与对应品质精华。免费次数用完后，每次寻宝消耗一把开宝锤。"},
+        {"寻宝与消耗","第 "..P.openDay.." 天且主线领奖 "..P.tasks.." 条后开启。",
+            "每日免费 "..P.daily.." 抽，完整观看视频可再抽 "..P.ad.." 次，次日重置。",
+            "其余每抽消耗一把开宝锤，十连、百连按整档消耗。每日最多 "..P.dailyLimit.." 抽。",
+            "每次获得灵砂或同名残片，每第 "..P.guarantee.." 抽获得地品或天品残片 50 枚。"},
         {"合成与升星","集齐 "..P.pieces.." 枚残片后合成，灵砂用于提升等级。",
             "升星消耗同名残片，五星后改用同品质精华。","五星时剩余及新得残片自动等量转化为精华。"},
         {"灵宝与典故","合成后属性常驻，计次效果从合成后开始累计。","集齐同组灵宝可点亮典故，全员升星可提升典故。"}
@@ -208,7 +209,7 @@ local function fragment(p,x,y,size)
     end)
 end
 M.fragment=fragment
-local essenceArt={159,160,170,202}
+local essenceArt=P.essenceIds
 local function source(kind,have,need,v)
     local access=require("hero_item_access_ui")
     if kind then
@@ -255,8 +256,8 @@ local function qualityTitle(p,v,a,locked)
     word(p,math.max(1,a.level).."级",449,42,66,36,22,white,"#214A76")
 end
 local function passiveText(v,a)
-    local r,extra=Q.passive(v,a)
-    return r and describe(r) or "寻宝灵砂 "..amount(extra,true)
+    local r=Q.passive(v,a)
+    return r and describe(r) or "寻宝不享受额外灵砂加成"
 end
 local function compare(p,y,current,nextValue)
     if not nextValue or current==nextValue then word(p,current,321,y,523,40,24,ink);return end
@@ -348,10 +349,7 @@ detail=function(v,tab,maximum)
         return
     end
     material(p,321,450,"material",kind,have,need,v)
-    if not owned and v.gate>c.st.gear.cleared then
-        word(p,"通关第 "..v.gate.." 关后可寻得",321,510,524,44,22,ink)
-        return
-    end
+
     local b=button(p,mode,321,512,202,58,label,ready,function()
         if ready then action(v,mode) else source(kind,have,need,v) end
     end)
@@ -481,6 +479,15 @@ local function rewards(p,result)
         local v=C.items[row.id]
         local x=one and 331.5 or 67+132.4*((i-1)%5)
         local size=one and iconSize or 81
+        if row.sand then
+            D.icon(host,158,x,y,size)
+            word(host,"灵宝灵砂",x,y+(one and 95 or 60),one and 340 or 126,40,one and 32 or 21,"#AAE1FF","#301913")
+            word(host,"×"..row.sand,x,y+(one and 141 or 93),180,38,one and 27 or 19,white,"#301913")
+            tap(host,"result_"..i,x,y+32,one and 252 or 129,172,function()
+                if c.entry then entry.stop(c) else source(158,c.x.sand) end
+            end)
+            return
+        end
         fx.backlight(host,x*1.5,y*1.5,size*1.5,v.grade-2,i)
         icon(host,v,x,y,size)
         local tone=({"#AAE1FF","#E4B7FF","#FFD570","#FF917E"})[v.grade]
@@ -525,14 +532,13 @@ local function rewards(p,result)
         end
         for i=1,#rows do reward(bands[columns[(i-1)%5+1]],i,one and 123 or 61+(i-1)//5*180) end
     end
-    local essence=0
-    for _,row in ipairs(rows) do if row.pieces>0 then essence=essence+row.essence end end
-    local summary="灵砂 +"..result.sand..(essence>0 and ("    精华 +"..essence) or "")
+    local summary="本次寻宝 "..#rows.." 次"
+    if result.sand>0 then summary=summary.."    灵砂合计 +"..result.sand end
     word(p,(hundred and "上下滑动查看全部 100 件     " or "")..summary,360,hundred and 754 or 577,625,40,20,"#FFE3A3","#362017")
     return heading,bands
 end
 local function seekCost(p,need)
-    if c.left>0 then
+    if c.left>0 and need==1 then
         word(p,"剩余免费次数  "..c.left,360,978,600,56,26,green)
         return true
     end
@@ -547,23 +553,17 @@ local function seek()
     local heading,bands
     if c.result then heading,bands=rewards(p,c.result) end
     if not c.result or #c.result.rows~=100 then
-        local missing=false
-        for _,v in ipairs(Q.sorted) do
-            local a=Q.info(x,v.id)
-            if v.gate<=c.st.gear.cleared and a.level==0 and a.pieces<P.pieces then missing=true;break end
-        end
         local n=x.total%P.guarantee
-        local hint=missing and "必定集齐一件新灵宝" or ("必得 "..P.pieces.." 枚同名残片")
-        word(p,"再寻宝 "..(P.guarantee-n).." 次，"..hint,360,700,620,48,25,ink)
+        word(p,"再寻宝 "..(P.guarantee-n).." 次，必得地品或天品残片 50 枚",360,700,620,48,25,ink)
         progress(p,360,755,550,20,n/P.guarantee)
     end
     for _,d in ipairs({-1,1}) do rect(p,360+d*156,804,283,1.2,edge) end
     rect(p,360,804,9,9,"#6398C1",nil,0):SetStyle{rotate=45}
-    local free=c.left>0
-    local batch=free and c.left<x.count and 1 or x.count
+    local batch=x.count
+    local free=c.left>0 and batch==1
     for i,s in ipairs({"百连寻宝","十连寻宝","跳过动画"}) do
         local count=i==1 and 100 or 10
-        local disabled=free and i~=3 and c.left<count
+        local disabled=i~=3 and c.capacity<count and x.count~=count
         local active=i==3 and x.skip==1 or i~=3 and batch==count
         local center=91+(i-1)*209
         rect(p,center,877,31,31,active and "#DAF3ED" or "#E6F3FC","#7098BC",6)
@@ -573,7 +573,7 @@ local function seek()
         text(p,s,center+73,877,110,44,22,disabled and "#73899D" or ink)
         tap(p,"check_"..i,center+47,877,162,65,function()
             if c.entry then entry.stop(c);return end
-            if disabled then c.opt.notify("免费次数不足 "..count.." 次");return end
+            if disabled then c.opt.notify("今日可寻宝次数不足");return end
             c.result=nil
             local skip=x.skip==1
             if i==3 then skip=not skip end
@@ -582,18 +582,39 @@ local function seek()
     end
     local enough=seekCost(p,batch)
     local title=batch==100 and "百连寻宝" or batch==10 and "十连寻宝" or "寻宝"
-    if free then title=batch==1 and "免费" or "免费"..title end
-    local btn=button(p,"draw",360,1085,266,75,title,enough,function()
+    if free then title="免费" end
+    local bx=c.ads>0 and 209 or 360
+    local btn=button(p,"draw",bx,1085,266,75,title,enough and batch<=c.capacity,function()
         if c.entry then entry.stop(c);return end
+        if c.pendingAd then return end
         local _,available=Q.view(c.st,day())
         if available~=c.left then show(2);return end
-        if not enough then return source(157,c.hammers,batch) end
+        if batch>c.capacity then return c.opt.notify("今日剩余 "..c.capacity.." 次") end
+        if not enough then return source(P.hammer,c.hammers,batch) end
         commit({op="draw",count=batch,free=free})
     end)
+    if c.ads>0 then
+        button(p,"video",511,1085,266,75,"看视频寻宝 ("..c.ads..")",true,function()
+            local ctx=c
+            if ctx.entry then entry.stop(ctx);return end
+            if ctx.pendingAd or ctx.busy then return end
+            local adDay=day()
+            local finished=false
+            ctx.pendingAd=true
+            require("gameui").gameShowAd(function(ok)
+                if finished or c~=ctx then return end
+                finished=true
+                ctx.pendingAd=false
+                if not ok then return ctx.opt.notify("未完整观看视频") end
+                if adDay~=day() then show(2);return ctx.opt.notify("日期已变化，请重新寻宝") end
+                commit({op="draw",count=1,ad=true,videoCompleted=true,adDay=adDay,free=false})
+            end,"relic_draw")
+        end)
+    end
     if heading and x.skip==0 then
         -- 动画期间用透明热区接住跳过操作，避免连点重复扣次数。
         local skip=tap(p,"skip",360,451,676,687,function()entry.stop(c)end)
-        local hit=tap(p,"skip_button",360,1085,266,75,function()entry.stop(c)end)
+        local hit=tap(p,"skip_button",bx,1085,266,75,function()entry.stop(c)end)
         entry.play(c,heading,bands,btn)
         local restore=c.entry.restore
         c.entry.restore=function()restore();skip:Destroy();hit:Destroy()end
@@ -610,7 +631,7 @@ render=function()
     entry.stop(c)
     if c.root then c.root:Destroy() end
     c.st=Save.read(GD.main)
-    c.x,c.left,c.hammers=Q.view(c.st,day())
+    c.x,c.left,c.hammers,c.ads,c.capacity=Q.view(c.st,day())
     c.flags=Q.dots(c.x,c.st)
     local h=1280+c.extra
     local p=put(c.content,UI.Panel{pointerEvents="box-none"},360,h/2,720,h)
@@ -626,7 +647,7 @@ render=function()
     if c.tab==1 then album() elseif c.tab==2 then seek() else stories() end
     local navY=h-46
     F.back(p,c.opt,"relic_back",leave,navY)
-    local dots={c.flags.album,c.left>0 or c.hammers>0,c.flags.story}
+    local dots={c.flags.album,c.left>0 or c.ads>0 or c.capacity>0 and c.hammers>0,c.flags.story}
     for i,s in ipairs(tabs) do
         local x=F.tabX(i,#tabs)
         F.bottomTab(p,x,navY,s,c.tab==i)

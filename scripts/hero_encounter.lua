@@ -53,7 +53,7 @@ function M.validate(st)
     local function valid(n,cap)
         return math.type(n)=="integer" and n>=0 and n<=cap
     end
-    assert(M.visible(st) and valid(s.date,3652058) and s.date>=a.last,"奇遇日期无效")
+    assert(valid(s.date,3652058) and s.date>=a.last,"奇遇日期无效")
     for k,n in pairs(s.today) do
         if limits[k] then
             assert(valid(n,limits[k]),"奇遇任务计数无效")
@@ -69,21 +69,5 @@ function M.validate(st)
     end
 end
 
--- 预览不抽取。领取才从同品质已开放池中抽一件，50 片均为同名残片。
-function M.resolve(st,r,items)
-    if not r.replace then return end
-    local relic=require("hero_relic")
-    local pool=relic.pool(st)
-    local choices=pool[relic.cfg.items[r.replace].grade]
-    assert(#choices>0,"该品质灵宝尚未开放")
-    for _,g in ipairs(items) do
-        if g.itemId==r.replace then
-            local rng=require("hero_random")(st.random.encounter or st.random.gear)
-            g.itemId=choices[1+rng:nextInt(#choices)].id
-            st.random.encounter=rng.state
-            return
-        end
-    end
-    error("缺少奇遇残片奖励")
-end
+-- 按原掉落组固定发放同名残片，沿用通用奖励预览和入账。
 return require("hero_goal_event")(M,context,measure,count,mark)

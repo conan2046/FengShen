@@ -206,19 +206,6 @@ local function list(c,rows,offset)
     end
 end
 
--- 随机残片只展示通用拼片。结算回执显示实际抽中的灵宝。
-local function fragment(p,x,y,n)
-    local art=require("hero_relic_ui").fragment
-    local b=put(p,UI.Panel{borderColor="#FFBD2B",borderWidth=4,borderRadius=10,
-        backgroundColor="#8B5D14",onClick=function()
-            require("hero_item_access_ui").show({name="随机灵宝残片",hideCount=true,
-                description="从当前已开放的天品灵宝中随机选取一件，获得其残片 ×"..n.."。已达五星时转为天品精华。",
-                base="#FBD097",border="#D38A42",drawIcon=art,routes={{page="seek",name="灵宝寻宝",action="前往寻宝"}}})
-        end},x,y,66,66)
-    art(b,30,28,44)
-    word(b,tostring(n),29,52,57,25,20,"#FFFFFF","#27150B","right")
-    word(p,"随机残片",x+92,y,108,32,20,ink)
-end
 
 local function encounterList(c,rows,offset)
     local tab=c.tab
@@ -244,13 +231,9 @@ local function encounterList(c,rows,offset)
         local y=cy+18
         for j,g in ipairs(c.event.grants(r)) do
             local x=60+(j-1)*(tab==1 and 191 or 84)
-            if g.itemId==r.replace then
-                fragment(body,x,y,g.count)
-            else
-                D.reward(c.opt.root,body,g,x,y,tab==1 and 72 or 66)
-                if tab==1 then
-                    word(body,require("hero_reward_view").describe(g.itemId).name,x+102,y,114,34,20,ink,nil,"left")
-                end
+            D.reward(c.opt.root,body,g,x,y,tab==1 and 72 or 66)
+            if tab==1 then
+                word(body,require("hero_reward_view").describe(g.itemId).name,x+102,y,114,34,20,ink,nil,"left")
             end
         end
         receive(c,body,row,481,y)

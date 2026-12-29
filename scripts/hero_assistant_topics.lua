@@ -3,6 +3,7 @@ local F=require("hero_forge").rule
 local S=require("hero_skill_config")
 local D=require("hero_progress_config").draw
 local A=require("hero_arena_config").rule
+local relic=require("hero_relic").rule
 local fox="atlas:hero_pets:pet_fox"
 local skill="atlas:common:image__fengshen_ui__nav_skill_normal"
 local mark="image/hero_marks/mark_4.png"
@@ -145,8 +146,8 @@ topic(3,"rebuild",123,mark,"铭印重构","哪些铭印可以拿来重构？","�
     "置换消耗置换砂，融合要选词条并消耗融合石。",
     "分解可补充重构材料，确认前核对两枚铭印。")
 topic(3,"relic",46,9,"封神灵宝","灵宝碎片够了，怎样获得加成？","看灵宝",
-    "先满足灵宝的主线关卡条件，再用碎片激活。",
-    "激活后可升级、升星，缺碎片时可前往寻宝。",
+    "第"..relic.openDay.."天起，主线领奖满"..relic.tasks.."条后开放。",
+    "同名残片满"..relic.pieces.."枚可合成，之后可升级、升星。",
     "集齐典故所需灵宝后，再检查最低星级。")
 topic(3,"mount",193,219,"坐骑喂养","换坐骑后喂养等级会保留吗？","看坐骑",
     "各坐骑共用喂养等级，换乘会保留进度。",
