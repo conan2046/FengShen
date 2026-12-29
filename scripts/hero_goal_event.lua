@@ -1,4 +1,4 @@
--- 七日目标和神器降临共用的领奖流程。各活动独立提供开放日、计数和存档布局。
+-- 活动共用的领奖流程。各活动独立提供开放日、计数和存档布局。
 local drops=require("hero_drops")
 local coupon=require("hero_coupon_config").id
 local function tab(r) return r.goal and 2 or r.cond and 1 or 3 end
@@ -10,9 +10,9 @@ return function(event,context,measure,count,mark)
     local rows,prefix=event.cfg.rows,event.prefix
     event.grants,event.coupon,event.byId=grants,coupon,{}
     for _,r in ipairs(rows) do event.byId[r.id]=r end
-    local function snapshot(st,pets)
-        local v=context(st,pets)
-        v.points=tonumber(st.items[tostring(event.cfg.point)]) or 0
+    local function snapshot(st,pets,write)
+        local v=context(st,pets,write)
+        if event.cfg.point then v.points=tonumber(st.items[tostring(event.cfg.point)]) or 0 end
         v.coupons=tonumber(st.items[tostring(coupon)]) or 0
         return v
     end
@@ -51,15 +51,16 @@ return function(event,context,measure,count,mark)
         end
         return v
     end
-    -- 只处理独立事务草稿。批领只选当前日任务，绝不代扣礼包。
+    -- 批领仅覆盖当前任务或累计页，绝不代扣礼包。
     function event.apply(st,req,change,pets)
         assert(event.visible(st),event.name.."尚未开放或已领完")
-        local v=snapshot(st,pets)
+        local v=snapshot(st,pets,true)
         local selected={}
         if req.kind==prefix.."All" then
-            assert(math.type(req.index)=="integer" and req.index>=1 and req.index<=v.days,"目标日期尚未开放")
+            local page=event.persistent and req.index or 1
+            assert(math.type(req.index)=="integer" and req.index>=1 and req.index<=(event.persistent and 2 or v.days),"目标尚未开放")
             for _,r in ipairs(rows) do
-                if r.cond and r.day==req.index and count(v.s,r)==0 then
+                if tab(r)==page and (event.persistent or r.day==req.index) and count(v.s,r)==0 then
                     local have,goal=progress(v,r)
                     if have>=goal then selected[#selected+1]=r end
                 end
@@ -83,7 +84,9 @@ return function(event,context,measure,count,mark)
         end
         local result,byId={},{}
         for _,r in ipairs(selected) do
-            for _,g in ipairs(grants(r)) do
+            local items=grants(r)
+            if event.resolve then event.resolve(st,r,items) end
+            for _,g in ipairs(items) do
                 local id=g.itemId
                 if not byId[id] then byId[id]=g;result[#result+1]=g
                 else byId[id].count=byId[id].count+g.count end

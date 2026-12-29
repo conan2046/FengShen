@@ -11,6 +11,7 @@ local Activity=require("hero_activity")
 local Online=require("hero_online")
 local Seven=require("hero_seven")
 local Arrival=require("hero_arrival")
+local Encounter=require("hero_encounter")
 local Fund=require("hero_fund")
 local Views=require("hero_activity_views")
 local Battle=require("hero_gear_battle")
@@ -71,6 +72,7 @@ local function badges(st,expanded)
     check("alchemy",Progress.drawUnlocked(st),function()return Progress.drawView(st,day).ready end)
     check("seven",Seven.visible(st),function()return Seven.red(st,GD.main.pets)end)
     check("arrival",Arrival.visible(st),function()return Arrival.red(st)end)
+    check("encounter",Encounter.visible(st),function()return Encounter.red(st)end)
     check("fund",Fund.open(st),function()return Fund.red(st,day)end)
     if expanded and require("hero_assistant_ui").available(st) then dots.assistant=false end
     entry.red:SetVisible(any)
@@ -132,6 +134,10 @@ local function expand()
     if dots.arrival~=nil then
         require("ui_atlas_images").prefetch({"hero_seven","duobao"})
         action("arrival","神器降临","arrival")
+    end
+    if dots.encounter~=nil then
+        require("ui_atlas_images").prefetch({"hero_seven"})
+        action("encounter","遗物奇遇","relic:80010")
     end
     if dots.fund~=nil then
         action("fund","成长基金",445)

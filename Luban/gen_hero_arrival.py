@@ -3,6 +3,7 @@ import gzip
 import json
 
 from hero_workbook import ROOT, generate, require
+from hero_activity_price import gift_cost
 from lua_table import compact_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-神器降临_HeroArrival.xlsx"
@@ -48,7 +49,7 @@ def snapshot(resources):
         for i in offers:
             g = goods[i]
             require(g[15] == 40 and not g[23] and (not g[4] or g[8]), f"商品 {i}")
-            data["礼包"].append([i, day, g[2], g[8], g[3], g[13]])
+            data["礼包"].append([i, day, g[2], gift_cost(g[4]), g[3], g[13]])
     for i in event[14]:
         r = tasks[i]
         require(len(r[4]) == len(r[7]) == 1 and r[4][0][:2] == [6, event[10]], "积分条件")

@@ -7,7 +7,7 @@ local Geo=require("gameui_layout")
 local D=require("hero_dialog")
 local page=require("hero_fullscreen")
 local day=require("hero_gear_battle").day
-local put,rect,word=D.put,D.rect,D.word
+local put,word=D.put,D.word
 local Blue=require("hero_scroll_skin")
 local M={}
 local current
@@ -165,10 +165,7 @@ local function layout(view,onBack,sw,sh,area)
         M.close()
         if onBack then onBack(view.changed) end
     end,bottom-46)
-    rect(host,width-129,top+48,216,40,{25,61,103,235},"#94C9F4",20)
-    D.icon(host,C.id,width-217,top+48,50)
-    require("hero_item_access_ui").hit(host,C.id,width-129,top+48,230,60)
-    local wallet=put(host,D.label("",21,D.white,nil,"treasure_balance"),width-114,top+48,178,39)
+    local wallet=D.wallet(host,C.id,width-104,top+48,balance(),"treasure_balance")
     view.remaining=shop.remaining(GD.main.heroResources)
     local y=top+88
     if view.remaining>0 then
@@ -193,7 +190,7 @@ local function layout(view,onBack,sw,sh,area)
     function view.refresh()
         if view.modal then view.modal:Destroy();view.modal=nil end
         view.day=day()
-        wallet:SetText("广告券  "..GD.fmtNum(balance()))
+        wallet(balance())
         for _,refresh in ipairs(updates) do refresh() end
     end
     view.refresh()

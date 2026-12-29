@@ -37,10 +37,13 @@ local lockedIcons=Gray.image(icons,2048,2048,{
     luma={.30,.58,.12},gain={.83,.82,.78},bias={32/255,29/255,28/255}
 })
 local iconSize=92
+function M.portrait(id,side,locked)
+    local image=UI.Panel{width=side,height=side,flexShrink=0,pointerEvents="none",backgroundFit="fill",backgroundImage=icons,opacity=locked and .66 or 1}
+    Gray.bind(image,locked and lockedIcons or nil,index[id])
+    return image
+end
 local function icon(p,v,x,y,size,locked)
-    local image=UI.Panel{pointerEvents="none",backgroundFit="fill",backgroundImage=icons,opacity=locked and .66 or 1}
-    Gray.bind(image,locked and lockedIcons or nil,index[v.id])
-    return put(p,image,x,y,size,size)
+    return put(p,M.portrait(v.id,size*1.5,locked),x,y,size,size)
 end
 local function tap(p,id,x,y,w,h,fn)
     return put(p,UI.Panel{id="relic_"..id,onClick=fn},x,y,w,h)
@@ -204,6 +207,7 @@ local function fragment(p,x,y,size)
         path({5,10,21,10,21,12,7,12,7,13,5,13},0xFFF1AE)
     end)
 end
+M.fragment=fragment
 local essenceArt={159,160,170,202}
 local function source(kind,have,need,v)
     local access=require("hero_item_access_ui")

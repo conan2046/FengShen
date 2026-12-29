@@ -128,10 +128,8 @@ local function detail(c,v,offset)
         word(p,"本阶超值奖励已激活",333,1015,590,45,25,jade)
         word(p,"点击奖励图标领取对应档奖励",333,1055,575,40,21,ink)
     else
-        D.icon(p,F.coupon,61,1030,61)
-        require("hero_item_access_ui").hit(p,F.coupon,172,1030,289,72,t.price)
-        word(p,"持有广告券  "..balance(),217,1015,236,37,23,ink,nil,"left")
-        word(p,"基础奖励可免费领取",217,1049,236,35,20,pale,nil,"left")
+        D.wallet(p,F.coupon,171,1012,balance(),"fund_balance",t.price)
+        word(p,"基础奖励可免费领取",171,1053,260,35,20,pale)
         put(p,S.action("fund_activate",t.price.." 广告券激活",277,75,false,function()
             if c.p~=p or not c.ready() then return end
             if balance()<t.price then return require("hero_item_access_ui").coupon(t.price) end

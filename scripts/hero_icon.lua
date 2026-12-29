@@ -2,6 +2,9 @@
 local UI=require("urhox-libs/UI")
 return function(sheet,cell,side)
     if sheet=="rewards" then
+        if type(cell)=="string" and cell:match("^relic:%d+$") then
+            return require("hero_relic_ui").portrait(tonumber(cell:sub(7)),side)
+        end
         if type(cell)=="string" and cell:match("^image/hero_yuxu/book_%w+%.png$") then
             return UI.Panel{width=side,height=side,flexShrink=0,pointerEvents="none",
                 backgroundFit="contain",backgroundImage=cell}

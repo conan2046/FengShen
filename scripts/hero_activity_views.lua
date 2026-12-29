@@ -31,7 +31,7 @@ function M.close()
 end
 
 local function window(title,w,h,id,close,layer)
-    local goals=id=="seven" or id=="arrival"
+    local goals=id=="seven" or id=="arrival" or id=="encounter"
     local host=UI.Panel{id=id,position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
         backgroundColor=id=="forecast" and {0,0,0,128} or goals and {5,8,17,212} or {3,3,7,194},
         zIndex=layer,onClick=close}
@@ -379,15 +379,15 @@ function M.open(options,name,offset,back)
             alert,box=window("祈珍概率",666,908,"alchemy_rates",dismiss,460)
             return box
         end)
-    elseif name=="seven" or name=="arrival" then
-        local event=name=="seven" and require("hero_seven") or require("hero_arrival")
+    elseif name=="seven" or name=="arrival" or name=="encounter" then
+        local event=require("hero_"..name)
         if not event.visible(state()) then return end
         if name=="arrival" then require("ui_atlas_images").prefetch({"hero_seven","duobao"}) end
         local p
         mask,p=window(event.name,720,1280,name,M.close,420)
         local owner=mask
         local function ready()
-            return owner==mask and not alert and not opt.root.heroItemDetail and not Award.isOpen(opt.root)
+            return owner==mask and not alert and not opt.root.heroItemDetail and not opt.root.heroItemAccess and not Award.isOpen(opt.root)
         end
         local function exchange()
             local box

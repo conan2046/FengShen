@@ -8,6 +8,7 @@ local drops=require("hero_drops")
 local date=require("hero_weekly").dayIndex
 local Seven=require("hero_seven")
 local Arrival=require("hero_arrival")
+local Encounter=require("hero_encounter")
 local Online=require("hero_online")
 local M={sign=sign,fund=require("hero_fund")}
 
@@ -155,6 +156,7 @@ function M.validate(st)
         a.claimed&a.seen==a.claimed,"签到日期或凭证无效")
     Seven.validate(a)
     Arrival.validate(st)
+    Encounter.validate(st)
     Online.validate(a)
     if a.funds then require("hero_fund").validate(a) end
     for key,v in pairs(a.forecast) do
@@ -238,6 +240,7 @@ function M.apply(st,req,change,balance,bestLayer,pets)
         assert(n>=a.last,"设备日期早于签到记录")
         Online.clock(a,n,req.elapsed)
         Seven.login(a,n)
+        Encounter.login(a,n)
         if cycle(a,n)~=cycle(a,a.last) then a.seen,a.claimed=0,0 end
         a.last=n
         Arrival.sync(st)
@@ -261,6 +264,8 @@ function M.apply(st,req,change,balance,bestLayer,pets)
         grants=Seven.apply(st,req,change,pets)
     elseif req.kind=="arrivalClaim" or req.kind=="arrivalAll" or req.kind=="arrivalExchange" then
         grants=Arrival.apply(st,req,change)
+    elseif req.kind=="encounterClaim" or req.kind=="encounterAll" or req.kind=="encounterExchange" then
+        grants=Encounter.apply(st,req,change)
     elseif req.kind=="forecast" then
         local row=assert(features[req.id],"未知预告")
         local key=tostring(math.tointeger(req.id))

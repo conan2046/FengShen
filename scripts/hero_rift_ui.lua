@@ -334,9 +334,7 @@ local function shop(c,offset)
     local week=Q.view(c.st,B.day(),true).r.current
     local p=modal("秘境商店",940)
     local balance=R.balance(c.st,F.rule.token)
-    D.icon(p,F.rule.token,202,105,45)
-    D.word(p,"太古精华  "..balance,359,106,254,45,26,ink)
-    Access.hit(p,F.rule.token,325,106,295,54)
+    D.wallet(p,F.rule.token,323,106,balance,"rift_shop_balance")
     local pitch=120
     local grid,sc=scroll(p,323,500,584,6*pitch,#F.offers*pitch)
     sc.id="rift_shop_list"
