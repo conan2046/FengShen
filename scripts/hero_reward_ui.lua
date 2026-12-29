@@ -71,7 +71,11 @@ local function cell(row,index,inspect)
         style.onClick=function(anchor) inspect(row,anchor) end
         frame=UI.Panel(style)
     end
-    frame:AddChild(itemIcon(row,(row.spirit or row.equipment or row.rune) and 150 or 126))
+    -- 绘卷卡面铺满品质框内沿，图标类物品保留原留白。
+    local portrait=type(row.icon)=="string" and row.icon:match("^atlas:hero_scrolls_")
+    local icon=itemIcon(row,(row.spirit or row.equipment or row.rune) and 150 or portrait and (150-2*5) or 126)
+    if portrait then icon:SetStyle{borderRadius=5} end
+    frame:AddChild(icon)
     if not row.rune then fx.attach(frame,row,100) end
     if row.amount~="" then
         local number=label("hero_reward_amount_"..index,row.amount,math.min(26,math.floor(138/utf8.len(row.amount))),{255,255,255,255})
@@ -106,18 +110,20 @@ local function render(root,rows,preview,advance,inspect,more,heading)
         borderBottomWidth=3,borderColor={243,176,70,255},
         backgroundGradient={type="linear",direction="to-bottom",from={138,63,16,229},to={59,22,11,219}},
         alignItems="center",justifyContent="center",paddingTop=45,pointerEvents="box-none"}
-    -- 顶线在标题两侧分段，避免穿过细描边的笔画间隙。
+    -- 云纹贴近标题，金线平分剩余空间，避免短标题沿用长标题的空白。
     local head=UI.Row{position="absolute",top=-56,width="100%",height=112,alignItems="center",
-        justifyContent="center",gap=15,pointerEvents="none"}
-    local lineWidth=heading and 105 or 206
-    head:AddChild(UI.Panel{width=lineWidth,height=3,backgroundColor=gold})
+        justifyContent="center",paddingHorizontal=heading and 17 or 0,gap=15,pointerEvents="none"}
+    local function line()
+        return UI.Panel{width=heading and 0 or 206,flexGrow=heading and 1 or 0,height=3,backgroundColor=gold}
+    end
+    head:AddChild(line())
     head:AddChild(tile("rewards",16,68))
     local title=label("hero_reward_title",heading or (preview and "奖励预览" or "恭喜获得"),heading and 35 or 55,{255,239,143,255})
-    if heading then title:SetStyle{width=640,flexShrink=0} end
+    if heading then title:SetStyle{maxWidth=760,flexShrink=0} end
     title:SetStyle{textStroke={width=1.5,color="#7A2D00"}}
     head:AddChild(title)
     head:AddChild(tile("rewards",16,68))
-    head:AddChild(UI.Panel{width=lineWidth,height=3,backgroundColor=gold})
+    head:AddChild(line())
     card:AddChild(head)
     for r=1,length do
         local line=UI.Row{width=math.min(5,#rows)*183,height=lineHeight,pointerEvents="box-none",gap=3}

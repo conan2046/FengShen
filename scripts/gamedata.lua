@@ -1698,6 +1698,18 @@ end
 
 function M.MarkSessionStarted()
     local st = M.main
+    -- 选档完成后与本次登录一起保存，离线天数不补登。前后台切换同日不重复写入。
+    local previous=st.heroResources
+    if previous and previous.gear and previous.gear.rift then
+        local tasks=require("hero_scroll_tasks")
+        local day=require("hero_gear_battle").day()
+        if tasks.pending(previous,day) then
+            local save=require("hero_resource_save")
+            local state=save.read(st)
+            tasks.login(state,day)
+            st.heroResources=save.stage(st,state).heroResources
+        end
+    end
     local oldPending, oldExit, oldActivity, oldSeconds = st.pendingOfflinePoints, st.lastExitAt, st.lastActivityAt, st.offlineSeconds
     -- 属性点属于旧回合制成长；即时制不再产生新属性点，已有未领取收益原样保留。
     st.pendingOfflinePoints = OfflineReward.Pending(oldPending,
@@ -1706,6 +1718,7 @@ function M.MarkSessionStarted()
     st.lastActivityAt = math.max(os.time(), st.lastActivityAt or 0, oldExit or 0)
     st.offlineSeconds = 0
     if not writeJSON(SAVE_MAIN, mainSaveData()) then
+        st.heroResources=previous
         st.pendingOfflinePoints, st.lastExitAt, st.lastActivityAt, st.offlineSeconds = oldPending, oldExit, oldActivity, oldSeconds
         return false
     end

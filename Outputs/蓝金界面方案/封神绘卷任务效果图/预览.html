@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>商周风云 · 绘卷任务效果图</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e6f0f6;color:#193d5e;font:16px/1.7 "Microsoft YaHei",sans-serif}
+main{max-width:965px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) 330px;align-items:center;gap:38px;min-height:100vh;padding:20px}
+figure{position:relative;margin:0 auto;aspect-ratio:9/16;width:min(100%,calc((100vh - 40px)*9/16));box-shadow:0 12px 44px #1f466835;border-radius:10px;overflow:hidden;background:#d4e7f3}
+img{display:block;width:100%;height:100%}
+aside{padding-right:10px}small{letter-spacing:.1em;color:#476889}h1{margin:6px 0;font-size:29px}h2{font-size:21px}p{margin:9px 0;color:#435f79}button,a{color:inherit;font:inherit}
+nav{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:20px 0}
+button{border:1px solid #bed2e3;border-radius:8px;background:#f6fbff;padding:8px 4px;cursor:pointer}
+button[aria-current=true]{color:white;background:#225484;border-color:#225484}
+figure button{border:0;background:transparent;position:absolute;padding:0}
+figure button:hover,figure button:focus-visible{outline:3px solid #fceab0;outline-offset:-2px;background:#fff8b017}
+#hint{background:#f9fbfd;padding:12px 16px;border-radius:9px;margin-bottom:17px;min-height:130px}
+a{color:#265e8b;text-underline-offset:4px}
+@media(max-width:760px){main{display:flex;flex-direction:column;padding:8px;gap:14px}figure{width:min(100%,calc(86svh*9/16))}aside{padding:0 12px 12px;width:min(100%,500px)}nav{margin:8px 0}h1{font-size:22px}#hint{min-height:0}}
+</style>
+<main>
+<figure id="stage"><img id="picture" src="01-本卷任务入口.png" alt="本卷任务入口" width="720" height="1280"></figure>
+<aside>
+<small>封神　/　藏经楼　/　720 × 1280</small>
+<h1>绘卷任务 · 效果图</h1>
+<p>商周风云　卷一　共 105 项</p>
+<nav id="steps" aria-label="查看界面状态"></nav>
+<section id="hint" aria-live="polite"><b id="name"></b><p id="desc"></p></section>
+<p>点击图中「本卷任务」「一键领取」「返回绘卷」或关闭键切换效果图。可用左右方向键翻页。</p>
+<p>仅演示界面。使用示例进度，不操作存档，不发放奖励。</p>
+<a id="origin" href="01-本卷任务入口.png">查看原尺寸</a>　<a href="../../../docs/英雄没有闪迁移评审/封神绘卷活动任务评审.html#list">查看 420 条任务</a>
+</aside>
+</main>
+<script>
+const pages=[
+ ["01-本卷任务入口.png","任务入口","保留九组主题和集齐奖励。点右下角「本卷任务」，查看这一卷的七组任务。",[[477,1194,208,82,1,"本卷任务"]]],
+ ["02-绘卷任务.png","任务列表","可领的三项排在前面，接下来是还在进行的任务。已领完的一星绘卷包任务放在末尾。",[[601,80,78,66,0,"关闭"],[411,1101,235,82,2,"一键领取"]]],
+ ["03-一键领取后.png","一键领取后","已领取数从 67 增至 70，登录、二星开包和主题收集都切到下一档。",[[601,80,78,66,3,"关闭"],[411,1101,235,82,3,"返回绘卷"]]],
+ ["04-返回绘卷.png","返回绘卷","任务红点已消除。西岐先锋、渭水访贤的原有提醒保留。再次打开任务，显示领取后的进度。",[[477,1194,208,82,2,"本卷任务"]]]
+];
+const $=id=>document.getElementById(id);
+let index=0;
+function show(n){
+ index=n;
+ const [file,title,desc,links]=pages[n];
+ $("picture").src=file;$("picture").alt=title;$("origin").href=file;
+ $("name").textContent=title;$("desc").textContent=desc;
+ Array.from($("steps").children).forEach((b,i)=>b.setAttribute("aria-current",String(i===n)));
+ $("stage").querySelectorAll("button").forEach(b=>b.remove());
+ for(const [x,y,w,h,to,word] of links){
+  const b=document.createElement("button");
+  b.setAttribute("aria-label",word);b.onclick=()=>show(to);
+  Object.assign(b.style,{left:x/7.2+"%",top:y/12.8+"%",width:w/7.2+"%",height:h/12.8+"%"});
+  $("stage").appendChild(b);
+ }
+}
+pages.forEach((p,i)=>{const b=document.createElement("button");b.textContent=p[1];b.onclick=()=>show(i);$("steps").appendChild(b)});
+document.addEventListener("keydown",e=>{
+ if(e.key==="ArrowLeft")show(Math.max(index-1,0));
+ if(e.key==="ArrowRight")show(Math.min(index+1,pages.length-1));
+ if(e.key==="Escape"&&(index===1||index===2))show(index===1?0:3);
+});
+show(0);
+</script>
+</html>
