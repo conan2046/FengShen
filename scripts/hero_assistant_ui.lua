@@ -55,13 +55,13 @@ function M.status(st,day,now)
     local base=ranks[rank].required
     local step=ranks[rank+1] and ranks[rank+1].required-base or 0
     local blocked=need>0 and view.reason=="需要秘境灵韵"..target.."级"
-    local name=view.normal and "普通秘境" or "蚀梦秘境"
+    local name=view.normal and "器灵秘境·普通" or "器灵秘境·蚀梦"
     local title=name..(floor and "  ·  第 "..(view.cleared+1).." 层" or "")
     local summary=blocked and "秘境灵韵还差 "..need.." 点" or view.reason or "已满足本层挑战条件"
     local detail=blocked and "达到 "..target.." 级，就能继续挑战。" or
         (need>0 and "本层还需 "..need.." 点秘境灵韵。" or "已通关 "..view.cleared.." 层，当前第 "..view.age.." 天。")
     return {title=title,summary=summary,detail=detail,need=need,target=target,goal=goal,rank=rank,points=view.energy,
-        step=step,progress=view.energy-base,age=view.age,normal=view.r.normal}
+        step=step,progress=view.energy-base,age=view.age,normal=view.r.normal,mode=view.normal and "normal" or "season"}
 end
 local function topics(st,s,day)
     local cfg=F.rule
@@ -72,11 +72,11 @@ local function topics(st,s,day)
             local cond=Tasks.claimed(st,cfg.task) and "已领取任务奖励" or "尚未领取任务奖励"
             return "当前第 "..s.age.." 天，"..cond,"还需 "..(need-s.age).." 天"
         end
-        if hint then return hint,"未开放" end
+        if hint then return hint,"未开放",why=="floor" and "normal" or "battle" end
         return train and "专精已开放" or "铸造已开放"
     end
-    local cast,castLock=gate(false)
-    local train,trainLock=gate(true)
+    local cast,castLock,castPage=gate(false)
+    local train,trainLock,trainPage=gate(true)
     local draw=require("hero_progress_config").draw
     local slots=require("hero_gifts").space(st)
     local skillLevel=require("hero_skill_config").level
@@ -85,11 +85,11 @@ local function topics(st,s,day)
         {"秘境灵韵","秘境灵韵怎么提升？",mark,"已装配的秘境器灵和铭印才计入灵韵。","换上更强的秘境器灵，或强化铭印。",
          "战斗中施放神通，不会扣除这里的点数。","当前 "..s.rank.." 级，"..(s.need>0 and "距离 "..s.target.." 级还差 "..s.need.." 点" or "已有 "..s.points.." 点灵韵"),"查看进度","guide"},
         {"器灵铸造","器灵铸造为什么没开放？",96,"第 "..cfg.castDay.." 天起，需领取装配器灵后的主线装备任务奖励。",
-         "普通秘境第 "..cfg.floor.." 层起可获得太古器灵。","仅太古及以上品质可铸造。",cast,"去铸造","forge",castLock},
-        {"器灵专精","怎样解锁器灵专精？",98,"第 "..cfg.skillDay.." 天起，通关普通秘境第 "..cfg.needFloor.." 层。",
-         "还要领取装配器灵之后的主线装备任务奖励。","洗炼和铸造能积累熟练度，用来提升专精。",train,"看专精","train",trainLock},
+         "器灵秘境普通模式第"..cfg.floor.."层起可获得太古器灵","仅太古及以上品质可铸造。",cast,"去铸造","forge",castLock,castPage},
+        {"器灵专精","怎样解锁器灵专精？",98,"第"..cfg.skillDay.."天起，通关器灵秘境普通模式第"..cfg.needFloor.."层",
+         "还要领取装配器灵之后的主线装备任务奖励。","洗炼和铸造能积累熟练度，用来提升专精。",train,"看专精","train",trainLock,trainPage},
         {"神通方案","第一次换方案，怎样保留原搭配？",skill,"打开神通页的「方案」，先保存当前搭配。",
-         "再选另一套方案，核对差异后切换。","可以保存三套方案，预览时不会更换神通。","可保存三套神通搭配","看方案","plans",skillLock},
+         "再选另一套方案，核对差异后切换。","可以保存三套方案，预览时不会更换神通。","可保存三套神通搭配","看方案","plans",skillLock,skillLock and "battle"},
         {"丹炉祈珍","单抽和十连共用保底吗？",stove,"单抽和十连共用保底，十连逐次计算。",
          "每 "..draw.limit.." 次内必得醒神石，提前获得就重新计数。","先用每日免费次数，再选择消耗灵液。","十连需 "..draw.ten[2].." 瓶丹炉灵液","去祈珍","alchemy"},
         {"仓库使用","自选匣打不开怎么办？",203,"太古自选匣先选一件器灵，再确认数量。",
@@ -106,14 +106,8 @@ function M.open(p,opt,position,go)
     local faq,active=position and position.faq,position and position.active
     local function route(dest)
         if dest=="guide" then faq=false;draw();return end
-        local hint
-        if dest=="marks" then
-            local unlocked,msg=Rift.seasonOpen(st,day)
-            if not unlocked then hint=msg end
-        elseif dest=="power" or dest=="train" or dest=="forge" then
-            hint=require("hero_spirit").lockHint(st)
-        end
-        if hint then opt.notify(hint);return end
+        local check=dest=="marks" and "marks" or (dest=="power" or dest=="train" or dest=="forge") and "powerTrain"
+        if check and require("hero_item_access_ui").guideLocked(check) then return end
         go(dest,{faq=faq,active=active})
     end
     local function icon(row,x,y,size)
@@ -123,7 +117,9 @@ function M.open(p,opt,position,go)
     end
     local function overview()
         banner(body,170,163)
-        text(body,s.title,58,207,399,24)
+        D.link(body,"assistant_rift",s.title,242,207,387,51,24,function()
+            require("hero_item_access_ui").go(s.mode)
+        end)
         text(body,s.summary,57,260,410,34,navy)
         text(body,s.detail,59,305,412,22)
         text(body,"当前 "..s.rank.." 级",49,379,265,24)
@@ -132,7 +128,8 @@ function M.open(p,opt,position,go)
         text(body,s.step>0 and "本级进度  "..s.progress.." / "..s.step or "已满级",49,461,255,21,sub)
         D.word(body,"总灵韵  "..s.points..(s.need>0 and " / "..s.goal or "").." 点",466,461,298,39,21,sub,nil,"right")
         head(body,"提升途径",523)
-        local ok,why=Rift.seasonOpen(st,day)
+        local ok,why,target,reason=Rift.seasonOpen(st,day)
+        if reason=="floor" then why="器灵秘境·普通通关"..Rift.seasonFloor.."层" end
         for i,a in ipairs({{power,"装配秘境器灵","换上灵韵点数更高的器灵。","去装配","power"},
                 {mark,"强化铭印",ok and "优先升级已装配的铭印。" or why,"去强化","marks"}}) do
             local y=625+(i-1)*140
@@ -140,7 +137,10 @@ function M.open(p,opt,position,go)
             pic(body,a[1],100,y,94,91)
             text(body,a[2],166,y-21,282,26,navy)
             text(body,a[3],166,y+24,284,20,sub)
-            btn(body,a[5],a[4],537,y,143,62,i==2,function()route(a[5])end)
+            local dest=i==2 and not ok and target
+            btn(body,a[5],dest and (dest=="battle" and "去征战" or "去秘境") or a[4],537,y,143,62,i==2,function()
+                if dest then require("hero_item_access_ui").go(dest) else route(a[5]) end
+            end)
         end
         D.word(body,"只有已装配的秘境器灵和铭印计入秘境灵韵。",332,874,586,36,21,sub)
         head(body,"常见问题",933)
@@ -171,9 +171,20 @@ function M.open(p,opt,position,go)
             end)
             if expanded then
                 D.rect(body,332,y+86,548,1.5,"#95BFD1")
-                for j=4,6 do text(body,t[j],63,y+116+(j-4)*36,540,21) end
+                for j=4,6 do
+                    local cy=y+116+(j-4)*36
+                    if i==2 and j==5 or i==3 and j==4 then
+                        D.link(body,"assistant_normal_"..i,t[j],332,cy,544,36,21,function()
+                            require("hero_item_access_ui").go("normal")
+                        end)
+                    else text(body,t[j],63,cy,540,21) end
+                end
                 text(body,t[7],63,y+227,370,20,teal)
-                if t[10] then D.word(body,t[10],532,y+227,148,35,22,"#AC4A1D")
+                if t[11] then
+                    D.link(body,"assistant_prerequisite_"..i,t[11]=="normal" and "去秘境" or "去征战",530,y+224,146,55,22,function()
+                        require("hero_item_access_ui").go(t[11])
+                    end)
+                elseif t[10] then D.word(body,t[10],532,y+227,148,35,22,"#AC4A1D")
                 else btn(body,"go_"..i,t[8],530,y+224,146,55,false,function()route(t[9])end) end
             end
             y=y+h+10

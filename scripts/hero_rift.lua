@@ -127,13 +127,23 @@ function M.unlocked(st) return require("hero_main_task").claimed(st,unlockTask) 
 function M.lockHint(st) return require("hero_main_task").stageHint(st,unlockTask) end
 -- 单机的蚀梦入口与普通秘境商店同时开放，不能用当前选中层或蚀梦层数代替。
 M.seasonFloor=require("hero_forge_config").rule[1].floor
-function M.seasonOpen(st,day)
-    if not require("hero_main_task").claimed(st,1206) or not M.unlocked(st) then
-        return false,"请先完成主线器灵秘境任务并领奖"
+-- 未领取首件器灵时，区分还没参与和只差回征战领奖。
+function M.entryTask(st)
+    if not st or not st.gear then return "battle","请先在征战开启主线" end
+    if not M.unlocked(st) then return "battle",(M.lockHint(st)) end
+    if not require("hero_main_task").claimed(st,1206) then
+        if (tonumber(st.gear.riftAttempts) or 0)>=cfg.tasks[1206].target then
+            return "battle","请在征战领取器灵秘境主线任务奖励"
+        end
+        return "normal","请先参加器灵秘境，再回征战领取主线奖励"
     end
+end
+function M.seasonOpen(st,day,feature)
+    local page,hint=M.entryTask(st)
+    if page then return false,hint,page end
     local r=st.gear.rift
     if (tonumber(r and r.normal) or 0)<M.seasonFloor then
-        return false,"通关普通秘境第"..M.seasonFloor.."层开启蚀梦秘境"
+        return false,"器灵秘境普通模式通关第"..M.seasonFloor.."层后开启"..(feature or "蚀梦模式"),"normal","floor"
     end
     if r and r.first and dayNumber(day)-tonumber(r.first)>=rule.durationDays then
         return false,"本期秘境已结束"

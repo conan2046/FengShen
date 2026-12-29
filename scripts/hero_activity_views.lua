@@ -108,8 +108,23 @@ local function forecast(offset)
             word(b,cfg.desc:sub(last+1),244,87,270,26,19,ink,nil,"left")
         else word(b,cfg.desc,244,73,270,36,19,ink,nil,"left") end
         if row.rank==2 then
-            word(b,row.first,459,43,143,31,18,condition)
-            word(b,row.second,459,72,143,31,18,condition)
+            if row.page then
+                local function go()
+                    if owner==mask and cell.row==row and not alert and not Award.isOpen(opt.root) then Access.go(row.page) end
+                end
+                local title=row.page=="battle" and "前往征战" or row.page=="petBook" and "灵宠图鉴" or row.first
+                local hit=put(b,UI.Panel{id="forecast_go_"..row.id,onClick=go},459,57,158,105)
+                D.link(hit,"forecast_link_"..row.id,title,79,19,155,36,20,go)
+                if title==row.first or row.first=="征战" then
+                    word(hit,row.second,79,64,154,40,19,condition)
+                else
+                    word(hit,row.first,79,53,154,30,18,condition)
+                    word(hit,row.second,79,80,154,30,18,condition)
+                end
+            else
+                word(b,row.first,459,43,143,31,18,condition)
+                word(b,row.second,459,72,143,31,18,condition)
+            end
         else
             local function take()
                 if cell.row==row then claim(owner,{kind="forecast",id=row.id},scroll) end

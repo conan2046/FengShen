@@ -92,6 +92,15 @@ local function rect(p,x,y,w,h,bg,border,r)
         borderRadius=r or 4,pointerEvents="none"},x,y,w,h)
 end
 
+-- 热区独立于文字，下划线按自适应后的实测字宽绘制。
+local function link(p,id,s,x,y,w,h,size,click,color,stroke)
+    color=color or "#126395"
+    local b=put(p,UI.Panel{id=id,onClick=click},x,y,w,h)
+    local n=word(b,s,w/2,h/2-1,w-6,h,size,color,stroke)
+    local width=UI.MeasureTextWidth(s,Theme.FontSize(n.props.fontSize),Theme.FontFace(font,"normal"))/1.5
+    rect(b,w/2,h/2+n.props.fontSize*.52,math.min(width,w-6),1.5,color)
+    return b
+end
 local function btn(parent,id,text,x,y,cancel,callback,compact)
     local w,h=compact and 122 or 177,compact and 50 or 66
     local item=put(parent,UI.Panel{id=id,onClick=callback},x,y,w,h)
@@ -136,5 +145,5 @@ local function reward(root,host,row,x,y,size,click,id)
     word(cell,tostring(row.count),size/2-4,size-14,size-9,23,21,white,"#27150B","right")
     return cell
 end
-return {prize=prize,ink=ink,white=white,put=put,selection=selection,label=label,card=card,word=word,rect=rect,
+return {prize=prize,ink=ink,white=white,put=put,selection=selection,label=label,card=card,word=word,rect=rect,link=link,
     button=btn,symbol=symbol,icon=icon,reward=reward,powerBadge=powerBadge,progressText=progressText}

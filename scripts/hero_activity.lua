@@ -14,35 +14,44 @@ local stages={arena="hero_arena",wing="hero_wing",pasture="hero_pasture",
     invasion="hero_invasion",rift="hero_rift",gem="hero_gems"}
 local function tasks(st,target)
     local left=require("hero_main_task").remaining(st,target)
-    return left==0,"再完成 "..left.." 条","主线任务"
+    return left==0,"再完成 "..left.." 条","主线任务","battle"
+end
+local function riftTask(st,page)
+    if page=="normal" then return false,"器灵秘境","参与后回征战领奖",page end
+    local rift=require("hero_rift")
+    if not rift.unlocked(st) then
+        local _,stage=rift.lockHint(st)
+        return false,stage,"解锁器灵秘境","battle"
+    end
+    return false,"征战","领取秘境任务奖励","battle"
 end
 local function gate(st,row,bestLayer)
     local key=row.gate
     local day=st.manual.day
     if key=="level" or key=="plan" or key=="peak" then
         local target=key=="peak" and skill.peak or skill.level
-        return tonumber(st.actor.level)>=target,"角色 "..target.." 级","开启"
+        return tonumber(st.actor.level)>=target,"角色 "..target.." 级","开启","battle"
     elseif key=="runeTask" or key=="artifactTask" then
         return tasks(st,skill[key])
     elseif key=="pet" or key=="petBook" then
         local pets=require("pets")
-        if not pets.Unlocked(bestLayer) then return false,"主线达到","第 "..pets.config.unlockLayer.." 层" end
+        if not pets.Unlocked(bestLayer) then return false,"主线达到","第 "..pets.config.unlockLayer.." 层","battle" end
         if key=="pet" then return true end
         local claimed=st.companions and st.companions.claimed
-        return claimed~=nil and next(claimed)~=nil,"领取任意一组","灵宠图鉴奖励"
+        return claimed~=nil and next(claimed)~=nil,"领取任意一组","灵宠图鉴奖励","petBook"
     elseif stages[key] then
         local api=require(stages[key])
         local open=api.open or api.unlocked -- 宝石的 unlocked 判断单个孔位
         if open(st) then return true end
         local _,hint=(api.lockHint or api.hint)(st)
-        if hint=="领取任务奖励" then return false,"已通关","请领取主线奖励" end
-        return false,hint,"并领取主线奖励"
+        if hint=="领取任务奖励" then return false,"已通关","请领取主线奖励","battle" end
+        return false,hint,"并领取主线奖励","battle"
     elseif key=="library" or key=="yuxu" then
         local api=require(key=="library" and "hero_library" or "hero_yuxu")
         if api.unlocked(st) then return true end
         return tasks(st,api.rule.tasks)
     elseif key=="scrolls" then
-        return require("hero_scrolls").availability(st,day)>0,"藏经楼","首卷开放"
+        return require("hero_scrolls").availability(st,day)>0,"藏经楼","首卷开放","library"
     elseif key=="mount" then
         local mount=require("hero_mount")
         if mount.open(st,day) then return true end
@@ -50,41 +59,44 @@ local function gate(st,row,bestLayer)
         local age=st.gear.rift and require("hero_rift").seasonAge(st,day) or 0
         if age>=rule.days then return tasks(st,rule.tasks) end
         local left=require("hero_main_task").remaining(st,rule.tasks)
-        return false,"第 "..rule.days.." 天",left>0 and "主线还差 "..left.." 条" or "开启"
+        return false,"第 "..rule.days.." 天",left>0 and "主线还差 "..left.." 条" or "开启",left>0 and "battle" or nil
     elseif key=="relic" then
         local relic=require("hero_relic")
-        return relic.open(st),"通关主线","第 "..relic.threshold.." 关"
+        return relic.open(st),"通关主线","第 "..relic.threshold.." 关","battle"
     elseif key=="spirit" or key=="forge" or key=="spiritMastery" then
         if key=="spirit" then
-            if not require("hero_main_task").claimed(st,1206) then
-                return false,"参与器灵秘境","并领取主线奖励"
-            end
+            local page=require("hero_rift").entryTask(st)
+            if page then return riftTask(st,page) end
             if require("hero_spirit").open(st) then return true end
-            return false,"金吒达到",skill.level.." 级"
+            return false,"金吒达到",skill.level.." 级","battle"
         end
         local forge=require("hero_forge")
         local mastery=key=="spiritMastery"
         local hint,reason=forge.hint(st,day,mastery)
         if not hint then
             if require("hero_spirit").open(st) then return true end
-            return false,"请先解锁","器灵"
+            return false,"请先解锁","器灵",require("hero_rift").entryTask(st) or "battle"
         end
-        if reason=="day" then return false,"第 "..(mastery and forge.rule.skillDay or forge.rule.castDay).." 天",
-            mastery and "普通秘境 "..forge.rule.needFloor.." 层" or "分解装备并领奖" end
-        if reason=="floor" then return false,"普通秘境通关","第 "..forge.rule.needFloor.." 层" end
-        return false,"完成分解装备","主线并领奖"
+        if reason=="day" then
+            if mastery then
+                local needFloor=(tonumber(st.gear.rift and st.gear.rift.normal) or 0)<forge.rule.needFloor
+                return false,"器灵秘境","第"..forge.rule.skillDay.."天·普通"..forge.rule.needFloor.."层",needFloor and "normal" or nil
+            end
+            return false,"第 "..forge.rule.castDay.." 天","分解装备并领奖",
+                not require("hero_main_task").claimed(st,forge.rule.task) and "battle" or nil
+        end
+        if reason=="floor" then return false,"器灵秘境","普通通关"..forge.rule.needFloor.."层","normal" end
+        return false,"完成分解装备","主线并领奖","battle"
     elseif key=="mark" or key=="abyss" or key=="markMastery" then
         local rift=require("hero_rift")
-        local open,hint=rift.seasonOpen(st,day)
+        local open,hint,page,reason=rift.seasonOpen(st,day)
         if not open then
-            if tonumber(st.gear.rift and st.gear.rift.normal or 0)<rift.seasonFloor then
-                return false,"普通秘境通关","第 "..rift.seasonFloor.." 层"
-            end
-            if not require("hero_main_task").claimed(st,1206) then return false,"完成器灵秘境","主线并领奖" end
+            if reason=="floor" then return false,"器灵秘境","普通通关"..rift.seasonFloor.."层",page end
+            if page then return riftTask(st,page) end
             return false,hint,""
         end
         if key=="markMastery" and not require("hero_rift_marks").masteryOpen(st) then
-            return false,"完成分解装备","主线并领奖"
+            return false,"完成分解装备","主线并领奖","battle"
         end
         return true
     end
@@ -96,10 +108,10 @@ function M.forecast(st,bestLayer)
     local claimed=st.activity and st.activity.forecast or {}
     for id,row in pairs(features) do
         local taken=claimed[tostring(id)]
-        local open,first,second
-        if not taken then open,first,second=gate(st,row,bestLayer) end
+        local open,first,second,page
+        if not taken then open,first,second,page=gate(st,row,bestLayer) end
         local rank=taken and 3 or open and 1 or 2
-        rows[#rows+1]={id=id,rank=rank,config=row,first=first,second=second}
+        rows[#rows+1]={id=id,rank=rank,config=row,first=first,second=second,page=rank==2 and page or nil}
     end
     table.sort(rows,function(a,b)
         if a.rank~=b.rank then return a.rank<b.rank end

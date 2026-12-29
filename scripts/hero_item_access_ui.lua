@@ -138,15 +138,26 @@ local function detailOverlay(root,kind,afterClose)
     return overlay
 end
 
-local function renderItemTip(root,overlay,anchor,item)
+local itemPages={[116]="normal",[2000001]="season",[248]="riftShop",[360]="abyss",[361]="greed"}
+local resolve
+local function renderItemTip(root,overlay,anchor,item,target,onLeave)
     local D=require("hero_dialog")
     local opt=require("gameui").HeroEquipmentOptions()
     local lines=descriptionLines(item.description)
     local extra=math.min(6,#lines-1)*32
-    local w,h=548,170+extra
+    local w,h=548,170+extra+(target and 52 or 0)
     local x,y=tipPosition(root,anchor,w*1.5,h*1.5,12)
     local box=require("hero_scroll_skin").card(overlay,x/1.5+w/2,y/1.5+h/2,w,h,"hero_item_tip_panel","qc_bg_02")
     itemHeader(D,opt,box,item,lines,extra)
+    if target then
+        local label=target=="normal" and "前往【器灵秘境－普通模式】" or M.linkText(target)
+        D.link(box,"hero_item_tip_go",label,274,h-49,468,56,24,function()
+            if root.heroItemDetail~=overlay then return end
+            M.closeDetail(root)
+            if onLeave then onLeave() end
+            M.go(target)
+        end)
+    end
     require("hero_realm_skin").closeButton(box,"hero_item_tip_close",overlay.props.onClick,opt.bindPressFeedback)
 end
 
@@ -220,7 +231,13 @@ function M.detail(root,id,anchor,afterClose,powerUid,markUid,onLeave)
         end
     end
     item.amount=amount
-    renderItemTip(root,overlay,anchor,item)
+    local gift=require("hero_rift_config").gifts[id]
+    local page=gift and (gift.season==1 and "season" or "normal") or itemPages[id]
+    local target,reason=resolve(page)
+    if reason and not (id==248 and target=="normal") then
+        item.description=item.description.."\n"..reason
+    end
+    renderItemTip(root,overlay,anchor,item,target,onLeave)
 end
 
 -- 只在实际点击时取当前账号与窗口，避免列表复用后拿到旧余额。
@@ -267,13 +284,14 @@ local function locked(page,st)
     elseif page=="riftShop" then
         local floor=require("hero_forge").rule.floor
         if (tonumber(st.gear.rift and st.gear.rift.normal) or 0)<floor then
-            return "通关普通秘境第"..floor.."层开放商店"
+            return "器灵秘境普通模式通关第"..floor.."层后开放商店"
         end
     elseif page=="huntRewards" then
         local ok,hint=require("hero_scrolls").huntOpen(st)
         if not ok then return hint end
     elseif page=="season" or page=="abyss" or page=="greed" or page=="marks" or page=="vault" or page=="hunt" then
-        local ok,hint=require("hero_rift").seasonOpen(st,require("hero_gear_battle").day())
+        local feature=({abyss="归墟深渊",greed="归墟深渊",marks="铭印",vault="乾坤宝阁",hunt="狩猎"})[page]
+        local ok,hint=require("hero_rift").seasonOpen(st,require("hero_gear_battle").day(),feature)
         if not ok then return hint end
     elseif page=="summon" then
         local r=require("hero_rune")
@@ -282,13 +300,17 @@ local function locked(page,st)
         if not require("gameui").CampPetUnlocked() then return "灵宠尚未开放" end
     elseif page=="power" or page=="powerTrain" then
         local q=require("hero_spirit")
-        if not q.open(st) then return (q.lockHint(st)) end
+        if not q.open(st) then
+            local _,hint=require("hero_rift").entryTask(st)
+            return hint or q.lockHint(st)
+        end
     elseif page=="duobao" and not require("hero_duobao").open(st) then
         return "再完成 "..select(4,require("hero_skill").artifact(st)).." 条主线任务开放多宝殿"
     elseif page=="seek" and not require("hero_relic").open(st) then
         return "主线通关第 "..require("hero_relic").threshold.." 关开放灵宝"
-    elseif page=="mount" and not require("hero_mount").open(st,require("hero_gear_battle").day()) then
-        return "坐骑尚未开放"
+    elseif page=="mount" then
+        local ok,hint=require("hero_mount").open(st,require("hero_gear_battle").day())
+        if not ok then return hint end
     elseif page=="treasure" then
         local left=require("hero_coupon_shop").remaining(st)
         if left>0 then return "再完成 "..left.." 条主线任务开放藏宝阁" end
@@ -333,13 +355,69 @@ local function follow(route,id,opt,selectRoute)
     elseif activities[page] then game.ActivityUI.fromSource(page)
     elseif page=="equipmentGems" then game.OpenHeroDestination(page,"merge")
     elseif page=="normal" then game.OpenHeroDestination("rift","normal")
-    elseif page=="season" then game.OpenHeroDestination("rift")
+    elseif page=="season" then game.OpenHeroDestination("rift","season")
     elseif page=="greed" then game.OpenHeroDestination("abyss","greed")
     elseif page=="huntRewards" then game.OpenHeroDestination("library","huntRewards")
     elseif page=="rift" and route.video then game.OpenHeroDestination("rift","ticket")
     elseif page=="vault" or page=="hunt" or page=="riftAuto" or page=="riftShop" then
         game.OpenHeroDestination("rift",page)
     else game.OpenHeroDestination(page) end
+end
+
+-- 条件链接沿用道具途径的关页顺序。点击时重新判断，不把查看链接变成领取或挑战。
+local seasonal={season=true,abyss=true,greed=true,marks=true,vault=true,hunt=true,huntRewards=true}
+local function prerequisite(page,st)
+    if seasonal[page] then
+        local _,_,nextPage=require("hero_rift").seasonOpen(st,require("hero_gear_battle").day())
+        return nextPage
+    end
+    if page=="riftShop" then return require("hero_rift").unlocked(st) and "normal" or "battle" end
+    if page=="mount" and require("hero_main_task").remaining(st,require("hero_mount").cfg.rules.tasks)>0 then return "battle" end
+    if page=="power" or page=="powerTrain" then return require("hero_rift").entryTask(st) or "battle" end
+    if gates[page] or page=="pet" or page=="petBook" or page=="equipmentGems" or page=="seek"
+        or page=="summon" or page=="duobao" or page=="challenge" then return "battle" end
+end
+
+resolve=function(page)
+    if not page then return end
+    local st=save.read(GD.main)
+    if not st then return end
+    local reason=locked(page,st)
+    if reason then return prerequisite(page,st),reason end
+    return page
+end
+
+function M.go(page)
+    local target,reason=resolve(page)
+    if target then follow({page=target,shared=true,stage=true}) end
+    if reason then require("gameui").ShowWarning(reason,nil,nil,true) end
+end
+
+function M.guideLocked(page)
+    local target,reason=resolve(page)
+    if not reason then return false end
+    M.guide(reason,target)
+    return true
+end
+
+local destinations={normal="历练－器灵秘境",battle="征战",season="器灵秘境－蚀梦模式",world="天命等级",abyss="历练－归墟深渊",
+    powerTrain="洞府－器灵",riftShop="器灵秘境－秘境商店",marks="洞府－铭印",greed="归墟深渊－贪婪深渊"}
+function M.linkText(page) return "前往【"..assert(destinations[page]).."】" end
+
+-- 原来只弹一条瞬时提示的入口，改用现有提示层；点空白关闭，不影响下层草稿。
+function M.guide(reason,page)
+    local opt=require("gameui").HeroEquipmentOptions()
+    if not page then return opt.notify(reason) end
+    local root=opt.root
+    if root.heroItemDetail then return end
+    local D=require("hero_dialog")
+    local overlay=detailOverlay(root,"guide")
+    local card=require("hero_scroll_skin").card(overlay,opt.sw/3,opt.sh/3,610,180,"play_guide","qc_bg_02")
+    D.word(card,reason,305,60,526,51,24,D.ink)
+    D.link(card,"play_guide_go",M.linkText(page),305,119,500,65,26,function()
+        if root.heroItemDetail==overlay then M.closeDetail(root);M.go(page) end
+    end)
+    require("hero_realm_skin").closeButton(card,"play_guide_close",overlay.props.onClick,opt.bindPressFeedback)
 end
 
 function M.open(opt,id,selectRoute,extraRoutes,need,override)
@@ -397,10 +475,23 @@ function M.open(opt,id,selectRoute,extraRoutes,need,override)
             backgroundImage="image/fengshen_ui/adventure_activity.png",backgroundFit="sliced",
             backgroundSlice={19,19,19,19},onClick=function()
                 if root.heroItemAccess~=overlay then return end
-                local reason=route.shared and not route.run and locked(route.page,save.read(GD.main))
+                local st=save.read(GD.main)
+                local reason=route.shared and not route.run and locked(route.page,st)
                 if reason then
                     if overlay.notice then overlay.notice:Destroy() end
-                    overlay.notice=D.word(overlay,reason,opt.sw/3,opt.sh/3+box.props.height/3+35,700,58,22,D.white,"#321E0B")
+                    local target=prerequisite(route.page,st)
+                    local notice=D.put(overlay,UI.Panel{pointerEvents="box-none"},opt.sw/3,opt.sh/3+box.props.height/3+57,700,114)
+                    overlay.notice=notice
+                    D.word(notice,reason,350,32,666,48,23,D.white,"#321E0B")
+                    if target then
+                        D.link(notice,"item_requirement_go",M.linkText(target),350,82,490,57,25,function()
+                            if root.heroItemAccess~=overlay or overlay.notice~=notice then return end
+                            local leave=overlay.onLeave
+                            close()
+                            if leave then leave() end
+                            M.go(target)
+                        end,"#8CEBFF","#102B46")
+                    end
                     return
                 end
                 local leave=overlay.onLeave
@@ -408,7 +499,9 @@ function M.open(opt,id,selectRoute,extraRoutes,need,override)
                 if leave then leave() end
                 follow(route,id,opt,selectRoute)
             end},248,(i-0.5)*rowHeight,476,74)
-        D.word(row,route.name,116,36,186,46,25,D.ink,nil,"left")
+        local name=route.page=="normal" and "器灵秘境·普通" or route.page=="season" and "器灵秘境·蚀梦"
+            or route.page=="vault" and "乾坤宝阁" or route.name
+        D.word(row,name,116,36,186,46,25,D.ink,nil,"left")
         if route.video then require("hero_entry_icons").video(row,235,36,35) end
         D.word(row,route.action,route.video and 340 or 326,36,route.video and 164 or 205,46,22,
             route.locked and warm or jade,nil,"right")

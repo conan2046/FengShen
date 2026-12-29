@@ -87,13 +87,22 @@ local function days(c)
         end
     end
 end
+local destinations={[4]="advance",[5]="battle",[10]="normal",[16]="summon",[27]="arena",
+    [28]="rift",[31]="equipmentGems",[38]="pet",[42]="invasion",[45]="seek"}
 local function receive(c,p,row,x,y)
     local r=row.r
     local paid=(r.cost or 0)>0
     if row.got then
         word(p,"已领取",x,y,139,42,23,muted)
     elseif not row.ready and not paid then
-        word(p,r.goal and c.v.points.." / "..r.goal or "未达成",x,y,148,42,22,muted)
+        local target=r.cond and destinations[r.cond[1]]
+        if target then
+            D.link(p,"seven_go_"..r.id,"前往",x,y,122,58,24,function()
+                if c.active() and c.day==r.day and c.tab==1 then require("hero_item_access_ui").go(target) end
+            end)
+        else
+            word(p,r.goal and c.v.points.." / "..r.goal or "未达成",x,y,148,42,22,muted)
+        end
     else
         if paid then
             D.icon(p,Seven.coupon,x-28,y-23,29)
@@ -139,6 +148,8 @@ local function list(c,rows,offset)
     for i,row in ipairs(rows) do
         local r,y=row.r,66.5+(i-1)*step
         local title=r.title
+        if r.cond and r.cond[1]==10 then title="器灵秘境·普通模式通关第"..row.goal.."层" end
+        if r.cond and r.cond[1]==31 then title="合成装备宝石"..row.goal.."次" end
         if r.cond and r.cond[1]==4 then title=title..require("hero_realm_config").titles[r.cond[2]].name end
         art(body,"ys_06",246,y,484,133)
         word(body,title,202,y-47,360,36,22,ink,nil,"left")

@@ -67,14 +67,19 @@ function B.main(u)
             frame:SetStyle{imageTint=locked and {125,158,191,255} or {175,216,255,255}}
             if locked then
                 F.glyph(p,35,x,y-12,42)
-                D.word(p,level.."层解锁",x,y+24,w-6,26,20,u.white,"#224362")
+                D.word(p,"蚀梦"..level.."层",x,y+24,w-6,26,20,u.white,"#224362")
+                D.rect(p,x,y+37,w-18,1.5,"#DBF7FF")
             else D.symbol(p,"slotPlus",x,y,49) end
         end
         local cy=y+w/2+18
         u.art(p,"df_ys_16",x,cy,138,35)
         D.word(p,u.positions[slot],x,cy,85,30,22,slot==0 and "#FFEB97" or u.white,"#204369")
         u.tap(p,"mark_slot_"..slot,x,y+13,w+10,w+40,function()
-            if locked then u.notify("通关赛季秘境第 "..level.." 层解锁");return end
+            if locked then
+                u.season()
+                u.notify("通关器灵秘境蚀梦模式第"..level.."层解锁"..u.positions[slot].."铭印位")
+                return
+            end
             if m then s.uid=m.uid else s.filter={slot=slot};s.offset=nil end
             s.batch=nil;u.refresh()
         end)
@@ -101,7 +106,7 @@ function B.main(u)
     end
     if s.popup=="stats" then u.summary("铭印详细属性",attrs,energy)
     elseif s.popup=="help" then
-        u.help({{"装配铭印","赛季秘境通关后依次解锁五个部位。装配后获得秘境灵韵、随机属性和铭印技能。"},
+        u.help({{"装配铭印","通关器灵秘境的蚀梦模式，依次解锁五个部位。点击未解锁的部位可直接前往。装配后获得秘境灵韵、随机属性和铭印技能。"},
             {"元素共鸣","同系元素累计达到 4、8、12 个时，依次激活对应加成。"},
             {"铭印背包","已装配的铭印也占用容量。分解前请先卸下并解除锁定，确认后无法恢复。"}})
     end

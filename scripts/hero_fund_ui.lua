@@ -4,6 +4,7 @@ local GD=require("gamedata")
 local F=require("hero_fund")
 local S=require("hero_scroll_skin")
 local D=require("hero_dialog")
+local Access=require("hero_item_access_ui")
 local Battle=require("hero_gear_battle")
 local dot=require("hero_auto_fx").diamond
 local tile=require("hero_icon")
@@ -59,6 +60,13 @@ local function award(c,p,t,r,track,grant,x,y,index)
         dot(b,size-4,6,id.."_red")
     end
 end
+local goals={
+    [2]={"前往征战提升角色等级","battle"},[3]={"提升天命等级","world"},
+    [5]={"征战 · 通关封神路","battle"},[10]={"器灵秘境 · 普通模式","normal"},
+    [27]={"挑战封神擂台","arena"},[52]={"收集封神灵宝","seek"},
+    [119]={"装配器灵提升秘境灵韵","powerTrain"},[120]={"器灵秘境 · 蚀梦模式","season"},
+    [192]={"前往洞府喂养坐骑","mount"},
+}
 local function detail(c,v,offset)
     local t,p=v.tier,c.p
     local season=t.season>0
@@ -66,7 +74,10 @@ local function detail(c,v,offset)
     art(p,season and 12 or 11,333,187,644,223)
     art(p,season and 16 or 15,168,187,season and 203 or 199,season and 185 or 191)
     word(p,t.name,467,145,302,57,39,"#FFF6BA",season and "#115D4C" or "#9F351E")
-    word(p,t.desc.."领取奖励",467,207,294,38,22,"#FFF9DB")
+    local goal=goals[t.rows[1].cond[1]]
+    D.link(p,"fund_goal",goal[1],467,207,296,51,23,function()
+        if c.p==p and c.ready() then Access.go(goal[2]) end
+    end,"#FFF9DB","#31547D")
     word(p,v.progress,467,258,291,41,21,season and "#134E46" or "#762E1C")
     local chain=F.byTier[t.id]
     local multi=#chain>1
@@ -140,7 +151,7 @@ end
 
 local function directory(c,offset)
     local p=c.p
-    local seasonal,why=F.season(state(),Battle.day())
+    local seasonal,why,target=F.season(state(),Battle.day())
     local rows,red={},{}
     for _,chain in ipairs(F.groups) do
         if chain.season==0 or seasonal then
@@ -155,7 +166,15 @@ local function directory(c,offset)
         end)
         if red[i] then dot(b,254,6,"fund_tab_red_"..i) end
     end
-    if #rows==0 then word(p,why or "当前没有可用基金",333,558,610,55,24,pale);return end
+    if #rows==0 then
+        if target then
+            local function go() if c.p==p and c.ready() then Access.go(target) end end
+            D.link(p,"fund_unlock_go",Access.linkText(target),333,528,500,58,28,go)
+            put(p,UI.Panel{id="fund_unlock_condition",onClick=go},333,586,602,56)
+        end
+        word(p,why or "当前没有可用基金",333,target and 586 or 558,610,55,25,pale)
+        return
+    end
     local body
     c.list,body=scroll(p,c.opt,"fund_list",155,882,#rows*147,offset)
     for i,v in ipairs(rows) do
@@ -168,7 +187,7 @@ local function directory(c,offset)
         art(b,c.season==1 and 9 or 8,302,67.5,604,135)
         put(b,tile("rewards",t.icon,160.5),85,67,107,107)
         word(b,t.name,319,46,230,45,30,c.season==1 and jade or "#914321",nil,"left")
-        word(b,t.desc,319,92,230,37,22,"#63442D",nil,"left")
+        word(b,goals[t.rows[1].cond[1]][1],319,92,230,37,22,"#63442D",nil,"left")
         local status=v.done and "已领完" or v.active and "已激活" or #F.byTier[t.id]>1 and stage(t) or ""
         local cy=status~="" and 95 or 68
         word(b,status,507,44,142,40,22,"#794B24")

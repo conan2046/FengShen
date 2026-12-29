@@ -61,8 +61,7 @@ local function source(v,id,need)
     local extra=id==1903 and {{name="器灵",action="分解获取",page="power"}} or nil
     require("hero_item_access_ui").open(v.opt,id,function(route)
         if route.page=="power" then
-            local spirit=require("hero_spirit")
-            if not spirit.open(v.st) then v.opt.notify(spirit.lockHint(v.st));return end
+            if require("hero_item_access_ui").guideLocked("power") then return end
             api.close(v)
             require("hero_spirit_ui").open(v.opt,function()v.back(true)end)
         else api.close(v);v.opt.go(route) end

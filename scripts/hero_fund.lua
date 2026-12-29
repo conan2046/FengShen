@@ -51,8 +51,11 @@ end
 
 function M.open(st) return st and st.gear and task.remaining(st,cfg.gate)==0 end
 function M.season(st,day)
-    if task.remaining(st,cfg.seasonGate)>0 then return false,"完成 "..cfg.seasonGate.." 条主线任务开启" end
-    return require("hero_rift").seasonOpen(st,day)
+    if task.remaining(st,cfg.seasonGate)>0 then return false,"完成"..cfg.seasonGate.."条主线任务后开启蚀梦基金","battle" end
+    local rift=require("hero_rift")
+    local open,hint,page,reason=rift.seasonOpen(st,day)
+    if reason=="floor" then return false,"通关普通模式第"..rift.seasonFloor.."层后开启蚀梦基金",page end
+    return open,hint,page
 end
 local function measure(st,kind)
     local g=st.gear
@@ -63,7 +66,7 @@ local function measure(st,kind)
         return stage and stage.chapter*100+stage.sort or 0,
             stage and ("已通关 "..(stage.chapter-999).."-"..stage.sort) or "尚未通关"
     end
-    if kind==10 then return num(g.rift and g.rift.normal),"已通关普通秘境 %d 层" end
+    if kind==10 then return num(g.rift and g.rift.normal),"普通模式已通关 %d 层" end
     if kind==27 then
         local s=st.activity and st.activity.seven
         return math.max(num(g.arenaChallenges),num(g.arenaWins),num(s and s.arena)),"已挑战 %d 次"
@@ -74,7 +77,7 @@ local function measure(st,kind)
         return n,"已收集 %d 件灵宝"
     end
     if kind==119 then return require("hero_rift").energy(st),"当前灵韵 %d 点" end
-    if kind==120 then return num(g.rift and g.rift.cleared),"已通关蚀梦秘境 %d 层" end
+    if kind==120 then return num(g.rift and g.rift.cleared),"蚀梦模式已通关 %d 层" end
     if kind==192 then return num(g.mount and g.mount.level),"当前坐骑 %d 级" end
     error("未支持的基金条件")
 end
