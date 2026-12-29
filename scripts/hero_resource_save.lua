@@ -161,7 +161,7 @@ function M.prepare(main,kind,sequence,...)
     elseif kind=="adCoupon" then
         nextState,receipt=R.adCoupon(current,sequence)
     elseif kind=="couponShop" then
-        nextState,receipt=R.couponShop(current,sequence,...)
+        nextState,receipt=R.couponShop(current,sequence,(...),main.bestLayer)
     elseif kind=="companions" then
         nextState,receipt=R.companions(current,sequence,(...),main.pets)
     elseif kind=="relic" then

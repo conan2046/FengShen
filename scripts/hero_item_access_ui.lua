@@ -362,6 +362,7 @@ local function follow(route,id,opt,selectRoute)
         game.WarehouseUI.open(options,refresh,refresh,nil,page=="compose" and id or nil,route.gift)
     elseif daily[page] then require("hero_daily_ui").open(daily[page],back)
     elseif activities[page] then game.ActivityUI.fromSource(page,back)
+    elseif page=="treasure" then open(page,id)
     elseif page=="equipmentGems" then open(page,"merge")
     elseif page=="normal" then open("rift","normal")
     elseif page=="season" then open("rift","season")
@@ -435,7 +436,7 @@ function M.open(opt,id,selectRoute,extraRoutes,need,override)
     local root=opt.root
     local state=save.read(GD.main)
     if not state then return end
-    local item=type(id)=="table" and id or routes.get(state,id)
+    local item=type(id)=="table" and id or routes.get(state,id,GD.main.bestLayer)
     if override then for k,v in pairs(override) do item[k]=v end end
     local list,seen={},{}
     for _,route in ipairs(extraRoutes or {}) do

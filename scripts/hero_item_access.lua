@@ -95,9 +95,6 @@ local function index(job)
             if not reward.power then add(reward.id,page,name,action) end
         end
     end
-    for _,row in ipairs(require("hero_coupon_config").market) do
-        group(row.drop,"treasure","藏宝阁",row.sourcePrice==0 and "每日免费" or "广告券兑换")
-    end
     for _,row in ipairs(require("hero_weekly_config").rows) do
         group(row.free,"weekly","每周赏赐","功课积分")
     end
@@ -171,7 +168,7 @@ local function videoAction(st,r,day,now)
     if left and left<=0 then return "今日已用完" end
     return label
 end
-local function supplement(state,item)
+local function supplement(state,item,bestLayer)
     local id=item.id
     local function add(page,name,action,video)
         item.routes[#item.routes+1]={page=page,name=name,action=action,video=video}
@@ -222,21 +219,24 @@ local function supplement(state,item)
         if row.page~="fund" or require("hero_activity").fund then add(row.page,row.name,row.action) end
     end
     local extra=index(state.actor.profession)[id] or {}
-    for _,page in ipairs({"riftShop","hunt","duobao","alchemy","weekly","attendance","seven","arrival","encounter","treasure"}) do
+    for _,page in ipairs({"riftShop","hunt","duobao","alchemy","weekly","attendance","seven","arrival","encounter"}) do
         local row=extra[page]
         if row and (page~="seven" or require("hero_seven").visible(state))
             and (page~="arrival" or require("hero_arrival").visible(state))
             and (page~="encounter" or require("hero_encounter").visible(state)) then add(row.page,row.name,row.action) end
     end
+    -- 货架随游戏进度变化，不能放入按职业共用的静态来源缓存。
+    local row=require("hero_coupon_shop").forItem(state,id,require("hero_gear_battle").day(),bestLayer)
+    if row then add("treasure","藏宝阁",row.numerator==0 and "每日免费" or "广告券兑换") end
 end
 
-function M.get(state,id)
+function M.get(state,id,bestLayer)
     local item=view.describe(id)
     item.amount=resources.balance(state,id)
     item.routes={}
     local g=state.gear
     if g then
-        supplement(state,item)
+        supplement(state,item,bestLayer)
         if id==require("hero_coupon_config").id then return item end
         if id==rules.crystalItemId then
             item.routes[#item.routes+1]={name="主线战斗",action="装备分解",page="pendingGear"}

@@ -27,7 +27,7 @@ local function buy(view,row,title)
     if view~=current or view.modal then return end
     local opt,today=view.opt,day()
     if today~=view.day then view.refresh();opt.notify("已刷新今日商品");return end
-    local price,left,item=shop.quote(GD.main.heroResources,row.id,today)
+    local price,left,item=shop.quote(GD.main.heroResources,row.id,today,nil,GD.main.bestLayer)
     if left==0 then return end
     local function pay(n)
         if view~=current then return end
@@ -96,16 +96,16 @@ local function buy(view,row,title)
 end
 
 local function card(view,line,x,row)
-    local price,_,item=shop.quote(GD.main.heroResources,row.id,view.day)
+    local price,_,item=shop.quote(GD.main.heroResources,row.id,view.day,nil,GD.main.bestLayer)
     local center=view.stride/2-4
-    local p=Blue.art(line,"qc_bg_02",x,155,view.stride-8,302)
+    local p=Blue.art(line,"qc_bg_02",x,170,view.stride-8,330)
     p:SetStyle{pointerEvents="box-none"}
     local free=row.id==shop.freeId
     local title=require("hero_reward_view").describe(item.itemId).name
-    local discounted=row.before>row.sourcePrice and not free
-    Blue.art(p,"js_bg_02",center,28,view.stride-24,39)
-    put(p,D.label(title,27,"#25466B"),center+(discounted and 10 or 0),28,196,45)
-    D.reward(view.layer,p,item,center,114,116,nil,"shop_item_"..row.id)
+    local discounted=row.before and row.before>row.sourcePrice and not free
+    Blue.art(p,"js_bg_02",center,29,view.stride-24,40)
+    put(p,D.label(title,27,"#25466B"),center+(discounted and 11 or 0),29,196,45)
+    D.reward(view.layer,p,item,center,119,116,nil,"shop_item_"..row.id)
     if discounted then
         local discount=string.format("%g折",10*row.sourcePrice/row.before)
         -- 原图自带左上斜边，文字沿飘带中线排版。
@@ -118,11 +118,14 @@ local function card(view,line,x,row)
         text:SetStyle{rotate=-45}
         axis:AddChild(text)
     end
-    local detail=word(p,"",center,197,218,41,21,"#38623b")
-    local button=put(p,UI.Panel{id="coupon_offer_"..row.id},center,257,192,57)
-    local icon=D.icon(button,C.id,57,57/2,47)
+    word(p,row.use,center,201,208,31,21,"#496886")
+    local detail=word(p,"",center,233,214,33,row.limit>=1000 and 19 or 21,"#346637")
+    local button=put(p,UI.Panel{id="coupon_offer_"..row.id},center,286,192,57)
+    -- 券图标保留查来源热区，不能覆盖价格按钮中心的购买点击。
+    local ix=64
+    local icon=D.icon(button,C.id,ix,57/2,48)
     local caption=put(button,D.label("",25),94,57/2,182,46)
-    local source=require("hero_item_access_ui").hit(button,C.id,57,57/2,51,51,price)
+    local source=require("hero_item_access_ui").hit(button,C.id,ix,57/2,51,51,price)
     view.opt.bindPressFeedback(button)
     local function selectOffer() buy(view,row,title) end
     return function()
@@ -130,34 +133,63 @@ local function card(view,line,x,row)
         local sold=left==0
         local enabled=not sold and view.remaining==0
         local prefix=free and "每日限领" or row.period==1 and "每日限购" or "每周限购"
-        detail:SetText(left and (prefix.." "..left.."/"..row.limit) or "")
+        detail:SetText(left and (prefix.." "..left.."/"..row.limit) or "不限购")
         detail:SetStyle{fontColor=sold and "#93362a" or "#38623b"}
         button:SetStyle{disabled=not enabled}
         Blue.paint(button,false,not enabled,caption)
         button.props.onClick=enabled and selectOffer or nil
         icon:SetVisible(not free and not sold)
         source:SetVisible(not free and not sold)
-        caption:SetStyle{left=(free or sold) and 0 or 45}
+        caption:SetStyle{left=(free or sold) and 0 or 75,width=(free or sold) and 288 or 213}
         caption:SetText(sold and (free and "已领取" or "售罄") or free and "免费领取" or tostring(price))
     end
 end
 
-local function layout(view,onBack,sw,sh,area)
+local tabs={"常用材料","养成材料","秘境材料","限购礼包"}
+local skin=require("hero_realm_skin")
+local pitch=340
+
+local function footer(view,host,width,bottom,extent)
+    local x=width/2
+    if extent<=1 then
+        word(host,"每日限购 0 点刷新，周限购每周一 0 点刷新",x+17,bottom-47,width-176,42,20,"#496886")
+        return
+    end
+    local list=view.list
+    local more=put(host,UI.Panel{id="coupon_scroll_more"},x,bottom-48,286,84)
+    local caption=word(more,"上滑查看更多",143,41,270,36,22,"#496886")
+    local arrow=skin.ornament(more,143,14,26,12,function(path)
+        path({1,9,13,1,25,9,23,12,13,5,3,12},0x5793B7)
+    end)
+    local atEnd=false
+    function more:Update()
+        local last=select(2,list:GetScroll())>=extent-1
+        if last==atEnd then return end
+        atEnd=last
+        caption:SetText(last and "下滑返回顶部" or "上滑查看更多")
+        arrow:SetStyle{rotate=last and 180 or 0,transformOrigin="center",top=(last and 62 or 8)*1.5}
+    end
+    more.props.onClick=function() list:SetScrollDirect(0,atEnd and 0 or extent) end
+end
+
+local function layout(view,onBack,sw,sh,area,selected)
     local layer,opt=view.layer,view.opt
-    local offset=0
     if view.list then
-        offset=select(2,view.list:GetScroll())
+        view.offsets[view.tab]=select(2,view.list:GetScroll())
         require("hero_item_access_ui").closeDetail(layer)
         view.modal=nil
         layer:ClearChildren()
     end
+    view.tab=selected or view.tab
+    view.day=day()
+    local st=GD.main.heroResources
+    local rows=shop.shelf(st,view.tab,view.day,GD.main.bestLayer)
     layer:SetStyle{width=sw,height=sh}
     page.mount(layer,"js_bg_01")
     local top=math.max(area.sysTopInset,area.menuBottomInset)/1.5
     local bottom=(sh-area.bottomInset)/1.5
     local width=sw/1.5
     view.stride=(width-24)/3
-    -- 商品列表与顶部控件共用一层，物品提示单独覆盖。
     local host=put(layer,UI.Panel{pointerEvents="box-none",zIndex=1},sw/3,sh/3,width,sh/1.5)
     page.title(host,"treasure",top)
     page.back(host,opt,"treasure_back",function()
@@ -166,43 +198,66 @@ local function layout(view,onBack,sw,sh,area)
         if onBack then onBack(view.changed) end
     end,bottom-46)
     local wallet=D.wallet(host,C.id,width-104,top+48,balance(),"treasure_balance")
-    view.remaining=shop.remaining(GD.main.heroResources)
-    local y=top+88
+    local tw=(width-24)/#tabs
+    for i,name in ipairs(tabs) do
+        local b=put(host,UI.Panel{id="coupon_tab_"..i,onClick=function()
+            if view==current and not view.modal and view.tab~=i then layout(view,onBack,sw,sh,area,i) end
+        end},12+(i-.5)*tw,top+119,tw,68)
+        Blue.tab(b,tw/2,34,name,view.tab==i,false,tw-6,62)
+        opt.bindPressFeedback(b)
+    end
+    local dot=put(host,UI.Panel{id="coupon_free_dot",backgroundImage=GD.cfg.assets.ui_red_dot,
+        backgroundFit="contain",pointerEvents="none"},tw-3,top+94,23,23)
+    view.remaining=shop.remaining(st)
+    local y=top+164
     if view.remaining>0 then
         word(host,"再完成 "..view.remaining.." 条主线任务后可领取和兑换",width/2,y+24,704,47,23,"#21476D")
         y=y+48
     end
-    local h=bottom-92-y
+    local h=bottom-96-y
     local list=put(host,UI.ScrollView{id="coupon_list",scrollY=true,showScrollbar=false,
         scrollbarInteractive=false},width/2,y+h/2,width,h)
     opt.setupScroll(list)
     view.list=list
-    local lines={}
-    for i=1,math.ceil(#shop.goods/3) do
-        lines[i]=UI.Panel{width=sw,height=465,flexShrink=0,pointerEvents="box-none"}
-        list:AddChild(lines[i])
-    end
+    local total,offset=0,view.offsets[view.tab] or 0
     local updates={}
-    view.day=day()
-    for i,row in ipairs(shop.goods) do
-        updates[i]=card(view,lines[(i-1)//3+1],12+((i-1)%3+0.5)*view.stride,row)
+    for first=1,#rows,3 do
+        if view.tab==4 then
+            local packs=first==1
+            local header=UI.Panel{width=sw,height=(packs and 85 or 121)*1.5,flexShrink=0,pointerEvents="none"}
+            list:AddChild(header)
+            skin.titlePlate(header,packs and "多件装" or "每周宝箱",width/2,packs and 47 or 83,packs and 206 or 222,27,50)
+            total=total+(packs and 85 or 121)
+        end
+        local line=UI.Panel{width=sw,height=pitch*1.5,flexShrink=0,pointerEvents="box-none"}
+        list:AddChild(line)
+        for i=first,math.min(first+2,#rows) do
+            if rows[i].id==view.focus then offset=total*1.5 end
+            updates[i]=card(view,line,12+(i-first+.5)*view.stride,rows[i])
+        end
+        total=total+pitch
     end
+    view.focus=nil
     function view.refresh()
+        if day()~=view.day then return layout(view,onBack,sw,sh,area) end
         if view.modal then view.modal:Destroy();view.modal=nil end
-        view.day=day()
         wallet(balance())
+        dot:SetVisible(shop.canClaim(GD.main.heroResources,view.day))
         for _,refresh in ipairs(updates) do refresh() end
     end
     view.refresh()
-    if offset>0 then list:SetScrollDirect(0,math.min(offset,math.max(0,#lines*465-h*1.5))) end
+    local extent=math.max(0,(total-h)*1.5)
+    if offset>0 then list:SetScrollDirect(0,math.min(offset,extent)) end
+    footer(view,host,width,bottom,extent)
 end
 
-function M.open(opt,onBack)
+function M.open(opt,onBack,itemId)
     M.close()
     local layer=UI.Panel{id="treasure_shop",position="absolute",left=0,top=0,
         backgroundColor="#DDEEFF",zIndex=170,onClick=function()end}
     opt.root:AddChild(layer)
-    local view={layer=layer,opt=opt}
+    local row=itemId and shop.forItem(GD.main.heroResources,itemId,day(),GD.main.bestLayer)
+    local view={layer=layer,opt=opt,tab=row and row.tab or 1,focus=row and row.id,offsets={}}
     current=view
     local watch=Geo.watchViewport(function(w,h,area)layout(view,onBack,w,h,area)end)
     watch(true)

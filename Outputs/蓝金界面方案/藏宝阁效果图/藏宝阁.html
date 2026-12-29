@@ -1,0 +1,186 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>藏宝阁 · 四页签效果图与折券试算</title>
+<style>
+@font-face{font-family:FS;src:url('../../../assets/Fonts/yuyang-W04.ttf')}
+*{box-sizing:border-box}body{margin:0;background:#e8f3fa;color:#284562;font:16px/1.58 "Microsoft YaHei",sans-serif}
+main{display:flex;justify-content:center;align-items:center;min-height:100svh;gap:clamp(24px,5vw,100px);padding:18px}
+canvas{display:block;width:min(calc((100svh - 36px)*.5625),720px,55vw);background:#c4e8fc;box-shadow:0 14px 42px #27496b26;touch-action:none;user-select:none;cursor:pointer}
+aside{max-width:370px;width:38vw}h1,h2,p{margin:0}h1{font-size:28px;line-height:1.4;margin:7px 0 10px}small{font-size:14px;color:#52718a}h2{font-size:21px}section{background:#ffffffd9;padding:18px 20px;border:1px solid #bdd8eb;border-radius:14px;margin:20px 0 12px}section p{font-size:15px;min-height:68px;margin:9px 0}b{color:#9b5312;font-weight:700}
+button,input{color:inherit;background:#eff7fb;border:1px solid #aacce2;font:inherit;text-align:center;border-radius:7px;width:38px;height:36px}input{width:67px;appearance:textfield}input::-webkit-inner-spin-button{appearance:none}button{cursor:pointer}button:disabled{opacity:.48;cursor:default}button:hover:enabled{background:#d2ebfd}
+.controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding-top:14px;border-top:1px solid #dceaf4}.controls b{margin-left:auto}#receipt{font-size:14px;margin-top:8px}a{color:#155486;text-underline-offset:3px}
+@media(max-width:820px){main{flex-direction:column;padding:0;gap:14px}canvas{width:min(100vw,56.25svh,720px)}aside{width:100%;max-width:480px;padding:12px 20px 24px}h1{font-size:23px}}
+</style><main><canvas width="720" height="1280" tabindex="0" aria-label="藏宝阁 · 用左右方向键切换页签，上下方向键滚动商品"></canvas>
+<aside><small>封神　/　已确认效果图　·　2026-12-29</small>
+<h1>藏宝阁 · 顶部分类</h1>
+<p>点击页签切换，拖动或滚轮浏览。点商品查看定价依据，调整份数试算总价。</p>
+<section><small id="tag"></small><h2 id="name">正在加载</h2><p id="note"></p>
+<div class="controls"><button id="less" aria-label="减一份">−</button><input type="number" id="qty" min="1" value="1" aria-label="份数"><button id="more" aria-label="加一份">＋</button> 份<b id="total"></b></div><div id="receipt" aria-live="polite"></div></section>
+<p>1 券折 10 元、100 暗金币或 10 友情币。整单向下取整，正价至少 1 券。</p>
+<p style="margin:12px 0"><small>原有 23 件商品，新增 19 件材料。样稿展示全部解锁时的货架，余额为演示值。此页不扣券、不发奖。返回键重置预览。</small></p>
+<a href="定价依据.html">查看全部 42 件商品的折算依据</a>
+</aside></main>
+<script>
+const mount=function createShop(canvas,images,frames,cfg){
+ const g=canvas.getContext('2d'),ink='#25466B',gold='#995113',muted='#496886'
+ const state={tab:1,pos:[0,0,0,0]},top=164,pitch=340,bottom=1184
+ const voice=()=>cfg.tabs[state.tab]+'，共 '+cfg.sections[state.tab].length+' 件商品'
+ const max=t=>Math.max(0,Math.ceil(cfg.sections[t].length/3)*pitch-(bottom-top))
+ function box(x,y,w,h,r,c,b,l=1){
+  g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=c;g.fill()
+  if(b){g.strokeStyle=b;g.lineWidth=l;g.stroke()}
+ }
+ function label(t,x,y,sz,c,limit,outline=null,weight=1.8,align='center'){
+  g.save();g.font=sz+'px FS';g.textAlign=align;g.textBaseline='alphabetic';g.lineJoin='round'
+  let m=g.measureText(String(t))
+  if(m.width>limit+1)throw Error('文字越界 '+t+' '+m.width+'/'+limit)
+  const base=Math.round(y+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)
+  if(outline){g.strokeStyle=outline;g.lineWidth=weight*2;g.strokeText(t,x,base)}
+  g.fillStyle=c;g.fillText(t,x,base);g.restore()
+ }
+ function sprite(key,x,y,w,h=w){
+  const [k,f]=frames[key],scale=Math.min(w/f.w,h/f.h),dw=Math.round(f.w*scale),dh=Math.round(f.h*scale)
+  g.drawImage(images[k],f.x,f.y,f.w,f.h,Math.round(x-dw/2),Math.round(y-dh/2),dw,dh)
+ }
+ function slice(key,x,y,w,h,ed,sc=1){
+  let [k,r]=frames[key]||[key,{x:0,y:0,w:images[key].width,h:images[key].height}]
+  const [t,b,l,a]=ed,u=[0,l,r.w-a,r.w],v=[0,t,r.h-b,r.h]
+  const dx=[0,Math.round(l*sc),w-Math.round(a*sc),w],dy=[0,Math.round(t*sc),h-Math.round(b*sc),h]
+  x=Math.round(x);y=Math.round(y)
+  for(let j=0;j<3;j++)for(let i=0;i<3;i++)g.drawImage(images[k],r.x+u[i],r.y+v[j],u[i+1]-u[i],v[j+1]-v[j],x+dx[i],y+dy[j],dx[i+1]-dx[i],dy[j+1]-dy[j])
+ }
+ const ticket=cfg.items[99800001].key
+ function heading(x,y,t,w=174,h=51,sz=32){
+  slice('df_ys_23',x-w/2,y-h/2,w,h,[7,8,34,34],h/54)
+  label(t,x,y-1,sz,'#355677',w-48)
+ }
+ function head(){
+  heading(98,48,'藏宝阁')
+  box(533,28,166,40,14,'rgba(25,61,103,.93)','#94c9f4',1.5)
+  sprite(ticket,556,48,46)
+  label(cfg.balance,634,48,23,'white',112)
+  cfg.tabs.forEach((name,i)=>{
+   let selected=state.tab===i,x=99+i*174
+   slice(selected?'jb_btn_02':'jb_btn_01',x-84,88,168,62,[15,15,21,21])
+   label(name,x,118,26,selected?'#914A17':'#fff',154,selected?null:'#305C87')
+  })
+  sprite('image__ui_tishi_hongdian',171,94,23)
+ }
+ function card(r,x,y){
+  const item=cfg.items[r.item]
+  slice('qc_bg_02',x-112,y,224,330,[94,70,13,13])
+  slice('js_bg_02',x-104,y+9,208,40,[5,7,7,8])
+  label(item.name,x+(r.discount?11:0),y+29,27,ink,r.discount?166:197)
+  const a=y+119
+  box(x-58,a-58,116,116,7,item.base,item.edge,3)
+  sprite(item.key,x,a-4,92)
+  label(r.n,x+51,a+41,21,'white',106,'#27150b',1.7,'right')
+  if(r.discount){
+   sprite('sd_ys_02',x-69,y+42,93,90)
+   g.save();g.translate(x-85,y+25);g.rotate(-Math.PI/4)
+   label(r.discount,0,0,22,'#fff6ce',77,'#8c3022',1.6);g.restore()
+  }
+  const kind=r.period===1?(r.price===0?'每日限领':'每日限购'):'每周限购'
+  label(item.use,x,y+201,21,muted,200)
+  if(r.limit)label(kind+' '+r.limit+'/'+r.limit,x,y+233,r.limit>=1000?19:21,'#346637',214)
+  else label('不限购',x,y+233,21,'#346637',214)
+  slice('hz_btn_02',x-96,y+258,192,57,[16,16,24,24],57/72)
+  if(r.price==null)label('待定',x,y+285,24,gold,180)
+  else if(r.price===0)label('免费领取',x,y+285,24,gold,180)
+  else{
+   const w=String(r.price).length*15
+   sprite(ticket,x-w/2-8,y+285,48)
+   label(r.price,x+25,y+285,26,gold,107)
+  }
+ }
+ function footer(){
+  sprite('df_btn_01',54,1234,70,81)
+  if(max(state.tab)>0){
+   const atEnd=state.pos[state.tab]>=max(state.tab)
+   label(atEnd?'下滑返回顶部':'上滑查看更多',360,1230,22,muted,244)
+   g.save();g.translate(360,atEnd?1257:1203);if(atEnd)g.rotate(Math.PI)
+   g.lineJoin='round';g.lineCap='round';g.strokeStyle='#5793B7';g.lineWidth=3
+   g.beginPath();g.moveTo(-10,4);g.lineTo(0,-2);g.lineTo(10,4);g.stroke();g.restore()
+  }else label('每日限购 0 点刷新，周限购每周一 0 点刷新',377,1233,20,muted,544)
+ }
+ function draw(){
+  slice('bg',0,0,720,1280,[585,1,1,1])
+  head()
+  const i=state.tab,s=state.pos[i]
+  g.save();g.beginPath();g.rect(0,top,720,bottom-top);g.clip()
+  if(i===3){
+   heading(360,211,'多件装',206,50,27)
+   heading(360,672,'每周宝箱',222,50,27)
+  }
+  cfg.sections[i].forEach((r,idx)=>{
+   const y=i===3?(idx<3?254:715):top+5+Math.floor(idx/3)*pitch-s
+   if(y<bottom&&y+330>top)card(r,128+(idx%3)*232,y)
+  })
+  g.restore()
+  footer()
+ }
+ function go(t){if(t>=0&&t<4)state.tab=t;draw()}
+ function scroll(n){let t=state.tab;state.pos[t]=Math.min(max(t),Math.max(0,Math.round(n)));draw()}
+ function tap(x,y){
+  if(y>78&&y<159&&x>=12&&x<708){go(Math.floor((x-12)/174));return voice()}
+  if(x<102&&y>1185){state.pos.fill(0);go(0);return '已回到常用材料'}
+  if(y>1184&&x>170&&max(state.tab)>0){scroll(state.pos[state.tab]===max(state.tab)?0:max(state.tab));return voice()}
+  if(y<top||y>=bottom)return ''
+  const col=Math.floor((x-12)/232)
+  if(col<0||col>2)return ''
+  const row=state.tab===3?(y>=254&&y<=584?0:y>=715&&y<=1045?1:-1):Math.floor((y-top+state.pos[state.tab])/pitch)
+  const data=cfg.sections[state.tab][row*3+col]
+  if(!data)return ''
+  const d=cfg.items[data.item]
+  return d.name+' × '+data.n+' · '+d.use+'　'+data.note
+ }
+ return {go,scroll,draw,tap,voice,max,state}
+}
+const frames={"jb_btn_01":["common",{"x":904,"y":673,"w":116,"h":56}],"jb_btn_02":["common",{"x":1026,"y":673,"w":116,"h":56}],"df_ys_23":["common",{"x":1608,"y":134,"w":252,"h":54}],"df_btn_01":["common",{"x":1969,"y":295,"w":70,"h":81}],"qc_bg_02":["common",{"x":1732,"y":673,"w":60,"h":180}],"js_bg_02":["common",{"x":1798,"y":673,"w":60,"h":60}],"hz_btn_02":["common",{"x":715,"y":673,"w":183,"h":72}],"image__ui_tishi_hongdian":["common",{"x":1094,"y":612,"w":30,"h":30}],"item_17":["hero_rewards",{"x":418,"y":210,"w":100,"h":100}],"item_10":["hero_rewards",{"x":314,"y":106,"w":100,"h":100}],"item_3":["hero_rewards",{"x":210,"y":2,"w":100,"h":100}],"item_2":["hero_rewards",{"x":106,"y":2,"w":100,"h":100}],"item_7":["hero_rewards",{"x":2,"y":106,"w":100,"h":100}],"item_11":["hero_rewards",{"x":418,"y":106,"w":100,"h":100}],"item_18":["hero_rewards",{"x":522,"y":210,"w":100,"h":100}],"item_19":["hero_rewards",{"x":2,"y":314,"w":100,"h":100}],"item_4":["hero_rewards",{"x":314,"y":2,"w":100,"h":100}],"item_20":["hero_rewards",{"x":106,"y":314,"w":100,"h":100}],"item_21":["hero_rewards",{"x":210,"y":314,"w":100,"h":100}],"item_25":["hero_rewards",{"x":2,"y":418,"w":100,"h":100}],"item_26":["hero_rewards",{"x":106,"y":418,"w":100,"h":100}],"item_28":["hero_rewards",{"x":314,"y":418,"w":100,"h":100}],"item_15":["hero_rewards",{"x":210,"y":210,"w":100,"h":100}],"item_6":["hero_rewards",{"x":522,"y":2,"w":100,"h":100}],"item_9":["hero_rewards",{"x":210,"y":106,"w":100,"h":100}],"item_8":["hero_rewards",{"x":106,"y":106,"w":100,"h":100}],"item_14":["hero_rewards",{"x":106,"y":210,"w":100,"h":100}],"item_39":["hero_rewards_extra",{"x":2,"y":542,"w":100,"h":100}],"item_51":["hero_rewards_extra",{"x":834,"y":542,"w":100,"h":100}],"item_63":["hero_rewards_extra",{"x":2082,"y":542,"w":100,"h":100}],"item_94":["hero_rewards_extra",{"x":2186,"y":646,"w":100,"h":100}],"item_95":["hero_rewards_extra",{"x":2290,"y":646,"w":100,"h":100}],"item_96":["hero_rewards_extra",{"x":2394,"y":646,"w":100,"h":100}],"item_98":["hero_rewards_extra",{"x":106,"y":750,"w":100,"h":100}],"item_118":["hero_rewards_extra",{"x":550,"y":312,"w":102,"h":102}],"item_124":["hero_rewards_extra",{"x":2082,"y":750,"w":100,"h":100}],"item_125":["hero_rewards_extra",{"x":2186,"y":750,"w":100,"h":100}],"item_156":["hero_rewards_extra",{"x":314,"y":958,"w":100,"h":100}],"item_157":["hero_rewards_extra",{"x":418,"y":958,"w":100,"h":100}],"item_160":["hero_rewards_extra",{"x":730,"y":958,"w":100,"h":100}],"item_221":["hero_rewards_extra",{"x":736,"y":1166,"w":100,"h":100}],"item_222":["hero_rewards_extra",{"x":840,"y":1166,"w":100,"h":100}],"item_224":["hero_rewards_extra",{"x":1048,"y":1166,"w":100,"h":100}],"item_243":["hero_rewards_extra",{"x":210,"y":1270,"w":100,"h":100}],"item_214":["hero_rewards_extra",{"x":2,"y":1166,"w":100,"h":100}],"item_414":["hero_rewards_extra",{"x":2082,"y":1790,"w":100,"h":100}],"item_201":["hero_rewards_extra",{"x":1769,"y":1062,"w":100,"h":100}],"sd_ys_02":["hero_town",{"x":1476,"y":2,"w":93,"h":90}]},config={"tabs":["常用材料","养成材料","秘境材料","限购礼包"],"sections":[[{"id":1,"item":103,"n":25,"price":0,"limit":1,"period":1,"discount":"","num":0,"den":1,"kind":"现配","note":"原表 1，每日免费"},{"id":2,"item":102,"n":1,"price":1,"limit":20,"period":1,"discount":"","num":1,"den":5,"kind":"现配","note":"原表 2，20 暗金币"},{"id":6,"item":125,"n":1,"price":1,"limit":10,"period":1,"discount":"","num":1,"den":1,"kind":"现配","note":"原表 6，100 暗金币"},{"id":8,"item":100,"n":1,"price":1,"limit":0,"period":0,"discount":"","num":3,"den":2,"kind":"现配","note":"原表 8，150 暗金币"},{"id":9,"item":157,"n":1,"price":2,"limit":0,"period":0,"discount":"","num":2,"den":1,"kind":"现配","note":"原表 9，200 暗金币"},{"id":14,"item":141,"n":1,"price":1,"limit":0,"period":0,"discount":"","num":1,"den":1,"kind":"现配","note":"原表 14，100 暗金币"},{"id":16,"item":181,"n":1,"price":1,"limit":500,"period":1,"discount":"","num":1,"den":2,"kind":"现配","note":"原表 16，50 暗金币"},{"id":17,"item":182,"n":1,"price":1,"limit":100,"period":1,"discount":"","num":1,"den":2,"kind":"现配","note":"原表 17，50 暗金币"},{"id":18,"item":163,"n":1,"price":1,"limit":100,"period":1,"discount":"","num":1,"den":5,"kind":"现配","note":"原表 18，20 暗金币"},{"id":10,"item":101,"n":10000,"price":1,"limit":0,"period":0,"discount":"","num":3,"den":2,"kind":"现配","note":"原表 10，150 暗金币"},{"id":11,"item":101,"n":22000,"price":3,"limit":0,"period":0,"discount":"","num":3,"den":1,"kind":"现配","note":"原表 11，300 暗金币"},{"id":12,"item":101,"n":47000,"price":6,"limit":0,"period":0,"discount":"","num":6,"den":1,"kind":"现配","note":"原表 12，600 暗金币"}],[{"item":120,"n":100,"limit":5,"period":1,"proposal":true,"price":1,"num":1,"den":40,"kind":"同店推算","note":"单机秘境商店 5004、5005。50 幽冥石收 25 代币，5 幽冥精华收 300。同店比价后 100 石约 2.5 暗金币，正价至少 1 券。"},{"item":108,"n":100,"limit":3,"period":1,"proposal":true,"price":10,"num":10,"den":1,"kind":"同店推算","note":"7104 和 7106 同价。10 天羽比照 5 流光符卷，100 天羽参照 50 卷，共 1000 暗金币。"},{"item":371,"n":100,"limit":1,"period":1,"proposal":true,"price":6,"num":162,"den":25,"kind":"同店推算","note":"100 残片合 1 天工神心。91006 和 91007 中神心、醒神石同价，沿用醒神石估价。"},{"item":158,"n":100,"limit":2,"period":1,"proposal":true,"price":20,"num":20,"den":1,"kind":"同店推算","note":"2010 和 2009 同价。5 灵砂比照 5 天衡令，100 灵砂按 100 枚天衡令折 2000 暗金币。"},{"item":110,"n":1,"limit":5,"period":2,"proposal":true,"price":6,"num":162,"den":25,"kind":"礼包估算","note":"5040002 号礼包 648 元，含 6480 暗金币和 5 醒神石。两类各分摊一半，单石估 64.8 元，分摊是假设。"},{"item":111,"n":50,"limit":2,"period":1,"proposal":true,"price":4,"num":4,"den":1,"kind":"同店推算","note":"活动兑换 80610110 与 80610105。60 丹液比照 2 凤息，取首档，50 丹液约 400 暗金币。"},{"id":24,"item":121,"n":50,"price":1,"limit":400,"period":2,"discount":"","num":3,"den":2,"kind":"现配","note":"原表 24，150 暗金币"},{"id":5,"item":109,"n":1,"price":2,"limit":2,"period":1,"discount":"","num":12,"den":5,"kind":"现配","note":"原表 5，240 暗金币"},{"item":2000006,"n":100,"limit":2,"period":1,"proposal":true,"price":1,"num":3,"den":10,"kind":"产出估算","note":"贪婪深渊掉落组 390003 同权重产出 2 幽冥精华、60 百炼铁或 20 蚀梦甘露。按等权估值，100 甘露约 10 精华，折 30 暗金币。"},{"id":7,"item":106,"n":1,"price":1,"limit":0,"period":0,"discount":"","num":1,"den":10,"kind":"现配","note":"原表 7，10 暗金币"},{"id":13,"item":107,"n":200,"price":1,"limit":0,"period":0,"discount":"","num":1,"den":1,"kind":"现配","note":"原表 13，100 暗金币"},{"item":162,"n":30,"limit":2,"period":1,"proposal":true,"price":2,"num":2,"den":1,"kind":"产出估算","note":"藏经楼一次补充 15 镜，同次记 1 券。30 镜按两次补充量估 2 券。券和镜原本同时发放，不是可逆兑换。"},{"item":1603,"n":20,"limit":3,"period":1,"proposal":true,"price":3,"num":292,"den":75,"kind":"礼包估算","note":"38101、38102 两档将总价按暗金币、饲料、灵核三类等分。饲料按坐骑经验统一，每个金髓萝卜 200 经验，取两档均价。"},{"item":1604,"n":5,"limit":3,"period":2,"proposal":true,"price":2,"num":73,"den":30,"kind":"礼包估算","note":"38101、38102 两档为 128 元含 10 核和 328 元含 20 核。各按三类均分预算，再按每核均价估 5 核。"},{"item":1606,"n":5,"limit":3,"period":2,"proposal":true,"price":1,"num":73,"den":75,"kind":"产出估算","note":"未升星神品骑装分解可得 5 金髓萝卜和 5 骑装星。暂按两组等值估价，不代表两者可互换。"}],[{"id":3,"item":116,"n":1,"price":3,"limit":10,"period":1,"discount":"","num":7,"den":2,"kind":"现配","note":"原表 3，350 暗金币"},{"item":2000001,"n":5,"limit":2,"period":1,"proposal":true,"price":17,"num":35,"den":2,"kind":"折算","note":"3 号第 1 赛季按每把 350 暗金币，21 号也能用玄门钥一比一换。5 把共 1750 暗金币。"},{"id":19,"item":279,"n":1,"price":1,"limit":5000,"period":1,"discount":"","num":3,"den":10,"kind":"现配","note":"原表 19，30 暗金币"},{"item":360,"n":10,"limit":1,"period":1,"proposal":true,"price":1,"num":125,"den":99,"kind":"产出估算","note":"蚀梦第 80 层两组掉落 377001、390014，每份期望 0.66 绝境、0.25 贪念。按相对稀缺程度估算，10 把约 126.26 暗金币。"},{"item":361,"n":10,"limit":1,"period":1,"proposal":true,"price":3,"num":10,"den":3,"kind":"同店推算","note":"第 1 赛季 7301 号 30 把收 1000 代币。7302 和 7306 的 100 代币均可比照 100 暗金币。10 把约 333.33 暗金币。"},{"item":242,"n":100,"limit":2,"period":1,"proposal":true,"price":1,"num":1,"den":10,"kind":"同店推算","note":"单机秘境商店 5006、5005。100 铁收 200 代币，5 精华收 300。以藏宝阁 50 精华 150 暗金币折算，100 铁约 10 暗金币。"},{"item":238,"n":10,"limit":5,"period":2,"proposal":true,"price":2,"num":9,"den":4,"kind":"合成","note":"20 清波合 1 紫晶，400 清波合 1 赤金。10 颗共 225 暗金币。"},{"item":239,"n":5,"limit":2,"period":2,"proposal":true,"price":22,"num":45,"den":2,"kind":"合成","note":"20 紫晶合 1 赤金。按赤金 9000 暗金币倒推，5 颗共 2250。8008 号活动价是每颗 4500，和合成比例冲突，不采用。"},{"item":240,"n":1,"limit":1,"period":2,"proposal":true,"price":90,"num":90,"den":1,"kind":"折算","note":"8007 号每颗 9000 暗金币。"}],[{"id":4,"item":100,"n":10,"price":12,"limit":1,"period":1,"discount":"8折","num":12,"den":1,"kind":"现配","note":"原表 4，1200 暗金币"},{"id":15,"item":157,"n":10,"price":15,"limit":1,"period":1,"discount":"7.5折","num":15,"den":1,"kind":"现配","note":"原表 15，1500 暗金币"},{"item":131,"n":10,"limit":10,"period":2,"proposal":true,"price":4,"num":23,"den":5,"kind":"折算","note":"6506 号每 5 个收 230 暗金币，10 个共 460 暗金币。"},{"id":25,"item":1765,"n":1,"price":5,"limit":50,"period":2,"discount":"","num":5,"den":1,"kind":"现配","note":"原表 25，50 友情币"},{"id":26,"item":298,"n":1,"price":1,"limit":70,"period":2,"discount":"2折","num":1,"den":1,"kind":"现配","note":"原表 26，10 友情币"},{"id":27,"item":299,"n":1,"price":1,"limit":70,"period":2,"discount":"2折","num":1,"den":2,"kind":"现配","note":"原表 27，5 友情币"}]],"balance":119,"items":{"100":{"name":"唤法符卷","key":"item_17","base":"rgb(100,38,127)","edge":"rgb(200,114,255)","use":"神通寻访"},"101":{"name":"灵晶","key":"item_10","base":"rgb(127,63,21)","edge":"rgb(255,189,43)","use":"天命升级"},"102":{"name":"流光符卷","key":"item_3","base":"rgb(100,38,127)","edge":"rgb(200,114,255)","use":"天命加速"},"103":{"name":"封神石","key":"item_2","base":"rgb(127,63,21)","edge":"rgb(255,189,43)","use":"主线征战"},"106":{"name":"引魂玉","key":"item_7","base":"rgb(124,28,33)","edge":"rgb(249,84,66)","use":"灵宠召请"},"107":{"name":"灵宠精魄","key":"item_11","base":"rgb(45,56,127)","edge":"rgb(91,169,255)","use":"灵宠升级"},"108":{"name":"天羽","key":"item_18","base":"rgb(45,56,127)","edge":"rgb(91,169,255)","use":"羽翼升级"},"109":{"name":"凤息","key":"item_19","base":"rgb(124,28,33)","edge":"rgb(249,84,66)","use":"羽翼进阶"},"110":{"name":"醒神石","key":"item_4","base":"rgb(124,28,33)","edge":"rgb(249,84,66)","use":"灵宠觉醒"},"111":{"name":"蕴灵丹液","key":"item_20","base":"rgb(127,63,21)","edge":"rgb(255,189,43)","use":"灵宠天赋洗练"},"116":{"name":"玄门钥","key":"item_21","base":"rgb(127,63,21)","edge":"rgb(255,189,43)","use":"器灵秘境·普通"},"120":{"name":"幽冥石","key":"item_25","base":"rgb(56,72,51)","edge":"rgb(112,217,103)","use":"器灵强化"},"121":{"name":"幽冥精华","key":"item_26","base":"rgb(127,63,21)","edge":"rgb(255,189,43)","use":"器灵洗炼"},"125":{"name":"挑战虎符","key":"item_28","base":"rgb(45,56,127)","edge":"rgb(91,169,255)","use":"擂台挑战"},"131":{"name":"宝石锦囊","key":"item_15","base":"rgb(56,72,51)","edge":"rgb(112,217,103)","use":"随机获得宝石"},"141":{"name":"更名简","key":"item_39","base":"rgb(45,56,127)","edge":"rgb(91,169,255)","use":"修改名字"},"157":{"name":"开宝锤","key":"item_6","base":"rgb(100,38,127)","edge":"rgb(200,114,255)","use":"灵宝寻宝"},"158":{"name":"灵宝灵砂","key":"item_9","base":"rgb(56,72,51)","edge":"rgb(112,217,103)","use":"灵宝升级"},"162":{"name":"寻幽镜","key":"item_51","base":"rgb(100,38,127)","edge":"rgb(200,114,255)","use":"藏经楼探索"},"163":{"name":"天衡令","key":"item_8","base":"rgb(100,38,127)","edge":"rgb(200,114,255)","use":"仙师好感"},"181":{"name":"丹炉灵液","key":"item_14","base":"rgb(127,63,21)","edge":"rgb(255,189,43)","use":"丹炉祈珍"},"182":{"name":"长明烛","key":"item_63","base":"rgb(127,63,21)","edge":"rgb(255,189,43)","use":"玉虚宫祈愿"},"238":{"name":"清波铸石","key":"item_94","base":"rgb(45,56,127)","edge":"rgb(91,169,255)","use":"器灵铸造"},"239":{"name":"紫晶铸石","key":"item_95","base":"rgb(100,38,127)","edge":"rgb(200,114,255)","use":"器灵铸造"},"240":{"name":"赤金铸石","key":"item_96","base":"rgb(127,63,21)","edge":"rgb(255,189,43)","use":"器灵铸造"},"242":{"name":"百炼铁","key":"item_98","base":"rgb(45,56,127)","edge":"rgb(91,169,255)","use":"铸造强化"},"279":{"name":"银钥","key":"item_118","base":"rgb(127,63,21)","edge":"rgb(255,189,43)","use":"开启银宝箱"},"298":{"name":"试炼金箱","key":"item_124","base":"rgb(124,28,33)","edge":"rgb(249,84,66)","use":"试炼奖励"},"299":{"name":"试炼银箱","key":"item_125","base":"rgb(127,63,21)","edge":"rgb(255,189,43)","use":"试炼奖励"},"360":{"name":"绝境密钥","key":"item_156","base":"rgb(127,63,21)","edge":"rgb(255,189,43)","use":"归墟深渊"},"361":{"name":"贪念密钥","key":"item_157","base":"rgb(127,63,21)","edge":"rgb(255,189,43)","use":"贪婪深渊"},"371":{"name":"天工神器残片","key":"item_160","base":"rgb(124,28,33)","edge":"rgb(249,84,66)","use":"合成天工神心"},"1603":{"name":"金髓萝卜","key":"item_221","base":"rgb(124,28,33)","edge":"rgb(249,84,66)","use":"坐骑喂养"},"1604":{"name":"裂界灵核","key":"item_222","base":"rgb(124,28,33)","edge":"rgb(249,84,66)","use":"坐骑突破"},"1606":{"name":"神品骑装星","key":"item_224","base":"rgb(124,28,33)","edge":"rgb(249,84,66)","use":"神品骑装升星"},"1765":{"name":"助战宝匣","key":"item_243","base":"rgb(100,38,127)","edge":"rgb(200,114,255)","use":"随机助战奖励"},"2000001":{"name":"蚀梦钥","key":"item_214","base":"rgb(127,63,21)","edge":"rgb(255,189,43)","use":"器灵秘境·蚀梦"},"2000006":{"name":"蚀梦甘露","key":"item_414","base":"rgb(100,38,127)","edge":"rgb(200,114,255)","use":"铭印升级"},"99800001":{"name":"广告券","key":"item_201","base":"rgb(100,38,127)","edge":"rgb(200,114,255)"}}},paths={"bg":"assets/image/ui_bg/js_bg_01.jpg","common":"assets/image/ui_atlases/common.png","hero_rewards":"assets/image/ui_atlases/hero_rewards.png","hero_rewards_extra":"assets/image/ui_atlases/hero_rewards_extra.png","hero_town":"assets/image/ui_atlases/hero_town.png"}
+const select=s=>document.getElementById(s)
+async function run(){
+ const images={},canvas=document.querySelector('canvas')
+ await Promise.all(Object.entries(paths).map(async ([key,v])=>{const im=new Image();im.src='../../../'+v;await im.decode();images[key]=im}))
+ await document.fonts.load('26px FS','藏宝阁');await document.fonts.ready
+ const app=mount(canvas,images,frames,config),s=app.state
+ let row,count=1,drag
+ function quote(q){
+  count=Math.max(1,Math.min(row.limit||9999,Math.trunc(Number(q)||1)))
+  select('qty').value=count
+  select('qty').max=row.limit||9999
+  select('less').disabled=count===1
+  select('more').disabled=count===(row.limit||9999)
+  const total=row.num==null?null:row.num===0?0:Math.max(1,Math.floor(row.num*count/row.den))
+  select('total').textContent=total==null?'待定':total===0?'免费领取':total+' 券'
+  select('receipt').textContent='合计 '+config.items[row.item].name+' × '+row.n*count+(total!=null&&total>config.balance?'，示例余额还差 '+(total-config.balance)+' 券':'')
+ }
+ function inspect(v){
+  row=v;select('tag').textContent=config.tabs[s.tab]+'　/　'+row.kind
+  select('name').textContent=config.items[row.item].name+' × '+row.n
+  select('note').textContent=row.note;quote(1)
+ }
+ select('less').onclick=()=>quote(count-1);select('more').onclick=()=>quote(count+1)
+ select('qty').onchange=e=>quote(e.target.value)
+ select('qty').oninput=e=>{if(e.target.value)quote(e.target.value)}
+ function fresh(){inspect(config.sections[s.tab][Math.round(s.pos[s.tab]/340)*3]||config.sections[s.tab][0])}
+ function xy(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*720/r.width,(e.clientY-r.top)*1280/r.height]}
+ canvas.onwheel=e=>{if(app.max(s.tab)){e.preventDefault();app.scroll(s.pos[s.tab]+e.deltaY*(e.deltaMode===1?35:1))}}
+ canvas.onpointerdown=e=>{const [x,y]=xy(e);drag={x,y,old:s.pos[s.tab],moved:false};canvas.setPointerCapture(e.pointerId)}
+ canvas.onpointermove=e=>{if(!drag)return;let [x,y]=xy(e);if(Math.abs(y-drag.y)>7||Math.abs(x-drag.x)>7)drag.moved=true
+ if(drag.moved&&drag.y>164&&drag.y<1184)app.scroll(drag.old+drag.y-y)}
+ canvas.onpointercancel=()=>drag=null
+ canvas.onpointerup=e=>{
+  if(!drag)return;let {x,y,moved}=drag;drag=null;if(moved)return
+  const reply=app.tap(x,y);if(!reply)return
+  if(y<164||y>=1184){fresh();return}
+  const chosen=config.sections[s.tab].find(v=>reply.startsWith(config.items[v.item].name+' × '+v.n+' · '))
+  if(chosen)inspect(chosen)
+ }
+ canvas.onkeydown=e=>{
+  if(!['ArrowDown','ArrowUp','ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault()
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight')app.go((s.tab+(e.key==='ArrowLeft'?3:1))%4)
+  else app.scroll(e.key==='Home'?0:e.key==='End'?app.max(s.tab):s.pos[s.tab]+(e.key==='ArrowDown'?340:-340));fresh()
+ }
+ app.draw();fresh();document.body.dataset.ready='true'
+}
+run().catch(e=>{select('name').textContent='加载失败';select('note').textContent='请在工程原目录打开。'+e.message;console.error(e)})
+</script></html>

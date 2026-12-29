@@ -471,12 +471,12 @@ function M.adCoupon(state,seq)
     return draft,{itemId=coupon.id,count=count}
 end
 
-function M.couponShop(state,seq,request)
+function M.couponShop(state,seq,request,bestLayer)
     local draft=begin(state,"couponShop",seq)
     if not draft then return state,{duplicate=true} end
     validDay(request.day)
     assert(request.day==require("hero_gear_battle").day(),"日期已变更，请重新打开藏宝阁")
-    return draft,require("hero_coupon_shop").exchange(draft,request,change)
+    return draft,require("hero_coupon_shop").exchange(draft,request,change,bestLayer)
 end
 
 local function refresh(draft,day)
