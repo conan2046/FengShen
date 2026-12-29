@@ -5,8 +5,7 @@ local Blue=require("hero_scroll_skin")
 local View=require("hero_reward_view")
 local C=L.cfg
 local M={}
-local books={"c3","c1","c2","c4","a5","a3","a2","a1","a4"}
-local function book(s) return "book_"..books[(s.id-1)%#books+1] end
+local book=L.book
 local function friend(v,s) return v.p.friends[tostring(s.id)] end
 local function ready(v,s)
     local f=friend(v,s)
@@ -14,6 +13,7 @@ local function ready(v,s)
     return L.canInvite(v.st,s)
 end
 function M.dot(v)
+    if v.packet then return true end
     for _,s in ipairs(C.sages) do if ready(v,s) then return true end end
     return false
 end
@@ -34,7 +34,8 @@ local specials={
     [15]={"牧场每次扫荡额外获得封神石"},
     [16]={"擂台每胜一场额外获天羽的概率",true},
     [17]={"升星材料或放逐返还引魂玉",true},
-    [19]={"寻幽镜恢复上限"}
+    [19]={"寻幽镜恢复上限"},
+    [36]={"每日红包"}
 }
 local function detail(v,pos,story)
     local row=v.order[pos]
@@ -45,7 +46,7 @@ local function detail(v,pos,story)
     local card,close=W.dialog(v,"仙师结缘",822)
     local function turn(step)
         local i=pos+step
-        if v.order[i] then v.slot=1;detail(v,i) end
+        if v.order[i] then v.slot,v.mode=1,nil;detail(v,i) end
     end
     W.text(card,s.name,306,106,361,30,W.gold)
     W.art(card,"fx_ring",306,213,161)
@@ -113,6 +114,7 @@ local function detail(v,pos,story)
             target="farm"
             tip="在灵田招募仆役，已派工和闲置均计入"
         end
+        if s.special[1]==36 then tip="参悟神像获得信物，邀约后每日领红包，去仓库开金锭" end
         W.text(card,tip or "结缘后可赠礼提升好感，领取回礼",306,654,528,21)
         local label=target=="arena" and "前往擂台" or target=="farm" and "前往灵田" or "邀约"
         W.button(card,"invite",label,306,743,215,65,function()
@@ -130,26 +132,35 @@ local function detail(v,pos,story)
     W.text(card,"好感 "..f.level.." 级",306,318,287,24,W.jade)
     W.bar(card,306,359,438,30,nextLevel and f.exp/nextLevel.cost or 1)
     D.progressText(W.text(card,nextLevel and f.exp.." / "..nextLevel.cost or "已达当前上限",306,359,342,18,W.paper,W.ink))
+    local width=#s.gifts==4 and 132 or 164
     for i,a in ipairs(s.gifts) do
-        local x=142+(i-1)*164
+        local x=306+(i-(#s.gifts+1)/2)*width
         local selected=i==v.slot
-        Blue.art(card,selected and "jb_btn_02" or "js_bg_02",x,479,146,164)
-        D.icon(card,a[1],x,451,72)
-        W.text(card,View.describe(a[1]).name.." ×"..(v.st.items[tostring(a[1])] or 0),x,508,138,17)
-        W.text(card,"好感 +"..a[2],x,537,130,18,W.jade)
-        W.tap(card,"gift"..i,x,479,146,164,function()v.slot=i;detail(v,pos)end)
-        require("hero_item_access_ui").hit(card,a[1],x,451,78,78,v.ten and 10 or 1)
+        Blue.art(card,selected and "jb_btn_02" or "js_bg_02",x,479,width-8,174)
+        D.icon(card,a[1],x,435,62)
+        W.text(card,View.describe(a[1]).name,x,484,width-13,17)
+        W.text(card,"×"..(v.st.items[tostring(a[1])] or 0),x,510,width-13,17)
+        W.text(card,"好感 +"..a[2],x,538,width-13,18,W.jade)
+        W.tap(card,"gift"..i,x,479,width-8,174,function()v.slot=i;detail(v,pos)end)
+        require("hero_item_access_ui").hit(card,a[1],x,435,70,70,L.giftCount(s,f,i,v.mode))
     end
-    local count=v.ten and 10 or 1
+    local count=L.giftCount(s,f,v.slot,v.mode)
     local a=s.gifts[v.slot]
-    require("hero_detail_ui").cost(card,a[1],count,v.st.items[tostring(a[1])] or 0,227,609,260,42,22)
-    W.text(card,"好感 +"..a[2]*count,436,609,146,22,W.jade)
+    if nextLevel then
+        require("hero_detail_ui").cost(card,a[1],count,v.st.items[tostring(a[1])] or 0,202,605,305,42,20)
+        W.text(card,"好感 +"..a[2]*count,459,605,192,20,W.jade)
+        for i,m in ipairs({"ten","level"}) do
+            W.check(card,m,i==1 and "赠送十份" or "赠至下级",62,704+(i-1)*54,v.mode==m,function()
+                if v.mode==m then v.mode=nil else v.mode=m end
+                detail(v,pos)
+            end)
+        end
+    end
     W.text(card,"可领回礼 "..(f.level-f.claimed).." 份",306,653,513,20,W.gold)
-    W.check(card,"ten","赠送十份",70,732,v.ten,function()v.ten=not v.ten;detail(v,pos)end)
     W.button(card,"send","赠礼",306,734,138,62,function()
         if not nextLevel then return v.warn("已达当前好感上限") end
         if (v.st.items[tostring(a[1])] or 0)<count then return require("hero_item_access_ui").show(a[1],count) end
-        v.commit({op="gift",id=s.id,count=count,slot=v.slot},"friend")
+        v.commit({op="gift",id=s.id,count=count,slot=v.slot,toLevel=v.mode=="level",level=f.level,exp=f.exp},"friend")
     end,nextLevel and "gold" or "off")
     W.button(card,"return","领取回礼",481,734,158,62,function()
         if f.claimed>=f.level then return v.warn("暂无可领回礼") end
@@ -161,6 +172,13 @@ function M.show(v,p)
     local total=0
     for _,f in pairs(v.p.friends) do total=total+f.level end
     require("hero_realm_skin").titlePlate(p,"总好感等级  "..total,360,153,356,32)
+    if L.privilege(v.st,36)>0 then
+        W.button(p,"packet",v.packet and "每日红包" or "今日已领",613,153,143,53,function()
+            if not v.packet then return v.warn("今日已领取，明日再来") end
+            v.commit({op="packet"})
+        end,v.packet and "gold" or "off")
+        if v.packet then W.dot(p,676,130) end
+    end
     W.text(p,"赠礼提升好感，领取仙师回礼",360,212,510,20,W.paper,W.ink)
     local pages=(#v.order+8)//9
     for i=1,9 do
@@ -181,7 +199,7 @@ function M.show(v,p)
         D.rect(p,x,y+94,164,46,f and "#22598C" or ok and "#A7611D" or "#586B82",nil,9)
         W.text(p,f and "好感 "..f.level.." 级" or ok and "可邀约" or short or hint,x,y+94,153,19,W.paper)
         if ready(v,s) then W.dot(p,x+85,y-121) end
-        W.tap(p,"sage"..s.id,x,y,196,269,function()v.slot=1;detail(v,pos)end)
+        W.tap(p,"sage"..s.id,x,y,196,269,function()v.slot,v.mode=1,nil;detail(v,pos)end)
     end
     W.text(p,v.pageNo.." / "..pages,360,1142,160,22,W.gold)
     if v.pageNo>1 then W.button(p,"page_prev","上一页",180,1142,144,55,function()v.pageNo=v.pageNo-1;v.draw()end,"pale") end

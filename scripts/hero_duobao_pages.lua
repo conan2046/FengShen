@@ -90,7 +90,7 @@ local function suit(v,i)
         local amount=({pct(C.pvp[1].damage+100*j),pct(C.pvp[1].damage+100*j),
             pct(C.pvp[1].attack+10000*j),pct(C.pvp[1].odds+200*j)})[i]
         txt(p,j.."级    "..gate.."星    "..amount,242,y,339,48,22,on and jade or gray)
-        txt(p,on and "已生效" or i==4 and "未开放" or "未解锁",482,y,115,44,20,on and jade or gray)
+        txt(p,on and "已生效" or "未解锁",482,y,115,44,20,on and jade or gray)
     end
     D.button(p,"duobao_ok","知道了",299,635,false,close)
 end
@@ -109,7 +109,7 @@ local function allParts(v)
         current[#current+1]={name,prev[a.type] and "+"..pct(prev[a.type]) or "未解锁",muted=not prev[a.type]}
         max[#max+1]={name,"+"..pct(a.up+a.scale)}
     end
-    require("hero_detail_ui").attributes(v.opt,{{title="当前加成",rows=current},{title="九件满星预览",rows=max}},
+    require("hero_detail_ui").attributes(v.opt,{{title="当前加成",rows=current},{title="十二件满星预览",rows=max}},
         function(h)return dialog(v,"金身属性",h)end)
 end
 local function forge(v,r,s,cost)
@@ -131,8 +131,9 @@ function M.guard(v,p)
     P.title(p,"guard",0)
     action(v,p,"help",659,"说明",function()
         help(v,"护法金身",{
-            {"铸造与升星","每件消耗同组神石，铸成后为零星。","同组都达到当前星级后方可升星。","无相部件尚未开放。"},
-            {"金身助战","件数解锁助战，总星数强化助战。","对战中每3秒有20%概率助战。","第15秒必定助战一次。"}
+            {"铸造与升星","每件消耗同组神石，铸成后为零星。","同组都达到当前星级后方可升星。","封神擂台周榜前50名可获得四种神石。"},
+            {"金身助战","件数解锁助战，总星数强化助战。","对战每3秒判定一次，基础概率20%，第15秒必定助战。",
+                "铸齐12件解锁先机，每级增加2个百分点，必定助战提前到第9秒。"}
         })
     end)
     action(v,p,"all",559,"总属性",function()allParts(v)end)
@@ -179,16 +180,17 @@ function M.guard(v,p)
     if v.up then fx.burst(p,v,128,941,73,0,.86,"duobao_forged") end
     txt(p,r.name,128,1044,175,46,25,ink)
     txt(p,s<0 and "铸成后生效" or s.."星",128,1082,173,42,19,s<0 and gray or jade)
-    attrs(p,443,879,422,T.partAttrs(r.id,math.max(s,0)),s<0)
+    local center=453
+    attrs(p,center,879,422,T.partAttrs(r.id,math.max(s,0)),s<0)
     p=api.band(v,space*.82)
     if cost then
-        require("hero_detail_ui").cost(p,r.item,cost,count(v.st,r.item),453,1064,372,46)
-        tap(p,"source",453,1064,386,51,function()source(v,r.item,cost)end)
+        require("hero_detail_ui").cost(p,r.item,cost,count(v.st,r.item),center,1064,372,46)
+        tap(p,"source",center,1064,386,51,function()source(v,r.item,cost)end)
     end
     local label=not cost and why or why=="神石不足" and "获取途径" or s<0 and "铸造" or "升星"
     btn(v,api.band(v,space),"forge",label,1128,253,66,why and why~="神石不足",function()
         if why=="神石不足" then source(v,r.item,cost) elseif why then v.opt.notify(why) elseif not v.up then forge(v,r,s,cost) end
-    end)
+    end,center)
 end
 local function formation(v,eyes,rank,row)
     local p,close=dialog(v,eyes<4 and "点亮阵眼" or "太虚阵升阶",675)

@@ -37,7 +37,10 @@ def snapshot(p):
         name=("供奉位"+"、".join(map(str,seat[0]))+"强化" if seat[0] else "典籍基础+50%" if attr else "供奉上限+75%" if cap else "高阶词条+20%" if high else "真残卷强化" if real else "解锁极品词条" if quality[0] else "")
         t["天机玉简"].append([lv,*cost,attrs,int(bool(big)),name,seat,attr,high,quality,real,third,cap])
     t["宝鼎"]=[r[:3] for r in rows("enhancedTemple")]
-    t["金身"]=[[r[0],NAMES[r[0]-101],r[8],r[9],r[10],r[13],r[3]] for r in rows("godEquipParts")]
+    parts=rows("godEquipParts")
+    require({r[0] for r in parts if r[13]}=={101,104,109},"原版无相开放状态变化")
+    # 封神单机通过周榜投放四组神石，保留每件原属性与消耗。
+    t["金身"]=[[r[0],NAMES[r[0]-101],r[8],r[9],r[10],0,r[3]] for r in parts]
     t["升星"]=[r[:2] for r in rows("godEquipStar")]
     t["助战"]=[[r[0],n,r[1][0],r[2]] for r,n in zip(rows("godEquip")[0][3],["降魔一击","断脉","伏魔劲","先机"],strict=True)]
     t["阵眼"]=[[r[2],["青龙","白虎","朱雀","玄武"][r[2]-1],*r[4][0][1:],r[5],r[7]] for r in rows("eternalSanctuary") if r[0]==1]
@@ -61,7 +64,7 @@ def render(t):
             if "count" in d:require(0<d["count"]<1000000,sheet+" 消耗无效")
             if key in ("banner","jade"):
                 require(d["item"]==t["神器"][1 if key=="banner" else 2][2] and bool(d["attrs"])==(i%10!=0) and bool(d["nameCN"])==(i%10==0),sheet+"节点错误")
-            if key=="parts":require(d["closed"] in (0,1) and 400100<=d["item"]<=400103,"部件错误")
+            if key=="parts":require(d["closed"]==0 and 400100<=d["item"]<=400103,"部件错误")
             if key=="ranks":require(d["item"]==1903 and 199701<=d["skill"]<=199704 and d["attempts"]>=0,"阵阶错误")
             if key=="relics":require(d["value"]>0 and d["material"] in (273,296,369),"神器材料错误")
             lines.append("{"+",".join(("name" if k=="nameCN" else k)+"="+val(v) for k,v in d.items())+"},")

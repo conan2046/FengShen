@@ -9,7 +9,7 @@ ATLAS = ROOT / 'assets/image/ui_atlases/hero_rewards.json'
 SCHEMA = {'物品': 'id nameCN art definitionCN sourceName note', '美术': 'art sourceKey width height batch cell note'}
 TEXTS = {'nameCN','definitionCN','note','sourceKey','sourceName'}
 ART_DIR = ROOT / 'Outputs/GeneratedImages/道具图标_装备风格_v1'
-ARENA_PARTS = {400101: '照心璎、护心符、降魔戒', 400102: '镇岳肩、缚魔手、逐日履',
+ARENA_PARTS = {400100: '镇邪杵、八卦袍、束妖带', 400101: '照心璎、护心符、降魔戒', 400102: '镇岳肩、缚魔手、逐日履',
                400103: '璇光冠、踏云胫、定风腕'}
 
 

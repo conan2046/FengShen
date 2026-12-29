@@ -159,7 +159,7 @@ local function assist(u,v,t,rng,events)
             v.maxHp=new.values[6]
             v.base=new
             v.panel=Ride.syncHealth(v.horse,v,new,Ride.panel(v.horse,new,t))
-        else v.base,v.panel=new end
+        else v.base,v.panel=new,new end
         v.core.run.riftPanel,v.heroPanel=v.base,v.panel
         v.hp=math.min(v.hp,v.maxHp)
         ev.maxHp=v.maxHp

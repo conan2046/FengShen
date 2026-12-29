@@ -22,16 +22,16 @@ FILES = [f"OfflineConfig/{p}-{s}.bin" for p in ("drop", "realm") for s in ("base
 
 
 def arena_stones(rows):
-    """单机周榜替代两项跨服来源。逐条继承论剑神石的档位、数量与赛季。"""
+    """单机周榜补充天阙、绝巅和无相，逐条继承论剑的档位、数量与赛季。"""
     for row in rows:
         if 5201 <= row[0] <= 5206:
             fixed = row[3]
             stones = [v for v in fixed if v[1] == 400101]
             require(sorted(v[4] for v in stones) == [0, 1] and
-                    not any(v[1] in (400102, 400103) for v in fixed),
+                    not any(v[1] in (400100, 400102, 400103) for v in fixed),
                     f"擂台周奖神石来源变化 {row[0]}")
             row[3] = [item for v in fixed for item in
-                      ([v, [v[0], 400102, *v[2:]], [v[0], 400103, *v[2:]]]
+                      ([v, [v[0], 400102, *v[2:]], [v[0], 400103, *v[2:]], [v[0], 400100, *v[2:]]]
                        if v[1] == 400101 else [v])]
     return rows
 
