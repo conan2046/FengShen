@@ -264,7 +264,10 @@ local function challenge(st,req,v,change,pets)
         costs[#costs+1]={itemId=id,count=n}
         for _=1,n do gifts[#gifts+1]=gift.group end
     end
-    if v.normal then st.gear.riftAttempts=(st.gear.riftAttempts or 0)+1 end
+    if v.normal then
+        st.gear.riftAttempts=(st.gear.riftAttempts or 0)+1
+        require("hero_arrival").record(st,"rift",1)
+    end
     local stream=v.normal and "riftNormal" or "riftSeason"
     local events={powers={},marks={},ticket=count}
     local active=r.active
@@ -307,6 +310,7 @@ local function challenge(st,req,v,change,pets)
     plan.path=report.drops
     plan.checkAfterSalvage=req.autoPlan and req.autoPlan.decompose==1 and req.autoPlan.qualities~=0
     local ns,receipt=R.reward(st,st.sequence.reward+1,plan)
+    if v.normal then require("hero_arrival").record(ns,"keys",count) end
     if ns.relic then require("hero_relic").credit(ns,6) end
     receipt.kills,receipt.souls,receipt.doors=#events.kills,events.souls,#events.doors
     receipt.riftLevel=floor.powerLevel

@@ -349,6 +349,7 @@ function M.localSession(opt)
             Tasks.record(resources.gear,27,count)
             resources.gear.arenaChallenges=(resources.gear.arenaChallenges or 0)+count
             require("hero_seven").record(resources,"arena",count)
+            require("hero_arrival").record(resources,"arena",count)
             -- 主动挑战和复仇共用结算草稿，随奖励和战报一起保存。守擂不计。
             if battle.won then
                 resources.gear.arenaWins=(resources.gear.arenaWins or 0)+count

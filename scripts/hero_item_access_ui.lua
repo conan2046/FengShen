@@ -257,7 +257,7 @@ function M.hit(parent,id,x,y,w,h,need,fn)
 end
 
 local daily={daily=1,weekly=2,story=3,challenge=4}
-local activities={attendance=true,online=true,seven=true,manual=true,alchemy=true,fund=true}
+local activities={attendance=true,online=true,seven=true,arrival=true,manual=true,alchemy=true,fund=true}
 local gates={arena="arena",pasture="pasture",invasion="invasion",tower="tower",
     palace="yuxu",library="library",rift="rift",normal="rift",riftAuto="rift"}
 local petPages={pet=true,petBook=true,petTrain=true}
@@ -273,6 +273,7 @@ local function locked(page,st)
         if page=="alchemy" then return p.drawLock(st) end
         if page=="fund" and not require("hero_activity").fund.open(st) then return "成长基金尚未开放" end
         if page=="seven" and not require("hero_seven").visible(st) then return "七日目标当前不可用" end
+        if page=="arrival" and not require("hero_arrival").visible(st) then return "神器降临当前不可用" end
     elseif gates[page] then
         local q=require("hero_"..gates[page])
         if not q.unlocked(st) then
@@ -307,7 +308,7 @@ local function locked(page,st)
             return hint or q.lockHint(st)
         end
     elseif page=="duobao" and not require("hero_duobao").open(st) then
-        return "再完成 "..select(4,require("hero_skill").artifact(st)).." 条主线任务开放多宝殿"
+        return require("hero_arrival").hint(st)
     elseif page=="seek" and not require("hero_relic").open(st) then
         return "主线通关第 "..require("hero_relic").threshold.." 关开放灵宝"
     elseif page=="mount" then

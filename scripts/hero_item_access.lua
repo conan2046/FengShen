@@ -106,6 +106,7 @@ local function index(job)
     end
     for _,n in ipairs(require("hero_attendance_config").groups) do group(n,"attendance","签到","累计登录") end
     for _,row in ipairs(require("hero_seven_config").rows) do group(row.group,"seven","七日目标","任务或礼包") end
+    for _,row in ipairs(require("hero_arrival_config").rows) do group(row.group,"arrival","神器降临","活动奖励") end
     local pool=require("hero_progress_config").draw
     for _,n in ipairs({pool.group,pool.guaranteed}) do group(n,"alchemy","丹炉祈珍","随机获得") end
     for _,row in ipairs(require("hero_duobao_config").relics) do add(row.material,"duobao","多宝殿","天工神心兑换") end
@@ -216,9 +217,10 @@ local function supplement(state,item)
         if row.page~="fund" or require("hero_activity").fund then add(row.page,row.name,row.action) end
     end
     local extra=index(state.actor.profession)[id] or {}
-    for _,page in ipairs({"riftShop","hunt","duobao","alchemy","weekly","attendance","seven","treasure"}) do
+    for _,page in ipairs({"riftShop","hunt","duobao","alchemy","weekly","attendance","seven","arrival","treasure"}) do
         local row=extra[page]
-        if row and (page~="seven" or require("hero_seven").visible(state)) then add(row.page,row.name,row.action) end
+        if row and (page~="seven" or require("hero_seven").visible(state))
+            and (page~="arrival" or require("hero_arrival").visible(state)) then add(row.page,row.name,row.action) end
     end
 end
 

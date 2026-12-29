@@ -93,7 +93,8 @@ def snapshot(resources):
     effects={r[0]:r for r in war["gSkillEffect"]["data"]}
     actions={r[0]:r for r in war["gSkillAction"]["data"]}
     feat=dict(gates[104][4])
-    result["神器开放"]=[[104,feat[23],feat[24],pas[3][3]]]
+    require(feat[23] == 36, "神器主线条件变化")
+    result["神器开放"]=[[104,feat[23],8,pas[3][3]]]  # 单机使用首次开放活动后的第 8 天
     # tGShop 140002 的固定掉落 80600355 为悟道晶一枚。
     result["神器兑换"]=[[140002,368,1,296]]
     result["神器"]=[[lv,*cost,unlock,enhance,attrs] for lv,cost,attrs,unlock,enhance,*_ in rows("sQPassiveSkill")]

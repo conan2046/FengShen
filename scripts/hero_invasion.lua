@@ -240,6 +240,7 @@ function M.apply(st,req,change)
     draft.random.invasion=rng.state
     p.used=p.used+1
     require("hero_seven").record(draft,"invasion",1)
+    require("hero_arrival").record(draft,"invasion",1)
     if damage>p.best then p.best,p.boss=damage,v.boss end
     p.today[tostring(v.boss)]=math.max(v.damage,damage)
     p.records[tostring(v.boss)]=math.max(v.history,damage)

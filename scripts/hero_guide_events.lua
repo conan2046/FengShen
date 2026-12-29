@@ -48,7 +48,7 @@ function M.snapshot(st,pet,day,navigation)
         [310]=n>=require("hero_library_config").rules[1].tasks and require("hero_library").unlocked(st),
         [348]=n>=require("hero_yuxu_config").rules[1].tasks and require("hero_yuxu").unlocked(st),
         [358]=require("hero_tower").unlocked(st),
-        [369]=n>=skill.artifactTask,
+        [369]=require("hero_duobao").open(st),
         [601]=level==8,[602]=level==15,[603]=level==25,
         [901]=stage==1 and num(g.room)==0 and n==0,
         [903]=stage==2 and num(g.room)==0

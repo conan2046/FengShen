@@ -1,9 +1,9 @@
 -- 由 R-多宝殿_HeroDuobao.xlsx 生成。
 return {
 relics={
-{id=1,name="开天印",material=296,value=10,shop=140002,day=20},
-{id=2,name="万灵幡",material=273,value=100,shop=140001,day=37},
-{id=3,name="天机玉简",material=369,value=100,shop=140003,day=120},
+{id=1,name="开天印",material=296,value=10,shop=140002,day=8},
+{id=2,name="万灵幡",material=273,value=100,shop=140001,day=8},
+{id=3,name="天机玉简",material=369,value=100,shop=140003,day=8},
 },
 banner={
 {level=1,item=273,count=1,attrs={{4,0,500,0,0}},large=0,name="",rotate=0,talent=0,inherit=0,relief=0,passive=0},

@@ -239,6 +239,9 @@ function M.claim(draft,req,pets)
         nextState.gear.riftTask=(g.riftTask or 0)+1
     else
         nextState.gear.taskIndex=(g.taskIndex or 1)+1
+        if nextGear.taskIndex==require("hero_skill_config").artifactTask+1 then
+            require("hero_arrival").sync(nextState)
+        end
         if r[1]==1061 then nextState.gear.pastureTask=0 end
         if r[1]==gems.task then nextState.gear.gemTask=0 end
         nextState.gear.taskAmount=nil
