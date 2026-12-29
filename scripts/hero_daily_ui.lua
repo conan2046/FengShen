@@ -228,12 +228,12 @@ local function weekly(p,st,owner)
     else buyWeekly(p,st,owner,period) end
 end
 
-local getOptions
+local getOptions,sourceBack
 function M.active()return curtain~=nil end
 function M.close()
     if curtain then curtain:Destroy();curtain=nil end
     timer=nil
-    tab=nil
+    tab,sourceBack=nil,nil
 end
 
 local function sync()
@@ -247,20 +247,26 @@ local function sync()
     return true
 end
 
-show=function(index,fromTab)
+show=function(index,fromTab,back)
+    back=back or sourceBack
     M.close()
     if not sync() then return end
+    sourceBack=back
+    local function exit()
+        M.close()
+        if back then back() end
+    end
     opt=getOptions()
     tab=index
     curtain=UI.Panel{id="daily_modal",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,zIndex=420,
-        backgroundColor={3,3,7,194},onClick=M.close}
+        backgroundColor={3,3,7,194},onClick=exit}
     opt.root:AddChild(curtain)
     local st,owner=state(),curtain
     displayed=status(st)
     local labels={"每日功课","每周赏赐","封神之路"}
     if Tasks.open(st,Tasks.rift) then labels[4]="秘境挑战" end
     if not labels[index] then index=1;tab=index end
-    local p=S.titledCard(require("hero_fullscreen").centerPage(curtain),360,628,610,932,nil,labels[index],"daily_close",M.close,62)
+    local p=S.titledCard(require("hero_fullscreen").centerPage(curtain),360,628,610,932,nil,labels[index],"daily_close",exit,62)
     if index==1 then daily(p,st,owner)
     elseif index==2 then weekly(p,st,owner)
     else
@@ -293,8 +299,8 @@ show=function(index,fromTab)
     end
 end
 
-function M.open(index)
-    if not M.active() then show(index or 1) end
+function M.open(index,back)
+    if not M.active() then show(index or 1,nil,back) end
 end
 
 function M.bind(options)

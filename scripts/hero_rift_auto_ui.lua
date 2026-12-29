@@ -10,7 +10,7 @@ local function word(p,s,x,y,w,n,color)
 end
 return function(c,ui,selected,count,gifts)
     if ui.remaining()==0 then
-        local p=ui.modal("自动挑战",376)
+        local p=ui.modal("自动挑战",376,ui.dismiss)
         word(p,"完整观看一次广告，即可开启",323,106,560,32)
         word(p,rule.autoHours.."小时自动挑战",323,164,548,43,green)
         word(p,"激活后可设置挑战层数、路线和钥匙用量",323,221,580,26,brown)
@@ -23,7 +23,7 @@ return function(c,ui,selected,count,gifts)
     local menu
     local function draw()
         local h=992
-        local p=ui.modal("自动托管",h)
+        local p=ui.modal("自动托管",h,ui.dismiss)
         local function line(y) D.rect(p,323,y,542,1,"#D4B088") end
         local function info(id,x,y,title,s)
             local icon=D.symbol(p,"info",x,y,27)

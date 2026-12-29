@@ -236,11 +236,11 @@ local function wrapText(text,width,size)
  end
  return rows
 end
-local function info(title,text)
+local function info(title,text,back)
  local width,size=516,22
  local rows=wrapText(text,width,size)
  local h=math.min(910,155+#rows*35)
- local panel=modal(title,h)
+ local panel=modal(title,h,back)
  local body=scroller(panel,c.opt,303,h/2+15,528,h-108,math.max(h-108,#rows*35+14))
  for i,line in ipairs(rows) do word(body,line,264,i*35-10,width,34,size,ink,nil,"left") end
 end
@@ -628,9 +628,9 @@ upgrade=function(slot)
  require("hero_detail_ui").cost(p,120,cost,funds,303,h-160,410,46)
  D.button(p,"spirit_confirm","确认",303,h-77,false,submit)
 end
-local function options(title,rows)
+local function options(title,rows,back)
  local h=math.min(945,137+#rows*70)
- local p=modal(title,h)
+ local p=modal(title,h,back)
  local list=scroller(p,c.opt,303,h/2+17,526,h-112,#rows*70+12)
  for i,r in ipairs(rows)do
   local y=i*70-31
@@ -675,8 +675,9 @@ refine=function(v)
   end
   for i=1,12 do append(c.worn[i],"已装配")end
   for _,p in ipairs(c.bag)do append(p,"背包")end
-  if #entries==0 then info("洗炼","尚未获得可洗炼的器灵。");return end
-  options("洗炼",entries)
+  local back=c.source=="refine" and M.close or nil
+  if #entries==0 then info("洗炼","尚未获得可洗炼的器灵。",back);return end
+  options("洗炼",entries,back)
   return
  end
  local row=cfg.items[v.id]
@@ -712,7 +713,7 @@ local function forgePage(v,stone)
    require("hero_item_access_ui").guide("器灵秘境普通模式第"..Forge.rule.floor.."层起掉落太古器灵","normal")
    return
   end
-  options("选择铸造器灵",rows)
+  options("选择铸造器灵",rows,c.source=="forge" and M.close or nil)
   return
  end
  local row,f=F.items[v.id],v.forge
@@ -801,7 +802,7 @@ local function trainPage(quick)
  local part=steps%12+1
  if quick==nil then quick=bag.quickTrain==1 end
  local target,cost=Forge.masteryPlan(bag,quick)
- local p=modal("器灵专精",936)
+ local p=modal("器灵专精",936,c.source=="train" and M.close or nil)
  local function again()trainPage(quick)end
  word(p,"专精 "..total.." 级    ·    本轮 "..(steps%12).." / 12",303,101,524,46,28,active)
  for i,row in ipairs(Forge.cfg.parts) do
@@ -1229,9 +1230,9 @@ draw=function()
  end
 end
 
-function M.open(opt,close,section)
+function M.open(opt,close,section,direct)
  if c or not Q.open(GD.main.heroResources) then return end
- c={opt=opt,close=close,selected=section=="salvage" and {} or nil}
+ c={opt=opt,close=close,source=direct and section,selected=section=="salvage" and {} or nil}
  draw()
  if section=="refine" or (c.st.powers and c.st.powers.pending) then refine()
  elseif section=="forge" and not Forge.hint(c.st,day(),false) then forgePage()

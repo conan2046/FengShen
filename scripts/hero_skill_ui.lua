@@ -497,7 +497,7 @@ end
 function M.show(root,opt,isPeak)
     root:ClearChildren()
     local ctx={root=root,tip=opt.tip,confirm=opt.confirm,refresh=opt.refresh,peak=isPeak,access=opt.access,
-        back=opt.back,bindPressFeedback=opt.bindPressFeedback,
+        back=opt.back,sourcePage=opt.sourcePage,bindPressFeedback=opt.bindPressFeedback,
         planReady=opt.planReady,view=S.read(GD.main.heroResources)}
     local st=GD.main.heroResources
     ctx.dots=Rune.dots(st,require("hero_gear_battle").day())

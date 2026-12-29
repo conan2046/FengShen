@@ -567,7 +567,7 @@ local function boxes(c,total)
         if c.openLibrary then
             c.closed=true
             c.root:Destroy()
-            c.onClose()
+            c.onClose(true)
             c.openLibrary()
         end
     end)
@@ -688,7 +688,7 @@ function M.closeForSource()
     if c and not c.closed then
         c.closed=true
         c.root:Destroy()
-        c.onClose()
+        c.onClose(true)
     end
 end
 function M.open(opt,onClose,openLibrary)

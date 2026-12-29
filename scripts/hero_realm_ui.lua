@@ -116,7 +116,11 @@ function M.open(opt)
     options,deadline=opt,st.gear.endsAt
     local root=opt.root
     local window
-    local function close() if dialog==window then M.close() end end
+    local function close()
+        if dialog~=window then return end
+        M.close()
+        if opt.sourceBack then opt.sourceBack() end
+    end
     local function success(previous,current)
         local function dismiss() if finish then finish:Destroy();finish=nil end end
         finish=layer(opt,"realm_finish",dismiss)
@@ -189,7 +193,7 @@ function M.open(opt)
         elseif not got then
             node.props.onClick=function()
                 if window~=dialog then return end
-                close()
+                M.close()
                 require("hero_guide").realm(t.kind)
             end
         end

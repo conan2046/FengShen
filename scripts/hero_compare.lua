@@ -169,7 +169,9 @@ function M.tick(opt,affixInfo,selected,inspect)
             local now=getState()
             local current=now and E.Find(now,id)
             if not current or current.slot~=slot or now.equipped[slot]~=oldId then
-                close();return
+                close()
+                if opt.sourceBack then opt.sourceBack() end
+                return
             end
             local ok
             if adapter then ok=change(action,id,oldId,opt.battle)
@@ -177,6 +179,7 @@ function M.tick(opt,affixInfo,selected,inspect)
             if ok then
                 close()
                 if opt.changed then opt.changed(action,current) end
+                if opt.sourceBack then opt.sourceBack() end
             end
         end
         local function choose(kind)
@@ -184,6 +187,7 @@ function M.tick(opt,affixInfo,selected,inspect)
             if kind=="keep" then
                 if adapter then lastKept=id end
                 close()
+                if opt.sourceBack then opt.sourceBack() end
                 return
             end
             if kind=="toggle" or (kind=="equip" and worn and not auto) then

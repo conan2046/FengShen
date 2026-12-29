@@ -18,7 +18,7 @@ local Battle=require("hero_gear_battle")
 local pointItem=require("hero_progress_config").daily.pointItem
 local pointIcon=require("hero_reward_view").describe(pointItem).icon
 local M={}
-local entry,menu,getOptions,observed,lastCheck
+local entry,menu,getOptions,observed,lastCheck,returnButton
 local lastPets,lastLayer,lastDay,syncError
 local entryX,menuWidth,firstY,stride=660,120,64,112
 local function state() return GD.main.heroResources end
@@ -44,6 +44,7 @@ local function dismiss()
 end
 function M.active() return menu~=nil or Daily.active() or Views.active() end
 function M.close()
+    if returnButton then returnButton:Destroy();returnButton=nil end
     dismiss()
     Daily.close()
     Views.close()
@@ -110,6 +111,7 @@ local function expand()
         local function activate()
             if menu~=host then return end
             dismiss()
+            if key=="assistant" and returnButton then returnButton:Destroy();returnButton=nil end
             if key=="task" then Daily.open() else Views.open(opt,page or key) end
         end
         local id="activity_"..key
@@ -162,9 +164,26 @@ function M.bind(root,options,menuBottomInset)
     entry:SetVisible(false)
 end
 
-function M.fromSource(page)
+function M.fromSource(page,back)
     M.close()
-    Views.open(getOptions(),page)
+    Views.open(getOptions(),page,nil,back)
+end
+
+-- 征战没有上一级页面。保留原来的任务热区，跳出当前页时随侧栏清理。
+function M.returnToAssistant(back)
+    if returnButton then returnButton:Destroy() end
+    local opt=getOptions()
+    local button
+    button=D.put(opt.root,UI.Panel{id="assistant_return",zIndex=279,onClick=function()
+        if returnButton~=button or M.active() then return end
+        returnButton=nil
+        button:Destroy()
+        back()
+    end},entryX,entry.props.top/1.5+161,103,104)
+    returnButton=button
+    badge(button,51,37,"assistant")
+    D.put(button,D.label("回助手",21,D.white,"#50260F"),51,87,102,26)
+    opt.bindPressFeedback(button)
 end
 
 local function refreshBadges()
@@ -184,6 +203,11 @@ end
 
 function M.tick(visible,defer)
     if not entry then return end
+    if returnButton then
+        local game=require("gameui")
+        local show=visible and game.CanShowDrops() and not game.EquipmentUI.ComparingDrop()
+        if returnButton:IsVisible()~=show then returnButton:SetVisible(show) end
+    end
     if not visible or not Progress.activityUnlocked(state()) then
         if M.active() then M.close() end
         if entry:IsVisible() then entry:SetVisible(false) end

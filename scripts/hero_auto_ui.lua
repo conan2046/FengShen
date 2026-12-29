@@ -102,7 +102,10 @@ function M.open(opt)
     local a=auto.read(g)
     local enabled=a.enabled==1
     local renew=false
-    local close=M.close
+    local function close()
+        M.close()
+        if opt.sourceBack then opt.sourceBack() end
+    end
     local function change(req)
         local ok,msg=battle.change(req)
         if not ok then opt.notify(msg);return false end

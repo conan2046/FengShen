@@ -344,13 +344,15 @@ function M.open(opt)
         duration=row.time,gear=state.gear,upgraded=level>previous,
         material=row.cost[1],balance=resources.balance(state,endsAt and config.itemId or row.cost[1]),need=row.cost[2]}
     local function close()
-        if dialog==info then M.close() end
+        if dialog~=info then return end
+        M.close()
+        if opt.sourceBack then opt.sourceBack() end
     end
     function info.sources()
         if dialog~=info then return end
         access.open(opt,endsAt and config.itemId or row.cost[1],function(route)
             if dialog~=info then return end
-            close()
+            M.close()
             if opt.go then opt.go(route) end
         end,nil,endsAt and math.max(1,info.count or 1) or info.need)
     end
