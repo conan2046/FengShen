@@ -3,19 +3,24 @@ local GEO=require("gameui_layout")
 local M={}
 local flying={[6004]=true,[6013]=true,[6016]=true,[6019]=true,[6023]=true,
     [6026]=true,[6027]=true,[6030]=true,[6033]=true}
-local ranged={[6003]=true,[6004]=true,[6007]=true,[6008]=true,[6011]=true,[6012]=true,
-    [6013]=true,[6014]=true,[6016]=true,[6019]=true,[6020]=true,[6024]=true,
-    [6025]=true,[6026]=true,[6027]=true,[6030]=true,[6033]=true}
-local heavy={[6001]=true,[6002]=true,[6005]=true,[6009]=true,[6010]=true,[6015]=true,
-    [6017]=true,[6022]=true,[6029]=true,[6034]=true}
+local REAR_X=96
+local HERO_X=GEO.HERO_X+GEO.HERO_W/2
+local ROOM=HERO_X-REAR_X-132
 local function clamp(x) return math.max(0,math.min(1,x)) end
 local function ease(x) x=clamp(x);return x*x*(3-2*x) end
 
--- 沿用征战命中特效的裁切和原画布锚点。先缓存帧表，不为每次出手创建节点。
-local sparkFrames
-local function sparks()
-    if sparkFrames then return sparkFrames end
-    local cfg=require("skill_effects").clips.slash
+-- 只压缩金吒退到出生点左侧的显示距离。保留后排及两条血条之间的间隔。
+function M.heroX(x)
+    local back=HERO_X-x
+    if back<=0 then return x end
+    return HERO_X-ROOM*back/(ROOM+back)
+end
+
+-- 复用征战法弹和命中特效的裁切与锚点，不为每次施法创建控件。
+local clips={}
+local function loadClip(key)
+    if clips[key] then return clips[key] end
+    local cfg=require("skill_effects").clips[key]
     local sheet=require("urhox-libs/Sprite/SpriteSheet").Load(cfg.src)
     if not sheet then return end
     local path,w,h=sheet:GetPageForFrame(1)
@@ -26,23 +31,40 @@ local function sparks()
         if not frame then return end
         frames[i]=frame
     end
-    sparkFrames=frames
+    clips[key]=frames
     return frames
 end
 
-local function spark(vg,x,y,t,k,dir)
+local function effect(vg,key,x,y,t,k,dir,angle)
     if t<0 or t>=1 then return end
-    local frames=sparks()
+    local frames=loadClip(key)
     if not frames then return end
     local image=require("urhox-libs/UI/Core/ImageCache").Get(frames.path)
     if not image or image<=0 then return end
     local frame=frames[1+math.floor(t*#frames)]
     local f=frame.frame
     local dx,dy=frame.offset.x-frames.ox,frame.offset.y-frames.oy
-    nvgSave(vg);nvgTranslate(vg,x,y);nvgScale(vg,k*dir,k)
+    nvgSave(vg);nvgTranslate(vg,x,y)
+    if angle then nvgRotate(vg,angle) end
+    nvgScale(vg,k*dir,k)
     nvgBeginPath(vg);nvgRect(vg,dx,dy,f.w,f.h)
     nvgFillPaint(vg,nvgImagePattern(vg,dx-f.x,dy-f.y,frames.w,frames.h,0,image,1))
     nvgFill(vg);nvgRestore(vg)
+end
+
+local function cast(vg,x,y,tx,ty,t,hit,dir)
+    if t<0 then return end
+    if t<.37 then
+        local u=t/.37
+        local dx,dy=tx-x,ty-y
+        local arc=math.min(138,math.abs(dx)*.24)
+        local angle=math.atan(dy-4*arc*(1-2*u),dx)
+        -- 原图弹头朝左。沿切线翻转，光尾在离开施法点后逐渐展开。
+        effect(vg,"slash_f",x+dx*u,y+dy*u-4*arc*u*(1-u),u*.66,
+            .30*(.46+.54*ease(u/.32)),-1,angle)
+    elseif hit then
+        effect(vg,"slash",tx,ty,(t-.37)/.34,.4,dir)
+    end
 end
 
 local function draw(node,vg)
@@ -57,19 +79,19 @@ local function draw(node,vg)
     nvgTranslate(vg,x,y+dy);nvgScale(vg,s.dir,1);nvgRotate(vg,s.angle)
     node:RenderBackgroundImage(vg,s.art,s.rect,"contain",nil,0,nil,s.alpha)
     nvgRestore(vg)
-    if s.hurt then spark(vg,x+26*s.dir,y,s.hurt/.23,.30,s.dir) end
+    if s.hurt then effect(vg,"slash",x+26*s.dir,y,s.hurt/.23,.30,s.dir) end
     local a=s.action
-    if not a or not a.target then return end
-    local tx,ty=x+a.x-s.x,y+a.y-s.y
+    if not a then return end
     local v=a.time/a.duration
-    if s.far and v>=.24 and v<.50 then
-        local u=(v-.24)/.26
-        local start=x+s.w*.38*s.dir
-        spark(vg,start+(tx-start)*u,y+(ty-y)*u,0,.31,s.dir)
+    if not a.target then
+        effect(vg,"heal",x,y+s.h*.37,v,.63,1)
+        return
     end
-    local first=s.far and .50 or .33
-    if a.one then spark(vg,tx,ty,(v-first)/.43,.406,s.dir) end
-    if a.two then spark(vg,tx+16*s.dir,ty-16,(v-.53)/.43,.406,s.dir) end
+    local tx,ty=x+a.x-s.x,y+a.y-s.y
+    local start=x+s.w*.34*s.dir
+    if v<.32 then effect(vg,"slash",start,y,v/.32,.19,s.dir) end
+    cast(vg,start,y,tx,ty,v-.10,a.one,s.dir)
+    if a.pair then cast(vg,start,y-12,tx,ty-12,v-.28,a.two,s.dir) end
 end
 
 local function place(node,s)
@@ -83,9 +105,9 @@ function M.attach(node,def,pet)
     local w,h=def.w*k,def.h*k
     local lift=flying[id] and 40 or 0
     local dead=pet and not pet.alive
-    local s={id=def.id,uid=pet and pet.uid,air=flying[id],far=ranged[id],heavy=heavy[id],
+    local s={id=def.id,uid=pet and pet.uid,air=flying[id],
         art=def.art,w=w,h=h,lift=lift,rect={x=-w/2,y=-h*.79,w=w,h=h},
-        idle=0,home=458,x=458,y=GEO.groundFront-80-lift-h/2,bob=0,dir=1,angle=0,
+        idle=0,x=REAR_X,y=GEO.groundFront-40-lift-h/2,bob=0,dir=1,angle=0,
         alpha=dead and 0 or 1,down=dead and 1 or nil}
     node.petMotion=s
     node.Render=draw
@@ -101,7 +123,6 @@ function M.event(node,kind,p,other,hit,pose)
     if not s or not matches(s,p) then return end
     if kind=="down" then
         s.action,s.hurt,s.revive,s.down=nil,nil,nil,0
-        s.fallX=s.x
     elseif kind=="revive" then
         s.action,s.hurt,s.down,s.revive=nil,nil,nil,0
     elseif p.alive and not s.down then
@@ -113,7 +134,9 @@ function M.event(node,kind,p,other,hit,pose)
             local connected=hit and not hit.dodged and (hit.dmg or 0)>0
             local a=s.action
             if a and a.fresh then
-                if other==a.target and p.attack and p.attack.hits==2 then a.two=connected end
+                if other==a.target and p.attack and p.attack.hits==2 then
+                    a.pair,a.two=true,connected
+                end
                 return
             end
             local at=other and pose(other)
@@ -128,7 +151,7 @@ function M.event(node,kind,p,other,hit,pose)
     end
 end
 
-function M.update(view,dt,pet,pose,heroX,crowd)
+function M.update(view,dt,pet,pose)
     local node=view.petMascot
     local s=node and node.petMotion
     if not s then return end
@@ -139,17 +162,10 @@ function M.update(view,dt,pet,pose,heroX,crowd)
     s.idle=s.idle+dt
     s.bob=s.air and 7.2*math.sin(s.idle*5) or 0
     s.angle=(s.air and .017 or .014)*math.sin(s.idle*(s.air and 5 or 4.5))
-    -- 金吒追进怪群时跟到身后，退到左缘时回到身前。进出阈值错开，避免来回换位。
-    s.behind=heroX>330 or (s.behind and heroX>255)
-    local home=crowd and math.min(458,heroX+185) or 458
-    if s.behind then home=math.max(116,math.min(330,heroX-185)) end
-    local step=dt*1400
-    s.home=s.home+math.min(step,math.max(-step,home-s.home))
-    s.x,s.dir=s.home,1
+    s.dir=1
     if s.down then
         s.down=s.down+dt
         local fall=ease(s.down/.36)
-        s.x=s.home+((s.fallX or s.home)-s.home)*(1-fall)
         s.bob,s.angle=s.lift*fall,.46*fall
         s.alpha=1-ease((s.down-.115)/.375)
     else
@@ -165,27 +181,20 @@ function M.update(view,dt,pet,pose,heroX,crowd)
             local v=a.time/a.duration
             local target=a.target and pose(a.target)
             if target then a.x,a.y=target.x,target.feet-target.h*.5 end
-            local dx=(a.x or s.home)-s.home
-            s.dir=dx<0 and -1 or 1
-            local reach=s.far and 18 or math.max(0,math.abs(dx)-(s.heavy and 84 or 72))
-            if not a.target then reach=0 end
-            local coil=ease(v/.16)-ease((v-.16)/.16)
-            local push=ease((v-.16)/.17)-ease((v-.42)/.36)
-            local second=a.two and math.sin(math.pi*clamp((v-.42)/.20)) or 0
-            s.x=s.x+s.dir*(reach*push-(s.far and 8 or 16)*coil+12*second)
-            s.angle=s.angle-.105*coil+push*(s.far and .052 or s.heavy and .08 or .12)-.11*second
+            s.dir=a.x and a.x<s.x and -1 or 1
+            local gather=ease(v/.13)-ease((v-.13)/.16)
+            local release=ease((v-.13)/.16)-ease((v-.29)/.39)
+            s.angle=s.angle-.08*gather+.056*release
             if v>=1 then s.action=nil end
         end
         if s.hurt then
             s.hurt=s.hurt+dt
             local knock=math.sin(math.pi*clamp(s.hurt/.38)^.63)
-            s.x=s.x-26*s.dir*knock
             s.angle=s.angle-.16*knock
             if s.hurt>=.38 then s.hurt=nil end
         end
     end
-    s.x=math.min(GEO.W-88,math.max(88,s.x))
-    s.y=GEO.groundFront-80-s.lift-s.h/2+s.bob
+    s.y=GEO.groundFront-40-s.lift-s.h/2+s.bob
     place(node,s)
 end
 return M

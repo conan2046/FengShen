@@ -297,6 +297,7 @@ return function(M, ctx)
 
     function M.RenderBattleScene(dt)
         local visualDt = dt * ctx.gameSpeed
+        local projectHero=ctx.view.petMascot and PetMotion.heroX
         require('jinzha_sword_effect').Update(ctx.view.jinzhaEffect,visualDt)
         if M.rt then
             local tail=M.rt.waveEnd
@@ -309,7 +310,7 @@ return function(M, ctx)
                     if #tail.swords>0 then require("realtime_swords").FinishFlights(tail.swords,visualDt) end
                 end
             end
-            require('jinzha_sword_effect').SyncCombat(ctx.view.jinzhaEffect,M.rt,HERO_X+HERO_W/2,GEO.groundFront)
+            require('jinzha_sword_effect').SyncCombat(ctx.view.jinzhaEffect,M.rt,HERO_X+HERO_W/2,GEO.groundFront,projectHero)
         end
         if not ctx.view.activity then M.RefreshSkillCd() end
         -- 白闪由受击动画自己的轨道时间驱动；停顿时冻结，恢复时与受击动作同步衰减。
@@ -382,6 +383,7 @@ return function(M, ctx)
                     bodyCx = bodyCx + M.rt:playerScreenOffset() + M.rt.rules.heroHoverOffsetX(M.rt.core.time)
                     bottom = bottom + M.rt.rules.heroHoverOffset(M.rt.core.time)
                 end
+                if projectHero then bodyCx=projectHero(bodyCx) end
                 local art=M.rt and M.rt.core.heroGear and M.rt.core.heroGear.art
                 local scale,moving=1,false
                 if art then
@@ -508,8 +510,7 @@ return function(M, ctx)
                 m._renderHpLeft, m._renderHpTop = left + (m._hpOffsetX or 0), top + m._hpBarTop
             end
         end
-        PetMotion.update(ctx.view,visualDt,M.rt and M.rt.activePet,M.SkillEffectPose,
-            shieldCx,#ctx.battle.monsters>1)
+        PetMotion.update(ctx.view,visualDt,M.rt and M.rt.activePet,M.SkillEffectPose)
         M.UpdateCombatIcons(dt)
         if M.rt then M.SkillEffects.SyncCombat(ctx.view.skillEffects,ctx.battle) end
         M.SkillEffects.Follow(ctx.view.skillEffects)
