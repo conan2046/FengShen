@@ -870,6 +870,35 @@ local function move(core,x,t)
     if f>=1 then x.motion=nil end
 end
 
+local function leapDistance(core,origin,motion)
+    local delta=motion.distance
+    for _,m in ipairs(core.monsters) do
+        if m.alive and m.rt and m.rt.wx<=origin+motion.reach then delta=math.max(delta,m.rt.wx-origin) end
+    end
+    return math.min(motion.reach,math.max(0,delta)+motion.radius/2)
+end
+
+local function rushCenter(origin,motion,index)
+    return origin+motion.distance*index*.2/(motion.travel/1000)
+end
+
+-- 仅用于发射时选取同一招覆盖的其他敌人。实际命中仍按每段执行时的位置判定。
+function M.swordBounds(core,cast,target)
+    local id=cast.s.id
+    if id==1130 or id==1140 then return -math.huge,math.huge end
+    local motion=S.cfg.actions[id]
+    local nodes=cast.route and cast.route.strikes
+    local radius=nodes and nodes[1] and nodes[1][3] or motion.radius
+    local center=target.rt.wx
+    if id==1070 and core.realtimePosition then
+        local origin=position(core)
+        return rushCenter(origin,motion,1)-radius,rushCenter(origin,motion,nodes and #nodes or 3)+radius
+    elseif id==1080 and core.realtimePosition then
+        center=position(core)+leapDistance(core,position(core),motion)
+    elseif id==1100 then center=position(core) end
+    return center-radius,center+radius
+end
+
 function M.impact(core,cast,target)
     if cast.done or cast.wave~=core.wave or not core.heroGear or (cast.owner.parent or cast.owner)~=core.heroGear.art then return end
     if cast.binding then
@@ -929,10 +958,7 @@ function M.impact(core,cast,target)
     if not x.parent and (id==1070 or id==1080) and core.realtimePosition then
         local delta=motion.distance
         if id==1080 then
-            for _,m in ipairs(core.monsters) do
-                if m.alive and m.rt and m.rt.wx<=origin+motion.reach then delta=math.max(delta,m.rt.wx-origin) end
-            end
-            delta=math.min(motion.reach,math.max(0,delta)+motion.radius/2)
+            delta=leapDistance(core,origin,motion)
             x.leap=t+motion.travel/1000
         else x.rush=t+motion.travel/1000 end
         x.motion={start=t,origin=origin,delta=delta,wave=core.wave,duration=motion.travel/1000}
@@ -1007,7 +1033,7 @@ function M.impact(core,cast,target)
             local center=cast.center
             local travel=not x.parent and (id==1070 or id==1080) and core.realtimePosition
             if travel then
-                center=id==1070 and origin+motion.distance*index*.2/(motion.travel/1000) or position(core)
+                center=id==1070 and rushCenter(origin,motion,index) or position(core)
             elseif id==1100 then center=origin end
             local shown=false
             if (travel and id==1080) or (id==1100 and not x.parent) then

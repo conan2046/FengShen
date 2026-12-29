@@ -37,28 +37,8 @@ function M.Begin(s, override, payload)
     return v
 end
 
-local function spawn(s,volley,index)
+local function launch(s,volley,index,target,sideAngle)
     local rt,core,cfg=s.rt,s.rt.core,volley.cfg
-    ---@type any[]
-    local choices={}
-    for _,m in ipairs(core.monsters or {}) do
-        if m.alive and m.rt and (m.rt.laneWorldX or (m.rt.wx+rt.rules.visualCenterOffset))-rt.distance<=cfg.range then
-            choices[#choices+1]=m
-        end
-    end
-    if #choices==0 then return end
-    ---@type any[]
-    local unassigned={}
-    for _,m in ipairs(choices) do
-        if not volley.assigned[m] then unassigned[#unassigned+1]=m end
-    end
-    -- 本轮先覆盖所有存活敌人；数量不足时再开启下一轮分配。
-    if #unassigned==0 then
-        volley.assigned={}
-        for _,m in ipairs(choices) do unassigned[#unassigned+1]=m end
-    end
-    local target=unassigned[core.rng:range(1,#unassigned)] --[[@as any]]
-    volley.assigned[target]=true
     -- 普攻与技能共用发射位置和角色悬浮偏移。
     local x0=rt.distance+(rt.rules.heroHoverOffsetX and rt.rules.heroHoverOffsetX(core.time) or 0)
     local y0=-58+(rt.rules.heroHoverOffset and rt.rules.heroHoverOffset(core.time) or 0)
@@ -77,9 +57,13 @@ local function spawn(s,volley,index)
     local tx,ty=target.rt.laneWorldX or (target.rt.wx+rt.rules.visualCenterOffset),target.rt.laneTargetY or -40
     local dx,dy=tx-x0,ty-y0
     local len=math.max(1,math.sqrt(dx*dx+dy*dy))
-    local angle=Trajectory.Angle(index,cfg.count,core.rng:float(),cfg.angle)
     local cx,cy
-    if cfg.launchFan then
+    local angle=sideAngle or Trajectory.Angle(index,cfg.count,core.rng:float(),cfg.angle)
+    if sideAngle then
+        -- 侧剑按车道顺序展开，避免近处或同一首领身上的多根弧线被裁到相同角度。
+        cx=x0+dx*.5
+        cy=y0+math.tan(sideAngle)*dx*.5
+    elseif cfg.launchFan then
         -- 技能扇形直接指定初始角度，避免通用弧线被角度上限压成同一条线。
         local forward=math.max(1,(tx-x0)*.5)
         cx=x0+math.max(1,forward+spreadX)
@@ -92,9 +76,75 @@ local function spawn(s,volley,index)
     local impactAt=Trajectory.ImpactFraction(x0,y0,cx,cy,tx,ty,cfg.hitRadius*(target.rt.bodyScale or 1))
     local flightDuration=cfg.duration/math.max(0.25,impactAt)
     s.serial=s.serial+1
-    s.active[#s.active+1]={id=s.serial,index=index,volley=volley,target=target,
+    s.active[#s.active+1]={id=s.serial,index=index,volley=volley,target=target,side=sideAngle~=nil,
         x=x0,y=y0,x0=x0,y0=y0,cx=cx,hitTargets={},hitCount=0,
         cy=cy,tx=tx,ty=ty,time=0,angle=0,duration=flightDuration}
+end
+
+local fan={[1040]=2,[1050]=2,[1060]=2,[1070]=2,[1080]=2,[1100]=2,[1130]=4,[1140]=4,[1150]=4}
+
+-- 每次取离已选车道最远的一行，同样远时优先前排，避免前后两剑叠在一起。
+local function sideTargets(choices,target,count,lo,hi)
+    local picked={target}
+    local gaps={}
+    for i=1,count do
+        local y=picked[i].rt.laneTargetY or -40
+        local best,largest=nil,-1
+        gaps[picked[i]]=-1
+        for _,m in ipairs(choices) do
+            if gaps[m]~=-1 and m.rt.wx>=lo and m.rt.wx<=hi then
+                local gap=math.min(gaps[m] or math.huge,math.abs((m.rt.laneTargetY or -40)-y))
+                gaps[m]=gap
+                if not best or gap>largest or (gap==largest and m.rt.wx<best.rt.wx) then
+                    best,largest=m,gap
+                end
+            end
+        end
+        if not best then break end
+        picked[i+1]=best
+    end
+    table.remove(picked,1)
+    table.sort(picked,function(a,b) return (a.rt.laneTargetY or -40)<(b.rt.laneTargetY or -40) end)
+    return picked
+end
+
+local function spawn(s,volley,index)
+    local rt,core,cfg=s.rt,s.rt.core,volley.cfg
+    ---@type any[]
+    local choices={}
+    for _,m in ipairs(core.monsters or {}) do
+        if m.alive and m.rt and (m.rt.laneWorldX or (m.rt.wx+rt.rules.visualCenterOffset))-rt.distance<=cfg.range then
+            choices[#choices+1]=m
+        end
+    end
+    if #choices==0 then return end
+    ---@type any[]
+    local unassigned={}
+    for _,m in ipairs(choices) do
+        if not volley.assigned[m] then unassigned[#unassigned+1]=m end
+    end
+    -- 本轮先覆盖所有存活敌人；数量不足时再开启下一轮分配。
+    if #unassigned==0 then
+        volley.assigned={}
+        unassigned=choices
+    end
+    local target=unassigned[core.rng:range(1,#unassigned)] --[[@as any]]
+    volley.assigned[target]=true
+    launch(s,volley,index,target)
+
+    -- 保留原主剑的选敌、角度和随机序列。两翼按上下车道分散，逐剑追踪、碰撞。
+    local count=fan[volley.art and volley.art.s.id or volley.visualSkill]
+    if not count or cfg.count~=1 then return end
+    volley.primary=target
+    local lo,hi=-math.huge,math.huge
+    if volley.art then lo,hi=require("hero_skill_battle").swordBounds(core,volley.art,target) end
+    local others=sideTargets(choices,target,count,lo,hi)
+    -- 敌人少于剑数时，每个目标都分到一剑后再轮转。
+    for i=1,count do
+        local slot=(i-1)%(#others+1)+1
+        local angle=math.rad(-52+72*(i-1)/(count-1))
+        launch(s,volley,i+1,others[slot] or target,angle)
+    end
 end
 
 function M.Update(s,dt,onHit)
