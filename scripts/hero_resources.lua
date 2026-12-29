@@ -109,8 +109,8 @@ function M.item(id)
         if mount then
             item=copy(item)
             item.nameCN,item.quality,item.mount=mount.nameCN,mount.quality,mount.id
-            item.displayDesc="在洞府的马厩中激活"..mount.nameCN.."，获得永久收集属性。"
-            if id==1611 then item.displayDesc="狩猎绘章每集齐 3 组可领 1 枚。在洞府马厩激活和升星。" end
+            item.displayDesc="在洞府的仙乘阁激活"..mount.nameCN.."，获得永久收集属性。"
+            if id==1611 then item.displayDesc="狩猎绘章每集齐 3 组可领 1 枚。在洞府的仙乘阁激活和升星。" end
             displayItems[id]=item
             return item
         end

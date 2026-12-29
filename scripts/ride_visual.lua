@@ -5,7 +5,7 @@ local Positions = require("ride_positions")
 local base = require("flying_sword_debug").Reset({})
 local Ride = { defaultId = 11 }
 
--- 战场、马厩和物品图标共享同一页，最后一个使用者退出时释放纹理。
+-- 战场、仙乘阁和物品图标共享同一页，最后一个使用者退出时释放纹理。
 local users = {}
 local function retain(sprite,path)
     users[path]=(users[path] or 0)+1

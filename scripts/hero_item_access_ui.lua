@@ -307,7 +307,7 @@ local function follow(route,id,opt,selectRoute)
     local game=require("gameui")
     local options=game.HeroEquipmentOptions()
     local function refresh() game.RefreshHeroHome();game.RefreshPetRedDot() end
-    -- 马厩层高于藏经楼。以实际挂载的页面为准，避免模块缓存未命中时遮住目标页。
+    -- 仙乘阁层高于藏经楼。以实际挂载的页面为准，避免模块缓存未命中时遮住目标页。
     if options.root:FindById("mount_screen") then require("hero_mount_ui").closeForSource() end
     for _,module in ipairs({"hero_relic_ui","hero_gem_ui"}) do
         local ui=package.loaded[module]
