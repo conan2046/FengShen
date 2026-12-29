@@ -160,9 +160,10 @@ function M.SyncCombat(s,rt,heroX,groundY)
     s.combatWidgets=s.combatWidgets or {}
     s.combatTrails=s.combatTrails or {}
     local seen={}
-    local sceneLayout = #rt.swords.active > 0 and s.scene:GetAbsoluteLayout()
-    local origin = #rt.swords.active > 0 and rt:screenOrigin() or 0
-    for _,p in ipairs(rt.swords.active) do
+    local active=rt.waveEnd and rt.waveEnd.swords or rt.swords.active
+    local sceneLayout = #active > 0 and s.scene:GetAbsoluteLayout()
+    local origin = #active > 0 and rt:screenOrigin() or 0
+    for _,p in ipairs(active) do
         seen[p.id]=true
         local w=s.combatWidgets[p.id]
         local art=p.volley.art

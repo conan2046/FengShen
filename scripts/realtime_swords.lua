@@ -143,6 +143,29 @@ local function spawn(s,volley,index)
     end
 end
 
+local function flyOut(p,dt)
+    if not p.continue then
+        p.continue=true
+        p.vx,p.vy=currentVelocity(p)
+        p.follow=0
+    end
+    p.follow=p.follow+dt
+    p.x,p.y=p.x+p.vx*dt,p.y+p.vy*dt
+end
+
+local function outOfRange(p,cfg)
+    return p.follow>=cfg.followSeconds or p.x-p.x0>cfg.range
+end
+
+-- 已清场的飞剑只沿原切线飞出，和下一波的飞剑、碰撞列表完全分开。
+function M.FinishFlights(active,dt)
+    for i=#active,1,-1 do
+        local p=active[i]
+        flyOut(p,dt)
+        if outOfRange(p,p.volley.cfg) then table.remove(active,i) end
+    end
+end
+
 function M.Update(s,dt,onHit)
     local core,rt=s.rt.core,s.rt
     for i=#s.windups,1,-1 do
@@ -177,19 +200,13 @@ function M.Update(s,dt,onHit)
         if p.target and p.target.alive and p.target.rt and not p.continue then
             p.tx=p.target.rt.laneWorldX or (p.target.rt.wx+rt.rules.visualCenterOffset)
             p.ty=p.target.rt.laneTargetY or -40
-        elseif not p.continue then
-            p.continue=true
-            p.vx,p.vy=currentVelocity(p)
-            p.follow=0
-        end
-        p.time=p.time+dt
-        if p.continue then
-            p.follow=p.follow+dt;p.x=p.x+p.vx*dt;p.y=p.y+p.vy*dt
-        else
-            local t=math.min(1,p.time/p.duration);local u=1-t
+            local t=math.min(1,(p.time+dt)/p.duration);local u=1-t
             p.x=u*u*p.x0+2*u*t*p.cx+t*t*p.tx
             p.y=u*u*p.y0+2*u*t*p.cy+t*t*p.ty
+        else
+            flyOut(p,dt)
         end
+        p.time=p.time+dt
         local dx,dy=p.x-oldx,p.y-oldy
         if dt>0 and dx*dx+dy*dy>1e-8 then p.lastVx,p.lastVy=dx/dt,dy/dt end
         if dx*dx+dy*dy>1e-8 then p.angle=math.deg(math.atan(dy,dx)) end
@@ -218,7 +235,7 @@ function M.Update(s,dt,onHit)
             else
                 table.remove(s.active,i)
             end
-        elseif (p.continue and (p.follow>=cfg.followSeconds or p.x-p.x0>cfg.range))
+        elseif (p.continue and outOfRange(p,cfg))
             or (not p.continue and p.time>=p.duration) then table.remove(s.active,i) end
     end
 end

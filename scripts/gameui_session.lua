@@ -30,7 +30,7 @@ return function(M, ctx)
             if M.WingUI then M.WingUI.close() end
             if M.ProfileUI then M.ProfileUI.close() end
         end
-        ctx.view.autoClaimCode,ctx.view.autoClaimTime,ctx.view.autoEnergyPaused=nil,0,false
+        ctx.view.autoClaimCode,ctx.view.autoClaimTime=nil,0
         M.ClearMonsterWarmup()
         if M.EquipmentUI then M.EquipmentUI.ClearRecommendations() end
         M.SkillEffects.Clear(ctx.view.skillEffects)
@@ -78,12 +78,12 @@ return function(M, ctx)
                     if auto.mayChallenge(section.gear,layer) then
                         if auto.canPay(section) and M.rt:challengeBoss(true) then return end
                     elseif M.rt:farmBeforeBoss() then
-                        ctx.view.autoEnergyPaused=false
+                        M.rt.autoEnergyPaused=false
                         return
                     end
-                    if auto.enabled(section.gear) and not auto.canPay(section) and not ctx.view.autoEnergyPaused then
+                    if auto.enabled(section.gear) and not auto.canPay(section) and not M.rt.autoEnergyPaused then
                         ctx.common.gameToast("封神石不足，自动战斗已暂停")
-                        ctx.view.autoEnergyPaused=true
+                        M.rt.autoEnergyPaused=true
                     end
                 end
             end

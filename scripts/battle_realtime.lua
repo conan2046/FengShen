@@ -1063,11 +1063,12 @@ end
 function M:finishWave()
     local core = self.core
     if core.heroGear and not require("hero_gear_battle").finishRoom(core) then return end
+    local airborne = self.swords.active
     self.swords = Swords.New(self, self.rules.swordAttack)
     local cleared = core.wave
     core.pendingWaveClear = nil
     -- 复用 core 事件：UI 侧 onWaveClear 绑定负责每波均伤统计与按波云同步，不能漏发。
-    core:emit("onWaveClear", cleared)
+    core:emit("onWaveClear", cleared, airborne)
     -- 每波（含 Boss 波）清空后结算该波配置的掉落箱，与回合制 completeWaveClear 对齐。
     local wv = core:waveDef(cleared)
     local monsterDrop = GD.cfg.skillRules.monsterDrop

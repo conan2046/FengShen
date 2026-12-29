@@ -80,7 +80,14 @@ return function(M, ctx)
             M.RefreshAttr()
             M.RefreshTop()
         end
-        ctx.battle.events.onWaveClear = function()
+        ctx.battle.events.onWaveClear = function(wave,airborne)
+            -- 只接走已经离开发射队列的飞剑。收尾不再运行发射、碰撞、施法或结算。
+            if M.rt and airborne and ctx.battle.heroGear then
+                local tail={time=ctx.battle.time,wave=wave,swords=airborne}
+                M.rt.waveEnd=tail
+                local hero=ctx.view.heroSpine
+                if hero and hero._skillWindup then hero._skillWindup.tail=tail end
+            end
             local rounds = math.max(1, math.floor(tonumber(ctx.battle.waveRound) or 0))
             ctx.autoWaveDamagePerRound = math.floor(ctx.autoWaveDamage / rounds)
             local stats = GD.main.autoPushStats or { deaths = 0, kills = 0 }

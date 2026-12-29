@@ -199,6 +199,9 @@ local function paint(p,layer,done,combat,boss,ready)
         onClick=ready and p.open or nil},30,43,46,100)
     local gateX=170+w/2+18.5
     drawGate(gate,ready,boss)
+    if p.energyPaused then
+        label(p,"封神石不足，自动暂停",128,rowY+37,222,18,"#FFF2C9","#87320E","hero_energy_pause")
+    end
     if ready then
         label(p,"挑战首领",gateX,rowY+37,90,17,"#FFE990","#852607","hero_boss_caption")
     elseif not boss and done<count then
@@ -237,11 +240,14 @@ function M.create(wave,open)
         elseif tonumber(g.cleared)+1==layer then done=tonumber(g.room) or 0
         else done=tonumber(g.stage)==layer and tonumber(g.replayRoom) or 0 end
         local combat=not ready and not boss and rt.state=="combat"
-        if self.layer==layer and self.done==done and self.combat==combat and self.boss==boss and self.ready==ready then return end
+        local paused=rt.autoEnergyPaused==true and not boss and (rt.state=="advance" or rt.state=="bossReady")
+        if self.layer==layer and self.done==done and self.combat==combat and self.boss==boss and self.ready==ready
+            and self.energyPaused==paused then return end
         if self.layer~=layer or done<self.done or ready or boss then
             self.first,self.slide=nil,nil
         end
         self.layer,self.done,self.combat,self.boss,self.ready=layer,done,combat,boss,ready
+        self.energyPaused=paused
         paint(self,layer,done,combat,boss,ready)
     end
     return p

@@ -298,6 +298,16 @@ return function(M, ctx)
         local visualDt = dt * ctx.gameSpeed
         require('jinzha_sword_effect').Update(ctx.view.jinzhaEffect,visualDt)
         if M.rt then
+            local tail=M.rt.waveEnd
+            if tail then
+                if M.rt.state=="combat" or M.rt.core.wave~=tail.wave then
+                    M.rt.waveEnd=nil
+                else
+                    -- 封神石耗尽时战斗时间停在清场帧，已出手的动作仍按画面时间收势。
+                    tail.time=math.max(M.rt.core.time,tail.time+visualDt)
+                    if #tail.swords>0 then require("realtime_swords").FinishFlights(tail.swords,visualDt) end
+                end
+            end
             require('jinzha_sword_effect').SyncCombat(ctx.view.jinzhaEffect,M.rt,HERO_X+HERO_W/2,GEO.groundFront)
         end
         if not ctx.view.activity then M.RefreshSkillCd() end
@@ -372,11 +382,13 @@ return function(M, ctx)
                     bottom = bottom + M.rt.rules.heroHoverOffset(M.rt.core.time)
                 end
                 local art=M.rt and M.rt.core.heroGear and M.rt.core.heroGear.art
-                local scale=1
+                local scale,moving=1,false
                 if art then
                     local t=M.rt.core.time
-                    if t<art.leap and art.motion then
-                        local arc=math.sin((art.leap-t)/art.motion.duration*math.pi)
+                    local actionTime=M.rt.waveEnd and M.rt.waveEnd.time or t
+                    moving=art.motion~=nil and actionTime<art.motion.start+art.motion.duration
+                    if moving and actionTime<art.leap then
+                        local arc=math.sin((art.leap-actionTime)/art.motion.duration*math.pi)
                         bottom=bottom-116*arc
                     end
                     if t<art.rage then scale=1.10+(art.rageRune==1142 and art.surge*(art.rageMax and .04 or .02) or 0) end
@@ -385,7 +397,6 @@ return function(M, ctx)
                 Generals.sync(ctx.view,M.rt,art and art.allies,M.CreateCombatPreview)
                 local pose={left=bodyCx-fit.boxW*fit.frac*scale,top=bottom-fit.targetH*scale}
                 -- 穿过首领时让金吒位于受击白闪和剑星之上，收招后恢复站位层。
-                local moving=art and art.motion~=nil or false
                 if moving~=(fit.inMotion or false) then
                     pose.zIndex=moving and 3 or 0
                     fit.inMotion=moving
