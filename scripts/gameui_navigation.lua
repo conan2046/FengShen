@@ -166,7 +166,7 @@ return function(M, ctx)
                 and require("hero_spirit").open(GD.main.heroResources)}
     end
 
-    local function openJuling(farm)
+    local function openJuling(farm,onClose)
         local J=require("hero_juling_ui")
         local page=ctx.pageShown
         local function enter()
@@ -175,6 +175,7 @@ return function(M, ctx)
                 if ctx.view.camp then ctx.view.camp.select(nil) end
                 M.RefreshPetRedDot()
                 M.RefreshHeroHome()
+                if onClose then onClose() end
             end,farm)
         end
         if not Loading.wait(ctx.view.root,farm and "灵田" or "五行聚灵阵",{"hero_juling"},enter,
@@ -348,6 +349,11 @@ return function(M, ctx)
     end
 
     function M.OpenHeroDestination(id,key,anchor,onClose)
+        local function optionsForPage()
+            local opt=M.HeroEquipmentOptions()
+            opt.sourceBack=onClose
+            return opt
+        end
         if id=="adventure" and M.UsesHeroGear() and Loading.wait(ctx.view.root,"历练",
             {"hero_camp","monster_icon","hero_skills"},function() M.OpenHeroDestination(id,key,anchor) end) then return end
         if id=="town" then
@@ -363,7 +369,7 @@ return function(M, ctx)
         local active=GD.session.mode=="main" and M.realtimeMode() and M.EquipmentEnabled()
         if id=="profile" and active and M.UsesHeroGear() then
             M.ProfileUI=require("hero_profile_ui")
-            local opt=M.HeroEquipmentOptions()
+            local opt=optionsForPage()
             opt.syncPortrait=ctx.view.syncHome
             opt.titleChanged=function()
                 if ctx.battle and ctx.battle.heroGear then require("hero_skill_battle").sync(ctx.battle) end
@@ -384,6 +390,7 @@ return function(M, ctx)
                 if ctx.view.camp then ctx.view.camp.select(nil) end
                 M.RefreshPetRedDot()
                 M.RefreshHeroHome()
+                if onClose then onClose() end
             end)
         elseif id=="tower" and M.UsesHeroGear() then
             if M.RiftUI and M.RiftUI.active() then return end
@@ -391,29 +398,34 @@ return function(M, ctx)
             opt.topInset,opt.bottomInset=GEO.sysTopInset,GEO.bottomInset
             opt.onClose=function()
                 if ctx.view.town then ctx.view.town.select(nil);refreshTown() end
+                if onClose then onClose() end
             end
             M.RiftUI=require("hero_tower_ui")
             M.RiftUI.open(opt,M)
         elseif (id=="farm" or id=="juling") and M.UsesHeroGear() then
-            openJuling(id=="farm")
+            openJuling(id=="farm",onClose)
         elseif id=="arena" and M.UsesHeroGear() then
             if not active then M.ShowWarning("请在主线实时战斗中使用");return end
             if M.RiftUI and M.RiftUI.active() then return end
             local arena=require("hero_arena")
             if arena.unlocked(GD.main.heroResources) and Loading.wait(ctx.view.root,"封神擂台",{},
-                function() M.OpenHeroDestination(id,key,anchor) end,nil,"arena") then return end
+                function() M.OpenHeroDestination(id,key,anchor,onClose) end,nil,"arena") then return end
             local opt=M.HeroEquipmentOptions()
             local name=opt.root:FindById("home_nickname")
             local api,hint=arena.mainSession(GD,name and name.props.text)
             if not api then opt.notify(hint);return end
             -- 与牧场共用历练弹窗的暂停、关页和消息层级。
             M.RiftUI=require("hero_arena_ui")
-            opt.arenaClosed=function() M.RefreshHeroHome();M.RefreshTop() end
+            opt.arenaClosed=function()
+                M.RefreshHeroHome();M.RefreshTop()
+                if onClose then onClose() end
+            end
             M.RiftUI.open(opt,api)
         elseif (id=="rift" or id=="pasture" or id=="marks" or id=="abyss" or id=="invasion") and M.UsesHeroGear() then
             M.RiftUI=id=="invasion" and require("hero_invasion_ui") or
                 id=="pasture" and require("hero_pasture_ui") or require("hero_rift_ui")
-            local opt=M.HeroEquipmentOptions()
+            local opt=optionsForPage()
+            if id=="rift" or id=="abyss" then opt.onClose=onClose end
             opt.topInset,opt.bottomInset=GEO.sysTopInset,GEO.bottomInset
             opt.onMarksChanged=function()
                 if ctx.battle and ctx.battle.heroGear then require("hero_skill_battle").sync(ctx.battle) end
@@ -442,7 +454,8 @@ return function(M, ctx)
                     M.RefreshAll()
                 end
                 if ctx.view.town then ctx.view.town.select(nil);refreshTown() end
-                if destination then M.OpenHeroDestination("rift",destination,anchor) end
+                if destination then M.OpenHeroDestination("rift",destination,anchor,onClose)
+                elseif onClose then onClose() end
             end,id=="library" and key or nil)
         elseif id=="duobao" and M.UsesHeroGear() then
             require("hero_duobao_ui").open(M.HeroEquipmentOptions(),function(changed)
@@ -451,10 +464,12 @@ return function(M, ctx)
                     M.RefreshAll()
                 end
                 if ctx.view.town then ctx.view.town.select(nil);refreshTown() end
+                if onClose then onClose() end
             end,nil,key=="parts" and 2 or key=="array" and 3 or key=="duobao" and 1 or nil)
         elseif id=="treasure" and M.UsesHeroGear() then
             require("hero_coupon_ui").open(M.HeroEquipmentOptions(),function()
                 if ctx.view.town then ctx.view.town.select(nil);refreshTown() end
+                if onClose then onClose() end
             end)
         elseif id=="currency_tip" and active and M.UsesHeroGear() then
             require("hero_item_access_ui").detail(ctx.view.root,key,anchor)
@@ -466,15 +481,15 @@ return function(M, ctx)
         elseif id=="auto" then
             if not active or not M.UsesHeroGear() then M.ShowWarning("请在主线实时战斗中使用");return end
             M.AutoUI=require("hero_auto_ui")
-            M.AutoUI.open(M.HeroEquipmentOptions())
+            M.AutoUI.open(optionsForPage())
         elseif id=="world" and active and M.UsesHeroGear() then
-            M.EquipmentUI.World.open(M.HeroEquipmentOptions())
+            M.EquipmentUI.World.open(optionsForPage())
         elseif id=="advance" and active and M.UsesHeroGear() then
             M.RealmUI=require("hero_realm_ui")
-            M.RealmUI.open(M.HeroEquipmentOptions())
+            M.RealmUI.open(optionsForPage())
         elseif id=="wing" and active and M.UsesHeroGear() then
             M.WingUI=require("hero_wing_ui")
-            M.WingUI.open(M.HeroEquipmentOptions())
+            M.WingUI.open(optionsForPage())
         elseif id=="advance" or id=="world" or id=="wing" then
             M.ShowWarning(({advance="进阶",world="天命等级",wing="羽翼"})[id].."暂未开放",nil,nil,true)
         elseif id=="pendingGear" or id=="slot" or id=="layer" then
@@ -492,8 +507,12 @@ return function(M, ctx)
             local model=require("hero_gear_view").state()
             local slot=id=="slot" and key or nil
             local item=compare.nextPending(model.pending,slot)
-            if item then compare.tick(options,nil,item.id)
-            elseif not slot then options.notify("暂无待处理装备，继续征战可获得装备","info")
+            if item then
+                options.sourceBack=onClose
+                compare.tick(options,nil,item.id)
+            elseif not slot then
+                options.notify("暂无待处理装备，继续征战可获得装备","info")
+                if onClose then M.ActivityUI.returnToAssistant(onClose) end
             elseif model.equipped[slot] then compare.tick(options,nil,model.equipped[slot],true)
             else options.notify("尚未获得"..ctx.view.homeSlots[slot].label,"info") end
         else
@@ -600,7 +619,7 @@ return function(M, ctx)
             end}
     end
 
-    function M.ShowPage(id,openSummon,preparingHome)
+    function M.ShowPage(id,openSummon,preparingHome,sourceBack)
         -- 历史页名仍可能来自返回路径，统一回到可用页面。
         if id=="skill_tree" or id=="evolution" then id="skill" end
         if id~="battle" and id~="attr" and id~="skill" and not buildPage[id] then id="battle" end
@@ -656,7 +675,11 @@ return function(M, ctx)
         if id=="camp" then title,groups="洞府",require("hero_camp_ui").atlases
         elseif id=="town" then title,groups="主城",require("hero_town_ui").atlases
         elseif id=="shentong" then title,groups="神通",{"hero_skills"} end
-        if groups and Loading.wait(ctx.view.root,title,groups,function() M.ShowPage(id,openSummon) end) then return end
+        if groups and Loading.wait(ctx.view.root,title,groups,function() M.ShowPage(id,openSummon,nil,sourceBack) end) then return end
+        local function backToSource()
+            M.ShowPage("battle")
+            sourceBack()
+        end
         local pt0 = time:GetElapsedTime()
         if id ~= ctx.pageShown then
             M.CloseSkillTip()
@@ -668,7 +691,7 @@ return function(M, ctx)
         if id=="shentong" and ctx.pageShown~="shentong" then
             ctx.view.shentongReturnPage=ctx.pageShown
         end
-        if ctx.pageShown=="pet" and id~="pet" then M.PetUI.StopEntry() end
+        if ctx.pageShown=="pet" and id~="pet" then M.PetUI.StopEntry();M.PetUI.roster.sourceBack=nil end
         if ctx.pageShown=="town" and id~="town" then placeTownTabs(0,GEO) end
         if id~="battle" then parkPages(false) end
         ensurePage(id)
@@ -689,7 +712,7 @@ return function(M, ctx)
                             or M.RiftUI and M.RiftUI.active and M.RiftUI.active() then return false end
                         return not M.rt or M.rt.state=="advance" or M.rt.state=="stageClear" or M.rt.state=="bossReady"
                     end,
-                    back=function() M.ShowPage(ctx.view.shentongReturnPage or "battle") end,
+                    back=sourceBack and backToSource or function() M.ShowPage(ctx.view.shentongReturnPage or "battle") end,
                     bindPressFeedback=ctx.common.bindPressFeedback,
                     access=M.HeroEquipmentOptions(),
                     tip=function(s) M.ShowWarning(s,nil,nil,true) end,
@@ -697,7 +720,8 @@ return function(M, ctx)
                         if ctx.battle and ctx.battle.heroGear then require("hero_skill_battle").sync(ctx.battle) end
                         M.RefreshAll()
                     end},openSummon=="peak")
-                if openSummon=="runeSummon" and skillView.view.runeOpen then require("hero_rune_ui").summon(skillView) end
+                if sourceBack then skillView.sourcePage=openSummon end
+                if openSummon=="runeSummon" and skillView.view.runeOpen then require("hero_rune_ui").summon(skillView,nil,nil,sourceBack and backToSource) end
                 if openSummon=="resonance" and skillView.view.runeOpen then require("hero_rune_ui").book(skillView) end
                 if openSummon=="plans" or openSummon=="recommend" then
                     require("hero_skill_plans_ui").open(skillView,nil,openSummon=="recommend")
@@ -723,6 +747,7 @@ return function(M, ctx)
         local pt2 = time:GetElapsedTime()
         if id == "rank" then M.RefreshRank() end
         if id=='pet' then
+            M.PetUI.roster.sourceBack=sourceBack and backToSource or nil
             M.PetUI.OnShown()
             if openSummon=="pet" or openSummon=="petBook" then
                 require("hero_pet_ui").openTab(M.PetUI.roster,openSummon=="pet" and 2 or 3)

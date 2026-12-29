@@ -388,7 +388,7 @@ function M.open(ctx,g,feedback)
         end
         M.open(nextCtx,g,effect)
     end
-    local o=p.popup(ctx,"符文共鸣",1570)
+    local o=p.popup(ctx,"符文共鸣",1570,ctx.sourcePage=="resonance" and ctx.back or nil)
     local info=box(o,61,51,76,76,nil,0,nil,function()summary(ctx,g,true)end,"synergy_help")
     p.art(info,"phb_btn_01",38,38,57,57)
     local field=box(o,470,499,900,690,nil,0,nil,function()end)

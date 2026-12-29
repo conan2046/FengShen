@@ -254,15 +254,20 @@ function M.open(opt)
     if not v then opt.notify((W.hint(st)));return end
     M.close()
     local c={opt=opt,v=v,chosen=v.wear>0 and v.wear or W.rules.defaultSet,skins=false}
+    local function leave()
+        if current~=c then return end
+        M.close()
+        if opt.sourceBack then opt.sourceBack() end
+    end
     current=c
     c.offset=math.max(0,(c.chosen-1)//5-2)*118*1.5
     local mask=UI.Panel{id="wing_mask",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
-        zIndex=420,backgroundColor={3,3,7,193},onClick=M.close}
+        zIndex=420,backgroundColor={3,3,7,193},onClick=leave}
     c.mask=mask
     opt.root:AddChild(mask)
     local center=F.centerPage(mask)
     local p=require("hero_scroll_skin").titledCard(center,360,644,635,906,"wing_window",
-        "羽翼","wing_close",M.close,56,opt.bindPressFeedback)
+        "羽翼","wing_close",leave,56,opt.bindPressFeedback)
     local stage=put(p,UI.Panel{borderRadius=16,overflow="hidden"},317.5,220,563,300)
     Parts.im(stage,"image/ui_bg/mist_terrace.jpg",281.5,147,563,563)
     local host,play=require("hero_wing_visual").createBySet(600,347)

@@ -206,7 +206,7 @@ local function recommendations(ctx,state)
     end
     local tab=0
     list=function()
-        local p=pane(ctx,"神通推荐",981,state.back)
+        local p=pane(ctx,"神通推荐",981,ctx.sourcePage=="recommend" and ctx.back or state.back)
         for i,title in ipairs({"常规","蚀梦"}) do
             local x=303+(i-1.5)*259
             skin.tab(p,x,119,title,i-1==tab,false,243,56)
@@ -290,7 +290,7 @@ function M.open(ctx,index,showRecommended)
         commit(ctx,state,op)
     end
     if showRecommended and not require("hero_recommend").lock(st) then return recommendations(ctx,state) end
-    local p=pane(ctx,"神通方案",982)
+    local p=pane(ctx,"神通方案",982,ctx.sourcePage=="plans" and ctx.back or nil)
     for i=1,Plans.count do
         local x=303+(i-2.5)*142
         local item=book.list[tostring(i)]

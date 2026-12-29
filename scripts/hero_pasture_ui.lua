@@ -44,9 +44,9 @@ function M.close()
     old.game.RefreshHeroHome()
 end
 local function back()
-    local game=c.game
+    local game,sourceBack=c.game,c.opt.sourceBack
     M.close()
-    game.OpenHeroDestination("adventure")
+    if sourceBack then sourceBack() else game.OpenHeroDestination("adventure") end
 end
 local function help()
     local prices={}

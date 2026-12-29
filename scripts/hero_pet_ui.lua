@@ -616,7 +616,7 @@ function M.show(c)
         c.opt.notify(({"主战宠物出击，助战天赋加在主战宠物身上","点击价格招募，刷新会替换全部候选","集齐组合领奖，再升级图鉴获得属性加成"})[tab])
     end)
     local tabY=c.bottom-46
-    page.back(p,c.opt,"pet_back",c.opt.back,tabY)
+    page.back(p,c.opt,"pet_back",c.sourceBack or c.opt.back,tabY)
     for i,name in ipairs({"灵宠","招募","图鉴"}) do
         local x=tabX(i)
         page.bottomTab(p,x,tabY,name,i==tab)

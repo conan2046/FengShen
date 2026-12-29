@@ -69,7 +69,7 @@ function M.open(p,opt,position,go)
         remember()
         v=inspect()
         if key=="guide" then
-            state.faq,state.rift=false,true
+            state.faq,state.rift,state.fromQuestion=false,true,true
             draw()
             return
         end
@@ -225,8 +225,19 @@ function M.open(p,opt,position,go)
                 draw()
             end)
         end
-        if state.faq then answers(reveal) else overview() end
+        if state.faq then
+            state.fromQuestion=nil
+            answers(reveal)
+        else overview() end
     end
     draw()
+    -- 灵韵问答切到内部指引。点关闭和手动点回问答都只退一层。
+    return function()
+        if not state.fromQuestion then return false end
+        state.faq=true
+        v=inspect()
+        draw()
+        return true
+    end
 end
 return M

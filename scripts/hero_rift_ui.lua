@@ -124,7 +124,7 @@ local function back()
     local footer=put(root,UI.Panel{pointerEvents="box-none"},owner.width/2,owner.height-owner.bottom-46,720,78)
     require("hero_fullscreen").back(footer,owner.opt,"rift_back",function()
         if current~=owner or owner.root~=root or owner.busy then return end
-        if current.page=="main" then M.close() else draw("main") end
+        if current.page=="main" or (owner.opt.sourceBack and owner.opt.sourcePage==current.page) then M.close() else draw("main") end
     end,39)
 end
 local function instructions(title,sections,actions,onClose)
@@ -332,7 +332,7 @@ local function shop(c,offset)
     end
     -- 确认页沿用打开时的周次与报价，跨周返回列表时重新读取。
     local week=Q.view(c.st,B.day(),true).r.current
-    local p=modal("秘境商店",940)
+    local p=modal("秘境商店",940,c.opt.sourceBack and c.opt.sourcePage=="riftShop" and M.close or nil)
     local balance=R.balance(c.st,F.rule.token)
     D.wallet(p,F.rule.token,323,106,balance,"rift_shop_balance")
     local pitch=120
@@ -1047,7 +1047,8 @@ main=function(c,p)
     end
     local function autoPanel()
         if remaining()>0 and v.amount<1 then ticketSources(c);return end
-        require("hero_rift_auto_ui")(c,{modal=modal,action=action,dismiss=dismiss,notify=notify,
+        local exit=c.opt.sourceBack and c.opt.sourcePage=="riftAuto" and M.close or dismiss
+        require("hero_rift_auto_ui")(c,{modal=modal,action=action,dismiss=exit,notify=notify,
             tap=tap,remaining=remaining,countdown=countdown,start=start,gifts=giftPanel,
             activate=function()dismiss();watchVideo(c,"rift_auto")end},selected,count,gifts)
     end

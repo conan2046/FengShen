@@ -332,7 +332,9 @@ local function follow(route,id,opt,selectRoute)
     end
     local game=require("gameui")
     local options=game.HeroEquipmentOptions()
+    local back=route.back
     local function refresh() game.RefreshHeroHome();game.RefreshPetRedDot() end
+    local function open(page,key) game.OpenHeroDestination(page,key,nil,back) end
     -- 以实际挂载的页面为准。仅查 package.loaded 可能漏掉来源弹窗，返回时会露出旧页面。
     if options.root:FindById("mount_screen") then require("hero_mount_ui").closeForSource() end
     if options.root:FindById("relic_main") then require("hero_relic_ui").closeForSource() end
@@ -340,32 +342,36 @@ local function follow(route,id,opt,selectRoute)
     if options.root:FindById("spirit_main") then require("hero_spirit_ui").close() end
     game.ShowPage("battle")
     if page=="battle" then
-        if not route.stage then options.go(route) end
+        if back then game.ActivityUI.returnToAssistant(back)
+        elseif not route.stage then options.go(route) end
     elseif page=="buffs" then game.OnAdBtn()
     elseif page=="speed" then options.notify("点击征战加速按钮，选择视频加速档","info")
-    elseif page=="summon" then game.ShowPage("skill","runeSummon")
-    elseif petPages[page] then game.ShowPage("pet",page)
+    elseif page=="summon" then game.ShowPage("skill","runeSummon",nil,back)
+    elseif petPages[page] then game.ShowPage("pet",page,nil,back)
     elseif page=="seek" then require("hero_relic_ui").open(options,refresh,2)
     elseif page=="mount" then
-        require("hero_mount_ui").open(options,refresh,function()game.OpenHeroDestination("library")end)
+        require("hero_mount_ui").open(options,function(leaving)
+            refresh()
+            if back and not leaving then back() end
+        end,function()open("library")end)
     elseif page=="power" or page=="powerTrain" then
         game.SpiritUI=require("hero_spirit_ui")
         game.SpiritUI.open(options,refresh,page=="power" and "salvage" or nil)
     elseif page=="compose" or page=="gift" then
         game.WarehouseUI=require("hero_warehouse_ui")
         game.WarehouseUI.open(options,refresh,refresh,nil,page=="compose" and id or nil,route.gift)
-    elseif daily[page] then require("hero_daily_ui").open(daily[page])
-    elseif activities[page] then game.ActivityUI.fromSource(page)
-    elseif page=="equipmentGems" then game.OpenHeroDestination(page,"merge")
-    elseif page=="normal" then game.OpenHeroDestination("rift","normal")
-    elseif page=="season" then game.OpenHeroDestination("rift","season")
-    elseif page=="greed" then game.OpenHeroDestination("abyss","greed")
-    elseif page=="huntRewards" then game.OpenHeroDestination("library","huntRewards")
-    elseif page=="sage" then game.OpenHeroDestination("library","sage")
-    elseif page=="rift" and route.video then game.OpenHeroDestination("rift","ticket")
+    elseif daily[page] then require("hero_daily_ui").open(daily[page],back)
+    elseif activities[page] then game.ActivityUI.fromSource(page,back)
+    elseif page=="equipmentGems" then open(page,"merge")
+    elseif page=="normal" then open("rift","normal")
+    elseif page=="season" then open("rift","season")
+    elseif page=="greed" then open("abyss","greed")
+    elseif page=="huntRewards" then open("library","huntRewards")
+    elseif page=="sage" then open("library","sage")
+    elseif page=="rift" and route.video then open("rift","ticket")
     elseif page=="vault" or page=="hunt" or page=="riftAuto" or page=="riftShop" then
-        game.OpenHeroDestination("rift",page)
-    else game.OpenHeroDestination(page) end
+        open("rift",page)
+    else open(page) end
 end
 
 -- 条件链接沿用道具途径的关页顺序。点击时重新判断，不把查看链接变成领取或挑战。
@@ -391,9 +397,10 @@ resolve=function(page)
     return page
 end
 
-function M.go(page)
+function M.go(page,back)
     local target,reason=resolve(page)
-    if target then follow({page=target,shared=true,stage=true}) end
+    if target then follow({page=target,shared=true,stage=true,back=back})
+    elseif back then back() end
     if reason then require("gameui").ShowWarning(reason,nil,nil,true) end
 end
 

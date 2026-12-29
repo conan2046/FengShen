@@ -13,13 +13,14 @@ local Battle=require("hero_gear_battle")
 local put,word,rect,ink=D.put,D.word,D.rect,D.ink
 local M={}
 local opt,mask,alert,page,openedDay,timeLabel,elapsedDay
-local manualUpdate,sevenUpdate,alchemy,rewardUpdate
+local manualUpdate,sevenUpdate,alchemy,rewardUpdate,pageBack
 local function state() return GD.main.heroResources end
 local function dismiss()
     if alert then alert:Destroy();alert=nil end
 end
 function M.active() return mask~=nil end
 function M.close()
+    pageBack=nil
     dismiss()
     if alchemy then alchemy.close();alchemy=nil end
     if mask then
@@ -28,6 +29,13 @@ function M.close()
         mask=nil
     end
     timeLabel,page,manualUpdate,sevenUpdate,rewardUpdate=nil,nil,nil,nil,nil
+end
+
+-- 只有玩家退出时才回来源。重绘、换页和销毁旧角色不应唤起助手。
+local function exitPage()
+    local back=pageBack
+    M.close()
+    if back then back() end
 end
 
 local function window(title,w,h,id,close,layer)
@@ -63,7 +71,7 @@ local function claim(owner,req,scroll)
     if not ok then opt.notify(result);return end
     if result.duplicate then return end
     if page=="online" then rewardUpdate(state().activity)
-    else M.open(opt,page,scroll and select(2,scroll:GetScroll())) end
+    else M.open(opt,page,scroll and select(2,scroll:GetScroll()),pageBack) end
     Award.enqueue(opt.root,true,result)
 end
 
@@ -183,7 +191,7 @@ local function remaining()
 end
 local function attendance()
     local p
-    mask,p=window("七日签到",635,906,"attendance",M.close,420)
+    mask,p=window("七日签到",635,906,"attendance",exitPage,420)
     local owner=mask
     local days,today,cycle=Activity.calendar(state())
     elapsedDay=today
@@ -270,7 +278,7 @@ function M.sync()
         local ok,err=syncDay(day)
         if not ok then return false,err end
     end
-    if mask and openedDay~=day and not manualUpdate and not alchemy then M.open(opt,page) end
+    if mask and openedDay~=day and not manualUpdate and not alchemy then M.open(opt,page,nil,pageBack) end
     if alchemy then alchemy.refresh() end
     if timeLabel then timeLabel:SetText(remaining()) end
     if page=="online" then M.refreshRewards() end
@@ -280,7 +288,7 @@ end
 
 function M.open(options,name,offset,back)
     M.close()
-    opt,page,openedDay=options,name,Battle.day()
+    opt,page,openedDay,pageBack=options,name,Battle.day(),back
     if not state().activity or Activity.needsSync(state(),openedDay) then
         opt.notify("活动日期已变化，请稍后重试")
         if back then back() end
@@ -288,7 +296,7 @@ function M.open(options,name,offset,back)
     end
     if name=="online" then
         local p
-        mask,p=window("在线奖励",610,932,"online",M.close,420)
+        mask,p=window("在线奖励",610,932,"online",exitPage,420)
         local owner=mask
         local function active()
             return mask==owner and not opt.root.heroItemDetail and not opt.root.heroItemAccess and not Award.isOpen(opt.root)
@@ -320,42 +328,48 @@ function M.open(options,name,offset,back)
             if result.duplicate then return false end
             Award.enqueue(opt.root,true,result)
             return owner==mask
-        end,M.close)
+        end,exitPage)
     elseif name=="assistant" then
         local guide=require("hero_assistant_ui")
         if not guide.available(state()) then return end
-        local p
-        mask,p=window("玩法助手",664,1118,"assistant",M.close,420)
+        local p,backToQuestion
+        mask,p=window("玩法助手",664,1118,"assistant",function()
+            if not backToQuestion or not backToQuestion() then exitPage() end
+        end,420)
         local owner=mask
         local optionsAtOpen=opt
-        guide.open(p,opt,offset,function(target,position)
+        backToQuestion=guide.open(p,opt,offset,function(target,position)
             if owner~=mask then return end
             M.close()
-            local function resume() M.open(optionsAtOpen,"assistant",position) end
             local game=require("gameui")
+            local player=GD.main
+            local function resume()
+                if not player or GD.main~=player or game.HeroEquipmentOptions().root~=optionsAtOpen.root then return end
+                player=nil
+                M.open(optionsAtOpen,"assistant",position,back)
+            end
             if target=="alchemy" then M.open(optionsAtOpen,"alchemy",nil,resume)
             elseif target=="warehouse" then
                 game.WarehouseUI=require("hero_warehouse_ui")
                 game.WarehouseUI.open(optionsAtOpen,resume,game.RefreshPetRedDot)
             elseif target=="power" or target=="refine" or target=="forge" or target=="train" then
                 game.SpiritUI=require("hero_spirit_ui")
-                game.SpiritUI.open(optionsAtOpen,function()game.RefreshHeroHome();resume()end,target)
+                game.SpiritUI.open(optionsAtOpen,function()game.RefreshHeroHome();resume()end,target,true)
             elseif target=="marks" or target=="markMastery" or target=="rebuild" then
                 game.OpenHeroDestination("marks",target,nil,resume)
             elseif target=="skill" or target=="rune" or target=="passive" or target=="plans"
                 or target=="peak" or target=="resonance" or target=="recommend" then
-                game.ShowPage("skill",target)
+                game.ShowPage("skill",target,nil,resume)
             elseif target=="relic" then
                 require("hero_relic_ui").open(optionsAtOpen,function()
                     game.RefreshHeroHome();game.RefreshPetRedDot();resume()
                 end)
-            elseif target=="profile" then game.OpenHeroDestination("profile","title")
-            elseif target=="equipmentGems" then game.OpenHeroDestination(target)
-            elseif target=="scrolls" then game.OpenHeroDestination("library","scrolls")
-            elseif target=="duobao" or target=="parts" or target=="array" then game.OpenHeroDestination("duobao",target)
-            elseif target=="petGrowth" then game.ShowPage("pet","petTrain")
-            elseif target=="trinket" then Access.go("mount")
-            else Access.go(target)
+            elseif target=="profile" then game.OpenHeroDestination("profile","title",nil,resume)
+            elseif target=="equipmentGems" then game.OpenHeroDestination(target,nil,nil,resume)
+            elseif target=="scrolls" then game.OpenHeroDestination("library","scrolls",nil,resume)
+            elseif target=="duobao" or target=="parts" or target=="array" then game.OpenHeroDestination("duobao",target,nil,resume)
+            elseif target=="petGrowth" then game.ShowPage("pet","petTrain",nil,resume)
+            else Access.go(target=="trinket" and "mount" or target,resume)
             end
         end)
         return
@@ -394,7 +408,7 @@ function M.open(options,name,offset,back)
         if not event.visible(state()) then return end
         if name=="arrival" then require("ui_atlas_images").prefetch({"hero_seven","duobao"}) end
         local p
-        mask,p=window(event.name,720,1280,name,M.close,420)
+        mask,p=window(event.name,720,1280,name,exitPage,420)
         local owner=mask
         local function ready()
             return owner==mask and not alert and not opt.root.heroItemDetail and not opt.root.heroItemAccess and not Award.isOpen(opt.root)
@@ -414,14 +428,14 @@ function M.open(options,name,offset,back)
             local ok,result=submit(req)
             if not ok then opt.notify(result);return false end
             if result.duplicate then return false end
-            if not event.visible(state()) then M.close() end
+            if not event.visible(state()) then exitPage() end
             Award.enqueue(opt.root,true,result)
             return owner==mask
         end,event)
     elseif name=="manual" then
         if not Activity.manualVisible(state().manual) then return end
         local p
-        mask,p=window("封神秘典",610,864,"manual",M.close,420)
+        mask,p=window("封神秘典",610,864,"manual",exitPage,420)
         local owner=mask
         manualUpdate=require("hero_manual_ui").open(p,opt,submitManual,function()return owner==mask end)
         M.refreshManual()

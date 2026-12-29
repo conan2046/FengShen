@@ -38,11 +38,17 @@ function M.close()
     c.mask:Destroy()
     for _,k in ipairs({"music","sfx"}) do Audio.PreviewVolume(k,Audio.Volume(k)) end
 end
+local function leave()
+    if not current then return end
+    local back=current.opt.sourceBack
+    M.close()
+    if back then back() end
+end
 local function window(c,title,v)
     unmount(c)
     c.list=nil
     c.root:ClearChildren()
-    local p=Blue.floatingCard(c.root,360,640,636,924,"profile_window",title,"profile_close",M.close,c.opt.bindPressFeedback)
+    local p=Blue.floatingCard(c.root,360,640,636,924,"profile_window",title,"profile_close",leave,c.opt.bindPressFeedback)
     local count=#P.kinds+1
     for i=1,count do
         local key=i==1 and "personal" or P.kinds[i-1]
@@ -257,7 +263,7 @@ end
 function M.open(opt,tab)
     if current then return end
     local root=UI.Panel{id="profile_overlay",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
-        zIndex=170,backgroundColor={3,3,7,184},onClick=M.close}
+        zIndex=170,backgroundColor={3,3,7,184},onClick=leave}
     opt.root:AddChild(root)
     current={mask=root,root=F.centerPage(root),opt=opt}
     if tab=="title" then wardrobe(current,"title") else info(current) end
