@@ -11,7 +11,7 @@ return function(M, ctx)
     -- 旧存档仍可触发自动合成。保留数据结算，不依赖背包控件。
     function M.FlushAutoSynthesis()
         local run=GD.session.run
-        if ctx.battleTestActive or not run or not run.autoSynthDirty then return end
+        if not run or not run.autoSynthDirty then return end
         GD.TryAutoSynthesize(run,"skill",ctx.synthRng)
         GD.TryAutoSynthesize(run,"gem",ctx.synthRng)
         run.autoSynthDirty=nil
@@ -53,7 +53,7 @@ return function(M, ctx)
         --   即时制 → M.Realtime.DATA（玩法表物理副本，回合制改平衡不污染它）；
         --   回合制 → nil（内核缺省回落 gamedata 原表）。
         -- BindBattleEvents / 渲染 / HUD 只认 battle 变量，两模式同一内核、行为同构。
-        local useRt = M.realtimeMode() and GD.session.mode == "main" and not ctx.battleTestActive
+        local useRt = M.realtimeMode() and GD.session.mode == "main"
         ctx.battle = Battle.new(GD.session.run, useRt and M.Realtime.DATA or nil)
         ctx.battle:applyPassives()
         M.BindBattleEvents()
@@ -105,7 +105,6 @@ return function(M, ctx)
             M.ShowWarning("还在竞技场挑战中", nil, nil, true)
             return
         end
-        if battleTestActive then M.StopBattleTest() end
         local snapshot = ArenaSnapshot.capture(GD.session.run, GD)
         local left, leftError = ArenaSnapshot.toRun(snapshot, GD)
         local right, rightError = ArenaSnapshot.toRun(snapshot, GD)

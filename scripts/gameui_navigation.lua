@@ -16,10 +16,6 @@ return function(M, ctx)
 
     local buildPage={
         rank=ctx.ranking.buildRankPage,
-        battle_test=ctx.simulation.buildBattleTestPage,
-        battle_test_scenarios=ctx.simulation.buildBattleTestScenarioPage,
-        battle_test_custom=ctx.simulation.buildBattleTestCustomPage,
-        auto_push_settings=ctx.settings.buildAutoPushSettingsPage,
     }
     function api.resetPages()
         ctx.pageShown=nil
@@ -57,8 +53,7 @@ return function(M, ctx)
         if parked then return end
         parked={stage=stage}
         local pages={}
-        for _,id in ipairs({"pet","rank",
-            "battle_test","battle_test_scenarios","battle_test_custom","auto_push_settings"}) do
+        for _,id in ipairs({"pet","rank"}) do
             local page=view["page_"..id]
             if page then pages[page]=true end
         end
@@ -75,7 +70,7 @@ return function(M, ctx)
     -- 底部页签
     -- ============================================================================
     function M.UsesHeroGear()
-        return GD.session.mode=="main" and not ctx.battleTestActive and GD.main and GD.main.heroResources
+        return GD.session.mode=="main" and GD.main and GD.main.heroResources
             and GD.main.heroResources.gear~=nil and M.realtimeMode()
     end
 
@@ -374,14 +369,8 @@ return function(M, ctx)
                 if ctx.battle and ctx.battle.heroGear then require("hero_skill_battle").sync(ctx.battle) end
                 M.RefreshHeroHome()
             end
-            opt.mountSettings=function(parent)
-                ensurePage("auto_push_settings")
-                return ctx.settings.mountSettings(parent)
-            end
-            opt.copyId=function()
-                ensurePage("auto_push_settings")
-                ctx.settings.copyId()
-            end
+            opt.mountSettings=ctx.settings.mountSettings
+            opt.copyId=ctx.settings.copyId
             M.ProfileUI.open(opt,key)
         elseif id=="equipmentGems" and M.UsesHeroGear() then
             local opt=M.HeroEquipmentOptions()
@@ -539,7 +528,7 @@ return function(M, ctx)
 
     function M.GMAddEquipmentFixture()
         if not CloudSave.IsLocalPreview() or not CloudSave.IsGM() or not GD.main
-            or GD.session.mode~='main' or ctx.battleTestActive then return false end
+            or GD.session.mode~='main' then return false end
         local previous=GD.main.equipmentState
         local fixture,reason=require('local_equipment_fixture').Create(previous)
         if not fixture then ctx.common.gameToast(reason or '生成测试装备失败',{variant='warning'});return false end
@@ -558,7 +547,7 @@ return function(M, ctx)
 
     -- GM：给英雄资源账本加灵晶（测试期入口）。
     function M.GMAddCrystals(amount)
-        if not CloudSave.IsGM() or GD.session.mode~='main' or ctx.battleTestActive then return false end
+        if not CloudSave.IsGM() or GD.session.mode~='main' then return false end
         local save=require("hero_resource_save")
         local rules=require("hero_resources_config").rules
         local ok,newSection=pcall(function()
@@ -613,8 +602,8 @@ return function(M, ctx)
 
     function M.ShowPage(id,openSummon,preparingHome)
         -- 历史页名仍可能来自返回路径，统一回到可用页面。
-        if id=="bag" or id=="monster_atlas" or id=="gem" then id="battle" end
         if id=="skill_tree" or id=="evolution" then id="skill" end
+        if id~="battle" and id~="attr" and id~="skill" and not buildPage[id] then id="battle" end
         -- 首次排版发生在加载遮罩下，只有玩家主动切页时才取消等待。
         if not preparingHome then Loading.cancel() end
         if M.WarehouseUI then M.WarehouseUI.close() end
@@ -669,7 +658,6 @@ return function(M, ctx)
         elseif id=="shentong" then title,groups="神通",{"hero_skills"} end
         if groups and Loading.wait(ctx.view.root,title,groups,function() M.ShowPage(id,openSummon) end) then return end
         local pt0 = time:GetElapsedTime()
-        if ctx.battleTestActive and id ~= "battle_test" then M.StopBattleTest() end
         if id ~= ctx.pageShown then
             M.CloseSkillTip()
             if ctx.pageShown=="battle" then M.ClearDropFlights() end
@@ -720,7 +708,7 @@ return function(M, ctx)
             end
         end
         if ctx.view.equipArea then M.LayoutHome(id) end
-        for _,pid in ipairs({"battle","attr","pet","rank","battle_test","battle_test_scenarios","battle_test_custom","auto_push_settings"}) do
+        for _,pid in ipairs({"battle","attr","pet","rank"}) do
             if ctx.view["page_" .. pid] then
                 ctx.view["page_" .. pid]:SetVisible(pid == id)
             end
@@ -743,13 +731,6 @@ return function(M, ctx)
     --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
         if id == "arena" then M.RefreshArena() end
     ]====]
-        if id == "battle_test" or id == "battle_test_scenarios" then M.RefreshBattleTest() end
-        if id == "battle_test_custom" then M.RefreshBattleTestCustom() end
-        -- 设置页可能停留很久，打开时先按最新累计刷一次，不必等下一秒的采样。
-        if id == "auto_push_settings" then
-            if ctx.view.refreshBuildSettings then ctx.view.refreshBuildSettings() end
-            ctx.settings.refreshTelemetryLabels()
-        end
         print(string.format("[perf] ShowPage(%s) visible=%.1fms tabs=%.1fms refresh=%.1fms total=%.1fms",
             id, (pt1 - pt0) * 1000, (pt2 - pt1) * 1000,
             (time:GetElapsedTime() - pt2) * 1000, (time:GetElapsedTime() - pt0) * 1000))

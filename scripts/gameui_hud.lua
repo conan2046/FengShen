@@ -117,22 +117,12 @@ return function(M, ctx)
         local btnSpec = {
             { img = 'image/fengshen_ui/hud_speed.png', fn = function() M.OnSpeedBtn() end, key = "speedBtn" },
             { img = A.ui_ad,     fn = function() M.OnAdBtn() end },
-            { img = 'image/fengshen_ui/hud_settings.png', fn = function()
-                if ctx.pageShown == "auto_push_settings" then
-                    local destination = ctx.view.settingsReturnPage or "attr"
-                    M.ShowPage(destination)
-                else
-                    ctx.view.settingsReturnPage = ctx.pageShown
-                    M.ShowPage("auto_push_settings")
-                end
-            end },
         }
         local buttonLeft, buttonSize, buttonStride = 12, 84, 92
         ctx.view.hudButtonBounds = { left = buttonLeft, top = btnY,
-            width = buttonSize + 2 * buttonStride, height = buttonSize }
+            width = buttonSize + (#btnSpec-1)*buttonStride, height = buttonSize }
         ctx.view.combatButtons={}
-        local function addButton(i)
-            local b=btnSpec[i]
+        for i,b in ipairs(btnSpec) do
             local btn = UI.Panel { position = "absolute", left = buttonLeft + (i - 1) * buttonStride,
                 top = btnY, width = buttonSize, height = buttonSize,
                 backgroundImage = b.img, backgroundFit = "contain", pointerEvents = "auto" }
@@ -147,11 +137,6 @@ return function(M, ctx)
                 btn:AddChild(ctx.view.speedValue)
             end
             top:AddChild(btn)
-        end
-        addButton(1)
-        addButton(2)
-        function ctx.view.ensureSettingsButton()
-            if not ctx.view.combatButtons[3] then addButton(3) end
         end
         local gm=ctx.common.showGmSettings() and require("cloudsave").IsGM()
         ctx.view.autoStatsLabel,ctx.view.localGmSpeedLabel=nil,nil
@@ -324,7 +309,7 @@ return function(M, ctx)
 
     -- 以常驻养成面板为口径，排除关卡临时 Buff。
     function M.TrackCombatPower()
-        if not ctx.view.root or not ctx.battle or not ctx.battle.run or not ctx.battle.player or ctx.battleTestActive then
+        if not ctx.view.root or not ctx.battle or not ctx.battle.run or not ctx.battle.player then
             M.powerBattle=nil; M.powerRun=nil
             return
         end
@@ -415,15 +400,9 @@ return function(M, ctx)
 
     function M.RefreshTopImmediate(periodic)
         if not periodic and ctx.view.roomProgress then ctx.view.roomProgress:sync(M.rt) end
-    --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
-        local run = ((battleTestActive or arenaTestActive) and battle and battle.run) or GD.session.run
-    ]====]
-        local run = (ctx.battleTestActive and ctx.battle and ctx.battle.run) or GD.session.run
+        local run = GD.session.run
         if not run or not ctx.battle then return end
         if not periodic then M.RefreshSkillRedDot() end
-    --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
-        local showHelp = not battleTestActive and not arenaTestActive and GD.session.mode == "main"
-    ]====]
         if not periodic then M.RefreshFpsLayout() end
         local displayLayer = run.layer
         -- 本层总波数 = Layer.waveIds 数组长度（同一层内固定，不读全局常量）
@@ -476,10 +455,7 @@ return function(M, ctx)
     end
     function M.RefreshTasks()
         if not ctx.view.taskRows then return end
-    --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
-        local visible = GD.session.mode == "main" and not battleTestActive and not arenaTestActive and GD.TaskVisible() or {}
-    ]====]
-        local visible = GD.session.mode == "main" and not ctx.battleTestActive and GD.TaskVisible() or {}
+        local visible = GD.session.mode == "main" and GD.TaskVisible() or {}
         -- 自动领奖仍按原时钟读取最新任务。战斗中跳过隐藏的旧任务栏布局。
         if ctx.view.updateHomeTask and M.CollectingBattleView() then
             for i,row in ipairs(ctx.view.taskRows) do row.item=visible[i] end
@@ -597,7 +573,7 @@ return function(M, ctx)
         local stride, groupWidth = size + 8, size * 3 + 16
         for _, entry in ipairs(ctx.view.adBuffIcons) do
             local sec = GD.AdBuffSeconds(entry.kind)
-            local visible = GD.session.mode == "main" and not ctx.battleTestActive and sec > 0
+            local visible = GD.session.mode == "main" and sec > 0
             state = state .. (visible and "1" or "0")
             entry.widget:SetVisible(visible)
             if visible then

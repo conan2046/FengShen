@@ -119,7 +119,7 @@ return function(M, ctx)
         end
         local section=GD.main and GD.main.heroResources
         local panel=ctx.view.heroPreview
-        if not panel and section and section.version=="2" and not ctx.battleTestActive
+        if not panel and section and section.version=="2"
             and GD.session.run and GD.session.run.mode=="main" then
             if ctx.view.heroSnapshot~=section or ctx.view.heroPets~=GD.main.pets or ctx.view.heroFormation~=(GD.main.pets and GD.main.pets.formation) then
                 local state=require("hero_resource_save").read(GD.main)
@@ -157,10 +157,10 @@ return function(M, ctx)
             ctx.view.stage:AddChild(ctx.view.page_attr)
         end
         ctx.view.page_attr:SetVisible(true)
-        local run = (ctx.battleTestActive and ctx.battle and ctx.battle.run) or GD.session.run
+        local run = GD.session.run
         if not run then return end
         local buildSettings = GD.main and GD.main.autoBuildSettings
-        local autoBuildEnabled = not ctx.battleTestActive and buildSettings ~= nil
+        local autoBuildEnabled = buildSettings ~= nil
             and buildSettings.userSelected == true
             and buildSettings.selectedBuildId ~= nil and buildSettings.selectedBuildId ~= ""
         local realtimeEquipment = M.EquipmentEnabled() and M.rt ~= nil and run.mode == 'main'
@@ -171,7 +171,7 @@ return function(M, ctx)
             stats=ctx.battle:playerStats()
         else
             stats=GD.computeFinals(run.alloc, ctx.battle and ctx.battle.run == run and ctx.battle.playerBuff or nil)
-            if run.mode == "main" and not ctx.battleTestActive then
+            if run.mode == "main" then
                 if GD.AdBuffSeconds("health") > 0 then stats.hp = (stats.hp or 0) * 1.5 end
                 if GD.AdBuffSeconds("defense") > 0 then stats.def = (stats.def or 0) * 1.5 end
             end

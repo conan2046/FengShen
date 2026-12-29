@@ -70,7 +70,6 @@ ctx.autoWaveDamage = 0
 ctx.autoWaveDamagePerRound = GD.main and GD.main.autoPushStats
     and GD.main.autoPushStats.lastWaveDamagePerRound or 0
 
-ctx.battleTestActive = false
 --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
 local arenaTestActive = false
 local arenaFinishDelay = nil
@@ -104,7 +103,6 @@ require("gameui_attributes")(M, ctx)
 require("gameui_skill_tips")(M, ctx)
 require("gameui_skill_slots")(M, ctx)
 require("gameui_settings")(M, ctx)
-require("gameui_simulation")(M, ctx)
 require("gameui_ranking")(M, ctx)
 require("gameui_navigation")(M, ctx)
 require("gameui_battlefield")(M, ctx)
@@ -169,7 +167,7 @@ function M.PrepareLayer()
     ctx.bindBattleStage(stage)
     stage:AddChild(ctx.hud.buildTopBattle())
     GD.onSkillBookGranted = function(run, equippedSlot)
-        if ctx.battleTestActive or run ~= GD.session.run then return end
+        if run ~= GD.session.run then return end
         if equippedSlot and ctx.battle then
             ctx.battle:applyPassives()
             ctx.battle:syncUnlockedSkillStates()
