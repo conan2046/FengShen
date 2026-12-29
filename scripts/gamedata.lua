@@ -930,8 +930,8 @@ function M.LoadSaves(isGM)
                 and Builds.byId[savedAutoBuild.selectedBuildId] and savedAutoBuild.selectedBuildId or "",
             userSelected = savedAutoBuild.userSelected == true,
         },
-        cloudSaveMode = savedSettings.cloudSaveMode == "kill" and "kill"
-            or (savedSettings.cloudSaveMode == "layer" and "layer" or "wave"),
+        -- 旧档的逐怪同步与未设置的账号统一使用每波同步。
+        cloudSaveMode = savedSettings.cloudSaveMode == "layer" and "layer" or "wave",
         battleSpeedIndex = math.max(1, math.min(#M.cfg.speedRules,
             math.floor(tonumber(savedSettings.battleSpeedIndex) or 1))),
         normalBattleSpeedIndex = math.max(1, math.min(#M.cfg.speedRules,

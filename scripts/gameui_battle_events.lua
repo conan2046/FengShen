@@ -81,10 +81,6 @@ return function(M, ctx)
                 GD.main.autoPushStats = stats
                 stats.kills = (stats.kills or 0) + 1
                 GD.RequestCombatSave(ctx.battle.run)
-                if GD.main.cloudSaveMode == "kill" then
-                    if M.rt and M.frameRefreshPending then M.frameRefreshPending.combatSync = GD.main
-                    else CloudSave.Push("auto") end
-                end
                 ctx.settings.refreshAutoStatsHud()
             end
             ctx.simulation.appendBattleTestLog("击败 " .. m.name)
