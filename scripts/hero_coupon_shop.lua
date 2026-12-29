@@ -29,8 +29,26 @@ function M.canClaim(st,day)
     return M.remaining(st)==0 and M.left(st,listed[M.freeId],day)>0
 end
 
-function M.price(id)
-    return assert(listed[id],"商品暂未开放").price
+-- 同一商品整单折券，保留原货币价格用于折扣展示和批量计算。
+local safe=9007199254740991
+function M.price(id,quantity)
+    local row=assert(listed[id],"商品暂未开放")
+    local n=quantity==nil and 1 or quantity
+    assert(type(n)=="number" and math.tointeger(n) and n>=1
+        and n<=safe//math.max(1,row.sourcePrice),"购买数量无效")
+    if row.sourcePrice==0 then return 0 end
+    return math.max(1,row.sourcePrice*math.tointeger(n)//C.marketRates[row.sourceToken])
+end
+
+function M.maxQuantity(id,owned,remaining,count)
+    local row=assert(listed[id],"商品暂未开放")
+    local limit=math.min(remaining or safe,safe//count,safe//math.max(1,row.sourcePrice))
+    if row.sourcePrice==0 then return limit end
+    if owned<1 then return 0 end
+    -- 截断后的券价不超过余额，即原币总额严格小于 (余额+1)×汇率。
+    local unit=C.marketRates[row.sourceToken]
+    if owned>=safe//unit then return limit end
+    return math.min(limit,((owned+1)*unit-1)//row.sourcePrice)
 end
 
 function M.validate(st,validDay)
@@ -57,25 +75,23 @@ function M.validate(st,validDay)
     if x.weeklyCounts then check(x.weeklyCounts,2) end
 end
 
-function M.quote(st,id,day)
+function M.quote(st,id,day,quantity)
     local row=assert(listed[id],"商品暂未开放")
     -- 玄门钥同时配置了赛季奖励，常规货架只读非赛季的固定掉落。
     local grants=require("hero_drops").fixed({row.drop},tonumber(st.actor.profession),{season=0})
     assert(#grants==1,"藏宝阁奖励配置异常")
-    return row.price,M.left(st,row,day),grants[1]
+    return M.price(id,quantity),M.left(st,row,day),grants[1]
 end
 
 function M.exchange(st,req,change)
     assert(st.gear and M.remaining(st)==0,"藏宝阁尚未开放")
-    local price,remaining,item=M.quote(st,req.id,req.day)
+    local n=req.quantity==nil and 1 or req.quantity
+    local total,remaining,item=M.quote(st,req.id,req.day,n)
     local row=listed[req.id]
-    local n=req.quantity or 1
-    assert(type(n)=="number" and math.tointeger(n) and n>=1,"购买数量无效")
     assert(not remaining or n<=remaining,"已达限购次数")
     local balance=st.items[tostring(C.id)] or 0
-    assert(price==0 or n<=balance//price,"广告券不足")
-    local total=price*n
-    assert(req.price==total and n<=9007199254740991//item.count,"商品已变化，请重新确认")
+    assert(total<=balance,"广告券不足")
+    assert(req.price==total and n<=safe//item.count,"商品已变化，请重新确认")
     local x=st.couponShop or {first={},daily={day=req.day,counts={}}}
     assert(req.day>=x.daily.day,"藏宝阁日期无效")
     if req.day>x.daily.day then

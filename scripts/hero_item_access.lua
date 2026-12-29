@@ -96,7 +96,7 @@ local function index(job)
         end
     end
     for _,row in ipairs(require("hero_coupon_config").market) do
-        group(row.drop,"treasure","藏宝阁",row.price==0 and "每日免费" or "广告券兑换")
+        group(row.drop,"treasure","藏宝阁",row.sourcePrice==0 and "每日免费" or "广告券兑换")
     end
     for _,row in ipairs(require("hero_weekly_config").rows) do
         group(row.free,"weekly","每周赏赐","功课积分")
