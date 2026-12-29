@@ -380,7 +380,7 @@ return function(M, ctx)
                     if t<art.rage then scale=1.10+(art.rageRune==1142 and art.surge*(art.rageMax and .04 or .02) or 0) end
                     if art.spirit then scale=scale*require("hero_spirit_proc").body(art,t) end
                 end
-                Generals.sync(ctx.view,M.rt,art and art.allies)
+                Generals.sync(ctx.view,M.rt,art and art.allies,M.CreateCombatPreview)
                 local pose={left=bodyCx-fit.boxW*fit.frac*scale,top=bottom-fit.targetH*scale}
                 if scale~=(fit.artScale or 1) then
                     pose.width,pose.height=fit.boxW*scale,fit.targetH*scale

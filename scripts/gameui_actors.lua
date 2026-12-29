@@ -5,6 +5,7 @@ local A = GD.cfg.assets
 local GEO = require("gameui_layout")
 local Ride = require("ride_visual")
 local Mount = require("hero_mount")
+local Generals = require("hero_general_view")
 local W = GEO.W
 local HERO_X, HERO_W, HERO_H = GEO.HERO_X, GEO.HERO_W, GEO.HERO_H
 
@@ -407,7 +408,9 @@ return function(M, ctx)
 
     function M.SkillEffectPose(unit)
         if not unit then return end
-        if unit.__isPlayer then
+        if unit.generalSlot then
+            return Generals.effectPose(M.rt,unit)
+        elseif unit.__isPlayer then
             local fit=ctx.view.heroFit
             local cx,feet=HERO_X+HERO_W/2,GEO.heroY+HERO_H
             if fit and ctx.view.heroSpine then
