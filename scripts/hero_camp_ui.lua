@@ -20,18 +20,15 @@ local entries={
     building("relic","封神灵宝",462,1280,190,191),
 }
 
-local mapH,gap=1516*1.5,50
-local function needsScroll(tabsTop)
-    return tabsTop+gap<mapH
-end
+local mapH=1516*1.5
 
 function M.prefetch()
     require("ui_atlas_images").prefetch(M.atlases)
 end
 
 local function scene(camp,enableMousePanScroll,sh,tabsTop)
-    local scrollable=needsScroll(tabsTop)
-    local viewH=scrollable and tabsTop-gap or math.min(mapH,tabsTop)
+    local scrollable=tabsTop+50<mapH
+    local viewH=math.min(mapH,tabsTop)
     local travel=scrollable and mapH-viewH or 0
     local page=UI.Panel{id="hero_camp",width=1080,height=sh,flexShrink=0,
         overflow="hidden",backgroundColor="#B9EAF5",onClick=function()end}
@@ -47,8 +44,6 @@ local function scene(camp,enableMousePanScroll,sh,tabsTop)
         backgroundImage=art.."islands",backgroundFit="fill",overflow="hidden"}
     page:AddChild(scroll)
     scroll:AddChild(map)
-    page:AddChild(UI.Panel{id="camp_cloud",position="absolute",left=0,top=viewH-21,width=1080,height=sh-viewH+21,
-        backgroundImage=art.."cloud",backgroundFit="fill",pointerEvents="none"})
     camp.root=page
     if not scrollable then
         map.props.onClick=function()camp.select(nil)end
@@ -56,6 +51,15 @@ local function scene(camp,enableMousePanScroll,sh,tabsTop)
         return map,noop,noop,(mapH-viewH)/1.5
     end
     local idle,holding,slide=0,false,nil
+    -- 滚轮、拖动、惯性和跳转只在同一段地图内移动，不能滑出最后一行建筑。
+    local function clampY(y) return math.max(0,math.min(travel,y)) end
+    local direct=scroll.SetScrollDirect
+    function scroll:SetScroll(_,y)
+        local pos=clampY(y)
+        if pos~=y then self.state.velocityY=0 end
+        return direct(self,0,pos)
+    end
+    scroll.SetScrollDirect=scroll.SetScroll
     local function begin(ev)
         if ev and not ev:IsPrimaryAction() then return end
         scroll.state.velocityY=0
@@ -70,7 +74,7 @@ local function scene(camp,enableMousePanScroll,sh,tabsTop)
         slide={from=y,to=y<travel/2 and travel or 0,elapsed=0}
         finish()
     end
-    local button=UI.Panel{id="camp_jump",position="absolute",left=302*1.5,top=viewH-72*1.5,
+    local button=UI.Panel{id="camp_jump",position="absolute",left=302*1.5,top=viewH-90*1.5,
         width=116*1.5,height=90*1.5,onClick=jump,onPointerDown=begin,
         onPointerUp=finish,onPointerCancel=finish,onPointerLeave=finish}
     local arrow=UI.Panel{id="camp_arrow",position="absolute",left=18*1.5,top=24*1.5,
@@ -99,6 +103,7 @@ local function scene(camp,enableMousePanScroll,sh,tabsTop)
             if f>=1 then slide=nil end
         end
         local _,y=scroll:GetScroll()
+        if y~=clampY(y) then scroll:SetScroll(0,y);y=clampY(y) end
         if holding or scroll.state.isDragging or y~=previous then idle=0 else idle=idle+dt end
         previous=y
         local angle=y>=travel/2 and 180 or 0

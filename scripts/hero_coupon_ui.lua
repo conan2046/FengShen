@@ -33,7 +33,7 @@ local function buy(view,row,title)
         if view~=current then return end
         if day()~=today then view.refresh();opt.notify("已刷新今日商品");return end
         local seq=tonumber(GD.main.heroResources.sequence.couponShop or 0)+1
-        local ok,res=GD.ChangeHeroResources("couponShop",seq,{id=row.id,price=price*n,day=today,quantity=n})
+        local ok,res=GD.ChangeHeroResources("couponShop",seq,{id=row.id,price=shop.price(row.id,n),day=today,quantity=n})
         if not ok then opt.notify(tostring(res):gsub("^.-:%d+: ",""),"warning");return end
         view.changed=true
         opt.refreshAuto()
@@ -43,7 +43,7 @@ local function buy(view,row,title)
     if price==0 then pay(1);return end
     local owned=balance()
     if owned<price then return require("hero_item_access_ui").coupon(price) end
-    local limit=math.min(left or math.huge,owned//price,9007199254740991//item.count)
+    local limit=shop.maxQuantity(row.id,owned,left,item.count)
     local mask=UI.Panel{id="coupon_quantity",position="absolute",left=0,top=0,width="100%",height="100%",
         backgroundColor={16,22,28,170},zIndex=5}
     view.modal=mask
@@ -76,7 +76,7 @@ local function buy(view,row,title)
     local function set(n)
         count=math.min(limit,math.max(1,n))
         setQuantity(single and "兑换 1 份" or count)
-        total:SetText("共得 "..(item.count*count).." 个，消耗 "..(price*count).." 张广告券")
+        total:SetText("共得 "..(item.count*count).." 个，整单消耗 "..shop.price(row.id,count).." 张广告券")
     end
     local function button(id,text,x,y,small,fn)
         local b=D.button(p,"coupon_"..id,text,x,y,id=="return",fn,small)
@@ -102,12 +102,12 @@ local function card(view,line,x,row)
     p:SetStyle{pointerEvents="box-none"}
     local free=row.id==shop.freeId
     local title=require("hero_reward_view").describe(item.itemId).name
-    local discounted=row.before>price and not free
+    local discounted=row.before>row.sourcePrice and not free
     Blue.art(p,"js_bg_02",center,28,view.stride-24,39)
     put(p,D.label(title,27,"#25466B"),center+(discounted and 10 or 0),28,196,45)
     D.reward(view.layer,p,item,center,114,116,nil,"shop_item_"..row.id)
     if discounted then
-        local discount=string.format("%g折",10*price/row.before)
+        local discount=string.format("%g折",10*row.sourcePrice/row.before)
         -- 原图自带左上斜边，文字沿飘带中线排版。
         local ribbon=put(p,UI.Panel{backgroundImage="atlas:hero_town:sd_ys_02",
             backgroundFit="contain",pointerEvents="none"},43.5,42,93,90)

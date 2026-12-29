@@ -38,7 +38,7 @@ def snapshot(resources):
             continue
         name, desc, icon = names[i//100]
         product = products[r[5]]
-        require(product[8] == (product[4]+99)//100, f"广告券价不匹配 {i}")
+        require(product[8] == (product[4]+99)//100, f"原版 voucherPrice 与人民币面额不匹配 {i}")
         result["基金"].append([i,name+"基金",desc,icon,r[14],r[3],r[4],r[1],r[5],product[3],1])
     prizes = {(r[3],r[0]):r for r in rows("fundPrize")}
     missing = [i for i,j in prizes if i not in funds]

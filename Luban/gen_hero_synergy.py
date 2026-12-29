@@ -2,14 +2,15 @@
 import gzip
 import json
 from hero_workbook import ROOT, generate, require
-from hero_activity_price import coupon_price
+from hero_activity_price import CENTS_PER_COUPON, gift_cost
 
 BOOK=ROOT/"Luban/Datas/func/R-符文共鸣与坊市_HeroSynergy.xlsx"
 OUT=ROOT/"scripts/hero_synergy_config.lua"
 SHOP=ROOT/"scripts/hero_coupon_config.lua"
 SCHEMA={"共鸣组":"id exp variants","共鸣等级":"id group level need attrs extra",
         "券规则":"id nameCN cents task","券价":"id cents price","坊市":"id tab drop bonus daily",
-        "藏宝阁":"id order drop sourceToken price beforePrice period limit"}
+        "藏宝阁":"id order drop sourceToken price beforePrice period limit",
+        "藏宝阁汇率":"id perCoupon"}
 
 
 def snapshot(resources):
@@ -25,10 +26,10 @@ def snapshot(resources):
     require(all(r[0]!=item for r in rows("tItem")),"广告代金券编号冲突")
     groups=[[i,n,ids] for i,ids,n in rows("skillGroupExp")]
     prices,offers=[],[]
-    for r in rows("rechargeTableData"):
+    for r in {row[0]:row for row in rows("rechargeTableData")}.values():
         key,kind,cents=r[0],r[7],r[4]
         if cents>0:
-            prices.append([key,cents,coupon_price(key,cents,100)])
+            prices.append([key,cents,gift_cost(cents)])
         if kind not in (0,24) or not r[9] or r[20] not in ([],[0]):
             continue
         require((r[12]==0 if kind==0 else r[12]==1) and not r[15] and not r[18],"专属商品")
@@ -43,7 +44,9 @@ def snapshot(resources):
                        ("order","FallingId","tokenId","price","beforePrice","limit","limitTimes")])
     market.sort(key=lambda r:(r[1],r[0]))
     return {"共鸣组":groups,"共鸣等级":rows("newSkillGroupLevelUp"),"藏宝阁":market,
-            "券规则":[[item,"广告代金券",100,gates[32][0][1]]],"券价":prices,"坊市":offers}
+            "券规则":[[item,"广告代金券",CENTS_PER_COUPON,gates[32][0][1]]],"券价":prices,"坊市":offers,
+            # 105 按基础直充 10 暗金币/元、10 元/券。316 为单机单独约定。
+            "藏宝阁汇率":[[105,100],[316,10]]}
 
 
 def render(t):
@@ -67,24 +70,26 @@ def render(t):
             data+=f"{{need={cost},attrs={lua(list(merged.items()))}}},\n"
         data+="}},\n"
     (item,name,unit,task),=t["券规则"]
-    require(unit>0,"券面值")
+    require(unit==CENTS_PER_COUPON,"券面值")
     shop=head+f"id={item},nameCN={lua(name)},task={task},prices={{\n"
     for key,cents,price in t["券价"]:
-        require(price==coupon_price(key,cents,unit) and price>0,"券价")
+        require(price==gift_cost(cents) and price>0,"券价")
         shop+=f"[{key}]={price},\n"
     shop+="},offers={\n"
     for key,tab,drop,bonus,daily in sorted(t["坊市"]):
         require(key==152 or key in {a[0] for a in t["券价"]},"缺少券价")
         shop+=f"{{id={key},tab={tab},drop={drop},bonus={bonus},daily={daily}}},\n"
     # 原充值券价与黑市 ID 重复，两个编号空间不能混用。
-    shop+="},market={\n"
+    rates=dict(t["藏宝阁汇率"])
+    require(set(rates)=={105,316} and all(0<n<=100000 for n in rates.values()),"藏宝阁汇率无效")
+    shop+="},marketRates={"+",".join(f"[{k}]={v}" for k,v in sorted(rates.items()))+"},market={\n"
     market=sorted(t["藏宝阁"],key=lambda r:(r[1],r[0]))
     require(len(market)==23 and market[0]==[1,10,6001,0,0,0,1,1],"常规商品与每日封神石")
     for key,order,drop,token,price,before,period,limit in market:
         require(drop>0 and order>0 and key>0 and before>=price,"商品参数")
         require(key!=20 and drop!=6020 and (key==1 or (price>0 and token in (105,316))),"原货币与广告券价格")
         require((period==0 and limit==0) or (period in (1,2) and limit>0),"日周限购")
-        shop+=f"{{id={key},drop={drop},price={price},before={before},period={period},limit={limit}}},\n"
+        shop+=f"{{id={key},drop={drop},sourceToken={token},sourcePrice={price},before={before},period={period},limit={limit}}},\n"
     return {OUT:data+"}\n",SHOP:shop+"}}\n"}
 
 

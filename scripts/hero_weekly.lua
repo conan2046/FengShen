@@ -3,7 +3,9 @@ local config=require("hero_weekly_config")
 local rows=config.rows
 local cfg=require("hero_progress_config")
 local drops=require("hero_drops")
-local M={rows=rows,coupon=require("hero_coupon_config").id,price=config.couponCost}
+local coupon=require("hero_coupon_config")
+local M={rows=rows,coupon=coupon.id,price=assert(coupon.prices[config.product])}
+assert(M.price==config.couponCost,"周赏券价与商品表不一致")
 local offsets={0,31,59,90,120,151,181,212,243,273,304,334}
 
 -- 输入为账本已校验的北京时间日期。公历 0001-01-01 是周一，不经过设备时区。
