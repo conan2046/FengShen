@@ -91,6 +91,22 @@ function M.item(id)
             return item
         end
     end
+    if item.type==26 then
+        local library=require("hero_library")
+        local sage=library.token(id)
+        if sage then
+            item=copy(item)
+            item.nameCN=sage.name.."信物"
+            item.icon="image/hero_yuxu/"..library.book(sage)..".png"
+            item.displayDesc="集齐 "..sage.unlock[3].." 枚可在藏经楼邀约"..sage.name.."。"
+            for _,gift in ipairs(sage.gifts) do
+                if gift[1]==id then item.displayDesc=item.displayDesc.."结缘后赠送每枚增加 "..gift[2].." 好感。" end
+            end
+            if sage.special[1]==36 then item.displayDesc=item.displayDesc.."邀约后每天可领一个红包。" end
+            displayItems[id]=item
+            return item
+        end
+    end
     local art=artById[id]
     if not art and (item.type==3 or item.type==22) and item.nameCN=="" then
         local gifts=require("hero_gift_config")

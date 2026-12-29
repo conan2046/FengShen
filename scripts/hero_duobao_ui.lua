@@ -32,8 +32,8 @@ end
 local function tap(p,id,x,y,w,h,fn)
     return put(p,UI.Panel{id="duobao_"..id,onClick=fn},x,y,w,h)
 end
-local function btn(v,p,id,label,y,w,h,off,fn)
-    local b=tap(p,id,360,y,w,h,fn)
+local function btn(v,p,id,label,y,w,h,off,fn,x)
+    local b=tap(p,id,x or 360,y,w,h,fn)
     local buttons=require("hero_scroll_skin")
     buttons.paint(b,false,off)
     buttons.actionLabel(b,label,w/2,h/2,w-24,52,30,false,off)

@@ -131,14 +131,17 @@ function M.show(v,pulse)
         status=allSuccess and "四次全成　神像连升四阶" or "参悟成功　"..names[lv-1].." -> "..names[lv]
     elseif last==0 then status="本次未成　神像仍为 "..lv.." 阶" end
     text(p,status,360,791,307,23,last==0 and W.red or W.jade)
-    local list=L.prizes(b,lv)
+    local list=L.prizes(b,lv,v.st)
     local prev={}
-    for _,a in ipairs(L.prizes(b,last==1 and lv-1 or lv)) do prev[a[1]]=a[2] end
+    for _,a in ipairs(L.prizes(b,last==1 and lv-1 or lv,v.st)) do prev[a[1]]=a[2] end
+    local pitch=math.min(122,math.floor(610/#list))
+    local size=math.min(81,pitch-6)
     for i,a in ipairs(list) do
-        local x=360+(i-(#list+1)/2)*(#list>=7 and 89 or #list>=6 and 97 or 122)
+        local x=360+(i-(#list+1)/2)*pitch
         local gain=(a[2]-(prev[a[1]] or 0))*v.p.mult
-        D.reward(v.opt.root,p,{itemId=a[1],count=a[2]*v.p.mult},x,870,81)
-        text(p,View.describe(a[1]).name,x,927,95,17)
+        D.reward(v.opt.root,p,{itemId=a[1],count=a[2]*v.p.mult},x,870,size)
+        local label=View.describe(a[1]).name
+        text(p,label,x,927,pitch-2,math.min(17,math.floor((pitch-3)/utf8.len(label))))
         if gain>0 then
             D.rect(p,x+23,835,49,24,prev[a[1]] and W.jade or "#B65020",W.paper,9)
             text(p,prev[a[1]] and "+"..gain or "新增",x+23,835,48,16,W.paper)

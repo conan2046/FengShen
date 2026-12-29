@@ -6,7 +6,7 @@ from hero_workbook import ROOT, generate, require
 BOOK = ROOT / "Luban/Datas/func/R-藏经楼_HeroLibrary.xlsx"
 OUT = ROOT / "scripts/hero_library_config.lua"
 SCHEMA = {
-    "规则": "id openNow tasks mirror cap seconds adLimit adAmount",
+    "规则": "id openNow tasks mirror cap seconds adLimit adAmount tokenSage tokenCount",
     "书格": "id kind weight cost awards",
     "神像": "id weight width height steps awards",
     "仙师": "id name quality unlock gifts attrs passive special maxLevel",
@@ -94,6 +94,13 @@ STORIES = """子牙在渭水垂钓，等来访贤的周文王。|他随后辅佐
 玄都大法师随老子修道，常侍左右。|两教会战之时，他奉命迎送诸仙。
 太上老君骑青牛出关，手执扁拐。|面对诛仙阵，他施展一气化三清之术。""".splitlines()
 
+def extend_levels(levels):
+    """封神续表。保留原来的 200 级和已定义的被动上限。"""
+    require(len(levels)==200 and levels[-1]==[200,70500,9,[[103,10]]],"好感原表尾行变化")
+    step=levels[-1][1]-levels[-2][1]
+    require(step==1000 and all(r[1:]==[70500+(r[0]-200)*step,9,[[103,10]]] for r in levels[-40:]),"末段好感变化")
+    return levels+[[i,70500+(i-200)*step,9,[[103,10]]] for i in range(201,401)]
+
 def snapshot(folder):
     def read(name):
         return json.loads(gzip.decompress((folder/"OfflineConfig"/f"realm-{name}.bin").read_bytes()))
@@ -108,12 +115,12 @@ def snapshot(folder):
     g={**base["tGlobalConfig"]["data"],**patch.get("tGlobalConfig",{})}
     require(g["LibraryArea"]=={"row":6,"list":5},"棋盘尺寸")
     rule=[1,1,40,g["LibrarySpiritPointItemId"],g["LibrarySpiritPointMax"],g["LibrarySpiritPointRecoverTime"],
-          g["LibraryAdRecoverTimes"],g["LibraryAdRecoverItemNum"]["count"]]
+          g["LibraryAdRecoverTimes"],g["LibraryAdRecoverItemNum"]["count"],54,1]
     sizes={1:[1,1],4:[2,2],6:[2,3]}
     return {"规则":[rule],"书格":[[*r[:3],*r[4:6]] for r in rows("tSearchLibrary")],
         "神像":[[*r[:2],*sizes[r[4]],*r[5:7]] for r in rows("tStatueGrid")],
         "仙师":[[r[0],NAMES[r[0]-1],r[3],unlock(r),*r[11:15],r[16]] for r in rows("tNpcList") if not r[10]],
-        "好感":[r for r in rows("tNpcLevel") if r[0]],
+        "好感":extend_levels(sorted(r for r in rows("tNpcLevel") if r[0])),
         "生平":[[i,name,story] for i,(name,story) in enumerate(zip(NAMES,STORIES,strict=True),1)],
         "赐福":[[i,name,group] for i,(name,group) in enumerate(zip(
             ["特等奖","一等奖","二等奖","三等奖"],g["LibrarySlotsAward"],strict=True),1)]}
@@ -132,6 +139,10 @@ def render(data):
         for i,(lv,chance) in enumerate(steps):
             require(lv==steps[0][0]+i and lv<=6 and 0<=chance<=10000 and any(a[0]==lv for a in awards),"升阶配置")
     require(all(r[0]==i and r[1]>0 for i,r in enumerate(sorted(data["好感"]),1)),"好感配置")
+    require(len(data["好感"])==max(r[-1] for r in data["仙师"])==400,"好感等级未覆盖")
+    sage,count=data["规则"][0][-2:]
+    require(count>0 and [(r[0],r[3],r[7]) for r in data["仙师"] if r[7][0]==36]==
+            [(sage,[21,741,50],[36,1908,1])],"每日红包特权或信物变化")
     out=["-- 由 Luban/gen_hero_library.py 导出，请修改藏经楼源表。","return {"]
     require([(r[0],r[1]) for r in sorted(data["生平"])]==[(r[0],r[1]) for r in sorted(data["仙师"])],"生平与仙师不匹配")
     require(all(len(t.split("|"))==2 and all(0<len(line)<=24 for line in t.split("|")) for _,_,t in data["生平"]),"生平长度")

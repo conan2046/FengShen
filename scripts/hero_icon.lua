@@ -2,6 +2,10 @@
 local UI=require("urhox-libs/UI")
 return function(sheet,cell,side)
     if sheet=="rewards" then
+        if type(cell)=="string" and cell:match("^image/hero_yuxu/book_%w+%.png$") then
+            return UI.Panel{width=side,height=side,flexShrink=0,pointerEvents="none",
+                backgroundFit="contain",backgroundImage=cell}
+        end
         if type(cell)=="string" and cell:match("^atlas:hero_scrolls_") then
             local group=cell:match("^atlas:([^:]+)")
             if require("hero_scroll_images").ready(group) then

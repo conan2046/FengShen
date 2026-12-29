@@ -168,6 +168,7 @@ local function draw(v,mode,pulse)
     v.mask=nil
     v.st=Save.read(GD.main)
     v.p=v.st.gear.library
+    v.packet=L.packetReady(v.st,B.now()//1000)
     v.height=(v.h-v.bottom-v.top)/1.5
     v.extra=v.height-1280
     v.page=D.put(v.layer,UI.Panel{pointerEvents="box-none"},v.w/3,v.top/1.5+v.height/2,720,v.height)
@@ -189,7 +190,9 @@ local function draw(v,mode,pulse)
                 "三倍探索时抽一次，奖励数量乘三。跳过动画时自动抽取。"},
             {"消耗与恢复","首翻前可切换三倍消耗与三倍探索奖励。",
                 "每 "..(R.seconds//60).." 分钟恢复 1 枚寻幽镜，上限 "..L.cap(v.st).." 枚。"},
-            {"仙师邀约","邀约仙师后可赠礼、升级并领取回礼。"}
+            {"仙师邀约","赠礼可提升好感，最高400级。选择赠至下级时，按当前礼物计算本次需要的份数。",
+                "神像参悟奖励每次另给1枚魔礼寿信物，三倍给3枚，满50枚或邀约后停止。",
+                "邀约魔礼寿后，每天在仙师页领一个红包，自己在洞府仓库打开可得随机金锭。北京时间零点更新。"}
         })
     end)
     local p=W.body(v,90)
@@ -311,7 +314,8 @@ function M.open(opt,game,back,source)
             if v.volume then require("hero_scroll_tasks_ui").show(v) end
         elseif v.elapsed>=1 and not v.mask then
             v.elapsed=0
-            if v.tab==1 then timers(v)
+            if v.packet~=L.packetReady(v.st,B.now()//1000) and v.tab~=3 then v.draw()
+            elseif v.tab==1 then timers(v)
             elseif v.tab==3 and v.scrollDay~=B.day() then v.draw() end
         end
     end

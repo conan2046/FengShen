@@ -3,6 +3,14 @@ local C=require("hero_library_config")
 local R=C.rules[1]
 local random=require("hero_random")
 local M={cfg=C,rule=R}
+local host=C.sages[R.tokenSage]
+local books={"c3","c1","c2","c4","a5","a3","a2","a1","a4"}
+local tokens={}
+for _,s in ipairs(C.sages) do
+    if s.unlock[1]==21 then tokens[s.unlock[2]]=s end
+end
+function M.book(s) return "book_"..books[(s.id-1)%#books+1] end
+function M.token(id) return tokens[id] end
 function M.unlocked(st)
     return st and st.gear and st.actor and (R.openNow==1 or require("hero_main_task").remaining(st,R.tasks)==0)
 end
@@ -53,32 +61,42 @@ function M.tier(a,b,c)
     if a==b and b==c then return a==1 and 1 or 2 end
     return (a==b or a==c or b==c) and 3 or 4
 end
-function M.prizes(b,lv)
+local function balance(st,id) return tonumber(st.items[tostring(id)]) or 0 end
+function M.shrineToken(st)
+    local p=st and st.gear and st.gear.library
+    if st and not (p and p.friends[tostring(host.id)]) and balance(st,host.unlock[2])<host.unlock[3] then
+        return host.unlock[2]
+    end
+end
+function M.prizes(b,lv,st)
     local list={}
     for _,v in ipairs(C.statues[b.kind].awards) do
         if v[1]==lv then list[#list+1]={v[2],v[3]} end
     end
     -- 单机高阶骑装来源。预览及实际领奖共用，不能在重复打开时另发。
     if lv>=5 then list[#list+1]={1694,1} end
+    -- 魔礼寿没有常驻信物来源。凑齐邀约数量或已邀约后，不再追加。
+    local token=M.shrineToken(st)
+    if token then list[#list+1]={token,R.tokenCount} end
     return list
 end
 
-local function balance(st,id) return tonumber(st.items[tostring(id)]) or 0 end
 local function value(a,n)
     if #a~=4 then return 0 end
     return ((a[1]*n+a[2])*n+a[3])*n+a[4]
 end
--- 特权随邀约生效，按好感表的被动档位成长。36 每日红包留待福利入口。
+-- 特权随邀约生效。每日红包为固定数量，其余按好感表的被动档位成长。
 local specials={}
 for _,s in ipairs(C.sages) do
     local kind=s.special[1]
-    if kind~=38 and kind~=36 then
+    if kind~=38 then
         specials[kind]=specials[kind] or {}
         table.insert(specials[kind],s)
     end
 end
 function M.effect(s,level)
     local a=s.special
+    if a[1]==36 then return a[3] end
     if not specials[a[1]] then return 0 end
     local row=C.levels[tonumber(level)]
     return value(a[#a],row and row.passiveLevel or 0)
@@ -94,6 +112,12 @@ function M.privilege(st,kind)
     return total
 end
 function M.cap(st) return R.cap+M.privilege(st,19) end
+function M.packetReady(st,now)
+    local p=st.gear and st.gear.library
+    if not p or M.privilege(st,36)==0 then return false end
+    local day=(now+28800)//86400
+    return day>=tonumber(p.day) and day>tonumber(p.packetDay or 0)
+end
 -- 寻幽镜与其他来源共享背包。自然恢复上限不截断已有的额外补充。
 function M.energy(st,now)
     local p=st.gear.library
@@ -119,6 +143,9 @@ function M.validate(st)
     local s=assert(C.statues[b.kind])
     assert(number(p.floor)>0 and number(p.rng,0xffffffff)>0 and (p.mult==1 or p.mult==3))
     number(p.since);number(p.day);number(p.ads,R.adLimit);number(p.skip,1)
+    if p.packetDay then
+        assert(number(p.packetDay,p.day)>0 and p.friends[tostring(host.id)],"每日红包记录无效")
+    end
     number(b.flips,60);number(b.taken,1)
     assert(number(b.x,5-s.width)>0 and number(b.y,6-s.height)>0 and #b.cells==30 and #b.tries<=4)
     for i,c in ipairs(b.cells) do
@@ -164,7 +191,7 @@ function M.dot(st)
     if require("hero_scrolls").dot(st) then return true end
     local p=st.gear.library
     if p then
-        if p.board.blessing then return true end
+        if p.board.blessing or M.packetReady(st,os.time()) then return true end
         if tonumber(p.board.taken)==0 then
             local ready=true
             for _,c in ipairs(p.board.cells) do if tonumber(c.id)==9 and tonumber(c.left)>0 then ready=false;break end end
@@ -197,6 +224,15 @@ function M.attributes(st)
     return result
 end
 
+function M.giftCount(s,f,slot,mode)
+    local nextRow=f.level<s.maxLevel and C.levels[f.level+1]
+    if not nextRow then return 0 end
+    if mode=="level" then
+        local step=s.gifts[slot][2]
+        return (nextRow.cost-f.exp+step-1)//step
+    end
+    return mode=="ten" and 10 or 1
+end
 local function friend(st,p,req,change,give)
     local row=assert(C.sages[req.id],"无效仙师")
     local k=tostring(req.id)
@@ -215,10 +251,15 @@ local function friend(st,p,req,change,give)
         for i=f.claimed+1,f.level do give(C.levels[i].awards,1) end
         f.claimed=f.level
     else
-        assert(req.op=="gift" and (req.count==1 or req.count==10),"赠礼数量无效")
+        assert(req.op=="gift","赠礼操作无效")
         local item=assert(row.gifts[req.slot])
         local cap=math.min(row.maxLevel,#C.levels)
         assert(f.level<cap,"已达当前好感上限")
+        if req.toLevel then
+            assert(req.level==f.level and req.exp==f.exp and req.count==M.giftCount(row,f,req.slot,"level"),"好感已变化，请重新确认")
+        else
+            assert(req.count==1 or req.count==10,"赠礼数量无效")
+        end
         assert(balance(st,item[1])>=req.count,"礼物不足")
         local exp=f.exp+req.count*item[2]
         while f.level<cap and exp>=C.levels[f.level+1].cost do
@@ -326,7 +367,7 @@ function M.apply(st,req,change)
             result.success=b.tries[#b.tries]==1
         elseif op=="take" then
             assert(b.taken==0 and #b.tries==4,"请先完成四次参悟")
-            give(M.prizes(b,M.stage(b)),p.mult)
+            give(M.prizes(b,M.stage(b),st),p.mult)
             b.taken=1
             if qualifies(b) then b.blessing=1 end
         else
@@ -336,7 +377,13 @@ function M.apply(st,req,change)
             newFloor(p,rng)
         end
     else
-        friend(st,p,req,change,give)
+        if op=="packet" then
+            assert(req.day==os.date("!%Y-%m-%d",now+28800) and M.packetReady(st,now),"今日红包不可领取")
+            give({{host.special[2],M.privilege(st,36)}},1)
+            p.packetDay=day
+        else
+            friend(st,p,req,change,give)
+        end
     end
     local after=balance(st,R.mirror)
     p.since=after>=M.cap(st) and 0 or (wait==0 and now or math.max(p.since,now+wait-R.seconds))

@@ -60,7 +60,7 @@ channel("greed","贪婪深渊","击破宝箱",{121,242,2000006,2007511,2007512,2
 channel("normal","普通秘境","免费钥匙",{116})
 channel("season","蚀梦秘境","免费钥匙",{2000001})
 channel("arena","封神擂台","挑战与排名",{101,105,108,109,111,115,128})
-channel("arena","封神擂台","周榜前50名",{400101,400102,400103})
+channel("arena","封神擂台","周榜前50名",{400100,400101,400102,400103})
 channel("tower","玲珑塔","通关奖励",{100,101,102,103})
 channel("invasion","天魔入侵","挑战与战绩",{103,105,106,107})
 channel("pasture","灵兽牧场","通关与扫荡",{100,103})
@@ -190,12 +190,9 @@ local function supplement(state,item)
     if gift then
         item.routes[#item.routes+1]={page="gift",name="仓库礼包",action="查看可用礼包",gift=gift}
     end
-    for _,sage in pairs(require("hero_library_config").sages) do
-        if sage.unlock[1]==21 and id==sage.unlock[2] then
-            item.name=sage.name.."的信物"
-            item.description="用于在藏经楼邀约"..sage.name.."。"
-            break
-        end
+    local library=require("hero_library")
+    if library.token(id) and id==library.shrineToken(state) then
+        add("library","藏经楼","神像参悟领取")
     end
     if item.rune then add("summon","符文召唤",item.runeGrade==0 and "重复符文转化" or "随机召唤") end
     if item.pet and require("hero_companions").eligible[id] then add("pet","灵宠招募","招募同名灵宠") end
