@@ -42,6 +42,7 @@ local function gear(p,x,y,v,s,book,dim)
  local path=art.icon(slot,cfg.items[v.id].art)
  local suit=sets[cfg.items[v.id].suit]
  image(frame,path,s/2,s*(book and .5 or .45),s*(book and .78 or .72),s*(book and .78 or .72))
+ if v.mutation then word(frame,"星辉",24,13,46,25,17,"#FFF2A0","#54274A") end
  if v.locked then glyph(frame,35,s-12,12,26) end
  if suit then
   rect(frame,12,s-12,26,26,"#EDF8FF","#365776",21)
@@ -215,7 +216,7 @@ end
 
 local function totalsText(sums)
  local a={}
- for _,id in ipairs({120,121})do
+ for _,id in ipairs({120,121,1903})do
   if sums[id] then a[#a+1]=require("hero_reward_view").describe(id).name.." ×"..sums[id] end
  end
  return table.concat(a,"    ")
@@ -299,7 +300,7 @@ function M.bookPreview(opt,parent,id,w,screenH,onClose)
   heading(body,y,suit and "套装效果" or "器灵效果",366)
   for i,line in ipairs(description)do word(body,line,183,y+10+i*31,effectWidth,33,effectSize,brown,nil,"left") end
  end
- local via=row.quality==11 and "贪婪深渊（暂未开放）" or row.season and "蚀梦秘境获取" or "普通秘境获取"
+ local via=row.quality==11 and "贪婪深渊 · 残片合成" or row.season and "蚀梦秘境获取" or "普通秘境获取"
  word(layer,via,360,665+h/2,450,40,22,gold,"#311807")
  word(layer,"点击空白处关闭",360,1225,410,48,24,white,"#311807")
  return close
@@ -471,7 +472,7 @@ details=function(selected)
   tap(panel,"lock_"..v.uid,254,45,68,66,function()
    commit({action="lock",uid=v.uid},function()details(selected)end)
   end)
-  local name=row.nameCN
+  local name=Q.displayName(v)
   word(panel,V.palette[v.quality].name.."  "..name,151,96,264,42,27,suit and active or brown)
   S.art(panel,"df_ys_16",151,142,290,46)
   local points=candidate and score or equipped
@@ -489,7 +490,7 @@ details=function(selected)
    word(panel,num,230,y,84,30,20,brown,nil,"right")
   end
   pair(235,attr.definition(v.attributes[1][1]).nameCN,value(v.attributes[1][2],true))
-  heading(panel,272,v.forge and "铸造 +"..v.forge.level or "属性",302)
+  heading(panel,272,(v.forge and "铸造 +"..v.forge.level or "属性")..(v.mutation and " · 第四条自带2星" or ""),302)
   for i=1,visible do
    local e=Forge.entry(v,i)
    local range=entry(e.entryId).effect[2]
@@ -547,7 +548,7 @@ details=function(selected)
     D.button(panel,"spirit_salvage","分解",86,h-62,true,function()salvage({v.uid},function()details(v.uid)end)end,true)
     badge(veil,x,top+h+36,290,53)
     word(veil,"分解获得",x-88,top+h+36,92,36,20,brown)
-    for i,id in ipairs({120,121})do
+    for i,id in ipairs(ret[1903] and {1903,121} or {120,121})do
      if ret[id] and ret[id]>0 then
       D.icon(veil,id,x-23+(i-1)*89,top+h+36,32)
       word(veil,tostring(ret[id]),x+19+(i-1)*89,top+h+36,53,36,22,active)
@@ -573,6 +574,11 @@ local function confirm(title,desc,action,back,payment)
 end
 salvage=function(ids,back)
  if #ids==0 then c.opt.notify("请选择未锁定的背包器灵");return end
+ if #ids>1 then
+  for _,uid in ipairs(ids) do
+   if c.all[uid].quality==11 then c.opt.notify("永恒器灵请逐件分解");return end
+  end
+ end
  local total=Q.materials(c.st,ids)
  local max=0
  for _,uid in ipairs(ids)do max=math.max(max,c.all[uid].quality)end
@@ -643,9 +649,9 @@ refine=function(v)
  if pending then
   local obj=c.all[pending.uid]
   local p=modal("选择词条",398)
-  word(p,cfg.items[obj.id].nameCN,303,87,475,44,26,brown)
-  word(p,"原词条   "..desc(obj.randomAttributes[pending.index]),303,149,512,44,23)
-  word(p,"新词条   "..desc(pending.entry),303,207,512,44,23,active)
+  word(p,Q.displayName(obj),303,87,475,44,26,brown)
+  word(p,"原词条   "..desc(Forge.entry(obj,pending.index)),303,149,512,44,23)
+  word(p,"新词条   "..desc(Forge.effective(obj,pending.index,pending.entry)),303,207,512,44,23,active)
   for i,label in ipairs({"保留原词条","替换"})do
    D.button(p,"spirit_choice_"..i,label,194+(i-1)*218,308,i==1,function()
     commit({action="choose",uid=obj.uid,replace=i==2},function()refine(c.all[obj.uid])end)
@@ -658,7 +664,7 @@ refine=function(v)
   local function append(p,mark)
    local row=p and cfg.items[p.id]
    if row and Q.price(p) then
-    entries[#entries+1]={mark.."  "..V.palette[p.quality].name.."  "..row.nameCN.."  "..p.level.."级",
+    entries[#entries+1]={mark.."  "..V.palette[p.quality].name.."  "..Q.displayName(p).."  "..p.level.."级",
      function()refine(p)end}
    end
   end
@@ -672,7 +678,7 @@ refine=function(v)
  local n=0
  for _,e in ipairs(v.randomAttributes)do if e.refreshable then n=n+1 end end
  for i=1,Forge.available(v) do
-  local e=v.randomAttributes[i]
+  local e=Forge.entry(v,i)
   entries[i]={desc(e)..(e.refreshable and "    已洗炼" or ""),function()
    if n>=row.limit and not e.refreshable then c.opt.notify("洗炼位置已达上限");return end
    local price=Q.price(v)
@@ -692,7 +698,7 @@ local function forgePage(v,stone)
   local function append(item,mark)
    if not item or not F.items[item.id] then return end
    local row=cfg.items[item.id]
-   rows[#rows+1]={mark.." · "..(row.season and "蚀梦" or "普通").."  "..row.nameCN.."  "..item.level.."级"..
+   rows[#rows+1]={mark.." · "..(row.season and "蚀梦" or "普通").."  "..Q.displayName(item).."  "..item.level.."级"..
     (item.forge and "  +"..item.forge.level or ""),function()forgePage(item)end,item.forge~=nil}
   end
   for i=1,12 do append(c.worn[i],"装配") end
@@ -716,7 +722,7 @@ local function forgePage(v,stone)
   require("hero_detail_ui").cost(p,id,n,held(id),303,y,486,40,23)
  end
  gear(p,106,139,v,102)
- word(p,cfg.items[v.id].nameCN.."  ·  "..(sealed and "蚀梦" or "普通"),321,114,280,44,26,ink)
+ word(p,Q.displayName(v).."  ·  "..(sealed and "蚀梦" or "普通"),321,114,280,44,26,ink)
  word(p,f and ("铸造 +"..level.."   上限 +"..Forge.maxLevel(v)) or "尚未铸造",314,161,279,40,24,active)
  D.button(p,"forge_pick","换一件",503,139,true,function()forgePage()end,true)
  for i=1,5 do
@@ -737,8 +743,8 @@ local function forgePage(v,stone)
  end
  for _,a in ipairs(mods) do line("铸造  "..desc(a),active) end
  for i=1,Forge.available(v) do
-  local n=f and f.stars[tostring(i)]
-  line(desc(Forge.entry(v,i))..(n and "   "..n.."星" or ""),n and active or ink)
+  local n=(f and f.stars[tostring(i)] or 0)+Forge.innate(v,i)
+  line(desc(Forge.entry(v,i))..(n>0 and "   "..n.."星" or ""),n>0 and active or ink)
  end
  rect(p,303,514,526,1,"#A4C4DC")
  word(p,sealed and "+3、+6 开启新词条，+9、+12、+15 随机升星" or "初铸和每激活一格，随机强化一条原属性",303,540,545,35,21,brown)

@@ -421,6 +421,7 @@ return function(M, ctx)
             if id=="marks" then
                 opt.onClose=function() if ctx.view.camp then ctx.view.camp.select(nil) end end
             end
+            if id=="abyss" then opt.sourcePage=key end
             if id=="rift" then
                 if key=="normal" or key=="riftShop" then opt.normalRift=true end
                 opt.sourcePage=key

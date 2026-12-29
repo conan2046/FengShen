@@ -103,6 +103,10 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets)
     local stop=row.mobTime
     local function fight(index,map,ids,confirm,target)
         local boss=not map
+        if activity and activity.perWave then
+            stop=core.time+activity.seconds
+            report.bossKilled=false
+        end
         if boss then stop=core.time+row.bossTime end
         local room=report.rooms[index]
         if not room then
@@ -117,10 +121,11 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets)
         core.monsters={}
         for i,id in ipairs(ids) do
             core.monsters[i]=monster(id,i,row,boss,activity)
-            if core.riftAffixes then core.riftAffixes.spawn(core,core.monsters[i],cfg.monsters[id].kind) end
+            if core.abyss then core.riftAffixes.reinforce(core,core.monsters[i])
+            elseif core.riftAffixes then core.riftAffixes.spawn(core,core.monsters[i],cfg.monsters[id].kind) end
             if activity and activity.initMonster then activity.initMonster(core.monsters[i]) end
         end
-        if activity and activity.abyssTags then
+        if activity and activity.abyssTags and not core.abyss then
             require("hero_abyss_affix").install(core,floor,seed,activity.abyssTags)
         end
         local dead=0

@@ -46,6 +46,10 @@ function M.describe(id)
     local q=item.quality
     local card=item.type==22 and require("hero_rift_config").huntCards[id] or nil
     local desc=item.displayDesc or data.desc
+    if id==2009002 then
+        name="蚀梦太虚残片包"
+        desc="第49天起可在仓库打开，获得蚀梦太虚残片。"
+    end
     if card then
         desc="秘境狩猎图鉴 · "..require("hero_rift_config").hunts[card.huntId].title..
             "\n"..card.star.."星绘章，通过提交对应战利品和钥匙获得。"
@@ -85,6 +89,7 @@ function M.riftRows(receipt)
             if power then
                 uidIndex=uidIndex+1
                 row.powerUid=receipt.powerIds[uidIndex]
+                if receipt.starred and receipt.starred[row.powerUid] then row.name="星辉·"..row.name end
                 row.amount=(g.level or receipt.riftLevel).."级"
             end
         end

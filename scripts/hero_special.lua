@@ -129,6 +129,10 @@ function M.generate(id,level,slotLevel,uid,createdAt,seed,floor)
         if scope then seen[scope]=true end
     end
     if floor and row.season==1 then enhance(power,floor,rng) end
+    if row.quality==11 then
+        local m=require("hero_depths_config").mutations[id]
+        if m and rng:nextInt(m.normal+m.promoted)>=m.normal then power.mutation=m.mutation end
+    end
     return power,rng.state
 end
 
@@ -175,6 +179,10 @@ function M.validate(bag,job)
     for _,p in ipairs(bag.list) do
         local row=assert(M.power(p.id),"未知器灵")
         assert((not job or row.profession==job) and p.type==row.slot and p.quality==row.quality)
+        if p.mutation~=nil then
+            local m=require("hero_depths_config").mutations[p.id]
+            assert(m and p.mutation==m.mutation,"器灵升华记录无效")
+        end
         assert(integer(p.uid,1)<bag.nextId and not seen[p.uid],"器灵编号冲突")
         seen[p.uid]=true
         integer(p.level,1)

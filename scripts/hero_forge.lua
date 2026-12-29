@@ -113,12 +113,26 @@ function M.available(v)
     local lv=v.forge and v.forge.level or 0
     return 4+(lv>=6 and 2 or lv>=3 and 1 or 0)
 end
+-- 固有星不放在可重置的 forge 中。四条开放的专属词条每星均为固定值。
+function M.innate(v,i)
+    if not v.mutation then return 0 end
+    local rule=require("hero_depths_config").mutations[v.id]
+    return rule and rule.slot==i and rule.stars or 0
+end
+function M.effective(v,i,e)
+    local bonus=v.forge and v.forge.bonuses[tostring(i)] or 0
+    local stars=M.innate(v,i)
+    if stars>0 then
+        local row=assert(C.stars[e.entryId],"缺少星辉专属词条")
+        assert(#row.values==1,"星辉专属词条增量异常")
+        bonus=bonus+stars*row.values[1]
+    end
+    if bonus==0 then return e end
+    return {type=e.type,arg=e.arg,entryId=e.entryId,up=e.up+bonus,scale=e.scale,refreshable=e.refreshable}
+end
 function M.entry(v,i)
     if i>M.available(v) then return end
-    local e=v.randomAttributes[i]
-    local bonus=v.forge and v.forge.bonuses[tostring(i)]
-    if not bonus then return e end
-    return {type=e.type,arg=e.arg,entryId=e.entryId,up=e.up+bonus,scale=e.scale,refreshable=e.refreshable}
+    return M.effective(v,i,v.randomAttributes[i])
 end
 local function base(a,l)
     local p=a[2]

@@ -185,13 +185,17 @@ function M.restoreTraining(bag)
     end
 end
 
+function M.displayName(v)
+    return (v.mutation and "星辉·" or "")..cfg.items[v.id].nameCN
+end
 function M.returns(st,v)
     local row=cfg.items[v.id]
     local pending=st.powers.pending
     if not row or #row.materials==0 or v.locked or v.forge or pending and pending.uid==v.uid
         or (st.skills and st.skills.powerSlots or {})[tostring(v.type)]==v.uid then return end
     local sums={}
-    for _,m in ipairs(row.materials)do sums[m[1]]=(sums[m[1]] or 0)+m[2] end
+    local materials=v.mutation and require("hero_depths_config").mutations[v.id].materials or row.materials
+    for _,m in ipairs(materials)do sums[m[1]]=(sums[m[1]] or 0)+m[2] end
     if v.refreshNum then
         local rule=cfg.prices[v.quality]
         sums[rule.item]=(sums[rule.item] or 0)+refinedCost(v)*cfg.rules[1].refund//10000
@@ -205,6 +209,7 @@ function M.materials(st,ids)
     local selected,totals={},{}
     for _,uid in ipairs(ids)do
         assert(not selected[uid] and all[uid],"器灵已变化")
+        assert(#ids==1 or all[uid].quality~=11,"永恒器灵请逐件分解")
         local rewards=assert(M.returns(st,all[uid]),"此器灵不可分解")
         selected[uid]=true
         for k,n in pairs(rewards)do totals[k]=(totals[k] or 0)+n end

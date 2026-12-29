@@ -40,6 +40,9 @@ function M.menu(st)
 end
 
 function M.create(p,opt,st,leave,text,actions)
+    local extra=require("hero_depths_ui")
+    actions.hints=hints
+    local keyId=actions.greed and require("hero_depths").rule.key or cfg.keyId
     local height=p.props.height/1.5
     local top=p.props.top/1.5
     local actionY=height-176
@@ -69,7 +72,7 @@ function M.create(p,opt,st,leave,text,actions)
         slices.Draw(vg,handle,iw,ih,{0,0,iw,iw},{0,upper,ih-lower,ih},
             {l.x,l.x,l.x+l.w,l.x+l.w},{l.y,l.y+upper*k,last-lower*k,last},tint,opacity)
     end
-    H.titlePlate(p,"归墟深渊",360,43)
+    H.titlePlate(p,actions.greed and "贪婪深渊" or "归墟深渊",360,43)
     local help=D.symbol(p,"help",27,43,40)
     tap(p,"help",27,43,54,68,actions.help,help)
     local passed,current=Abyss.passed(st),Abyss.current(st)
@@ -79,6 +82,11 @@ function M.create(p,opt,st,leave,text,actions)
     text(p,tostring(keys),116,43,50,keys>=1000 and 16 or 22)
     local plus=D.symbol(p,"plus",158,43,35)
     tap(p,"key",118,43,126,64,function() require("hero_item_access_ui").open(opt,keyId) end,plus)
+    rect(p,360,height-96,664,1.5,{93,165,175,125})
+    require("hero_fullscreen").back(p,opt,"abyss_back",leave,height-46)
+    extra.tabs(p,height,opt,actions,tap,text)
+    if actions.greed then return extra.greed(p,height,opt,st,actions,tap,text) end
+    extra.entries(p,height,opt,actions,tap,text)
     local function medallion(id,y,label,fn)
         local holder=S.face(p,644,y,92,94)
         if id=="rank" then
@@ -218,13 +226,9 @@ function M.create(p,opt,st,leave,text,actions)
         if enabled and keys<home.cost then return require("hero_item_access_ui").show(keyId,home.cost) end
         if enabled then showChallenge(home) else opt.notify(hint) end
     end,button)
-    rect(p,360,height-96,664,1.5,{93,165,175,125})
-    require("hero_fullscreen").back(p,opt,"abyss_back",leave,height-46)
-    local tabX=650
-    local icon=S.glyph(p,13,tabX,height-51,49)
-    text(p,"归墟深渊",tabX,height-15,112,19,gold)
-    tap(p,"tab_2",tabX,height-42,112,82,function()
+    actions.home=function()
         levels.scrollView_:SetScrollDirect(0,offset*step*1.5)
-    end,icon)
+    end
+    if actions.offset then levels.scrollView_:SetScrollDirect(0,actions.offset) end
 end
 return M
