@@ -101,9 +101,22 @@ local function anchor(rt,unit,index,left)
     return GEO.HERO_X+GEO.HERO_W/2+x,y
 end
 
+-- 最后一击照常播到收势末帧。波间不循环待机、不预演下一次抬手。
+local function present(rt,unit)
+    if not rt or not unit or not unit.alive or not unit.target then return false end
+    local tail=rt.waveEnd
+    if tail then
+        if not unit.swingAt or unit.next<=unit.swingAt then return false end
+        local form=forms[unit.role] or projection
+        local rate=math.max(1,form.duration/(unit.next-unit.swingAt))
+        return (tail.time-unit.swingAt)*rate<form.duration-form.hit
+    end
+    return rt.state=="combat" and unit.target.alive and rt.core.time<unit.untilTime
+end
+
 function M.effectPose(rt,unit)
-    if not rt or not unit.alive or not unit.target then return end
-    local left=pose(unit,rt.core.time,forms[unit.role] or projection)
+    if not present(rt,unit) then return end
+    local left=pose(unit,rt.waveEnd and rt.waveEnd.time or rt.core.time,forms[unit.role] or projection)
     local x,y=anchor(rt,unit,unit.generalSlot,left)
     return {x=x,feet=y,h=126}
 end
@@ -128,12 +141,12 @@ function M.sync(view,rt,units,createActor)
     if not units and not view.artAllies then return end
     local nodes=view.artAllies or {}
     view.artAllies=nodes
-    local t=rt and rt.core.time or 0
+    local t=rt and (rt.waveEnd and rt.waveEnd.time or rt.core.time) or 0
     -- 普通召请最多两位，器灵还可额外召请一位。
     for i=1,3 do
         local unit=units and units[i]
         local node=nodes[i]
-        if unit and unit.alive and unit.target and t<unit.untilTime then
+        if present(rt,unit) then
             local form=forms[unit.role] or projection
             if node and node.form~=form then node:Destroy();node=nil end
             if not node then node=create(view.scene,i,form,createActor);nodes[i]=node end

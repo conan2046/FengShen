@@ -250,7 +250,7 @@ return function(M, ctx)
                 require("hero_skill_battle").tickPausedCooldowns(ctx.battle,dt * ctx.gameSpeed)
             end
             if paused then
-                if not ctx.view.autoEnergyPaused then
+                if not realtime.autoEnergyPaused then
                     print("[RT] auto paused: insufficient energy",ctx.battle.layer,ctx.battle.wave)
                     ctx.common.gameToast("封神石不足，补充或取消自动后继续战斗")
                 end
@@ -259,7 +259,8 @@ return function(M, ctx)
                 -- 战斗保存请求；资源事务依旧同步写入，失败回滚与重试沿用原有逻辑。
                 GD.WithCombatSaveBatch(ctx.battle.run, realtime.Update, realtime, dt * ctx.gameSpeed)
             end
-            if realtime.state~="bossReady" then ctx.view.autoEnergyPaused=paused end
+            -- 进度栏和一次性提示共用本场战斗的暂停状态，补足或取消自动即清除。
+            if realtime.state~="bossReady" or not shortage then realtime.autoEnergyPaused=paused or false end
             -- 交战追赶、波间推进和过关冲刺都按实际位移驱动跑步；施法停步时保持静止。
             if M.rt == realtime then
                 realtime._playerMoving = (realtime.distance or 0) > previousDistance + 0.001

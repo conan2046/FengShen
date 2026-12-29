@@ -359,7 +359,8 @@ return function(M, ctx)
             if dt>0 and cast then
                 -- 施法跟随所属战场的逻辑时间。暂停和切换倍速都不改骨架的全局速度。
                 local speed=self.props.speed or 1
-                local progress=math.min(1,(cast.core.time-cast.start)/cast.windup)
+                local now=cast.tail and math.max(cast.core.time,cast.tail.time) or cast.core.time
+                local progress=math.min(1,(now-cast.start)/cast.windup)
                 local remaining=cast.duration*progress-self:GetTrackTime(0)
                 poseDt=speed>0 and math.max(0,remaining)/speed or 0
                 if progress>=1 then self._skillWindup=nil end

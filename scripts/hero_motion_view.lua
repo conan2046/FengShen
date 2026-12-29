@@ -89,7 +89,8 @@ end
 
 local function render(fx,id,rt,x,y,height)
     local core,cast=rt.core,fx.cast
-    local t=(core.time-fx.start)*(cast.speed or 1)
+    local now=rt.waveEnd and rt.waveEnd.time or core.time
+    local t=(now-fx.start)*(cast.speed or 1)
     if t<0 or core.wave~=cast.wave or core.player.hp<=0 or not core.heroGear
         or core.heroGear.art~=cast.owner or cast.binding and cast.binding.removed then return stop(fx) end
     local a,b=fx.nodes[1],fx.nodes[2]
