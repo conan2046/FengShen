@@ -887,7 +887,7 @@ function M:updateCombat(dt)
     self:updateSwordTargetLanes(dt)
     -- 飞剑属于战斗逻辑，不能依赖画面或 UI 更新；先推进并结算碰撞。
     local winding = #self.swords.windups>0
-    if winding or #self.swords.active>0 or #self.skillSwordVolleys>0 then
+    if winding or #self.swords.active>0 or #self.swords.casts>0 or #self.skillSwordVolleys>0 then
         core.data.WithCombatSaveBatch(core.run,function()
             Swords.Update(self.swords,dt,function(projectile,target) self:swordHit(projectile,target) end)
             self:finishSkillSwords()

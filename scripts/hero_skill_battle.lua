@@ -882,21 +882,39 @@ local function rushCenter(origin,motion,index)
     return origin+motion.distance*index*.2/(motion.travel/1000)
 end
 
--- 仅用于发射时选取同一招覆盖的其他敌人。实际命中仍按每段执行时的位置判定。
-function M.swordBounds(core,cast,target)
+local function strikeCount(id,nodes)
+    return nodes and #nodes or (id==1050 and 6 or (id==1070 or id==1150) and 3 or 1)
+end
+
+-- 发射和逐段结算共用半径及中心。踏云击发射时预估落点，结算时使用实际位置。
+local function strikeArea(id,motion,row,index,origin,center,travel,landing)
+    if travel then
+        center=id==1070 and rushCenter(origin,motion,index) or landing
+    elseif id==1100 then center=origin end
+    return center,row and row[3] or motion.radius
+end
+
+-- 每个敌人按本次动作的各段覆盖范围只入选一次，不按显示车道距离裁掉后排。
+-- 没有直接攻击目标时只施法，不出剑。
+function M.swordTargets(core,cast,target)
     local id=cast.s.id
-    if id==1130 or id==1140 then return -math.huge,math.huge end
+    if id==1090 or id==1110 or id==1120 or id==1130 or id==1140 then return {} end
     local motion=S.cfg.actions[id]
     local nodes=cast.route and cast.route.strikes
-    local radius=nodes and nodes[1] and nodes[1][3] or motion.radius
-    local center=target.rt.wx
-    if id==1070 and core.realtimePosition then
-        local origin=position(core)
-        return rushCenter(origin,motion,1)-radius,rushCenter(origin,motion,nodes and #nodes or 3)+radius
-    elseif id==1080 and core.realtimePosition then
-        center=position(core)+leapDistance(core,position(core),motion)
-    elseif id==1100 then center=position(core) end
-    return center-radius,center+radius
+    local origin=position(core)
+    local travel=(id==1070 or id==1080) and core.realtimePosition
+    local landing=travel and id==1080 and origin+leapDistance(core,origin,motion) or origin
+    local targets,seen={},{}
+    for index=1,strikeCount(id,nodes) do
+        local center,radius=strikeArea(id,motion,nodes and nodes[index],index,origin,target.rt.wx,travel,landing)
+        for _,m in ipairs(core.monsters) do
+            if not seen[m] and near(m,center,radius) then
+                seen[m]=true
+                if m==target then table.insert(targets,1,m) else targets[#targets+1]=m end
+            end
+        end
+    end
+    return targets
 end
 
 function M.impact(core,cast,target)
@@ -1024,17 +1042,13 @@ function M.impact(core,cast,target)
         -- 飞剑首次接触作为首段时刻，保留动作内各段间隔和位移起落时间。
         local route=cast.route
         local nodes=route and route.strikes
-        local count=nodes and #nodes or (id==1050 and 6 or (id==1070 or id==1150) and 3 or 1)
+        local count=strikeCount(id,nodes)
         local function pulse(index)
             local row=nodes and nodes[index]
             local eid=row and row[2]
             local scale=eid and R.cfg.damage[eid].scale or s.ratios[1]/(id==1050 and 6 or 1)
-            local radius=row and row[3] or motion.radius
-            local center=cast.center
             local travel=not x.parent and (id==1070 or id==1080) and core.realtimePosition
-            if travel then
-                center=id==1070 and rushCenter(origin,motion,index) or position(core)
-            elseif id==1100 then center=origin end
+            local center,radius=strikeArea(id,motion,row,index,origin,cast.center,travel,position(core))
             local shown=false
             if (travel and id==1080) or (id==1100 and not x.parent) then
                 core:emit("onCombatEffect",id,core.player,index)
