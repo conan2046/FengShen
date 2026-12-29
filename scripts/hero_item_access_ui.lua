@@ -269,6 +269,9 @@ local function locked(page,st)
         if (tonumber(st.gear.rift and st.gear.rift.normal) or 0)<floor then
             return "通关普通秘境第"..floor.."层开放商店"
         end
+    elseif page=="huntRewards" then
+        local ok,hint=require("hero_scrolls").huntOpen(st)
+        if not ok then return hint end
     elseif page=="season" or page=="abyss" or page=="greed" or page=="marks" or page=="vault" or page=="hunt" then
         local ok,hint=require("hero_rift").seasonOpen(st,require("hero_gear_battle").day())
         if not ok then return hint end
@@ -304,7 +307,9 @@ local function follow(route,id,opt,selectRoute)
     local game=require("gameui")
     local options=game.HeroEquipmentOptions()
     local function refresh() game.RefreshHeroHome();game.RefreshPetRedDot() end
-    for _,module in ipairs({"hero_relic_ui","hero_mount_ui","hero_gem_ui"}) do
+    -- 马厩层高于藏经楼。以实际挂载的页面为准，避免模块缓存未命中时遮住目标页。
+    if options.root:FindById("mount_screen") then require("hero_mount_ui").closeForSource() end
+    for _,module in ipairs({"hero_relic_ui","hero_gem_ui"}) do
         local ui=package.loaded[module]
         if ui and ui.closeForSource then ui.closeForSource() end
     end
@@ -330,6 +335,7 @@ local function follow(route,id,opt,selectRoute)
     elseif page=="normal" then game.OpenHeroDestination("rift","normal")
     elseif page=="season" then game.OpenHeroDestination("rift")
     elseif page=="greed" then game.OpenHeroDestination("abyss","greed")
+    elseif page=="huntRewards" then game.OpenHeroDestination("library","huntRewards")
     elseif page=="rift" and route.video then game.OpenHeroDestination("rift","ticket")
     elseif page=="vault" or page=="hunt" or page=="riftAuto" or page=="riftShop" then
         game.OpenHeroDestination("rift",page)

@@ -52,7 +52,7 @@ function M.describe(id)
     end
     if card then
         desc="秘境狩猎图鉴 · "..require("hero_rift_config").hunts[card.huntId].title..
-            "\n"..card.star.."星绘章，通过提交对应战利品和钥匙获得。"
+            "\n"..card.star.."星绘章。提交战利品和钥匙获得，在狩猎绘章或藏经楼绘卷中激活。"
     end
     local pet=item.pet and M.petPalette(item.pet)
     local color=pet and pet.edge or colors[math.min(#colors,math.max(1,q))]

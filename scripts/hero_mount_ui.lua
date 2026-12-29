@@ -137,7 +137,7 @@ local function slot(c,p,x,y,id)
     return selectSlot,updateIcon
 end
 
-local render,train,unlock,details
+local render,train,advance,details
 local function transact(c,req,feedback)
     if c.closed or c.busy then return end
     if not c.open then c.opt.notify(c.hint) return end
@@ -231,32 +231,34 @@ function train(c,feedback)
     end,not c.open or have<plan.count)
 end
 
-function unlock(c)
+function advance(c)
     local look=mounts[c.selected]
     local id=look.item
     if c.open and Mount.canClaim(c.v,id) then
         transact(c,{op='claim',item=id})
         return
     end
-    if c.v.stars[id]~=nil then return end
+    local star=c.v.stars[id]
+    local current=star and Mount.cfg.stars[id][star]
     local n=Mount.nextStar(c.v,id)
-    if not n then c.opt.notify('该坐骑暂未开放获取') return end
+    if not n then c.opt.notify(current and '已满星' or '该坐骑暂未开放获取') return end
     if not c.open then c.opt.notify(c.hint) return end
-    local p=popup(c,'解锁坐骑',575)
+    local p=popup(c,current and '坐骑升星' or '解锁坐骑',575)
     txt(p,'收集属性无需乘骑即可生效',305,95,505,40,21,jade)
-    compare(p,'收集属性','未解锁','解锁后',
-        {{'最终增伤',0,n.finalUp},{'最终减伤',0,n.finalDown}})
+    compare(p,'收集属性',current and star..' 星' or '未解锁',current and n.star..' 星' or '解锁后',
+        {{'最终增伤',current and current.finalUp or 0,n.finalUp},
+         {'最终减伤',current and current.finalDown or 0,n.finalDown}})
     local have=Mount.count(c.st,id)
     local row=rect(p,305,394,466,104,'#F9EBCF','#C89C64',10)
     local b=qualityFrame(row,c.selected,59,50,87,87)
     figure(b,c.selected,43,43,.36)
-    local amount,color=require("hero_detail_ui").amount(n.cost,have)
-    D.word(row,amount,267,52,288,52,26,color)
+    local color=require("hero_detail_ui").amountColor(n.cost,have)
+    D.word(row,"持有 "..GD.fmtNum(have).." / 需要 "..n.cost,279,52,332,52,24,color)
     require("hero_item_access_ui").hit(p,id,305,394,466,104,n.cost)
     txt(p,'点击材料查看获取途径',305,470,460,38,20,brown)
-    primary(p,'mount_star_confirm','解锁',305,521,196,function()
+    primary(p,'mount_star_confirm',current and '升星' or '解锁',305,521,196,function()
         if have<n.cost then return require("hero_item_access_ui").show(id,n.cost) end
-        transact(c,{op='star',item=id,target=n.star},'坐骑已解锁')
+        transact(c,{op='star',item=id,target=n.star},current and '已升至 '..n.star..' 星' or '坐骑已解锁')
     end,have<n.cost)
 end
 
@@ -273,6 +275,7 @@ function details(c,help)
     end
     require("hero_help_ui").show(c.opt,610,function(h)return popup(c,"坐骑说明",h)end,{
         {"解锁与乘骑","在马厩选择坐骑，消耗同名坐骑解锁。","解锁后，点击坐骑名称右侧的乘骑按钮即可乘骑。",
+            "紫霞莲台可从狩猎绘章收集奖励获得。解锁后，点击左上方升星，每次消耗一枚，最高五星。",
             "已解锁坐骑的收集属性同时生效。",c.hint or "默认御剑不增加收集属性。"},
         {"喂养与突破","喂养提升共享等级，突破需消耗裂界灵核。",
             "一键喂养使用所选材料，遇到突破或满级时停止。"},
@@ -297,6 +300,11 @@ local function top(c,p,bag)
             destroyContents(info)
             local star=c.v.stars[mounts[id].item]
             if star and star>0 then stars(info,360,506,star,28) end
+            local item=mounts[id].item
+            if star~=nil and Mount.nextStar(c.v,item) then
+                primary(info,'mount_star','升星',96,147,142,function()advance(c)end,not c.open)
+                if c.open and Mount.ready(c.st,c.v,item) then dot(info,157,123,'mount_star_dot') end
+            end
             Skin.art(info,'df_ys_16',360,466,322,46)
             mountName(info,id,360,466,190,28,star==nil)
         end
@@ -334,7 +342,7 @@ local function bagActions(c,p)
     local label=riding and '乘骑中' or owned and '乘骑' or '解锁'
     local button=hot(p,owned and 'ride' or 'unlock',74,34,148,68,function()
         if riding then return end
-        if not owned then unlock(c) return end
+        if not owned then advance(c) return end
         transact(c,{op='ride',item=item},'已乘骑'..mounts[c.selected].nameCN)
     end)
     local face=Skin.art(button,riding and 'hz_btn_01' or 'hz_btn_02',74,34,138,55)

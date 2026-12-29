@@ -204,9 +204,14 @@ local function draw(v,mode,pulse)
     local bottom=D.put(page,UI.Panel{backgroundColor="#DFEFFF"},360,v.height-46,720,92)
     D.rect(bottom,360,1,720,2,"#8FB5D7")
     if scrolls and v.volume then
-        if not v.team then require("hero_scroll_tasks_ui").entry(v,bottom) end
+        if v.volume==5 then
+            W.button(bottom,"hunt_go",v.team and "获取绘章" or "前往狩猎",570,46,208,67,
+                function()v.back(v.team and "exchange" or "hunt")end)
+        elseif not v.team then require("hero_scroll_tasks_ui").entry(v,bottom) end
         F.back(bottom,v.opt,"library_back",function()
-            if v.team then v.team=nil else v.volume=nil end
+            if v.team then v.team=nil
+            elseif v.volume==5 and v.directHunt then v.back();return
+            else v.volume=nil end
             v.draw()
         end,46)
         return
@@ -232,7 +237,7 @@ local function draw(v,mode,pulse)
     v.flip=nil
 end
 
-function M.open(opt,game,back)
+function M.open(opt,game,back,source)
     if not L.unlocked(GD.main.heroResources) then return opt.notify("藏经楼尚未开放") end
     require("ui_atlas_images").prefetch({"hero_library"})
     M.close()
@@ -244,13 +249,16 @@ function M.open(opt,game,back)
     opt.root:AddChild(layer)
     F.mount(layer,"js_bg_01")
     local v={opt=opt,game=game,layer=layer,tab=1,elapsed=0,lock=0,slot=1}
+    if source=="huntAlbum" or source=="huntRewards" then
+        v.tab,v.volume,v.directHunt=3,5,source
+    end
     current=v
     v.draw=function(mode,pulse)draw(v,mode,pulse)end
     v.warn=function(msg) opt.notify(msg,"warning") end
-    v.back=function()
+    v.back=function(destination)
         if current~=v or v.busy then return end
         M.close()
-        back(v.changed)
+        back(v.changed,type(destination)=="string" and destination or v.directHunt=="huntAlbum" and "exchange" or nil)
     end
     v.commit=function(req,mode,onSaved)
         if current~=v or v.busy then return end
@@ -283,6 +291,7 @@ function M.open(opt,game,back)
         if v.rolling then Shrine.blessing(v,v.rolling) end
     end)
     watch(true)
+    if source=="huntRewards" and v.volume==5 then require("hero_scrolls_ui").milestones(v) end
     v.offer=v.p.board.blessing
     function layer:Update(dt)
         if current~=v then return end

@@ -193,7 +193,8 @@ function M.cardAmount(target,index)
 end
 function M.collected(st,t)
     local count=0
-    for _,id in ipairs(M.cards(t)) do if R.balance(st,id)>0 then count=count+1 end end
+    local album=require("hero_scrolls")
+    for _,id in ipairs(M.cards(t)) do if album.huntCollected(st,id) then count=count+1 end end
     return count
 end
 function M.huntOpen(r,t)
