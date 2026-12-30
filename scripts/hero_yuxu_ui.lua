@@ -130,20 +130,11 @@ function M.open(opt,game,back)
     end
     v.source=function(id)
         local extra
-        if id==Y.rule.costItem then
-            extra={{name="主城 · 藏宝阁",action="兑换长明烛",page="treasure"}}
-        elseif id==Y.rule.potionItem then
+        if id==Y.rule.potionItem then
             extra={{name="玉虚宫",action="每日免费领取",video=true,page="palace"}}
         end
         require("hero_item_access_ui").open(opt,id,function(route)
             if route.page=="palace" then v.warn("点研读页右下角的免费领取");return end
-            if route.page=="treasure" then
-                local left=require("hero_coupon_shop").remaining(GD.main.heroResources)
-                if left>0 then v.warn("再完成 "..left.." 条主线任务后开放藏宝阁");return end
-                v.back()
-                game.OpenHeroDestination("treasure")
-                return
-            end
             v.back()
             opt.go(route)
         end,extra)

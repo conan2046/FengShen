@@ -3,19 +3,24 @@ local cfg=require("hero_warehouse_config")
 local R=require("hero_resources")
 local View=require("hero_reward_view")
 local M={}
+-- 来源查询和仓库开箱共用当前可开启条件及实际奖励池。
+function M.giftContains(st,keyId,id,day)
+    local gifts=require("hero_gifts")
+    local info=gifts.preview(keyId,st)
+    if not info or gifts.reason(st,info,day) then return false end
+    for _,row in ipairs(info.rows) do
+        if row.itemId==id then return true end
+    end
+    return false
+end
+
 -- 仅检查持有且本期可开启的礼包，多个礼包对应同一奖励时固定优先较小的编号。
 function M.findGift(st,id,day)
-    local gifts=require("hero_gifts")
     local gift
     for key,count in pairs(st.items) do
         local keyId=tonumber(key)
-        if keyId~=id and count>0 and (not gift or keyId<gift) and gifts.entry(keyId) then
-            local info=gifts.preview(keyId,st)
-            if info and not gifts.reason(st,info,day) then
-                for _,row in ipairs(info.rows) do
-                    if row.itemId==id then gift=keyId;break end
-                end
-            end
+        if keyId~=id and count>0 and (not gift or keyId<gift) and M.giftContains(st,keyId,id,day) then
+            gift=keyId
         end
     end
     return gift

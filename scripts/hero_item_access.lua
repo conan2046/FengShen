@@ -190,7 +190,8 @@ local function supplement(state,item,bestLayer)
         item.routes[#item.routes+1]={page="battle",name="主线任务",action="完成任务领奖",stage=true}
     end
     local bag=require("hero_warehouse")
-    local gift=bag.findGift and bag.findGift(state,id,require("hero_gear_battle").day())
+    local day=require("hero_gear_battle").day()
+    local gift=bag.findGift and bag.findGift(state,id,day)
     if gift then
         item.routes[#item.routes+1]={page="gift",name="仓库礼包",action="查看可用礼包",gift=gift}
     end
@@ -226,8 +227,15 @@ local function supplement(state,item,bestLayer)
             and (page~="encounter" or require("hero_encounter").visible(state)) then add(row.page,row.name,row.action) end
     end
     -- 货架随游戏进度变化，不能放入按职业共用的静态来源缓存。
-    local row=require("hero_coupon_shop").forItem(state,id,require("hero_gear_battle").day(),bestLayer)
-    if row then add("treasure","藏宝阁",row.numerator==0 and "每日免费" or "广告券兑换") end
+    local shop=require("hero_coupon_shop")
+    local row=shop.forItem(state,id,day,bestLayer)
+    if row then
+        add("treasure","藏宝阁",row.numerator==0 and "每日免费" or "广告券兑换")
+    elseif id>=301001 and id<=312020 and shop.forItem(state,131,day,bestLayer)
+        and bag.giftContains(state,131,id,day) then
+        -- 这里只能买随机锦囊，仍以原宝石显示持有量和合成需求。
+        item.routes[#item.routes+1]={page="treasure",name="藏宝阁·随机锦囊",action="前往",shopItem=131}
+    end
 end
 
 function M.get(state,id,bestLayer)

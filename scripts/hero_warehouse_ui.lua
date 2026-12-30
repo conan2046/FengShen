@@ -179,7 +179,7 @@ local function useItem(c,id)
         if name=="alchemy" then
             require("hero_activity_views").open(c.opt,"alchemy",nil,resume)
         elseif name=="shop" then
-            require("hero_coupon_ui").open(c.opt,resume)
+            require("hero_coupon_ui").open(c.opt,resume,id)
         else
             require("hero_spirit_ui").open(c.opt,function()c.refresh();resume()end,"salvage")
         end

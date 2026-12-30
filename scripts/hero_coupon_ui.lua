@@ -103,8 +103,9 @@ local function card(view,line,x,row)
     local free=row.id==shop.freeId
     local title=require("hero_reward_view").describe(item.itemId).name
     local discounted=row.before and row.before>row.sourcePrice and not free
-    Blue.art(p,"js_bg_02",center,29,view.stride-24,40)
-    put(p,D.label(title,27,"#25466B"),center+(discounted and 11 or 0),29,196,45)
+    local focused=row.id==view.focus
+    Blue.art(p,focused and "jb_btn_02" or "js_bg_02",center,29,view.stride-24,40)
+    put(p,D.label(title,27,focused and "#844118" or "#25466B"),center+(discounted and 11 or 0),29,196,45)
     D.reward(view.layer,p,item,center,119,116,nil,"shop_item_"..row.id)
     if discounted then
         local discount=string.format("%g折",10*row.sourcePrice/row.before)
@@ -252,11 +253,15 @@ local function layout(view,onBack,sw,sh,area,selected)
 end
 
 function M.open(opt,onBack,itemId)
+    local row=itemId and shop.forItem(GD.main.heroResources,itemId,day(),GD.main.bestLayer)
+    if itemId and not row then
+        opt.notify("该材料暂未上架")
+        return
+    end
     M.close()
     local layer=UI.Panel{id="treasure_shop",position="absolute",left=0,top=0,
         backgroundColor="#DDEEFF",zIndex=170,onClick=function()end}
     opt.root:AddChild(layer)
-    local row=itemId and shop.forItem(GD.main.heroResources,itemId,day(),GD.main.bestLayer)
     local view={layer=layer,opt=opt,tab=row and row.tab or 1,focus=row and row.id,offsets={}}
     current=view
     local watch=Geo.watchViewport(function(w,h,area)layout(view,onBack,w,h,area)end)
