@@ -1646,8 +1646,14 @@ end
 --- 击杀奖励：属性点 + 可能掉落（6.21 步骤 15）
 function Battle:afterKill(mon)
     self:resolveBurnDeathSplash(mon)
+    local run = self.run
+    if self.heroGear then
+        require("hero_gear_battle").kill(self,mon)
+    elseif run.mode == "main" and self.data.main and self.data.main.tasks then
+        self.data.RecordTaskKill(run)
+    end
     if mon._crowdExtra then
-        -- 扩编怪照常触发战斗击杀效果；资源和任务沿用原波次预算。
+        -- 扩编怪参与征战任务和击杀效果，资源仍沿用原编制。
         self:gemOnPlayerKill()
         self:emit('onKill',mon,0)
         self:checkSkillTriggers('on_kill',mon)
@@ -1656,10 +1662,7 @@ function Battle:afterKill(mon)
         if allDead then self.pendingWaveClear=true end
         return
     end
-    local run = self.run
-    if self.heroGear then
-        require("hero_gear_battle").kill(self,mon)
-    elseif self.data.EquipmentKill then
+    if not self.heroGear and self.data.EquipmentKill then
         local beforeEquipment = self.events.onEquipmentDrop and self:playerStats()
         local equipmentDrop = self.data.EquipmentKill(run, mon, self.equipmentRng)
         if equipmentDrop and equipmentDrop.autoEquipped then
@@ -1687,7 +1690,6 @@ function Battle:afterKill(mon)
             end
         end
     end
-    if run.mode == "main" and self.data.main and self.data.main.tasks then self.data.RecordTaskKill(run) end
     if run.mode == "main" and self.data.session.mode == "main" and self.data.session.run == run and self.data.main and self.data.main.monsterAtlas
         and MonsterAtlas.Unlocked(self.data.main.bestLayer) then
         local entry, index, isNew = MonsterAtlas.Drop(self.data.main.monsterAtlas)

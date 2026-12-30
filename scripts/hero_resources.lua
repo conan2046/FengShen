@@ -212,6 +212,7 @@ local function duplicate(state)
     draft.sequence=copy(state.sequence)
     draft.random=copy(state.random or {})
     if state.actor then draft.actor=copy(state.actor) end
+    if state.realm then draft.realm=copy(state.realm) end
     if state.powers then draft.powers=copyTree(state.powers) end
     if state.progress then draft.progress=copyTree(state.progress) end
     if state.activity then draft.activity=copyTree(state.activity) end
@@ -235,7 +236,7 @@ end
 
 -- 新档由外部注入源角色的实际背包。禁止将旧封神物品编号直接传入。
 function M.new(items,day,level)
-    local state={version=1,items={},expPool=0,crystalPool=0,lastSkillAt=0,earnedXp=0,
+    local state={version=1,killVersion=1,items={},expPool=0,crystalPool=0,lastSkillAt=0,earnedXp=0,
         sequence={cast=0,batch=0,recycle=0,reward=0},random={},
         manual={level=level or 0,videoCount=(level or 0)>0 and config.activationVideoCount or 0,
             day=day,spent=0,xp=0,crystals=0,xpRest=0,crystalRest=0}}
@@ -248,6 +249,7 @@ end
 
 -- 保存物品键使用十进制字符串，防止 JSON 将稀疏数字键当数组。
 local function validate(state)
+    assert(state.killVersion==1,"未知击杀任务版本")
     if state.couponShop or state.sequence.couponShop then require("hero_coupon_shop").validate(state,validDay) end
     if state.realm then require("hero_realm").validate(state) end
     if state.version==2 then
@@ -371,12 +373,25 @@ local function normalize(restored,hasLegacy,materials)
 end
 
 function M.restore(state)
+    if state.killVersion==nil then return M.restoreDecoded(duplicate(state)) end
     local hasLegacy,materials=validate(state)
     return normalize(duplicate(state),hasLegacy,materials)
 end
 
 -- 仅供存档层刚解码出的独立草稿使用。外部传入的状态仍由 restore 隔离。
 function M.restoreDecoded(state)
+    -- 旧档按原任务完成度只换算一次。先换算再校验，保留可领取和已领凭证。
+    if state.killVersion==nil then
+        if state.gear then require("hero_main_task").migrateKills(state.gear) end
+        local daily=state.progress and state.progress.daily
+        if daily then
+            for _,key in ipairs({"6002","6003"}) do
+                if daily.counts[key] then daily.counts[key]=checked(daily.counts[key])*10 end
+            end
+        end
+        if state.realm then state.realm.kills=checked(state.realm.kills)*10 end
+        state.killVersion=1
+    end
     return normalize(state,validate(state))
 end
 
@@ -555,8 +570,19 @@ local function extra(m,day,base,xp)
     return bonus
 end
 
+-- 同一批已确认的死亡同时推进三类任务，不受掉落资格、消耗倍率影响。
+local function recordKills(draft,count)
+    if draft.progress and draft.progress.daily then
+        require("hero_progress").event(draft,{type=8,count=count})
+    end
+    if draft.gear then
+        require("hero_realm").record(draft,8,count)
+        require("hero_main_task").record(draft.gear,8,count)
+    end
+end
+
 -- 调用方确认合法怪物批次或回收命令后各调一次。经验累计量仅对账，角色进度同步更新一次。
-local function settlePool(draft,kind,day,monsterCount)
+local function settlePool(draft,kind,day)
     validDay(day)
     assert(kind=="batch" or kind=="recycle","未支持的结算类型")
     refresh(draft,day)
@@ -568,10 +594,6 @@ local function settlePool(draft,kind,day,monsterCount)
     if xp then
         draft.earnedXp=checked(draft.earnedXp+gained)
         if draft.actor then draft.actor=require("hero_origin").gain(draft.actor,gained) end
-        if draft.progress and draft.progress.daily then
-            -- 仅使用源结算确认的怪物数，同房间分波与同动作多目标不重复上报。
-            require("hero_progress").event(draft,{type=8,count=monsterCount})
-        end
     else change(draft,rules.crystalItemId,gained) end
     draft[key]=0
     local multiplier
@@ -583,7 +605,9 @@ function M.settle(state,kind,seq,day,monsterCount)
     assert(not state.gear,"主线池随击杀或装备操作一起结算")
     local draft=begin(state,kind,seq)
     if not draft then return state,{duplicate=true,gained=0} end
-    return draft,settlePool(draft,kind,day,monsterCount)
+    local result=settlePool(draft,kind,day)
+    if kind=="batch" then recordKills(draft,monsterCount) end
+    return draft,result
 end
 
 -- 器灵 UID 只在当前账号独立实例表内递增，装备及普通背包不共用此编号。
@@ -751,7 +775,7 @@ function M.gear(state,seq,req,petState,owner)
     end
     local g=assert(draft.gear)
     validDay(req.day)
-    advanceWorld(g,req.now)
+    if op~="kill" or #req.monsters>0 then advanceWorld(g,req.now) end
     if op=="duobao" then
         return draft,require("hero_duobao").apply(draft,req,change)
     elseif op=="juling" then
@@ -867,10 +891,18 @@ function M.gear(state,seq,req,petState,owner)
         return draft,{world=g.world}
     elseif op=="kill" then
         assert(not g.bossRoom,"首领房间不结算普通怪掉落")
-        local result=settlePool(draft,"batch",req.day,#req.monsters)
+        local count=#req.monsters
+        if req.extraKills then count=count+gear.markExtraKills(g,req) end
+        assert(count>0,"空击杀批次")
+        -- 只有扩编怪倒下时，不清空经验池、不消耗掉落倍率或随机数。
+        if #req.monsters==0 then
+            refresh(draft,req.day)
+            recordKills(draft,count)
+            return draft,{gained=0,items={}}
+        end
+        local result=settlePool(draft,"batch",req.day)
         gear.kill(draft,req,result)
-        require("hero_realm").record(draft,8,#req.monsters)
-        require("hero_main_task").record(g,8,#req.monsters)
+        recordKills(draft,count)
         for _=1,result.gained>0 and (result.multiplier or 1) or 0 do
             require("hero_campaign_drops").settle(draft,req,change,M.balance)
         end
@@ -892,6 +924,11 @@ function M.gear(state,seq,req,petState,owner)
     elseif op=="boss" then
         assert(req.run==g.run and g.run>0 and checked(req.stage)==g.stage,"首领场次不符")
         assert(g.bossRoom and req.bossRoom==g.bossRoom,"首领房间不符")
+        if not g.seen.boss then
+            g.seen.boss=1
+            refresh(draft,req.day)
+            recordKills(draft,1)
+        end
         g.replayRoom=nil
         if g.autoBlocked==req.stage then g.autoBlocked=nil end
         if req.stage<=g.cleared then return draft,{grants={}} end

@@ -792,9 +792,9 @@ local Tasks = require("tasks")
 
 local function checkResourceSection(data)
     if data.heroResources == nil then return true end
-    local ok = pcall(function() require("hero_resource_save").read(data) end)
+    local ok,section = pcall(function() return require("hero_resource_save").loadSection(data) end)
     if not ok then return false, "战斗资源存档版本或内容无效，禁止覆盖" end
-    return true
+    return true,nil,section
 end
 
 function M.LoadSaves(isGM)
@@ -826,7 +826,7 @@ function M.LoadSaves(isGM)
         elseif recovered then loaded=recovered end
     end
     local d = type(loaded) == 'table' and loaded or {}
-    local resourceOk, resourceError = checkResourceSection(d)
+    local resourceOk, resourceError, resourceSection = checkResourceSection(d)
     if not resourceOk then mainSaveBlocked = resourceError end
     if M.previewProfile and not d.heroResources and (fileSystem:FileExists(SAVE_MAIN)
         or fileSystem:FileExists(SAVE_MAIN..".previous") or fileSystem:FileExists(SAVE_MAIN..".pending")
@@ -858,7 +858,7 @@ function M.LoadSaves(isGM)
     ---@type PlayerMainState
     local st = {
         version = d.version or 1,
-        heroResources = d.heroResources,
+        heroResources = resourceSection or d.heroResources,
         heroGuide = d.heroGuide,
         heroArena = d.heroArena,
         saveUpdatedAt = saveUpdatedAt,
