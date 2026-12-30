@@ -46,6 +46,9 @@ def snapshot(resources):
             cleared = target
         elif kind == 8 and cleared >= 7:
             target = {5: 48, 10: 96, 35: 336}[target]
+        elif kind == 9:
+            # 按单倍征战可分解的件数折算，扩编怪不增加装备掉落。
+            target = {5: 1, 10: 2, 30: 6}[target]
         reward, = r[7]
         rows.append([len(rows)+1, r[0], kind, target, reward, r[14]])
     require(seen == {r[1] for r in rows} | set(LESSONS) | {1062, 1206, 1207, 1238},

@@ -53,7 +53,7 @@ end
 -- 读档入口同步一次十进制快照，首页、功课和境界在第一次战斗提交前也显示新进度。
 function M.loadSection(main)
     local state=M.read(main)
-    if main.heroResources.killVersion==nil then return convert(state,true) end
+    if R.needsTaskMigration(main.heroResources) then return convert(state,true) end
     return main.heroResources
 end
 
