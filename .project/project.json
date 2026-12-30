@@ -5,7 +5,7 @@
     "id": "1931295205"
   },
   "entry": "main.lua",
-  "version": "1.0.7",
+  "version": "1.0.8",
   "taptap_publish": {
     "title": "这一次由我来封神",
     "category": "casual",
@@ -14,16 +14,32 @@
     "app_platforms": "1,2",
     "app_id": 1080436,
     "developer_id": 423015,
-    "miniapp_id": "tapmcbdzo7kodi5iaq"
+    "miniapp_id": "tapmcbdzo7kodi5iaq",
+    "gameplay_demo_video_id": 6411280,
+    "trial_note": "这是我第一款封神题材的独立作品，本身就是对上古洪荒各种量劫的小说爱不释手，也是借着现在越来越牛的AI技术，实现了这个心中的封神梦",
+    "description": "这是一款放置修仙的策略推图游戏，玩家将扮演一位封神量劫的先锋官，一路过关斩将进行封神大业"
   },
   "assets": {
-    "icon": "",
-    "screenshots": [],
+    "icon": "./_uploads/c937405e9b25cbdcdaba32f6939e334b462c5efd48ee51e3400eacca8836ebc1.png",
+    "screenshots": [
+      "",
+      "",
+      "",
+      "",
+      "./_uploads/e3f15a086f352e44a87735e579b0ec66db5de2dbe79e662357ed758ce2d53e76.png"
+    ],
     "promotional_image": "",
-    "icon_url": "https://img.tapimg.com/market/images/ef4719159691d7db73760cadfc67eac4.png"
+    "icon_url": "https://img-tc.tapimg.com/market/images/FgA7f2kSP9JbSUaktiTIA8l-xvyT.png",
+    "screenshot_urls": [
+      "https://img-tc.tapimg.com/market/images/815302a9ff636db2ff4b1d4daeb51a2b.png",
+      "https://img-tc.tapimg.com/market/images/3be809a56376190274c28ae11bb832ec.png",
+      "https://img-tc.tapimg.com/market/images/361e3d4b56e944b4168c9d6911205b6d.png",
+      "https://img-tc.tapimg.com/market/images/2c8ca78d73fb38aab2f3f0d34fa5a4bc.png",
+      "https://img-tc.tapimg.com/market/images/Fg67l39nlFTCvDDJ0NF41TKPfsWj.png"
+    ]
   },
   "metadata": {
-    "updated_at": "2026-12-30T08:36:25.108Z"
+    "updated_at": "2026-12-30T11:12:04.644Z"
   },
   "test_qrcode": {
     "url": "https://img-tc.tapimg.com/market/images/FjqOLh6knHTgs7CXqoq2vzZw1P7r.png",
@@ -36,5 +52,32 @@
     "version_id": "1070432",
     "miniapp_id": "tapmcbdzo7kodi5iaq",
     "operation_id": "01a2c616-3fde-725d-8f09-1b11f07de9e4"
+  },
+  "dc_publish_sync": {
+    "synced": true,
+    "dcVersion": "V-20261120",
+    "dcStatus": "INIT",
+    "baseFields": {
+      "info.trailer.video_id": null,
+      "info.trailer.video_title": null,
+      "title": "这一次由我来封神",
+      "description": "这是一款放置修仙的策略推图游戏，玩家将扮演一位封神量劫的先锋官，一路过关斩将进行封神大业",
+      "category": "casual",
+      "trial_note": "这是我第一款封神题材的独立作品，本身就是对上古洪荒各种量劫的小说爱不释手，也是借着现在越来越牛的AI技术，实现了这个心中的封神梦",
+      "icon_url": "https://img-tc.tapimg.com/market/images/FgA7f2kSP9JbSUaktiTIA8l-xvyT.png",
+      "banner_url": "https://img-tc.tapimg.com/market/images/9f75bbdb25cb4a93b2aa34ec9e7b5be0.jpg",
+      "square_promo_url": "https://img-tc.tapimg.com/market/images/18e12d2c2f3c9992fd201bcb886c0ef7.jpg",
+      "cover_horizontal_url": "https://img-tc.tapimg.com/market/images/15bd08cb49c75864ac16160d42bb7705.jpg",
+      "cover_vertical_url": "https://img-tc.tapimg.com/market/images/bda1d8c0d611ca95196c74b3badeaec4.png",
+      "screenshot_urls": [
+        "https://img-tc.tapimg.com/market/images/815302a9ff636db2ff4b1d4daeb51a2b.png",
+        "https://img-tc.tapimg.com/market/images/3be809a56376190274c28ae11bb832ec.png",
+        "https://img-tc.tapimg.com/market/images/361e3d4b56e944b4168c9d6911205b6d.png",
+        "https://img-tc.tapimg.com/market/images/2c8ca78d73fb38aab2f3f0d34fa5a4bc.png",
+        "https://img-tc.tapimg.com/market/images/Fg67l39nlFTCvDDJ0NF41TKPfsWj.png"
+      ]
+    },
+    "pending": {},
+    "baseGameplayDemoVideoId": 6411280
   }
 }
