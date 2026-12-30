@@ -28,7 +28,10 @@ def snapshot(resources):
     for key, row in rows("tGTask").items():
         if row[1] in (2, 6):
             require(len(row[4]) == 1 and not row[6] and row[8] == row[11] == 0, f"tGTask {key}")
-            tasks.append([key, row[1], row[4][0], row[7]])
+            goal = row[4][0]
+            if goal[0] == 8:
+                goal = [8, {20: 200, 50: 500}[goal[1]]]
+            tasks.append([key, row[1], goal, row[7]])
     g = rows("alchemyGacha")[1]
     # 封神从活动第八天开放，主线领奖条数沿用 Cocos 功能 62。
     feature = rows("OpenFeat")[62]

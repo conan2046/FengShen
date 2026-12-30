@@ -264,16 +264,26 @@ function M.validate(state)
     assert(count==#g.pending,"装备队列有空洞")
 end
 
--- 调用方负责创建事务副本。批次内先清算经验，首领场景单独登记。
+-- 同场同槽位只能记一次，扩编怪和原编制共用去重记录。
+local function markKill(g,key)
+    assert(type(key)=="string" and #key>0 and #key<=256 and not g.seen[key],"击杀记录重复")
+    g.seen[key]=1
+end
+
+function M.markExtraKills(g,req)
+    assert(req.run==g.run and g.run>0 and #req.extraKills>0,"战斗批次过期")
+    for _,uuid in ipairs(req.extraKills) do markKill(g,uuid) end
+    return #req.extraKills
+end
+
+-- 仅原编制参与装备抽取。
 function M.kill(draft,req,receipt)
     local g=draft.gear
     assert(req.run==g.run and g.run>0 and #req.monsters>0,"战斗批次过期")
     local rng=random(draft.random.gear)
     receipt.items={}
     for _,mon in ipairs(req.monsters) do
-        local key=mon.uuid
-        assert(type(key)=="string" and #key>0 and #key<=256 and not g.seen[key],"击杀记录重复")
-        g.seen[key]=1
+        markKill(g,mon.uuid)
         local kind=mon.roleId and assert(cfg.monsters[mon.roleId],"未知怪物") or mon.kind
         assert(cfg.worlds[g.world].groups[kind],"非法怪物类型")
         for _=1,receipt.gained>0 and (receipt.multiplier or 1) or 0 do

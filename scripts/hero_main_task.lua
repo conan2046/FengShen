@@ -7,6 +7,17 @@ local titles={[2]="角色达到%d级",[5]="通关第%d关",[7]="消耗%d个封�
 local function row(g)
     return lookup(tonumber(g.taskIndex) or 1)
 end
+
+function M.migrateKills(g)
+    if not g.taskAmount or g.taskAmount==0 then return end
+    local r=row(g)
+    local old=r and r[2]==8 and ({[48]=5,[96]=10,[336]=35})[r[3]]
+    if old then
+        local n=g.taskAmount
+        assert(math.tointeger(n) and n>=0 and n<=old,"旧击杀任务进度无效")
+        g.taskAmount=n*r[3]//old
+    end
+end
 -- 仅在本次成功领取前置任务时排入。旧档即使停在相同游标，也不回填已错过的教学。
 local lessons,after=pages.lessons,{}
 for id,r in pairs(lessons) do after[r.after]=id end

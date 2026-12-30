@@ -29,7 +29,10 @@ def snapshot(resources):
         for task in row[7]:
             rule = source[task]
             require(rule[1] == 3 and len(rule[4]) == 1 and not rule[6], task)
-            tasks.append([task, key, rule[4][0], rule[7]])
+            goal = rule[4][0]
+            if goal[0] == 8:
+                goal = [8, {100: 1000, 2000: 20000}[goal[1]]]
+            tasks.append([task, key, goal, rule[7]])
     return {"境界": levels, "晋升任务": tasks}
 
 

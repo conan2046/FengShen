@@ -50,6 +50,13 @@ function M.read(main)
     return R.restoreDecoded(state)
 end
 
+-- 读档入口同步一次十进制快照，首页、功课和境界在第一次战斗提交前也显示新进度。
+function M.loadSection(main)
+    local state=M.read(main)
+    if main.heroResources.killVersion==nil then return convert(state,true) end
+    return main.heroResources
+end
+
 -- 已发布资源段不直接参与事务。空闲帧解码并验证一份私有草稿，
 -- 正式使用前再逐字节核对来源。草稿一经取出即作废，回滚也不能复用。
 local prepared

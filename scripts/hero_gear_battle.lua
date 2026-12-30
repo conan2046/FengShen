@@ -243,24 +243,32 @@ end
 
 function M.kill(core,mon)
     local session=core.heroGear
-    if mon.equipmentRewarded or mon.alive~=false or mon._crowdExtra then return end
-    mon.equipmentRewarded=true
+    if mon.equipmentRewarded or mon.taskRecorded or mon.alive~=false then return end
     if session.plan.bossRoom then
         if mon.tier=="boss" and mon==core.monsters[1] then
+            mon.taskRecorded=true
             session.boss=true
         end
         return
     end
     if core.waveType=="boss" then return end
-    local kind=assert(({normal=1,strong=2,elite=3})[mon.tier],"未映射的主线怪物")
-    local index=assert(mon.slot,"怪物位置缺失")
+    local uuid=core.wave.."/"..assert(mon.slot,"怪物位置缺失")
     local queue=session.queue
     local batch=queue[#queue]
     if not batch or batch.action~="kill" then
-        batch={action="kill",monsters={},source=mon}
+        batch={action="kill",monsters={}}
         table.insert(queue,batch)
     end
-    table.insert(batch.monsters,{uuid=core.wave.."/"..index,kind=kind})
+    if mon._crowdExtra then
+        mon.taskRecorded=true
+        batch.extraKills=batch.extraKills or {}
+        table.insert(batch.extraKills,uuid)
+        return
+    end
+    mon.equipmentRewarded=true
+    batch.source=batch.source or mon
+    local kind=assert(({normal=1,strong=2,elite=3})[mon.tier],"未映射的主线怪物")
+    table.insert(batch.monsters,{uuid=uuid,kind=kind})
 end
 
 function M.finishRoom(core)

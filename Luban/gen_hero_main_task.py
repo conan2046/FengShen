@@ -22,6 +22,7 @@ def snapshot(resources):
     stages = read_book(campaign.BOOK, campaign.SCHEMA, {"rooms"}, {"power"})["关卡"]
     mapping = {(r[1], r[2]-1): r[0] for r in stages}
     key, previous, seen, rows, lessons = 1001, 0, set(), [], []
+    cleared = 0
     while key:
         require(key not in seen and tasks[key][1] == 0, f"主线链断裂 {key}")
         seen.add(key)
@@ -40,6 +41,11 @@ def snapshot(resources):
         if kind not in KINDS:
             continue
         target = mapping[tuple(goal[1:3])] if kind == 5 else goal[1]
+        # 按链上的通关节点划分新手期，重刷或超前推关不改变已接任务。
+        if kind == 5:
+            cleared = target
+        elif kind == 8 and cleared >= 7:
+            target = {5: 48, 10: 96, 35: 336}[target]
         reward, = r[7]
         rows.append([len(rows)+1, r[0], kind, target, reward, r[14]])
     require(seen == {r[1] for r in rows} | set(LESSONS) | {1062, 1206, 1207, 1238},
