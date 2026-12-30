@@ -423,6 +423,7 @@ draw=function(sub)
     c.root=put(opt.root,UI.Panel{id="arena_root",zIndex=580,onClick=function()end,
         backgroundColor={16,14,26,189}},w/2,h/2,w,h)
     c.lobby=put(c.root,UI.Panel{pointerEvents="box-none"},w/2,h/2,w,h)
+    require("hero_item_access_ui").bindShopReturn(c.root,function()draw(c.sub)end)
     local function card(y,height,name,id,close)
         local mask=put(c.lobby or c.root,UI.Panel{onClick=function()end,backgroundColor=id~="main" and {19,14,26,145} or nil},w/2,h/2,w,h)
         local center=h/2-640+y+height/2

@@ -101,7 +101,7 @@ end
 
 local function render(root,rows,preview,advance,inspect,more,heading)
     local overlay=UI.Panel{id="hero_reward_sheet",position="absolute",left=0,top=0,
-        width="100%",height="100%",zIndex=620,backgroundColor={0,0,0,190},
+        width="100%",height="100%",zIndex=root.heroShopRaised and 11100 or 620,backgroundColor={0,0,0,190},
         alignItems="center",justifyContent="center",onClick=advance}
     local length=math.ceil(#rows/5)
     local lineHeight=222

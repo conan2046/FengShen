@@ -19,11 +19,12 @@ return function(c,ui,selected,count,gifts)
         return
     end
     local v=c.v
-    local draft=A.settings(c.st,v,selected,count,c.gifts)
+    local draft=ui.draft or A.settings(c.st,v,selected,count,c.gifts)
     local menu
     local function draw()
         local h=992
         local p=ui.modal("自动托管",h,ui.dismiss)
+        require("hero_item_access_ui").bindShopReturn(p,function()ui.restore(draft)end)
         local function line(y) D.rect(p,323,y,542,1,"#D4B088") end
         local function info(id,x,y,title,s)
             local icon=D.symbol(p,"info",x,y,27)

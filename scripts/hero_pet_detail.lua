@@ -286,6 +286,15 @@ function M.show(ctx,v)
     c.mask=area(ctx.root,"detail_mask",360,ctx.height/2,720,ctx.height,function()c:close()end)
     c.mask.petDetail=c
     ctx.mask=c.mask
+    require("hero_item_access_ui").bindShopReturn(c.mask,function()
+        local awake=c.modal and c.modal:FindById("wake_main")
+        ctx.view=R.read(GD.main.pets,GD.main.heroResources)
+        c.v=ctx.view.index[c.v.uid]
+        c.dirty=true
+        if not c.v then c:close();return end
+        c:draw()
+        if awake then require("hero_pet_awaken")(c) end
+    end)
     c.mask:SetStyle{backgroundColor={21,22,25,179}}
     c:draw()
 end

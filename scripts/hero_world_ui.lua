@@ -370,6 +370,15 @@ function M.open(opt)
         M.open(opt)
     end
     info.overlay=build(opt,info,close,upgrade)
+    access.bindShopReturn(info.overlay,function()
+        if dialog~=info then return end
+        if info.refreshBalance then info.refreshBalance()
+        elseif endsAt<=battle.now() then M.open(opt)
+        else
+            info.balance=tonumber(resources.balance(GD.main.heroResources,config.itemId))
+            info.refresh()
+        end
+    end)
     shownLevel[GD.main]=level
     dialog=info
 end

@@ -447,6 +447,7 @@ markBag=function(c,content)
         return
     end
     c.markUI=c.markUI or {page=c.opt.markPage}
+    Access.bindShopReturn(content,function()draw("marks")end)
     local root=c.root
     local function valid() return current==c and c.root==root and not c.busy end
     require("hero_marks_ui").open(c,content,{
@@ -565,6 +566,14 @@ local function abyss(c,content)
     end
     function a.redraw()
         if valid() then remember();draw("abyss") end
+    end
+    Access.bindShopReturn(content,a.redraw)
+    a.resumeFloor=c.resumeFloor
+    c.resumeFloor=nil
+    function a.returnToFloor(id)
+        if not valid() then return end
+        c.resumeFloor=id
+        a.redraw()
     end
     function a.switch(greed)
         if not valid() or c.mask or c.fighting then return end
@@ -1045,14 +1054,19 @@ main=function(c,p)
         draw("main")
         runAuto(c,plan)
     end
-    local function autoPanel()
+    local function autoPanel(draft)
         if remaining()>0 and v.amount<1 then ticketSources(c);return end
         local exit=c.opt.sourceBack and c.opt.sourcePage=="riftAuto" and M.close or dismiss
         require("hero_rift_auto_ui")(c,{modal=modal,action=action,dismiss=exit,notify=notify,
             tap=tap,remaining=remaining,countdown=countdown,start=start,gifts=giftPanel,
+            draft=draft,restore=function(plan)
+                draw("main")
+                c.autoPanel(plan)
+            end,
             activate=function()dismiss();watchVideo(c,"rift_auto")end},selected,count,gifts)
     end
-    local auto=side(p,"auto","自动挑战",630,1189,autoPanel,true)
+    Access.bindShopReturn(p,function()draw("main")end)
+    local auto=side(p,"auto","自动挑战",630,1189,function()autoPanel()end,true)
     c.autoPanel=autoPanel
     put(auto,require("hero_icon")("actions",1,67),60,40,44,44)
     local lock=glyph(auto,35,81,57,26)

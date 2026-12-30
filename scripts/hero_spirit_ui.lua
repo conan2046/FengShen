@@ -574,7 +574,14 @@ local function confirm(title,desc,action,back,payment)
  local p=modal(title,345,back)
  local a=lines(desc,23)
  for i,s in ipairs(a)do word(p,s,303,66+i*36,528,34,22,i==1 and ink or brown)end
- if payment then require("hero_detail_ui").cost(p,payment.id,payment.need,payment.have,303,205,460,39,22) end
+ if payment then
+  require("hero_detail_ui").cost(p,payment.id,payment.need,payment.have,303,205,460,39,22)
+  require("hero_item_access_ui").bindShopReturn(p,function()
+   c.st=save.read(GD.main)
+   payment.have=c.st.items[tostring(payment.id)] or 0
+   confirm(title,desc,action,back,payment)
+  end)
+ end
  D.button(p,"spirit_confirm","确认",303,272,false,action)
 end
 salvage=function(ids,back)
@@ -621,6 +628,10 @@ upgrade=function(slot)
  end
  local h=348+math.ceil(#preview/2)*43
  local p=modal("器灵强化",h)
+ require("hero_item_access_ui").bindShopReturn(p,function()
+  c.st=save.read(GD.main)
+  upgrade(slot)
+ end)
  word(p,"共强化 "..n.." 次",303,91,470,44,26)
  for i,line in ipairs(preview)do
   word(p,line,#preview==1 and 303 or 182+242*((i-1)%2),152+43*((i-1)//2),228,41,22,active)
@@ -721,6 +732,10 @@ local function forgePage(v,stone)
  local level=f and f.level or 0
  local sealed=row.sealed>0
  local function back()forgePage(v,stone)end
+ require("hero_item_access_ui").bindShopReturn(p,function()
+  c.st=save.read(GD.main)
+  back()
+ end)
  local function done(result)
   forgePage(c.all[v.uid])
   local msg=result.index and ("第 "..result.index.." 条属性已强化") or result.refund and ("返还百炼铁 ×"..result.refund) or "铸造成功"
@@ -1112,6 +1127,11 @@ draw=function()
  c.root=put(opt.root,UI.Panel{id="spirit_main",zIndex=9800,backgroundColor="#DFF0ED",
   onClick=function()end},360,640,720,1280)
  local root,footer=group(c.root),group(c.root)
+ -- 快速强化、部位列表和洗炼选项没有确认窗时，只更新下一次操作读取的库存。
+ require("hero_item_access_ui").bindShopReturn(c.root,function()
+  c.st=save.read(GD.main)
+  if not c.overlay then draw() end
+ end)
  -- 金吒的脚底在 y=450，原图阵台中心在 y=526。只移动背景，底色延续下沿。
  image(root,"image/ui_bg/bg_wings.jpg",360,308,720,768)
  page.title(root,"spirit")

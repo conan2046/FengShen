@@ -147,6 +147,7 @@ function M.create(p,opt,st,leave,text,actions)
     medallion("rank",actionY+26,"排行榜",actions.rank)
     local function showChallenge(row)
         local card,mask=actions.modal("第 "..row.id.." 层",652)
+        require("hero_item_access_ui").bindShopReturn(card,function()actions.returnToFloor(row.id)end)
         local frame=put(card,UI.Panel{overflow="hidden",pointerEvents="box-none",borderRadius=9},323,233,578,334)
         sky(frame,578,-103)
         rect(frame,289,26,578,52,{21,22,33,206})
@@ -230,5 +231,7 @@ function M.create(p,opt,st,leave,text,actions)
         levels.scrollView_:SetScrollDirect(0,offset*step*1.5)
     end
     if actions.offset then levels.scrollView_:SetScrollDirect(0,actions.offset) end
+    local resume=actions.resumeFloor and cfg.floors[actions.resumeFloor]
+    if resume and not lockText(resume) then showChallenge(resume) end
 end
 return M

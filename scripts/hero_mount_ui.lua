@@ -189,6 +189,10 @@ function train(c,feedback)
     if not v.next then c.opt.notify('坐骑喂养已满级') return end
     local br=v.next.core>0
     local card=popup(c,br and '坐骑突破' or '坐骑升级',962)
+    require("hero_item_access_ui").bindShopReturn(card,function()
+        render(c)
+        train(c)
+    end)
     local sky=put(card,UI.Panel{overflow="hidden"},305,218,532,252)
     put(sky,UI.Panel{pointerEvents="none",backgroundImage="image/ui_bg/js_bg_01.jpg",backgroundFit="fill"},266,139,532,511)
     rider(sky,true)(Mount.riding(st))
@@ -498,6 +502,10 @@ end
 local function trinketDetail(c,row,worn)
     local def=T.cfg.items[row.id]
     local sheet=popup(c,'骑装详情',840)
+    require("hero_item_access_ui").bindShopReturn(sheet,function()
+        render(c)
+        trinketDetail(c,row,worn)
+    end)
     trinketIcon(sheet,100,166,106,row)
     local q=palette[row.quality]
     caption(sheet,row.name,311,137,288,42,26,q.fill,q.outline)

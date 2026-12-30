@@ -297,6 +297,13 @@ local function open(c,id,owner,reward,live,close,route,finish)
             if slider then slider:SetValue(qty) end
         end
         step(68,638,false,function()change(qty-1)end,footer)
+        if price then
+            require("hero_item_access_ui").bindShopReturn(footer,function()
+                st=require("hero_resource_save").read(GD.main)
+                change(qty)
+                c.reloadGrid()
+            end)
+        end
         step(455,638,true,function()change(qty+1)end,footer)
         if limit>1 then
             slider=put(footer,UI.Slider{id="gift_slider",value=1,min=1,max=limit,step=1,trackHeight=17,thumbSize=44,

@@ -284,6 +284,10 @@ detail=function(v,tab,maximum)
     dismiss()
     local center
     c.mask,center=F.pageMask(c.layer,"relic_mask",{8,23,44,194},dismiss)
+    require("hero_item_access_ui").bindShopReturn(c.mask,function()
+        show(c.tab)
+        detail(v,tab,maximum)
+    end)
     local p=S.card(center,360,706,642,568,"relic_detail","qc_bg_02")
     local t=v.passive
     local preview={level=maximum and v.maxLevel or math.max(1,a.level),star=maximum and v.maxStar or a.star,
@@ -636,6 +640,7 @@ render=function()
     local h=1280+c.extra
     local p=put(c.content,UI.Panel{pointerEvents="box-none"},360,h/2,720,h)
     c.root=p
+    require("hero_item_access_ui").bindShopReturn(p,function()show(c.tab)end)
     skin.titlePlate(p,"封神灵宝 · "..tabs[c.tab],167,48,310,34,51)
     rect(p,560,42,50,50,"#E1F6FF","#5989B8",39)
     F.glyph(p,c.tab==2 and 38 or 40,560,42,42)

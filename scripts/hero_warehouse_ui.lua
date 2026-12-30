@@ -117,12 +117,23 @@ local function material(c,p,row,index,minimum)
     paint()
 end
 
-compose=function(c,id)
+compose=function(c,id,previous)
     if current~=c or c.dialog then return end
     local rows=Bag.rows(state(),id)
+    if previous then
+        for i,row in ipairs(rows) do
+            local old=previous[i]
+            if old and old.id==row.id and old.n<=row.max then row.n=old.n end
+        end
+    end
     local sequence=tonumber(state().sequence.compose or 0)+1
     local owner=curtain(c,"warehouse_recipe",440,168)
     c.dialog,c.product=owner,id
+    Access.bindShopReturn(owner,function()
+        hideRecipe(c)
+        c.reloadGrid()
+        compose(c,id,rows)
+    end)
     local function close()
         if c.dialog==owner then hideRecipe(c);c.product=nil end
     end
@@ -174,12 +185,20 @@ local function useItem(c,id)
     local function route(name)
         if not live() then return end
         c.offset=select(2,c.scroll:GetScroll())
+        if name=="shop" then
+            require("hero_coupon_ui").open(c.opt,function(changed)
+                if not changed or not live() then return end
+                close()
+                c.reloadGrid()
+                useItem(c,id)
+                c.refresh()
+            end,id,true)
+            return
+        end
         close()
         M.close()
         if name=="alchemy" then
             require("hero_activity_views").open(c.opt,"alchemy",nil,resume)
-        elseif name=="shop" then
-            require("hero_coupon_ui").open(c.opt,resume,id)
         else
             require("hero_spirit_ui").open(c.opt,function()c.refresh();resume()end,"salvage")
         end
@@ -262,6 +281,9 @@ function M.open(opt,onClose,refresh,offset,recipe,gift)
     if current then return end
     local c={opt=setmetatable({},{__index=opt}),onClose=onClose,refresh=refresh}
     current=c
+    function c.reloadGrid()
+        showGrid(c,c.compose,select(2,c.scroll:GetScroll()))
+    end
     c.veil=curtain(c,"warehouse_modal",420,171)
     local watch=require("gameui_layout").watchViewport(function(w,h,area)
         local top=math.max(area.sysTopInset,area.menuBottomInset)/1.5
