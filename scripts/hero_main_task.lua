@@ -18,6 +18,18 @@ function M.migrateKills(g)
         g.taskAmount=n*r[3]//old
     end
 end
+
+-- 分解目标下调后保留已处理的件数，够领即封顶，不转入下一条任务。
+function M.migrateRecycle(g)
+    local n=g.taskAmount
+    if not n or n==0 then return end
+    local r=row(g)
+    if not r or r[2]~=9 then return end
+    local old=({[1]=5,[2]=10,[6]=30})[r[3]]
+    assert(old and math.tointeger(n) and n>=0 and n<=old,"旧装备分解任务进度无效")
+    g.taskAmount=math.min(n,r[3])
+end
+
 -- 仅在本次成功领取前置任务时排入。旧档即使停在相同游标，也不回填已错过的教学。
 local lessons,after=pages.lessons,{}
 for id,r in pairs(lessons) do after[r.after]=id end

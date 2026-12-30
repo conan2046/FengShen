@@ -31,6 +31,9 @@ def snapshot(resources):
             goal = row[4][0]
             if goal[0] == 8:
                 goal = [8, {20: 200, 50: 500}[goal[1]]]
+            elif key == 6004:
+                require(goal == [9, 20], "每日分解任务源条件已变化")
+                goal = [9, 12]
             tasks.append([key, row[1], goal, row[7]])
     g = rows("alchemyGacha")[1]
     # 封神从活动第八天开放，主线领奖条数沿用 Cocos 功能 62。

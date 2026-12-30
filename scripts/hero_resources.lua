@@ -236,7 +236,7 @@ end
 
 -- 新档由外部注入源角色的实际背包。禁止将旧封神物品编号直接传入。
 function M.new(items,day,level)
-    local state={version=1,killVersion=1,items={},expPool=0,crystalPool=0,lastSkillAt=0,earnedXp=0,
+    local state={version=1,killVersion=1,recycleVersion=1,items={},expPool=0,crystalPool=0,lastSkillAt=0,earnedXp=0,
         sequence={cast=0,batch=0,recycle=0,reward=0},random={},
         manual={level=level or 0,videoCount=(level or 0)>0 and config.activationVideoCount or 0,
             day=day,spent=0,xp=0,crystals=0,xpRest=0,crystalRest=0}}
@@ -250,6 +250,7 @@ end
 -- 保存物品键使用十进制字符串，防止 JSON 将稀疏数字键当数组。
 local function validate(state)
     assert(state.killVersion==1,"未知击杀任务版本")
+    assert(state.recycleVersion==1,"未知分解任务版本")
     if state.couponShop or state.sequence.couponShop then require("hero_coupon_shop").validate(state,validDay) end
     if state.realm then require("hero_realm").validate(state) end
     if state.version==2 then
@@ -372,8 +373,12 @@ local function normalize(restored,hasLegacy,materials)
     return restored
 end
 
+function M.needsTaskMigration(state)
+    return state.killVersion==nil or state.recycleVersion==nil
+end
+
 function M.restore(state)
-    if state.killVersion==nil then return M.restoreDecoded(duplicate(state)) end
+    if M.needsTaskMigration(state) then return M.restoreDecoded(duplicate(state)) end
     local hasLegacy,materials=validate(state)
     return normalize(duplicate(state),hasLegacy,materials)
 end
@@ -391,6 +396,16 @@ function M.restoreDecoded(state)
         end
         if state.realm then state.realm.kills=checked(state.realm.kills)*10 end
         state.killVersion=1
+    end
+    if state.recycleVersion==nil then
+        if state.gear then require("hero_main_task").migrateRecycle(state.gear) end
+        local daily=state.progress and state.progress.daily
+        if daily and daily.counts["6004"] then
+            local n=checked(daily.counts["6004"])
+            assert(n<=20 and (not daily.claimed["6004"] or n==20),"旧每日分解进度无效")
+            daily.counts["6004"]=math.min(n,require("hero_progress_config").goals[6004].target)
+        end
+        state.recycleVersion=1
     end
     return normalize(state,validate(state))
 end
