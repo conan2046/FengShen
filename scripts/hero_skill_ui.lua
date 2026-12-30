@@ -418,7 +418,7 @@ local function peak(ctx)
         require("hero_item_access_ui").show({name="悟道点",amount=left,quality=3,
             description="角色达到"..C.peak.."级获得"..C.initial.."点，此后每升一级再获得"..C.step.."点。重置可返还已分配的点数。",
             drawIcon=function(parent,x,y,size) icon(parent,24+i,x*1.5,y*1.5,size*1.5) end,
-            routes={{name="主线征战",action="升级角色",run=function()
+            routes={{name="主线征战",action="升级角色",page="battle",run=function()
                 p.leaveSkill(function()require("gameui").ShowPage("battle")end)
             end}}},1)
     end
