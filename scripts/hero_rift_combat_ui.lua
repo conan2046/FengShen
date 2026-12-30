@@ -107,7 +107,7 @@ function M.new(c,req,opt)
     local hero=put(root,c.game.CreateCombatPreview("player"),360,532+shift,208,220)
     hero:SetVisible(false)
     rect(root,360,77+top/2,720,154+top,{255,253,230,34})
-    smallBanner(waves and opt.title or ("器灵秘境 · "..floor.name))
+    smallBanner(waves and opt.title or ((floor.season==1 and "蚀梦秘境 · " or "器灵秘境 · ")..floor.name))
     local objective=caption(root,opt.objective or (waves and "限时击败全部守卫" or "正在恢复秘境"),360,top+76,410,22)
     local barY=top+118
     local soul=opt.damageText and invasionBar(root,340,barY,396,30)

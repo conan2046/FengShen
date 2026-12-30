@@ -129,7 +129,7 @@ M.crowd = { maxCount=24, countPerLayer=3, normalHpBp=700, rows=8, columnSpacing=
 -- 封神路普通房。各批共用房间进度，列间距按战斗坐标计算。
 -- 1080 宽画布的主角锚点为 260，右边界距锚点 820。整列从屏外跑入，越过边缘才可受击。
 M.roomCrowd = { firstLayer=8, batches=4, size=12, rows=4, columnSpacing=155,
-    farScale=0.5, entryStart=910, entrySeconds=4.0, visibleAt=740, speedSpread=0.15 }
+    farScale=0.5, entryStart=910, entrySeconds=4.0, reinforceSeconds=1.8, visibleAt=740, speedSpread=0.15 }
 
 -- 全批速度均值保持为 1。每列各取一档慢、中慢、中快、快，再独立打乱站位。
 function M.roomSpeedRates(rules,rng)

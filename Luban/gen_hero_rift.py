@@ -16,7 +16,7 @@ SCHEMA = {
     "猎物":"id monster level group trophy silverPool goldPool floor weight gifts name title story client",
     "绘章任务":"id kind target group",
     "地图组":"id weight maps",
-    "地图":"id stars soulsByType waves kind name machine effect seconds",
+    "地图":"id stars soulsByType waves kind name machine effect seconds waveMs",
     "敌群":"id pool",
     "怪物":"id kind attrs",
     "铭印":"id quality slot levelGroup recycle skill",
@@ -47,7 +47,7 @@ SCHEMA = {
     "词缀池":"id groups",
     "魔钥宝箱":"id points maxPoints exchangeFee quality",
 }
-ARRAYS = set(("groups goal route monsterDrops guarantee maps soulsByType waves pool costs levels autoPowerLevels materials "
+ARRAYS = set(("groups goal route monsterDrops guarantee maps soulsByType waves waveMs pool costs levels autoPowerLevels materials "
               "machines monsterIds specials maxEntry activities unlock recycle attrs cost elements primary secondary values score "
               "perks starts ends limited packs rates vipPacks vipRates tiers buffs mods params actions mobScale bossScale mobAttrs bossAttrs").split())
 TEXT = set("name nameCN definitionCN title story client cloudKey powerKey tip".split())
@@ -116,14 +116,16 @@ def snapshot(resources):
     enemies={}
     for r in rows("warMonsterGroup"):
         if r[2] and r[3]:
-            enemies.setdefault(r[0],[]).append([r[2],[[s[2][0],s[3]] for s in r[3] if s[2] and s[3]]])
+            # 固定数量沿用原结构，变动数量在角色权重表后追加上限，旧局继续读下限。
+            enemies.setdefault(r[0],[]).append([r[2],[[s[2][0],s[3],*([s[2][1]] if s[2][1]!=s[2][0] else [])]
+                                                    for s in r[3] if s[2] and s[3]]])
     roles={r[0]:r[5] for r in rows("role")}
     from hero_spirit_names import SUIT_NAMES, spirit_name, spirit_tip
     for s,prefix in enumerate(["tRift","seasonRift"]):
         for r in rows(prefix):
             if r[1]!=s:
                 continue
-            boss=next(mid for _,spawns in enemies[r[14]] for _,pool in spawns for mid in pool[::3] if roles[mid]==4)
+            boss=next(mid for _,spawns in enemies[r[14]] for spawn in spawns for mid in spawn[1][::3] if roles[mid]==4)
             tip=re.sub(r"</?color[^>]*>","",lang[r[33]]).replace("暗能","器灵").replace("刻印","铭印")
             tables["楼层"].append([r[0],s,r[2],lang[r[3]],r[6],r[24],r[30+s],boss,
                 [gid for _,ids in r[25+s] for gid in ids],r[35] if s else 0,r[36] if s else 0,r[31+s],r[8],
@@ -169,11 +171,11 @@ def snapshot(resources):
             waves=[group for template in r[4] for group in (template[2 if template[0]==10 else 4] or [])]
             t,=r[4]
             tables["地图"].append([r[0]+offset,r[9],r[5],waves,t[0],lang[r[1]].replace("怪物","妖兽"),
-                t[2] if t[0]!=10 else 0,t[3] if t[0]==11 else 0,t[3] if t[0]==12 else 0])
+                t[2] if t[0]!=10 else 0,t[3] if t[0]==11 else 0,t[3] if t[0]==12 else 0,t[3 if t[0]==10 else 5]])
     groups={gid for row in tables["地图"] for gid in row[3]}
     groups.update(row[1] for row in tables["猎物"])
     tables["敌群"]=[[gid,enemies[gid]] for gid in sorted(groups) if gid in enemies]
-    monsters={mid for _,entries in tables["敌群"] for _,spawns in entries for _,pool in spawns for mid in pool[::3]}
+    monsters={mid for _,entries in tables["敌群"] for _,spawns in entries for spawn in spawns for mid in spawn[1][::3]}
     monsters.update(r[7] for r in tables["楼层"])
     props={r[0]:r[1] for r in rows("gRoleProp")}
     templates={r[0]:r[12] for r in rows("role")}
@@ -388,6 +390,17 @@ def natural_perfect(tables):
 
 
 def render(tables):
+    enemies=dict(tables["敌群"])
+    for row in tables["地图"]:
+        require(row[3] and all(g in enemies for g in row[3]) and row[9] and row[9][0]==0
+                and all(type(ms) is int and ms>=0 for ms in row[9]),f"秘境地图 {row[0]} 刷怪配置无效")
+    for gid,entries in enemies.items():
+        for weight,spawns in entries:
+            require(weight>0 and spawns,f"秘境敌群 {gid} 权重无效")
+            for spawn in spawns:
+                lo,pool,*hi=spawn
+                require(lo>0 and (not hi or len(hi)==1 and hi[0]>=lo) and pool and len(pool)%3==0
+                        and min(pool[2::3])>0,f"秘境敌群 {gid} 数量或角色权重无效")
     require(len(tables["楼层"])==1040 and len(tables["宝库"])==264 and len(tables["猎物"])==18,"秘境数据不全")
     require(tables["赛季"][0][1]>0,"赛季持续天数无效")
     hours,levels,delay=tables["赛季"][0][-3:]
