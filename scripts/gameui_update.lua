@@ -75,7 +75,9 @@ return function(M, ctx)
     -- 征战浮层占用输入，战斗和自动挑战仍按已保存的设置推进。
     function M.BattlePanelOpen()
         local world=M.EquipmentUI and M.EquipmentUI.World
+        local access=ctx.view.root and ctx.view.root.heroItemAccess
         return (world and world.active())
+            or (access and access.energyPause)
             or (M.ActivityUI and M.ActivityUI.active())
             or (M.RealmUI and M.RealmUI.active())
             or (M.WingUI and M.WingUI.active())
@@ -93,6 +95,37 @@ return function(M, ctx)
             and not ctx.dialogs.newPlayerGuideOverlay and not ctx.dialogs.offlineRewardOverlay
             and not (M.RiftUI and M.RiftUI.active())
             and not require("hero_reward_ui").isOpen(ctx.view.root)
+    end
+
+    -- 普通房和首领待战共用一次缺石提示。其他窗口占用时等返回征战再弹。
+    local function syncEnergyPause(rt,paused,occupied)
+        local root=ctx.view.root
+        local wasPaused=rt.autoEnergyPaused
+        rt.autoEnergyPaused=paused
+        if not paused then
+            if rt.energyPrompted then
+                rt.energyPrompted=nil
+                if root.heroItemAccess and root.heroItemAccess.energyPause then
+                    require("hero_item_access_ui").close(root)
+                end
+            end
+            return
+        end
+        -- 先刷新暂停标记，下一帧再查来源，避免读档首帧同时创建两套界面。
+        if not wasPaused then
+            print("[RT] auto paused: insufficient energy",ctx.battle.layer,ctx.battle.wave)
+            return
+        end
+        if rt.energyPrompted or occupied or root.heroItemAccess or root.heroItemDetail
+            or ctx.view.pendingBattleRewards or not M.CanShowDrops() then return end
+        local id=require("hero_resources_config").rules.energyItemId
+        local need=require("hero_auto").energyCost(GD.main.heroResources.gear)
+        local overlay=require("hero_item_access_ui").show(id,need,{
+            needColor="#C92318",footer="封神石不足，无法继续战斗！"})
+        if overlay then
+            overlay.energyPause=true
+            rt.energyPrompted=true
+        end
     end
 
     -- 只清理飞行节点和待播坐标，待比较的实例仍由 hero_compare 管理。
@@ -249,20 +282,15 @@ return function(M, ctx)
             if paused or (shortage and realtime.state=="bossReady") then
                 require("hero_skill_battle").tickPausedCooldowns(ctx.battle,dt * ctx.gameSpeed)
             end
-            if paused then
-                if not realtime.autoEnergyPaused then
-                    print("[RT] auto paused: insufficient energy",ctx.battle.layer,ctx.battle.wave)
-                    ctx.common.gameToast("封神石不足，补充或取消自动后继续战斗")
-                end
-            else
+            if not paused then
                 -- 一次即时制更新同时覆盖延时技能、持续伤害、飞剑和波末。只合并普通
                 -- 战斗保存请求；资源事务依旧同步写入，失败回滚与重试沿用原有逻辑。
                 GD.WithCombatSaveBatch(ctx.battle.run, realtime.Update, realtime, dt * ctx.gameSpeed)
             end
-            -- 进度栏和一次性提示共用本场战斗的暂停状态，补足或取消自动即清除。
-            if realtime.state~="bossReady" or not shortage then realtime.autoEnergyPaused=paused or false end
-            -- 交战追赶、波间推进和过关冲刺都按实际位移驱动跑步；施法停步时保持静止。
             if M.rt == realtime then
+                local stopped=paused or (shortage and realtime.state=="bossReady") or false
+                syncEnergyPause(realtime,stopped,occupied)
+                -- 交战追赶、波间推进和过关冲刺都按实际位移驱动跑步；施法停步时保持静止。
                 realtime._playerMoving = (realtime.distance or 0) > previousDistance + 0.001
             end
         else

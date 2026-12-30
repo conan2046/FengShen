@@ -20,7 +20,7 @@ function M.panel(node,pointerX)
         backgroundFit="contain",pointerEvents="none"})
 end
 
--- 先装底板再加图标和标题。颜色层在内描边之内，七个活动共享一张底图。
+-- 先装底板再加图标和标题。颜色层在内描边之内，各入口共享一张底图。
 function M.activity(node,color)
     sliced(node,"activity",22)
     if color then

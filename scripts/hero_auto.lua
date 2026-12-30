@@ -64,8 +64,12 @@ function M.enabled(g)
     return g and g.auto and tonumber(g.auto.enabled)==1 or false
 end
 
+function M.energyCost(g)
+    return rules.costPerSkill*tonumber(g.auto.cost)
+end
+
 function M.canPay(st)
-    return tonumber(st.items[tostring(rules.energyItemId)] or 0)>=rules.costPerSkill*tonumber(st.gear.auto.cost)
+    return tonumber(st.items[tostring(rules.energyItemId)] or 0)>=M.energyCost(st.gear)
 end
 
 -- 原存档的 autoSeen 代表已读到的最高档。新增记录只标记实际选择的档位。
