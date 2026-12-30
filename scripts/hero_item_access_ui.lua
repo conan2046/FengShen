@@ -330,6 +330,12 @@ local function follow(route,id,opt,selectRoute)
         if fn then fn(route,id) end
         return
     end
+    if page=="treasure" then id=route.shopItem or id end
+    if page=="treasure" and route.shopReturn then
+        local back=route.shopReturn()
+        if back then require("hero_coupon_ui").open(opt,back,id) end
+        return
+    end
     local game=require("gameui")
     local options=game.HeroEquipmentOptions()
     local back=route.back
@@ -442,11 +448,12 @@ function M.open(opt,id,selectRoute,extraRoutes,need,override)
     for _,route in ipairs(extraRoutes or {}) do
         list[#list+1]=route
         if route.page then seen[route.page]=true end
-        if route.treasure then seen.treasure=true end
     end
     for _,route in ipairs(item.routes or {}) do
         if not seen[route.page] then
             route.shared=true
+            -- 特殊玩法只提供返回路径，货架、开放条件与跳转目标均取自物品的真实来源。
+            if route.page=="treasure" and extraRoutes then route.shopReturn=extraRoutes.shopReturn end
             list[#list+1]=route
         end
     end

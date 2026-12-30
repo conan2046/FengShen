@@ -394,9 +394,7 @@ function M.open(options,name,offset,back)
         alchemy=require("hero_alchemy_ui").open(p,opt,function()return owner==mask end,function()
             if owner~=mask then return end
             M.close()
-            require("hero_coupon_ui").open(optionsAtOpen,function()
-                M.open(optionsAtOpen,"alchemy",nil,back)
-            end)
+            return function() M.open(optionsAtOpen,"alchemy",nil,back) end
         end,function()
             if owner~=mask or alert then return end
             local box

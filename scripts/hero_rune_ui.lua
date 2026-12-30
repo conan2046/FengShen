@@ -385,18 +385,17 @@ end
 
 local function access(ctx,n,id,back,missing,result)
     if ctx.playing then return end
-    local function treasure()
-        require("hero_coupon_ui").open(ctx.access,function(changed)
+    local function shopReturn()
+        return function(changed)
             if changed then M.summon(U.show(ctx.root,ctx),n,result,back,true) end
-        end)
+        end
     end
     if id==P.coin[1] then return require("hero_item_access_ui").show(id) end
     require("hero_item_access_ui").open(ctx.access,id,function(route)
         if route.buy then purchase(ctx,n,back,missing,result)
-        elseif route.treasure then treasure()
         else ctx.access.go(route) end
     end,{{name="快捷购买",action=missing and "还缺"..missing.."卷" or "购买符卷",page="summon",buy=true},
-        {name="藏宝阁",action="前往",treasure=true}},missing and (R.count(state(),id)+missing))
+        shopReturn=shopReturn},missing and (R.count(state(),id)+missing))
 end
 local function header(ctx,a,n,d,back,result)
     local function wallet(id,x,key)
