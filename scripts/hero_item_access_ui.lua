@@ -476,7 +476,7 @@ function M.open(opt,id,selectRoute,extraRoutes,need,override)
     local rowHeight=84
     local total=math.max(1,#item.routes)*rowHeight
     -- 可滚动时露出下一条的上半行，提示还有更多途径。
-    local visible=math.min(total,3.5*rowHeight)
+    local visible=math.min(total,8.5*rowHeight)
     local box=require("hero_scroll_skin").card(overlay,opt.sw/3,opt.sh/3,548,298+extra+visible-rowHeight,"hero_item_access_panel","qc_bg_02")
     itemHeader(D,opt,box,item,lines,extra)
     require("hero_realm_skin").closeButton(box,"hero_item_access_close",close,opt.bindPressFeedback)
@@ -515,15 +515,17 @@ function M.open(opt,id,selectRoute,extraRoutes,need,override)
             or route.page=="vault" and "乾坤宝阁" or route.name
         D.word(row,name,116,36,186,46,25,D.ink,nil,"left")
         if route.video then require("hero_entry_icons").video(row,235,36,35) end
-        D.word(row,route.action,route.video and 340 or 326,36,route.video and 164 or 205,46,22,
-            route.locked and warm or jade,nil,"right")
         if route.locked then
+            D.word(row,route.action,route.video and 340 or 326,36,route.video and 164 or 205,46,22,warm,nil,"right")
             local crop=D.put(row,UI.Panel{overflow="hidden",pointerEvents="none"},446,37,27,27)
             D.put(crop,UI.Panel{backgroundImage="image/ui_atlases/hero_skills.png",
                 backgroundFit="fill",pointerEvents="none"},54,0,216,216)
-        else require("hero_realm_skin").ornament(row,443,37,18,24,function(path)
-            path({3,2,9,2,17,12,9,22,3,22,11,12},0x14745b,0x125a45,1)
-        end) end
+        else
+            D.word(row,"前往",340,36,164,46,22,jade,nil,"right")
+            require("hero_realm_skin").ornament(row,443,37,18,24,function(path)
+                path({3,2,9,2,17,12,9,22,3,22,11,12},0x14745b,0x125a45,1)
+            end)
+        end
         if opt.bindPressFeedback then opt.bindPressFeedback(row,row,1.025) end
     end
     if #item.routes==0 then D.word(body,"暂无可用的获取途径",248,42,460,50,24,warm) end
