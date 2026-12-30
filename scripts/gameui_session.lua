@@ -76,14 +76,9 @@ return function(M, ctx)
                     local section=GD.main.heroResources
                     local auto=require("hero_auto")
                     if auto.mayChallenge(section.gear,layer) then
-                        if auto.canPay(section) and M.rt:challengeBoss(true) then return end
-                    elseif M.rt:farmBeforeBoss() then
-                        M.rt.autoEnergyPaused=false
-                        return
-                    end
-                    if auto.enabled(section.gear) and not auto.canPay(section) and not M.rt.autoEnergyPaused then
-                        ctx.common.gameToast("封神石不足，自动战斗已暂停")
-                        M.rt.autoEnergyPaused=true
+                        if auto.canPay(section) then M.rt:challengeBoss(true) end
+                    else
+                        M.rt:farmBeforeBoss()
                     end
                 end
             end

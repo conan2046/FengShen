@@ -120,7 +120,7 @@ local function content(D,opt,box,x,top,w,h,total)
     return body
 end
 
-local function itemHeader(D,opt,box,item,lines,extra)
+local function itemHeader(D,opt,box,item,lines,extra,needText)
     local style={}
     if not item.spirit then
         style=item.quality and not item.pet and require("hero_art").frame("helmet",item.quality)
@@ -144,6 +144,10 @@ local function itemHeader(D,opt,box,item,lines,extra)
     D.rect(box,334,84,348,1,{193,136,71,119})
     local desc=content(D,opt,box,334,94,349,32+extra,#lines*32)
     for i,line in ipairs(lines) do D.word(desc,line,174.5,16+(i-1)*32,349,32,24,warm,nil,"left") end
+    if needText then
+        local x=UI.MeasureTextWidth(lines[1],Theme.FontSize(24),Theme.FontFace("sans","normal"))/1.5
+        D.word(desc,needText,(349+x)/2,16,349-x,32,24,item.needColor,nil,"left")
+    end
 end
 
 local function sourceTitle(D,box,extra)
@@ -494,8 +498,12 @@ function M.open(opt,id,selectRoute,extraRoutes,need,override)
     for _,route in ipairs(list) do
         if route.locked then item.routes[#item.routes+1]=route end
     end
+    local needText
     if need and need>0 then
-        item.description="持有 "..GD.fmtNum(item.amount).." / 需要 "..GD.fmtNum(need).."\n"..item.description
+        local held="持有 "..GD.fmtNum(item.amount).." / "
+        local required="需要 "..GD.fmtNum(need)
+        if item.needColor and item.amount<need then needText=required else held=held..required end
+        item.description=held.."\n"..item.description
     end
     if item.description=="" then item.description="可在下方查看获得途径。" end
     M.close(root)
@@ -512,8 +520,15 @@ function M.open(opt,id,selectRoute,extraRoutes,need,override)
     local total=math.max(1,#item.routes)*rowHeight
     -- 可滚动时露出下一条的上半行，提示还有更多途径。
     local visible=math.min(total,8.5*rowHeight)
-    local box=require("hero_scroll_skin").card(overlay,opt.sw/3,opt.sh/3,548,298+extra+visible-rowHeight,"hero_item_access_panel","qc_bg_02")
-    itemHeader(D,opt,box,item,lines,extra)
+    local footerH=item.footer and 52 or 0
+    local centerY=opt.sh/3-footerH/2
+    local box=require("hero_scroll_skin").card(overlay,opt.sw/3,centerY,548,298+extra+visible-rowHeight,"hero_item_access_panel","qc_bg_02")
+    local bottom=centerY+box.props.height/3
+    if item.footer then
+        D.put(overlay,D.label(item.footer,27,"#FFF2C9","#53200C","hero_item_access_footer"),
+            opt.sw/3,bottom+32,672,48)
+    end
+    itemHeader(D,opt,box,item,lines,extra,needText)
     require("hero_realm_skin").closeButton(box,"hero_item_access_close",close,opt.bindPressFeedback)
     sourceTitle(D,box,extra)
     local body=content(D,opt,box,274,186+extra,496,visible,total)
@@ -527,7 +542,7 @@ function M.open(opt,id,selectRoute,extraRoutes,need,override)
                 if reason then
                     if overlay.notice then overlay.notice:Destroy() end
                     local target=prerequisite(route.page,st)
-                    local notice=D.put(overlay,UI.Panel{pointerEvents="box-none"},opt.sw/3,opt.sh/3+box.props.height/3+57,700,114)
+                    local notice=D.put(overlay,UI.Panel{pointerEvents="box-none"},opt.sw/3,bottom+footerH+57,700,114)
                     overlay.notice=notice
                     D.word(notice,reason,350,32,666,48,23,D.white,"#321E0B")
                     if target then
