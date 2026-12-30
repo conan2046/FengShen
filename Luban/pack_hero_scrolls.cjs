@@ -1,18 +1,20 @@
-// 在项目根运行。依赖 @napi-rs/canvas，输入为包外母稿。图集内每格四边各外扩两像素。
+// 在项目根运行。依赖 @napi-rs/canvas、sharp，输入为包外母稿。图集内每格四边各外扩两像素。
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const {createCanvas,loadImage}=require('@napi-rs/canvas')
+const sharp=require('sharp')
 const source='Outputs/GeneratedImages/封神绘卷/',target='assets/image/ui_atlases/'
 const conf=fs.readFileSync('scripts/hero_scrolls_config.lua','utf8')
-const cards=[...conf.matchAll(/\{id=(\d+),team=\d+,name="([^"]+)",item=\d+,quality=\d+,frame=(\d+)/g)]
-  .map(([,id,name,q])=>({id:+id,name,q:+q}))
+// 第五卷狩猎绘章使用独立图标，只收录前四卷所属的主题和人物。
+const teams=new Map([...conf.matchAll(/\{id=(\d+),volume=([1-4]),name="[^"]+",frame=\d+,cover=/g)].map(([,id,v])=>[id,+v]))
+const cards=[...conf.matchAll(/\{id=(\d+),team=(\d+),name="[^"]+",item=\d+,quality=\d+,frame=(\d+)/g)]
+  .filter(([,,team])=>teams.has(team))
+  .map(([,id,team,q])=>({id:+id,volume:teams.get(team),q:+q}))
 const colors=['','','#256aa4','#8246b0','#cd8a12','#d6601a','#bb2936']
-const groups=[...conf.matchAll(/volume=\d+,name="[^"]+",frame=(\d+),cover=(\d+)/g)]
+assert.equal(teams.size,36)
 assert.equal(cards.length,324)
-const groupIds=groups.map(m=>+m[2])
-assert.equal(groupIds.length,36)
 const sourceIds=JSON.parse(fs.readFileSync(__dirname+'/hero_scroll_sources.json','utf8'))
 function frame(x,y,w,h){return {frame:{x,y,w,h},rotated:false,trimmed:false,spriteSourceSize:{x:0,y:0,w,h},sourceSize:{w,h}}}
-function sheet(name,w,h){
+function sheet(name,w,h,format){
  const c=createCanvas(w,h),ctx=c.getContext('2d'),frames={}
  return {c,ctx,put(k,im,x,y){
   const w=im.width,h=im.height
@@ -22,8 +24,10 @@ function sheet(name,w,h){
    for(const [v,e,t,z] of [[0,1,-2,2],[0,h,0,h],[h-1,1,h,2]])
     ctx.drawImage(im,u,v,d,e,x+a,y+t,b,z)
  },async save(){
-  const file=name+'.webp',raw=c.toBuffer('image/webp',91)
-  assert.equal(raw.toString('ascii',8,12),'WEBP')
+  // 共用页的星标保留透明通道。人物卡均有不透明底色，使用 4:4:4 避免细线偏色。
+  const file=name+'.'+format
+  const raw=format==='png' ? c.toBuffer('image/png')
+    : await sharp(c.data(),{raw:{width:w,height:h,channels:4}}).jpeg({quality:92,chromaSubsampling:'4:4:4'}).toBuffer()
   const check=await loadImage(raw)
   assert(check.width===w&&check.height===h)
   fs.writeFileSync(target+file,raw)
@@ -54,9 +58,10 @@ async function build(){
  }
  assert.equal(rects.size,324)
  for(let v=0;v<4;v++){
-  const s=sheet('hero_scrolls_'+(v+1),2048,2048)
+  const s=sheet('hero_scrolls_'+(v+1),2048,2048,'jpg')
   for(let i=0;i<81;i++){
    const card=cards[v*81+i],pic=createCanvas(182,252),g=pic.getContext('2d')
+   assert.equal(card.volume,v+1)
    const color=colors[card.q]
    g.fillStyle=color;g.fillRect(0,0,182,252)
    crop(g,rects.get(card.id),0,0,182,213)
@@ -67,7 +72,7 @@ async function build(){
   await s.save()
  }
  // 入口列表和标题单独存，避免进列表就请求四卷的大图。
- const h=sheet('hero_scroll_headers',1280,974)
+ const h=sheet('hero_scroll_headers',1280,974,'png')
  const land=await loadImage('assets/image/ui_bg/mist_terrace.jpg')
  for(let i=0;i<4;i++){
   const tone=['#154977','#194e50','#673d23','#264363'][i]
