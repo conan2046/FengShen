@@ -282,20 +282,20 @@ function M:spawnCurrentWave(first)
     local base = self.distance + RULES.spawnAhead
     local tier = core.waveType
     local group = core.heroGear and core.heroGear.crowd
-    local formation = group and group.rules or RULES.crowd
+    local formation = self.riftFormation or group and group.rules or RULES.crowd
     local columns = math.ceil((#mons-(first or 1)+1)/formation.rows)
-    local rates = group and RULES.roomSpeedRates(formation,core.crowdRng)
+    local rates = (group or self.riftFormation) and RULES.roomSpeedRates(formation,core.crowdRng)
     -- 波内逻辑秒起点：waveRound 由此折算，供技能波内延迟判断。
     if not first then core.waveStartRound = core.round or 0 end
     for slot=first or 1,#mons do
         local mon,i=mons[slot],slot-(first or 1)+1
         local speedRate = rates and rates[i] or 1
         local monTier = mon.tier or tier
-        local crowd = core.run.mode=='main' and monTier=='normal' and #mons>3
+        local crowd = core.run.mode=='main' and (monTier=='normal' or self.riftFormation) and #mons>3
         local column = math.floor((i-1)/formation.rows)
         local row = crowd and ((i-1)%formation.rows) or 0
         -- 四只一列，前后列错开半行，沿用原有八条显示车道。
-        if group then row=row*2+column%2 end
+        if rates then row=row*2+(column+(self.reinforceOffset or 0))%2 end
         local jitterX = crowd and math.floor((core.rng:float()*2-1)*RULES.crowd.positionJitterX) or 0
         local jitterY = crowd and math.floor((core.rng:float()*2-1)*RULES.crowd.positionJitterY) or 0
         local groundOffset = crowd and (RULES.crowd.frontOffset-row*RULES.crowd.rowSpacing+jitterY) or 0
@@ -322,8 +322,8 @@ function M:spawnCurrentWave(first)
             ranged = mon.ranged == true,
             walkSpeed = RULES.monsterWalkFor(monTier)*speedRate,
             spawnDt = 0.0,
-            entryStart = group and formation.entryStart+(column*formation.columnSpacing+jitterX)*formation.farScale,
-            entrySeconds = group and formation.entrySeconds/speedRate,
+            entryStart = rates and formation.entryStart+(column*formation.columnSpacing+jitterX)*formation.farScale,
+            entrySeconds = rates and (self.reinforceOffset and formation.reinforceSeconds or formation.entrySeconds)/speedRate,
             walkAcc = 0.0,
             crowdRow = row,
             isCrowd = crowd,
@@ -338,7 +338,7 @@ function M:spawnCurrentWave(first)
     if core.heroGear and core.heroGear.combatRoom then
         for i=first or 1,#mons do require("hero_campaign_combat").setup(mons[i]) end
     end
-    if group then self:updateSwordTargetLanes(0) end
+    if rates then self:updateSwordTargetLanes(0) end
     if first then return end -- 只初始化增援，保留同一战场原有单位的血量、位置和冷却。
     self:emit("onWaveBegin", core.wave, tier, mons)
     print(string.format("[RT] spawn layer=%d wave=%d/%d tier=%s count=%d atD=%.0f",
@@ -394,14 +394,15 @@ function M:updateSwordTargetLanes(dt)
     local widths={normal=150,elite=200,strong=220,boss=300}
     local previous,previousWidth={},{}
     local group=self.core.heroGear and self.core.heroGear.crowd
+    local formation=self.riftFormation or group and group.rules
     for _,m in ipairs(ordered) do
         local width=(widths[m.tier] or (#ordered==1 and 200 or 150))*(m.rt.bodyScale or 1)
         local row=m.rt.crowdRow or 0
         local origin=M.screenOrigin(self)
         local rel=m.rt.wx-origin+(m.rt.crowdOffsetX or 0)
         -- 分批怪潮的远端压入可视区，飞剑与模型共用落点。AI、技能范围仍用原世界距离。
-        if group and rel>RULES.engageGap then
-            rel=RULES.engageGap+(rel-RULES.engageGap)*group.rules.farScale
+        if formation and rel>RULES.engageGap then
+            rel=RULES.engageGap+(rel-RULES.engageGap)*formation.farScale
         end
         local desired=math.max(40,rel+RULES.visualCenterOffset)
         local spacing=m.rt.isCrowd and m.rt.crowdSpacing
@@ -410,7 +411,7 @@ function M:updateSwordTargetLanes(dt)
             -- 靠近时逐渐收掉随机偏移和排距，前排不能把后排顶在射程外。
             local gap = m.rt.wx-self.distance
             local remaining = math.max(0,gap-m.rt.stopGap)
-            local scale = group and group.rules.farScale or 1
+            local scale = formation and formation.farScale or 1
             local contact = self.distance-origin + math.min(gap,m.rt.stopGap) + remaining*scale
                 + RULES.visualCenterOffset - m.rt.contactInset
             local blend = math.max(0,1-remaining/RULES.crowd.closeInDistance)
@@ -430,8 +431,8 @@ function M:updateSwordTargetLanes(dt)
             step=math.max(-maxStep,math.min(maxStep,desired-current))
         end
         m.rt.laneRel=current+step
-        if group and m.rt.entering~=false then
-            m.rt.entering=m.rt.laneRel>group.rules.visibleAt and m.rt.spawnDt<m.rt.entrySeconds
+        if formation and m.rt.entering~=false then
+            m.rt.entering=m.rt.laneRel>formation.visibleAt and m.rt.spawnDt<m.rt.entrySeconds
         end
         m.rt.laneWorldX=origin+m.rt.laneRel
         previous[row],previousWidth[row]=desired,width

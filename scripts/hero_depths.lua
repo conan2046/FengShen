@@ -89,7 +89,7 @@ local function endless(st,v,seed,play,pets)
     local ch=config.chapters[v.chapter]
     local curve=config.curves[ch.curve].steps
     local rng=require("hero_random")(seed)
-    local spec={roles=config.roles,pets=pets,seconds=ch.seconds,scale={},attrs=ch.attrs,perWave=true,
+    local spec={roles=config.roles,pets=pets,seconds=ch.seconds,scale={},attrs=ch.attrs,perWave=true,crowd=true,
         bossGoal=true,bossName="寒戟龙将",bossSrc="sprites/034_34/hero_3305.json",
         guardName="归墟守卫",abyssTags=A.cfg.tags}
     local wave=math.max(1,v.best+1-rule.back)

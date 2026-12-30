@@ -44,17 +44,21 @@ local function challenge(st,v)
     assert(st.actor.level>=v.level.level,v.level.level.."级可挑战")
 end
 
-local function groups(id,rng)
-    local candidates,total={},0
-    for k,g in pairs(cfg.groups) do
-        if g.group==id then candidates[#candidates+1]=k;total=total+g.weight end
+local function groups(id,rng,candidates)
+    if #candidates==0 then
+        for k,g in pairs(cfg.groups) do
+            if g.group==id then candidates[#candidates+1]=k end
+        end
+        table.sort(candidates)
     end
-    table.sort(candidates)
+    local total=0
+    for _,k in ipairs(candidates) do total=total+cfg.groups[k].weight end
     local roll=rng:nextInt(total)
-    for _,k in ipairs(candidates) do
+    for i,k in ipairs(candidates) do
         local g=cfg.groups[k]
         roll=roll-g.weight
         if roll<0 then
+            table.remove(candidates,i)
             local ids={}
             for _,spawn in ipairs(g.spawns) do
                 local count,pool=spawn[3],spawn[4]
@@ -68,22 +72,40 @@ local function groups(id,rng)
     error("牧场怪群缺失")
 end
 
--- 逐波挑战共用牧场的怪群、限时和战斗模拟。调用方独立校验入口和结算。
+-- 牧场有一个清组即补的怪群，定时增援与它共用无放回怪池，但不触发清组回调。
 function M.runWaves(st,row,seed,play,name,pets)
     local rng=require("hero_random")(seed)
     local waves=row.waves
-    local activity={pets=pets,roles=cfg.roles,seconds=row.seconds,scale=row.scale,bossSrc=M.bossSrc,
+    local activity={pets=pets,crowd=true,roles=cfg.roles,seconds=row.seconds,scale=row.scale,bossSrc=M.bossSrc,
         guardName=name and "归墟守卫" or "牧场守卫"}
     function activity.run(fight,report)
-        report.total=waves[6]
-        for i=1,report.total do
-            local ids=groups(waves[3],rng)
-            if i==waves[5] then
-                for _,id in ipairs(groups(waves[7],rng)) do table.insert(ids,1,id) end
+        local pool,intervals={},waves[4]
+        local automatic,spent,cursor=1,0,1
+        report.total,report.wave=waves[6],1
+        function activity.reinforce(time,core,created)
+            local function nextGroup(id,choices)
+                report.wave=created+1
+                return groups(id,rng,choices)
             end
-            if not fight(i,{name=name or "牧场"},ids,function()return 0 end) then return false end
+            -- 触发计数包含首领组。首领只出一次，清完全部组才结算。
+            if created==waves[5] then return nextGroup(waves[7],{}) end
+            local alive=false
+            for _,m in ipairs(core.monsters) do
+                if m.batch==automatic and m.alive then alive=true;break end
+            end
+            if not alive then
+                automatic=created+1
+                return nextGroup(waves[3],pool)
+            end
+            -- 对应 GEnginePool.ruleTimeWeight，遍历剩余项，走完后循环末项。
+            for i=math.min(cursor,#intervals),#intervals do
+                if time*1000+1e-5>=spent+intervals[i] then
+                    spent,cursor=spent+intervals[i],cursor+1
+                    return nextGroup(waves[3],pool)
+                end
+            end
         end
-        return true
+        return fight(1,{name=name or "牧场"},groups(waves[3],rng,pool),function()return 0 end)
     end
     local won,_,_,report=require("hero_rift_rooms").run(st,row,seed,nil,play,nil,nil,activity)
     return won,report

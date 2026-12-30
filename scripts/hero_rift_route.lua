@@ -24,7 +24,34 @@ local function choices(rng,section,prev)
     return a,cfg.maps[first],b,cfg.maps[second]
 end
 
-return function(floor,seed,fight,choose,cleared)
+-- 热更先确定房间的敌群，再按每个出生点的数量范围和相对权重抽角色。
+-- 旧局没有波次时间和数量上限，保留原千分阈值及随机数消费顺序。
+local function rollWave(rng,spawns,old)
+    local ids={}
+    for _,spawn in ipairs(spawns) do
+        local n,pool,hi=table.unpack(spawn)
+        if not old and hi then n=n+rng:nextInt(hi-n+1) end
+        local total=0
+        for j=3,#pool,3 do total=total+pool[j] end
+        for _=1,n do
+            local v=rng:nextInt(old and 1000 or total)
+            for j=1,#pool-2,3 do
+                if v<pool[j+2] then
+                    ids[#ids+1]=pool[j]
+                    break
+                end
+                if not old then v=v-pool[j+2] end
+            end
+        end
+    end
+    return ids
+end
+
+local function variant(rng,group)
+    return pick(rng,cfg.enemies[group].pool,function(r)return r[1] end)[2]
+end
+
+return function(floor,seed,fight,choose,cleared,old)
     local doors,kills,souls={}, {},0
     local route,rng=random(seed),random(seed)
     local prev
@@ -46,38 +73,27 @@ return function(floor,seed,fight,choose,cleared)
         end
         local value={}
         for _,r in ipairs(map.soulsByType) do value[r[1]]=r[2] end
-        for _,group in ipairs(map.waves) do
-            if fight and souls>=floor.souls then break end
-            local rows=cfg.enemies[group]
-            if rows then
-                local pending={}
-                local wave=pick(rng,rows.pool,function(r)return r[1] end)
-                for _,spawn in ipairs(wave[2]) do
-                    local pool=spawn[2]
-                    for _=1,spawn[1] do
-                        if souls>=floor.souls then break end
-                        local v=rng:nextInt(1000)
-                        for j=1,#pool-2,3 do
-                            if v<pool[j+2] then
-                                local role=cfg.monsters[pool[j]]
-                                if role and fight then
-                                    pending[#pending+1]=role.id
-                                elseif role then
-                                    kills[#kills+1]=role.id
-                                    souls=souls+(value[role.id] or value[role.kind] or 0)
-                                end
-                                break
-                            end
-                        end
-                    end
-                end
-                if #pending>0 then
-                    local ok=fight(i,map,pending,function(mid)
-                        kills[#kills+1]=mid
-                        souls=souls+(value[mid] or value[cfg.monsters[mid].kind] or 0)
-                        return souls
-                    end)
-                    if not ok then return nil,doors,souls end
+        local function confirm(mid)
+            kills[#kills+1]=mid
+            souls=souls+(value[mid] or value[cfg.monsters[mid].kind] or 0)
+            return souls
+        end
+        if old then
+            for _,group in ipairs(map.waves) do
+                if souls>=floor.souls then break end
+                local ids=rollWave(rng,variant(rng,group),true)
+                if #ids>0 and not fight(i,map,ids,confirm) then return nil,doors,souls end
+            end
+        else
+            local waves={}
+            for j,group in ipairs(map.waves) do waves[j]=variant(rng,group) end
+            for j,spawns in ipairs(waves) do waves[j]=rollWave(rng,spawns) end
+            if fight then
+                if not fight(i,map,waves[1],confirm,nil,waves) then return nil,doors,souls end
+            else
+                for _,ids in ipairs(waves) do
+                    if souls>=floor.souls then break end
+                    for _,mid in ipairs(ids) do confirm(mid) end
                 end
             end
         end

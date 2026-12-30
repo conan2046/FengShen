@@ -561,6 +561,8 @@ return function(M, ctx)
             if field.wave~=core.wave then
                 field.wave=core.wave
                 ctx.actors.rebuildMonsters()
+            elseif rt.riftFormation and #core.monsters>#ctx.view.monWidgets then
+                ctx.actors.appendMonsters(#ctx.view.monWidgets+1)
             end
             M.SkillEffects.WarmTick(ctx.view.skillEffects,dt)
             M.UpdateHitStops(dt)
