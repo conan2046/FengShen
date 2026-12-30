@@ -36,6 +36,14 @@ local function amount(st,t)
     return st.realm and st.realm[t.kind==7 and "spent" or "kills"] or 0
 end
 
+function M.migratePace(r)
+    local goal=ranks[r.title].tasks[8]
+    if goal and r.title>=35 then
+        assert(math.tointeger(r.kills) and r.kills>=0 and r.kills<=20000,"旧境界击杀进度无效")
+        r.kills=math.min(r.kills,goal.target)
+    end
+end
+
 function M.validate(st)
     local r=st.realm
     if not r then return end

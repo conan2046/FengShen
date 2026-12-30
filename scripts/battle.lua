@@ -1820,6 +1820,9 @@ end
 function Battle:playerDead()
     if self.state == "dead" then return end
     self.state = "dead"
+    if self.heroGear and self.heroGear.plan then
+        self.heroGear.willRecover=require("hero_gear_battle").onDefeat(self)
+    end
     if self.heroGear and self.heroGear.automatic then
         table.insert(self.heroGear.queue,{action="autoFail"})
         require("hero_gear_battle").flush(self)

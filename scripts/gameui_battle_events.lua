@@ -341,7 +341,9 @@ return function(M, ctx)
             if GD.session.mode == "main" then GD.UploadCounterRank("deaths"); GD.UploadCounterRank("kills") end
             ctx.settings.refreshAutoStatsHud()
             local message = string.format("第%d层第%d波战败，即将重新挑战", run.layer, wave)
-            if ctx.battle.heroGear and ctx.battle.heroGear.automatic then
+            if ctx.battle.heroGear and ctx.battle.heroGear.willRecover then
+                message="连续战败，回刷一波后重新挑战"
+            elseif ctx.battle.heroGear and ctx.battle.heroGear.automatic then
                 M.RefreshHeroHome()
                 message="首领挑战失败，本关请手动挑战"
                 if not require("hero_auto").enabled(GD.main.heroResources.gear) then message=message.."，自动模式已停止" end

@@ -8,14 +8,28 @@ local function row(g)
     return lookup(tonumber(g.taskIndex) or 1)
 end
 
+-- 旧档的任务游标不会随推关进度移动。以下是改版前通关 59、88、949 的固定序号。
+local function previousTarget(g,r)
+    local i=g.taskIndex or 1
+    if i<=277 then return r[3] end
+    if i>7393 then return ({[7]=100,[8]=336,[9]=6})[r[2]] end
+    if i<=508 then
+        -- 60～88 关旧的 1、2 件分解档分别紧跟在 48、96 杀后。
+        if r[2]==8 then return r[3]*2 end
+        if r[2]==9 then return lookup(i-1)[3]==24 and 1 or 2 end
+    end
+    return ({[7]=35,[8]=96,[9]=2})[r[2]]
+end
+
 function M.migrateKills(g)
     if not g.taskAmount or g.taskAmount==0 then return end
     local r=row(g)
-    local old=r and r[2]==8 and ({[48]=5,[96]=10,[336]=35})[r[3]]
+    local target=r and r[2]==8 and previousTarget(g,r)
+    local old=({[48]=5,[96]=10,[336]=35})[target]
     if old then
         local n=g.taskAmount
         assert(math.tointeger(n) and n>=0 and n<=old,"旧击杀任务进度无效")
-        g.taskAmount=n*r[3]//old
+        g.taskAmount=n*target//old
     end
 end
 
@@ -25,8 +39,16 @@ function M.migrateRecycle(g)
     if not n or n==0 then return end
     local r=row(g)
     if not r or r[2]~=9 then return end
-    local old=({[1]=5,[2]=10,[6]=30})[r[3]]
+    local old=({[1]=5,[2]=10,[6]=30})[previousTarget(g,r)]
     assert(old and math.tointeger(n) and n>=0 and n<=old,"旧装备分解任务进度无效")
+    g.taskAmount=math.min(n,r[3])
+end
+
+function M.migratePace(g)
+    local n=g.taskAmount
+    if not n or n==0 then return end
+    local r=row(g)
+    assert(r and r[2]>=7 and math.tointeger(n) and n>=0 and n<=previousTarget(g,r),"旧主线任务进度无效")
     g.taskAmount=math.min(n,r[3])
 end
 
