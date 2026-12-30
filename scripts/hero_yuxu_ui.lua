@@ -121,6 +121,7 @@ function M.open(opt,game,back)
     v.alive=function()return current==v end
     v.warn=function(msg)opt.notify(msg,"warning")end
     v.draw=function(mode,seat)draw(v,mode,seat)end
+    require("hero_item_access_ui").bindShopReturn(layer,function() draw(v,v.select and "select" or nil) end)
     v.play=function(mode,o,seq)play(v,mode,o,seq)end
     v.switch=function(i)v.tab=i;v.auto=false;draw(v)end
     v.back=function()

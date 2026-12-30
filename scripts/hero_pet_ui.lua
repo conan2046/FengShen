@@ -282,6 +282,11 @@ local function recruit(c)
     local round=tonumber(record.round)
     local info=P.refreshInfo(require("gamedata").main.heroResources)
     local heading=put(p,UI.Panel{id="pet_heading",pointerEvents="box-none"},90,48+c.top,180,96)
+    require("hero_item_access_ui").bindShopReturn(heading,function()
+        local main=require("gamedata").main
+        c.view=roster.read(main.pets,main.heroResources)
+        if not c.updatePurchase or not c.updatePurchase(c.view) then c.refresh() end
+    end)
     page.title(heading,"pet")
     local cards,offers={},{}
     Skin.art(p,"qc_bg_02",137,147+c.top,203,43)

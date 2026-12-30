@@ -11,6 +11,35 @@ local warm={112,72,38,255}
 local rust={151,55,21,255}
 local jade={16,106,81,255}
 
+-- 窗口和子弹窗各自维护选中状态。只通知仍挂在当前根上的最近一层。
+local shopHosts=setmetatable({},{__mode="k"})
+local serial=0
+function M.bindShopReturn(host,refresh)
+    serial=serial+1
+    shopHosts[host]=serial
+    host.refreshAfterShop=refresh
+end
+local function mounted(host,root)
+    while host and host~=root do
+        if not host.props or host.props.visible==false then return false end
+        host=host.parent
+    end
+    return host==root
+end
+local function shopBack(root)
+    local owner,last=nil,0
+    for host,order in pairs(shopHosts) do
+        if order>last and mounted(host,root) then owner,last=host,order end
+    end
+    return function(changed)
+        if not changed then return end
+        if owner and mounted(owner,root) then owner.refreshAfterShop() end
+        local game=require("gameui")
+        game.RefreshHeroHome()
+        game.RefreshPetRedDot()
+    end
+end
+
 -- 只有本地预览配置能提供样稿，正式包和未安装样稿的窗口都走通用详情。
 function M.detailPreview()
     local loadPreview=GD.previewProfile and require("preview_profile").detailPreview
@@ -130,7 +159,7 @@ end
 local function detailOverlay(root,kind,afterClose)
     -- 器灵等全屏页在 9800 层，玩法指引与获得途径同层，普通物品详情保持原层级。
     local overlay=UI.Panel{id="hero_item_tip",position="absolute",left=0,top=0,width="100%",height="100%",
-        backgroundColor={9,5,2,80},zIndex=kind=="guide" and 12000 or 650}
+        backgroundColor={9,5,2,80},zIndex=kind=="guide" and 12000 or root.heroShopRaised and 11200 or 650}
     overlay.props.onClick=function()if root.heroItemDetail==overlay then M.closeDetail(root) end end
     overlay.afterClose=afterClose
     overlay.detailKind=kind
@@ -330,10 +359,10 @@ local function follow(route,id,opt,selectRoute)
         if fn then fn(route,id) end
         return
     end
-    if page=="treasure" then id=route.shopItem or id end
-    if page=="treasure" and route.shopReturn then
-        local back=route.shopReturn()
-        if back then require("hero_coupon_ui").open(opt,back,id) end
+    if page=="treasure" then
+        local back
+        if route.shopReturn then back=route.shopReturn() else back=shopBack(opt.root) end
+        if back then require("hero_coupon_ui").open(opt,back,route.shopItem or id,true) end
         return
     end
     local game=require("gameui")
@@ -368,7 +397,6 @@ local function follow(route,id,opt,selectRoute)
         game.WarehouseUI.open(options,refresh,refresh,nil,page=="compose" and id or nil,route.gift)
     elseif daily[page] then require("hero_daily_ui").open(daily[page],back)
     elseif activities[page] then game.ActivityUI.fromSource(page,back)
-    elseif page=="treasure" then open(page,id)
     elseif page=="equipmentGems" then open(page,"merge")
     elseif page=="normal" then open("rift","normal")
     elseif page=="season" then open("rift","season")

@@ -15,6 +15,7 @@ local current
 function M.active() return current~=nil end
 function M.close()
     if not current then return end
+    current.opt.root.heroShopRaised=nil
     current.layer:Destroy()
     current=nil
 end
@@ -252,15 +253,17 @@ local function layout(view,onBack,sw,sh,area,selected)
     footer(view,host,width,bottom,extent)
 end
 
-function M.open(opt,onBack,itemId)
+function M.open(opt,onBack,itemId,aboveSource)
     local row=itemId and shop.forItem(GD.main.heroResources,itemId,day(),GD.main.bestLayer)
     if itemId and not row then
         opt.notify("该材料暂未上架")
         return
     end
     M.close()
+    -- 保留器灵、灵宝等 9800 层窗口，领奖、详情和获取途径继续盖在商店之上。
+    opt.root.heroShopRaised=aboveSource
     local layer=UI.Panel{id="treasure_shop",position="absolute",left=0,top=0,
-        backgroundColor="#DDEEFF",zIndex=170,onClick=function()end}
+        backgroundColor="#DDEEFF",zIndex=aboveSource and 11000 or 170,onClick=function()end}
     opt.root:AddChild(layer)
     local view={layer=layer,opt=opt,tab=row and row.tab or 1,focus=row and row.id,offsets={}}
     current=view

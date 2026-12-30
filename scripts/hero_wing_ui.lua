@@ -264,6 +264,13 @@ function M.open(opt)
     local mask=UI.Panel{id="wing_mask",position="absolute",left=0,top=0,width=opt.sw,height=opt.sh,
         zIndex=420,backgroundColor={3,3,7,193},onClick=leave}
     c.mask=mask
+    require("hero_item_access_ui").bindShopReturn(mask,function()
+        local advanced=c.popup and c.popup:FindById("wing_advance")
+        if advanced then c.popup:Destroy();c.popup=nil end
+        c.v=W.view(GD.main.heroResources)
+        render(c)
+        if advanced and c.v.advance then advanceDetails(c,c.v,W.level(c.v.id+1)) end
+    end)
     opt.root:AddChild(mask)
     local center=F.centerPage(mask)
     local p=require("hero_scroll_skin").titledCard(center,360,644,635,906,"wing_window",

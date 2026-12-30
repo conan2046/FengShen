@@ -263,6 +263,9 @@ function M.open(opt,game,back,source)
     end
     current=v
     v.draw=function(mode,pulse)draw(v,mode,pulse)end
+    require("hero_item_access_ui").bindShopReturn(layer,function()
+        draw(v,v.tab==2 and v.pos and v.mask and "friend" or nil)
+    end)
     v.warn=function(msg) opt.notify(msg,"warning") end
     v.back=function(destination)
         if current~=v or v.busy then return end
