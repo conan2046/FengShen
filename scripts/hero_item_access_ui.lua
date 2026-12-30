@@ -292,7 +292,7 @@ end
 local daily={daily=1,weekly=2,story=3,challenge=4}
 local activities={attendance=true,online=true,seven=true,arrival=true,encounter=true,manual=true,alchemy=true,fund=true}
 local gates={arena="arena",pasture="pasture",invasion="invasion",tower="tower",
-    palace="yuxu",library="library",sage="library",rift="rift",normal="rift",riftAuto="rift"}
+    palace="yuxu",library="library",sage="library",rift="rift",normal="rift",riftAuto="rift",riftTicket="rift"}
 local petPages={pet=true,petBook=true,petTrain=true}
 local function locked(page,st)
     if not st or not st.gear then return "请先进入征战" end
@@ -319,6 +319,8 @@ local function locked(page,st)
         local gems=require("hero_gems")
         if not gems.open(st) then return (gems.hint(st)) end
     elseif page=="riftShop" then
+        local rift=require("hero_rift")
+        if not rift.unlocked(st) then return (rift.lockHint(st)) end
         local floor=require("hero_forge").rule.floor
         if (tonumber(st.gear.rift and st.gear.rift.normal) or 0)<floor then
             return "器灵秘境普通模式通关第"..floor.."层后开放商店"
@@ -470,34 +472,46 @@ function M.guide(reason,page)
     require("hero_realm_skin").closeButton(card,"play_guide_close",overlay.props.onClick,opt.bindPressFeedback)
 end
 
-function M.open(opt,id,selectRoute,extraRoutes,need,override)
-    local root=opt.root
-    local state=save.read(GD.main)
-    if not state then return end
-    local item=type(id)=="table" and id or routes.get(state,id,GD.main.bestLayer)
-    if override then for k,v in pairs(override) do item[k]=v end end
+-- 只限制获得途径，不影响玩法助手和解锁引导返回征战。
+function M.sourceLock(page,state)
+    if not page then return end
+    if (page=="battle" or page=="pendingGear") and state and state.gear then
+        local auto=require("hero_auto")
+        local rules=require("hero_resources_config").rules
+        local cost=auto.enabled(state.gear) and auto.energyCost(state.gear) or rules.costPerSkill
+        if tonumber(Resources.balance(state,rules.energyItemId))<cost then return "封神石不足，无法继续战斗！" end
+    end
+    return locked(page,state)
+end
+
+-- 专属回调只改变前往方式，补充渠道和通用渠道共用开放条件。
+local function visibleRoutes(state,shared,extraRoutes)
     local list,seen={},{}
+    local function available(route)
+        return not route.locked and not M.sourceLock(route.page,state)
+    end
     for _,route in ipairs(extraRoutes or {}) do
-        list[#list+1]=route
+        if available(route) then list[#list+1]=route end
         if route.page then seen[route.page]=true end
     end
-    for _,route in ipairs(item.routes or {}) do
-        if not seen[route.page] then
+    for _,route in ipairs(shared or {}) do
+        if not seen[route.page] and available(route) then
             route.shared=true
             -- 特殊玩法只提供返回路径，货架、开放条件与跳转目标均取自物品的真实来源。
             if route.page=="treasure" and extraRoutes then route.shopReturn=extraRoutes.shopReturn end
             list[#list+1]=route
         end
     end
-    -- 当前可去的玩法优先。同一组内保留配置顺序，未开放的仍可点开条件。
-    item.routes={}
-    for _,route in ipairs(list) do
-        if route.shared and not route.run then route.locked=locked(route.page,state) end
-        if not route.locked then item.routes[#item.routes+1]=route end
-    end
-    for _,route in ipairs(list) do
-        if route.locked then item.routes[#item.routes+1]=route end
-    end
+    return list
+end
+
+function M.open(opt,id,selectRoute,extraRoutes,need,override)
+    local root=opt.root
+    local state=save.read(GD.main)
+    if not state then return end
+    local item=type(id)=="table" and id or routes.get(state,id,GD.main.bestLayer)
+    if override then for k,v in pairs(override) do item[k]=v end end
+    local list=visibleRoutes(state,item.routes,extraRoutes)
     local needText
     if need and need>0 then
         local held="持有 "..GD.fmtNum(item.amount).." / "
@@ -517,7 +531,7 @@ function M.open(opt,id,selectRoute,extraRoutes,need,override)
     local lines=descriptionLines(item.description)
     local extra=math.min(3,#lines-1)*32
     local rowHeight=84
-    local total=math.max(1,#item.routes)*rowHeight
+    local total=math.max(1,#list)*rowHeight
     -- 可滚动时露出下一条的上半行，提示还有更多途径。
     local visible=math.min(total,8.5*rowHeight)
     local footerH=item.footer and 52 or 0
@@ -532,13 +546,13 @@ function M.open(opt,id,selectRoute,extraRoutes,need,override)
     require("hero_realm_skin").closeButton(box,"hero_item_access_close",close,opt.bindPressFeedback)
     sourceTitle(D,box,extra)
     local body=content(D,opt,box,274,186+extra,496,visible,total)
-    for i,route in ipairs(item.routes) do
+    for i,route in ipairs(list) do
         local row=D.put(body,UI.Panel{id="hero_item_route_"..i,
             backgroundImage="image/fengshen_ui/adventure_activity.png",backgroundFit="sliced",
             backgroundSlice={19,19,19,19},onClick=function()
                 if root.heroItemAccess~=overlay then return end
                 local st=save.read(GD.main)
-                local reason=route.shared and not route.run and locked(route.page,st)
+                local reason=M.sourceLock(route.page,st)
                 if reason then
                     if overlay.notice then overlay.notice:Destroy() end
                     local target=prerequisite(route.page,st)
@@ -565,20 +579,13 @@ function M.open(opt,id,selectRoute,extraRoutes,need,override)
             or route.page=="vault" and "乾坤宝阁" or route.name
         D.word(row,name,116,36,186,46,25,D.ink,nil,"left")
         if route.video then require("hero_entry_icons").video(row,235,36,35) end
-        if route.locked then
-            D.word(row,route.action,route.video and 340 or 326,36,route.video and 164 or 205,46,22,warm,nil,"right")
-            local crop=D.put(row,UI.Panel{overflow="hidden",pointerEvents="none"},446,37,27,27)
-            D.put(crop,UI.Panel{backgroundImage="image/ui_atlases/hero_skills.png",
-                backgroundFit="fill",pointerEvents="none"},54,0,216,216)
-        else
-            D.word(row,"前往",340,36,164,46,22,jade,nil,"right")
-            require("hero_realm_skin").ornament(row,443,37,18,24,function(path)
-                path({3,2,9,2,17,12,9,22,3,22,11,12},0x14745b,0x125a45,1)
-            end)
-        end
+        D.word(row,"前往",340,36,164,46,22,jade,nil,"right")
+        require("hero_realm_skin").ornament(row,443,37,18,24,function(path)
+            path({3,2,9,2,17,12,9,22,3,22,11,12},0x14745b,0x125a45,1)
+        end)
         if opt.bindPressFeedback then opt.bindPressFeedback(row,row,1.025) end
     end
-    if #item.routes==0 then D.word(body,"暂无可用的获取途径",248,42,460,50,24,warm) end
+    if #list==0 then D.word(body,"暂无可用的获取途径",248,42,460,50,24,warm) end
     root.heroItemAccess=overlay
     root:AddChild(overlay)
     return overlay

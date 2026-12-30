@@ -25,7 +25,9 @@ local function card(c,owner,w,h,name,close)
     return p
 end
 local function material(c,owner,reward,close,route,held)
-    local p=card(c,owner,608,694,"道具详情",close)
+    local access=require("hero_item_access_ui")
+    local showShop=not access.sourceLock("treasure",GD.main.heroResources)
+    local p=card(c,owner,608,showShop and 694 or 506,"道具详情",close)
     reward(c.opt.root,p,{itemId=181,count=held},100,171,124)
     left(p,V.describe(181).name,189,124,322,32,navy)
     left(p,"持有 "..held.." 瓶",189,170,340,23,sub)
@@ -33,11 +35,11 @@ local function material(c,owner,reward,close,route,held)
     local function lock(target)
         local st=GD.main.heroResources
         if target=="alchemy" then return require("hero_progress").drawLock(st) end
-        local need=require("hero_coupon_shop").remaining(st)
-        if need>0 then return "再领"..need.."条主线奖励" end
+        return access.sourceLock("treasure",st)
     end
     for i,row in ipairs({{"使用去向","丹炉祈珍","单次 1 瓶，十连 10 瓶","去祈珍","alchemy"},
             {"获得途径","藏宝阁","使用广告券兑换","去兑换","shop"}}) do
+        if row[5]=="shop" and not showShop then break end
         local y=373+(i-1)*188
         title(p,row[1],y-85)
         S.art(p,"js_bg_02",304,y,536,107)
