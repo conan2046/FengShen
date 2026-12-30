@@ -5,15 +5,18 @@ local quiet=0
 local visible=false
 local available=0
 local textures={}
--- 已下载的整卷 WebP 仍需解码。只在首次实际绘制时排队，上传纹理仍在渲染线程进行。
+-- 只在首次实际绘制时排队解码，上传纹理仍在渲染线程进行。
 local decoding={}
 local function sourceImage(key,path)
     if cache.BackgroundLoadResource and cache.GetExistingResource then
         local job=decoding[path]
         if job then
             job.discard=false
-            if not cache:GetExistingResource("Image",path) and cache:GetNumBackgroundLoadResources()>0 then return nil,true end
+            local source=cache:GetExistingResource("Image",path)
+            if not source and cache:GetNumBackgroundLoadResources()>0 then return nil,true end
             decoding[path]=nil
+            -- 后台解码失败时不再立即同步解码同一文件，留给下次主动进入重试。
+            return source
         elseif not cache:GetExistingResource("Image",path) and cache:BackgroundLoadResource("Image",path,false) then
             decoding[path]={key=key}
             return nil,true
@@ -70,7 +73,6 @@ function M.ready(key)
     if volume and volume>available then return false end
     return visible and downloaded[key]==true
 end
--- Maker 的 Image 可以解码 WebP，按文件名直接建 NanoVG 纹理会失败。
 -- 只上传当前卡面和共用页，切换时释放旧卷，文件缓存仍由引擎管理。
 function M.texture(ctx,key,path,w,h)
     if not ctx or not M.ready(key) then return 0 end

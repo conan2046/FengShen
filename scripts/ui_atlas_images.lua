@@ -61,11 +61,13 @@ end
 
 -- 单页图集共用同一份下载清单和就绪判断，不能将帧名送入图片缓存。
 local atlasDir='image/ui_atlases/'
+-- 绘卷的独立纹理生命周期由分组决定，封面和卡面使用不同的图片格式。
+local function scrollExtension(group)
+    if group=="hero_scroll_headers" then return ".png" end
+    if group:match("^hero_scrolls_%d+$") then return ".jpg" end
+end
 local function texturePath(group)
-    if group=="hero_scroll_headers" or group:match("^hero_scrolls_%d+$") then
-        return atlasDir..group..".webp"
-    end
-    return atlasDir..group..".png"
+    return atlasDir..group..(scrollExtension(group) or ".png")
 end
 function M.prefetch(groups,onDone)
     if not cache or not cache.DownloadResources then
@@ -104,7 +106,7 @@ function M.textureReady(group)
     if group=='landscape' then
         return require('ui_repeat_atlas').ready(ImageCache.GetContext(),page,w,h)
     end
-    if page:sub(-5)=='.webp' then
+    if scrollExtension(group) then
         return require("hero_scroll_images").texture(ImageCache.GetContext(),group,page,w,h)>0
     end
     if ImageCache.Get(page)<=0 then
@@ -232,7 +234,7 @@ function M.Install(UI)
             if portrait then backdrop=sheet:GetFrameByKey('backdrop') end
         end
         local image,iw,ih
-        if page:sub(-5)=='.webp' then
+        if scrollExtension(group) then
             image=require("hero_scroll_images").texture(nvg,group,page,aw,ah)
             iw,ih=aw,ah
         else
