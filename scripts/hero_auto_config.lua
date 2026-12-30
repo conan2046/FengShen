@@ -10,7 +10,7 @@ protected={[90000]=true,[90001]=true,[90002]=true,[1000000]=true},costs={
 },gates={
 low={feature=0,world=0,rift=0,floor=0},
 equip={feature=155,world=12,rift=0,floor=0},
-boss={feature=150,world=0,rift=3001,floor=1},
-stop={feature=150,world=0,rift=3001,floor=1},
+boss={feature=150,world=0,rift=0,floor=0},
+stop={feature=150,world=0,rift=0,floor=0},
 task={feature=156,world=14,rift=0,floor=0},
 }}

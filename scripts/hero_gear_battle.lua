@@ -209,6 +209,33 @@ function M.flush(core)
     return true
 end
 
+-- 只在同一主线会话中累计。退游、换关、关闭自动或在卡点取得击杀后不再回刷。
+function M.onDefeat(core)
+    if not M.active(core.run) then return end
+    local h=core.heroGear
+    local g=GD.main.heroResources.gear
+    local prev=GD.session.stalledRoom
+    GD.session.stalledRoom=nil
+    if h.plan.bossRoom or h.farming or not auto.enabled(g) or h.killWave==core.wave
+        or core.wave<1 or core.run.layer~=tonumber(g.cleared)+1 then return end
+    local stage=core.run.layer
+    local wave=h.recovery or core.wave
+    if not prev or prev.main~=GD.main or prev.stage~=stage or prev.wave~=wave then
+        prev={main=GD.main,stage=stage,wave=wave,failures=0}
+    end
+    prev.failures=prev.failures+1
+    if prev.failures>=3 then
+        -- 先打上一波。卡在第一波或回刷仍无击杀时，退到上一关第一波。
+        if h.recovery or wave==1 then
+            if core.layer<=1 then return end
+            prev.back=core.layer-1
+        end
+        prev.pending=true
+    end
+    GD.session.stalledRoom=prev
+    return prev.pending
+end
+
 function M.start(core,boss)
     local g=GD.main.heroResources.gear
     -- 建立主线会话时预读当前世界的掉落分片，避免首次击杀在命中帧解析大表。
@@ -228,8 +255,22 @@ function M.start(core,boss)
     if g.jumpTo then core.run.bestLayer=math.max(core.run.bestLayer,stage) end
     local completed=campaign.progress({cleared=cleared,stage=tonumber(g.stage),
         room=tonumber(g.room),replayRoom=tonumber(g.replayRoom)},stage)
+    local retry=GD.session.stalledRoom
+    local recovery
+    if retry then
+        if boss or retry.main~=GD.main or retry.stage~=stage or retry.wave~=completed+1 or not auto.enabled(g) then
+            GD.session.stalledRoom=nil
+        elseif retry.pending and auto.canPay(GD.main.heroResources) then
+            retry.pending=nil
+            recovery=retry.wave
+            -- 只切换实际交战的关卡，run.layer 和存档中的主线进度保持不变。
+            stage=retry.back or stage
+            core.layer=stage
+            completed=retry.back and 0 or completed-1
+        end
+    end
     local plan=campaign.plan(core.data,stage,boss,core.seed>0 and core.seed or 1)
-    core.heroGear={main=GD.main,plan=plan,queue={{action="start",stage=stage,bossRoom=plan.bossRoom}}}
+    core.heroGear={main=GD.main,plan=plan,recovery=recovery,queue={{action="start",stage=stage,bossRoom=plan.bossRoom}}}
     return boss and 0 or completed
 end
 
@@ -252,6 +293,7 @@ function M.kill(core,mon)
         return
     end
     if core.waveType=="boss" then return end
+    session.killWave=core.wave
     local uuid=core.wave.."/"..assert(mon.slot,"怪物位置缺失")
     local queue=session.queue
     local batch=queue[#queue]
@@ -278,7 +320,7 @@ function M.finishRoom(core)
         if not session.boss then return false end
         table.insert(session.queue,{action="boss",stage=core.layer,bossRoom=session.plan.bossRoom})
         session.boss=nil
-    elseif not session.farming then
+    elseif not session.farming and not session.recovery then
         table.insert(session.queue,{action="room",stage=core.layer,room=core.wave})
     end
     return true

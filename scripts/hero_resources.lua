@@ -236,7 +236,7 @@ end
 
 -- 新档由外部注入源角色的实际背包。禁止将旧封神物品编号直接传入。
 function M.new(items,day,level)
-    local state={version=1,killVersion=1,recycleVersion=1,items={},expPool=0,crystalPool=0,lastSkillAt=0,earnedXp=0,
+    local state={version=1,killVersion=1,recycleVersion=1,paceVersion=1,items={},expPool=0,crystalPool=0,lastSkillAt=0,earnedXp=0,
         sequence={cast=0,batch=0,recycle=0,reward=0},random={},
         manual={level=level or 0,videoCount=(level or 0)>0 and config.activationVideoCount or 0,
             day=day,spent=0,xp=0,crystals=0,xpRest=0,crystalRest=0}}
@@ -251,6 +251,7 @@ end
 local function validate(state)
     assert(state.killVersion==1,"未知击杀任务版本")
     assert(state.recycleVersion==1,"未知分解任务版本")
+    assert(state.paceVersion==1,"未知任务节奏版本")
     if state.couponShop or state.sequence.couponShop then require("hero_coupon_shop").validate(state,validDay) end
     if state.realm then require("hero_realm").validate(state) end
     if state.version==2 then
@@ -374,7 +375,7 @@ local function normalize(restored,hasLegacy,materials)
 end
 
 function M.needsTaskMigration(state)
-    return state.killVersion==nil or state.recycleVersion==nil
+    return state.killVersion==nil or state.recycleVersion==nil or state.paceVersion==nil
 end
 
 function M.restore(state)
@@ -406,6 +407,11 @@ function M.restoreDecoded(state)
             daily.counts["6004"]=math.min(n,require("hero_progress_config").goals[6004].target)
         end
         state.recycleVersion=1
+    end
+    if state.paceVersion==nil then
+        if state.gear then require("hero_main_task").migratePace(state.gear) end
+        if state.realm then require("hero_realm").migratePace(state.realm) end
+        state.paceVersion=1
     end
     return normalize(state,validate(state))
 end

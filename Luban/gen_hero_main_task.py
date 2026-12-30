@@ -49,6 +49,13 @@ def snapshot(resources):
         elif kind == 9:
             # 按单倍征战可分解的件数折算，扩编怪不增加装备掉落。
             target = {5: 1, 10: 2, 30: 6}[target]
+        # 任务串行累计。60 关起每组可能有七条增量任务，89 关起常规三次击杀。
+        # 按整组占用的战斗时间定量，留出掉落波动、领取和切房时间。
+        if cleared >= 59 and kind in (7, 8, 9):
+            if cleared < 88:
+                target = {7: 16, 8: target // 2, 9: 1}[kind]
+            else:
+                target = {7: 8, 8: 24, 9: 1}[kind]
         reward, = r[7]
         rows.append([len(rows)+1, r[0], kind, target, reward, r[14]])
     require(seen == {r[1] for r in rows} | set(LESSONS) | {1062, 1206, 1207, 1238},

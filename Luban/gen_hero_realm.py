@@ -31,7 +31,9 @@ def snapshot(resources):
             require(rule[1] == 3 and len(rule[4]) == 1 and not rule[6], task)
             goal = rule[4][0]
             if goal[0] == 8:
-                goal = [8, {100: 1000, 2000: 20000}[goal[1]]]
+                # 从第 35 阶开始逐阶增加，至第 44 阶恢复原上限。
+                require(goal[1] in (100, 2000), "境界击杀条件")
+                goal = [8, 1000 if goal[1] == 100 else min(20000, (key-34)*2000)]
             tasks.append([task, key, goal, rule[7]])
     return {"境界": levels, "晋升任务": tasks}
 

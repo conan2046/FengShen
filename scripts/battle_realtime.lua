@@ -57,7 +57,7 @@ local EnemyEffects = require("hero_enemy_effects")
 ---@field events table<string, function|nil> 引擎级回调
 ---@field distance number 主角世界里程
 ---@field bossDefeatDistance number 击败 Boss 时的里程
----@field state string advance | combat | bossReady | settling | stageClear | complete | dead
+---@field state string advance | combat | recovering | bossReady | settling | stageClear | complete | dead
 ---@field stageTimer number stageClear 过场剩余里程
 ---@field playerAtkTimer number 主角普攻秒计时器
 ---@field casting boolean 本帧是否处于技能施法动画
@@ -790,6 +790,13 @@ function M:Update(dt)
     if not self.core.heroGear then return self:updateStep(dt) end
     local gear=require("hero_gear_battle")
     if not gear.flush(self.core) then return end
+    if self.state=="recovering" then
+        -- 结算成功再回原波，避免丢失回刷击杀或重复发放奖励。
+        GD.session.stalledRoom=nil
+        self.core.layer=self.core.run.layer
+        self:Begin()
+        return
+    end
     if self.state=="complete" then return end
     if self.state=="bossReady" then
         if self.events.onBossReady then self:emit("onBossReady",self.core.layer)
@@ -1105,6 +1112,10 @@ function M:finishWave()
         core:rollDrop(wv.drop)
     end
     self:emit("onWaveCleared", cleared)
+    if core.heroGear and core.heroGear.recovery then
+        self.state="recovering"
+        return
+    end
     if cleared >= self._waveCount then
         if core.heroGear then
             self.state=core.heroGear.plan.bossRoom and "settling" or "bossReady"
