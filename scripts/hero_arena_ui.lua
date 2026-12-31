@@ -104,16 +104,25 @@ local function arenaFight(c,req)
     local root=c.root
     local party={player,rival}
     local gold={255,213,112,255}
-    local overlay
+    local overlay,resultHint
     local function close()
         if current==c and c.root==root and not overlay then draw(c.sub) end
+    end
+    local function closeHint(layer)
+        return text(layer,"点击关闭",w/2,h-115,350,27,cream,true)
+    end
+    local function closeStats()
+        if not overlay then return end
+        overlay:Destroy()
+        overlay=nil
+        resultHint:SetVisible(true)
     end
     local function showStats(battle)
         if overlay then return end
         local p
-        p,overlay=c.card(154,972,"伤害统计","damage",function()
-            if overlay then overlay:Destroy();overlay=nil end
-        end)
+        p,overlay=c.card(154,972,"伤害统计","damage",closeStats,closeStats)
+        resultHint:SetVisible(false)
+        closeHint(overlay)
         local sides=require("hero_arena_duel").statistics(battle.events)
         rect(p,360,655,2,837,{206,166,108,255})
         for i,side in ipairs(sides) do
@@ -177,7 +186,7 @@ local function arenaFight(c,req)
         Parts.plate(stats,"gold",58,29,111,48)
         text(stats,"统计",58,29,90,22,cream,true)
         tap(card,"stats",631,419,120,60,function() showStats(receipt.battle) end)
-        text(mask,"点击关闭",w/2,h-115,350,27,cream,true)
+        resultHint=closeHint(mask)
     end
     local function dismiss()
         if c.mask then c.mask:Destroy();c.mask=nil end
@@ -214,8 +223,9 @@ local function arenaFight(c,req)
     c.width,c.height,c.bottom=w,h,(c.opt.bottomInset or 0)/1.5
     c.game,c.busy,c.request=require("gameui"),true,req
     require("hero_rift_combat_ui").runWaves(c,req,{
-        title="封神擂台",guard=rival.name,playerLabel=player.name.." · 战力 "..amount(player.power),
+        title="封神擂台",rival=rival.name,playerLabel=player.name.." · 战力 "..amount(player.power),
         prefix="arena",seconds=rule.seconds,actor={skills={active=player.battle.bar}},
+        initialSpeed=2,
         valid=function()return current==c and root==c.root end,
         modal=modal,dismiss=dismiss,abandon=function() abandon() end,defeat=abandon,
         fail=function(err)abandon("对战中断");error(err)end,
@@ -427,8 +437,8 @@ draw=function(sub)
         backgroundColor={16,14,26,189}},w/2,h/2,w,h)
     c.lobby=put(c.root,UI.Panel{pointerEvents="box-none"},w/2,h/2,w,h)
     require("hero_item_access_ui").bindShopReturn(c.root,function()draw(c.sub)end)
-    local function card(y,height,name,id,close)
-        local mask=put(c.lobby or c.root,UI.Panel{onClick=function()end,backgroundColor=id~="main" and {19,14,26,145} or nil},w/2,h/2,w,h)
+    local function card(y,height,name,id,close,onBlank)
+        local mask=put(c.lobby or c.root,UI.Panel{onClick=onBlank or function()end,backgroundColor=id~="main" and {19,14,26,145} or nil},w/2,h/2,w,h)
         local center=h/2-640+y+height/2
         local p
         if id=="ranking" then

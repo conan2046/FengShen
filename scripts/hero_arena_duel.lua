@@ -190,7 +190,8 @@ end
 local function bind(u,v,events,rng)
     local core=u.core
     core.monsters,core.events,core.ms,core.opponent={v},events,0,v.core
-    function core:emit(kind,value)
+    function core:emit(kind,value,...)
+        if kind=="onActivePet" and self.onActivePet then self.onActivePet(value,...) end
         if kind=="onShield" and self.cast then self.cast.shield=value end
         if kind=="onUnitDodge" then
             if self.cast then
@@ -441,6 +442,12 @@ function M.field(st,seed,rival,play)
             p.hp,p.maxHp=a.hp,a.maxHp
             m={__isMonster=true,__arenaPlayer=true,slot=1,tier="boss",name=rival.name,
                 heroPanel=b.panel,hp=b.hp,maxHp=b.maxHp,alive=true,hitFlash=0,spd=Attr.get(b.panel,43)}
+            -- 首帧直接挂当局主宠，后续把换宠和施法等事件转给征战表现。目标使用场景中的对手。
+            rt.activePet=a.core.heroGear.petUnit
+            a.core.onActivePet=function(kind,pet,other,hit)
+                if kind=="begin" then rt.activePet=pet end
+                core:emit("onActivePet",kind,pet,other and m,hit)
+            end
             core.monsters,core.wave,core.waveType={m},1,"boss"
             rt.state="combat"
             rt:spawnCurrentWave()

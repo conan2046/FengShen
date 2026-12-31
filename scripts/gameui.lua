@@ -182,8 +182,8 @@ function M.PrepareLayer()
     ctx.settings.fpsEnabled = GD.main and GD.main.showFps == true or false
     ctx.view.page_battle=UI.Panel{position="absolute",left=0,top=GEO.pageTop,width=W,
         height=ctx.height-GEO.pageTop,pointerEvents="box-none"}
-    local summary=UI.Panel{id="home_summary",position="absolute",left=0,top=50,width=W,
-        height=ctx.height-GEO.pageTop-50,backgroundColor={255,245,221,255},pointerEvents="box-none"}
+    local summary=UI.Panel{id="home_summary",position="absolute",left=0,top=GEO.HOME_SUMMARY_OFFSET,width=W,
+        height=ctx.height-GEO.pageTop-GEO.HOME_SUMMARY_OFFSET,backgroundColor={255,245,221,255},pointerEvents="box-none"}
     ctx.view.homeProfile,ctx.view.syncHome,ctx.view.readIdentity=require("hero_home_hud").build(
         stage,summary,M.OpenHeroDestination,ctx.common.bindPressFeedback)
     ctx.view.refreshHome,ctx.view.homeSlots,ctx.view.updateHomeTask,ctx.view.homeIndicator=

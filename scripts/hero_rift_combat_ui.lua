@@ -1,4 +1,5 @@
 local UI=require("urhox-libs/UI")
+local GEO=require("gameui_layout")
 local D=require("hero_dialog")
 local Skin=require("hero_rift_skin")
 local Realm=require("hero_realm_skin")
@@ -62,15 +63,16 @@ function M.new(c,req,opt)
     -- 战场与征战共用屏幕顶端原点。额外高度交给战场，操作区固定并避开底部安全区。
     local waves=opt.title~=nil
     local w,height=c.width,c.height
-    local bottom=c.bottom or 0
-    local fieldH=height-bottom-614
-    local shift=(fieldH-666)/2
+    -- 与征战 home_summary 共用上沿，底部安全区只延伸背景，不移动返回键。
+    local fieldH=(GEO.pageTop+GEO.HOME_SUMMARY_OFFSET)/1.5
+    local footerH=(GEO.PAGE_H+GEO.TABS_H-GEO.HOME_SUMMARY_OFFSET)/1.5
+    local shift=(fieldH-700)/2
     local cover=put(c.root,UI.Panel{backgroundColor=sky,onClick=function()end},w/2,height/2,w,height)
     local root=put(cover,UI.Panel{id="rift_battle"},w/2,height/2,720,height)
     local function txt(parent,s,x,y,w,n,col)
         return D.word(parent,s,x,y,w,n*1.55,n*1.26,col or D.white,"#211725")
     end
-    local h={root=root,speed=1}
+    local h={root=root,speed=opt.initialSpeed or 1}
     local function caption(parent,s,x,y,w,n)
         return D.word(parent,s,x,y,w,n*1.55,n*1.26,D.ink,"#FFF4D9")
     end
@@ -109,12 +111,15 @@ function M.new(c,req,opt)
     rect(root,360,77+top/2,720,154+top,{255,253,230,34})
     smallBanner(waves and opt.title or ((floor.season==1 and "蚀梦秘境 · " or "器灵秘境 · ")..floor.name))
     local objective=caption(root,opt.objective or (waves and "限时击败全部守卫" or "正在恢复秘境"),360,top+76,410,22)
-    local barY=top+118
-    local soul=opt.damageText and invasionBar(root,340,barY,396,30)
-        or bar(root,340,barY,396,30,{50,177,174,255})
-    local progress=D.progressText(txt(root,"",340,barY,310,18))
+    local soul,progress
+    if not opt.rival then
+        local barY=top+118
+        soul=opt.damageText and invasionBar(root,340,barY,396,30)
+            or bar(root,340,barY,396,30,{50,177,174,255})
+        progress=D.progressText(txt(root,"",340,barY,310,18))
+    end
     if not waves then glyph(root,14,542,top+114,60) end
-    local timer=caption(root,"",83,top+116,100,25)
+    local timer=caption(root,"",opt.rival and 360 or 83,top+116,100,25)
     local bag=Skin.face(root,655,top+87,66,66)
     part(bag,"cinnabar",33,33)
     put(bag,require("hero_icon")("rewards",121,87),33,33,58,58)
@@ -135,9 +140,9 @@ function M.new(c,req,opt)
         marker:SetVisible(false)
     end
     local footer=put(root,UI.Panel{id="rift_battle_footer",pointerEvents="box-none"},
-        360,fieldH+307,720,614)
+        360,fieldH+footerH/2,720,footerH)
     -- qc_bg_02 两侧各有 1 像素透明边，下缘圆角延伸至安全区外。
-    local frameH=614+bottom+12
+    local frameH=height-fieldH+12
     Blue.art(footer,"qc_bg_02",360,frameH/2,722,frameH)
     Blue.art(footer,"js_bg_02",360,85,690,142)
     local looks=c.st and c.st.gear and require("hero_profile").view(c.st.gear)
@@ -150,9 +155,9 @@ function M.new(c,req,opt)
     end
     local life,hp=gauge(88,30,"#D94F4D")
     local energy,mp=gauge(126,25,"#258FCE")
-    Blue.art(footer,"bb_bg_01",360,345,690,346)
-    Blue.art(footer,"df_ys_16",360,225,318,45)
-    D.word(footer,"出战神通",360,225,300,42,30,"#FFFFFF","#365E87")
+    Blue.art(footer,"bb_bg_01",360,328,690,312)
+    Blue.art(footer,"df_ys_16",360,218,318,45)
+    D.word(footer,"出战神通",360,218,300,42,30,"#FFFFFF","#365E87")
     local slots={}
     local actor=opt.actor or not waves and c.v.r and c.v.r.active and c.v.r.active.actor or c.st
     for i=1,5 do
@@ -160,19 +165,15 @@ function M.new(c,req,opt)
         local skill=id and require("hero_skill").byId[id]
         local x=110+(i-1)*125
         local frame=40+({1,2,3,4,1})[i]
-        glyph(footer,frame,x,318,113)
-        if skill then glyph(footer,skill.icon,x,318,80) end
-        local veil=glyph(footer,frame,x,318,113,{0,0,0,145})
-        slots[i]={veil=veil,cd=txt(footer,skill and "" or "空",x,318,80,30),skill=skill}
+        glyph(footer,frame,x,306,113)
+        if skill then glyph(footer,skill.icon,x,306,80) end
+        local veil=glyph(footer,frame,x,306,113,{0,0,0,145})
+        slots[i]={veil=veil,cd=txt(footer,skill and "" or "空",x,306,80,30),skill=skill}
     end
-    local function control(x,key,title)
-        local face=Skin.face(footer,x,434,158,72)
-        Blue.actionFace(face,79,36,153,57,key=="normal")
-        return face,Blue.actionLabel(face,title,79,35,130,42,31,key=="normal")
-    end
-    local pauseBtn=control(267,"normal","暂停")
-    local speedBtn,speed=control(453,"gold","×2")
-    local navY=565
+    local pauseBtn=Skin.face(footer,360,420,158,72)
+    Blue.actionFace(pauseBtn,79,36,153,57,true)
+    Blue.actionLabel(pauseBtn,"暂停",79,35,130,42,31,true)
+    local navY=footerH-49
     local doors,rows,dropCount=nil,{},-1
     local function setSpeed()
         if field then field:setSpeed((c.mask or h.prompt) and 0 or h.speed) end
@@ -256,14 +257,19 @@ function M.new(c,req,opt)
             stop:SetVisible(false)
         end
     end
-    hit(footer,"pause",267,434,157,72,pause,pauseBtn)
+    hit(footer,"pause",360,420,157,72,pause,pauseBtn)
     require("hero_fullscreen").back(cover,c.opt,"rift_battle_back",function()
         if h.view and c.fighting and not c.mask then pause() end
     end,fieldH+navY)
-    hit(footer,"speed",453,434,157,72,function()
+    local speedBtn,speed
+    speedBtn,speed=c.game.CreateBattleSpeedButton("rift_speed",function()
+        if not h.view or not c.fighting or c.mask then return end
         h.speed=3-h.speed
-        speed:SetText(h.speed==2 and "×1" or "×2")
-    end,speedBtn)
+        speed:SetText("×"..h.speed)
+        setSpeed()
+    end)
+    speed:SetText("×"..h.speed)
+    root:AddChild(speedBtn)
     if not waves then hit(root,"bag",655,top+88,106,110,function()
         local p=opt.modal("局内背包",596)
         local grid=opt.scroll(p,323,306,570,368,math.max(368,math.ceil(#rows/5)*113))
@@ -309,7 +315,9 @@ function M.new(c,req,opt)
         if kind=="door" then objectiveText="选择下一间秘境" end
         objective:SetText(opt.objective or (waves and (core.waveType=="boss" and "金光仙现身" or "限时击败全部守卫") or objectiveText))
         timer:SetText(clock(math.min(opt.seconds or math.huge,v.stop-core.time)))
-        if opt.guard then
+        if opt.rival then
+            objective:SetText(opt.rival.." · "..r.status)
+        elseif opt.guard then
             local m=core.monsters[1]
             soul(m.hp/m.maxHp)
             progress:SetText(math.ceil(m.hp).." / "..math.ceil(m.maxHp))
@@ -328,7 +336,7 @@ function M.new(c,req,opt)
             local m=a.target
             if m and m.alive and not a.done and m._renderHpLeft and m._hpDisplayWidth then
                 local x=m._renderHpLeft+m._hpDisplayWidth/2
-                local y=require("gameui_layout").sceneTop+m._renderHpTop-46
+                local y=GEO.sceneTop+m._renderHpTop-46
                 marker:SetStyle{left=math.max(85,math.min(995,x))-marker.props.width/2,top=math.max((top+174)*1.5,y)}
                 marker:SetVisible(true)
             else marker:SetVisible(false) end

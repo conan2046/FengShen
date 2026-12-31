@@ -85,6 +85,25 @@ return function(M, ctx)
         top:AddChild(scene)
     end
 
+    local buttonSize, buttonStride = 84, 92
+    function api.combatButtonStyle(index, bounds)
+        return { left = (bounds and bounds.left or 903) + (index - 1) * buttonStride,
+            top = bounds and bounds.top or GEO.pageTop - 48 }
+    end
+
+    -- 征战和副本共用外观与征战页位置。倍率与切换规则由各自战场管理。
+    function M.CreateBattleSpeedButton(id, click)
+        local button = UI.Panel { id = id, position = "absolute", width = buttonSize, height = buttonSize,
+            backgroundImage = A.speed_x1, backgroundFit = "contain", pointerEvents = "auto", onClick = click }
+        button:SetStyle(api.combatButtonStyle(1))
+        ctx.common.bindPressFeedback(button)
+        local value = UI.Label { position='absolute', left=0, bottom=0, width=buttonSize, height=24,
+            text='', fontSize=20, fontColor={255,255,255,255}, fontWeight='bold', textAlign='center',
+            textStroke={width=2,color='#4b220e'}, pointerEvents='none' }
+        button:AddChild(value)
+        return button, value
+    end
+
     function api.buildTopBattle()
         local topH = GEO.slotsTop + GEO.SLOTS_H + 50
         local top = UI.Panel { position = "absolute", left = 0, top = 0, width = W, height = topH, zIndex = -1, pointerEvents = "box-none" }
@@ -115,27 +134,25 @@ return function(M, ctx)
         -- 功能按钮与关卡牌顶部对齐。
         local btnY = GEO.hudTop + GEO.HUD_PAD_TOP
         local btnSpec = {
-            { img = 'image/fengshen_ui/hud_speed.png', fn = function() M.OnSpeedBtn() end, key = "speedBtn" },
+            { key = "speedBtn", fn = function() M.OnSpeedBtn() end },
             { img = A.ui_ad,     fn = function() M.OnAdBtn() end },
         }
-        local buttonLeft, buttonSize, buttonStride = 12, 84, 92
+        local buttonLeft = 12
         ctx.view.hudButtonBounds = { left = buttonLeft, top = btnY,
             width = buttonSize + (#btnSpec-1)*buttonStride, height = buttonSize }
         ctx.view.combatButtons={}
         for i,b in ipairs(btnSpec) do
-            local btn = UI.Panel { position = "absolute", left = buttonLeft + (i - 1) * buttonStride,
-                top = btnY, width = buttonSize, height = buttonSize,
-                backgroundImage = b.img, backgroundFit = "contain", pointerEvents = "auto" }
-            btn.props.onClick = b.fn
-            ctx.view.combatButtons[i]=btn
-            if i ~= 2 then ctx.common.bindPressFeedback(btn) end
-            if b.key then ctx.view[b.key] = btn end
+            local btn
             if b.key == "speedBtn" then
-                ctx.view.speedValue = UI.Label { position='absolute', left=0, bottom=0, width=buttonSize, height=24,
-                    text='', fontSize=20, fontColor={255,255,255,255}, fontWeight='bold', textAlign='center',
-                    textStroke={width=2,color='#4b220e'}, pointerEvents='none' }
-                btn:AddChild(ctx.view.speedValue)
+                btn,ctx.view.speedValue = M.CreateBattleSpeedButton("battle_speed",b.fn)
+                ctx.view.speedBtn = btn
+            else
+                btn = UI.Panel { position = "absolute", width = buttonSize, height = buttonSize,
+                    backgroundImage = b.img, backgroundFit = "contain", pointerEvents = "auto" }
+                btn.props.onClick = b.fn
             end
+            btn:SetStyle(api.combatButtonStyle(i,ctx.view.hudButtonBounds))
+            ctx.view.combatButtons[i]=btn
             top:AddChild(btn)
         end
         local gm=ctx.common.showGmSettings() and require("cloudsave").IsGM()

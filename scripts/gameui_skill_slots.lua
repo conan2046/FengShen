@@ -117,8 +117,7 @@ return function(M, ctx)
         local bounds=ctx.view.hudButtonBounds
         for i,b in ipairs(ctx.view.combatButtons) do
             if i==2 and changed then b:SetBackgroundImage(home and "image/ad.png" or GD.cfg.assets.ui_ad) end
-            b:SetStyle{left=(home and 903 or bounds.left)+(i-1)*92,
-                top=home and GEO.pageTop-48 or bounds.top}
+            b:SetStyle(ctx.hud.combatButtonStyle(i,not home and bounds))
         end
         ctx.view.speedCdBox:SetStyle{left=home and 620 or 0,top=home and GEO.pageTop-30 or bounds.top+bounds.height}
         if ctx.view.autoStatsLabel then
