@@ -25,14 +25,13 @@
   },
   "@runtime": {
     "multiplayer": {
-      "enabled": false,
-      "max_players": 4,
-      "background_match": false,
+      "enabled": true,
+      "max_players": 1,
+      "background_match": true,
       "match_info": {
         "desc_name": "free_match",
-        "immediately_start": false,
-        "match_timeout": 0,
-        "player_number": 2
+        "player_number": 1,
+        "immediately_start": true
       },
       "persistent_world": {
         "enabled": false
