@@ -90,7 +90,8 @@ function M.riftRows(receipt)
                 uidIndex=uidIndex+1
                 row.powerUid=receipt.powerIds[uidIndex]
                 if receipt.starred and receipt.starred[row.powerUid] then row.name="星辉·"..row.name end
-                row.amount=(g.level or receipt.riftLevel).."级"
+                local level=g.level or receipt.riftLevel
+                if level then row.amount=level.."级" end
             end
         end
     end
@@ -114,7 +115,8 @@ end
 
 function M.pages(ok,receipt)
     if not ok or not receipt or receipt.duplicate or not receipt.grants then return {} end
-    if receipt.riftLevel then return riftPages(receipt) end
+    -- 主线首件器灵等非秘境奖励也要在排序前逐件绑定 UID。
+    if receipt.riftLevel or (receipt.powerIds and receipt.powerIds[1]) then return riftPages(receipt) end
     local pages={}
     for i,grant in ipairs(receipt.grants) do
         if (i-1)%M.pageSize==0 then pages[#pages+1]={} end

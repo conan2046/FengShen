@@ -53,10 +53,11 @@ local function recoverWins(logs)
     return wins
 end
 function M.lockHint(st) return Tasks.stageHint(st,rule.unlockTask) end
-function M.menu(st)
+function M.menu(st,record,day)
     if not M.unlocked(st) then return {locked=true,label=select(2,M.lockHint(st))} end
     local n=R.balance(st,rule.ticket)
-    return {label="挑战虎符 "..n,empty=n==0}
+    return {label="挑战虎符 "..n,empty=n==0,
+        red=n>=rule.limit or Period.hasReward(record,day and Period.clock{day=day})}
 end
 
 -- 只保留公开防守快照，不持有来源角色存档。
@@ -185,7 +186,9 @@ function M.localSession(opt)
         local quick=M.quick(st,cal.days)
         local count=attempts(st,cal,record)
         local rank=index[opt.uid]
-        local v={rank=rank,score=record.score,revision=record.revision,tickets=R.balance(st,rule.ticket),
+        local tickets=R.balance(st,rule.ticket)
+        local v={rank=rank,score=record.score,revision=record.revision,tickets=tickets,
+            challengeReady=tickets>0 and not cal.closed,
             cap=rule.limit+(cal.extraLimit or 0),cash=R.balance(st,rule.refreshItem),quick=quick,
             triple=quick and record.triple,top={},rivals={},power=defense.power,
             day=clock.date,unread=record.unread,hasReward=Period.hasReward(record),

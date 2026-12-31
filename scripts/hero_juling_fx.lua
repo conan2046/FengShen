@@ -2,6 +2,7 @@
 local Sheet=require("urhox-libs/Sprite/SpriteSheet")
 local Images=require("urhox-libs/UI/Core/ImageCache")
 local ornament=require("hero_realm_skin").ornament
+local M={}
 local colors={
     {0xff9600,0xffc75c,0xffa400,0xffd13b},
     {0x009003,0x51a80d,0x51be03,0x29c00a},
@@ -10,7 +11,7 @@ local colors={
     {0x785c43,0xa48f6e,0x907b59,0x8c7752},
 }
 
-return function(root,points)
+local function effect(root,x,y,width,height,id,draw)
     local sheet=assert(Sheet.Load("image/ui_atlases/hero_juling.json"))
     local page,w,h=sheet:GetPageForFrame(1)
     local frames={}
@@ -35,11 +36,39 @@ return function(root,points)
         nvgFill(vg)
         nvgRestore(vg)
     end
-    local pressed
-    local node=ornament(root,360,480,720,960,function(_,_,ctx)
+    local node=ornament(root,x,y,width,height,function(_,_,ctx)
         vg,image=ctx,Images.Get(page)
         if image<=0 then return end
-        local x,y,t=360,478,elapsed
+        draw(vg,layer,elapsed)
+    end,id)
+    function node:Update(dt) elapsed=(elapsed+dt)%3600 end
+    return node
+end
+
+local function element(vg,layer,t,i,cx,cy,k,icon)
+    local c=colors[i]
+    nvgGlobalCompositeOperation(vg,NVG_SOURCE_OVER)
+    layer("halo",cx,cy,193*k,c[1],icon and .9 or .42)
+    if icon then layer(icon,cx,cy,100*k,0xffffff,1) end
+    nvgGlobalCompositeOperation(vg,NVG_LIGHTER)
+    layer("flame",cx,cy,145*k,c[2],.38,t*.95+i)
+    layer("flow",cx,cy,121*k,c[3],.33,-t*.7853982+i)
+    layer("ring",cx,cy-1,93*k,c[4],.44+.13*math.sin(t*3+i),-t*1.6580628)
+end
+
+-- 按钮保留自己的底图、图标和文字，只叠火灵根的四层光效。
+function M.fireRing(root,x,y,size,id)
+    local k=size/100
+    local side=193*k
+    return effect(root,x,y,side,side,id,function(vg,layer,t)
+        element(vg,layer,t,4,side/2,side/2,k)
+    end)
+end
+
+function M.formation(root,points)
+    local pressed
+    effect(root,360,480,720,960,"juling_fx",function(vg,layer,t)
+        local x,y=360,478
         layer("core",x,y,302,0x00266a,1)
         layer("core",x,y,238,0x00266a,.9)
         nvgGlobalCompositeOperation(vg,NVG_LIGHTER)
@@ -55,16 +84,9 @@ return function(root,points)
             layer("star",x+math.cos(dir)*dist,y+math.sin(dir)*dist-u*72,22+i%3*9,0x8fe3ff,math.sin(u*math.pi))
         end
         for i,p in ipairs(points) do
-            local cx,cy,c,k=p[1],p[2],colors[i],pressed==i and .92 or 1
-            nvgGlobalCompositeOperation(vg,NVG_SOURCE_OVER)
-            layer("halo",cx,cy,193*k,c[1],.9)
-            layer(p[3],cx,cy,100*k,0xffffff,1)
-            nvgGlobalCompositeOperation(vg,NVG_LIGHTER)
-            layer("flame",cx,cy,145*k,c[2],.38,t*.95+i)
-            layer("flow",cx,cy,121*k,c[3],.33,-t*.7853982+i)
-            layer("ring",cx,cy-1,93*k,c[4],.44+.13*math.sin(t*3+i),-t*1.6580628)
+            element(vg,layer,t,i,p[1],p[2],pressed==i and .92 or 1,p[3])
         end
-    end,"juling_fx")
-    function node:Update(dt) elapsed=(elapsed+dt)%3600 end
+    end)
     return function(index) pressed=index end
 end
+return M

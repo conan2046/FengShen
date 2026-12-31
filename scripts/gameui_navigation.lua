@@ -371,6 +371,7 @@ return function(M, ctx)
             M.ProfileUI=require("hero_profile_ui")
             local opt=optionsForPage()
             opt.syncPortrait=ctx.view.syncHome
+            opt.readIdentity=ctx.view.readIdentity
             opt.titleChanged=function()
                 if ctx.battle and ctx.battle.heroGear then require("hero_skill_battle").sync(ctx.battle) end
                 M.RefreshHeroHome()
@@ -408,7 +409,7 @@ return function(M, ctx)
             if not active then M.ShowWarning("请在主线实时战斗中使用");return end
             if M.RiftUI and M.RiftUI.active() then return end
             local arena=require("hero_arena")
-            if arena.unlocked(GD.main.heroResources) and Loading.wait(ctx.view.root,"封神擂台",{},
+            if arena.unlocked(GD.main.heroResources) and Loading.wait(ctx.view.root,"封神擂台",{"hero_juling"},
                 function() M.OpenHeroDestination(id,key,anchor,onClose) end,nil,"arena") then return end
             local opt=M.HeroEquipmentOptions()
             local name=opt.root:FindById("home_nickname")

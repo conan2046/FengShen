@@ -23,6 +23,11 @@ end
 local function period(key)
     return {key=key,previous=0,rank=0}
 end
+-- 历练入口只读判断，和进入擂台后换榜使用同一份上期名次规则。
+local function previousRank(p,key)
+    if key==p.key then return p.previous end
+    return key==p.key+1 and p.rank or 0
+end
 -- 跳过整期时丢弃过期名次。领奖沿用取得名次时的赛季，不能被当前赛季覆盖。
 function M.advance(record,clock)
     if not record.periods then
@@ -32,7 +37,7 @@ function M.advance(record,clock)
     local function advance(p,key)
         assert(p.key<=key,"服务器日期回退")
         if p.key==key then return false end
-        p.previous=key==p.key+1 and p.rank or 0
+        p.previous=previousRank(p,key)
         p.previousSeason=p.season
         p.key,p.rank,p.claimed=key,0,false
         return true
@@ -48,11 +53,14 @@ function M.finish(record,rank,clock)
         p.rank,p.season=rank,clock.season
     end
 end
-local function available(p)
-    return not p.claimed and p.previous>0 and p.previous<cfg.ranks[#cfg.ranks].rank
+local function available(p,key)
+    key=key or p.key
+    local rank=previousRank(p,key)
+    return (key~=p.key or not p.claimed) and rank>0 and rank<cfg.ranks[#cfg.ranks].rank
 end
-function M.hasReward(record)
-    return available(record.periods.daily) or available(record.periods.weekly)
+function M.hasReward(record,clock)
+    if not record or not record.periods then return false end
+    return available(record.periods.daily,clock and clock.day) or available(record.periods.weekly,clock and clock.week)
 end
 function M.preview(st,record,clock,weekly)
     local key=weekly and "weekly" or "daily"

@@ -104,27 +104,37 @@ local function damage(p,c)
     end
     draw()
 end
+local function identity(p,opt)
+    local fields=put(p,UI.Panel{id="profile_identity",pointerEvents="box-none"},318,125,636,250)
+    local previousId,previousName
+    local function refresh(open)
+        local uid,nick=opt.readIdentity(open)
+        if uid==previousId and nick==previousName then return end
+        previousId,previousName=uid,nick
+        fields:ClearChildren()
+        D.word(fields,nick,408,76,320,50,32,ink)
+        D.word(fields,uid and ("ID  "..tostring(uid)) or "本地角色",uid and 373 or 408,218,264,36,23,muted)
+        if uid then
+            Blue.actionFace(fields,550,218,76,38,true)
+            Blue.actionLabel(fields,"复制",550,217,72,36,19,true)
+            hot(fields,"copy",550,218,80,46,opt.copyId)
+        end
+    end
+    refresh(true)
+    function fields:Update() refresh(false) end
+end
 info=function(c)
     c.kind=nil
     local v=P.view(GD.main.heroResources.gear)
     local p=window(c,"个人信息",v)
     local actor=GD.main.heroResources.actor
-    local nick=c.opt.root:FindById("home_nickname")
-    local uid=require("cloudsave").GetUserId()
     Art.avatar(p,136,117,142,v.mask.wear,v.frame.wear)
     if v.title.wear>0 then Art.title(p,136,196,174,v.title.wear) end
     hot(p,"customize",136,139,194,202,function() wardrobe(c,"mask") end)
-    D.word(p,nick and nick.props.text or "新手封神助手",408,76,320,50,32,ink)
+    identity(p,c.opt)
     text(p,actor.level.."级",408,123,292,38,22,muted)
     local power=D.powerBadge(p,408,162,254,"战力 ","profile_power")
     power:SetPower(require("hero_power").calculate(Battle.panel()))
-    local known=uid and tostring(uid)~="0" and uid~=""
-    D.word(p,known and ("ID  "..tostring(uid)) or "本地角色",known and 373 or 408,218,264,36,23,muted)
-    if known then
-        Blue.actionFace(p,550,218,76,38,true)
-        Blue.actionLabel(p,"复制",550,217,72,36,19,true)
-        hot(p,"copy",550,218,80,46,c.opt.copyId)
-    end
     text(p,"个人设置",318,265,185,37,24,ink)
     for _,x in ipairs({146,490}) do D.rect(p,x,265,187,1,"#8EBADA") end
     Blue.art(p,"js_bg_02",318,391,574,200)
