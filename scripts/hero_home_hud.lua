@@ -50,16 +50,33 @@ local function identity(host,powerBar)
     end
     show("新手封神助手")
     local uid=Cloud.GetUserId()
-    if not uid or tostring(uid)=="0" or uid=="" or not GetUserNickname then return end
-    pcall(GetUserNickname,{userIds={uid},onError=function()end,onSuccess=function(rows)
+    -- 诊断：区分「GetUserNickname 根本没回调」和「回调了但昵称是空串」两类问题。
+    local netMode="n/a"
+    pcall(function() if type(IsNetworkMode)=="function" then netMode=tostring(IsNetworkMode()) end end)
+    print("[nick] 查询开始 uid=",tostring(uid),"uidType=",type(uid),
+        "fn=",type(GetUserNickname),"netMode=",netMode)
+    if not uid or tostring(uid)=="0" or uid=="" or not GetUserNickname then
+        print("[nick] 跳过：uid 无效或无 GetUserNickname")
+        return
+    end
+    local ok,err=pcall(GetUserNickname,{userIds={uid},onError=function(code)
+        print("[nick] onError code=",tostring(code))
+    end,onSuccess=function(rows)
         local info=type(rows)=="table" and rows[1]
-        if not name.parent or type(info)~="table" then return end
-        if info.userId~=nil and tostring(info.userId)~=tostring(uid) then return end
+        print("[nick] onSuccess rowsType=",type(rows),"n=",(type(rows)=="table" and #rows or "-"),"infoType=",type(info))
+        if not name.parent then print("[nick] 控件已销毁") return end
+        if type(info)~="table" then print("[nick] info 非 table") return end
+        if info.userId~=nil and tostring(info.userId)~=tostring(uid) then
+            print("[nick] userId 不匹配 info=",tostring(info.userId),"uid=",tostring(uid)) return
+        end
         local value=info.nickname
-        if type(value)~="string" or not utf8.len(value) then return end
+        print("[nick] nickname type=",type(value),"value=",tostring(value))
+        if type(value)~="string" or not utf8.len(value) then print("[nick] nickname 非法/空") return end
         value=value:gsub("　"," "):gsub("%s+"," "):gsub("%c",""):match("^%s*(.-)%s*$")
-        if value~="" then show(value) end
+        if value~="" then show(value) print("[nick] 已应用昵称")
+        else print("[nick] 清洗后为空串（TapTap 侧无资料？）") end
     end})
+    print("[nick] pcall ok=",tostring(ok),"err=",tostring(err))
 end
 local function wallet(root,go,bindPressFeedback)
     local fields={}
