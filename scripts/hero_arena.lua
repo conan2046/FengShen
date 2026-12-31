@@ -418,8 +418,16 @@ function M.mainSession(gd,name)
     local section,record=main.heroResources,main.heroArena
     local function currentResources()
         -- 配装事务整体替换资源段；仅跟随同一角色、同一擂台账本的更新。
-        if gd.main==main and main.heroArena==record and main.heroResources~=section then
-            st,section=assert(save.read(main)),main.heroResources
+        local live=main.heroResources
+        if gd.main==main and main.heroArena==record and live~=section then
+            local latest=assert(save.read(main))
+            -- 挑战和复仇在演出结束时核对开战对象。仅计时写入不改变对战资料。
+            if save.onlyOnlineTime(section,live) then
+                save.syncOnlineTime(st,latest)
+            else
+                st=latest
+            end
+            section=live
         end
         return st
     end

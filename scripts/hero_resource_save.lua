@@ -154,6 +154,12 @@ function M.onlyOnlineTime(before,after)
     return clockGroup[before]~=nil and clockGroup[before]==clockGroup[after]
 end
 
+-- 双方使用相同的存档表示。只同步在线时长和序号，保留本局新增的活动进度。
+function M.syncOnlineTime(target,source)
+    target.activity.online=source.activity.online
+    target.sequence.activity=source.sequence.activity
+end
+
 ---@return table section
 ---@return table receipt
 function M.prepare(main,kind,sequence,...)
@@ -202,10 +208,8 @@ function M.prepare(main,kind,sequence,...)
         clockGroup[live],clockGroup[section]=group,group
     elseif kind=="gear" and req.action=="rift" and req.op=="challenge" and req.play
         and live.sequence.activity~=section.sequence.activity then
-        -- 秘境每次从协程返回都核验资源来源。胜负结算只接回计时和序号，
-        -- 保留本局在神器降临、遗物奇遇等活动中增加的进度。
-        section.activity.online=live.activity.online
-        section.sequence.activity=live.sequence.activity
+        -- 秘境每次从协程返回都已核验资源来源。
+        M.syncOnlineTime(section,live)
     end
     return section,receipt
 end
