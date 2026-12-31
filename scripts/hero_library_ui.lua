@@ -9,12 +9,14 @@ local F=require("hero_fullscreen")
 local L=require("hero_library")
 local S=require("hero_library_sages")
 local Shrine=require("hero_library_shrine")
+local GridFx=require("hero_library_grid_fx")
 local R=L.rule
 local M={}
 local current
 function M.active() return current~=nil end
 function M.close()
     if not current then return end
+    GridFx.clear(current)
     if current.tab==3 then require("hero_scroll_images").leave() end
     local layer=current.layer
     current=nil
@@ -58,21 +60,73 @@ local function timers(v)
         v.adText:SetText("补充  "..left.."/"..R.adLimit)
     end
 end
+-- 概率行只写用途，点物品图标看完整说明。
+local oddsUse={
+    [102]="缩短天命升级时间",[163]="每枚可增加 1 点仙师好感",
+    [101]="用于提升天命等级",[105]="可用于购买物品",
+    [184]="补充研读古籍所需的精力",[1690]="每匣随机获得 1 件天品及以下骑装",
+    [1604]="用于突破坐骑等级上限",
+}
 local function odds(v)
-    local rows={"神像种类"}
-    for _,s in ipairs(L.cfg.statues) do
-        local n=s.steps[1][1]
-        rows[#rows+1]=Shrine.names[n].."　"..s.width.."×"..s.height.." 格　"..W.percent(s.weight)
+    local view=require("hero_reward_view")
+    local cards={}
+    for _,row in ipairs(L.cfg.cards) do
+        if row.weight>0 then cards[#cards+1]=row end
     end
-    rows[#rows+1]="普通书格"
-    for _,c in ipairs(L.cfg.cards) do
-        if c.weight>0 then
-            local a=c.awards[1]
-            local name=a and require("hero_reward_view").describe(a[1]).name.." ×"..a[2]*v.p.mult or c.kind==0 and "空格" or "雷符"
-            rows[#rows+1]=name.."　"..W.percent(c.weight)
+    local statues=L.cfg.statues
+    local rowH=66
+    local function groupHeight(rows) return 52+rowH*#rows end
+    local contentH=groupHeight(statues)+16+groupHeight(cards)
+    local visibleH=math.min(contentH,math.max(250,v.height-246))
+    local h=visibleH+156
+    local card,close=W.dialog(v,"探索概率",h)
+    local list=W.list(v,card,"odds_list",306,62+visibleH/2,558,visibleH)
+    local body=W.row(list,558,contentH)
+    local function label(s,x,y,w,n,color,align)
+        D.word(body,s,x,y,w,n+12,n*1.24,color or W.ink,nil,align or "left")
+    end
+    local function group(title,rows,top,draw)
+        local height=groupHeight(rows)
+        D.rect(body,279,top+height/2,556,height-2,"#F5FBFE","#98BFD8",10)
+        D.rect(body,279,top+25,546,40,"#C1E2F6",nil,6)
+        label(title,176,top+25,304,21)
+        label("出现概率",469,top+25,122,19,W.ink,"right")
+        for i,r in ipairs(rows) do
+            local y=top+48+(i-.5)*rowH
+            if i>1 then D.rect(body,279,y-rowH/2,516,1.5,"#BAD6E6") end
+            local name,desc,color=draw(r,y)
+            label(name,247,y-13,320,21,color)
+            label(desc,248,y+14,322,17,"#476884")
+            label(W.percent(r.weight),469,y,122,21,W.jade,"right")
         end
     end
-    W.info(v,"探索概率",rows)
+    group("神像种类",statues,0,function(s,y)
+        local stage=s.steps[1][1]
+        -- 取棋盘神像的上半身，避免整张立绘缩到一行后看不清五官。
+        local portrait=D.put(body,UI.Panel{overflow="hidden",pointerEvents="none"},49,y,56,56)
+        W.image(portrait,"immortal",28,54,108)
+        return Shrine.names[stage].."神像",("占 %d×%d 格，初始 %d 阶"):format(s.width,s.height,stage),Shrine.colors[stage]
+    end)
+    group("普通书格",cards,groupHeight(statues)+16,function(c,y)
+        if c.kind==0 then
+            D.rect(body,49,y,48,48,"#304E65","#172F45",5)
+            W.art(body,"fx_cloud",49,y,40,25):SetStyle{opacity=.55}
+            return "空格","揭开后没有奖励"
+        elseif c.kind==3 then
+            W.art(body,"fx_fire",49,y,50)
+            return "雷符","点击破除所在行和列的封印"
+        end
+        local a=c.awards[1]
+        local item=view.describe(a[1])
+        local icon=W.tap(body,"odds_item_"..a[1],49,y,68,62,function(anchor)
+            require("hero_item_access_ui").detail(v.opt.root,a[1],anchor)
+        end)
+        D.icon(icon,a[1],34,31,52)
+        local name=item.name.."  ×"..a[2]*v.p.mult
+        if c.cost>1 then name=name.."  ·  双层封印" end
+        return name,oddsUse[a[1]] or item.description,W.ink
+    end)
+    W.button(card,"ok","知道了",306,h-47,180,62,close)
 end
 local function sky(p,offset)
     local bg=W.art(p,"sky",360,540+offset/2,720,900+offset)
@@ -81,7 +135,7 @@ local function sky(p,offset)
         bg:SetStyle{backgroundFit="sliced",backgroundSlice={250,0,160,0}}
     end
 end
-local function explore(v,p)
+local function explore(v,p,req)
     local b=v.p.board
     local function mirror()
         require("hero_item_access_ui").open(v.opt,R.mirror,nil,{
@@ -152,14 +206,6 @@ local function explore(v,p)
                 W.text(tile,"×"..a[2]*v.p.mult,cw/2,ch/2+34,cw-17,19,W.paper,W.ink)
             end
         end
-        if v.flip==i and c.used==0 and v.p.skip==0 then
-            local t=0
-            function tile:Update(dt)
-                t=math.min(1,t+dt*4)
-                self:SetStyle{scale=.72+.28*t}
-                if t>=1 then self.Update=nil end
-            end
-        end
     end
     if visible then
         if b.taken==1 and not b.blessing then
@@ -171,6 +217,7 @@ local function explore(v,p)
         W.text(p,b.blessing and "神像赐福" or b.taken==1 and "下一层" or "参悟神像",sx,imageY+(size+captionH)/2+2,w-18,s.height==1 and 17 or 23,W.paper,W.ink)
         W.tap(p,"statue",sx,sy,w-9,h-12,statue)
     end
+    GridFx.attach(v,p,cw,ch,cy,req)
     local gap=extra-offset
     local energyY=1060+offset+gap*.53
     local checkY=1135+offset+gap*.8
@@ -192,7 +239,8 @@ local function explore(v,p)
     timers(v)
 end
 
-local function draw(v,mode,pulse)
+local function draw(v,mode,pulse,req)
+    if v.tab~=1 then GridFx.clear(v) end
     if v.sageScroll then
         v.sageOffset=v.tab==2 and select(2,v.sageScroll:GetScroll()) or nil
         v.sageScroll=nil
@@ -240,7 +288,7 @@ local function draw(v,mode,pulse)
         local p=v.extra>0 and D.put(page,UI.Panel{pointerEvents="box-none"},360,640+v.extra/2,720,1280) or W.body(v,90)
         scrolls.show(v,p)
     else
-        if v.tab==1 then explore(v,W.body(v,90))
+        if v.tab==1 then explore(v,W.body(v,90),req)
         else
             sky(page,v.height-92-990)
             S.show(v,page)
@@ -280,7 +328,6 @@ local function draw(v,mode,pulse)
     v.shrine=mode=="shrine"
     if v.shrine then Shrine.show(v,pulse)
     elseif mode=="friend" then S.detail(v,v.pos) end
-    v.flip=nil
 end
 
 function M.open(opt,game,back,source)
@@ -325,9 +372,9 @@ function M.open(opt,game,back,source)
             return
         end
         if req.op=="invite" or req.op=="gift" or r.activated or v.tab==3 and r.grants then v.changed=true end
-        v.tip,v.flip=r.tip,req.index
+        v.tip=r.tip
         if req.op=="multi" then v.tip=v.p.mult==1 and "每次消耗 3 枚，当前层奖励三倍" or "已切回单次探索" end
-        draw(v,mode,r.success)
+        draw(v,mode,r.success,req)
         if onSaved then onSaved(r) end
         if req.op=="take" and v.p.board.blessing then v.offer=true end
         if r.eyes and v.p.skip==0 then

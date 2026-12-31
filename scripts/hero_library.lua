@@ -23,6 +23,10 @@ local function pick(rng,rows)
     end
     error("书阁权重错误")
 end
+-- 同一组书格用于解除封印和播放雷符特效，交叉点只处理一次。
+function M.inThunderCross(i,j)
+    return (i-1)//5==(j-1)//5 or (i-j)%5==0
+end
 local function inside(b,i)
     local x,y=(i-1)%5,(i-1)//5
     local r=C.statues[b.kind]
@@ -341,7 +345,7 @@ function M.apply(st,req,change)
                 M.visible(b) and "神像已显现，点击参悟" or "请继续揭开相邻的神像书格"})[kind+1]
         elseif kind==3 then
             for j,other in ipairs(b.cells) do
-                if (i-1)//5==(j-1)//5 or (i-j)%5==0 then other.left=0 end
+                if M.inThunderCross(i,j) then other.left=0 end
             end
             c.used=1
             result.tip="雷符已破除整行和整列的封印"

@@ -1,0 +1,104 @@
+
+efx_library_gridbomb_clean.png
+size: 718,296
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+tx/hengpai/hz_00023
+  rotate: false
+  xy: 491, 3
+  size: 75, 61
+  orig: 393, 404
+  offset: 161, 147
+  index: -1
+tx/hengpai/hz_00024
+  rotate: true
+  xy: 404, 177
+  size: 117, 112
+  orig: 393, 404
+  offset: 133, 147
+  index: -1
+tx/hengpai/hz_00025
+  rotate: true
+  xy: 153, 142
+  size: 152, 135
+  orig: 393, 404
+  offset: 115, 153
+  index: -1
+tx/hengpai/hz_00026
+  rotate: true
+  xy: 2, 123
+  size: 171, 149
+  orig: 393, 404
+  offset: 106, 155
+  index: -1
+tx/hengpai/hz_00027
+  rotate: true
+  xy: 2, 6
+  size: 115, 130
+  orig: 393, 404
+  offset: 142, 151
+  index: -1
+tx/hengpai/hz_00028
+  rotate: true
+  xy: 134, 6
+  size: 115, 129
+  orig: 393, 404
+  offset: 142, 152
+  index: -1
+tx/hengpai/hz_00030
+  rotate: false
+  xy: 265, 13
+  size: 113, 127
+  orig: 393, 404
+  offset: 143, 152
+  index: -1
+tx/hengpai/hz_00032
+  rotate: false
+  xy: 290, 169
+  size: 112, 125
+  orig: 393, 404
+  offset: 144, 153
+  index: -1
+tx/hengpai/hz_00034
+  rotate: false
+  xy: 380, 46
+  size: 109, 121
+  orig: 393, 404
+  offset: 145, 154
+  index: -1
+tx/hengpai/hz_00036
+  rotate: false
+  xy: 518, 186
+  size: 103, 108
+  orig: 393, 404
+  offset: 149, 155
+  index: -1
+tx/hengpai/hz_00038
+  rotate: true
+  xy: 596, 87
+  size: 97, 103
+  orig: 393, 404
+  offset: 150, 158
+  index: -1
+tx/sk/175228fe0kqfacogg9amak
+  rotate: false
+  xy: 491, 66
+  size: 103, 109
+  orig: 120, 120
+  offset: 8, 0
+  index: -1
+tx/t_00024
+  rotate: false
+  xy: 623, 202
+  size: 93, 92
+  orig: 393, 404
+  offset: 150, 156
+  index: -1
+tx/tt_00024
+  rotate: false
+  xy: 596, 2
+  size: 93, 83
+  orig: 393, 404
+  offset: 150, 156
+  index: -1
