@@ -371,13 +371,14 @@ return function(M, ctx)
     end
 
     local campChecks={
+        mail=function(st) return require("hero_mail").unread(st) end,
         pet=petReady,juling=arrayReady,
         warehouse=function(st) return st and require("hero_warehouse").red(st) end,
         gem=function(st) return st and require("hero_gems").red(st) end,
         relic=function(st) return st and require("hero_relic").hasDot(st) end,
         mount=function(st) return st and require("hero_mount").red(st,require("hero_gear_battle").day()) end,
     }
-    local campKeys={"pet","gem","juling","mount","relic","warehouse"}
+    local campKeys={"pet","gem","juling","mount","relic","warehouse","mail"}
     local campState={}
     local function updateDot(key)
         local on=campChecks[key](M.UsesHeroGear() and GD.main.heroResources)==true
@@ -397,6 +398,11 @@ return function(M, ctx)
         if not ctx.view.petRedDot then return end
         updateDot(key)
         aggregate()
+    end
+    function M.CheckMailDot()
+        if ctx.view.petRedDot and campChecks.mail(M.UsesHeroGear() and GD.main.heroResources)~=campState.mail then
+            M.RefreshCampDot("mail")
+        end
     end
     function M.RefreshPetRedDot()
         if not ctx.view.petRedDot then return end

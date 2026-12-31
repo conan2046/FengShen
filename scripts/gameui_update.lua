@@ -52,6 +52,7 @@ return function(M, ctx)
             -- 倒计时可以在没有任何资源写入时到点。
             if section.gear.endsAt and ctx.view.homeIndicator then M.DeferBattleView("world",indicator) end
             M.CheckJulingDot()
+            M.CheckMailDot()
         end
     end
     local function refreshOne(dt,phase,start)

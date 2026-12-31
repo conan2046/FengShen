@@ -1,6 +1,7 @@
 -- 战斗资源账本。每次生成独立候选值，调用方与角色、掉落、任务一起持久化成功后再发布。
 local config=require("hero_resources_config")
 local rules=config.rules
+---@class HeroResourceLedger
 local M={}
 local MAX=9007199254740991
 
@@ -210,6 +211,7 @@ local function duplicate(state)
     draft.items=copy(state.items)
     draft.manual=copy(state.manual)
     draft.sequence=copy(state.sequence)
+    if state.mail then draft.mail=copy(state.mail) end
     draft.random=copy(state.random or {})
     if state.actor then draft.actor=copy(state.actor) end
     if state.realm then draft.realm=copy(state.realm) end
@@ -481,6 +483,16 @@ function M.compose(state,seq,request)
     local draft=begin(state,"compose",seq)
     if not draft then return state,{duplicate=true} end
     return draft,require("hero_warehouse").apply(draft,request,change)
+end
+
+---@param seq integer
+---@param op 'read'|'claim'|'claimAll'|'delete'|'deleteRead'
+---@param id string|nil
+---@return table,table
+function M.mail(state,seq,op,id)
+    local draft=begin(state,"mail",seq)
+    if not draft then return state,{duplicate=true} end
+    return draft,require("hero_mail").apply(draft,op,id,change)
 end
 
 local function refreshManual(m,day)

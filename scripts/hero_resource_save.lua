@@ -1,5 +1,6 @@
 -- 只处理独立资源段。旧档没有此段时返回 legacy，由迁移入口决定后续处理。
 -- 保留根表的其它字段，绝不由这里补发、清空资产或写入文件。
+---@type HeroResourceLedger
 local R=require("hero_resources")
 local M={}
 local function convert(t,encode,parent)
@@ -168,6 +169,8 @@ function M.prepare(main,kind,sequence,...)
     local nextState,receipt
     if kind=="cast" then
         nextState,receipt=R.cast(current,sequence,...)
+    elseif kind=="mail" then
+        nextState,receipt=R.mail(current,sequence,...)
     elseif kind=="compose" then
         local req=(...)
         if req.op=="gift" then

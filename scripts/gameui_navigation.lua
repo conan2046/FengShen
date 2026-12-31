@@ -157,7 +157,7 @@ return function(M, ctx)
     end
 
     function api.campOpenState()
-        return {warehouse=true,pet=M.CampPetUnlocked(),mount=M.UsesHeroGear()==true,
+        return {warehouse=true,mail=true,pet=M.CampPetUnlocked(),mount=M.UsesHeroGear()==true,
             juling=M.UsesHeroGear() or false,
             gem=M.UsesHeroGear() and require("hero_gems").open(GD.main.heroResources) or false,
             relic=require("hero_relic").open(GD.main.heroResources),
@@ -182,12 +182,19 @@ return function(M, ctx)
             {J.bg,"image/ui_bg/lingtian.jpg"}) then enter() end
     end
 
+    local function closeCampMail()
+        if ctx.view.camp then ctx.view.camp.select(nil) end
+    end
+
     function M.ShowCamp()
         local open=api.campOpenState()
         if not ctx.view.camp then
             ctx.view.camp=require("hero_camp_ui").create(open,function(id)
                 if ctx.pageShown~="camp" then return end
-                if id=="warehouse" then
+                if id=="mail" then
+                    M.MailUI=require("hero_mail_ui")
+                    M.MailUI.open(M.HeroEquipmentOptions(),closeCampMail,function() M.RefreshCampDot("mail") end)
+                elseif id=="warehouse" then
                     M.WarehouseUI=require("hero_warehouse_ui")
                     M.WarehouseUI.open(M.HeroEquipmentOptions(),function()
                         ctx.view.camp.select(nil)
@@ -625,6 +632,7 @@ return function(M, ctx)
         -- 首次排版发生在加载遮罩下，只有玩家主动切页时才取消等待。
         if not preparingHome then Loading.cancel() end
         if M.WarehouseUI then M.WarehouseUI.close() end
+        if M.MailUI then M.MailUI.close() end
         if M.RiftUI then M.RiftUI.close() end
         if M.SpiritUI then M.SpiritUI.close() end
         if M.ActivityUI then M.ActivityUI.close();M.ActivityUI.tick(false) end

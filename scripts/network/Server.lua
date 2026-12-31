@@ -1,4 +1,4 @@
--- 私有收件回执。仅响应当前会话主动请求，每个会话最多一封，无附件或资产操作。
+-- 私有收件回执。每个认证身份只接续一封未清理的测试信，无附件或资产操作。
 -- 消息 ID、投递内容和记账键均由服务器确定。客户端不能指定账号或修改奖励。
 local sessions=require("urhox-libs.Network.PlayerSessions").Server
 local incoming,outgoing="FengShenReceiptRequest","FengShenReceiptResult"
@@ -29,7 +29,6 @@ local function handle(entry,action)
         return
     end
     if not serverCloud then reply(entry,action,"unavailable"); return end
-    if action=="status" then reply(entry,action,st.phase); return end
     if st.phase=="failed" or st.phase=="closed" then reply(entry,action,st.phase); return end
 
     local function finish(phase,status)
@@ -75,7 +74,42 @@ local function handle(entry,action)
             finish("confirmed",repeated and "already_confirmed" or "confirmed")
         end))
     end
-    if action=="issue" and st.phase=="empty" then
+    if st.phase=="new" then
+        -- 重登时先从本人的消息列表重建索引，再查原签收键。不能以空会话代替空收件箱。
+        ---@type table|nil
+        local found
+        local function resume(phase)
+            st.pending,st.phase=nil,phase
+            handle(entry,action)
+        end
+        local function scan(read)
+            local stage=read and "restore_read" or "restore_unread"
+            serverCloud.message:Get(uid,channel,read,events(stage,function(rows)
+                if type(rows)~="table" then fail(stage,"invalid_list");return end
+                for _,row in ipairs(rows) do
+                    local v=decode(row.value)
+                    if type(v)=="table" and v.kind=="delivery" and type(v.receipt)=="string" and v.receipt:match("^%d+%-%d+$") then
+                        if found and found.id~=row.message_id then fail(stage,"multiple_receipts");return end
+                        found={id=assert(row.message_id),token=v.receipt,read=read}
+                    end
+                end
+                if not read then scan(true);return end
+                if not found then resume("empty");return end
+                st.id,st.token,st.key=found.id,found.token,"fs_receipt_"..tostring(found.id)
+                if not found.read then resume("unread");return end
+                serverCloud:Get(uid,st.key,events("restore_receipt",function(values)
+                    if type(values)~="table" then fail("restore_receipt","invalid");return end
+                    if values[st.key]==nil then resume("read");return end
+                    local saved=decode(values[st.key])
+                    if type(saved)~="table" or saved.receipt~=st.token then fail("restore_receipt","mismatch");return end
+                    resume("confirmed")
+                end))
+            end))
+        end
+        scan(false)
+    elseif action=="status" then
+        reply(entry,action,st.phase)
+    elseif action=="issue" and st.phase=="empty" then
         st.token=tostring(os.time()).."-"..tostring(math.random(1,2147483647))
         serverCloud.message:Send(uid,channel,uid,{kind="delivery",receipt=st.token},events("send",function(code)
             if code~=nil and code~=0 then fail("send",code); return end
@@ -140,7 +174,7 @@ function Start()
     if not IsServerMode() then return end
     network:RegisterRemoteEvent(incoming)
     sessions.Setup({
-        onCreatePlayer=function() return {phase="empty",requests=0} end,
+        onCreatePlayer=function() return {phase="new",requests=0} end,
         onBuildSnapshot=function(_,_,snapshot) snapshot["MailProtocol"]=Variant(1) end,
     })
     SubscribeToEvent(incoming,"HandleFengShenReceipt")

@@ -12,6 +12,7 @@ end
 local entries={
     building("power","器灵",156,68,256,222),
     building("mount","坐骑",454,162,232,178),
+    building("mail","邮箱",6,220,174,150),
     building("warehouse","仓库",51,434,256,173),
     building("gem","宝石",424,516,256,173),
     building("pet","灵宠",97,853,185,151),
@@ -121,7 +122,7 @@ end
 -- unlocked 为入口名到布尔值的映射。选中与按压分别保存，取消按压时恢复之前的选择。
 function M.create(unlocked,onOpen,onLocked,bindPressFeedback,enableMousePanScroll,sh,tabsTop)
     return require("hero_building_map")({
-        prefix="camp",title="洞府",art=art,entries=entries,dots={warehouse=true,pet=true,relic=true,mount=true,gem=true,juling=true},
+        prefix="camp",title="洞府",art=art,entries=entries,dots={warehouse=true,pet=true,relic=true,mount=true,gem=true,juling=true,mail=true},
         height=sh,signScale=0.6,
         overrides={gem="atlas:hero_gems:camp_"},
         scene=function(camp) return scene(camp,enableMousePanScroll,sh,tabsTop) end,
