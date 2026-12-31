@@ -11,53 +11,34 @@ SCHEMA={"共鸣组":"id exp variants","共鸣等级":"id group level need attrs 
         "券规则":"id nameCN cents task","券价":"id cents price","坊市":"id tab drop bonus daily",
         "藏宝阁":"id order drop sourceToken price beforePrice period limit",
         "藏宝阁汇率":"id perCoupon",
-        "藏宝阁货架":"id tab order useCN item count gate numerator denominator period limit"}
+        "藏宝阁货架":"id tab order useCN item count",
+        "藏宝阁礼包":"id group drop period limit batch"}
 
-# 单机分类及补给的建表/对表基准。base 只定义展示顺序与预期掉落，价格和限购仍从原币表读取。
-# 其余按一份的未取整券值保存分子分母。新增编号 = 10000000 + 道具号，避免挤占旧档商品号。
+# 只调整单机展示分类，发放与限购均复用原商品表和掉落表。
 SHELVES = [
-    [1, 1, 10, "主线征战", 103, 25, "base", 0, 0, 0, 0],
-    [2, 1, 20, "天命加速", 102, 1, "base", 0, 0, 0, 0],
-    [6, 1, 30, "擂台挑战", 125, 1, "base", 0, 0, 0, 0],
-    [8, 1, 40, "神通寻访", 100, 1, "base", 0, 0, 0, 0],
-    [9, 1, 50, "灵宝寻宝", 157, 1, "base", 0, 0, 0, 0],
-    [14, 1, 60, "修改名字", 141, 1, "base", 0, 0, 0, 0],
-    [16, 1, 70, "丹炉祈珍", 181, 1, "base", 0, 0, 0, 0],
-    [17, 1, 80, "玉虚宫祈愿", 182, 1, "base", 0, 0, 0, 0],
-    [18, 1, 90, "仙师好感", 163, 1, "base", 0, 0, 0, 0],
-    [10, 1, 100, "天命升级", 101, 10000, "base", 0, 0, 0, 0],
-    [11, 1, 110, "天命升级", 101, 22000, "base", 0, 0, 0, 0],
-    [12, 1, 120, "天命升级", 101, 47000, "base", 0, 0, 0, 0],
-    [10000120, 2, 10, "器灵强化", 120, 100, "spirit", 1, 40, 1, 5],
-    [10000108, 2, 20, "羽翼升级", 108, 100, "wing", 10, 1, 1, 3],
-    [10000371, 2, 30, "合成天工神心", 371, 100, "duobao", 162, 25, 1, 1],
-    [10000158, 2, 40, "灵宝升级", 158, 100, "relic", 20, 1, 1, 2],
-    [10000110, 2, 50, "灵宠觉醒", 110, 1, "pet", 162, 25, 2, 5],
-    [10000111, 2, 60, "灵宠天赋洗练", 111, 50, "pet", 4, 1, 1, 2],
-    [24, 2, 70, "器灵洗炼", 121, 50, "base", 0, 0, 0, 0],
-    [5, 2, 80, "羽翼进阶", 109, 1, "base", 0, 0, 0, 0],
-    [12000006, 2, 90, "铭印升级", 2000006, 100, "season", 3, 10, 1, 2],
-    [7, 2, 100, "灵宠召请", 106, 1, "base", 0, 0, 0, 0],
-    [13, 2, 110, "灵宠升级", 107, 200, "base", 0, 0, 0, 0],
-    [10000162, 2, 120, "藏经楼探索", 162, 30, "library", 2, 1, 1, 2],
-    [10001603, 2, 130, "坐骑喂养", 1603, 20, "mount", 292, 75, 1, 3],
-    [10001604, 2, 140, "坐骑突破", 1604, 5, "mount", 73, 30, 2, 3],
-    [10001606, 2, 150, "神品骑装升星", 1606, 5, "mount", 73, 75, 2, 3],
-    [3, 3, 10, "器灵秘境·普通", 116, 1, "base", 0, 0, 0, 0],
-    [12000001, 3, 20, "器灵秘境·蚀梦", 2000001, 5, "season", 35, 2, 1, 2],
-    [19, 3, 30, "开启银宝箱", 279, 1, "base", 0, 0, 0, 0],
-    [10000360, 3, 40, "归墟深渊", 360, 10, "abyss", 125, 99, 1, 1],
-    [10000361, 3, 50, "贪婪深渊", 361, 10, "season", 10, 3, 1, 1],
-    [10000242, 3, 60, "铸造强化", 242, 100, "forge", 1, 10, 1, 2],
-    [10000238, 3, 70, "器灵铸造", 238, 10, "forge", 9, 4, 2, 5],
-    [10000239, 3, 80, "器灵铸造", 239, 5, "forge", 45, 2, 2, 2],
-    [10000240, 3, 90, "器灵铸造", 240, 1, "forge", 90, 1, 2, 1],
-    [4, 4, 10, "神通寻访", 100, 10, "base", 0, 0, 0, 0],
-    [15, 4, 20, "灵宝寻宝", 157, 10, "base", 0, 0, 0, 0],
-    [10000131, 4, 30, "随机获得宝石", 131, 10, "gems", 23, 5, 2, 10],
-    [25, 4, 40, "随机助战奖励", 1765, 1, "base", 0, 0, 0, 0],
-    [26, 4, 50, "试炼奖励", 298, 1, "base", 0, 0, 0, 0],
-    [27, 4, 60, "试炼奖励", 299, 1, "base", 0, 0, 0, 0],
+    [1, 1, 10, "主线征战", 103, 25],
+    [2, 1, 20, "天命加速", 102, 1],
+    [6, 1, 30, "擂台挑战", 125, 1],
+    [8, 1, 40, "神通寻访", 100, 1],
+    [9, 1, 50, "灵宝寻宝", 157, 1],
+    [14, 1, 60, "修改名字", 141, 1],
+    [16, 1, 70, "丹炉祈珍", 181, 1],
+    [17, 1, 80, "玉虚宫祈愿", 182, 1],
+    [18, 1, 90, "仙师好感", 163, 1],
+    [5, 2, 10, "羽翼进阶", 109, 1],
+    [7, 2, 20, "灵宠召请", 106, 1],
+    [13, 2, 30, "灵宠升级", 107, 200],
+    [10, 2, 40, "天命升级", 101, 10000],
+    [11, 2, 50, "天命升级", 101, 22000],
+    [12, 2, 60, "天命升级", 101, 47000],
+    [3, 3, 10, "器灵秘境·普通", 116, 1],
+    [24, 3, 20, "器灵洗炼", 121, 50],
+    [19, 3, 30, "开启银宝箱", 279, 1],
+    [25, 3, 40, "随机助战奖励", 1765, 1],
+    [26, 3, 50, "试炼奖励", 298, 1],
+    [27, 3, 60, "试炼奖励", 299, 1],
+    [4, 4, 10, "神通寻访", 100, 10],
+    [15, 4, 20, "灵宝寻宝", 157, 10],
 ]
 
 
@@ -73,11 +54,14 @@ def snapshot(resources):
     item=99800001
     require(all(r[0]!=item for r in rows("tItem")),"广告代金券编号冲突")
     groups=[[i,n,ids] for i,ids,n in rows("skillGroupExp")]
-    prices,offers=[],[]
+    prices,offers,gifts=[],[],[]
     for r in {row[0]:row for row in rows("rechargeTableData")}.values():
         key,kind,cents=r[0],r[7],r[4]
         if cents>0:
             prices.append([key,cents,gift_cost(cents)])
+        if kind==5 and not r[20]:
+            require(r[9] and not r[15] and not r[18],"商店礼包出现特殊条件")
+            gifts.append([key,r[16],r[3],r[12],r[13],r[14]])
         if kind not in (0,24) or not r[9] or r[20] not in ([],[0]):
             continue
         require((r[12]==0 if kind==0 else r[12]==1) and not r[15] and not r[18],"专属商品")
@@ -94,7 +78,8 @@ def snapshot(resources):
     return {"共鸣组":groups,"共鸣等级":rows("newSkillGroupLevelUp"),"藏宝阁":market,
             "券规则":[[item,"广告代金券",CENTS_PER_COUPON,gates[32][0][1]]],"券价":prices,"坊市":offers,
             # 105 按基础直充 10 暗金币/元、10 元/券。316 为单机单独约定。
-            "藏宝阁汇率":[[105,100],[316,10]],"藏宝阁货架":SHELVES}
+            "藏宝阁汇率":[[105,100],[316,10]],"藏宝阁货架":SHELVES,
+            "藏宝阁礼包":sorted(gifts,key=lambda r:(r[1],r[0]))}
 
 
 def render(t):
@@ -140,25 +125,32 @@ def render(t):
     originals={r[0]:r for r in market}
     slots=set()
     shelves=sorted(t["藏宝阁货架"],key=lambda r:(r[1],r[2]))
-    for key,tab,order,use,item,count,gate,num,den,period,limit in shelves:
+    packs=[]
+    for key,tab,order,use,item,count in shelves:
         require(1<=tab<=4 and order>0 and (tab,order) not in slots,"货架位置重复或无效")
         slots.add((tab,order))
-        require(item>0 and count>0 and use and len(use)<=8,"商品或用途无效")
-        head=f"{{id={key},tab={tab},use={lua(use)},item={item},count={count},gate={lua(gate)},"
-        if gate=="base":
-            require(key in originals and (num,den,period,limit)==(0,0,0,0),"原商品重复配价或缺失")
-            _,_,drop,token,price,before,period,limit=originals.pop(key)
-            head+=f"drop={drop},sourceToken={token},sourcePrice={price},before={before},"
-            num,den=price,rates.get(token,1)
+        require(key in originals and item>0 and count>0 and use and len(use)<=8,"原商品或用途无效")
+        _,_,drop,token,price,before,period,limit=originals.pop(key)
+        row=(f"{{id={key},tab={tab},use={lua(use)},item={item},count={count},"
+             f"drop={drop},sourceToken={token},sourcePrice={price},before={before},"
+             f"numerator={price},denominator={rates.get(token,1)},period={period},limit={limit}}},\n")
+        if tab==4:
+            packs.append(row)
         else:
-            require(gate in {"spirit","wing","duobao","relic","pet","season","library",
-                             "mount","abyss","forge","gems"},"功能门槛未知")
-            require(key==10000000+item and 0<num<=1000000 and 0<den<=1000000,"补给编号或折券比例")
-            require(period in (1,2) and limit>0,"补给限购")
-        shop+=head+f"numerator={num},denominator={den},period={period},limit={limit}}},\n"
-    require(not originals and len(shelves)==42 and shelves[0][0]==1,"货架漏配或免费位置变化")
-    return {OUT:data+"}\n",SHOP:shop+"}}\n"}
+            shop+=row
+    require(not originals and shelves[0][0]==1,"货架漏配或免费位置变化")
+    prices={key:price for key,_,price in t["券价"]}
+    gifts=sorted(t["藏宝阁礼包"],key=lambda r:(r[1],r[0]))
+    require(len(gifts)==12 and gifts[0]==[30001,1,3000002,1,1,0],"非赛季礼包及免费档")
+    for key,group,drop,period,limit,batch in gifts:
+        require(key not in {r[0] for r in market} and group in (1,2,3,6) and drop>0,"礼包分组或掉落无效")
+        require(period==1 and limit>0 and batch in (0,1),"礼包每日限购和批量购买")
+        require((key==30001)==(key not in prices),"免费礼包或券价错误")
+        shop+=f"{{id={key},tab=4,giftGroup={group},drop={drop},batch={lua(bool(batch))},"
+        shop+=f"numerator={prices.get(key,0)},denominator=1,period={period},limit={limit}}},\n"
+    # 每日赠礼在限购礼包首行，黑市多件装放在各组礼包后。
+    return {OUT:data+"}\n",SHOP:shop+"".join(packs)+"}}\n"}
 
 
 if __name__=="__main__":
-    generate(BOOK,OUT,SCHEMA,{"attrs","extra","variants"},{"nameCN","useCN","gate"},snapshot,render)
+    generate(BOOK,OUT,SCHEMA,{"attrs","extra","variants"},{"nameCN","useCN"},snapshot,render)

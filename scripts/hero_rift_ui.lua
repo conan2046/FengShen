@@ -1530,7 +1530,7 @@ draw=function(page,reason)
     -- 首通开放层后留在普通页，防止自动续战换门、改扣另一种钥匙。
     if page=="main" then c.normal=c.v.normal end
     local w,h=c.width,c.height
-    c.root=put(c.opt.root,UI.Panel{id="rift_"..page.."_page",zIndex=580,onClick=function()end,
+    c.root=put(c.opt.root,UI.Panel{id="rift_"..page.."_page",zIndex=580,coversScreen=true,onClick=function()end,
         backgroundColor=page=="marks" and {251,241,224,255} or (page=="main" or page=="abyss") and {14,32,59,255} or {55,34,29,255}},w/2,h/2,w,h)
     if page=="abyss" then
         -- 归墟和多宝殿共用窗口尺寸监听。弹窗和战斗结束后再重排选层页。

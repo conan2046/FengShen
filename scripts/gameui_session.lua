@@ -69,12 +69,14 @@ return function(M, ctx)
                 end
                 M.rt.events.onBossReady=function(layer)
                     -- 能弹出装备时先处理波末队列。浮层下队列要等关窗，不能反过来卡住首领或回刷。
-                    if ctx.pageShown~="battle" or ctx.dialogs.newPlayerGuideOverlay or ctx.dialogs.offlineRewardOverlay then return end
-                    local compare=require("hero_compare")
-                    if not M.BattlePanelOpen() and ((compare.pending() and not compare.active())
-                        or require("hero_reward_ui").isOpen(ctx.view.root)) then return end
+                    if ctx.dialogs.newPlayerGuideOverlay or ctx.dialogs.offlineRewardOverlay then return end
+                    local covered=M.MainPageCovered()
                     local section=GD.main.heroResources
                     local auto=require("hero_auto")
+                    if covered and not auto.enabled(section.gear) then return end
+                    local compare=require("hero_compare")
+                    if not covered and not M.BattlePanelOpen() and ((compare.pending() and not compare.active())
+                        or require("hero_reward_ui").isOpen(ctx.view.root)) then return end
                     if auto.mayChallenge(section.gear,layer) then
                         if auto.canPay(section) then M.rt:challengeBoss(true) end
                     else

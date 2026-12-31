@@ -231,7 +231,7 @@ draw=function()
     c.v=T.view(c.st,c.selected)
     local v,w,h=c.v,c.width,c.height
     local f=v.f
-    local root=put(c.opt.root,UI.Panel{id="tower_page",zIndex=580,onClick=function()end,
+    local root=put(c.opt.root,UI.Panel{id="tower_page",zIndex=580,coversScreen=true,onClick=function()end,
         backgroundColor={31,101,109,255},overflow="hidden"},w/2,h/2,w,h)
     c.root=root
     local p=put(root,UI.Panel{pointerEvents="box-none"},w/2,h/2,720,h)

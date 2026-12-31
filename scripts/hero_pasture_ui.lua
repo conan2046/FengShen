@@ -144,7 +144,7 @@ draw=function()
     c.st=Save.read(GD.main)
     c.v=Q.view(c.st,day)
     local v,w,h=c.v,c.width,c.height
-    local root=put(c.opt.root,UI.Panel{id="pasture_page",zIndex=580,onClick=function()end,
+    local root=put(c.opt.root,UI.Panel{id="pasture_page",zIndex=580,coversScreen=true,onClick=function()end,
         backgroundColor={13,53,53,255}},w/2,h/2,w,h)
     c.root=root
     local p=put(root,UI.Panel{pointerEvents="box-none"},w/2,h/2,720,h)

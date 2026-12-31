@@ -28,7 +28,7 @@ local function buy(view,row,title)
     if view~=current or view.modal then return end
     local opt,today=view.opt,day()
     if today~=view.day then view.refresh();opt.notify("已刷新今日商品");return end
-    local price,left,item=shop.quote(GD.main.heroResources,row.id,today,nil,GD.main.bestLayer)
+    local price,left,item,grants=shop.quote(GD.main.heroResources,row.id,today)
     if left==0 then return end
     local function pay(n)
         if view~=current then return end
@@ -58,10 +58,14 @@ local function buy(view,row,title)
     mask.props.onClick=close
     local p=Blue.floatingCard(mask,view.layer.props.width/3,view.layer.props.height/3,572,438,"coupon_quantity_card",
         "确认兑换","coupon_cancel",close,opt.bindPressFeedback)
-    D.reward(mask,p,item,113,120,104)
-    word(p,title.." × "..item.count.." / 份",345,94,330,45,26,D.ink)
-    word(p,"持有广告券 "..owned,345,145,345,40,22,"#38623b")
-    require("hero_item_access_ui").hit(p,C.id,345,145,345,42,price)
+    local pair=#grants==2
+    local cx=pair and 400 or 345
+    for i,grant in ipairs(grants) do
+        D.reward(mask,p,grant,pair and 80+(i-1)*111 or 113,120,104)
+    end
+    word(p,pair and title.." · 每份" or title.." × "..item.count.." / 份",cx,94,pair and 280 or 330,45,26,D.ink)
+    word(p,"持有广告券 "..owned,cx,145,300,40,22,"#38623b")
+    require("hero_item_access_ui").hit(p,C.id,cx,145,300,42,price)
     local single=limit==1
     local y=230
     local minusX,plusX=104,353
@@ -77,7 +81,8 @@ local function buy(view,row,title)
     local function set(n)
         count=math.min(limit,math.max(1,n))
         setQuantity(single and "兑换 1 份" or count)
-        total:SetText("共得 "..(item.count*count).." 个，整单消耗 "..shop.price(row.id,count).." 张广告券")
+        local gain=pair and ("共 "..count.." 份") or ("共得 "..(item.count*count).." 个")
+        total:SetText(gain.."，整单消耗 "..shop.price(row.id,count).." 张广告券")
     end
     local function button(id,text,x,y,small,fn)
         local b=D.button(p,"coupon_"..id,text,x,y,id=="return",fn,small)
@@ -96,18 +101,24 @@ local function buy(view,row,title)
     button("confirm","兑换",396,369,false,function()if close() then pay(count) end end)
 end
 
+local giftNames={[1]="灵宠养成",[2]="灵晶金钥",[3]="神通寻访",[6]="丹炉祈珍"}
 local function card(view,line,x,row)
-    local price,_,item=shop.quote(GD.main.heroResources,row.id,view.day,nil,GD.main.bestLayer)
+    local price,_,item,grants=shop.quote(GD.main.heroResources,row.id,view.day)
     local center=view.stride/2-4
     local p=Blue.art(line,"qc_bg_02",x,170,view.stride-8,330)
     p:SetStyle{pointerEvents="box-none"}
-    local free=row.id==shop.freeId
-    local title=require("hero_reward_view").describe(item.itemId).name
+    local free=price==0
+    local group=giftNames[row.giftGroup]
+    local describe=require("hero_reward_view").describe
+    local title=group and group.."礼包" or describe(item.itemId).name
     local discounted=row.before and row.before>row.sourcePrice and not free
     local focused=row.id==view.focus
     Blue.art(p,focused and "jb_btn_02" or "js_bg_02",center,29,view.stride-24,40)
     put(p,D.label(title,27,focused and "#844118" or "#25466B"),center+(discounted and 11 or 0),29,196,45)
-    D.reward(view.layer,p,item,center,119,116,nil,"shop_item_"..row.id)
+    for i,grant in ipairs(grants) do
+        D.reward(view.layer,p,grant,center+(i-(#grants+1)/2)*106,119,#grants==1 and 116 or 98,
+            nil,"shop_item_"..row.id..(i==1 and "" or "_"..i))
+    end
     if discounted then
         local discount=string.format("%g折",10*row.sourcePrice/row.before)
         -- 原图自带左上斜边，文字沿飘带中线排版。
@@ -120,7 +131,12 @@ local function card(view,line,x,row)
         text:SetStyle{rotate=-45}
         axis:AddChild(text)
     end
-    word(p,row.use,center,201,208,31,21,"#496886")
+    local use=row.use
+    if group then
+        use=describe(item.itemId).name
+        if grants[2] then use=use.."、"..describe(grants[2].itemId).name end
+    end
+    word(p,use,center,201,208,31,21,"#496886")
     local detail=word(p,"",center,233,214,33,row.limit>=1000 and 19 or 21,"#346637")
     local button=put(p,UI.Panel{id="coupon_offer_"..row.id},center,286,192,57)
     -- 券图标保留查来源热区，不能覆盖价格按钮中心的购买点击。
@@ -185,7 +201,7 @@ local function layout(view,onBack,sw,sh,area,selected)
     view.tab=selected or view.tab
     view.day=day()
     local st=GD.main.heroResources
-    local rows=shop.shelf(st,view.tab,view.day,GD.main.bestLayer)
+    local rows=shop.shelf(st,view.tab)
     layer:SetStyle{width=sw,height=sh}
     page.mount(layer,"js_bg_01")
     local top=math.max(area.sysTopInset,area.menuBottomInset)/1.5
@@ -208,8 +224,11 @@ local function layout(view,onBack,sw,sh,area,selected)
         Blue.tab(b,tw/2,34,name,view.tab==i,false,tw-6,62)
         opt.bindPressFeedback(b)
     end
-    local dot=put(host,UI.Panel{id="coupon_free_dot",backgroundImage=GD.cfg.assets.ui_red_dot,
-        backgroundFit="contain",pointerEvents="none"},tw-3,top+94,23,23)
+    local dots={}
+    for _,tab in ipairs({1,4}) do
+        dots[tab]=put(host,UI.Panel{id=tab==1 and "coupon_free_dot" or "coupon_gift_dot",
+            backgroundImage=GD.cfg.assets.ui_red_dot,backgroundFit="contain",pointerEvents="none"},tab*tw-3,top+94,23,23)
+    end
     view.remaining=shop.remaining(st)
     local y=top+164
     if view.remaining>0 then
@@ -223,20 +242,30 @@ local function layout(view,onBack,sw,sh,area,selected)
     view.list=list
     local total,offset=0,view.offsets[view.tab] or 0
     local updates={}
-    for first=1,#rows,3 do
-        if view.tab==4 then
-            local packs=first==1
-            local header=UI.Panel{width=sw,height=(packs and 85 or 121)*1.5,flexShrink=0,pointerEvents="none"}
+    local function section(row)
+        if view.tab~=4 then return end
+        return giftNames[row.giftGroup] or "多件装"
+    end
+    local first,previous=1,nil
+    while first<=#rows do
+        local name=section(rows[first])
+        if name~=previous then
+            local height=first==1 and 85 or 105
+            local header=UI.Panel{width=sw,height=height*1.5,flexShrink=0,pointerEvents="none"}
             list:AddChild(header)
-            skin.titlePlate(header,packs and "多件装" or "每周宝箱",width/2,packs and 47 or 83,packs and 206 or 222,27,50)
-            total=total+(packs and 85 or 121)
+            skin.titlePlate(header,name,width/2,height-38,222,27,50)
+            total=total+height
+            previous=name
         end
         local line=UI.Panel{width=sw,height=pitch*1.5,flexShrink=0,pointerEvents="box-none"}
         list:AddChild(line)
-        for i=first,math.min(first+2,#rows) do
+        local i=first
+        while i<=math.min(first+2,#rows) and section(rows[i])==name do
             if rows[i].id==view.focus then offset=total*1.5 end
             updates[i]=card(view,line,12+(i-first+.5)*view.stride,rows[i])
+            i=i+1
         end
+        first=i
         total=total+pitch
     end
     view.focus=nil
@@ -244,7 +273,7 @@ local function layout(view,onBack,sw,sh,area,selected)
         if day()~=view.day then return layout(view,onBack,sw,sh,area) end
         if view.modal then view.modal:Destroy();view.modal=nil end
         wallet(balance())
-        dot:SetVisible(shop.canClaim(GD.main.heroResources,view.day))
+        for tab,dot in pairs(dots) do dot:SetVisible(shop.canClaim(GD.main.heroResources,view.day,tab)) end
         for _,refresh in ipairs(updates) do refresh() end
     end
     view.refresh()

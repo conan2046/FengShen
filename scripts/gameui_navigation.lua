@@ -600,7 +600,7 @@ return function(M, ctx)
     end
     local function cityPage(id,color)
         return UI.Panel{id=id,position="absolute",left=-GEO.OX,top=0,width=ctx.width,height=ctx.height,
-            alignItems="center",backgroundColor=color}
+            alignItems="center",backgroundColor=color,coversScreen=true}
     end
     function buildPage.camp() return cityPage("camp_page","#B9EAF5") end
     function buildPage.town() return cityPage("town_page","#b9e5ff") end

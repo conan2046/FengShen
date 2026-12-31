@@ -7,6 +7,7 @@ local GD = require("gamedata")
 local CloudSave = require("cloudsave")
 local SPEED_RULES = GD.cfg.speedRules
 local GEO = require("gameui_layout")
+local Fullscreen = require("hero_fullscreen")
 local W = GEO.W
 
 local ctx = {}
@@ -142,6 +143,7 @@ function M.PrepareLayer()
     -- 容器整体低于宿主默认0层，页面和提示不能越过SDK全屏界面。
     local rootPanel = UI.Panel { id = "game_ui_layer", position = "absolute", left = 0, top = 0,
         width = "100%", height = "100%", zIndex = -1, pointerEvents = "box-none" }
+    Fullscreen.bindLayers(rootPanel)
     ctx.view.root = rootPanel
     M.powerBanner = M.CombatPowerBanner.New(UI,rootPanel,ctx.width,ctx.height,GD.fmtNum)
     M.powerBattle=nil; M.powerRun=nil
@@ -163,6 +165,7 @@ function M.PrepareLayer()
 
     -- 舞台居中，各页面自行绘制背景，舞台外沿用根节点底色。
     local stage = UI.Panel { position = "absolute", left = GEO.OX, top = 0, width = W, height = ctx.height, zIndex = 10, pointerEvents = "box-none" }
+    Fullscreen.bindLayers(stage)
     ctx.view.stage = stage
     ctx.bindBattleStage(stage)
     stage:AddChild(ctx.hud.buildTopBattle())

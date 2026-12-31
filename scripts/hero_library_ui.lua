@@ -82,12 +82,38 @@ local function explore(v,p)
             v.p.mult,{amount=v.energy,description="寻幽镜随时间恢复，也可观看视频补充。"})
     end
     local visible=L.visible(b)
-    D.put(p,UI.Panel{backgroundImage="atlas:hero_town:library_unlocked",backgroundFit="contain",pointerEvents="none"},100,164,146,144)
-    require("hero_realm_skin").titlePlate(p,"第 "..v.p.floor.." 层书阁",360,157,282,32)
-    W.button(p,"odds","概率",613,151,115,51,function()odds(v)end,"pale")
-    W.text(p,b.blessing and "点击神像，领取本层赐福" or b.taken==1 and "通道已开，点击前往下一层" or visible and "点击神像参悟，开启下一层" or "揭开神像所在的全部书格",360,214,440,20,W.paper,W.ink)
-    Blue.art(p,"qc_bg_02",360,598,648,720)
-    Blue.art(p,"js_bg_02",360,598,609,688)
+    -- 长屏先扩展棋盘，格子接近正方形。其余空间分给楼层提示和下方操作区。
+    local extra=math.max(0,v.extra)
+    local grow=math.min(12,math.floor(extra/22))
+    local cw,ch=118+grow,112+2*grow
+    local gridH=6*ch
+    local spare=extra-(gridH-672)
+    local top=262+math.floor(spare*.16)
+    local left,cy=360-5*cw/2,top+gridH/2
+    local offset=top+gridH-934
+    local sky=W.art(p,"sky",360,540+offset/2,720,900+offset)
+    if offset>0 then
+        sky.atlasSliceScale=1.5
+        sky:SetStyle{backgroundFit="sliced",backgroundSlice={250,0,160,0}}
+    end
+    local titleY=157+(top-262)/2
+    D.put(p,UI.Panel{backgroundImage="atlas:hero_town:library_unlocked",backgroundFit="contain",pointerEvents="none"},100,titleY+7,146,144)
+    require("hero_realm_skin").titlePlate(p,"第 "..v.p.floor.." 层书阁",360,titleY,282,32)
+    W.button(p,"odds","概率",613,titleY-6,115,51,function()odds(v)end,"pale")
+    W.text(p,b.blessing and "点击神像，领取本层赐福" or b.taken==1 and "通道已开，点击前往下一层" or visible and "点击神像参悟，开启下一层" or "揭开神像所在的全部书格",360,top-48,440,20,W.paper,W.ink)
+    Blue.art(p,"qc_bg_02",360,cy,648+4*grow,gridH+48)
+    local line="#172F45"
+    D.rect(p,360,cy,5*cw+6,gridH+6,"#304E65",line,8)
+    for col=1,4 do D.rect(p,left+col*cw,cy,2.5,gridH+4,line,nil,0) end
+    for row=1,5 do D.rect(p,360,top+row*ch,5*cw+4,2.5,line,nil,0) end
+
+    -- 整座神像只算一次位置和尺寸。部分揭开时，每格按同一个原点裁切。
+    local s=L.cfg.statues[b.kind]
+    local w,h=s.width*cw,s.height*ch
+    local sx,sy=left+b.x*cw+w/2,top+b.y*ch+h/2
+    local captionH=s.height==1 and 28 or 38
+    local size=math.min(w*1.12,h-captionH-4)
+    local imageY=sy+math.min(0,(h-size)/2-captionH-2)
     local function statue()
         if b.blessing then Shrine.blessing(v)
         elseif b.taken==1 then v.commit({op="next",attempt=4})
@@ -95,29 +121,32 @@ local function explore(v,p)
         else v.warn("请先揭开神像的全部书格") end
     end
     for i,c in ipairs(b.cells) do
-        local x,y=124+118*((i-1)%5),318+112*((i-1)//5)
+        local x,y=left+((i-1)%5+.5)*cw,top+((i-1)//5+.5)*ch
         local row=L.cfg.cards[c.id]
-        local tile=W.tap(p,"cell"..i,x,y,118,112,function()
+        local tile=W.tap(p,"cell"..i,x,y,cw,ch,function()
             if c.left==0 and row.kind==4 then return statue() end
             if c.used==1 or c.left==0 and row.kind==0 then return end
             if c.left>0 and v.energy<v.p.mult then return mirror() end
             v.commit({op="cell",index=i,left=c.left})
         end)
         if c.left>0 then
-            Blue.art(tile,c.left<row.cost and "jb_btn_02" or "jb_btn_01",59,56,108,96)
-            D.rect(tile,59,56,45,45,c.left<row.cost and "#A75C33" or "#28568B","#D5BB79",6):SetStyle{rotate=45}
-            W.art(tile,"fx_cloud",59,56,46,29)
-        elseif not (row.kind==4 and visible) then
-            Blue.art(tile,"js_bg_03",59,56,108,96)
-            if row.kind==4 then W.art(tile,"fx_ring",59,56,82)
-            elseif row.kind==0 or c.used==1 then W.art(tile,"fx_cloud",59,56,69,48):SetStyle{opacity=.5}
-            elseif row.kind==3 then
-                W.art(tile,"fx_fire",59,51,74)
-                W.text(tile,"雷符",59,87,77,16,W.paper,W.ink)
+            local cracked=c.left<row.cost
+            Blue.art(tile,cracked and "jb_btn_02" or "jb_btn_01",cw/2,ch/2,cw-4,ch-4)
+            local cloud=W.art(tile,"fx_cloud",cw/2,ch/2,62,39)
+            if cracked then cloud:SetStyle{imageTint={143,82,37,255}} end
+        elseif row.kind==4 then
+            if not visible then
+                tile:SetStyle{overflow="hidden"}
+                W.image(tile,"immortal",sx-x+cw/2,imageY-y+ch/2,size)
+            end
+        elseif c.used==0 and row.kind~=0 then
+            if row.kind==3 then
+                W.art(tile,"fx_fire",cw/2,ch/2-13,65)
+                W.text(tile,"雷符",cw/2,ch/2+34,77,17,W.paper,W.ink)
             else
                 local a=row.awards[1]
-                D.icon(tile,a[1],59,51,69)
-                W.text(tile,"×"..a[2]*v.p.mult,59,87,101,19,W.paper,W.ink)
+                D.icon(tile,a[1],cw/2,ch/2-12,69)
+                W.text(tile,"×"..a[2]*v.p.mult,cw/2,ch/2+34,cw-17,19,W.paper,W.ink)
             end
         end
         if v.flip==i and c.used==0 and v.p.skip==0 then
@@ -130,35 +159,32 @@ local function explore(v,p)
         end
     end
     if visible then
-        local s=L.cfg.statues[b.kind]
-        local x,y=124+(b.x+(s.width-1)/2)*118,318+(b.y+(s.height-1)/2)*112
-        local w,h=s.width*118-9,s.height*112-12
-        local lv=L.stage(b)
-        D.rect(p,x,y,w,h,b.taken==1 and W.jade or Shrine.colors[lv],"#F8C364",15)
-        W.art(p,"fx_ring",x,y-9,w-14,h-14)
         if b.taken==1 and not b.blessing then
-            D.put(p,UI.Panel{backgroundImage="atlas:hero_town:library_unlocked",backgroundFit="contain",pointerEvents="none"},x,y-h*.084,w*.7,h*.68)
+            D.put(p,UI.Panel{backgroundImage="atlas:hero_town:library_unlocked",backgroundFit="contain",pointerEvents="none"},sx,imageY,size,size)
         else
-            W.image(p,"immortal",x,y-h*.084,math.min(w*.69,h*.68))
-            W.dot(p,x+w/2-10,y-h/2+10)
+            W.image(p,"immortal",sx,imageY,size)
+            W.dot(p,sx+w/2-15,sy-h/2+16)
         end
-        W.text(p,b.blessing and "神像赐福" or b.taken==1 and "下一层" or "参悟神像",x,y+h*.35,w-9,s.height==1 and 17 or 23,W.paper,W.ink)
-        W.tap(p,"statue",x,y,w,h,statue)
+        W.text(p,b.blessing and "神像赐福" or b.taken==1 and "下一层" or "参悟神像",sx,imageY+(size+captionH)/2+2,w-18,s.height==1 and 17 or 23,W.paper,W.ink)
+        W.tap(p,"statue",sx,sy,w-9,h-12,statue)
     end
-    W.text(p,v.tip or "点已揭宝物可一并收取，雷符可破除整行整列封印",360,987,661,20,W.jade)
-    Blue.art(p,"qc_bg_02",360,1095,662,155)
-    D.icon(p,R.mirror,87,1066,61)
-    W.text(p,"寻幽镜",174,1050,128,21)
-    v.stock=W.text(p,"0 / "..L.cap(v.st),353,1050,151,22,W.jade)
-    v.bar=require("hero_progress_bar")(p,278,1082,289,17)
-    W.tap(p,"energy",220,1063,380,77,mirror)
-    Blue.actionFace(p,558,1060,178,58,true)
-    require("hero_entry_icons").video(p,499,1060,37)
-    v.adText=W.text(p,"补充  2/2",579,1060,124,23,W.paper)
-    W.tap(p,"refill",558,1060,178,58,function()video(v)end)
-    W.check(p,"multi","三倍探索",73,1135,v.p.mult==3,function()v.commit({op="multi"})end)
-    W.check(p,"skip","跳过动画",257,1135,v.p.skip==1,function()v.commit({op="skip"})end)
-    v.timer=W.text(p,"00分00秒后恢复",549,1134,203,18,W.gold)
+    local gap=extra-offset
+    local energyY=1060+offset+gap*.53
+    local checkY=1135+offset+gap*.8
+    W.text(p,v.tip or "点已揭宝物可一并收取，雷符可破除整行整列封印",360,987+offset+gap*.16,661,20,W.jade)
+    Blue.art(p,"qc_bg_02",360,1095+offset+gap*.66,662,155+gap*.58)
+    D.icon(p,R.mirror,87,energyY+6,61)
+    W.text(p,"寻幽镜",174,energyY-10,128,21)
+    v.stock=W.text(p,"0 / "..L.cap(v.st),353,energyY-10,151,22,W.jade)
+    v.bar=require("hero_progress_bar")(p,278,energyY+22,289,17)
+    W.tap(p,"energy",220,energyY+3,380,77,mirror)
+    Blue.actionFace(p,558,energyY,178,58,true)
+    require("hero_entry_icons").video(p,499,energyY,37)
+    v.adText=W.text(p,"补充  2/2",579,energyY,124,23,W.paper)
+    W.tap(p,"refill",558,energyY,178,58,function()video(v)end)
+    W.check(p,"multi","三倍探索",73,checkY,v.p.mult==3,function()v.commit({op="multi"})end)
+    W.check(p,"skip","跳过动画",257,checkY,v.p.skip==1,function()v.commit({op="skip"})end)
+    v.timer=W.text(p,"00分00秒后恢复",549,checkY-1,203,18,W.gold)
     v.energy,v.left=nil,nil
     timers(v)
 end
@@ -171,18 +197,24 @@ local function draw(v,mode,pulse)
     -- 直达仙师和手动切页共用初始化。页内重绘时保留排序，避免好友状态刷新后详情跳位。
     if v.tab==2 and not v.order then v.order,v.pageNo=S.order(v),1 end
     v.packet=L.packetReady(v.st,B.now()//1000)
-    v.height=(v.h-v.bottom-v.top)/1.5
+    local top,helpX=v.top,657
+    if v.tab==1 and v.menuLeft and v.menuLeft>=540 then
+        -- 菜单左侧能容纳标题和说明时共用一行，底边仍避开系统胶囊。
+        top=math.max(v.safeTop,v.top-90*1.5)
+        helpX=math.min(helpX,v.menuLeft-56)
+    end
+    v.height=(v.h-v.bottom-top)/1.5
     v.extra=v.height-1280
-    v.page=D.put(v.layer,UI.Panel{pointerEvents="box-none"},v.w/3,v.top/1.5+v.height/2,720,v.height)
+    v.page=D.put(v.layer,UI.Panel{pointerEvents="box-none"},v.w/3,top/1.5+v.height/2,720,v.height)
     local page=v.page
     local scrolls=v.tab==3 and require("hero_scrolls_ui")
     if not scrolls then
         F.title(page,"library")
         W.text(page,v.tab==1 and "书阁探索" or "仙师结缘",360,47,261,25,W.gold)
     end
-    D.symbol(page,"help",657,34,42)
-    W.text(page,"说明",657,71,80,16)
-    W.tap(page,"help",657,44,96,86,function()
+    D.symbol(page,"help",helpX,34,42)
+    W.text(page,"说明",helpX,71,80,16)
+    W.tap(page,"help",helpX,44,96,86,function()
         if scrolls then return scrolls.help(v) end
         W.help(v,"藏经楼",{
             {"探索与参悟","揭开全部神像书格即可参悟，四次后领奖。","成功提升一阶，失败保留当前档。",
@@ -198,13 +230,16 @@ local function draw(v,mode,pulse)
         })
     end)
     local p=W.body(v,90)
-    if v.extra>0 then p=D.put(page,UI.Panel{pointerEvents="box-none"},360,640+v.extra/2,720,1280) end
+    if v.tab~=1 and v.extra>0 then p=D.put(page,UI.Panel{pointerEvents="box-none"},360,640+v.extra/2,720,1280) end
     if scrolls then
         scrolls.show(v,p)
     else
-        W.art(p,"sky",360,540,720,900)
+        if v.tab==1 then explore(v,p)
+        else
+            W.art(p,"sky",360,540,720,900)
+            S.show(v,p)
+        end
         D.rect(page,360,90,720,2,"#91B8DE")
-        if v.tab==1 then explore(v,p) else S.show(v,p) end
     end
     local bottom=D.put(page,UI.Panel{backgroundColor="#DFEFFF"},360,v.height-46,720,92)
     D.rect(bottom,360,1,720,2,"#8FB5D7")
@@ -298,10 +333,12 @@ function M.open(opt,game,back,source)
     end
     local watch=require("gameui_layout").watchViewport(function(w,h,area)
         v.w,v.h,v.top,v.bottom=w,h,math.max(area.sysTopInset,area.menuBottomInset),area.bottomInset
+        v.safeTop=area.sysTopInset
+        v.menuLeft=area.menuBottomInset>0 and area.menuLeftInset and (area.menuLeftInset-(w-1080)/2)/1.5
         layer:SetStyle{width=w,height=h}
         draw(v,v.shrine and "shrine" or nil)
         if v.rolling then Shrine.blessing(v,v.rolling) end
-    end)
+    end,true)
     watch(true)
     if source=="huntRewards" and v.volume==5 then require("hero_scrolls_ui").milestones(v) end
     v.offer=v.p.board.blessing

@@ -57,7 +57,7 @@ function M.open(opt,closed,openFarm)
         if not ok then closed();opt.notify("开阵保存失败，请重试");return end
     end
     local fullScreen=require("hero_fullscreen")
-    local screen=UI.Panel{id="juling_main",zIndex=9800,onClick=function()end,
+    local screen=UI.Panel{id="juling_main",zIndex=9800,coversScreen=true,onClick=function()end,
         backgroundColor="#142037",backgroundImage=M.bg,backgroundFit="cover"}
     opt.root:AddChild(screen)
     local content,extra,farm

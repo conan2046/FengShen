@@ -1,51 +1,58 @@
--- 四个货架共用一份限购账本。旧坊市充值表与黑市商品 ID 可能相同，不能混用券价。
+-- 四个货架共用一份限购账本。黑市与礼包在源表中分别定价，一笔兑换只扣一次券。
 local C=require("hero_coupon_config")
 local M={cfg=C,freeId=1,goods=C.market}
-local listed,legacy,firstByItem={},{},{}
-for _,v in ipairs(C.market) do
-    listed[v.id]=v
-    firstByItem[v.item]=firstByItem[v.item] or v
+local listed,legacy,firstByItem,free={},{},{},{}
+for _,row in ipairs(C.market) do
+    listed[row.id]=row
+    if row.numerator==0 then free[#free+1]=row end
+    if row.item then firstByItem[row.item]=firstByItem[row.item] or row end
 end
 for _,v in ipairs(C.offers) do legacy[v.id]=v end
+
+-- 只接受旧档实际售出过的补给编号和当时的限额，不把它们加入在售表。
+local retired={
+    {[10000120]=5,[10000108]=3,[10000371]=1,[10000158]=2,[10000111]=2,[12000006]=2,
+     [10000162]=2,[10001603]=3,[12000001]=2,[10000360]=1,[10000361]=1,[10000242]=2},
+    {[10000110]=5,[10001604]=3,[10001606]=3,[10000238]=5,[10000239]=2,[10000240]=1,
+     [10000131]=10},
+}
 
 function M.remaining(st)
     return require("hero_main_task").remaining(st,C.task)
 end
 
--- 只读玩法入口的实时状态，不能用领过材料、买过商品或客户端传入的条件代替。
-local function season(st,day)
-    return require("hero_rift").seasonOpen(st,day)
+local function rewards(row)
+    local grants=require("hero_drops").fixed({row.drop},require("hero_skill_config").job,{season=0})
+    if row.giftGroup then
+        assert(#grants>=1 and #grants<=2,"礼包奖励配置异常")
+    else
+        assert(#grants==1 and grants[1].itemId==row.item and grants[1].count==row.count,"藏宝阁奖励配置异常")
+    end
+    return grants
 end
-local gates={
-    spirit=function(st)return require("hero_spirit").open(st)end,
-    wing=function(st)return require("hero_wing").open(st)end,
-    duobao=function(st)return require("hero_duobao").open(st)end,
-    relic=function(st)return require("hero_relic").open(st)end,
-    pet=function(st,_,bestLayer)
-        return require("pets").Unlocked(bestLayer or tonumber(st.gear.cleared or 0)+1)
-    end,
-    library=function(st)return require("hero_library").unlocked(st)end,
-    gems=function(st)return require("hero_gems").open(st)end,
-    mount=function(st,day)return require("hero_mount").open(st,day)end,
-    forge=function(st,day)
-        return require("hero_spirit").open(st) and not require("hero_forge").hint(st,day,false)
-    end,
-    season=season,
-    -- 归墟首层无额外天数或通关条件，沿用归墟入口，不在商店预载深渊战斗包。
-    abyss=season,
-}
-function M.visible(st,row,day,bestLayer)
-    if row.gate=="base" then return true end
-    return st.gear~=nil and (gates[row.gate](st,day,bestLayer))==true
+
+local indexed,freeByItem=false,{}
+function M.forItem(st,itemId,day)
+    if not indexed then
+        for _,row in ipairs(C.market) do
+            if row.giftGroup then
+                for _,item in ipairs(rewards(row)) do
+                    firstByItem[item.itemId]=firstByItem[item.itemId] or row
+                    if row.numerator==0 then freeByItem[item.itemId]=row end
+                end
+            end
+        end
+        indexed=true
+    end
+    local gift=freeByItem[itemId]
+    if gift and M.left(st,gift,day)>0 then return gift end
+    return firstByItem[itemId]
 end
-function M.forItem(st,itemId,day,bestLayer)
-    local row=firstByItem[itemId]
-    if row and M.visible(st,row,day,bestLayer) then return row end
-end
-function M.shelf(st,tab,day,bestLayer)
+
+function M.shelf(st,tab)
     local rows={}
     for _,row in ipairs(M.goods) do
-        if row.tab==tab and M.visible(st,row,day,bestLayer) then rows[#rows+1]=row end
+        if row.tab==tab then rows[#rows+1]=row end
     end
     return rows
 end
@@ -66,17 +73,22 @@ function M.left(st,row,day)
     if row.period==2 and week(x.daily.day)==week(day) then counts=x.weeklyCounts end
     return row.limit-(tonumber(counts and counts[key(row.id)]) or 0)
 end
-function M.canClaim(st,day)
-    return M.remaining(st)==0 and M.left(st,listed[M.freeId],day)>0
+function M.canClaim(st,day,tab)
+    if M.remaining(st)>0 then return false end
+    for _,row in ipairs(free) do
+        if (not tab or row.tab==tab) and M.left(st,row,day)>0 then return true end
+    end
+    return false
 end
 
--- 同一商品整单计算，最后才取整。分子分母同时支持原币报价和非整数材料估值。
+-- 黑市按原币整单折券，礼包沿用每份已折好的券价。
 local safe=9007199254740991
 function M.price(id,quantity)
     local row=assert(listed[id],"商品暂未开放")
     local n=quantity==nil and 1 or quantity
     assert(type(n)=="number" and math.tointeger(n) and n>=1
         and n<=safe//math.max(1,row.numerator),"购买数量无效")
+    assert(row.batch~=false or n==1,"该礼包仅可单次兑换")
     if row.numerator==0 then return 0 end
     return math.max(1,row.numerator*math.tointeger(n)//row.denominator)
 end
@@ -84,6 +96,7 @@ end
 function M.maxQuantity(id,owned,remaining,count)
     local row=assert(listed[id],"商品暂未开放")
     local limit=math.min(remaining or safe,safe//count,safe//math.max(1,row.numerator))
+    if row.batch==false then limit=math.min(limit,1) end
     if row.numerator==0 then return limit end
     if owned<1 then return 0 end
     -- 截断后的券价不超过余额，即原币总额严格小于 (余额+1)×汇率。
@@ -105,7 +118,7 @@ function M.validate(st,validDay)
         for k,v in pairs(counts) do
             local id=tonumber(k)
             local row=listed[id]
-            local limit=row and row.period==period and key(id)==k and row.limit
+            local limit=row and row.period==period and key(id)==k and row.limit or retired[period][id]
             -- 兼容下架前保存的周限购记录。
             if period==2 and id==20 then limit=1 end
             if period==1 and legacy[id] then limit=legacy[id].daily end
@@ -116,28 +129,21 @@ function M.validate(st,validDay)
     if x.weeklyCounts then check(x.weeklyCounts,2) end
 end
 
-function M.quote(st,id,day,quantity,bestLayer)
+function M.quote(st,id,day,quantity)
     local row=assert(listed[id],"商品暂未开放")
-    assert(M.visible(st,row,day,bestLayer),"对应养成功能尚未开放")
-    local item={itemId=row.item,count=row.count}
-    if row.drop then
-        -- 玄门钥与蚀梦钥共用原掉落组。原商品仍只读取非赛季的固定掉落。
-        local grants=require("hero_drops").fixed({row.drop},tonumber(st.actor.profession),{season=0})
-        assert(#grants==1 and grants[1].itemId==row.item and grants[1].count==row.count,"藏宝阁奖励配置异常")
-        item=grants[1]
-    end
-    return M.price(id,quantity),M.left(st,row,day),item
+    local grants=rewards(row)
+    return M.price(id,quantity),M.left(st,row,day),grants[1],grants
 end
 
 function M.exchange(st,req,change,bestLayer)
     assert(st.gear and M.remaining(st)==0,"藏宝阁尚未开放")
     local n=req.quantity==nil and 1 or req.quantity
-    local total,remaining,item=M.quote(st,req.id,req.day,n,bestLayer)
+    local total,remaining,_,grants=M.quote(st,req.id,req.day,n)
     local row=listed[req.id]
     assert(not remaining or n<=remaining,"已达限购次数")
     local balance=st.items[tostring(C.id)] or 0
     assert(total<=balance,"广告券不足")
-    assert(req.price==total and n<=safe//item.count,"商品已变化，请重新确认")
+    assert(req.price==total,"商品已变化，请重新确认")
     local x=st.couponShop or {first={},daily={day=req.day,counts={}}}
     assert(req.day>=x.daily.day,"藏宝阁日期无效")
     if req.day>x.daily.day then
@@ -154,10 +160,13 @@ function M.exchange(st,req,change,bestLayer)
         counts[k]=(counts[k] or 0)+n
     end
     if total>0 then change(st,C.id,-total) end
-    local count=item.count*n
-    change(st,item.itemId,count)
-    if st.progress then require("hero_progress").event(st,{type=6,itemId=item.itemId,count=count}) end
+    for _,item in ipairs(grants) do
+        assert(n<=safe//item.count,"购买数量无效")
+        item.count=item.count*n
+        change(st,item.itemId,item.count)
+        if st.progress then require("hero_progress").event(st,{type=6,itemId=item.itemId,count=item.count}) end
+    end
     st.couponShop=x
-    return {grants={{itemId=item.itemId,count=count}},price=total,id=req.id,quantity=n}
+    return {grants=grants,price=total,id=req.id,quantity=n}
 end
 return M

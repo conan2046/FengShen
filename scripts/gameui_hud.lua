@@ -87,7 +87,7 @@ return function(M, ctx)
 
     function api.buildTopBattle()
         local topH = GEO.slotsTop + GEO.SLOTS_H + 50
-        local top = UI.Panel { position = "absolute", left = 0, top = 0, width = W, height = topH, pointerEvents = "box-none" }
+        local top = UI.Panel { position = "absolute", left = 0, top = 0, width = W, height = topH, zIndex = -1, pointerEvents = "box-none" }
         M.BuildRealtimeField(top)
         local scene=ctx.view.scene
 

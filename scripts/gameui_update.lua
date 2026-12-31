@@ -4,6 +4,7 @@ local HeroHome = require("hero_home")
 local GD = require("gamedata")
 local ConfigPack = require("hero_config_pack")
 local CloudSave = require("cloudsave")
+local Fullscreen = require("hero_fullscreen")
 
 return function(M, ctx)
     local taskRefreshTimer = 0
@@ -86,12 +87,12 @@ return function(M, ctx)
             or (ctx.pageShown=="battle" and HeroHome.menuActive())
     end
 
+    function M.MainPageCovered()
+        return ctx.pageShown~="battle" or Fullscreen.hasCover(ctx.view.root)
+    end
+
     function M.CanShowDrops()
-        return ctx.pageShown=="battle" and not M.BattlePanelOpen() and not require("page_loading").active(ctx.view.root)
-            and not require("hero_coupon_ui").active()
-            and not require("hero_duobao_ui").active()
-            and not require("hero_yuxu_ui").active()
-            and not require("hero_library_ui").active()
+        return not M.MainPageCovered() and not M.BattlePanelOpen() and not require("page_loading").active(ctx.view.root)
             and not ctx.dialogs.newPlayerGuideOverlay and not ctx.dialogs.offlineRewardOverlay
             and not (M.RiftUI and M.RiftUI.active())
             and not require("hero_reward_ui").isOpen(ctx.view.root)
@@ -175,16 +176,17 @@ return function(M, ctx)
             return
         end
         M.CheckAdWatchdog(dt) -- 引导/离线弹窗提前返回时，广告等待也必须能结束。
-        local shopOpen=require("hero_coupon_ui").active() or require("hero_duobao_ui").active() or require("hero_yuxu_ui").active()
-            or require("hero_library_ui").active()
+        local covered=M.MainPageCovered()
         if M.ActivityUI then
-            M.ActivityUI.tick(ctx.pageShown=="battle" and M.UsesHeroGear() and not ctx.dialogs.newPlayerGuideOverlay
-                and not ctx.dialogs.offlineRewardOverlay and not (M.ProfileUI and M.ProfileUI.active()) and not shopOpen,
+            M.ActivityUI.tick(not covered and M.UsesHeroGear() and not ctx.dialogs.newPlayerGuideOverlay
+                and not ctx.dialogs.offlineRewardOverlay and not (M.ProfileUI and M.ProfileUI.active()),
                 M.DeferBattleView)
         end
         local occupied=M.BattlePanelOpen() or (M.EquipmentUI and M.EquipmentUI.ComparingDrop())
-        if (M.RiftUI and M.RiftUI.active()) or (M.WarehouseUI and M.WarehouseUI.active()) or (M.SpiritUI and M.SpiritUI.active()) or ctx.dialogs.newPlayerGuideOverlay or ctx.dialogs.offlineRewardOverlay
-            or shopOpen or (occupied and (ctx.pageShown~="battle" or not M.UsesHeroGear())) then
+        -- 普通全屏页只挡住主线的交互。独立历练、仓库、引导和离线结算沿用原暂停规则。
+        if (M.RiftUI and M.RiftUI.active()) or (M.WarehouseUI and M.WarehouseUI.active())
+            or ctx.dialogs.newPlayerGuideOverlay or ctx.dialogs.offlineRewardOverlay
+            or (occupied and (ctx.pageShown~="battle" or not M.UsesHeroGear())) then
             M.updateRealtimeGround(dt)
             return
         end
@@ -201,7 +203,7 @@ return function(M, ctx)
             M.RefreshTasks(); taskRefreshTimer = 0.25
             local item = ctx.view.taskRows[1] and ctx.view.taskRows[1].item
             local g=M.UsesHeroGear() and GD.main.heroResources.gear
-            if not occupied and ctx.pageShown=="battle" and item and item.complete and item.task.autoTask and require("hero_auto").enabled(g)
+            if not occupied and not covered and item and item.complete and item.task.autoTask and require("hero_auto").enabled(g)
                 and require("hero_auto").selected(g,"task")
                 and not require("hero_reward_ui").isOpen(ctx.view.root) then
                 if ctx.view.autoClaimCode~=item.task.code then ctx.view.autoClaimCode,ctx.view.autoClaimTime=item.task.code,0 end

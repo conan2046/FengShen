@@ -325,7 +325,7 @@ draw=function()
     c.v=Q.view(c.st,day,c.selected)
     local v,w,h=c.v,c.width,c.height
     c.selected=v.boss
-    local root=put(c.opt.root,UI.Panel{id="invasion_page",zIndex=580,onClick=function()end,
+    local root=put(c.opt.root,UI.Panel{id="invasion_page",zIndex=580,coversScreen=true,onClick=function()end,
         backgroundColor={43,28,34,255}},w/2,h/2,w,h)
     c.root=root
     local p=put(root,UI.Panel{pointerEvents="box-none"},w/2,h/2,720,h)

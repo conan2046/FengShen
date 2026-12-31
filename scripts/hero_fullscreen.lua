@@ -4,6 +4,33 @@ local Theme=require("urhox-libs/UI/Core/Theme")
 local put=require("hero_dialog").put
 local slices=require("evolution_image_slices")
 local M={}
+-- 仅装在游戏根和主舞台。Panel 绘制与点击共用此列表，Update 和查找仍遍历原树。
+local function covers(layer)
+    return layer and layer.props.coversScreen and layer:IsVisible() and (layer.props.opacity or 1)>=1
+end
+
+function M.bindLayers(parent)
+    local ordered=parent.GetRenderChildren
+    local front={}
+    function parent:GetRenderChildren()
+        local all=ordered(self)
+        for i=#all,2,-1 do
+            if covers(all[i]) then
+                -- 复用数组，关闭一层后不再持有它或它的弹窗。
+                table.move(all,i,#all,1,front)
+                for k=#front,#all-i+2,-1 do front[k]=nil end
+                return front
+            end
+        end
+        for k=#front,1,-1 do front[k]=nil end
+        return all
+    end
+end
+
+function M.hasCover(parent)
+    return parent and covers(parent:GetRenderChildren()[1])
+end
+
 local titles={pet="灵宠",spirit="器灵",shentong="神通",treasure="藏宝阁",duobao="多宝殿",
     yuxu="玉虚宫",library="藏经楼",kaitian="神器修炼",guard="护法金身",array="太虚阵",gem="宝石",mount="坐骑"}
 local function image(p,path,x,y,w,h)
@@ -19,6 +46,7 @@ local function drawPaper(self,vg,handle,iw,ih,l,edges,radius,tint,opacity)
 end
 
 function M.mount(root,background)
+    root.props.coversScreen=true
     if background=="js_bg_01" then
         root:SetStyle{backgroundImage="image/ui_bg/js_bg_01.jpg",
             backgroundFit="sliced",backgroundSlice={585,1,1,1}}

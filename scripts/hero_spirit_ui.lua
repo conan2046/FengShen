@@ -1162,7 +1162,7 @@ draw=function()
  local worn,opt=c.worn,c.opt
  c.counts=Q.effects(worn)
  c.count=0
- c.root=put(opt.root,UI.Panel{id="spirit_main",zIndex=9800,backgroundColor="#DFF0ED",
+ c.root=put(opt.root,UI.Panel{id="spirit_main",zIndex=9800,coversScreen=true,backgroundColor="#DFF0ED",
   onClick=function()end},360,640,720,1280) --[[@as Panel]]
  local root,footer=group(c.root),group(c.root)
  -- 快速强化、部位列表和洗炼选项没有确认窗时，只更新下一次操作读取的库存。
