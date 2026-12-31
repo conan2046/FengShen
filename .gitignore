@@ -10,6 +10,19 @@ logs/.nfs*
 .sce/logs/
 .sce/build/build_steps/__pycache__/
 
+# FengShen local tests and validation artifacts
+/tests/
+/test/
+/fixtures/
+/validation/
+/scripts/test_*.lua*
+/scripts/*_test.lua*
+/scripts/*_validate.lua*
+/scripts/*_smoke.lua*
+/Luban/test_*.py
+/Luban/*_test.py
+/Luban/validate_*.py
+
 # Temp & swap files
 .tmp/
 *.crswap
