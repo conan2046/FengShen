@@ -351,15 +351,23 @@ return function(M, ctx)
         if not ctx.view.scene or not ctx.battle or not ctx.battle.monsters then return end
         for i=first,#ctx.battle.monsters do
             local m=ctx.battle.monsters[i]
-            table.insert(ctx.view.monWidgets, M.makeMonsterWidget(m))
-            ctx.view.scene:AddChild(m._w)
+            -- 续战复演时已阵亡的怪不会再触发死亡动画。保留序号，后续增援仍按原下标追加。
+            if m.alive == false then
+                ctx.view.monWidgets[i] = false
+            else
+                local w = M.makeMonsterWidget(m)
+                ctx.view.monWidgets[i] = w
+                ctx.view.scene:AddChild(w)
+            end
         end
     end
 
     api.rebuildMonsters = function()
         if not ctx.view.scene or not ctx.battle then return end
         M.SkillEffects.Reset(ctx.view.skillEffects)
-        if ctx.view.monWidgets then for _, w in ipairs(ctx.view.monWidgets) do w:Destroy() end end
+        for _, w in ipairs(ctx.view.monWidgets or {}) do
+            if w then w:Destroy() end
+        end
         M.ShieldEffect.RemoveWhere(ctx.view.shieldEffect, function(entity) return entity.__isMonster end)   -- 旧怪的护盾特效随怪一起清掉
         ctx.view.monWidgets = {}
         api.appendMonsters(1)
