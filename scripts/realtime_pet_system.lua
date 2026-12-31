@@ -20,7 +20,9 @@ function M.Attack(core,pet,target,multiplier)
     if not target or not target.alive then return end
     if pet.panel then
         local hit=require("hero_pet_battle").hit(core,pet,target,false,multiplier)
-        if not hit.dodged then core:applyDamage(target,hit.dmg,pet.def.name,true,nil,hit.crit,core.arena and hit or nil) end
+        if core.invasion then hit.petSource=pet end
+        if not hit.dodged then core:applyDamage(target,hit.dmg,pet.def.name,true,nil,hit.crit,(core.arena or core.invasion) and hit or nil) end
+        if core.invasion then hit.petSource=nil end
         core:emit("onActivePet","attack",pet,target,hit)
         return
     end

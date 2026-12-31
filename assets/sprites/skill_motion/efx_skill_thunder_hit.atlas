@@ -1,0 +1,76 @@
+
+efx_skill_thunder_hit.png
+size: 365,365
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+images/New_leidian_hit_00000
+  rotate: false
+  xy: 246, 2
+  size: 42, 45
+  orig: 136, 149
+  offset: 51, 50
+  index: -1
+images/New_leidian_hit_00002
+  rotate: true
+  xy: 236, 143
+  size: 106, 108
+  orig: 136, 149
+  offset: 16, 17
+  index: -1
+images/New_leidian_hit_00004
+  rotate: false
+  xy: 120, 251
+  size: 112, 112
+  orig: 136, 149
+  offset: 13, 16
+  index: -1
+images/New_leidian_hit_00006
+  rotate: false
+  xy: 119, 114
+  size: 115, 117
+  orig: 136, 149
+  offset: 9, 14
+  index: -1
+images/New_leidian_hit_00008
+  rotate: false
+  xy: 2, 101
+  size: 115, 130
+  orig: 136, 149
+  offset: 9, 5
+  index: -1
+images/New_leidian_hit_00010
+  rotate: false
+  xy: 2, 233
+  size: 116, 130
+  orig: 136, 149
+  offset: 11, 5
+  index: -1
+images/New_leidian_hit_00012
+  rotate: true
+  xy: 122, 4
+  size: 108, 122
+  orig: 136, 149
+  offset: 16, 13
+  index: -1
+images/New_leidian_hit_00014
+  rotate: false
+  xy: 234, 251
+  size: 112, 112
+  orig: 136, 149
+  offset: 13, 22
+  index: -1
+images/New_leidian_hit_00016
+  rotate: false
+  xy: 2, 9
+  size: 118, 90
+  orig: 136, 149
+  offset: 9, 47
+  index: -1
+images/New_leidian_hit_00018
+  rotate: false
+  xy: 246, 49
+  size: 113, 92
+  orig: 136, 149
+  offset: 12, 49
+  index: -1

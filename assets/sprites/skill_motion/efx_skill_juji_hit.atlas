@@ -1,0 +1,118 @@
+
+efx_skill_juji_hit.png
+size: 992,481
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+zong/skill/shouji/shouji000
+  rotate: true
+  xy: 505, 131
+  size: 19, 87
+  orig: 266, 381
+  offset: 121, 294
+  index: -1
+zong/skill/shouji/shouji001
+  rotate: true
+  xy: 505, 152
+  size: 20, 235
+  orig: 266, 381
+  offset: 120, 146
+  index: -1
+zong/skill/shouji/shouji002
+  rotate: true
+  xy: 239, 126
+  size: 45, 264
+  orig: 266, 381
+  offset: 107, 117
+  index: -1
+zong/skill/shouji/shouji003
+  rotate: false
+  xy: 2, 118
+  size: 235, 361
+  orig: 266, 381
+  offset: 14, 20
+  index: -1
+zong/skill/shouji/shouji004
+  rotate: true
+  xy: 677, 8
+  size: 142, 301
+  orig: 266, 381
+  offset: 55, 80
+  index: -1
+zong/skill/shouji/shouji005
+  rotate: false
+  xy: 630, 176
+  size: 134, 303
+  orig: 266, 381
+  offset: 51, 77
+  index: -1
+zong/skill/shouji/shouji006
+  rotate: false
+  xy: 364, 174
+  size: 142, 305
+  orig: 266, 381
+  offset: 48, 75
+  index: -1
+zong/skill/shouji/shouji007
+  rotate: false
+  xy: 508, 175
+  size: 120, 304
+  orig: 266, 381
+  offset: 70, 75
+  index: -1
+zong/skill/shouji/shouji008
+  rotate: true
+  xy: 243, 2
+  size: 122, 306
+  orig: 266, 381
+  offset: 69, 72
+  index: -1
+zong/skill/shouji/shouji009
+  rotate: false
+  xy: 239, 173
+  size: 123, 306
+  orig: 266, 381
+  offset: 68, 71
+  index: -1
+zong/skill/shouji/shouji010
+  rotate: true
+  xy: 766, 356
+  size: 123, 224
+  orig: 266, 381
+  offset: 68, 71
+  index: -1
+zong/skill/shouji/shouji011
+  rotate: false
+  xy: 766, 230
+  size: 123, 124
+  orig: 266, 381
+  offset: 68, 70
+  index: -1
+zong/skill/shouji/shouji012
+  rotate: false
+  xy: 551, 4
+  size: 124, 125
+  orig: 266, 381
+  offset: 68, 70
+  index: -1
+zong/skill/shouji/shouji013
+  rotate: false
+  xy: 551, 4
+  size: 124, 125
+  orig: 266, 381
+  offset: 68, 70
+  index: -1
+zong/skill/shouji/shouji014
+  rotate: false
+  xy: 123, 6
+  size: 118, 110
+  orig: 266, 381
+  offset: 74, 85
+  index: -1
+zong/skill/shouji/shouji015
+  rotate: false
+  xy: 2, 5
+  size: 119, 111
+  orig: 266, 381
+  offset: 74, 85
+  index: -1

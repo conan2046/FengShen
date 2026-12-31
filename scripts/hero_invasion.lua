@@ -24,6 +24,11 @@ function M.validate(p)
         local t=c.tiers[b.template]
         assert(k==tostring(b.id) and uint(d)<=t[#t].hp,"历史伤害异常")
     end
+    for k,n in pairs(p.first or {}) do
+        local b=assert(byId[tonumber(k)],"未知首破首领")
+        assert(k==tostring(b.id) and uint(n)<=M.bars(c.tiers[b.template],assert(p.records[k])),"首破层数异常")
+    end
+    if p.chestSeed then random(p.chestSeed) end
     for k,d in pairs(p.today) do
         assert(uint(d)<=(p.records[k] or -1),"今日伤害异常")
         best=math.max(best,d)
@@ -79,7 +84,42 @@ function M.bars(tiers,damage)
     end
     return low
 end
--- 旧档仅有 today、boss 和 best。按所有首领各自的血量模板重算，不能用历史伤害补发。
+function M.chest(b,n)
+    for _,box in ipairs(c.chests) do
+        local step=box.step
+        if step==0 and n==#c.tiers[b.template] or step<0 and n==-step or step>0 and n%step==0 then
+            return box.name,b.grades[math.min(#b.grades,1+box.offset)]
+        end
+    end
+    return "铜箱"
+end
+
+-- 只在有效结算的资源草稿内推进。旧档没有 first，按每位首领的历史最佳补齐一次。
+local function firstClear(p,pool,totals,ids,seed)
+    local rng=random(p.chestSeed or (seed+0x19371)%0xffffffff+1)
+    p.first=p.first or {}
+    local count=0
+    for _,b in ipairs(c.bosses) do
+        local key=tostring(b.id)
+        if p.records[key] then
+            local best=M.bars(c.tiers[b.template],p.records[key])
+            for n=(p.first[key] or 0)+1,best do
+                local _,level=M.chest(b,n)
+                if level then
+                    local id=pool[rng:nextInt(#pool)+1][level]
+                    if not totals[id] then ids[#ids+1]=id end
+                    totals[id]=(totals[id] or 0)+1
+                    count=count+1
+                end
+            end
+            p.first[key]=best
+        end
+    end
+    p.chestSeed=rng.state
+    return count
+end
+
+-- 昨日奖励只认当天成绩，按各自模板计算层数，不能用历史伤害补发。
 local function dailyBest(p)
     local winner
     for _,boss in ipairs(c.bosses) do
@@ -114,7 +154,8 @@ function M.view(st,day,selected)
     assert(not p or p.day<=today,"日期回退")
     if not p or p.day<today then
         local yesterday=p and p.day==today-1 and dailyBest(p) or nil
-        p={day=today,used=0,ads=0,boss=0,best=0,today={},records=p and p.records or {},previous=0,yesterday=yesterday}
+        p={day=today,used=0,ads=0,boss=0,best=0,today={},records=p and p.records or {},previous=0,yesterday=yesterday,
+            first=p and p.first,chestSeed=p and p.chestSeed}
     end
     assert(uint(p.ads)<=c.extra and uint(p.used)<=c.free+p.ads,"入侵次数异常")
     local damage=p.today[tostring(boss)] or 0
@@ -167,6 +208,7 @@ function M.fight(st,v,play,pets)
         damage=damage+math.min(uint(amount),limit-damage)
         local before=n
         n=M.bars(tiers,damage)
+        if core then core.invasion:credit(before,n,damage) end
         if n~=before then
             update(m)
             if core and tiers[n+1] then core:emit("onCombatEffect","phase",m) end
@@ -177,6 +219,7 @@ function M.fight(st,v,play,pets)
         r.damage,r.boxes,r.total=0,0,#tiers
         return fight(1,{name=b.name},{b.id},function()return 0 end)
     end
+    require("hero_invasion_battle").attach(activity,b,tiers)
     local _,_,_,report=require("hero_rift_rooms").run(st,b,st.random.gear,nil,play,nil,nil,activity)
     local token={}
     fights[token]={date=v.date,boss=v.boss,used=v.used,ads=v.ads,damage=damage}
@@ -230,6 +273,8 @@ function M.apply(st,req,change)
             totals[id]=(totals[id] or 0)+1
         end
     end
+    p.records[tostring(v.boss)]=math.max(v.history,damage)
+    receipt.firstCount=firstClear(p,pool,totals,ids,st.random.gear)
     table.sort(ids)
     for _,id in ipairs(ids) do
         local count=totals[id]
@@ -243,7 +288,6 @@ function M.apply(st,req,change)
     require("hero_arrival").record(draft,"invasion",1)
     if damage>p.best then p.best,p.boss=damage,v.boss end
     p.today[tostring(v.boss)]=math.max(v.damage,damage)
-    p.records[tostring(v.boss)]=math.max(v.history,damage)
     local best=dailyBest(p)
     p.leader=best.boss
     receipt.bestBars=best.bars

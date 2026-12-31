@@ -38,6 +38,12 @@ local function stop(fx)
 end
 
 function M.reset(state,destroy)
+    if state.invasionFx then
+        for _,node in pairs(state.invasionFx.nodes) do
+            if destroy then node:Destroy() else node:SetVisible(false) end
+        end
+        if destroy then state.invasionFx=nil end
+    end
     if not state.motions then return end
     for _,fx in pairs(state.motions) do
         stop(fx)
@@ -120,8 +126,36 @@ local function render(fx,id,rt,x,y,height)
     end
 end
 
+-- 只预取当前首领的两段 Cocos 受击骨架，命中按逻辑时钟重播，持有到退出战场。
+local function invasion(view,s,x,y,h)
+    local state=view.skillEffects
+    local fx=state.invasionFx
+    if not fx then
+        fx={nodes={},warm={s.k.ultimateFx,s.k.regularFx}}
+        state.invasionFx=fx
+    end
+    local key=table.remove(fx.warm)
+    if key then fx.nodes[key]=create(view.scene,{key,3},false) end
+    if not s.fxAt then return end
+    if fx.at~=s.fxAt then
+        if fx.node then fx.node:SetVisible(false) end
+        fx.at,fx.node=s.fxAt,fx.nodes[s.fxKey]
+        if fx.node then
+            fx.node:SetAnimation("animation",false)
+            fx.node.clock=0
+        else
+            require("skill_effects").CombatEffect(state,s.core,"shock",s.core.player)
+        end
+    end
+    if fx.node then
+        local scale=s.fxKey==s.k.ultimateFx and .56 or .42
+        draw(fx.node,math.max(0,s.core.time-s.fxAt/1000),x,y-h*.44,scale*h/115)
+    end
+end
+
 function M.sync(view,rt,x,y,height)
     local state=view.skillEffects
+    if state and rt and rt.core.invasion then invasion(view,rt.core.invasion,x,y,height) end
     if not rt or not state or not state.motions then return end
     for id,fx in pairs(state.motions) do
         if fx.cast then render(fx,id,rt,x,y,height) end

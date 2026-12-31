@@ -266,7 +266,7 @@ function M.thorns(core,pet,target,chance,damage)
     if core.arena then D.arena(c,core.player,target) end
     local result=D.thorns({values=v,scopes=a.scopes},b,c,petRandom(core))
     if result and result.main<0 then
-        core:applyDamage(target,-result.main,"荆棘",true,nil,false,core.arena and {petSource=pet}
+        core:applyDamage(target,-result.main,"荆棘",true,nil,false,core.invasion and {petSource=pet,kind="HurtCa"} or core.arena and {petSource=pet}
             or core.riftBalance and {kind="HurtCa"} or nil)
         return true
     end
@@ -310,7 +310,7 @@ function M.hit(core,pet,target,incoming,multiplier,skill,element,kind,critBonus)
     c.critical=c.kind~="HurtDot" and D.crit(a,b,c,roll)
     local result=(c.kind=="HurtDot" and D.dot or D.direct)(a,b,c,roll)
     local damage=result.totalHurt*(incoming and target.riftExtraDamage or 1)
-    return {dodged=false,crit=c.critical,kind=c.kind,blocked=result.blocked,season=c.season,
+    return {dodged=false,crit=c.critical,kind=c.kind,element=c.element,blocked=result.blocked,season=c.season,
         extra=result.additional~=0,dmg=math.max(c.season and 0 or 1,math.floor(damage+.5))},b
 end
 return M

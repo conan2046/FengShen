@@ -1,0 +1,62 @@
+
+efx_skill_hammer_frozen_hit.png
+size: 258,258
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+images/New__dongji_bingzhui_00002
+  rotate: false
+  xy: 160, 154
+  size: 96, 36
+  orig: 128, 44
+  offset: 28, 5
+  index: -1
+images/New__dongji_bingzhui_00004
+  rotate: true
+  xy: 192, 8
+  size: 105, 36
+  orig: 128, 44
+  offset: 19, 5
+  index: -1
+images/New__dongji_bingzhui_00006
+  rotate: false
+  xy: 72, 20
+  size: 114, 36
+  orig: 128, 44
+  offset: 10, 4
+  index: -1
+images/New__dongji_bingzhui_00008
+  rotate: false
+  xy: 72, 58
+  size: 118, 38
+  orig: 128, 44
+  offset: 5, 3
+  index: -1
+images/New__dongji_bingzhui_00010
+  rotate: false
+  xy: 160, 115
+  size: 88, 37
+  orig: 128, 44
+  offset: 26, 2
+  index: -1
+images/eff_glow
+  rotate: false
+  xy: 160, 192
+  size: 64, 64
+  orig: 64, 64
+  offset: 0, 0
+  index: -1
+images/guangyun
+  rotate: false
+  xy: 2, 98
+  size: 156, 158
+  orig: 178, 179
+  offset: 11, 11
+  index: -1
+images/lamu_skill2_jz_00
+  rotate: false
+  xy: 2, 8
+  size: 68, 88
+  orig: 113, 112
+  offset: 18, 11
+  index: -1

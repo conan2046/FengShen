@@ -1,0 +1,69 @@
+
+efx_skill_shihuo_hit.png
+size: 732,304
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+images/hit/shihuo_hit_00000
+  rotate: false
+  xy: 200, 9
+  size: 119, 117
+  orig: 209, 192
+  offset: 48, 22
+  index: -1
+images/hit/shihuo_hit_00001
+  rotate: true
+  xy: 384, 130
+  size: 172, 174
+  orig: 209, 192
+  offset: 22, 0
+  index: -1
+images/hit/shihuo_hit_00002
+  rotate: false
+  xy: 2, 123
+  size: 196, 179
+  orig: 209, 192
+  offset: 7, 7
+  index: -1
+images/hit/shihuo_hit_00003
+  rotate: false
+  xy: 200, 128
+  size: 182, 174
+  orig: 209, 192
+  offset: 1, 7
+  index: -1
+images/hit/shihuo_hit_00004
+  rotate: true
+  xy: 560, 123
+  size: 179, 167
+  orig: 209, 192
+  offset: 5, 7
+  index: -1
+images/hit/shihuo_hit_00005
+  rotate: false
+  xy: 384, 2
+  size: 138, 126
+  orig: 209, 192
+  offset: 28, 15
+  index: -1
+images/hit/shihuo_hit_00006
+  rotate: false
+  xy: 2, 12
+  size: 125, 109
+  orig: 209, 192
+  offset: 38, 30
+  index: -1
+images/hit/shihuo_hit_00007
+  rotate: false
+  xy: 524, 27
+  size: 117, 94
+  orig: 209, 192
+  offset: 45, 35
+  index: -1
+images/hit/shihuo_hit_00008
+  rotate: true
+  xy: 643, 14
+  size: 107, 87
+  orig: 209, 192
+  offset: 51, 42
+  index: -1

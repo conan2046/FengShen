@@ -1,0 +1,69 @@
+
+efx_skill_dianbaofa_hit.png
+size: 416,416
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+dian/dian_00
+  rotate: true
+  xy: 162, 2
+  size: 125, 126
+  orig: 199, 197
+  offset: 38, 36
+  index: -1
+dian/dian_02
+  rotate: false
+  xy: 290, 26
+  size: 101, 101
+  orig: 199, 197
+  offset: 50, 45
+  index: -1
+dian/dian_04
+  rotate: false
+  xy: 2, 251
+  size: 167, 163
+  orig: 199, 197
+  offset: 18, 15
+  index: -1
+dian/dian_06
+  rotate: false
+  xy: 2, 96
+  size: 158, 153
+  orig: 199, 197
+  offset: 14, 24
+  index: -1
+dian/dian_08
+  rotate: false
+  xy: 171, 261
+  size: 151, 153
+  orig: 199, 197
+  offset: 25, 18
+  index: -1
+dian/dian_10
+  rotate: false
+  xy: 171, 129
+  size: 151, 130
+  orig: 199, 197
+  offset: 24, 31
+  index: -1
+dian/dian_12
+  rotate: false
+  xy: 2, 6
+  size: 88, 88
+  orig: 199, 197
+  offset: 56, 55
+  index: -1
+dian/dian_14
+  rotate: false
+  xy: 324, 332
+  size: 83, 82
+  orig: 199, 197
+  offset: 59, 58
+  index: -1
+dian/dian_16
+  rotate: false
+  xy: 324, 332
+  size: 83, 82
+  orig: 199, 197
+  offset: 59, 58
+  index: -1

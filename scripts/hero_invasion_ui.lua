@@ -70,8 +70,10 @@ local function help()
         {"挑战首领","左右滑动选择首领，达到对应等级即可挑战。",
             "每天共用 "..rule.free.." 次挑战，首战获奖后可看视频。每次完整观看增加 1 次，每天最多 "..rule.extra.." 次。",
             "限时 "..rule.seconds.." 秒，每破一条血获得一个宝箱，首领变强。"},
+        {"看招破招","点首领查看技能和每层词缀，每条血为一层。两次常招后，绝招蓄力 2 秒。",
+            "蓄力内打够目标伤害，绝招基础伤害减半，取消追加效果。随后 3 秒对首领的伤害提高 20%。"},
         {"结算与快速挑战","阵亡、超时或击破全部血条时结算。未破条或主动退出不扣次数。",
-            "宝箱在结算时自动开启。每箱有概率获得常规宝石，12 种机会相同。",
+            "每箱独立有 20% 概率获得常规宝石，12 个部位机会相同。每 5 层、第 43 层及末层另有首破奖励。点随机宝石查看。",
             "首战获奖后，可按该首领今日最高伤害快速挑战，消耗 1 次挑战次数，奖励重新抽取。"},
         {"排名与每日奖励","排行榜显示所有首领的历史最高单次伤害。",
             "每日按单次破条最高档结算，次日领取一次。","零点刷新，未领的昨日奖励过期。"}
@@ -94,7 +96,8 @@ local function commit(req)
         local heading
         if receipt.boxes then
             Rank.upload(c.v)
-            heading="宝箱 "..receipt.boxes.." 个  ·  今日最佳 "..receipt.bestBars.." 条"
+            heading="宝箱"..receipt.boxes.." · 今日最高"..receipt.bestBars.."层"
+            if receipt.firstCount>0 then heading=heading.." · 首破+"..receipt.firstCount end
         end
         Reward.enqueue(c.opt.root,true,receipt,false,heading)
     end
@@ -132,7 +135,7 @@ local function challenge()
     if v.left<1 then c.opt.notify("今日挑战次数不足");return end
     Combat.runWaves(c,Q.request(v,"fight"),{
         prefix="invasion",label="天魔入侵",title="天魔入侵",damageText=fmt,
-        objective=v.choice.name.." · 破血条得宝箱",
+        objective=v.choice.name.." · 击破血条得宝箱",
         modal=modal,dismiss=dismiss,abandon=draw,fail=fail,commit=commit,
         valid=function()return c==owner and c.v==v end,
         fight=function(play)return Q.fight(owner.st,v,play,GD.main.pets)end,
@@ -261,10 +264,18 @@ local function preview(p,top)
         label(p,i==1 and "随机宝石" or row.name,x,y+71,114,21,D.ink)
         tap(p,"reward_"..i,x,y-3,99,100,function()
             if i==1 then
-                lines("随机常规宝石",{
-                    "挑战"..b.name.."有概率获得 "..lo.."～"..hi.." 级常规宝石。",
-                    "共 12 种，获得每种宝石的机会相同。",
-                    "结算时直接放入行囊。"})
+                local rows={"每箱独立抽取，20% 概率获得 1 颗。12 个部位机会相同，直接放入行囊。"}
+                local weights={}
+                for j,l in ipairs(b.grades) do weights[j]=l.."级 "..b.weights[j].."%" end
+                rows[#rows+1]="抽中后，各级占比为 "..table.concat(weights,"、").."。"
+                local best=c.v.p.first and c.v.p.first[tostring(b.id)] or 0
+                rows[#rows+1]="额外首破奖励每档仅发一次，已结算至第 "..best.." 层。旧战绩随下一次有效结算补发。"
+                for _,n in ipairs({5,10,43,50,#rule.tiers[b.template]}) do
+                    local name,level=Q.chest(b,n)
+                    local range=({[5]="尾数 5",[10]="尾数 0（不含更高档箱）",[50]="50、100、150 层"})[n]
+                    rows[#rows+1]=name.." · "..(range or "第 "..n.." 层").."，首破另得 "..level.." 级宝石 1 颗。"
+                end
+                lines("随机宝石与首破奖励",rows)
             else require("hero_item_access_ui").detail(c.opt.root,id,cell) end
         end,cell)
     end
@@ -352,11 +363,19 @@ draw=function()
     placeBoss(p,b,top,feet,buttonsBottom)
     tap(p,"attributes",360,(top+last)/2,390,last-top,function()
         local tiers=rule.tiers[b.template]
-        lines(b.name,{"玩家 "..b.level.." 级解锁，共 "..#tiers.." 条血。",
-            "首条生命 "..tiers[1].hp.."，击破血条后首领逐步变强。",
-            "历史最高伤害 "..fmt(v.history).."，击破 "..Q.bars(tiers,v.history).." 条。"})
+        local k=rule.skills[b.id]
+        local info={"首领与招式",b.level.." 级解锁，共 "..#tiers.." 层，首层生命 "..tiers[1].hp.."。",
+            "历史最高伤害 "..fmt(v.history).."，击破 "..Q.bars(tiers,v.history).." 层。",
+            ("每 %g 秒普攻，每 %g 秒出招。两次常招后释放绝招。"):format(k.normalMs/1000,k.skillMs/1000),
+            k.regular.." · "..k.regularText,k.ultimate.." · "..k.ultimateText,
+            ("蓄力 2 秒内造成上一层累计门槛的 %g%% 伤害即可破招。首层按 100 点计算。"):format(k.breakBP/100)}
+        local sections={info,{"每层词缀","每十层循环，末层固定为专属词缀和镇关。"}}
+        for j,a in ipairs(rule.traits) do
+            sections[#sections+1]={false,("第 %d 层 · "):format(j)..(j==5 and k.trait.."　"..k.traitText or a.name.."　"..a.definitionCN)}
+        end
+        require("hero_help_ui").show(c.opt,646,function(h)return modal(b.name,h)end,sections,{floating=true})
     end)
-    label(p,"限时 "..rule.seconds.." 秒 · 每击破一条血获得一只宝箱",360,last+30,650,23,D.white,"#391f25")
+    label(p,"限时 "..rule.seconds.." 秒 · 点首领查看技能与每层词缀",360,last+30,650,23,D.white,"#391f25")
     preview(p,rewardTop)
     label(p,"今日最高   "..fmt(v.damage),200,rewardBottom+35,306,22,gold,"#391f25")
     label(p,"历史最高   "..fmt(v.history),520,rewardBottom+35,304,22,gold,"#391f25")

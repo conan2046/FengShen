@@ -130,7 +130,7 @@ function M.new(c,req,opt)
     else bag:SetVisible(false);number:SetVisible(false) end
     local clue=not waves and caption(root,"暂无线索",670.5,top+228,68,12)
     local status=caption(root,"",311,waves and 192 or top+192,538,19)
-    local traits=(not waves or opt.prefix=="abyss") and caption(root,"",340,top+158,570,19)
+    local traits=(not waves or opt.prefix=="abyss" or opt.prefix=="invasion") and caption(root,"",340,top+158,570,19)
     local lastTraits=""
     local threshold,marker
     if opt.prefix=="abyss" then
@@ -325,7 +325,13 @@ function M.new(c,req,opt)
         elseif opt.damageText then
             local m=core.monsters[1]
             soul(r.boxes,r.total,m.hp/m.maxHp,elapsed)
-            progress:SetText("第 "..math.min(r.total,r.boxes+1).." 条   ·   宝箱 "..r.boxes)
+            if core.invasion then
+                local s=core.invasion
+                local box=require("hero_invasion").chest(v.floor,s.layer)
+                progress:SetText("第 "..s.layer.." 层 · "..box.." · 已得 "..r.boxes)
+            else
+                progress:SetText("第 "..math.min(r.total,r.boxes+1).." 条   ·   宝箱 "..r.boxes)
+            end
         elseif core.abyss and core.abyss.boss then
             local a=core.abyss
             if opt.endless then objective:SetText("无尽挑战 · 第 "..r.wave.." 波") end
@@ -350,7 +356,9 @@ function M.new(c,req,opt)
         end
         if traits then
             local label=""
-            if core.abyss then
+            if core.invasion then
+                label="本层 "..core.invasion.label.."    下层 "..core.invasion.nextLabel
+            elseif core.abyss then
                 label=core.abyss.label or ""
             elseif kind=="frame" then
                 for _,enemy in ipairs(core.monsters) do
@@ -365,7 +373,7 @@ function M.new(c,req,opt)
         end
         local buffs={}
         for id,b in pairs(v.effects) do buffs[#buffs+1]=cfg.altars[id].name.." "..math.ceil(b.untilTime-core.time).."秒" end
-        status:SetText(table.concat(buffs,"   "))
+        status:SetText(core.invasion and core.invasion:status(opt.damageText) or table.concat(buffs,"   "))
         if v.map and v.map.kind==12 and kind~="door" then
             local left=v.map.seconds-core.time+v.room.start
             status:SetText(left>0 and "诅咒宝箱  "..clock(left) or "宝箱已超时")

@@ -1,0 +1,48 @@
+
+efx_skill_jingzhun_hit.png
+size: 171,320
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+images/hit/0_00000
+  rotate: false
+  xy: 2, 2
+  size: 88, 87
+  orig: 175, 175
+  offset: 32, 50
+  index: -1
+images/hit/0_00001
+  rotate: true
+  xy: 77, 220
+  size: 98, 86
+  orig: 175, 175
+  offset: 27, 52
+  index: -1
+images/hit/0_00002
+  rotate: false
+  xy: 77, 126
+  size: 92, 92
+  orig: 175, 175
+  offset: 37, 48
+  index: -1
+images/hit/0_00003
+  rotate: false
+  xy: 92, 24
+  size: 76, 100
+  orig: 175, 175
+  offset: 57, 43
+  index: -1
+images/hit/0_00005
+  rotate: false
+  xy: 2, 91
+  size: 73, 110
+  orig: 175, 175
+  offset: 65, 37
+  index: -1
+images/hit/0_00007
+  rotate: false
+  xy: 2, 203
+  size: 73, 115
+  orig: 175, 175
+  offset: 69, 32
+  index: -1

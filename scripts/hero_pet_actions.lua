@@ -85,8 +85,8 @@ local function strike(core,p,m,scale,skill,element,name,action,kind)
         if t<(m.petVulnerableTo or 0) then hit.dmg=math.floor(hit.dmg*(1+.01*m.petVulnerable)) end
         if t<(m.petBrand or 0) then hit.dmg=math.floor(hit.dmg*1.2) end
         if e.commanders then hit.dmg=math.floor(hit.dmg*(1+e.commanders*.3)) end
-        if core.arena then hit.petSource=p end
-        core:applyDamage(m,hit.dmg,name or p.def.name,true,nil,hit.crit,(core.arena or core.riftBalance) and hit or nil)
+        if core.arena or core.invasion then hit.petSource=p end
+        core:applyDamage(m,hit.dmg,name or p.def.name,true,nil,hit.crit,(core.arena or core.riftBalance or core.invasion) and hit or nil)
         hit.petSource=nil
         if (core.arena or core.riftBalance) and p.alive and m.alive and (hit.kind=="HurtAttack" or hit.kind=="HurtSkill") then
             local back=Battle.reflected(core,p,m,defender)

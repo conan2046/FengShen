@@ -1,0 +1,83 @@
+
+efx_skill_qingsuan_hit.png
+size: 931,280
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+bd/bd_0000
+  rotate: false
+  xy: 831, 34
+  size: 98, 95
+  orig: 216, 186
+  offset: 46, 48
+  index: -1
+bd/bd_0002
+  rotate: false
+  xy: 576, 15
+  size: 145, 119
+  orig: 216, 186
+  offset: 32, 37
+  index: -1
+bd/bd_0004
+  rotate: false
+  xy: 768, 131
+  size: 161, 147
+  orig: 216, 186
+  offset: 25, 23
+  index: -1
+bd/bd_0006
+  rotate: false
+  xy: 384, 114
+  size: 179, 164
+  orig: 216, 186
+  offset: 17, 11
+  index: -1
+bd/bd_0008
+  rotate: false
+  xy: 198, 108
+  size: 184, 170
+  orig: 216, 186
+  offset: 11, 7
+  index: -1
+bd/bd_0010
+  rotate: false
+  xy: 2, 116
+  size: 194, 162
+  orig: 216, 186
+  offset: 8, 16
+  index: -1
+bd/bd_0012
+  rotate: false
+  xy: 565, 136
+  size: 201, 142
+  orig: 216, 186
+  offset: 5, 34
+  index: -1
+bd/bd_0014
+  rotate: false
+  xy: 198, 2
+  size: 201, 104
+  orig: 216, 186
+  offset: 7, 74
+  index: -1
+bd/bd_0016
+  rotate: false
+  xy: 2, 18
+  size: 194, 96
+  orig: 216, 186
+  offset: 15, 84
+  index: -1
+bd/bd_0018
+  rotate: false
+  xy: 401, 56
+  size: 173, 56
+  orig: 216, 186
+  offset: 30, 123
+  index: -1
+gy_0000
+  rotate: false
+  xy: 723, 22
+  size: 106, 107
+  orig: 118, 116
+  offset: 6, 5
+  index: -1

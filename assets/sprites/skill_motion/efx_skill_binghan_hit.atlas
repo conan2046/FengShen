@@ -1,0 +1,62 @@
+
+efx_skill_binghan_hit.png
+size: 399,498
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+effect/bd/bd_0057
+  rotate: false
+  xy: 222, 211
+  size: 40, 32
+  orig: 315, 234
+  offset: 122, 95
+  index: -1
+effect/bd/bd_0059
+  rotate: true
+  xy: 222, 245
+  size: 251, 175
+  orig: 315, 234
+  offset: 44, 21
+  index: -1
+effect/bd/bd_0061
+  rotate: true
+  xy: 2, 200
+  size: 296, 218
+  orig: 315, 234
+  offset: 10, 7
+  index: -1
+effect/bd/bd_0063
+  rotate: false
+  xy: 2, 2
+  size: 267, 196
+  orig: 315, 234
+  offset: 47, 11
+  index: -1
+effect/bd/bd_0065
+  rotate: false
+  xy: 271, 110
+  size: 111, 133
+  orig: 315, 234
+  offset: 108, 36
+  index: -1
+effect/g01_0010
+  rotate: false
+  xy: 271, 97
+  size: 24, 11
+  orig: 26, 14
+  offset: 1, 1
+  index: -1
+effect/g1_0028
+  rotate: true
+  xy: 297, 91
+  size: 17, 16
+  orig: 21, 22
+  offset: 1, 3
+  index: -1
+effect/gy5_0010
+  rotate: false
+  xy: 271, 80
+  size: 14, 15
+  orig: 16, 17
+  offset: 1, 1
+  index: -1

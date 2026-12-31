@@ -1,0 +1,62 @@
+
+efx_skill_thundercloud_hit.png
+size: 252,485
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+effect/New_leiyun_shouji_00005
+  rotate: true
+  xy: 2, 2
+  size: 116, 118
+  orig: 136, 137
+  offset: 10, 7
+  index: -1
+effect/New_leiyun_shouji_00006
+  rotate: true
+  xy: 2, 120
+  size: 116, 122
+  orig: 136, 137
+  offset: 10, 5
+  index: -1
+effect/New_leiyun_shouji_00007
+  rotate: false
+  xy: 126, 3
+  size: 120, 117
+  orig: 136, 137
+  offset: 8, 10
+  index: -1
+effect/New_leiyun_shouji_00008
+  rotate: true
+  xy: 126, 241
+  size: 118, 124
+  orig: 136, 137
+  offset: 9, 8
+  index: -1
+effect/New_leiyun_shouji_00009
+  rotate: false
+  xy: 127, 361
+  size: 122, 122
+  orig: 136, 137
+  offset: 8, 9
+  index: -1
+effect/New_leiyun_shouji_00010
+  rotate: false
+  xy: 2, 238
+  size: 122, 121
+  orig: 136, 137
+  offset: 8, 9
+  index: -1
+effect/New_leiyun_shouji_00011
+  rotate: false
+  xy: 2, 361
+  size: 123, 122
+  orig: 136, 137
+  offset: 6, 9
+  index: -1
+effect/New_leiyun_shouji_00012
+  rotate: false
+  xy: 126, 122
+  size: 121, 117
+  orig: 136, 137
+  offset: 7, 7
+  index: -1

@@ -37,7 +37,7 @@ end
 
 function M.Clear(state)
     if not state then return end
-    if state.motions then require("hero_motion_view").reset(state,true) end
+    if state.motions or state.invasionFx then require("hero_motion_view").reset(state,true) end
     for _,e in ipairs(state.active) do e.widget:Destroy() end
     for _,list in pairs(state.pool) do for _,w in ipairs(list) do w:Destroy() end end
     state.active,state.pool,state.count = {},{},0
@@ -48,7 +48,7 @@ end
 -- 换波只回收活动效果；场景仍在时保留控件，避免下一波命中帧集中重建。
 function M.Reset(state)
     if not state then return end
-    if state.motions then require("hero_motion_view").reset(state) end
+    if state.motions or state.invasionFx then require("hero_motion_view").reset(state) end
     for i=#state.active,1,-1 do release(state,i) end
     state.held,state.nextBurst,state.sparks=nil,nil,0
 end

@@ -60,6 +60,9 @@ local function prepare(state,core,enqueue)
     if core.waveType=="boss" then
         enqueue(state,"mark")
         enqueue(state,"slam")
+        if core.invasion then
+            for _,key in ipairs({"phase","charge","exposed","shatter","guard","reflect"}) do enqueue(state,key) end
+        end
         if core.towerFx then
             for _,key in ipairs({"charge","exposed","regen","shatter","guard"}) do enqueue(state,key) end
         end
@@ -152,6 +155,15 @@ function M.sync(state,core,spawn,release,enqueue)
     state.sparks=0
     state.liveTick=(state.liveTick or 0)+1
     local t,p=core.time or 0,core.player
+    local s=core.invasion
+    if s then
+        local boss=core.monsters[1]
+        if s.cast and s.cast.ultimate and not s.cast.resolved then hold(state,"charge",boss,spawn) end
+        if t*1000<s.exposed then hold(state,"exposed",boss,spawn) end
+        if t*1000<s.shield or t*1000<s.water then hold(state,"guard",boss,spawn) end
+        if t*1000<s.phantom then hold(state,"reflect",boss,spawn) end
+        if t*1000<s.freeze then hold(state,"frost",p,spawn) end
+    end
     local tower=core.towerFx
     if tower then
         local boss=core.monsters[1]

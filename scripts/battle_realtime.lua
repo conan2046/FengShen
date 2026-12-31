@@ -453,8 +453,12 @@ function M:strike(attacker, target, attackerIsPlayer, isComboAttack)
     if not attackerIsPlayer and attacker.staggerMark and core.heroGear and core.heroGear.art and require("hero_rift_battle").marks.enemyCast(core,core.heroGear.art,attacker) then return nil end
     if attackerIsPlayer then
         if core.heroGear and not isComboAttack then require("hero_gear_battle").cast(core) end
+        local basicBlocked=core.invasion and (core.invasion:playerRate()==0 or (self.invasionBasic or 0)>1e-7)
+        local skill
+        if core.heroGear and not isComboAttack then skill=HeroSkills.begin(core,basicBlocked) end
+        if basicBlocked and not skill then return false end
         local volley=Swords.Begin(self.swords)
-        if core.heroGear and not isComboAttack then volley.art=HeroSkills.begin(core) end
+        volley.art=skill
         volley.isComboAttack=isComboAttack==true
         -- 选定神通后再通知表现层，沿用本次齐射的实际前摇。
         core:emit('onUnitAttackStart',attacker,volley.art and volley.art.s.id,volley.cfg.windup)
@@ -586,7 +590,8 @@ function M:swordHit(projectile, target)
     local damage=math.floor(full*projectile.index/count)-math.floor(full*(projectile.index-1)/count)
     if damage<=0 then return end
     if result.crit then core:emit('onCritical',core.player,target,damage) end
-    core:applyDamage(target,damage,GD.TXT('attack_normal'),true,nil,result.crit==true)
+    core:applyDamage(target,damage,GD.TXT('attack_normal'),true,nil,result.crit==true,
+        core.invasion and {kind="HurtAttack",element="Phy"} or nil)
     core:emit('onAttackImpact',core.player,target,result.crit)
     core:healFromDamage(damage,stats,0)
     if not volley.triggered then
@@ -843,6 +848,10 @@ function M:updateStep(dt)
     -- “回合计”的数值（buff 到期、宝石支援冷却、波内延迟）由此获得秒制语义。
     -- 技能 CD 不在此递减：改由 refreshCdChannel 用「到期时刻」独立通道权威维护。
     core.time = (core.time or 0) + dt
+    if core.invasion then
+        core.invasion:tick()
+        if core.player.hp<=0 then return end
+    end
     if core.riftGuard then require("hero_rift_guard").tick(core,self,dt) end
     local newRound = math.floor(core.time / RULES.secondPerRound)
     if newRound ~= (core.round or 0) then
@@ -944,7 +953,8 @@ local function monsterTurn(self, m)
     end
     if rt.atkTimer <= 0 then
         rt.atkTimer = rt.atkCd
-        if not HeroSkills.intercept(core,m) then self:strike(m, core.player, false) end
+        if core.invasion then core.invasion:normal(self,m)
+        elseif not HeroSkills.intercept(core,m) then self:strike(m, core.player, false) end
         if core.heroGear and m.alive then EnemyEffects.restore(m,core.time) end
     end
     if rt.skillTimer and rt.skillTimer<=0 and core.player.hp>0 then
@@ -1011,6 +1021,10 @@ function M:updateCombat(dt)
             self:finishSkillSwords()
         end)
     end
+    -- 冰封仅冻结普通齐射的进度。神通保留公共出手节奏与各自冷却。
+    if core.invasion and self.invasionBasic and not self.casting then
+        self.invasionBasic=math.max(0,self.invasionBasic-dt*core.invasion:playerRate())
+    end
     if winding and not self.casting then self.playerAtkTimer=math.max(0,self.playerAtkTimer-dt) end
     -- 2) 主角行动（技能施法和普攻前摇期间暂停）。
     if (core.abyssStun or 0)<=core.time and (core.riftStun or 0)<=core.time
@@ -1031,8 +1045,11 @@ function M:updateCombat(dt)
                         self.playerAtkTimer = self.playerAtkTimer - dt
                         if self.playerAtkTimer <= 0 then
                             local cast=self:strike(ps, target, true)
-                            self.playerAtkTimer = RULES.playerAtkBaseSec / playerAtkRate(core:playerStats().spd)
-                                / math.max(.1,HeroSkills.rate(core,cast and cast.s.id))
+                            if cast~=false then
+                                self.playerAtkTimer = RULES.playerAtkBaseSec / playerAtkRate(core:playerStats().spd)
+                                    / math.max(.1,HeroSkills.rate(core,cast and cast.s.id))
+                                if core.invasion then self.invasionBasic=self.playerAtkTimer end
+                            end
                         end
                     end
                 end
@@ -1057,6 +1074,9 @@ function M:updateCombat(dt)
             local rt = m.rt
             local eligible = rt.engaged and (m.heroStun or 0)<=core.time and canReach(rt,self.distance)
             local rate = eligible and HeroSkills.slowFactor(core,m,false)*(1-(aura and aura[105] or 0)/10000)*(m.riftSpeed or 1) or 1
+            if core.invasion and (not eligible or core.invasion.cast or core.time*1000<core.invasion.shield) then
+                eligible,rate=false,0
+            end
             rt.atkTimer = math.max(0, rt.atkTimer - dt*rate)
             if capped and m.tier=='normal' then
                 -- 五个名额按各自的出手周期释放，不能每帧重选前五只，也不能每帧放行五只。

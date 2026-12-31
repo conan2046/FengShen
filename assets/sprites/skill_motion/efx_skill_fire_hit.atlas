@@ -1,0 +1,76 @@
+
+efx_skill_fire_hit.png
+size: 408,408
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+images/New_huoyan_hit_00000
+  rotate: true
+  xy: 2, 350
+  size: 56, 67
+  orig: 145, 146
+  offset: 53, 39
+  index: -1
+images/New_huoyan_hit_00002
+  rotate: true
+  xy: 180, 299
+  size: 107, 114
+  orig: 145, 146
+  offset: 26, 19
+  index: -1
+images/New_huoyan_hit_00004
+  rotate: true
+  xy: 71, 300
+  size: 106, 107
+  orig: 145, 146
+  offset: 27, 19
+  index: -1
+images/New_huoyan_hit_00006
+  rotate: true
+  xy: 296, 298
+  size: 108, 110
+  orig: 145, 146
+  offset: 27, 17
+  index: -1
+images/New_huoyan_hit_00008
+  rotate: true
+  xy: 2, 188
+  size: 110, 115
+  orig: 145, 146
+  offset: 27, 13
+  index: -1
+images/New_huoyan_hit_00010
+  rotate: true
+  xy: 119, 186
+  size: 111, 118
+  orig: 145, 146
+  offset: 26, 10
+  index: -1
+images/New_huoyan_hit_00012
+  rotate: false
+  xy: 239, 181
+  size: 116, 115
+  orig: 145, 146
+  offset: 21, 10
+  index: -1
+images/New_huoyan_hit_00014
+  rotate: false
+  xy: 2, 65
+  size: 119, 119
+  orig: 145, 146
+  offset: 16, 8
+  index: -1
+images/New_huoyan_hit_00016
+  rotate: true
+  xy: 123, 60
+  size: 119, 122
+  orig: 145, 146
+  offset: 11, 6
+  index: -1
+images/New_huoyan_hit_00018
+  rotate: false
+  xy: 247, 59
+  size: 123, 120
+  orig: 145, 146
+  offset: 8, 9
+  index: -1

@@ -352,13 +352,14 @@ function M.rate(core,skillId)
 end
 
 -- 同一齐射的所有碰撞共用施法对象。若该组未装配，则沿用当前普攻。
-function M.begin(core)
+function M.begin(core,skipBasic)
     local x=M.sync(core)
     if not x then return end
     local t=core.time
     local a=Spirit.panel(core,x,require("hero_gear_battle").panel(core))
     conditions(core,x,a)
     for _,i in ipairs({5,3,4,2,1}) do
+        if i==1 and skipBasic then return end
         local s=active(x,i)
         local tier=s and x.runes[s.id]
         local spec=tier or s
@@ -528,6 +529,7 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
         end
     end
     c.effectId=eid or (cast and c.kind=="HurtSkill" and s.id*100 or nil)
+    if core.invasion then c.basic=not ally and s.slot==1 end
     core:applyDamage(m,result.totalHurt,v~=0 and R.name(v) or s.name,true,nil,c.critical,c)
     if c.front then return nil end
     if not ally and not cast and eid~=411 and c.kind=="HurtSkill" then
@@ -1373,7 +1375,7 @@ function M.receive(core,m,dmg,ctx)
     if not (ctx and ctx.resolved) and m.alive and A.get(a,74)>0 then
         local hit=D.thorns(a,source,{},x.random)
         if hit and hit.main<0 then
-            core:applyDamage(m,-hit.main,"荆棘",true,nil,nil,core.riftBalance and {kind="HurtCa"} or nil)
+            core:applyDamage(m,-hit.main,"荆棘",true,nil,nil,(core.riftBalance or core.invasion) and {kind="HurtCa"} or nil)
             Rift.thorns(x,m,t)
             if m.alive and Proc.ready(x,16450,t) then vuln(m,t,1) end
         end
