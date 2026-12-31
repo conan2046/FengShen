@@ -5,6 +5,8 @@ local GD = require("gamedata")
 
 local M = {}
 local CLOUD_SAVE_KEY = "killtogrow_player_save_v1"
+local LOCAL_RESUME_SECONDS = 5
+local FIRST_SYNC_SECONDS = 16 -- 首次登录给 SDK 的 15 秒超时留出回调时间。
 local active = false
 local queued = nil
 local identityInitialized = false
@@ -187,12 +189,15 @@ function M.Reconcile(callback)
         -- 先备份并成功写入新主线，再同步。不能抢先将旧的资源段推回云端。
         complete("local",GD.main.localSaveExists or (GD.main.saveUpdatedAt or 0)>0)
     end
+    local function hasLocalHero()
+        local h=GD.main.heroResources
+        return type(h)=="table" and type(h.gear)=="table"
+    end
     local function unverified()
         if finished then return end
         syncBlocked=true
         -- 未取得可信云档时，不把缺少主档的设备当作新玩家，也不上传覆盖。
-        local h=GD.main.heroResources
-        complete(h and h.gear and "local" or "unverified")
+        complete(hasLocalHero() and "local" or "unverified")
     end
 
     if not clientCloud then
@@ -242,11 +247,13 @@ function M.Reconcile(callback)
                 end
             end,
             error = function(code, reason)
+                if finished then return end
                 print(string.format("[cloudsave] 登录存档检查失败 (%s): %s；暂停云端写入",
                     tostring(code), tostring(reason)))
                 unverified()
             end,
             timeout = function()
+                if finished then return end
                 print("[cloudsave] 登录存档检查超时，暂停云端写入")
                 unverified()
             end,
@@ -255,6 +262,15 @@ function M.Reconcile(callback)
     if not called then
         print("[cloudsave] 登录存档检查异常: " .. tostring(err))
         unverified()
+    end
+    -- 只由本次加载页驱动。超时后迟到的成功回调也不能替换已开局的角色。
+    if not finished then
+        local limit=hasLocalHero() and LOCAL_RESUME_SECONDS or FIRST_SYNC_SECONDS
+        return function(elapsed)
+            if finished or elapsed<limit then return end
+            print("[cloudsave] 登录存档检查未响应，暂停云端写入",limit)
+            unverified()
+        end
     end
 end
 

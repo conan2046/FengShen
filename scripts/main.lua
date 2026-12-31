@@ -37,6 +37,14 @@ local function startTrafficTracking()
     if not ok then print("[main] 注册下载流量观察者失败: " .. tostring(err)) end
 end
 
+local function checkStartupSave(callback)
+    local checkWait
+    UI.SetRoot(require("page_loading").checkingSave(function(elapsed)
+        if checkWait then checkWait(elapsed) end
+    end))
+    checkWait=CloudSave.Reconcile(callback)
+end
+
 local function startGameAfterSaveCheck(source,syncAfterStart)
 --[====[ 入口测试暂时停用（2026-10-31），保留原预览设置供恢复。
     -- 本地测试默认攻速连击；明确保存过的其他流派或关闭设置优先。
@@ -63,7 +71,7 @@ local function startGameAfterSaveCheck(source,syncAfterStart)
             root:AddChild(UI.Button { text="重试", width=240, height=78, fontSize=24, onClick=function()
                 if pending then return end
                 pending=true
-                CloudSave.Reconcile(startGameAfterSaveCheck)
+                checkStartupSave(startGameAfterSaveCheck)
             end })
         end
         UI.SetRoot(root)
@@ -119,11 +127,18 @@ local function startGameAfterSaveCheck(source,syncAfterStart)
     local gear=GD.main.heroResources and GD.main.heroResources.gear
     -- 第一世界掉落和空槽已在首页。老号进入更高世界时，穿戴和待选装备可能在扩展页。
     if gear and (tonumber(gear.world) or 1)>1 then groups[#groups+1]="hero_equipment_extra" end
-    local waiting=require("page_loading").waitStartup(root,
+    local loading=require("page_loading")
+    local waiting=loading.waitStartup(root,
         groups,enter,
         {"Fonts/yuyang-W04.ttf",player})
-    pendingLayer=GameUI.PrepareLayer()
-    if not waiting then enter() end
+    local function prepare() pendingLayer=GameUI.PrepareLayer() end
+    if waiting then
+        -- 云档回调也可能在 UI 帧内触发，下一帧再创建主线控件。
+        loading.beforeEnter(root,{prepare})
+    else
+        prepare()
+        enter()
+    end
 end
 
 function Start()
@@ -154,8 +169,7 @@ function Start()
         GD.UsePreviewProfile()
     end
     GD.LoadSaves(CloudSave.IsGM())
-    UI.SetRoot(require("page_loading").checkingSave())
-    CloudSave.Reconcile(startGameAfterSaveCheck)
+    checkStartupSave(startGameAfterSaveCheck)
 end
 
 function HandleAppWillEnterBackground()

@@ -50,10 +50,14 @@ local function startupPanel(text)
     return cover,label,animate,actions
 end
 
-function M.checkingSave()
+function M.checkingSave(onWait)
     local cover,_,animate=startupPanel("正在检查云存档…")
     local start=time:GetElapsedTime()
-    function cover:Update() animate(time:GetElapsedTime()-start) end
+    function cover:Update()
+        local elapsed=time:GetElapsedTime()-start
+        animate(elapsed)
+        if onWait then onWait(elapsed) end
+    end
     return cover
 end
 

@@ -211,11 +211,19 @@ function M.PrepareLayer()
     ctx.navigation.resetPages()
     stage:AddChild(ctx.navigation.buildBottomTabs())
     rootPanel:AddChild(stage)
-    -- 预建初始场景以并行请求人物贴图。显示页面后 main 才订阅战斗 Update。
-    M.NewBattle()
-    M.InitScene(); ctx.actors.rebuildMonsters()
+    -- 让初始场景和首页控件分帧准备。没有加载页时仍在返回前建好战斗。
+    local function prepareScene()
+        M.NewBattle()
+        M.InitScene(); ctx.actors.rebuildMonsters()
+    end
+    local loading=require("page_loading")
+    if not loading.active(UI.GetRoot()) then
+        prepareScene()
+        return rootPanel
+    end
     -- 征战页仍未挂载。ShowPage 已同步首页与任务，避免再走一次 RefreshAll。
-    require("page_loading").beforeEnter(UI.GetRoot(),{
+    loading.beforeEnter(UI.GetRoot(),{
+        prepareScene,
         function() M.ShowPage("battle",nil,true) end,
         M.RefreshTop,
         M.RefreshEquip,
