@@ -262,7 +262,8 @@ return function(M, ctx)
     ]====]
         local src = m.__arenaPlayer and GD.cfg.monsters.spine.player
             or m.activitySpine or pickSpineSrc(m.tier, m.slot, ctx.battle.wave, ctx.battle.layer)
-        local visualH = lay.h
+        -- 普通小怪在 720 宽下显示 70 像素，保留原站位框和脚底锚点。
+        local visualH = lay.h * (m.tier == "normal" and 0.7 or 0.5)
         if api.spineUsable(src) then
             local spine = M.TakeWarmMonster(src)
             if spine then
@@ -289,7 +290,7 @@ return function(M, ctx)
                 or (GD.cfg.monsters.spine.bodyFracs and GD.cfg.monsters.spine.bodyFracs[src])
     ]====]
             local sizeScale = (GD.cfg.monsters.spine.sizeScales or {})[src] or 1
-            visualH = m.__arenaPlayer and ctx.view.heroFit.targetH or lay.h * sizeScale * 0.5
+            visualH = m.__arenaPlayer and ctx.view.heroFit.targetH or visualH * sizeScale
             local boxW = fitSpineSize(spine, visualH, lay.w / 2, lay.h)
             local bounds = require("spine_bounds")[src]
             local bf = bounds and (enemyFlip(src) and (1 - bounds.rootFrac) or bounds.rootFrac)
@@ -304,8 +305,6 @@ return function(M, ctx)
             if bf then spine:SetStyle({ left = lay.w / 2 - boxW * bf }) end
             w:AddChild(spine)
             m._spine = spine
-        else
-            visualH = lay.h * 0.5
         end
         -- 底框：一张源图按左右端固定、中段横向伸缩，并共享同宽度的渲染结果；
         -- 填充条纯色胶囊圆角（绝对定位锁左端，掉血从右端消耗，不走图像九宫）；
