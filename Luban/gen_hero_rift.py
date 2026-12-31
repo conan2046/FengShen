@@ -52,6 +52,9 @@ SCHEMA = {
     "守关效果":"id hitBack damages target radius requires actions",
     "守关状态":"id ms stacks state mods shield bleed triggers",
     "守关区域":"id ms radius triggers",
+    "蚀梦难度":"id enemyRank",
+    "灵韵压制":"id gap baseAdd baseDef playerAdd playerDef monsterAdd monsterDef monsterHit",
+    "秘境战斗":"id extraHp extraDamage protectMs",
 }
 ARRAYS = set(("groups goal route monsterDrops guarantee maps soulsByType waves waveMs pool costs levels autoPowerLevels materials "
               "machines monsterIds specials maxEntry activities unlock recycle attrs cost elements primary secondary values score "
@@ -63,6 +66,27 @@ KEYS = ("season tasks floors gifts vault hunts quests groups maps enemies monste
 
 
 KEYS.extend("guards guardRoles guardSkills guardEffects guardBuffs guardAreas".split())
+KEYS.extend("difficulty repress encounter".split())
+
+
+def difficulty_data(tables,rows,war):
+    # 常驻蚀梦只读基础档，不随日期或开服时间变化。准入门槛在楼层表，不能替代战斗等级。
+    for r in rows("seasonRift"):
+        if r[1]==1:
+            require([1,1,0,-1,[100,240]] in r[13],"蚀梦开场保护配置变化")
+            tables["蚀梦难度"].append([r[0],r[25][1]])
+    for season,gap,common,player,monster,*_ in rows("seasonPowerRepress"):
+        if season==1:
+            base,p,m=map(dict,(common,player,monster))
+            require(not p.get(7),"需同步玩家侧命中加成")
+            tables["灵韵压制"].append([gap+1,gap,base[139],base[140],p[139],p[140],m[139],m[140],m.get(7,0)])
+    # 240 在 2900ms 主动移除，早于自然到期。补位怪只出现在单机，生命和伤害均按万分比。
+    buff=war["gSkillBuff"]
+    fields={f["k"]:f["s"] for f in buff["key"]}
+    row=next(r for r in buff["data"] if r[0]==240)
+    remove=next(a for a in row[fields["trigger"]] if a[2]==[240])
+    require(row[fields["state"]]==[1,8],"保护状态变化")
+    tables["秘境战斗"]=[[1,2500,2500,min(remove[5],row[fields["time"]][0])]]
 
 
 def guard_data(tables,rows,war,enemies,groups):
@@ -165,7 +189,7 @@ def affix_data(rows,war):
     definitions=[
         [1,"瘟疫",2,1000,0,0,360,[8000,3],"每{ms}秒对身边目标造成{1}攻击的疫毒伤害。"],
         [2,"电球",4,1000,0,0,360,[8000,6],"每{ms}秒对身边目标造成{1}攻击的雷电伤害。"],
-        [3,"荆棘",5,0,0,0,0,[2500,12000],"荆棘触发率提高{1}，反伤提高{2}。"],
+        [3,"荆棘",5,0,100000,0,0,[2500,12000],"荆棘触发率提高{1}，反伤提高{2}，持续{duration}秒。"],
         [13,"强击",5,0,0,0,0,[5000],"最终伤害提高{1}。"],
         [14,"强壮",5,0,0,0,0,[3000],"气血上限提高{1}。"],
         [15,"灵巧",5,0,0,0,0,[3000,3000],"闪避率提高{1}，格挡率提高{2}。"],
@@ -177,15 +201,15 @@ def affix_data(rows,war):
         [40,"减速",4,1000,1000,0,360,[3000],"身边目标急速降低{1}。"],
         [41,"枯竭",4,1000,1000,0,360,[5000],"身边目标的灵力恢复降低{1}。"],
         [42,"枯萎",6,1000,1000,0,360,[5000],"身边目标的气血恢复降低{1}。"],
-        [50,"复苏",2,1000,10000,1,0,[3000,300],"气血低于{1}时，每{ms}秒恢复{2}气血上限，持续{duration}秒，仅触发一次。"],
+        [50,"复苏",2,1000,10000,1,0,[3000,300],"气血不高于{1}时受击，立即开始每{ms}秒恢复{2}气血上限，持续{duration}秒，仅触发一次。"],
         [51,"净化",3,20000,0,0,0,[],"每{ms}秒清除自身负面状态。"],
         [52,"激怒",1,0,0,100,0,[50,50],"每次受直接伤害，攻击提高{1}，急速提高{2}，最多{stacks}层。"],
         [53,"坚韧",5,0,0,0,0,[6000,6000],"招架率提高{1}，招架减伤提高{2}。"],
         [65,"格挡",5,2000,0,2,0,[],"每{ms}秒补满{stacks}层护盾，每层抵挡一次直接伤害。"],
-        [67,"再生",3,0,0,20,0,[500],"每次被施加持续伤害时恢复{1}已损气血，最多触发{stacks}次。"],
-        [72,"反射",1,6000,0,0,0,[20000],"反弹所受核心神通伤害的{1}，冷却{ms}秒。"],
-        [74,"强化",4,10000,0,5,0,[1000,1000,1000,700],"初始{stacks}层，每层急速、增伤、减伤各加{1}。受控减一层，耗尽{ms}秒后恢复。"],
-        [75,"鲁莽",1,0,4000,0,0,[5000,3500,5000,5000,500,10000],"急速、增伤、击中恢复提高{1}并免控。单次受伤超过气血上限{5}，失效并易伤{6}，持续{duration}秒。"],
+        [67,"再生",3,100,0,20,0,[500],"受到持续伤害效果时恢复{1}已损气血，间隔{ms}秒，最多{stacks}次。"],
+        [72,"反射",1,6000,0,0,0,[20000,9500],"受核心神通攻击时反弹本帧伤害的{1}，上限为攻击者气血上限的{2}，冷却{ms}秒。"],
+        [74,"强化",4,10000,500,5,0,[1000,1000,1000,700],"入场{duration}秒后获得{stacks}层，每层急速、增伤、减伤各加{1}，冷却缩减加{4}。受控减一层，耗尽{ms}秒后恢复。"],
+        [75,"鲁莽",1,0,4000,0,0,[5000,3500,5000,5000,500,10000],"免控，急速、增伤、击中恢复提高{1}，冷却缩减提高{2}。受击时本帧损失达到气血上限{5}，暂失数值加成并易伤{6}，持续{duration}秒。"],
     ]
     order={r[0]:r[8] for r in war["gPassSkill"]["data"]}
     pools=[]
@@ -439,7 +463,8 @@ def snapshot(resources):
             items.update(v[1+i//2] for v in src[col])
     order=next(k["s"] for k in base["tItem"]["key"] if k["k"]=="riftOrdination")
     tables["结算排序"]=[[r[0],r[order]] for r in rows("tItem") if r[0] in items]
-    tables["怪物词缀"],tables["词缀池"]=affix_data(rows,read("war-config")["lib"])
+    tables["怪物词缀"],tables["词缀池"]=affix_data(rows,war)
+    difficulty_data(tables,rows,war)
     box=glob["KeystoneBox"]
     tables["魔钥宝箱"]=[[1,box["points"],box["maxPoints"],box["exchangeFee"],10]]
     from hero_hunt_names import apply_hunt_text
@@ -496,6 +521,12 @@ def natural_perfect(tables):
 
 
 def render(tables):
+    n=len(tables["能量"])
+    require([r[:2] for r in tables["灵韵压制"]]==[[i+1,i] for i in range(n)],"灵韵压制缺档")
+    require([r[0] for r in tables["蚀梦难度"]]==[r[0] for r in tables["楼层"] if r[1]==1]
+            and all(1<=rank<=n for _,rank in tables["蚀梦难度"]),"蚀梦难度档位异常")
+    (key,hp,damage,protect),=tables["秘境战斗"]
+    require(key==1 and 0<hp<=10000 and 0<damage<=10000 and protect>0,"单机秘境参数异常")
     enemies=dict(tables["敌群"])
     roles={r[0]:r[3] for r in tables["守关角色"]}
     kinds={r[0]:r[1] for r in tables["怪物"]}

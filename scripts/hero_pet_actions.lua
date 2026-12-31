@@ -76,6 +76,7 @@ local function strike(core,p,m,scale,skill,element,name,action,kind)
     -- 闪避结果没有伤害类型，仍须让表现层识别独立召唤物的攻击。
     if hit.dodged and kind then hit.kind=kind end
     if not hit.dodged then
+        if core.riftBalance and core.riftAffixes.block(m,hit,core) then return end
         if p.alive and hit.kind=="HurtSkill" then
             local bonus=t<(e.recoverUntil or 0) and e.recover*10000 or 0
             if t<(p.rallyTo or 0) then bonus=bonus+(p.rallyHeal or 0) end
@@ -85,9 +86,9 @@ local function strike(core,p,m,scale,skill,element,name,action,kind)
         if t<(m.petBrand or 0) then hit.dmg=math.floor(hit.dmg*1.2) end
         if e.commanders then hit.dmg=math.floor(hit.dmg*(1+e.commanders*.3)) end
         if core.arena then hit.petSource=p end
-        core:applyDamage(m,hit.dmg,name or p.def.name,true,nil,hit.crit,core.arena and hit or nil)
+        core:applyDamage(m,hit.dmg,name or p.def.name,true,nil,hit.crit,(core.arena or core.riftBalance) and hit or nil)
         hit.petSource=nil
-        if core.arena and p.alive and m.alive and (hit.kind=="HurtAttack" or hit.kind=="HurtSkill") then
+        if (core.arena or core.riftBalance) and p.alive and m.alive and (hit.kind=="HurtAttack" or hit.kind=="HurtSkill") then
             local back=Battle.reflected(core,p,m,defender)
             if back then M.receive(core,p,m,{kind="HurtCa",dmg=back}) end
         end
@@ -148,7 +149,12 @@ local function attack(core,p,m)
                 if id==60200 and roll(core,.5) then vulnerable(u,1,t)
                 elseif id==60230 then slow(u,.15,t+5)
                 elseif id==60240 and roll(core,.05) then summon(core,p,false)
-                elseif id==60260 then e.poison[u]={next=t+1,left=5}
+                elseif id==60260 then
+                    e.poison[u]={next=t+1,left=5}
+                    if core.riftBalance then
+                        u.petPoison=e.poison
+                        core.riftAffixes.dotApplied(u,core)
+                    end
                 elseif id==60310 and roll(core,.1) then
                     energy(p,30)
                     if u.energy then Battle.drain(u,30) end

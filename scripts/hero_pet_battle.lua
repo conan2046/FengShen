@@ -246,10 +246,11 @@ local function petRandom(core)
     end
 end
 
--- 擂台主角的反震指向实际出手的灵宠。使用原攻击方的灵宠随机流。
+-- 反震指向实际出手的灵宠，使用原攻击方的灵宠随机流。
 function M.reflected(core,pet,target,defender)
     if A.get(defender,74)<=0 then return end
-    local c=D.arena({targetPartner=true},target,core.player)
+    local c={targetPartner=true,season=target.riftDamage}
+    if core.arena then D.arena(c,target,core.player) end
     local back=D.thorns(defender,pet.panel,c,petRandom(core))
     if back and back.main<0 then return -back.main end
 end
@@ -265,7 +266,8 @@ function M.thorns(core,pet,target,chance,damage)
     if core.arena then D.arena(c,core.player,target) end
     local result=D.thorns({values=v,scopes=a.scopes},b,c,petRandom(core))
     if result and result.main<0 then
-        core:applyDamage(target,-result.main,"荆棘",true,nil,false,core.arena and {petSource=pet} or nil)
+        core:applyDamage(target,-result.main,"荆棘",true,nil,false,core.arena and {petSource=pet}
+            or core.riftBalance and {kind="HurtCa"} or nil)
         return true
     end
 end
@@ -294,6 +296,8 @@ function M.hit(core,pet,target,incoming,multiplier,skill,element,kind,critBonus)
         targetPartner=incoming,scale={math.floor((multiplier or 1)*10000+.5)}}
     if core.arena then
         if incoming then D.arena(c,target,core.player) else D.arena(c,core.player,target) end
+    elseif core.riftBalance then
+        c.season=incoming and target.riftDamage or core.riftBalance.outgoing
     end
     if not incoming then
         if core.time<(pet.rallyTo or 0) then c.hurtAdd=1.2 end
@@ -305,7 +309,8 @@ function M.hit(core,pet,target,incoming,multiplier,skill,element,kind,critBonus)
     end
     c.critical=c.kind~="HurtDot" and D.crit(a,b,c,roll)
     local result=(c.kind=="HurtDot" and D.dot or D.direct)(a,b,c,roll)
-    return {dodged=false,crit=c.critical,kind=c.kind,blocked=result.blocked,
-        extra=result.additional~=0,dmg=math.max(1,math.floor(result.totalHurt+.5))},b
+    local damage=result.totalHurt*(incoming and target.riftExtraDamage or 1)
+    return {dodged=false,crit=c.critical,kind=c.kind,blocked=result.blocked,season=c.season,
+        extra=result.additional~=0,dmg=math.max(c.season and 0 or 1,math.floor(damage+.5))},b
 end
 return M

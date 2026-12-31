@@ -499,6 +499,7 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
         if t<x.spin then a=overlay(a,{[75]=3000}) end
     end
     if core.riftAffixes and core.riftAffixes.block(m,c,core) then return nil end
+    if core.riftBalance then c.season=core.riftBalance.outgoing end
     if not ally and c.kind=="HurtSkill" then Mastery.before(x,m,a,c) end
     if cast then cast.element=c.element end
     local result=(c.kind=="HurtDot" and D.dot or D.direct)(a,b,c,x.random)
@@ -534,7 +535,7 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
     end
     -- 反伤已由 thorns 结算含荆棘减免在内的乘区，不再走普通攻击或触发二次反弹。
     if c.kind=="HurtSkill" and m.heroPanel and A.get(b,74)>0 and result.totalHurt>0 then
-        local back=D.thorns(b,a,core.arena and D.arena({},m,core.player) or {},x.random)
+        local back=D.thorns(b,a,core.arena and D.arena({},m,core.player) or {season=m.riftDamage},x.random)
         if back and back.main<0 then
             if ally then
                 local n=math.min(ally.barrier,-back.main)
@@ -556,6 +557,8 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
     end
     -- 青莲续命从稀有起换成 115310 / 115340，仅有直击和回复，不挂 11501。
     if m.alive and cast and wound[s.id] and not (v==1153 and q>=2) then
+        -- 创伤池按每跳的 HurtDot 结算灵韵，不把直伤倍率带入池内。
+        if core.riftBalance then c.season=nil end
         if t<(m.woundedTo or 0) then b=overlay(b,{[78]=m.heavy}) end
         if x.spirit and x.spirit.flags[16140] then
             c.bleedHaste=math.max(0,A.get(a,42)+A.get(a,25,s.id)
@@ -899,6 +902,7 @@ function M.intercept(core,m)
     if not D.hit(source,nearest.panel,{hitType="dodge"},x.random) then return {dodged=true} end
     local dmg=math.floor(D.incoming(source,Proc.ally(x,nearest.panel,core.time),res.dmg,res)
         *(core.time<(m.weaken or 0) and .75 or 1)*Enemy.damageRate(m,core.time))
+    if m.riftDamage then dmg=math.floor(core.riftAffixes.scale(dmg,m.riftDamage,res)*(m.riftExtraDamage or 1)) end
     local block=math.min(dmg,nearest.barrier)
     nearest.barrier=nearest.barrier-block
     res.dmg=dmg-block
@@ -1280,6 +1284,10 @@ end
 function M.receive(core,m,dmg,ctx)
     local x=M.sync(core)
     if not m or dmg<=0 then return dmg end
+    if m.riftDamage then
+        if core.time+1e-7<(core.riftProtectTo or 0) then return 0 end
+        dmg=core.riftAffixes.scale(dmg,m.riftDamage,ctx)*(m.riftExtraDamage or 1)
+    end
     if not x then
         -- 无神通记录时，resolveHit 已判命中、基础防御与暴击，仅补最终倍率。
         if not core.heroGear or not core.heroGear.main then return dmg end
@@ -1365,7 +1373,7 @@ function M.receive(core,m,dmg,ctx)
     if not (ctx and ctx.resolved) and m.alive and A.get(a,74)>0 then
         local hit=D.thorns(a,source,{},x.random)
         if hit and hit.main<0 then
-            core:applyDamage(m,-hit.main,"荆棘",true)
+            core:applyDamage(m,-hit.main,"荆棘",true,nil,nil,core.riftBalance and {kind="HurtCa"} or nil)
             Rift.thorns(x,m,t)
             if m.alive and Proc.ready(x,16450,t) then vuln(m,t,1) end
         end

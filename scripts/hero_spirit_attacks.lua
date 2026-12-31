@@ -29,6 +29,7 @@ local function damage(core,x,m,a,n,element,label,usage)
     c.usage=usage
     c.critical=usage==2 or D.crit(a,b,c,x.random)
     if core.riftAffixes and core.riftAffixes.block(m,c,core) then return end
+    if core.riftBalance then c.season=core.riftBalance.outgoing end
     if core.arena then D.arena(c,core.player,m) end
     Mastery.before(x,m,a,c)
     local r=D.direct(P.target(x,m,core.time,a),b,c,x.random)
@@ -42,7 +43,7 @@ local function burst(core,x,m)
     local pool=m.heroWound
     B.run(pool,(core.time-m.woundAt)*1000,M.enemy(m,core),{},x.random,function(v)
         local n=math.max(0,-v.main-v.additional)
-        if n>0 then core:applyDamage(m,n,"喷涌",true) end
+        if n>0 then core:applyDamage(m,n,"喷涌",true,nil,nil,core.riftBalance and {kind="HurtDot"} or nil) end
         return m.alive
     end,{owner=core.player,scale=C[16000].params[1],clear=false})
 end

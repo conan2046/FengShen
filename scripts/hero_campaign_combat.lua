@@ -164,6 +164,7 @@ local function impact(core,m,id,eid,override,layers)
             c.hitType=v[4]==1 and "sure" or "dodge"
             c.critType=v[5]==0 and "no" or "critSkillDef"
             c.guardEffect=fx
+            c.season=m.riftDamage
             c.layers,c.multLayer=layers,layers and layers>1
         end
         if not D.hit(a,b,c,random) then

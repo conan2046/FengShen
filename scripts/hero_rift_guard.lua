@@ -53,6 +53,7 @@ end
 
 local function control(core,m,seconds,fly)
     local p,t,x=core.player,core.time,core.heroGear.art
+    if t+1e-7<(core.riftProtectTo or 0) then return end
     if x and proc.immune(x,t) then return end
     if not fly then
         if not timing.stunAllowed(m.heroPanel,playerPanel(core),function() return core.rng:float() end) then return end

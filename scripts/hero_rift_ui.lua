@@ -773,7 +773,13 @@ local function floorDetails(c,f)
     local bp=require("hero_special").perfectRule(f)
     local extra=bp and not f.tip:find("满属性词条",1,true)
     local p=modal(f.name,y+272+(extra and 33 or 0))
-    text(p,"可能出现的妖兽词缀",323,74,540,24,ink,true)
+    local title="可能出现的妖兽词缀"
+    if cfg.difficulty[f.id] then
+        local match=Affix.balance(f,c.v.rank)
+        title=string.format("妖兽词缀  ·  妖兽灵韵 %d 级  ·  自身 %d 级",match.enemyRank,match.rank)
+        if match.outgoing==0 then title="灵韵不足，无法造成伤害  ·  妖兽 "..match.enemyRank.." 级" end
+    end
+    text(p,title,323,74,540,24,ink,true)
     local selected,buttons=nil,{}
     rect(p,323,y+56,562,115,{242,227,205,255},nil,10)
     local detail={}
@@ -899,14 +905,16 @@ main=function(c,p)
     FX.portal(p,extra)
     local title=v.normal and "器灵秘境·普通" or "器灵秘境·蚀梦"
     local target=v.normal and "蚀梦模式" or "普通模式"
+    local hint=v.normal and "部分秘境楼层需达到指定的秘境灵韵等级。"
+        or "灵韵高的一方增伤减伤，妖兽领先还会提高命中。"
     heading(p,title,nil,{
         {"挑战与结算","御剑击敌，手选传送门，集满魂力挑战首领。",
             "清剿房间后可激活祭坛、泉或开启限时宝箱。",
             "局内背包通关后入账，可暂停并保留进度离开。","战败、超时或中途退出不消耗钥匙和赐福。"},
         {"解锁与切换","参与器灵秘境普通模式后，回征战领取首件器灵。",
-            "普通模式通关第"..Q.seasonFloor.."层后，开启蚀梦模式和秘境商店。",
-            "开启后点右上角或钥匙切换秘境。","点钥匙旁的加号查看来源。"},
-        {"秘境灵韵",spiritSummary(v),spiritSource,spiritGain,spiritUpgrade,"部分秘境楼层需达到指定的秘境灵韵等级。"}
+            "普通通关第"..Q.seasonFloor.."层，解锁蚀梦和秘境商店。",
+            "点右上角或钥匙切换秘境，点加号查看钥匙来源。"},
+        {"秘境灵韵",spiritSummary(v),hint,spiritSource,spiritGain,spiritUpgrade}
     },function(panel,y)
         button(panel,"option14","已获秘境器灵",181,y,253,60,true,function()dismiss();inventory(c)end)
         local open=guarded("铭印背包",function()markBag(c)end)

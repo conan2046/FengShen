@@ -7,7 +7,7 @@ local A=require("hero_attributes")
 local cfg=require("hero_rift_config")
 local route=require("hero_rift_route")
 local M={}
-local function monster(id,i,row,boss,activity)
+local function monster(id,i,row,boss,activity,balance)
     local role=(activity and activity.roles or cfg.monsters)[id]
     if activity then boss=role.kind==4 end
     local scale=boss and row.bossScale or row.mobScale
@@ -19,7 +19,7 @@ local function monster(id,i,row,boss,activity)
     panel.roleId=id
     for k=4,6 do
         local multiplier=scale[k-3]
-        if activity then multiplier=tonumber(multiplier)+0.0 end -- 高层倍率超出整数范围
+        if activity or balance then multiplier=tonumber(multiplier)+0.0 end -- 高层倍率超出整数范围
         panel.values[k]=math.max(k==5 and 0 or 1,math.floor(A.get(panel,k)*multiplier/10000+.5))
     end
     local hp=panel.values[6]
@@ -89,11 +89,14 @@ function M.newField(st,panel,seed,pets)
     rt:Begin()
     return core,rt
 end
-function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets,oldWaves,oldBoss)
+function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets,oldWaves,oldBoss,oldBalance)
     local row=activity and {mobTime=activity.seconds,mobScale=activity.scale,bossScale=activity.scale,
         mobAttrs=activity.attrs or {},bossAttrs=activity.attrs or {}} or assert(cfg.rooms[floor.id])
     local core,rt=M.newField(st,activity and activity.panel,seed,pets or activity and activity.pets)
-    if not activity and not legacy then require("hero_rift_affix").install(core,floor,seed) end
+    if not activity and not legacy then
+        local rank=not oldBalance and require("hero_rift").energyRank(st)
+        require("hero_rift_affix").install(core,floor,seed,rank)
+    end
     local report={rooms={},kills=0,souls=0,drops={},revived=0,frames=0}
     local view={core=core,rt=rt,report=report,floor=floor,effects={},bag=bag}
     core.events.onMonsterHurt=function(m,damage)
@@ -122,11 +125,13 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets,oldWave
         core.monsters={}
         local roles=activity and activity.roles or cfg.monsters
         local crowd=waves or activity and activity.crowd
+        local extraAlive=0
         local function add(id,extra)
             local i=#core.monsters+1
-            local m=monster(id,i,row,boss and (not guard or roles[id].kind==4),activity)
+            local m=monster(id,i,row,boss and (not guard or roles[id].kind==4),activity,core.riftBalance)
             core.monsters[i]=m
             m._crowdExtra=extra
+            if waves and core.riftBalance and extra then extraAlive=extraAlive+1 end
             if activity and activity.reinforce then
                 m.batch=room.waves
                 if m.tier=="boss" then core.waveType="boss" end
@@ -177,6 +182,7 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets,oldWave
                 elseif activity.reinforce then core.waveType="normal" end
             end
             dead=dead+1
+            if waves and core.riftBalance and m._crowdExtra then extraAlive=extraAlive-1 end
             if not target and not m._crowdExtra then
                 report.souls=confirm(m.tid)
                 report.drops[#report.drops+1]=m.tid
@@ -200,7 +206,8 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets,oldWave
             if rt.riftPending and not report.bossKilled and core.player.hp>0 and core.time<stop-1e-8 then
                 local more
                 if waves then
-                    if core.time+1e-8>=nextAt or dead==#core.monsters then more=waves[room.waves+1] end
+                    -- 补位怪不拦下一批，留下的仍可被群攻清掉。房间结束仍要全灭。
+                    if core.time+1e-8>=nextAt or dead+extraAlive==#core.monsters then more=waves[room.waves+1] end
                 else
                     more=activity.reinforce(core.time,core,room.waves)
                 end
@@ -217,6 +224,7 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets,oldWave
                 if play("dead",view)==1 then
                     report.revived=report.revived+1
                     core.player.hp=core.player.maxHp
+                    if core.riftBalance then core.riftAffixes.protect(core) end
                     core.state,rt.state="fighting","combat"
                 end
             end

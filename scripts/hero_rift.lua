@@ -164,6 +164,13 @@ function M.energy(st)
     end
     return energy
 end
+function M.energyRank(st)
+    local energy=M.energy(st)
+    for k=#cfg.energy,2,-1 do
+        if cfg.energy[k].required<=energy then return k,energy end
+    end
+    return 1,energy
+end
 function M.view(st,day,normalMode,now)
     local r=calendar(st,day,now)
     local guide=not require("hero_main_task").claimed(st,1206)
@@ -176,8 +183,7 @@ function M.view(st,day,normalMode,now)
     local ticket=normal and rule.normalTicket or rule.ticket
     local age=r.day-r.first+1
     local nextFloor=cfg.floors[base+cleared+1]
-    local rank,energy=1,M.energy(st)
-    for k,v in ipairs(cfg.energy) do if v.required<=energy then rank=math.max(k,rank) end end
+    local rank,energy=M.energyRank(st)
     local reason
     if not M.unlocked(st) then reason=M.lockHint(st)
     elseif not normal and age>rule.durationDays then reason="本期秘境已结束"
@@ -299,7 +305,7 @@ local function challenge(st,req,v,change,pets)
     local report
     events.kills,events.doors,events.souls,report=require("hero_rift_rooms").run(
         actor,floor,seed,req.progress,req.play,not v.normal and meet,bag,nil,active and not active.affixVersion,pets,
-        active and not active.waveVersion,active and not active.bossVersion)
+        active and not active.waveVersion,active and not active.bossVersion,active and not active.balanceVersion)
     if not events.kills then return st,{failed=true,report=report} end
     costs[#costs+1]={itemId=v.ticket,count=count}
     if v.normal then r.normal=math.max(floor.level,r.normal)
