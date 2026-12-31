@@ -1,0 +1,151 @@
+-- 私有收件回执。仅响应当前会话主动请求，每个会话最多一封，无附件或资产操作。
+-- 消息 ID、投递内容和记账键均由服务器确定。客户端不能指定账号或修改奖励。
+local sessions=require("urhox-libs.Network.PlayerSessions").Server
+local incoming,outgoing="FengShenReceiptRequest","FengShenReceiptResult"
+local channel="fs_delivery_v1"
+
+local function reply(entry,action,status)
+    local conn=entry.connection
+    if not conn or entry.awaitingReady or sessions.FromConnection(conn)~=entry then return end
+    local data=VariantMap()
+    data["Action"]=Variant(action)
+    data["Status"]=Variant(status)
+    data["Receipt"]=Variant(entry.state.token or "")
+    conn:SendRemoteEvent(outgoing,true,data)
+end
+
+local function decode(value)
+    if type(value)=="string" then
+        local ok,t=pcall(cjson.decode,value)
+        if ok then return t end
+    elseif type(value)=="table" then return value end
+end
+
+-- 单会话串行。写入结果未知时只报告所在步骤，超时不盲重发。
+local function handle(entry,action)
+    local st,uid=entry.state,entry.userId
+    if st.pending then
+        reply(entry,action,(time.elapsedTime-st.since>15 and "unknown_" or "busy_")..st.pending)
+        return
+    end
+    if not serverCloud then reply(entry,action,"unavailable"); return end
+    if action=="status" then reply(entry,action,st.phase); return end
+    if st.phase=="failed" or st.phase=="closed" then reply(entry,action,st.phase); return end
+
+    local function finish(phase,status)
+        st.phase,st.pending=phase,nil
+        reply(entry,action,status or phase)
+    end
+    local function fail(stage,code)
+        print("[receipt] "..stage.." failed: "..tostring(code))
+        finish("failed","failed_"..stage)
+    end
+    local function events(stage,callback)
+        st.pending,st.since=stage,time.elapsedTime
+        local function active()
+            return sessions.Get(uid)==entry and st.pending==stage
+        end
+        return {
+            ok=function(...)
+                if not active() then return end
+                local ok=pcall(callback,...)
+                if not ok then fail(stage,"callback") end
+            end,
+            error=function(code) if active() then fail(stage,code) end end,
+        }
+    end
+    local function find(read,stage,nextStep)
+        serverCloud.message:Get(uid,channel,read,events(stage,function(rows)
+            if type(rows)~="table" then fail(stage,"invalid_list"); return end
+            for _,row in ipairs(rows) do
+                local value=decode(row.value)
+                if type(value)=="table" and value.receipt==st.token and value.kind=="delivery"
+                    and (not st.id or st.id==row.message_id) then
+                    nextStep(assert(row.message_id))
+                    return
+                end
+            end
+            nextStep(nil)
+        end))
+    end
+    local function readBack(repeated)
+        serverCloud:Get(uid,st.key,events("lookup",function(values)
+            local saved=values and decode(values[st.key])
+            if type(saved)~="table" or saved.receipt~=st.token then fail("lookup","missing"); return end
+            finish("confirmed",repeated and "already_confirmed" or "confirmed")
+        end))
+    end
+    if action=="issue" and st.phase=="empty" then
+        st.token=tostring(os.time()).."-"..tostring(math.random(1,2147483647))
+        serverCloud.message:Send(uid,channel,uid,{kind="delivery",receipt=st.token},events("send",function(code)
+            if code~=nil and code~=0 then fail("send",code); return end
+            find(false,"inbox",function(id)
+                if not id then fail("inbox","missing"); return end
+                st.id,st.key=id,"fs_receipt_"..tostring(id)
+                finish("unread")
+            end)
+        end))
+    elseif action=="read" and st.phase=="unread" then
+        serverCloud.message:MarkRead(st.id,events("mark",function()
+            find(true,"readback",function(id)
+                if not id then fail("readback","missing"); return end
+                finish("read")
+            end)
+        end))
+    elseif action=="confirm" and st.phase=="read" then
+        local commit=serverCloud:BatchCommit("mail receipt")
+        commit:ScoreSet(uid,st.key,{receipt=st.token})
+        commit:Commit(events("commit",function() readBack(false) end))
+    elseif action=="confirm" and st.phase=="confirmed" then
+        readBack(true)
+    elseif action=="close" and st.phase=="confirmed" then
+        -- 仅清理无价值的传输回执。实际资产凭证不能跟随邮件删除。
+        serverCloud.message:Delete(st.id,events("remove",function()
+            find(true,"check_read",function(id)
+                if id then fail("check_read","present"); return end
+                find(false,"check_unread",function(other)
+                    if other then fail("check_unread","present"); return end
+                    serverCloud:Delete(uid,st.key,events("release",function()
+                        serverCloud:Get(uid,st.key,events("check_release",function(values)
+                            if values and values[st.key]~=nil then fail("check_release","present"); return end
+                            finish("closed")
+                        end))
+                    end))
+                end)
+            end)
+        end))
+    else
+        reply(entry,action,st.phase)
+    end
+end
+
+local actions={issue=true,read=true,confirm=true,close=true,status=true}
+function HandleFengShenReceipt(_,data)
+    local conn=data["Connection"]:GetPtr("Connection")
+    local entry=sessions.FromConnection(conn)
+    if not entry or entry.userId<=0 or entry.awaitingReady then return end
+    local action=data["Action"] and data["Action"]:GetString()
+    if not action or not actions[action] then return end
+    local st=entry.state
+    if st.requests>=32 then return end
+    st.requests=st.requests+1
+    if not pcall(handle,entry,action) then
+        local stage=st.pending or "request"
+        st.phase,st.pending="failed",nil
+        reply(entry,action,"failed_"..stage)
+    end
+end
+
+function Start()
+    if not IsServerMode() then return end
+    network:RegisterRemoteEvent(incoming)
+    sessions.Setup({
+        onCreatePlayer=function() return {phase="empty",requests=0} end,
+        onBuildSnapshot=function(_,_,snapshot) snapshot["MailProtocol"]=Variant(1) end,
+    })
+    SubscribeToEvent(incoming,"HandleFengShenReceipt")
+end
+
+function Stop()
+    sessions.Shutdown()
+end
