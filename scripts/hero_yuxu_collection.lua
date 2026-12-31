@@ -93,8 +93,21 @@ function M.combine(v)
     Blue.art(p,"qc_bg_02",360,554+v.extra/2,670,875+v.extra)
     if #rows==0 then
         art(p,"book_c1",360,425+v.extra/2,154,136)
-        text(p,v.completed and (v.onlyNew and "没有新增秘卷" or "尚未拼合秘卷") or "还没有可拼合的残卷",360,565+v.extra/2,550,25)
-        if not v.completed then btn(p,"toRead","前往研读",360,665+v.extra/2,182,60,function()v.switch(1)end) end
+        local y=565+v.extra/2
+        if not v.completed then
+            text(p,"还没有可拼合的残卷",360,y,550,25)
+            btn(p,"toRead","前往研读",360,y+100,182,60,function()v.switch(1)end)
+        elseif d.combined>0 then
+            text(p,"没有新增秘卷",360,y,550,25)
+            D.link(p,"yx_all_books","查看全部秘卷",360,y+80,198,60,24,function()v.onlyNew=false;v.draw()end)
+        elseif d.pending>0 then
+            D.emptyLink(p,"yx_to_combine","暂无秘卷，可拼合已有残卷，",360,y,620,function()
+                v.completed=false
+                v.draw()
+            end)
+        else
+            D.emptyLink(p,"yx_to_read","暂无秘卷，可先研读获得残卷，",360,y,620,function()v.switch(1)end)
+        end
     else
         local list=W.list(v,p,"collection",360,516+v.extra/2,644,786+v.extra)
         for i,b in ipairs(rows) do
@@ -171,7 +184,14 @@ local function choose(v,i,filter)
         btn(card,"unseat","取下",483,104,142,55,function()v.commit({op="seat",seat=i,previous=current,uid=0})end,"gold")
     end
     local list=W.list(v,card,"available",306,480,558,657)
-    if #rows==0 then text(card,filter and "暂无匹配典籍" or "先完成研读，即可供奉残卷",306,456,516,23) end
+    if #rows==0 then
+        if d.pending+d.combined>0 then
+            text(card,"暂无匹配典籍",306,438,516,23)
+            D.link(card,"yx_clear_filter","查看全部典籍",306,510,198,60,24,function()choose(v,i)end)
+        else
+            D.emptyLink(card,"yx_seat_read","暂无可供奉典籍，研读完成后可供奉，",306,456,542,function()v.switch(1)end)
+        end
+    end
     for j,b in ipairs(rows) do
         local row=W.row(list,558,135)
         if j>1 then rect(row,279,1,520,1,"#A0C4E1") end

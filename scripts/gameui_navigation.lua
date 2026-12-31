@@ -197,8 +197,6 @@ return function(M, ctx)
                     require("hero_mount_ui").open(M.HeroEquipmentOptions(),function()
                         ctx.view.camp.select(nil)
                         M.RefreshPetRedDot()
-                    end,function()
-                        M.OpenHeroDestination("library")
                     end)
                 elseif id=="juling" then
                     openJuling(false)

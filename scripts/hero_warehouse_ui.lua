@@ -252,7 +252,15 @@ showGrid=function(c,recipes,offset)
             if self:GetAbsoluteLayout().h>0 then self:SetScroll(0,offset);self.Update=update end
         end
     end
-    if #rows==0 then D.word(p,"暂无道具",324.5,listY,520,50,27) end
+    if #rows==0 and not recipes then
+        D.emptyLink(body,"warehouse_empty_library","暂无道具，可前往藏经楼探索获取，",293.5,listH/2,560,function()
+            if current~=c or c.panel~=frame or c.dialog then return end
+            Access.visitBagSource("library",function()
+                current=nil
+                c.veil:Destroy()
+            end,c.reopen)
+        end)
+    end
     for i,item in ipairs(rows) do
         local gift=not recipes and require("hero_gifts").entry(item.id)
         local icon=reward(c.opt.root,body,{itemId=item.id,count=item.count},
@@ -280,6 +288,7 @@ end
 function M.open(opt,onClose,refresh,offset,recipe,gift)
     if current then return end
     local c={opt=setmetatable({},{__index=opt}),onClose=onClose,refresh=refresh}
+    function c.reopen() M.open(opt,onClose,refresh) end
     current=c
     function c.reloadGrid()
         showGrid(c,c.compose,select(2,c.scroll:GetScroll()))

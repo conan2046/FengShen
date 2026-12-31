@@ -556,6 +556,19 @@ local function trinketDetail(c,row,worn)
     end,not c.open or locked and not unknown)
 end
 
+local M={}
+local current
+local function visitLibrary(c)
+    if c.closed or current~=c then return end
+    local opt,close,part=c.opt,c.onClose,c.part
+    require("hero_item_access_ui").visitBagSource("library",function()
+        c.closed=true
+        c.root:Destroy()
+    end,function()
+        if not current then M.open(opt,close,part) end
+    end)
+end
+
 local function boxes(c,total)
     local sheet=popup(c,'骑装开箱',686)
     for id=1690,1694 do
@@ -571,14 +584,7 @@ local function boxes(c,total)
         end,n==0 or total>=T.limit)
     end
     txt(sheet,'藏经楼寻宝可得青匣，赤焰、七彩神像可得金匣',305,556,551,40,21,brown)
-    primary(sheet,'mount_library','前往藏经楼',305,618,234,function()
-        if c.openLibrary then
-            c.closed=true
-            c.root:Destroy()
-            c.onClose(true)
-            c.openLibrary()
-        end
-    end)
+    primary(sheet,'mount_library','前往藏经楼',305,618,234,function() visitLibrary(c) end)
 end
 
 function equipmentSlots(c,sky)
@@ -636,7 +642,10 @@ local function equip(c,p)
         recycle(c,eligible)
     end)
     if #rows==0 then
-        txt(p,total==0 and '暂无骑装' or '暂无该部位骑装',360,listY,490,46,24,blue)
+        local hint=total==0 and '暂无骑装' or c.part and '暂无该部位骑装' or '暂无未穿戴的骑装'
+        D.emptyLink(p,"mount_empty_library",hint.."，可前往藏经楼获取骑装箱，",360,listY,652,function()
+            visitLibrary(c)
+        end)
         return
     end
     local list=put(p,UI.ScrollView{id='mount_equipment',scrollY=true,showScrollbar=false},360,listY,668,listH-16)
@@ -689,8 +698,6 @@ function render(c)
     end
 end
 
-local M={}
-local current
 function M.closeForSource()
     local c=current
     if c and not c.closed then
@@ -699,12 +706,12 @@ function M.closeForSource()
         c.onClose(true)
     end
 end
-function M.open(opt,onClose,openLibrary)
+function M.open(opt,onClose,part)
     local st=GD.main.heroResources
     local p=UI.Panel{id='mount_screen',zIndex=420,backgroundColor='#E0F2FF',onClick=noop}
     opt.root:AddChild(p)
     F.mount(p,'js_bg_01')
-    local c={opt=opt,root=p,openLibrary=openLibrary,onClose=onClose,page='equip',selected=Mount.riding(st),food=1601}
+    local c={opt=opt,root=p,part=part,onClose=onClose,page='equip',selected=Mount.riding(st),food=1601}
     current=c
     local destroy=p.Destroy
     function p:Destroy()

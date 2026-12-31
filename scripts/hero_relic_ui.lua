@@ -466,14 +466,14 @@ local function stories()
         if can then dot(p,638,277) end
     end)
 end
-local function rewards(p,result)
+local function rewards(p,result,extra)
     local rows=result.rows
     local one,hundred=#rows==1,#rows==100
-    local h=hundred and 681 or 507
+    local h=hundred and 681+extra or 507
     if hundred then
         put(p,UI.Panel{pointerEvents="none",backgroundGradient={type="linear",direction="to-bottom",
             from={21,47,78,0},to={21,47,78,255}}},360,536,676,158)
-        rect(p,360,700,676,178,"#152F4E",nil,12)
+        rect(p,360,700+extra/2,676,178+extra,"#152F4E",nil,12)
     end
     rect(p,360,108+h/2,676,h,{8,26,47,174},nil,14)
     local heading=word(p,"寻宝所得",360,145,580,47,29,white,"#153452")
@@ -511,7 +511,7 @@ local function rewards(p,result)
                 for _,cell in ipairs(self.cells) do cell:SetStyle(style) end
             end}
         end
-        local grid=UI.VirtualList{id="relic_results",width=994.5,height=810,itemHeight=270,data=data,
+        local grid=UI.VirtualList{id="relic_results",width=994.5,height=(540+extra)*1.5,itemHeight=270,data=data,
             showScrollbar=false,poolBuffer=1,
             createItem=function()
                 local cell=UI.Panel{width=994.5,height=270,pointerEvents="box-none"}
@@ -527,7 +527,7 @@ local function rewards(p,result)
                 for _,host in ipairs(cell.columns) do host:ClearChildren() end
                 for j,col in ipairs(columns) do reward(cell.columns[col],first+j-1,61) end
             end}
-        put(p,grid,360,452,663,540)
+        put(p,grid,360,452+extra/2,663,540+extra)
         local sc=grid.scrollView_
         c.opt.setupScroll(sc)
     else
@@ -538,31 +538,36 @@ local function rewards(p,result)
     end
     local summary="本次寻宝 "..#rows.." 次"
     if result.sand>0 then summary=summary.."    灵砂合计 +"..result.sand end
-    word(p,(hundred and "上下滑动查看全部 100 件     " or "")..summary,360,hundred and 754 or 577,625,40,20,"#FFE3A3","#362017")
+    word(p,(hundred and "上下滑动查看全部 100 件     " or "")..summary,360,hundred and 754+extra or 577,625,40,20,"#FFE3A3","#362017")
     return heading,bands
 end
-local function seekCost(p,need)
+local function seekCost(p,need,y)
     if c.left>0 and need==1 then
-        word(p,"剩余免费次数  "..c.left,360,978,600,56,26,green)
+        word(p,"剩余免费次数  "..c.left,360,y,600,56,26,green)
         return true
     end
-    material(p,360,978,"hammer",157,c.hammers,need)
+    material(p,360,y,"hammer",157,c.hammers,need)
     return c.hammers>=need
 end
 local function seek()
-    local p=put(c.root,UI.Panel{pointerEvents="box-none"},360,640+c.extra/2,720,1280)
+    -- 图片贴近标题。安全区内新增的高度分给操作面板，只移动行中心，不缩放文字、控件和热区。
+    local p=c.root
+    local panelTop,panelH=641.5,533
+    local function at(y) return y+(y-panelTop)*c.extra/panelH end
+    local dividerY,checkY,buttonY=at(804),at(877),at(1085)
+    local resultExtra=dividerY-804
     local x=c.x
-    S.art(p,"qc_bg_02",360,908,676,533)
+    S.art(p,"qc_bg_02",360,panelTop+(panelH+c.extra)/2,676,panelH+c.extra)
     put(p,UI.Panel{backgroundImage="image/ui_bg/seek.jpg",backgroundFit="fill",pointerEvents="none",borderRadius=16},360,361.5,676,507)
     local heading,bands
-    if c.result then heading,bands=rewards(p,c.result) end
+    if c.result then heading,bands=rewards(p,c.result,resultExtra) end
     if not c.result or #c.result.rows~=100 then
         local n=x.total%P.guarantee
-        word(p,"再寻宝 "..(P.guarantee-n).." 次，必得地品或天品残片 50 枚",360,700,620,48,25,ink)
-        progress(p,360,755,550,20,n/P.guarantee)
+        word(p,"再寻宝 "..(P.guarantee-n).." 次，必得地品或天品残片 50 枚",360,at(700),620,48,25,ink)
+        progress(p,360,at(755),550,20,n/P.guarantee)
     end
-    for _,d in ipairs({-1,1}) do rect(p,360+d*156,804,283,1.2,edge) end
-    rect(p,360,804,9,9,"#6398C1",nil,0):SetStyle{rotate=45}
+    for _,d in ipairs({-1,1}) do rect(p,360+d*156,dividerY,283,1.2,edge) end
+    rect(p,360,dividerY,9,9,"#6398C1",nil,0):SetStyle{rotate=45}
     local batch=x.count
     local free=c.left>0 and batch==1
     for i,s in ipairs({"百连寻宝","十连寻宝","跳过动画"}) do
@@ -570,12 +575,12 @@ local function seek()
         local disabled=i~=3 and c.capacity<count and x.count~=count
         local active=i==3 and x.skip==1 or i~=3 and batch==count
         local center=91+(i-1)*209
-        rect(p,center,877,31,31,active and "#DAF3ED" or "#E6F3FC","#7098BC",6)
+        rect(p,center,checkY,31,31,active and "#DAF3ED" or "#E6F3FC","#7098BC",6)
         if active then
-            put(p,require("ui_atlas_images").checkmark(),center,877,31,31)
+            put(p,require("ui_atlas_images").checkmark(),center,checkY,31,31)
         end
-        text(p,s,center+73,877,110,44,22,disabled and "#73899D" or ink)
-        tap(p,"check_"..i,center+47,877,162,65,function()
+        text(p,s,center+73,checkY,110,44,22,disabled and "#73899D" or ink)
+        tap(p,"check_"..i,center+47,checkY,162,65,function()
             if c.entry then entry.stop(c);return end
             if disabled then c.opt.notify("今日可寻宝次数不足");return end
             c.result=nil
@@ -584,11 +589,11 @@ local function seek()
             commit({op="prefs",count=i==3 and x.count or active and 1 or count,skip=skip})
         end)
     end
-    local enough=seekCost(p,batch)
+    local enough=seekCost(p,batch,at(978))
     local title=batch==100 and "百连寻宝" or batch==10 and "十连寻宝" or "寻宝"
     if free then title="免费" end
     local bx=c.ads>0 and 209 or 360
-    local btn=button(p,"draw",bx,1085,266,75,title,enough and batch<=c.capacity,function()
+    local btn=button(p,"draw",bx,buttonY,266,75,title,enough and batch<=c.capacity,function()
         if c.entry then entry.stop(c);return end
         if c.pendingAd then return end
         local _,available=Q.view(c.st,day())
@@ -598,7 +603,7 @@ local function seek()
         commit({op="draw",count=batch,free=free})
     end)
     if c.ads>0 then
-        button(p,"video",511,1085,266,75,"看视频寻宝 ("..c.ads..")",true,function()
+        button(p,"video",511,buttonY,266,75,"看视频寻宝 ("..c.ads..")",true,function()
             local ctx=c
             if ctx.entry then entry.stop(ctx);return end
             if ctx.pendingAd or ctx.busy then return end
@@ -617,8 +622,8 @@ local function seek()
     end
     if heading and x.skip==0 then
         -- 动画期间用透明热区接住跳过操作，避免连点重复扣次数。
-        local skip=tap(p,"skip",360,451,676,687,function()entry.stop(c)end)
-        local hit=tap(p,"skip_button",bx,1085,266,75,function()entry.stop(c)end)
+        local skip=tap(p,"skip",360,451+resultExtra/2,676,687+resultExtra,function()entry.stop(c)end)
+        local hit=tap(p,"skip_button",bx,buttonY,266,75,function()entry.stop(c)end)
         entry.play(c,heading,bands,btn)
         local restore=c.entry.restore
         c.entry.restore=function()restore();skip:Destroy();hit:Destroy()end

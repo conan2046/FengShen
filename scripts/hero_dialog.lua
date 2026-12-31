@@ -101,6 +101,20 @@ local function link(p,id,s,x,y,w,h,size,click,color,stroke)
     rect(b,w/2,h/2+n.props.fontSize*.52,math.min(width,w-6),1.5,color)
     return b
 end
+-- 空背包的提示和操作按实际字宽整体居中，只有带下划线的文字响应点击。
+local function emptyLink(p,id,hint,x,y,w,click)
+    local action="立即前往"
+    local face=Theme.FontFace(font,"normal")
+    local size=24
+    local function width(s)
+        return math.ceil(UI.MeasureTextWidth(s,Theme.FontSize(size),face)/1.5)
+    end
+    while size>18 and width(hint)+width(action)+18>w do size=size-1 end
+    local tail=width(action)+16
+    local lead=math.min(w-tail,width(hint)+2)
+    word(p,hint,x-tail/2,y-1,lead,60,size,"#325D80")
+    return link(p,id,action,x+lead/2,y,tail,60,size,click,"#147348")
+end
 local function btn(parent,id,text,x,y,cancel,callback,compact)
     local w,h=compact and 122 or 177,compact and 50 or 66
     local item=put(parent,UI.Panel{id=id,onClick=callback},x,y,w,h)
@@ -162,5 +176,5 @@ local function reward(root,host,row,x,y,size,click,id)
     word(cell,tostring(row.count),size/2-4,size-14,size-9,23,21,white,"#27150B","right")
     return cell
 end
-return {prize=prize,ink=ink,white=white,put=put,selection=selection,label=label,card=card,word=word,rect=rect,link=link,
+return {prize=prize,ink=ink,white=white,put=put,selection=selection,label=label,card=card,word=word,rect=rect,link=link,emptyLink=emptyLink,
     button=btn,symbol=symbol,icon=icon,wallet=wallet,reward=reward,powerBadge=powerBadge,progressText=progressText}

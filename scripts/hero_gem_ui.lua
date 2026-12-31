@@ -187,7 +187,17 @@ merge=function(c)
         word(b,tostring(item.count),79,84,48,29,19,ok and red or ink,light)
         if ok then dot(b,17,17,"gem_can_"..id) end
     end
-    if #bag==0 then word(list,"暂无未镶嵌的宝石",277,324,496,49,23,ink) end
+    if #bag==0 then
+        D.emptyLink(list,"gem_merge_rift","暂无未镶嵌宝石，可前往器灵秘境获取，",277,324,536,function()
+            if active~=c or c.modal~=owner then return end
+            local opt,close,slot=c.opt,c.close,c.selected.slot
+            require("hero_item_access_ui").visitBagSource("rift",function()
+                c.root:Destroy()
+            end,function()
+                M.open(opt,close,slot)
+            end)
+        end)
+    end
     word(p,"3 颗同部位、同等级的宝石可合成 1 颗高一级宝石",320,757,561,36,21,ink)
     if plan.times>0 then word(p,"消耗背包宝石 "..plan.spent.." 颗，连续合成 "..plan.times.." 次",320,790,548,31,18,red) end
     local action=button(c,p,"merge",320,840,"快速合成",function()
@@ -314,7 +324,7 @@ function M.closeForSource()
     local c=active
     if c then c.root:Destroy();c.close() end
 end
-function M.open(opt,close)
+function M.open(opt,close,mergeSlot)
     if active then return end
     if not G.open(state()) then opt.notify((G.hint(state())));return end
     local height=opt.sh/1.5
@@ -324,8 +334,9 @@ function M.open(opt,close)
     local root=put(opt.root,UI.Panel{id="hero_gems",zIndex=420,backgroundColor="#E2F3FF",onClick=function()end},
         opt.sw/3,height/2,720,height)
     F.mount(root,"js_bg_01")
-    local first=G.bySlot[opt.gemSlot] or G.slots[1]
-    if not opt.gemSlot and tonumber(state().gear.gemTask)==0 then first=G.bySlot.gloves end
+    local slot=mergeSlot or opt.gemSlot
+    local first=G.bySlot[slot] or G.slots[1]
+    if not slot and tonumber(state().gear.gemTask)==0 then first=G.bySlot.gloves end
     local c={opt=opt,root=root,h=height,top=top,bottom=bottom,close=close,selected=first}
     active=c
     local destroy=root.Destroy
@@ -334,6 +345,6 @@ function M.open(opt,close)
         return destroy(self)
     end
     draw(c)
-    if opt.gemSlot=="merge" then merge(c) end
+    if mergeSlot or slot=="merge" then merge(c) end
 end
 return M

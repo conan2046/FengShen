@@ -365,6 +365,8 @@ local function follow(route,id,opt,selectRoute)
     local back=route.back
     local function refresh() game.RefreshHeroHome();game.RefreshPetRedDot() end
     local function open(page,key) game.OpenHeroDestination(page,key,nil,back) end
+    -- 背包暂时离开时保留原来的底层页和返回链。
+    if route.leave then route.leave();return open(page) end
     -- 以实际挂载的页面为准。仅查 package.loaded 可能漏掉来源弹窗，返回时会露出旧页面。
     if options.root:FindById("mount_screen") then require("hero_mount_ui").closeForSource() end
     if options.root:FindById("relic_main") then require("hero_relic_ui").closeForSource() end
@@ -383,7 +385,7 @@ local function follow(route,id,opt,selectRoute)
         require("hero_mount_ui").open(options,function(leaving)
             refresh()
             if back and not leaving then back() end
-        end,function()open("library")end)
+        end)
     elseif page=="power" or page=="powerTrain" then
         game.SpiritUI=require("hero_spirit_ui")
         game.SpiritUI.open(options,refresh,page=="power" and "salvage" or nil)
@@ -439,6 +441,12 @@ function M.guideLocked(page)
     if not reason then return false end
     M.guide(reason,target)
     return true
+end
+
+-- 空背包只临时离开当前页面。锁定时保留原页，返回时重新读取库存。
+function M.visitBagSource(page,leave,resume)
+    if M.guideLocked(page) then return end
+    follow({page=page,shared=true,leave=leave,back=resume})
 end
 
 local destinations={normal="历练－器灵秘境",battle="征战",season="器灵秘境－蚀梦模式",world="天命等级",abyss="历练－归墟深渊",

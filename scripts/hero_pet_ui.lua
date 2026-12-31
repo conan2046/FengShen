@@ -176,7 +176,7 @@ local function home(c)
         local y=showSlot(figures,i,v,locked,#view.active>0)
         tap(p,"slot_"..i,x,y-43,193,263,function()
             if locked then c.opt.notify("角色达到"..roster.unlock[i].."级开启")
-            elseif #view.all==0 then c.opt.notify("尚未获得灵宠")
+            elseif #view.all==0 then M.openTab(c,2)
             else choose(c,i) end
         end)
     end
@@ -195,7 +195,13 @@ local function home(c)
     local body,list=scroll(p,c.opt,"roster",360,632+visible/2,720,visible,height)
     local function group(rows,y,label,empty)
         section(body,y,label.."（"..#rows.."）")
-        if #rows==0 then text(body,empty,360,y+83,625,46,20,brown) end
+        if #rows==0 then
+            if rows==view.active and #view.all==0 then
+                D.emptyLink(body,"pet_empty_recruit","暂无灵宠，可通过招募获得，",360,y+83,625,function()
+                    if c.list==list then M.openTab(c,2) end
+                end)
+            else text(body,empty,360,y+83,625,46,20,brown) end
+        end
         local accents,batch={}
         for i,v in ipairs(rows) do
             local col,cy=(i-1)%4,y+140+224*((i-1)//4)
@@ -210,7 +216,7 @@ local function home(c)
             end)
         end
     end
-    group(view.active,33,"已生效","暂无灵宠，可前往图鉴查看")
+    group(view.active,33,"已生效","暂无已生效的灵宠")
     group(view.extra,29+block(view.active),"未生效","同种灵宠只生效一只")
     list:SetScrollDirect(0,c.offset or 0)
     c.list=list

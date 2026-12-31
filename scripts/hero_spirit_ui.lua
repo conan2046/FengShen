@@ -88,12 +88,16 @@ function M.active() return c~=nil end
 local function dismiss()
  if c and c.overlay then c.overlay:Destroy();c.overlay=nil;c.dialog=nil;c.bookDetail=nil end
 end
-function M.close()
+local function unmount()
  if not c then return end
  dismiss()
  local old=c;c=nil
  old.root:Destroy()
- old.close()
+ return old.close
+end
+function M.close()
+ local close=unmount()
+ if close then close() end
 end
 local function tap(p,id,x,y,w,h,fn)
  local owner,root=c,c.root
@@ -710,7 +714,18 @@ refine=function(v)
   for i=1,12 do append(c.worn[i],"已装配")end
   for _,p in ipairs(c.bag)do append(p,"背包")end
   local back=c.source=="refine" and M.close or nil
-  if #entries==0 then info("洗炼","尚未获得可洗炼的器灵。",back);return end
+  if #entries==0 then
+   local panel=modal("洗炼",212,back)
+   local owner=c.overlay
+   D.emptyLink(panel,"spirit_refine_rift","暂无可洗炼器灵，可前往器灵秘境获取，",303,121,552,function()
+    if not c or c.overlay~=owner then return end
+    local opt,close,direct=c.opt,c.close,c.source=="refine"
+    require("hero_item_access_ui").visitBagSource("rift",unmount,function()
+     M.open(opt,close,"refine",direct)
+    end)
+   end)
+   return
+  end
   options("洗炼",entries,back)
   return
  end
@@ -1148,7 +1163,7 @@ draw=function()
  c.counts=Q.effects(worn)
  c.count=0
  c.root=put(opt.root,UI.Panel{id="spirit_main",zIndex=9800,backgroundColor="#DFF0ED",
-  onClick=function()end},360,640,720,1280)
+  onClick=function()end},360,640,720,1280) --[[@as Panel]]
  local root,footer=group(c.root),group(c.root)
  -- 快速强化、部位列表和洗炼选项没有确认窗时，只更新下一次操作读取的库存。
  require("hero_item_access_ui").bindShopReturn(c.root,function()

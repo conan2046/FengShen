@@ -275,10 +275,18 @@ function M.details(ctx,s)
         effectsList(a,worn,q,1110,336,ctx.access)
     else
         box(a,470,938,786,2,0xa4cde1)
-        local msg=owned and "选择一枚符文启用" or ready and "选择一枚符文激活" or "请召唤获得符文"
         local empty=box(a,470,1105,800,262,nil,nil,nil,nil,owned and "rune_choose" or ready and "rune_ready" or "rune_summon_hint")
-        if owned or ready then runeFx.choose(empty,400,75) end
-        word(empty,msg,400,(owned or ready) and 166 or 130,740,74,31,(owned or ready) and 0xb55917 or muted)
+        if owned or ready then
+            runeFx.choose(empty,400,75)
+            word(empty,owned and "选择一枚符文启用" or "选择一枚符文激活",400,166,740,74,31,0xb55917)
+        else
+            empty:SetStyle{pointerEvents="box-none"}
+            require("hero_dialog").emptyLink(empty,"rune_empty_summon","暂无可用符文，可通过召唤获得，",
+                400/1.5,130/1.5,510,function()
+                    if a.parent~=ctx.modal then return end
+                    M.summon(ctx,nil,nil,function(current) M.details(current,s) end)
+                end)
+        end
     end
     toggle(a,330,1338,539,"一键升级所有符文",all,function()
         local nextCtx=save(ctx,{action="runeUpgradeScope",all=not all})
