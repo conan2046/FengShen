@@ -174,9 +174,12 @@ end
 
 local itemPages={[116]="normal",[2000001]="season",[248]="riftShop",[360]="abyss",[361]="greed"}
 local resolve
+local function equipmentOptions()
+    return require("gameui").HeroEquipmentOptions()
+end
 local function renderItemTip(root,overlay,anchor,item,target,onLeave)
     local D=require("hero_dialog")
-    local opt=require("gameui").HeroEquipmentOptions()
+    local opt=equipmentOptions()
     local lines=descriptionLines(item.description)
     local extra=math.min(6,#lines-1)*32
     local w,h=548,170+extra+(target and 52 or 0)
@@ -225,25 +228,11 @@ function M.detail(root,id,anchor,afterClose,powerUid,markUid,onLeave)
     if powerUid and item.spirit then
         local st=save.read(GD.main)
         local spirits=require("hero_spirit")
-        local _,_,instances=spirits.index(st)
+        local worn,_,instances=spirits.index(st)
         local piece=instances[powerUid]
-        if piece and piece.id==id then
-            if piece.mutation then item.name=spirits.displayName(piece) end
-            local lines={"评分  "..spirits.score(st,piece).."   ·   "..piece.level.."级"}
-            local attrs=require("hero_attributes")
-            for _,pair in ipairs(piece.attributes) do
-                lines[#lines+1]=attrs.definition(pair[1]).nameCN..string.format("  %+.4g%%",pair[2]/100)
-            end
-            for i=1,require("hero_forge").available(piece) do
-                local e=require("hero_forge").entry(piece,i)
-                local a=attrs.definition(e.type)
-                local skill=require("hero_skill").byId[e.arg]
-                local name=skill and skill.name.."·"..a.nameCN:gsub("技能","") or a.nameCN
-                local amount=a.viewType==1 and string.format("%+g%%",e.up/100) or string.format("%+d",e.up)
-                if e.scale~=0 then amount=(e.up==0 and "" or amount.." ")..string.format("%+g%%",e.scale/100) end
-                lines[#lines+1]=name.."  "..amount
-            end
-            item.description=table.concat(lines,"\n").."\n"..item.description
+        if piece and piece.id==id and spirits.cfg.items[id] then
+            local overlay=detailOverlay(root,"power",afterClose)
+            return require("hero_spirit_ui").rewardDetail(equipmentOptions(),overlay,st,worn,piece)
         end
     end
     local kind=View.detailKind(id)

@@ -1614,7 +1614,7 @@ end
 function M.menu(game,feedback)
     local rows={}
     local st=Save.read(GD.main)
-    rows.arena=require("hero_arena").menu(st)
+    rows.arena=require("hero_arena").menu(st,GD.main.heroArena,B.day())
     rows.invasion=require("hero_invasion").menu(st,B.day())
     local open,_,target,reason=Q.seasonOpen(st,B.day())
     rows.abyss=open and require("hero_abyss_ui").menu(st) or {locked=true,

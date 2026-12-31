@@ -8,7 +8,6 @@ local CLOUD_SAVE_KEY = "killtogrow_player_save_v1"
 local active = false
 local queued = nil
 local identityInitialized = false
-local currentUserId = nil
 local isGM = false
 local syncBlocked = false
 local combatSync
@@ -27,29 +26,32 @@ local function isLocalPreview()
 end
 
 local function readCurrentUserId()
+    local function valid(value)
+        return (tonumber(value) or 0) > 0
+    end
     local getUserId = rawget(_G, "GetUserId")
     if type(getUserId) == "function" then
         local ok, value = pcall(getUserId)
-        if ok and value ~= nil then return value end
+        if ok and valid(value) then return value end
     end
     if clientCloud then
         local ok, value = pcall(function() return clientCloud.userId end)
-        if ok then return value end
+        if ok and valid(value) then return value end
     end
     return nil
 end
 
 function M.InitializeUser()
-    currentUserId = readCurrentUserId()
     isGM = isLocalPreview()
     identityInitialized = true
     if isGM and isLocalPreview() then print("[cloudsave] 本地预览已启用 GM") end
-    return currentUserId, isGM
+    return readCurrentUserId(), isGM
 end
 
 function M.GetUserId()
-    if not identityInitialized then M.InitializeUser() end
-    return currentUserId
+    -- 登录可能晚于游戏初始化。只缓存预览权限，身份以当前登录为准。
+    if not identityInitialized then return (M.InitializeUser()) end
+    return readCurrentUserId()
 end
 
 local function notifyCallbacks(request, ok, message)

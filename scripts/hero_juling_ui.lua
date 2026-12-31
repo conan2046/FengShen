@@ -74,7 +74,7 @@ function M.open(opt,closed,openFarm)
     active=screen
     require("hero_realm_skin").titlePlate(page,"五行聚灵阵",360,75,266,44)
     art(p,"df_ys_44",360,478,536,536)
-    local press=require("hero_juling_fx")(p,points)
+    local press=require("hero_juling_fx").formation(p,points)
     art(p,"df_ys_16",360,478,282,40)
     local center=label(p,"",360,478,265,28,white,"juling_qi")
     local gain=label(p,"",360,434,165,23,"#C1FBFF")

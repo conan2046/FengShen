@@ -316,6 +316,9 @@ local function main(p,v)
     rect(b,69,70,138,138,{124,51,32,255},ink,105)
     rect(b,69,67,130,130,{241,174,77,255},ink,100)
     rect(b,69,67,114,114,{187,67,49,255},{255,235,156,255},90)
+    if v.challengeReady then
+        require("hero_juling_fx").fireRing(b,69,69,138,"arena_challenge_fire")
+    end
     put(b,tile("home",9,125),69,51,83,83)
     text(b,"挑战",69,98,112,32,cream,true)
     tap(p,"challenge",360,641,138,138,function()draw(true)end,b)

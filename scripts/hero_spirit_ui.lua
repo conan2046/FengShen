@@ -104,9 +104,12 @@ end
 local function group(parent)
  return put(parent,UI.Panel{pointerEvents="box-none"},360,640,720,1280)
 end
-local function fitDialog()
+local function fitDialog(dialog,width,safeHeight)
+ dialog:SetStyle{left=(width-1080)/2,top=(safeHeight-1920)/2,scale=math.min(1,safeHeight/1920)}
+end
+local function fitOverlay()
  c.overlay:SetStyle{width=c.width,height=c.height}
- c.dialog:SetStyle{left=(c.width-1080)/2,top=(c.safeHeight-1920)/2,scale=math.min(1,c.safeHeight/1920)}
+ fitDialog(c.dialog,c.width,c.safeHeight)
 end
 local function screen(back)
  dismiss()
@@ -118,7 +121,7 @@ local function screen(back)
    end},360,640,720,1280)
  c.overlay=layer
  c.dialog=group(layer)
- fitDialog()
+ fitOverlay()
  return c.dialog
 end
 local function modal(title,h,back)
@@ -432,27 +435,23 @@ stats=function()
  end,{titleBackground=badge,titleColor=brown,divider="#A4C4DC"})
 end
 
-details=function(selected)
- local v=c.all[selected]
- if not v then return end
- local opt=c.opt
- local prev=c.worn[v.type]
- if prev and not cfg.items[prev.id] then
-  c.opt.notify("请先在神通中卸下该部位的器灵");return
- end
- local compare=prev and prev~=v
- local veil=screen()
- local equipped=prev and Q.score(c.st,prev) or 0
- local score=v==prev and equipped or Q.score(c.st,v)
+local function detailCards(ctx,veil,v,readOnly)
+ local opt,selected=ctx.opt,v.uid
+ local prev=ctx.worn[v.type]
+ local compare=not readOnly and prev and prev~=v
+ local score=Q.score(ctx.st,v)
+ local equipped=compare and Q.score(ctx.st,prev) or score
  local delta=score-equipped
 
  local function card(x,v,candidate)
+  local actions=candidate and not readOnly
+  ---@type {suit: integer, effect: integer, season?: integer, power?: integer}
   local row=cfg.items[v.id]
   local suit=sets[row.suit]
   local top=132
   local visible=Forge.available(v)
   local y=306+visible*41+8
-  local parts,descs={},{}
+  local parts,suitLines,effectLines={},{},{}
   local endY=y-12
   if suit then
    local found={}
@@ -460,23 +459,25 @@ details=function(selected)
    for i=1,12 do if found[i] then parts[#parts+1]=i end end
    endY=y+71+#parts*25+18
    for i,tier in ipairs(suit.tiers)do
-    descs[i]=lines(cfg.passives[tier[2]].definitionCN,11)
-    endY=endY+23*#descs[i]+7
+    suitLines[i]=lines(cfg.passives[tier[2]].definitionCN,11)
+    endY=endY+23*#suitLines[i]+7
    end
   elseif row.season or row.effect>0 then
-   descs=lines((row.season and ("秘境灵韵 +"..(row.power+Forge.energy(v)).."\n") or "")..
+   effectLines=lines((row.season and ("秘境灵韵 +"..(row.power+Forge.energy(v)).."\n") or "")..
        (row.effect>0 and cfg.passives[row.effect].definitionCN or ""),10)
-   endY=y+43+27*#descs
+   endY=y+43+27*#effectLines
   end
-  local h=math.min(candidate and 960 or 1025,endY+(candidate and 106 or 22))
-  local panel=S.card(veil,x,top+h/2,302,h,nil,"jb_bg_01")
+  local h=math.min(actions and 960 or 1025,endY+(actions and 106 or 22))
+  local panel=S.card(veil,x,top+h/2,302,h,"spirit_detail_"..v.uid,"jb_bg_01")
   gear(panel,151,15,v,111)
   word(panel,candidate and "待装配" or "已装配",54,49,68,31,19,candidate and brown or active)
   glyph(panel,35,254,36,27)
   word(panel,v.locked and "已锁定" or "未锁定",254,61,68,24,16,brown)
-  tap(panel,"lock_"..v.uid,254,45,68,66,function()
-   commit({action="lock",uid=v.uid},function()details(selected)end)
-  end)
+  if not readOnly then
+   tap(panel,"lock_"..v.uid,254,45,68,66,function()
+    commit({action="lock",uid=v.uid},function()details(selected)end)
+   end)
+  end
   local name=Q.displayName(v)
   word(panel,V.palette[v.quality].name.."  "..name,151,96,264,42,27,suit and active or brown)
   S.art(panel,"df_ys_16",151,142,290,46)
@@ -507,7 +508,7 @@ details=function(selected)
    for j=1,3 do rect(panel,30+60.5*j,y+17,2,5,"#C2E1EF") end
   end
 
-  local bottom=h-(candidate and 99 or 25)
+  local bottom=h-(actions and 99 or 25)
   local body=panel
   if endY>bottom then
    local height=bottom-y+18
@@ -515,7 +516,7 @@ details=function(selected)
    body=list;y=18
   end
   if suit then
-   local n=c.counts[row.suit] or 0
+   local n=ctx.counts[row.suit] or 0
    heading(body,y,"套装效果",302)
    y=y+37
    local medallion=rect(body,58,y,32,32,"#EDF8FF","#365776",25)
@@ -523,7 +524,7 @@ details=function(selected)
    word(body,suit.nameCN.."套装  ("..n.."/"..suit.tiers[#suit.tiers][1]..")",166,y,204,36,22,active)
    y=y+34
    for _,i in ipairs(parts)do
-    local item=c.worn[i]
+    local item=ctx.worn[i]
     local on=item and cfg.items[item.id] and cfg.items[item.id].suit==row.suit
     if on then
      word(body,V.palette[item.quality].name,63,y,58,26,17,active)
@@ -534,7 +535,7 @@ details=function(selected)
    end
    rect(body,151,y-6,245,1.5,"#A4C4DC")
    y=y+18
-   for i,desc in ipairs(descs)do
+   for i,desc in ipairs(suitLines)do
     local goal=suit.tiers[i][1]
     word(body,goal.."件",46,y,44,28,18,n>=goal and active or muted)
     for _,line in ipairs(desc)do
@@ -543,12 +544,12 @@ details=function(selected)
     end
     y=y+7
    end
-  elseif row.season or row.effect>0 then
+  elseif #effectLines>0 then
    heading(body,y,"器灵效果",302)
-   for i,line in ipairs(descs)do word(body,line,151,y+13+i*27,244,30,20) end
+   for i,line in ipairs(effectLines)do word(body,line,151,y+13+i*27,244,30,20) end
   end
-  if candidate then
-   local ret=Q.returns(c.st,v)
+  if actions then
+   local ret=Q.returns(ctx.st,v)
    if ret then
     D.button(panel,"spirit_salvage","分解",86,h-62,true,function()salvage({v.uid},function()details(v.uid)end)end,true)
     badge(veil,x,top+h+36,290,53)
@@ -568,6 +569,28 @@ details=function(selected)
  if compare then card(189.5,prev,false) end
  card(compare and 530.5 or 360,v,v~=prev)
  word(veil,"点击空白处关闭",360,1214,325,50,23,white,"#311807")
+end
+
+details=function(selected)
+ local v=c.all[selected]
+ if not v then return end
+ local prev=c.worn[v.type]
+ if prev and not cfg.items[prev.id] then
+  c.opt.notify("请先在神通中卸下该部位的器灵");return
+ end
+ detailCards(c,screen(),v,false)
+end
+
+-- 领奖浮层由奖励队列管理，不占用洞府器灵页的上下文。
+function M.rewardDetail(opt,overlay,st,worn,piece)
+ local dialog=group(overlay)
+ overlay:SetStyle{backgroundColor={15,8,10,178}}
+ local watch=require("gameui_layout").watchViewport(function(w,h,area)
+  fitDialog(dialog,w,h-area.bottomInset)
+ end,true)
+ watch(true)
+ function overlay:Update() watch() end
+ detailCards({opt=opt,st=st,worn=worn,counts=Q.effects(worn)},dialog,piece,true)
 end
 
 local function confirm(title,desc,action,back,payment)
@@ -1103,7 +1126,7 @@ local function layout(root,body,footer,plate,bagp,fitBag,fusionFrame)
   bagp:SetStyle{height=478*1.5+delta}
   fitBag(delta)
   root.fitted=true
-  if c.overlay then fitDialog() end
+  if c.overlay then fitOverlay() end
  end,true)
  watch(true)
  local elapsed=0

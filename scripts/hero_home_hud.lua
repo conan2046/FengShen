@@ -2,7 +2,8 @@
 local UI=require("urhox-libs/UI")
 local Theme=require("urhox-libs/UI/Core/Theme")
 local GD=require("gamedata")
-local Cloud=require("cloudsave")
+---@type fun(): (integer|string)?
+local getUserId=require("cloudsave").GetUserId
 local Resources=require("hero_resources")
 local Attr=require("hero_attributes")
 local M={}
@@ -30,6 +31,21 @@ local function set(widget,text,n)
     widget:SetStyle{fontSize=n*unit}
     widget:SetText(text)
 end
+local function nicknameFor(rows,id)
+    if type(rows)=="table" then
+        for _,row in ipairs(rows) do
+            if type(row)=="table" and (tostring(row.userId)==tostring(id) or (#rows==1 and row.userId==nil)) then
+                local value=row.nickname
+                if type(value)=="string" and utf8.len(value) then
+                    value=value:gsub("　"," "):gsub("%s+"," "):gsub("%c",""):match("^%s*(.-)%s*$")
+                    if value~="" then return value end
+                end
+                return nil,"昵称为空或无效"
+            end
+        end
+    end
+    return nil,"未返回本账号资料"
+end
 local function identity(host,powerBar)
     local name=label(host,"home_nickname","",109,9,94,38,23,"#FFFCF2","left",ink)
     local face=Theme.FontFace(nil,"bold")
@@ -48,18 +64,66 @@ local function identity(host,powerBar)
         name:SetText(value)
         powerBar:SetStyle{left=(115+w)*1.5}
     end
-    show("新手封神助手")
-    local uid=Cloud.GetUserId()
-    if not uid or tostring(uid)=="0" or uid=="" or not GetUserNickname then return end
-    pcall(GetUserNickname,{userIds={uid},onError=function()end,onSuccess=function(rows)
-        local info=type(rows)=="table" and rows[1]
-        if not name.parent or type(info)~="table" then return end
-        if info.userId~=nil and tostring(info.userId)~=tostring(uid) then return end
-        local value=info.nickname
-        if type(value)~="string" or not utf8.len(value) then return end
-        value=value:gsub("　"," "):gsub("%s+"," "):gsub("%c",""):match("^%s*(.-)%s*$")
-        if value~="" then show(value) end
-    end})
+    local fallback="新手封神助手"
+    local uid,nickname,pending,recheck
+    local nextCheck,nextTry,attempt=0,0,0
+    local delays={1,3,8}
+    local function failed(reason)
+        print("[nick] 查询未完成",attempt,reason)
+        pending=nil
+        nextTry=time:GetElapsedTime()+(delays[attempt] or 10)
+    end
+    local function request(now)
+        recheck=false
+        attempt=attempt+1
+        local ticket={id=uid,deadline=now+6}
+        pending=ticket
+        print("[nick] 发起查询",attempt)
+        local function finish(rows,reason)
+            if pending~=ticket or not name.parent or not host.parent then return end
+            if tostring(getUserId())~=tostring(ticket.id) then
+                pending=nil
+                nextCheck=0
+                return
+            end
+            if reason then return failed(reason) end
+            local value,err=nicknameFor(rows,ticket.id)
+            if not value then return failed(err) end
+            pending,nickname=nil,value
+            show(value)
+            print("[nick] 已应用昵称")
+        end
+        local ok=pcall(GetUserNickname,{userIds={uid},onSuccess=finish,
+            onError=function(code) finish(nil,"接口错误 "..tostring(tonumber(code) or "unknown")) end})
+        if not ok then finish(nil,"调用异常") end
+    end
+    -- 首页与个人信息共用一次查询。只有打开面板时才能在自动重试用尽后补查。
+    local function read(open)
+        local now=time:GetElapsedTime()
+        if open or now>=nextCheck then
+            local id=getUserId()
+            if tostring(id)~=tostring(uid) then
+                uid,nickname,pending,recheck=id,nil,nil,false
+                attempt,nextTry=0,0
+                show(fallback)
+                if id and type(GetUserNickname)~="function" then print("[nick] 等待昵称接口") end
+            end
+            nextCheck=now+(nickname and 5 or 1)
+            if pending and now>=pending.deadline then failed("等待回调超时") end
+            if uid and not nickname and not pending then
+                if open then recheck=true end
+                if (recheck or attempt<=#delays) and now>=nextTry and type(GetUserNickname)=="function" then
+                    request(now)
+                end
+            end
+        end
+        return uid,nickname or fallback
+    end
+    show(fallback)
+    read(true)
+    if not uid then print("[nick] 等待登录") end
+    function name:Update() read(false) end
+    return read
 end
 local function wallet(root,go,bindPressFeedback)
     local fields={}
@@ -112,7 +176,7 @@ function M.build(stage,page,go,bindPressFeedback)
     box(profile,1,6,32,32,"#285554",16,"#FFE293")
     local level=label(profile,"home_level","",1,6,32,32,16,cream)
     local powerBar=require("hero_dialog").powerBadge(profile,314,18,210,"战力:","home_power")
-    identity(profile,powerBar)
+    local readIdentity=identity(profile,powerBar)
     local balance=wallet(profile,go,bindPressFeedback)
     local S=require("hero_scroll_skin")
     local navy="#234C73"
@@ -161,7 +225,7 @@ function M.build(stage,page,go,bindPressFeedback)
         for key,w in pairs(values) do set(w,GD.fmtNum(Attr.get(panel,key)),18) end
         previous=panel
     end
-    return profile,sync
+    return profile,sync,readIdentity
 end
 
 return M
