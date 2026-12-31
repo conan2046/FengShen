@@ -225,7 +225,6 @@ local function arenaFight(c,req)
     require("hero_rift_combat_ui").runWaves(c,req,{
         title="封神擂台",rival=rival.name,playerLabel=player.name.." · 战力 "..amount(player.power),
         prefix="arena",seconds=rule.seconds,actor={skills={active=player.battle.bar}},
-        initialSpeed=2,
         valid=function()return current==c and root==c.root end,
         modal=modal,dismiss=dismiss,abandon=function() abandon() end,defeat=abandon,
         fail=function(err)abandon("对战中断");error(err)end,

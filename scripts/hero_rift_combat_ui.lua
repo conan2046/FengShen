@@ -72,7 +72,7 @@ function M.new(c,req,opt)
     local function txt(parent,s,x,y,w,n,col)
         return D.word(parent,s,x,y,w,n*1.55,n*1.26,col or D.white,"#211725")
     end
-    local h={root=root,speed=opt.initialSpeed or 1}
+    local h={root=root,speed=2}
     local function caption(parent,s,x,y,w,n)
         return D.word(parent,s,x,y,w,n*1.55,n*1.26,D.ink,"#FFF4D9")
     end
