@@ -31,10 +31,16 @@ local function set(widget,text,n)
     widget:SetStyle{fontSize=n*unit}
     widget:SetText(text)
 end
-local function nicknameFor(rows,id)
+-- 登录 ID 是整数，昵称响应中的同一个 ID 可能是浮点数。长字符串 ID 不经浮点转换。
+local function accountKey(id)
+    if type(id)=="number" then return tostring(math.tointeger(id) or id) end
+    if type(id)=="string" then return id:match("^(%d+)%.0+$") or id end
+end
+local function nicknameFor(rows,key)
     if type(rows)=="table" then
+        if type(rows.nicknames)=="table" then rows=rows.nicknames end
         for _,row in ipairs(rows) do
-            if type(row)=="table" and (tostring(row.userId)==tostring(id) or (#rows==1 and row.userId==nil)) then
+            if type(row)=="table" and (accountKey(row.userId)==key or (#rows==1 and row.userId==nil)) then
                 local value=row.nickname
                 if type(value)=="string" and utf8.len(value) then
                     value=value:gsub("　"," "):gsub("%s+"," "):gsub("%c",""):match("^%s*(.-)%s*$")
@@ -43,6 +49,7 @@ local function nicknameFor(rows,id)
                 return nil,"昵称为空或无效"
             end
         end
+        if #rows>0 then return nil,"返回的账号 ID 不匹配" end
     end
     return nil,"未返回本账号资料"
 end
@@ -76,18 +83,18 @@ local function identity(host,powerBar)
     local function request(now)
         recheck=false
         attempt=attempt+1
-        local ticket={id=uid,deadline=now+6}
+        local ticket={key=accountKey(uid),deadline=now+6}
         pending=ticket
         print("[nick] 发起查询",attempt)
         local function finish(rows,reason)
             if pending~=ticket or not name.parent or not host.parent then return end
-            if tostring(getUserId())~=tostring(ticket.id) then
+            if accountKey(getUserId())~=ticket.key then
                 pending=nil
                 nextCheck=0
                 return
             end
             if reason then return failed(reason) end
-            local value,err=nicknameFor(rows,ticket.id)
+            local value,err=nicknameFor(rows,ticket.key)
             if not value then return failed(err) end
             pending,nickname=nil,value
             show(value)
@@ -102,7 +109,7 @@ local function identity(host,powerBar)
         local now=time:GetElapsedTime()
         if open or now>=nextCheck then
             local id=getUserId()
-            if tostring(id)~=tostring(uid) then
+            if accountKey(id)~=accountKey(uid) then
                 uid,nickname,pending,recheck=id,nil,nil,false
                 attempt,nextTry=0,0
                 show(fallback)
