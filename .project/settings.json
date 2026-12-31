@@ -25,7 +25,7 @@
   },
   "@runtime": {
     "multiplayer": {
-      "enabled": false,
+      "enabled": true,
       "max_players": 4,
       "background_match": false,
       "match_info": {
