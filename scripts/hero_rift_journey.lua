@@ -46,7 +46,10 @@ function M.new(gd,req)
     local cursor,resume=0,tonumber(log.frame)
     local j={frame=0}
     function j:check()
-        assert(main==gd.main and main.heroResources==source,"角色资源已变化，请重新进入秘境")
+        local live=main.heroResources
+        assert(main==gd.main and (live==source or Save.onlyOnlineTime(source,live)),
+            "角色资源已变化，请重新进入秘境")
+        source=live
     end
     function j:save()
         self:check()
@@ -71,7 +74,7 @@ function M.new(gd,req)
         self.frame=v.report.frames
         if kind=="frame" then
             if self.frame<resume then
-                if self.frame%240==0 then show("loading",v) end
+                if self.frame%240==0 then show("loading",v);self:check() end
                 return
             end
             if self.frame%90==0 and (self.frame>resume or not previous) then self:save() end

@@ -147,6 +147,13 @@ function M.prepareDrops(main,ids,now,day,before,preview)
     return convert(draft,true),result
 end
 
+-- 同日在线计时可以连续写入多次（例如玩家停在选门界面）。
+-- 只为这类写入保留相同标记，弱键不会持有历史存档，也不向存档添加字段。
+local clockGroup=setmetatable({},{__mode="k"})
+function M.onlyOnlineTime(before,after)
+    return clockGroup[before]~=nil and clockGroup[before]==clockGroup[after]
+end
+
 ---@return table section
 ---@return table receipt
 function M.prepare(main,kind,sequence,...)
@@ -187,6 +194,19 @@ function M.prepare(main,kind,sequence,...)
         nextState,receipt=R.settle(current,kind,sequence,...)
     end
     if receipt.duplicate then return main.heroResources,receipt end
-    return convert(nextState,true),receipt
+    local section=convert(nextState,true)
+    local req=(...)
+    local live=main.heroResources
+    if kind=="activity" and req.kind=="onlineTime" and current.manual.day==nextState.manual.day then
+        local group=clockGroup[live] or {}
+        clockGroup[live],clockGroup[section]=group,group
+    elseif kind=="gear" and req.action=="rift" and req.op=="challenge" and req.play
+        and live.sequence.activity~=section.sequence.activity then
+        -- 秘境每次从协程返回都核验资源来源。胜负结算只接回计时和序号，
+        -- 保留本局在神器降临、遗物奇遇等活动中增加的进度。
+        section.activity.online=live.activity.online
+        section.sequence.activity=live.sequence.activity
+    end
+    return section,receipt
 end
 return M
