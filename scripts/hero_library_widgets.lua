@@ -7,8 +7,7 @@ function W.image(p,key,x,y,w,h)
         backgroundFit="contain"},x,y,w,h or w)
 end
 -- 与战力条同一方式在控件中心镜像，左右共用图集帧。
-function W.cloud(p,x,y,w,h,mirror)
-    local node=W.art(p,"fx_cloud",x,y,w,h)
+local function mirrored(node,mirror)
     if mirror then
         local original=node.Render
         function node:Render(vg)
@@ -21,6 +20,14 @@ function W.cloud(p,x,y,w,h,mirror)
         end
     end
     return node
+end
+function W.cloud(p,x,y,w,h,mirror)
+    return mirrored(W.art(p,"fx_cloud",x,y,w,h),mirror)
+end
+function W.pageArrow(p,id,dir,x,y,fn)
+    local hit=W.tap(p,id,x,y,152,76,fn)
+    mirrored(W.image(hit,"page_arrow",76,38,24,30),dir>0)
+    return hit
 end
 function W.button(p,id,label,x,y,w,h,fn,style,video)
     local b=W.tap(p,id,x,y,w,h,fn)

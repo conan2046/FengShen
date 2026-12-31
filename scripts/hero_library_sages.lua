@@ -51,8 +51,8 @@ local function detail(v,pos,story)
     W.text(card,s.name,306,106,361,30,W.gold)
     W.art(card,"fx_ring",306,213,161)
     W.art(card,book(s),306,213,149)
-    if pos>1 then W.button(card,"prev","上一位",93,205,122,53,function()turn(-1)end,"pale") end
-    if v.order[pos+1] then W.button(card,"next","下一位",519,205,122,53,function()turn(1)end,"pale") end
+    if pos>1 then W.pageArrow(card,"prev",-1,80,213,function()turn(-1)end) end
+    if v.order[pos+1] then W.pageArrow(card,"next",1,532,213,function()turn(1)end) end
     local function attributes()
         local a=L.bonus(s,f and f.level or 0)
         local rows={}
@@ -202,8 +202,8 @@ function M.show(v,p)
         W.tap(p,"sage"..s.id,x,y,196,269,function()v.slot,v.mode=1,nil;detail(v,pos)end)
     end
     W.text(p,v.pageNo.." / "..pages,360,1142,160,22,W.gold)
-    if v.pageNo>1 then W.button(p,"page_prev","上一页",180,1142,144,55,function()v.pageNo=v.pageNo-1;v.draw()end,"pale") end
-    if v.pageNo<pages then W.button(p,"page_next","下一页",540,1142,144,55,function()v.pageNo=v.pageNo+1;v.draw()end,"pale") end
+    if v.pageNo>1 then W.pageArrow(p,"page_prev",-1,180,1142,function()v.pageNo=v.pageNo-1;v.draw()end) end
+    if v.pageNo<pages then W.pageArrow(p,"page_next",1,540,1142,function()v.pageNo=v.pageNo+1;v.draw()end) end
 end
 M.detail=detail
 return M
