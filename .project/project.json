@@ -83,7 +83,5 @@
     },
     "pending": {},
     "baseGameplayDemoVideoId": 6411280
-  },
-  "entry@client": "main.lua",
-  "entry@server": "network/Server.lua"
+  }
 }
