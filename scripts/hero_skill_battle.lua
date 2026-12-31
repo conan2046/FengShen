@@ -61,6 +61,10 @@ local function enemyBase(m,core)
 end
 -- 取造成异常的一方的在场光环，临时叠加在受影响单位上，不回写双方快照。
 function M.affected(m,core,base)
+    if m.guardBoostTo and core.time<m.guardBoostTo then
+        local scale=require("hero_rift_config").guardBuffs[225100].mods[1][3][4]
+        base=Proc.delta(base,4,math.floor(A.get(base,4)*scale/10000+.5))
+    end
     if (m.spiritWoundTo or 0)>core.time then
         base=Proc.delta(base,54,Rules[16001].mods[1][2]*m.spiritWound)
     end

@@ -89,7 +89,7 @@ function M.newField(st,panel,seed,pets)
     rt:Begin()
     return core,rt
 end
-function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets,oldWaves)
+function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets,oldWaves,oldBoss)
     local row=activity and {mobTime=activity.seconds,mobScale=activity.scale,bossScale=activity.scale,
         mobAttrs=activity.attrs or {},bossAttrs=activity.attrs or {}} or assert(cfg.rooms[floor.id])
     local core,rt=M.newField(st,activity and activity.panel,seed,pets or activity and activity.pets)
@@ -102,8 +102,9 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets,oldWave
     end
     if activity and activity.setup then activity.setup(view) end
     local stop=row.mobTime
-    local function fight(index,map,ids,confirm,target,waves)
+    local function fight(index,map,ids,confirm,target,waves,guardGroup)
         local boss=not map
+        local guard=guardGroup and require("hero_rift_guard")
         if activity and activity.perWave then
             stop=core.time+activity.seconds
             report.bossKilled=false
@@ -123,7 +124,7 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets,oldWave
         local crowd=waves or activity and activity.crowd
         local function add(id,extra)
             local i=#core.monsters+1
-            local m=monster(id,i,row,boss,activity)
+            local m=monster(id,i,row,boss and (not guard or roles[id].kind==4),activity)
             core.monsters[i]=m
             m._crowdExtra=extra
             if activity and activity.reinforce then
@@ -132,6 +133,7 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets,oldWave
             end
             if core.abyss then core.riftAffixes.reinforce(core,m)
             elseif core.riftAffixes then core.riftAffixes.spawn(core,m,cfg.monsters[id].kind) end
+            if guard then guard.bind(core,m,roles[id].kind) end
             if activity and activity.initMonster then activity.initMonster(m) end
         end
         local nextAt=room.start
@@ -152,8 +154,15 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets,oldWave
                 nextAt=nextAt+map.waveMs[math.min(room.waves+1,#map.waveMs)]/1000
             end
         end
-        rt.riftFormation=crowd and (waves or #ids>1 or activity and activity.reinforce) and rt.rules.roomCrowd
+        rt.riftFormation=(guard or crowd and (waves or #ids>1 or activity and activity.reinforce)) and rt.rules.roomCrowd
         rt.reinforceOffset=nil
+        if guard then
+            core.riftGuard={buffs={},zones={},summon=function(gid)
+                local first=#core.monsters+1
+                for _,mid in ipairs(guardGroup(gid)) do add(mid) end
+                rt:spawnCurrentWave(first)
+            end}
+        end
         populate(ids)
         if activity and activity.abyssTags and not core.abyss then
             require("hero_abyss_affix").install(core,floor,seed,activity.abyssTags)
@@ -162,6 +171,7 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets,oldWave
         function core:afterKill(m)
             assert(not m.alive and not m.riftCounted)
             m.riftCounted=true
+            if guard and m.tier=="boss" then room.bossKilled=true end
             if activity and m.tier=="boss" then
                 if activity.bossGoal then report.bossKilled=true
                 elseif activity.reinforce then core.waveType="normal" end
@@ -180,12 +190,12 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets,oldWave
         rt._waveCount=core.wave
         rt:spawnCurrentWave()
         local elapsed=0
-        while rt.state=="combat" and core.player.hp>0 and not report.bossKilled and core.time<stop-1e-8 do
+        while rt.state=="combat" and core.player.hp>0 and not report.bossKilled and not room.bossKilled and core.time<stop-1e-8 do
             if play then play("frame",view) end
             if activity and activity.tick then activity.tick(view) end
-            if core.player.hp<=0 or report.bossKilled then break end
+            if core.player.hp<=0 or report.bossKilled or room.bossKilled then break end
             rt:updateStep(math.min(1/30,stop-core.time))
-            if core.riftAffixes then core.riftAffixes.tick(core) end
+            if core.riftAffixes and not room.bossKilled then core.riftAffixes.tick(core) end
             report.frames=report.frames+1
             if rt.riftPending and not report.bossKilled and core.player.hp>0 and core.time<stop-1e-8 then
                 local more
@@ -216,6 +226,10 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets,oldWave
         end
         room.hpOut,room.finish,room.souls=core.player.hp,core.time,report.souls
         local cleared=dead==#core.monsters and not rt.riftPending
+        if guard then
+            cleared=room.bossKilled
+            guard.finish(core,rt)
+        end
         if activity and activity.bossGoal then cleared=report.bossKilled end
         if core.player.hp<=0 or not cleared then
             report.reason=core.player.hp<=0 and "战败" or "超时"
@@ -243,7 +257,7 @@ function M.run(st,floor,seed,progress,play,hunt,bag,activity,legacy,pets,oldWave
         end
     end
     if activity then return activity.run(fight,report),nil,nil,report end
-    local kills,doors,souls=route(floor,seed,fight,play and choose,play and cleared,oldWaves or legacy)
+    local kills,doors,souls=route(floor,seed,fight,play and choose,play and cleared,oldWaves or legacy,oldBoss)
     if kills and hunt then
         local target=hunt()
         if target then

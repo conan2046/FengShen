@@ -355,7 +355,10 @@ function M.new(c,req,opt)
             elseif kind=="frame" then
                 for _,enemy in ipairs(core.monsters) do
                     local a=enemy.alive and enemy.riftAffix
-                    if a and a.label then label=a.label;break end
+                    if a and a.label then
+                        if not core.riftGuard or enemy.tier=="boss" then label=a.label;break end
+                        if label=="" then label=a.label end
+                    end
                 end
             end
             if lastTraits~=label then traits:SetText(label);lastTraits=label end

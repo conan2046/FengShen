@@ -51,10 +51,16 @@ local function variant(rng,group)
     return pick(rng,cfg.enemies[group].pool,function(r)return r[1] end)[2]
 end
 
-return function(floor,seed,fight,choose,cleared,old)
+return function(floor,seed,fight,choose,cleared,old,oldBoss)
     local doors,kills,souls={}, {},0
     local route,rng=random(seed),random(seed)
     local prev
+    local value={}
+    local function confirm(mid)
+        kills[#kills+1]=mid
+        souls=souls+(value[mid] or value[cfg.monsters[mid].kind] or 0)
+        return souls
+    end
     local i=0
     while souls<floor.souls do
         i=i+1
@@ -71,13 +77,8 @@ return function(floor,seed,fight,choose,cleared,old)
             elseif right.stars>left.stars then map,prev=right,b end
             doors[#doors+1]=map.stars
         end
-        local value={}
+        value={}
         for _,r in ipairs(map.soulsByType) do value[r[1]]=r[2] end
-        local function confirm(mid)
-            kills[#kills+1]=mid
-            souls=souls+(value[mid] or value[cfg.monsters[mid].kind] or 0)
-            return souls
-        end
         if old then
             for _,group in ipairs(map.waves) do
                 if souls>=floor.souls then break end
@@ -98,6 +99,17 @@ return function(floor,seed,fight,choose,cleared,old)
             end
         end
         if cleared then cleared(i,map) end
+    end
+    if not old and not oldBoss then
+        local function group(id) return rollWave(rng,variant(rng,id)) end
+        local ids=group(cfg.guards[floor.season+1].enemyGroup)
+        -- 沿用末房魂值表。随从和召唤物只在实际击杀时登记，不预发。
+        if fight then
+            if not fight(i+1,nil,ids,confirm,nil,nil,group) then return nil,doors,souls end
+        else
+            for _,id in ipairs(ids) do confirm(id) end
+        end
+        return kills,doors,souls
     end
     if fight then
         if not fight(i+1,nil,{floor.boss},function(mid)

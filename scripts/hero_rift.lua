@@ -299,7 +299,7 @@ local function challenge(st,req,v,change,pets)
     local report
     events.kills,events.doors,events.souls,report=require("hero_rift_rooms").run(
         actor,floor,seed,req.progress,req.play,not v.normal and meet,bag,nil,active and not active.affixVersion,pets,
-        active and not active.waveVersion)
+        active and not active.waveVersion,active and not active.bossVersion)
     if not events.kills then return st,{failed=true,report=report} end
     costs[#costs+1]={itemId=v.ticket,count=count}
     if v.normal then r.normal=math.max(floor.level,r.normal)

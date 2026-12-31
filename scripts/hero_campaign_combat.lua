@@ -83,6 +83,7 @@ function M.populate(core,monsters,first)
 end
 
 function M.limitDamage(m,damage,t)
+    if m.campaign.guard then return m.campaign.guard.absorb(m,damage,t) end
     local hp=m.campaign.protection
     if not hp then return damage end
     local log=m.hpWindow or {}
@@ -98,8 +99,8 @@ function M.limitDamage(m,damage,t)
 end
 
 -- g.ai.role.skill.release 只为配置了 hitBack 的命中创建位移。
-function M.push(core,target,source,eid)
-    local fx=cfg.effects[eid]
+function M.push(core,target,source,eid,override)
+    local fx=override or cfg.effects[eid]
     if not fx or fx.hitBack[1]==0 or target.hp<=0 then return end
     local toHero=target.__isPlayer
     local p=toHero and source and source.campaign or target.campaign
@@ -113,7 +114,8 @@ function M.push(core,target,source,eid)
     local d=hi and X.round(lo+core.rng:float()*(hi-lo)) or lo
     if weight>other then d=d*math.max(cfg.rules[1].minMassPercent/100,other/weight) end
     if v[idx-1]==1 then d=-d end
-    target.campaignPush={left=timing.pushDistance(a,d),speed=v[idx]}
+    if v[idx]<0 then d=-d end
+    target.campaignPush={left=timing.pushDistance(a,d),speed=math.abs(v[idx])}
 end
 
 function M.move(rt,m,dt)
@@ -132,17 +134,17 @@ end
 
 function M.setup(m)
     local rt=m.rt
-    local skill=cfg.skills[m.campaign.role.skills[1]]
+    local skill=(m.campaign.skills or cfg.skills)[m.campaign.role.skills[1]]
     rt.atkCd=skill.cd/1000
-    rt.atkTimer=skill.start/1000
+    rt.atkTimer=m.campaign.guard and 0 or skill.start/1000
     rt.walkSpeed=m.spd
     rt.skill,rt.skillTimer=nil,nil
     rt.reach=skill.reach
 end
 
 local elements={[4]="EleFire",[5]="EleIce",[6]="EleThunder"}
-local function impact(core,m,id,eid)
-    local fx=cfg.effects[eid]
+local function impact(core,m,id,eid,override,layers)
+    local fx=override or cfg.effects[eid]
     if not fx then return end
     local art=require("hero_skill_battle")
     local a=art.enemy(m,core)
@@ -154,24 +156,33 @@ local function impact(core,m,id,eid)
         return f
     end
     for _,v in ipairs(fx.damages) do
-        if core.player.hp<=0 or not m.alive then return end
+        if core.player.hp<=0 or not m.alive and not (override and v[1]==5) then return end
         local c={kind=v[1]==5 and "HurtDot" or "HurtSkill",skill=id,level=1,scale=v[2],
             element=elements[v[3]] or "Phy",critType="critDef",hitType="dodge",effectId=eid,resolved=true,trueHit=true}
+        if override then
+            if v[3]==3 then c.element="Ele" end
+            c.hitType=v[4]==1 and "sure" or "dodge"
+            c.critType=v[5]==0 and "no" or "critSkillDef"
+            c.guardEffect=fx
+            c.layers,c.multLayer=layers,layers and layers>1
+        end
         if not D.hit(a,b,c,random) then
             core:emit("onUnitDodge",core.player)
             art.onDodge(core)
             return
         end
-        c.critical=v[1]~=5 and D.crit(a,b,c,random)
-        local result=D.direct(a,b,c,random)
+        c.critical=(override~=nil or v[1]~=5) and D.crit(a,b,c,random)
+        local result=(override and v[1]==5 and D.dot or D.direct)(a,b,c,random)
         c.blocked,c.crit=result.blocked,c.critical
         local damage=art.receive(core,m,result.totalHurt*(1-(m.attackDown or 0)),c)
         if not c.dodged then
             core:applyDamage(core.player,damage,m.name,false,m,c.critical,c)
             core:emit("onAttackImpact",m,core.player,c.critical)
-        end
+        elseif override then return false end
     end
+    return true
 end
+M.impact=impact
 
 function M.tick(core,m)
     if m.triggerAt and core.time>=m.triggerAt then
@@ -181,7 +192,8 @@ function M.tick(core,m)
     end
     while m.nextHits[1] and m.nextHits[1][1]<=core.time and m.alive and core.player.hp>0 do
         local hit=table.remove(m.nextHits,1)
-        impact(core,m,hit[2],hit[3])
+        if m.campaign.guard then m.campaign.guard.hit(core,m,hit[2],hit[3])
+        else impact(core,m,hit[2],hit[3]) end
     end
 end
 
@@ -189,26 +201,35 @@ function M.cast(core,m)
     local t=core.time
     if core.player.hp<=0 or (m.busy or 0)>t then return end
     local ids=m.campaign.role.skills
+    local guard=m.campaign.guard
     for i=#ids,1,-1 do
         local sid=ids[i]
-        local skill=cfg.skills[sid]
-        if m.ready[i]<=t and #skill.frames>0 then
+        local skill=(m.campaign.skills or cfg.skills)[sid]
+        if m.ready[i]<=t and #skill.frames>0 and (not guard or guard.inRange(core,m,skill)) then
             local frame=skill.frames[1]
-            if #skill.frames>1 then
+            if guard then frame=choose(skill.frames,core.riftRandom,1)
+            elseif #skill.frames>1 then
                 local r=core.rng:float()*100
                 for _,v in ipairs(skill.frames) do
                     r=r-v[1]
                     if r<=0 then frame=v;break end
                 end
             end
-            if #frame[3]>0 then
-                local rate=math.max(.1,1+A.get(m.heroPanel,42)/10000)
-                m.ready[i]=t+skill.cd/(1000*math.max(.1,1+A.get(m.heroPanel,44)/10000))
+            if #frame[3]>0 or guard then
+                local rate
+                if guard then
+                    rate=math.max(.1,timing.castStep(m.heroPanel,skill,1000)/1000)
+                    m.ready[i]=t+timing.cooldown(m.heroPanel,skill)/1000
+                else
+                    rate=math.max(.1,1+A.get(m.heroPanel,42)/10000)
+                    m.ready[i]=t+skill.cd/(1000*math.max(.1,1+A.get(m.heroPanel,44)/10000))
+                end
                 m.busy=t+frame[2]/(1000*rate)
                 m.rt.atkTimer=math.max(0,math.min(table.unpack(m.ready))-t,m.busy-t)
                 if i>1 then core:emit("onBossSkill",m,{skill=sid}) end
                 core:emit("onUnitAttackStart",m)
                 if not require("hero_skill_battle").intercept(core,m) then
+                    if guard then guard.motion(core,m,frame[4],rate) end
                     for _,hit in ipairs(frame[3]) do
                         m.nextHits[#m.nextHits+1]={t+hit[1]/(1000*rate),sid,hit[2]}
                     end

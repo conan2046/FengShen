@@ -46,13 +46,118 @@ SCHEMA = {
     "怪物词缀":"id nameCN sort tone ms duration stacks radius params definitionCN",
     "词缀池":"id groups",
     "魔钥宝箱":"id points maxPoints exchangeFee quality",
+    "守关编队":"id enemyGroup",
+    "守关角色":"id mass ignore skills",
+    "守关技能":"id cd start reach frames",
+    "守关效果":"id hitBack damages target radius requires actions",
+    "守关状态":"id ms stacks state mods shield bleed triggers",
+    "守关区域":"id ms radius triggers",
 }
 ARRAYS = set(("groups goal route monsterDrops guarantee maps soulsByType waves waveMs pool costs levels autoPowerLevels materials "
               "machines monsterIds specials maxEntry activities unlock recycle attrs cost elements primary secondary values score "
               "perks starts ends limited packs rates vipPacks vipRates tiers buffs mods params actions mobScale bossScale mobAttrs bossAttrs").split())
+ARRAYS.update("skills frames hitBack damages state shield bleed triggers".split())
 TEXT = set("name nameCN definitionCN title story client cloudKey powerKey tip".split())
 KEYS = ("season tasks floors gifts vault hunts quests groups maps enemies monsters marks energy spirits order "
         "loot capacity markLevels entries resonance cards events cardDrops cardLimits sets passives combat effects injury markSkills rooms zones altars perfect huntCards affixes affixPools keyBoxes").split()
+
+
+KEYS.extend("guards guardRoles guardSkills guardEffects guardBuffs guardAreas".split())
+
+
+def guard_data(tables,rows,war,enemies,groups):
+    def index(k):
+        return {r[0]:{f["k"]:r[f["s"]] for f in war[k]["key"]} for r in war[k]["data"]}
+    skill,action,bullet,effect,buff,area=map(index,("gSkill","gSkillAction","gBullet","gSkillEffect","gSkillBuff","gSkillContinue"))
+    roles={r[0]:r for r in rows("role")}
+    language={r[0]:r[1] for r in rows("languageText")}
+    phys=war["warConfig"]["data"]
+    mass=roles[100][17]
+    pending=set()
+    for s,key in enumerate(("tRift","seasonRift")):
+        gid,={r[14] for r in rows(key) if r[1]==s}
+        tables["守关编队"].append([s+1,gid])
+        pending.add(gid)
+    # 从楼层敌群追到召唤物、子弹、持续区域和状态的后续伤害。
+    seen=set()
+    def add_effect(eid):
+        if eid in seen:
+            return
+        seen.add(eid)
+        fx=effect[eid]
+        damage,actions=[],[]
+        for e in fx["effect"]:
+            tag=e[0]
+            if tag in (3,5):
+                require(fx["hit"] in ([1],[4]) and fx["crit"] in ([0],[6]),f"守关命中或暴击模式变化 {eid}")
+                damage.append([tag,e[2],e[3],fx["hit"][0],fx["crit"][0]])
+            elif tag==30:
+                pending.add(e[2][3])
+                actions.append([tag,e[2][3]])
+            elif tag==11:
+                require(e[3]==6,"守关回复属性已变")
+                actions.append([tag,e[7][3]])
+            elif tag==44:
+                # g.ai.role.collision 的击飞时长。当前技能均低于高度上限，单位转为毫秒。
+                speed=phys["flyBaseSpeed"]*(phys["flyMass"]+3)/(phys["flyMass"]+mass)*e[3]/10000
+                require(speed**2<=2*phys["flyAccVector"]*phys["flyYMax"],"击飞达到高度上限")
+                actions.append([tag,round(2000*speed/phys["flyAccVector"])])
+            elif tag in (45,47):
+                bid=e[2]
+                actions.append([tag,bid,e[3]])
+                if tag==45 and not any(v[0]==bid for v in tables["守关状态"]):
+                    b=buff[bid]
+                    if bid==231100 and b["shield"]==[0]:
+                        # 原表该增益只有特效，单机按原说明补 20% 自身血量护盾。
+                        require("吸收20%最大生命值" in language[b["describe"]],"守关护盾描述变化")
+                        b["shield"]=[3,6,0,0,0,[0,0,0,2000]]
+                    ticks=[[t[5],sub] for t in b["trigger"] for sub in t[2]]
+                    tables["守关状态"].append([bid,b["time"][0],b["overlap"][1],b["state"],b["atr"],b["shield"],b["bleed"],ticks])
+                    for _,sub in ticks:
+                        add_effect(sub)
+            elif tag==57:
+                z=area[e[2]]
+                ticks=[[t[1],t[7],t[2],sub] for t in z["trigger"] for sub in t[6]]
+                tables["守关区域"].append([e[2],z["time"],z["range"][2],ticks])
+                actions.append([tag,e[2]])
+                for *_,sub in ticks:
+                    add_effect(sub)
+            else:
+                raise ValueError(f"未接入守关效果 {eid} {tag}")
+        ref=fx["targetRef"][0]
+        condition=fx["filter"]
+        require(not condition or condition==[[11,507000,"=",1,0]],"守关条件变化")
+        tables["守关效果"].append([eid,fx["hitBack"],damage,ref[0],ref[5][3] if ref[0]==11 else 0,
+                                  condition[0][1] if condition else 0,actions])
+    done,mids,sids=set(),set(),set()
+    while pending-done:
+        gid=min(pending-done)
+        done.add(gid)
+        groups.add(gid)
+        for mid in sorted({mid for _,spawns in enemies[gid] for spawn in spawns for mid in spawn[1][::3]}-mids):
+            mids.add(mid)
+            r=roles[mid]
+            ids=[v[0] for v in r[14]]
+            require(ids and not r[15] and all(v[1:]==[1,1] for v in r[14]),f"守关角色技能变化 {mid}")
+            tables["守关角色"].append([mid,r[17],r[18],ids])
+            for sid in sorted(set(ids)-sids):
+                sids.add(sid)
+                sk=skill[sid]
+                frames=[]
+                for weight,_,aid,*_ in sk["actionList"]:
+                    a=action[aid]
+                    hits=[]
+                    for ms,_,_,node,*_ in a["time"]:
+                        kind,ref=node[:2]
+                        require(kind in (0,1),f"守关动作变化 {aid}")
+                        for eid in (bullet[ref]["effectHit"] if kind else [ref]):
+                            add_effect(eid)
+                            hits.append([ms,eid])
+                    frames.append([weight,a["timeSkill"],hits,a["move"]])
+                tables["守关技能"].append([sid,sk["cd"],sk["cdStart"],sk["range"][1],frames])
+    for k in tables:
+        if k.startswith("守关"):
+            tables[k].sort()
 
 
 def affix_data(rows,war):
@@ -174,6 +279,8 @@ def snapshot(resources):
                 t[2] if t[0]!=10 else 0,t[3] if t[0]==11 else 0,t[3] if t[0]==12 else 0,t[3 if t[0]==10 else 5]])
     groups={gid for row in tables["地图"] for gid in row[3]}
     groups.update(row[1] for row in tables["猎物"])
+    war=read("war-config")["lib"]
+    guard_data(tables,rows,war,enemies,groups)
     tables["敌群"]=[[gid,enemies[gid]] for gid in sorted(groups) if gid in enemies]
     monsters={mid for _,entries in tables["敌群"] for _,spawns in entries for spawn in spawns for mid in spawn[1][::3]}
     monsters.update(r[7] for r in tables["楼层"])
@@ -205,7 +312,6 @@ def snapshot(resources):
                        [] if r[34] else r[10],r[9],r[32],r[9] if r[8] else 0,
                        tiers[0][1] if tiers and not r[8] else 0,0 if r[35] else r[40]])
     tables["赛季套装"]=[[k,SUIT_NAMES[k],suits[k][2],v] for k,v in glyphs.items()]
-    war=read("war-config")["lib"]
     buffs={r[0]:r for r in war["gSkillBuff"]["data"]}
     altar_fx={r[0]:r for r in war["gSkillEffect"]["data"]}
     names={r[0]:r[1] for r in rows("warMachine")}
@@ -391,6 +497,36 @@ def natural_perfect(tables):
 
 def render(tables):
     enemies=dict(tables["敌群"])
+    roles={r[0]:r[3] for r in tables["守关角色"]}
+    kinds={r[0]:r[1] for r in tables["怪物"]}
+    skills={r[0] for r in tables["守关技能"]}
+    effects={r[0] for r in tables["守关效果"]}
+    require(dict(tables["守关编队"])=={1:50000,2:50004},"守关编队缺失")
+    for _,gid in tables["守关编队"]:
+        for _,spawns in enemies[gid]:
+            bosses=0
+            for count,pool,*hi in spawns:
+                require(set(pool[::3])<=roles.keys(),f"缺少守关角色 {gid}")
+                flags={kinds[mid]==4 for mid in pool[::3]}
+                require(len(flags)==1 and (False in flags or not hi),"首领数量变化")
+                if True in flags:
+                    bosses+=count
+            require(bosses==1,"守关必须有一位首领")
+    require(all(ids and set(ids)<=skills for ids in roles.values()),"缺少守关技能")
+    for sid,cd,start,reach,frames in tables["守关技能"]:
+        require(cd>=0 and start>=0 and reach>0 and frames and all(w>0 and ms>0 and
+                all(e in effects for _,e in hits) for w,ms,hits,_ in frames),f"守关技能错误 {sid}")
+    buffs={r[0] for r in tables["守关状态"]}
+    areas={r[0] for r in tables["守关区域"]}
+    for eid,_,damage,_,_,condition,actions in tables["守关效果"]:
+        require(not condition or condition in buffs,f"守关效果前置状态缺失 {eid}")
+        require(all(hit in (1,4) and crit in (0,6) for _,_,_,hit,crit in damage),f"无效伤害模式 {eid}")
+        for tag,key,*_ in actions:
+            require(tag in (11,44) or tag in (45,47) and key in buffs or tag==57 and key in areas
+                    or tag==30 and key in enemies and all(mid in roles for _,sp in enemies[key]
+                    for v in sp for mid in v[1][::3]),f"守关动作缺失 {eid}/{tag}")
+    for tab in ("守关状态","守关区域"):
+        require(all(tick[-1] in effects for row in tables[tab] for tick in row[-1]),tab+"后续效果缺失")
     for row in tables["地图"]:
         require(row[3] and all(g in enemies for g in row[3]) and row[9] and row[9][0]==0
                 and all(type(ms) is int and ms>=0 for ms in row[9]),f"秘境地图 {row[0]} 刷怪配置无效")

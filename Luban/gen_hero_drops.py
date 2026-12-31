@@ -36,6 +36,14 @@ def arena_stones(rows):
     return rows
 
 
+def rift_mythic(rows):
+    # 蚀梦 256 层起的独立加抽组。只补抽数，不改变组概率、候选和其他空抽数表。
+    for row in rows:
+        if 395001 <= row[0] <= 395011 and not row[7]:
+            row[7] = [[1, 100]]
+    return rows
+
+
 def snapshot(resources):
     def read(index):
         with gzip.open(resources / FILES[index], "rt", encoding="utf-8") as f:
@@ -47,7 +55,7 @@ def snapshot(resources):
                 f"{table} 结构变化")
         return list({r[0]: r for r in base["data"] + read(index + 1)["data"][table]}.values())
 
-    return {"掉落组": arena_stones(merged(0, "warFalling", "掉落组")),
+    return {"掉落组": rift_mythic(arena_stones(merged(0, "warFalling", "掉落组"))),
             "掉落内容": merged(2, "tWarFallingContent", "掉落内容"),
             "版本": [[p, hashlib.sha256((resources / p).read_bytes()).hexdigest().upper()] for p in FILES]}
 
@@ -61,6 +69,9 @@ def numeric_array(values):
 
 
 def render(tables):
+    extra = {r[0]: r for r in tables["掉落组"] if 395001 <= r[0] <= 395011}
+    require(len(extra) == 11 and all(r[7] == [[1, 100]] and r[12] for r in extra.values()),
+            "蚀梦额外神话铭印缺少单抽或候选组")
     from hero_single_job import GIFT_GROUPS, excluded_items
     excluded = excluded_items()
     # 仅这四列包含物品，位置分别为固定项第二列和随机项第三列。

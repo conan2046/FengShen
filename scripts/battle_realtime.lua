@@ -157,6 +157,10 @@ end
 function M:knockback(target, damage, context, source)
     if self.state ~= 'combat' or not target or not damage or damage <= 0 then return end
     local now = self.core.time or 0
+    if target.__isPlayer and context and context.guardEffect then
+        require("hero_campaign_combat").push(self.core,target,source,context.effectId,context.guardEffect)
+        return
+    end
     if self.core.heroGear and self.core.heroGear.combatRoom then
         if context and context.effectId then
             require("hero_campaign_combat").push(self.core,target,source,context.effectId)
@@ -335,7 +339,7 @@ function M:spawnCurrentWave(first)
             laneTargetY = -40+groundOffset,
         }
     end
-    if core.heroGear and core.heroGear.combatRoom then
+    if core.riftGuard or core.heroGear and core.heroGear.combatRoom then
         for i=first or 1,#mons do require("hero_campaign_combat").setup(mons[i]) end
     end
     if rates then self:updateSwordTargetLanes(0) end
@@ -839,6 +843,7 @@ function M:updateStep(dt)
     -- “回合计”的数值（buff 到期、宝石支援冷却、波内延迟）由此获得秒制语义。
     -- 技能 CD 不在此递减：改由 refreshCdChannel 用「到期时刻」独立通道权威维护。
     core.time = (core.time or 0) + dt
+    if core.riftGuard then require("hero_rift_guard").tick(core,self,dt) end
     local newRound = math.floor(core.time / RULES.secondPerRound)
     if newRound ~= (core.round or 0) then
         core.round = newRound
@@ -976,7 +981,7 @@ function M:updateCombat(dt)
             if m.seal or m.energyDownTo or m.petWeakTo then EnemyEffects.update(m,core.time) end
             local stop = m.rt.ranged and m ~= frontRanged and RULES.rangedStopGap or RULES.engageGap
             stop=m.rt.reach or stop*(m.rt.bodyScale or 1)
-            local pushed=m.campaign and require("hero_campaign_combat").move(self,m,dt)
+            local pushed=m.guardMoving or m.campaign and require("hero_campaign_combat").move(self,m,dt)
             m.rt.stopGap = stop
             if not pushed and (m.heroStun or 0)<=core.time and (m.rt.wx - self.distance > stop or not canReach(m.rt,self.distance)) then
                 if m.rt.wx - self.distance > stop then
@@ -1008,7 +1013,8 @@ function M:updateCombat(dt)
     end
     if winding and not self.casting then self.playerAtkTimer=math.max(0,self.playerAtkTimer-dt) end
     -- 2) 主角行动（技能施法和普攻前摇期间暂停）。
-    if (core.abyssStun or 0)<=core.time and not self.casting and not winding and #self.swords.windups==0 then
+    if (core.abyssStun or 0)<=core.time and (core.riftStun or 0)<=core.time
+        and not self.casting and not winding and #self.swords.windups==0 then
         local ps = core.player
         if ps and ps.hp > 0 then
             -- 血线治疗与普通冷却同时就绪时，先排入治疗；已开始的施法不被打断。
@@ -1037,10 +1043,11 @@ function M:updateCombat(dt)
     -- 3) 每只进入射程的怪独立出手打主角：计时器只被该怪自己的 atkCd 复位，
     --    不在 casting 块内、不读玩家任何计时字段 → 与玩家并行判定。
     --    未交战（还在行进）的怪同样持续充能，进入射程时可能立刻出手。
-    local capped = core.run.mode=='main' and #core.monsters>6
+    local capped = not core.riftGuard and core.run.mode=='main' and #core.monsters>6
     local available, waiting = RULES.crowd.maxAttackers, nil
     for _, m in ipairs(core.monsters) do
         if m.alive and m.rt then
+            if core.riftGuard and not core.riftGuard.boss.alive then return end
             if m.campaign then
                 require("hero_campaign_combat").tick(core,m)
                 if core.state=="dead" then return end
