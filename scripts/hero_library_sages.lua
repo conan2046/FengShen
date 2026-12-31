@@ -1,3 +1,4 @@
+local UI=require("urhox-libs/UI")
 local W=require("hero_library_widgets")
 local D=require("hero_dialog")
 local L=require("hero_library")
@@ -168,25 +169,17 @@ local function detail(v,pos,story)
     end,f.level>f.claimed and "gold" or "off")
     if f.level>f.claimed then W.dot(card,551,707) end
 end
-function M.show(v,p)
-    local total=0
-    for _,f in pairs(v.p.friends) do total=total+f.level end
-    require("hero_realm_skin").titlePlate(p,"总好感等级  "..total,360,153,356,32)
-    if L.privilege(v.st,36)>0 then
-        W.button(p,"packet",v.packet and "每日红包" or "今日已领",613,153,143,53,function()
-            if not v.packet then return v.warn("今日已领取，明日再来") end
-            v.commit({op="packet"})
-        end,v.packet and "gold" or "off")
-        if v.packet then W.dot(p,676,130) end
-    end
-    W.text(p,"赠礼提升好感，领取仙师回礼",360,212,510,20,W.paper,W.ink)
-    local pages=(#v.order+8)//9
-    for i=1,9 do
-        local pos=(v.pageNo-1)*9+i
+local rowHeight=291
+local function sageRow(v,cell,first)
+    if cell.row then cell.row:Destroy() end
+    local p=D.put(cell,UI.Panel{pointerEvents="box-none"},360,rowHeight/2,720,rowHeight)
+    cell.row=p
+    for col=0,2 do
+        local pos=first+col
         local row=v.order[pos]
         if not row then break end
         local s=row.s
-        local x,y=144+(i-1)%3*216,377+(i-1)//3*291
+        local x,y=144+col*216,rowHeight/2
         local f=friend(v,s)
         local ok,hint,short=L.canInvite(v.st,s)
         Blue.art(p,"qc_bg_02",x,y,196,269)
@@ -201,9 +194,34 @@ function M.show(v,p)
         if ready(v,s) then W.dot(p,x+85,y-121) end
         W.tap(p,"sage"..s.id,x,y,196,269,function()v.slot,v.mode=1,nil;detail(v,pos)end)
     end
-    W.text(p,v.pageNo.." / "..pages,360,1142,160,22,W.gold)
-    if v.pageNo>1 then W.pageArrow(p,"page_prev",-1,180,1142,function()v.pageNo=v.pageNo-1;v.draw()end) end
-    if v.pageNo<pages then W.pageArrow(p,"page_next",1,540,1142,function()v.pageNo=v.pageNo+1;v.draw()end) end
+end
+function M.show(v,p)
+    local total=0
+    for _,f in pairs(v.p.friends) do total=total+f.level end
+    require("hero_realm_skin").titlePlate(p,"总好感等级  "..total,360,153,356,32)
+    if L.privilege(v.st,36)>0 then
+        W.button(p,"packet",v.packet and "每日红包" or "今日已领",613,153,143,53,function()
+            if not v.packet then return v.warn("今日已领取，明日再来") end
+            v.commit({op="packet"})
+        end,v.packet and "gold" or "off")
+        if v.packet then W.dot(p,676,130) end
+    end
+    W.text(p,"赠礼提升好感，领取仙师回礼",360,212,510,20,W.paper,W.ink)
+    local top=230
+    local h=v.height-92-top
+    local rows={}
+    for first=1,#v.order,3 do rows[#rows+1]=first end
+    local list=UI.VirtualList{id="yx_sages",width=1080,height=h*1.5,itemHeight=rowHeight*1.5,
+        data=rows,showScrollbar=false,poolBuffer=1,
+        createItem=function()return UI.Panel{width=1080,height=rowHeight*1.5,pointerEvents="box-none"} end,
+        bindItem=function(cell,first)sageRow(v,cell,first)end}
+    D.put(p,list,360,top+h/2,720,h)
+    local sc=list.scrollView_
+    v.opt.setupScroll(sc)
+    v.sageScroll=sc
+    if v.sageOffset then
+        sc:SetScrollDirect(0,math.max(0,math.min(v.sageOffset,(#rows*rowHeight-h)*1.5)))
+    end
 end
 M.detail=detail
 return M

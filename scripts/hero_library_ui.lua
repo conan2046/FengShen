@@ -74,6 +74,13 @@ local function odds(v)
     end
     W.info(v,"探索概率",rows)
 end
+local function sky(p,offset)
+    local bg=W.art(p,"sky",360,540+offset/2,720,900+offset)
+    if offset~=0 then
+        bg.atlasSliceScale=1.5
+        bg:SetStyle{backgroundFit="sliced",backgroundSlice={250,0,160,0}}
+    end
+end
 local function explore(v,p)
     local b=v.p.board
     local function mirror()
@@ -91,11 +98,7 @@ local function explore(v,p)
     local top=262+math.floor(spare*.16)
     local left,cy=360-5*cw/2,top+gridH/2
     local offset=top+gridH-934
-    local sky=W.art(p,"sky",360,540+offset/2,720,900+offset)
-    if offset>0 then
-        sky.atlasSliceScale=1.5
-        sky:SetStyle{backgroundFit="sliced",backgroundSlice={250,0,160,0}}
-    end
+    sky(p,offset)
     local titleY=157+(top-262)/2
     D.put(p,UI.Panel{backgroundImage="atlas:hero_town:library_unlocked",backgroundFit="contain",pointerEvents="none"},100,titleY+7,146,144)
     require("hero_realm_skin").titlePlate(p,"第 "..v.p.floor.." 层书阁",360,titleY,282,32)
@@ -190,15 +193,19 @@ local function explore(v,p)
 end
 
 local function draw(v,mode,pulse)
+    if v.sageScroll then
+        v.sageOffset=v.tab==2 and select(2,v.sageScroll:GetScroll()) or nil
+        v.sageScroll=nil
+    end
     v.layer:ClearChildren()
     v.mask=nil
     v.st=Save.read(GD.main)
     v.p=v.st.gear.library
     -- 直达仙师和手动切页共用初始化。页内重绘时保留排序，避免好友状态刷新后详情跳位。
-    if v.tab==2 and not v.order then v.order,v.pageNo=S.order(v),1 end
+    if v.tab==2 and not v.order then v.order=S.order(v) end
     v.packet=L.packetReady(v.st,B.now()//1000)
     local top,helpX=v.top,657
-    if v.tab==1 and v.menuLeft and v.menuLeft>=540 then
+    if v.tab~=3 and v.menuLeft and v.menuLeft>=540 then
         -- 菜单左侧能容纳标题和说明时共用一行，底边仍避开系统胶囊。
         top=math.max(v.safeTop,v.top-90*1.5)
         helpX=math.min(helpX,v.menuLeft-56)
@@ -229,15 +236,14 @@ local function draw(v,mode,pulse)
                 "邀约魔礼寿后，每天在仙师页领一个红包，自己在洞府仓库打开可得随机金锭。北京时间零点更新。"}
         })
     end)
-    local p=W.body(v,90)
-    if v.tab~=1 and v.extra>0 then p=D.put(page,UI.Panel{pointerEvents="box-none"},360,640+v.extra/2,720,1280) end
     if scrolls then
+        local p=v.extra>0 and D.put(page,UI.Panel{pointerEvents="box-none"},360,640+v.extra/2,720,1280) or W.body(v,90)
         scrolls.show(v,p)
     else
-        if v.tab==1 then explore(v,p)
+        if v.tab==1 then explore(v,W.body(v,90))
         else
-            W.art(p,"sky",360,540,720,900)
-            S.show(v,p)
+            sky(page,v.height-92-990)
+            S.show(v,page)
         end
         D.rect(page,360,90,720,2,"#91B8DE")
     end
