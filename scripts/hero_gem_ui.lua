@@ -272,10 +272,11 @@ local function row(c,list,st,s,i)
         local id=G.current(st,s,pos)
         local opened=G.unlocked(st,s,pos)
         socket(r,x,52,68,opened,id>0)
-        if id>0 then badge(r,id,x,49,51)
-        elseif opened then
-            D.symbol(r,"slotPlus",x,52,36)
-            hot(r,"plus_"..s.slot.."_"..pos,x,52,88,88,function() selectPart(pos) end)
+        if opened then
+            if id>0 then badge(r,id,x,49,51)
+            else D.symbol(r,"slotPlus",x,52,36) end
+            local key=id>0 and "filled_" or "plus_"
+            hot(r,key..s.slot.."_"..pos,x,52,88,88,function() selectPart(pos) end)
         else
             F.glyph(r,35,x,57,29)
             if pos==1 or G.unlocked(st,s,pos-1) then text(r,s.holes[pos].."",x,36,61,25,15,light,ink) end
