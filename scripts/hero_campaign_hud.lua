@@ -234,7 +234,7 @@ end
 local function retryHint(g,layer)
     local auto=require("hero_auto")
     if not auto.enabled(g) or not auto.selected(g,"boss") then return end
-    if tonumber(g.autoBlocked)==layer then return "换好装备，可手动再战" end
+    if tonumber(g.autoBlocked)==layer then return "调整后可手动再战" end
     if not auto.mayChallenge(g,layer) then return "自动次数用完，可手动挑战" end
 end
 function M.create(wave,open)

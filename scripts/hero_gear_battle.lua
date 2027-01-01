@@ -240,6 +240,31 @@ function M.onDefeat(core)
     return prev.pending
 end
 
+-- 超时优先补输出，倒下优先保命。只提示当前等级可装且未装的招式。
+local function bossSkillTip(st,active,timeout)
+    local skills=require("hero_skill").byId
+    local level=tonumber(st.actor.level)
+    local function available(id)
+        local skill=skills[id]
+        if skill and level>=skill.level and tonumber(active[tostring(skill.slot)])~=id then
+            return skill.name
+        end
+    end
+    local ultimate=not tonumber(active["5"]) and available(1150)
+    if ultimate then return "去神通装上"..ultimate end
+    if timeout then
+        -- 截脉式与振军令一起换上可能失去护盾和回天剑舞，避免连续推荐这套组合。
+        local skill=tonumber(active["2"])~=1060 and tonumber(active["4"])~=1110
+            and (available(1110) or available(1060))
+        return skill and "可试"..skill.."增伤" or "调整神通提升输出"
+    end
+    if tonumber(active["2"])==1060 and tonumber(active["4"])==1110 then
+        return "可试回天剑舞和玄罡罩"
+    end
+    local shield=available(1090)
+    if shield then return "可试"..shield.."护身" end
+end
+
 function M.defeatTip(core,st)
     local h,g=core.heroGear,st.gear
     if h.willRecover then return "本波未击杀敌人，先回刷一波再挑战" end
@@ -255,13 +280,15 @@ function M.defeatTip(core,st)
     end
     local boss=core.monsters and core.monsters[1]
     local left=boss and boss.maxHp>0 and math.ceil(100*math.max(0,boss.hp)/boss.maxHp)
-    local reason=left and "首领剩余"..left.."%血量" or "首领挑战失败"
-    local tip=missing and "去神通补齐招式" or not auto.enabled(g) and "点自动可原地刷装"
+    local timeout=h.combatRoom and h.combatRoom.timedOut
+    local reason=timeout and "挑战超时" or left and "首领剩余"..left.."%血量" or "首领挑战失败"
+    local tip=missing and "去神通补齐招式" or bossSkillTip(st,active,timeout)
+        or not auto.enabled(g) and "点自动可原地刷装"
         or not auto.canPay(st) and "领取封神石后再刷装备"
         or left and left<=15 and "再换一件装备试试" or "原地刷装后再挑战"
     if h.automatic then
         if not auto.enabled(g) then return "自动模式已停止，调整后手动挑战首领" end
-        reason="本关需手动挑战"
+        reason=timeout and "超时，需手动再战" or "本关需手动挑战"
     end
     return reason.."，"..tip
 end

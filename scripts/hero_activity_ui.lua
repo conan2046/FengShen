@@ -98,7 +98,8 @@ local function expand()
     for _ in pairs(dots) do count=count+1 end
     local rows,pitch=6,126
     local extra=((count-1)//rows)*pitch
-    local w,h=menuWidth+extra,firstY*2+(math.min(count,rows)-1)*stride
+    local footer=64
+    local w,h=menuWidth+extra,firstY*2+(math.min(count,rows)-1)*stride+footer
     local panelTop=entry.props.top/1.5+97
     require("ui_atlas_images").prefetch({"hero_activity"})
     local panel=D.put(host,UI.Panel{id="activity_panel",onClick=dismiss},entryX-extra/2,panelTop+h/2,w,h)
@@ -149,6 +150,8 @@ local function expand()
         require("ui_atlas_images").prefetch({"hero_fund"})
     end
     action("assistant","玩法助手","assistant")
+    require("hero_scroll_skin").closeButton(panel,"activity_menu_close",dismiss,opt.bindPressFeedback,
+        58,(w-58)/2,h-footer,"hz_btn_03")
     panel:Animate{duration=.15,keyframes={[0]={translateX=w*1.5},[1]={translateX=0}}}
 end
 

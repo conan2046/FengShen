@@ -28,7 +28,7 @@ local opening={
     {82,87},{88,92},{94,96},                 -- 3-8 恢复表值
 }
 -- 首领基础生命倍率由 2-5 的 20000 连升至 30000、40000、50000。
-local bosses={[8]={42,48},[11]={78,82},[12]={66,70},[13]={84,88}}
+local bosses={[8]={42,48},[11]={78,82},[12]={66,70},[13]={84,82}}
 local function roomRow(core,plan)
     local rooms=plan.combat
     local row=rooms[plan.bossRoom and #rooms or core.wave]

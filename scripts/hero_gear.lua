@@ -8,8 +8,8 @@ local power=require("hero_power")
 local worldView=require("hero_world_view_config")
 local M={item=pages(cfg.pages),stage=pages(cfg.stages),worlds=cfg.worlds}
 local mainJob=require("hero_skill_config").job
--- 只保护新号最初十二件的节奏。按有收益的原编制抽取计数，跨波次、读档保留。
-local openingItems,maxMisses=12,7
+-- 按有收益的原编制抽取计数，跨波次、读档保留。兼容旧档最多七次落空。
+local openingItems,maxMisses=120,7
 
 local function int(n,min,max)
     assert(type(n)=="number" and math.tointeger(n) and n>=min and n<=(max or 9007199254740991),"装备数值越界")
@@ -67,7 +67,30 @@ function M.build(cid,level,rng,uid)
     return {id=uid,configId=cid,level=level,attrs=attrs}
 end
 
-function M.roll(world,kind,job,level,rng,uid,firstWorn,protect)
+-- 只在已经命中掉落时选教学部位。待拾取也占位，避免一波连出同一空槽。
+local function openingPool(list,g,uid)
+    if uid>16 or uid%2~=0 then return list end
+    local taken={}
+    for slot,item in pairs(g.worn) do
+        if item.id~=0 then taken[slot]=true end
+    end
+    for _,item in ipairs(g.pending) do taken[M.item(item.configId).slot]=true end
+    -- 天命一没有地品，不跨池抬品质。第八件仍在用初始兵刃时优先换武器。
+    local quality=uid==2 and 3 or uid==6 and 4
+    local weapon=uid==8 and not taken.weapon
+    local preferred,empty={},{}
+    for _,row in ipairs(list) do
+        local spec=M.item(row[3])
+        if weapon and spec.slot=="weapon" or quality and spec.quality==quality and not taken[spec.slot] then
+            preferred[#preferred+1]=row
+        end
+        if not taken[spec.slot] and not g.worn[spec.slot] then empty[#empty+1]=row end
+    end
+    if #preferred>0 then return preferred end
+    return #empty>0 and empty or list
+end
+
+function M.roll(world,kind,job,level,rng,uid,firstWorn,protect,openingGear)
     assert(job==mainJob,"未支持的主线职业")
     local ids=assert(cfg.worlds[world].groups[kind],"未配置怪物类型")
     local result={}
@@ -84,6 +107,7 @@ function M.roll(world,kind,job,level,rng,uid,firstWorn,protect)
             if #empty>0 then list=empty else tutorial=false end
         end
         if rng:nextInt(10000)<group.probability or tutorial or (protect and #result==0 and group.probability>0) then
+            if openingGear then list=openingPool(list,openingGear,uid+#result) end
             local entry=list[pick(rng,list,2,1)]
             assert(entry[1]==4 and entry[4]==1,"主线装备候选无效")
             local range=entry[5]
@@ -329,13 +353,14 @@ function M.kill(draft,req,receipt)
         for _=1,receipt.gained>0 and (receipt.multiplier or 1) or 0 do
             local first=g.nextId==1 and g.cleared==0 and g.worn
             local misses=g.openingMisses or 0
-            local opening=g.nextId<=openingItems
+            local opening=g.nextId<=openingItems and M.stage(g.stage).chapter<=1002
+            local limit=g.nextId<=48 and 5 or maxMisses
             -- 前三章首次推进多批普通房时，首个有效抽取至少出一件。
             -- 重试沿用当前房间标记，已经通关的波次和扩编怪不参与。
             local room=req.crowdWave and not g.openingRoomDrop and g.stage==g.cleared+1
                 and req.crowdWave==(g.room or 0)+1 and M.stage(g.stage).chapter<=1002
             local items=M.roll(g.world,kind,draft.actor.profession,draft.actor.level,rng,g.nextId,first,
-                room or opening and misses==maxMisses)
+                room or opening and misses>=limit,opening and g)
             if room and #items>0 then g.openingRoomDrop=1 end
             g.openingMisses=opening and #items==0 and math.min(maxMisses,misses+1) or nil
             for _,item in ipairs(items) do
