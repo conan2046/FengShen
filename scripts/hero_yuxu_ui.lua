@@ -45,6 +45,15 @@ local function timers(v)
     end
     v.data=data
 end
+local function initialSlot(grid)
+    local slot,best=1,-1
+    for i,s in ipairs(grid) do
+        if s.open and s.book and s.energy>best then
+            slot,best=i,s.energy
+        end
+    end
+    return slot
+end
 local function draw(v,mode,seat)
     cleanup(v)
     v.layer:ClearChildren()
@@ -55,6 +64,7 @@ local function draw(v,mode,seat)
     v.page=p
     v.st=Save.read(GD.main)
     v.data=Y.view(v.st,B.now()//1000)
+    v.slot=v.slot or initialSlot(v.data.grid)
     v.unclaimed=false
     for _,b in pairs(v.data.p.books) do if (b.reward or 0)>0 then v.unclaimed=true;break end end
     F.title(p,"yuxu")
@@ -116,7 +126,7 @@ function M.open(opt,game,back)
     local layer=UI.Panel{id="yuxu",position="absolute",left=0,top=0,zIndex=170,backgroundColor="#DDEEFF",onClick=function()end}
     opt.root:AddChild(layer)
     F.mount(layer,"js_bg_01")
-    local v={opt=opt,game=game,layer=layer,tab=1,slot=1,completed=false,elapsed=0}
+    local v={opt=opt,game=game,layer=layer,tab=1,completed=false,elapsed=0}
     current=v
     v.alive=function()return current==v end
     v.warn=function(msg)opt.notify(msg,"warning")end
