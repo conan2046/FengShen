@@ -31,13 +31,15 @@ local function dimensions()
 end
 
 local function safeArea(layout, SH)
-    -- 安全区返回设计像素；顶部仅记录用于诊断，底部用于避让 Home 指示条。
+    -- 安全区返回设计像素。首页战力单独避让顶部及右侧，底部避让 Home 指示条。
     -- 老运行时无此 API 时 pcall 兜 0，退化为原满屏布局。
     layout.topInset, layout.bottomInset, layout.menuBottomInset = 0, 0, 0
+    layout.sysRightInset = 0
     local sysTop = 0
     local okSA, ins = pcall(UI.GetSafeAreaInsets)
     if okSA and type(ins) == "table" then
         sysTop          = math.max(0, math.floor(ins.top or 0))
+        layout.sysRightInset = math.max(0, math.ceil(ins.right or 0))
         layout.bottomInset = math.max(0, math.floor(ins.bottom or 0))
     end
     layout.sysTopInset = sysTop
@@ -69,6 +71,37 @@ local function safeArea(layout, SH)
     layout.tabsTop    = SH - GEO.TABS_H - layout.bottomInset         -- 底部页签栏：整体抬到安全区之上
 end
 
+-- 首页按 720 宽布局。胶囊可能晚于首帧出现，战力和活动共用当前占位。
+local header,checkAt
+function GEO.homeHeader()
+    local now=time:GetElapsedTime()
+    if header and now<checkAt then return header end
+    checkAt=now+.5
+    local area={}
+    safeArea(area,UI.GetHeight())
+    local right=math.min(704,720-(area.sysRightInset-GEO.OX)/1.5-4)
+    local top=area.sysTopInset/1.5+1
+    local menuBottom=area.menuBottomInset/1.5
+    local width=188
+    if menuBottom>top and (not area.menuLeftInset or (area.menuLeftInset-GEO.OX)/1.5<right) then
+        -- 上方差几像素时等比缩放，保留数字可读性。空间再小就改排在胶囊下方。
+        local fit=((area.menuTopInset or 0)/1.5-top-1)*229/64
+        if fit>=160 then width=math.min(width,math.floor(fit))
+        else top=menuBottom+4 end
+    end
+    -- 关卡门楼及其文字最右到 478。大幅右侧留白时先收窄，再避开整行。
+    if top+width*64/229>96 then
+        if right>=644 then width=math.min(width,math.floor(right-484))
+        else top=math.max(top,208,menuBottom+4) end
+    end
+    local height=width*64/229
+    local bottom=math.max(menuBottom,top+height)
+    if not header or header.right~=right or header.top~=top or header.width~=width or header.bottom~=bottom then
+        header={right=right,top=top,width=width,height=height,bottom=bottom}
+    end
+    return header
+end
+
 -- 独立全屏页面只在尺寸变化后重排，不覆盖其他页面进场时的坐标。
 function GEO.watchViewport(resize,liveInsets)
     local width,height,pendingW,pendingH
@@ -95,6 +128,7 @@ end
 
 --- 依据实际可用设计尺寸，计算上/下UI预留高度与战斗区中心（上下对齐、中间自适应）
 function GEO.compute()
+    header=nil
     local SW,SH=dimensions()
     GEO.initialWidth,GEO.initialHeight=SW,SH
     GEO.OX = math.floor((SW - GEO.W) / 2)

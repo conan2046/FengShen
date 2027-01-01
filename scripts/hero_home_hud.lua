@@ -133,8 +133,7 @@ end
 local function wallet(root,go,bindPressFeedback)
     local fields={}
     local rules=require("hero_resources_config").rules
-    local ids={require("hero_rune_config").pool.coin[1],rules.crystalItemId,rules.energyItemId}
-    local ornament=require("hero_realm_skin").ornament
+    local ids={require("hero_rune_config").pool.coin[1],rules.energyItemId}
     for i,id in ipairs(ids) do
         local x=105+(i-1)*145
         -- 数量和加号分开命中，避免点击加号时再冒泡触发道具详情。
@@ -147,7 +146,7 @@ local function wallet(root,go,bindPressFeedback)
         at(b,require("hero_icon")("rewards",Resources.item(id).icon,52),0,3,35,35)
         fields[id]=label(b,"home_amount_"..id,"",33,3,78,34,16,"#FFF9DE")
         local plus=box(root,x+105,54,40,42,nil,nil,nil,"home_plus_"..id,function()
-            -- 封神石可直接定位每日免费商品。金锭没有对应货位，和灵晶一样查看实际来源。
+            -- 封神石定位每日免费商品，金锭查看来源。
             go(id==rules.energyItemId and "treasure" or "currency",id,b)
         end)
         local face=at(plus,UI.Panel{pointerEvents="none"},8,6.5,28,28)
@@ -181,11 +180,16 @@ function M.build(stage,page,go,bindPressFeedback)
     box(profile,1,6,32,32,"#285554",16,"#FFE293")
     local level=label(profile,"home_level","",1,6,32,32,16,cream)
     local geo=require("gameui_layout")
-    local right=704
-    if geo.menuLeftInset and geo.menuLeftInset>0 and geo.menuBottomInset>0 and (geo.menuTopInset or 0)<54*1.5 then
-        right=math.min(right,(geo.menuLeftInset-geo.OX)/1.5-8)
+    local pos=geo.homeHeader()
+    local powerBar=require("hero_dialog").powerBadge(profile,pos.right-pos.width/2,
+        pos.top+pos.height/2,pos.width,nil,"home_power")
+    function powerBar:Update()
+        local current=geo.homeHeader()
+        if current==pos then return end
+        pos=current
+        self:SetStyle{left=(pos.right-pos.width)*1.5,top=pos.top*1.5,
+            width=pos.width*1.5,height=pos.height*1.5}
     end
-    local powerBar=require("hero_dialog").powerBadge(profile,right-94,27,188,nil,"home_power")
     local readIdentity=identity(profile)
     local balance=wallet(profile,go,bindPressFeedback)
     local S=require("hero_scroll_skin")

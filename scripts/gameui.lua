@@ -207,7 +207,7 @@ function M.PrepareLayer()
             else opt.notify(title.." · 在征战中施法斩妖即可推进功课") end
         end
         return opt
-    end,GEO.menuBottomInset)
+    end)
     ctx.navigation.resetPages()
     stage:AddChild(ctx.navigation.buildBottomTabs())
     rootPanel:AddChild(stage)

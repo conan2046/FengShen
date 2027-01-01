@@ -62,7 +62,7 @@ function M.Badge(parent,x,y,w,prefix,id)
         end
         local s=math.min(1,(186-left)/(math.max(1,#value)*advance))
         digits(vg,image,aw,ah,value,"gold",(left+186-#value*advance*s)/2,34,s)
-    end,id):SetStyle{left=0,top=0,width=w*1.5,height=h*1.5}
+    end,id):SetStyle{left=0,top=0,width="100%",height="100%"}
     function host:SetPower(n)
         if self.power==n then return end
         self.power=n

@@ -149,15 +149,24 @@ local function expand()
     panel:Animate{duration=.15,keyframes={[0]={translateX=w*1.5},[1]={translateX=0}}}
 end
 
-function M.bind(root,options,menuBottomInset)
+function M.bind(root,options)
     M.close()
     getOptions=options
     lastCheck,syncError=nil,nil
     Daily.bind(options)
     -- 图标中心对齐关卡进度石格，原生胶囊较低时连同热区、文字和红点一起让位。
     local iconY=38
-    local top=math.max(require("hero_campaign_hud").homeRowY-iconY,(menuBottomInset or 0)/1.5+4)
+    local baseTop=require("hero_campaign_hud").homeRowY-iconY
+    local geo=require("gameui_layout")
+    local top=math.max(baseTop,geo.homeHeader().bottom+4)
     entry=D.put(root,UI.Panel{id="activity_entry",onClick=expand,zIndex=280},entryX,top+103/2,87,103)
+    function entry:Update()
+        local nextTop=math.max(baseTop,geo.homeHeader().bottom+4)
+        if top==nextTop then return end
+        top=nextTop
+        self:SetStyle{top=top*1.5}
+        if returnButton then returnButton:SetStyle{top=(top+109)*1.5} end
+    end
     badge(entry,43,iconY,121)
     D.put(entry,D.label("活动",21,D.white,"#50260F"),43,81,83,27)
     entry.red=diamond(entry,73,12,"activity_entry_red")
