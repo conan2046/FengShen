@@ -13,6 +13,8 @@ local put=D.put
 local gold,red,green={255,223,126,255},{255,171,135,255},{173,239,127,255}
 local M={}
 local c,draw
+-- 每次载入都会创建新的主档对象，免提示只跟随本次登录。
+local skipSweepConfirm=setmetatable({},{__mode="k"})
 local function label(p,s,x,y,w,n,color,edge)
     return put(p,D.label(s,n*1.11,color,edge),x,y,w,n*1.55)
 end
@@ -72,6 +74,7 @@ local function commit(req)
     c.game.RefreshHeroHome()
     if receipt.added then c.opt.notify("已增加1次免费扫荡","success")
     elseif receipt.grants then Reward.enqueue(c.opt.root,true,receipt) end
+    return not receipt.duplicate
 end
 local function sweep()
     local v=c.v
@@ -80,13 +83,27 @@ local function sweep()
     if v.cost==0 then commit(req);return end
     local owned=R.balance(c.st,v.currency)
     if owned<v.cost then return require("hero_item_access_ui").show(v.currency,v.cost) end
-    local p=modal("确认扫荡",328)
+    local main=GD.main
+    if skipSweepConfirm[main] then commit(req);return end
+    local p=modal("确认扫荡",394)
     D.word(p,"扫荡第 "..v.passed.id.." 层",323,106,546,52,33,D.ink)
     require("hero_detail_ui").cost(p,v.currency,v.cost,owned,323,169,433,44)
-    Skin.press(c.opt,D.button(p,"pasture_no","取消",214,251,true,dismiss))
+    local skip=false
+    local option=put(p,UI.Panel{id="pasture_skip_confirm"},323,235,252,60)
+    D.rect(option,27,30,28,28,"#FBFDFF","#6999BE",5)
+    local tick=put(option,require("ui_atlas_images").checkmark(),30,28,30,27)
+    tick:SetVisible(false)
+    D.word(option,"本次登录不再提示",151,30,196,44,25,D.ink,nil,"left")
+    option.props.onClick=function()
+        skip=not skip
+        tick:SetVisible(skip)
+    end
+    Skin.press(c.opt,D.button(p,"pasture_no","取消",214,317,true,dismiss))
     local mask=c.mask
-    Skin.press(c.opt,D.button(p,"pasture_yes","确定",432,251,false,function()
-        if c and c.mask==mask and not c.busy then dismiss();commit(req) end
+    Skin.press(c.opt,D.button(p,"pasture_yes","确定",432,317,false,function()
+        if not c or c.mask~=mask or c.busy or GD.main~=main then return end
+        dismiss()
+        if commit(req) and skip then skipSweepConfirm[main]=true end
     end))
 end
 local function watch()
