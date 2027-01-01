@@ -4,11 +4,12 @@ local D=require("hero_dialog")
 local Skin=require("hero_scroll_skin")
 local Online=require("hero_mail_online")
 local P=require("hero_mail_payload")
+local Mail=require("hero_mail")
 local View=require("hero_reward_view")
 local put,word,rect=D.put,D.word,D.rect
 local ink,sub,warn="#224662","#527492","#AC4728"
 local pale,edge="#FFFEFB","#9DC4DC"
-local options={103,100,102,101,105}
+local options=P.items
 local M={}
 local function noop() end
 local function mask(parent,id,alpha,click)
@@ -112,11 +113,12 @@ local function reward(c,p,r,i,y)
     require("hero_realm_skin").ornament(b,261,40,21,13,function(path)
         path({0,0,21,0,10,12},0x487a9b)
     end)
-    local f=input(p,"ops_count_"..i,401,y,101,62,r.amount,"",5,function(_,v) r.amount=v end)
+    local f=input(p,"ops_count_"..i,401,y,101,62,r.amount,"",nil,function(_,v) r.amount=v end)
     c.centerInput(f)
     for _,d in ipairs({-1,1}) do
         local step=hot(p,(d<0 and "ops_minus_" or "ops_plus_")..i,401+d*73,y,50,62,function()
-            reset(f,tostring(math.max(1,math.min(99999,(tonumber(r.amount) or 0)//1+d))))
+            local value=tostring(math.max(1,(P.quantity(r.amount) or 0)+d))
+            if P.quantity(value) then reset(f,value) end
         end)
         rect(step,25,31,49,62,"#E3F3FF",edge,8)
         text(step,d==1 and "+" or "−",25,31,46,31,ink,"center")
@@ -133,10 +135,10 @@ local function review(c)
     if mode=="invalid" then c.opt.notify("请核对收件人 ID","warning");return end
     if not P.textOK(draft.title,draft.body) then c.opt.notify("请填写标题和正文，标题不能换行","warning");return end
     for _,r in ipairs(c.rows) do
-        if not r.itemId or not r.amount:match("^[1-9]%d*$") or #r.amount>5 then
-            c.opt.notify("请选择奖励并填写正整数数量","warning");return
+        if not r.itemId or not P.quantity(r.amount) then
+            c.opt.notify("请选择奖励并填写有效的正整数数量","warning");return
         end
-        draft.grants[#draft.grants+1]={itemId=r.itemId,count=tonumber(r.amount)}
+        draft.grants[#draft.grants+1]={itemId=r.itemId,count=P.quantity(r.amount)}
     end
     if #draft.grants==0 then c.opt.notify("请添加奖励","warning");return end
     local all=mode=="all"
@@ -148,23 +150,20 @@ local function review(c)
     rect(p,315,134,550,132,all and "#FFF0DB" or "#DFF3EE",all and "#EFC287" or "#A6D8C8",16)
     text(p,all and "全服发送 · 发送时已建号的全部玩家" or "指定玩家　ID "..draft.to,315,100,506,28,tone)
     text(p,all and "离线玩家在有效期内登录可补收。" or "仅投递至该账号，同一批次只能领取一次。",315,140,506,23,tone)
-    if all then text(p,"发送后新建的账号不补发。",315,173,506,23,tone) end
+    text(p,all and "发送后新建的账号不补发。" or "离线玩家在有效期内登录可补收。",315,173,506,23,tone)
     rect(p,315,220,546,1.5,"#BDD4E2")
     local sc=put(p,UI.ScrollView{id="ops_preview_copy",scrollY=true,showScrollbar=false},315,338,544,203)
     c.opt.setupScroll(sc)
-    for i,s in ipairs({draft.title,draft.body}) do
+    for i,s in ipairs({draft.title,Mail.grantText(draft.grants),draft.body}) do
         sc:AddChild(UI.Label{text=s,width=800,fontSize=i==1 and 30 or 25,fontWeight=i==1 and "bold" or "normal",
             fontColor=ink,fontFamily="sans",lineHeight=1.5,flexShrink=0,whiteSpace="normal",pointerEvents="none"})
     end
     text(p,"每人可领",165,465,242,22,sub)
     text(p,"有效期 30 天",463,465,242,22,sub,"right")
     rect(p,315,541,544,104,"#CBE6F6")
-    for i,g in ipairs(draft.grants) do D.prize(p,g,101+(i-1)*104,541,80,"ops_gift_"..i) end
+    for i,g in ipairs(draft.grants) do D.prize(p,Mail.iconGrant(g),101+(i-1)*104,541,80,"ops_gift_"..i) end
     local reason
-    local item=draft.grants[1]
-    if all then reason="测试期间禁止全服发送，请返回填写本人 ID。"
-    elseif draft.to~=Online.recipient() then reason="测试期间仅允许发送给本人。"
-    elseif #draft.grants~=1 or item.itemId~=P.item or item.count~=P.count then reason="测试期间只能发送 1 枚封神石。" end
+    if all then reason="全服发送未开放，请返回填写玩家 ID。" end
     local status=text(p,"",315,632,546,22,warn,"center")
     action(c,p,"ops_back","返回修改",180,714,true,back)
     local blocked
@@ -183,7 +182,7 @@ local function review(c)
         local why=reason or (c.busy and "正在发送，请稍候") or Online.blocked()
         if why==last and blocked~=nil then return end
         last=why
-        status:SetText(why or "测试期间仅限本人收取 1 枚封神石。")
+        status:SetText(why or "请核对玩家 ID 和奖励，发出后无法撤回。")
         blocked=why~=nil
         send:ClearChildren()
         Skin.actionFace(send,95,36,190,72,false,blocked)
@@ -239,12 +238,12 @@ function M.open(owner,centerInput)
         scope:SetText(all and "全服已有玩家" or mode=="one" and "指定玩家" or "请核对 ID")
         scope:SetStyle{fontColor=mode=="one" and "#176C5C" or warn}
         badge:SetStyle{backgroundColor=mode=="one" and "#DFF3EE" or "#FFEBD5"}
-        hint:SetText(all and "离线玩家可补收，发送后新建的账号不补发。" or mode=="one" and
-            "填写一个玩家 ID，留空则发给全服已有玩家。" or "ID 只能填写正整数，不会按全服处理。")
+        hint:SetText(all and "全服发送未开放，请填写玩家 ID。" or mode=="one" and
+            "请填写玩家个人信息中的 ID，离线可补收。" or "ID 格式有误，请核对玩家个人信息。")
         hint:SetStyle{fontColor=mode=="one" and sub or warn}
         clear:SetVisible(not all)
     end
-    c.to=input(form,"ops_to",278,79,544,63,Online.recipient(),"留空发给全服已有玩家",nil,audience)
+    c.to=input(form,"ops_to",278,79,544,63,Online.recipient(),"请输入玩家 ID",nil,audience)
     c.to:SetStyle{paddingRight=90}
     clear:SetStyle{zIndex=2}
     audience(nil,c.to:GetValue())
@@ -257,7 +256,7 @@ function M.open(owner,centerInput)
     end
     c.title=letterField("ops_title","邮件标题",178,63,P.titleLimit,"在线发奖测试")
     c.body=require("ui_multiline_field")(letterField("ops_body","邮件正文",301,149,P.bodyLimit,
-        "道友安好：\n　　这是一封在线发奖测试邮件。随信附上封神石一枚，请查收。"))
+        "道友安好：\n　　随信附上奖励，请查收。"))
     text(form,"奖励附件",157,520,300,28)
     text(form,"选择道具及每人数量",413,520,268,21,sub,"right")
     c.attachments=put(form,UI.Panel{pointerEvents="box-none"},278,776,550,460)

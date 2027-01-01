@@ -116,7 +116,7 @@ local function submit(c,op,id)
         c.opt.notify(op=="claimAll" and "暂无可领取的邮件" or op=="deleteRead" and "暂无可删除的已读邮件" or "邮件状态已更新")
         return false
     end
-    if receipt.pilot then require("hero_mail_online").saved() end
+    if receipt.remote and #receipt.remote>0 then require("hero_mail_online").saved(receipt.remote) end
     if #receipt.grants>0 then
         c.opt.refreshAuto()
         Award.enqueue(c.opt.root,true,receipt)
@@ -126,14 +126,15 @@ end
 
 local function apply(c,op,id,after)
     if current~=c or c.busy or Award.isOpen(c.opt.root) then return false end
-    if not Mail.needsPermit(state(),op,id) then
+    local ids=Mail.permitIds(state(),op,id)
+    if #ids==0 then
         local ok=submit(c,op,id)
         if ok and after then after() end
         return ok
     end
     local detail=c.detail
     c.busy=true
-    require("hero_mail_online").claim(function(allowed,reason)
+    require("hero_mail_online").claim(ids,function(allowed,reason)
         c.busy=false
         if current~=c or c.detail~=detail then return end
         if not allowed then
@@ -154,7 +155,7 @@ local function attachments(c,p,r,y)
     local line=UI.Panel{width=math.max(536,#r.mail.grants*94)*1.5,height=144,flexShrink=0}
     sc:AddChild(line)
     for i,g in ipairs(r.mail.grants) do
-        local slot=D.prize(line,g,48+(i-1)*94,48,78,"mail_item_"..i,function(anchor)
+        local slot=D.prize(line,Mail.iconGrant(g),48+(i-1)*94,48,78,"mail_item_"..i,function(anchor)
             Access.detail(c.opt.root,g.itemId,anchor)
         end)
         if r.claimed then
@@ -183,8 +184,10 @@ local function showDetail(c,id)
     local scroll=put(p,UI.ScrollView{id="mail_text",scrollY=true,showScrollbar=false,
         scrollbarInteractive=false},312,176+bodyH/2,528,bodyH)
     c.opt.setupScroll(scroll)
+    local exact=Mail.grantText(m.grants or {},true)
     scroll:AddChild(UI.Label{width=786,fontSize=27,fontFamily="sans",lineHeight=1.48,
-        fontColor="#294F6B",text=m.body,whiteSpace="normal",flexShrink=0,pointerEvents="none"})
+        fontColor="#294F6B",text=m.body..(exact~="" and ("\n\n"..exact) or ""),
+        whiteSpace="normal",flexShrink=0,pointerEvents="none"})
     if r.attached then attachments(c,p,r,h-186) end
     local claim=r.attached and not r.claimed
     local button=D.button(p,claim and "mail_claim" or "mail_delete",claim and "领取" or "删除",

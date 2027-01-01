@@ -1,27 +1,30 @@
--- 仅在收到服务器的白名单快照后启用，不接管主线和存档初始化。
+-- 收信只需身份一致；发信另需服务端快照授权。轮询和重连不得阻塞主线。
 local Sessions=require("urhox-libs.Network.PlayerSessions").Client
 local GD=require("gamedata")
 local Cloud=require("cloudsave")
 local Mail=require("hero_mail")
-local Payload=require("hero_mail_payload")
+local P=require("hero_mail_payload")
 local M={}
-local id="pilotStone01"
-local uid,connected,started,permitted
+local uid,admin,connected,started,permitted
 local pending,serial,nextSync=nil,0,0
-local phase="waiting"
+local inbox,acks={},{}
 local function sameUser()
     return uid and uid==tonumber(Cloud.GetUserId()) and uid==tonumber(Sessions.GetUserId())
 end
 local function active()
     return connected and sameUser() and network:GetServerConnection()~=nil
 end
-local function localClaim()
+local function localClaim(id)
     local s=GD.main and GD.main.heroResources
     local v=tonumber(s and s.mail and s.mail[id])
     return v==2 or v==3
 end
+local function clear()
+    inbox,acks={},{}
+    Mail.setInbox({})
+end
 
--- 这是本次领取的请求号，不是身份凭据。先落盘再请求，换设备不自动续领。
+-- 这是本账号在当前设备上的恢复编号，不是身份凭据。先落盘再请求，换设备不自动续领。
 local function attempt(create)
     local path="fs_pilot01_"..tostring(uid)..".txt"
     if not fileSystem:FileExists(path) then
@@ -40,60 +43,86 @@ local function attempt(create)
     f:Close()
     if value and #value==32 and value:match("^%x+$") then return value end
 end
-local function allow()
-    return permitted and active() and Cloud.CanSyncMail()
+local function allow(id)
+    return permitted and permitted[id] and active() and Cloud.CanSyncMail()
 end
-local function deliver(sent,saved,data)
+local function readLetter(data)
+    local id=data["Id"]:GetString()
+    assert(P.validId(id) or id=="pilotStone01")
     local title,body=data["Title"]:GetString(),data["Body"]:GetString()
-    local stamp=math.tointeger(data["Clock"]:GetString())
-    if not stamp or stamp<sent or not Payload.textOK(title,body) then return false end
-    local start=time.elapsedTime
-    Mail.setPilot({id=id,title=title,sender="封神制作组",body=body,
-        sentAt=sent,expiresAt=sent+Payload.days*86400,saved=saved,allow=allow,
-        clock=function() return stamp+math.floor(time.elapsedTime-start) end,
-        grants={{itemId=Payload.item,count=Payload.count}}})
-    return true
+    local sent=assert(math.tointeger(data["Sent"]:GetString()))
+    assert(sent>0 and P.textOK(title,body))
+    return {id=id,title=title,sender="封神制作组",body=body,sentAt=sent,expiresAt=sent+P.days*86400,
+        allow=allow,grants=assert(P.unpack(data["Items"]:GetString()))}
 end
+local function updateInbox(job,data)
+    local stamp=assert(math.tointeger(data["Clock"]:GetString()))
+    local start=time.elapsedTime
+    local function clock() return stamp+math.floor(time.elapsedTime-start) end
+    local nextInbox,letters,saved,reserved={},{},{},{}
+    for id in data["Saved"]:GetString():gmatch("[^,]+") do saved[id]=true end
+    for id in data["Reserved"]:GetString():gmatch("[^,]+") do reserved[id]=true end
+    for id in data["Ids"]:GetString():gmatch("[^,]+") do
+        local m=assert(job.letters[id] or inbox[id])
+        assert(not nextInbox[id] and m.sentAt<=stamp)
+        if not inbox[id] then print("[mail-pilot] received "..id.." "..P.pack(m.grants)..(saved[id] and " claimed" or " available")) end
+        m.clock,m.saved=clock,saved[id] or false
+        nextInbox[id],letters[#letters+1]=m,m
+    end
+    local retry={}
+    for id in pairs(reserved) do
+        if localClaim(id) then retry[#retry+1]=id end
+    end
+    inbox,acks=nextInbox,retry
+    Mail.setInbox(letters)
+end
+local retryText="暂未领取，请稍后再试"
 local notices={
-    denied="本次测试仅限本人领取一枚封神石，请核对邮件内容",
-    delivered="已收到测试邮件，请到洞府邮箱领取",reserved="本批次已投递，请在原设备继续领取",
-    saved="本批次已领取",checking="发信结果核对中，请稍候",empty="暂未查到测试信",
-    locked="该奖励已在另一设备申请，请回原设备领取",expired="测试邮件已过期",
-    busy="正在处理，请稍后重试",error="邮件服务暂不可用，请稍后核对",offline="请联网后重试",
-    timeout="回复超时，请稍后核对邮件状态",storage="无法保存领取编号，请检查本机存储",
-    blocked="云存档尚未确认，请联网重新进入",permit="领取已核准",
+    denied="请核对发奖权限、玩家 ID 和附件",delivered="邮件已投递至指定账号",
+    checking="投递结果尚未确认，请在当前确认页重试",saved="该邮件已领取",
+    locked="请在原设备继续领取",expired="邮件已过期或不存在",busy="正在处理，请稍后重试",
+    error="操作未确认，请稍后重试",offline="发奖服务暂不可用",timeout="结果未确认，请在当前确认页重试",
+    storage="无法保存领取编号，请检查本机存储",blocked="存档尚未确认，请重新进入后再领",permit="领取已核准",
 }
-local function notify(cb,status)
-    if cb then cb(status=="permit",notices[status] or notices.error,status) end
+local function notify(job,status)
+    if not job.callback then return end
+    local msg=notices[status] or notices.error
+    if job.action=="claim" and (status=="offline" or status=="error" or status=="timeout" or status=="busy") then
+        msg=retryText
+    end
+    job.callback(status=="permit" or status=="delivered",msg)
 end
 local function cancel(reason)
     local old=pending
-    pending=nil
-    permitted=false
-    if old then notify(old.callback,reason) end
+    pending,permitted=nil,nil
+    if old then notify(old,reason) end
 end
-local function request(action,callback,draft)
-    if pending then notify(callback,"busy");return end
-    if not active() then notify(callback,"offline");return end
+local function request(action,ids,callback,draft)
+    local job={action=action,ids=ids,callback=callback,letters={}}
+    if pending then notify(job,"busy");return end
+    if not active() then notify(job,"offline");return end
     local body=VariantMap()
     if action=="send" then
+        job.id=draft.id
+        body["Id"]=Variant(draft.id)
         body["To"]=Variant(draft.to)
         body["Title"]=Variant(draft.title)
         body["Body"]=Variant(draft.body)
-        body["Item"]=Variant(Payload.item)
-        body["Count"]=Variant(Payload.count)
+        body["Items"]=Variant(P.pack(draft.grants))
+    else
+        body["Ids"]=Variant(table.concat(ids,","))
     end
     if action=="claim" or action=="ack" then
-        if not Cloud.CanSyncMail() then notify(callback,"blocked");return end
+        if not Cloud.CanSyncMail() then notify(job,"blocked");return end
         local ok,token=pcall(attempt,action=="claim")
-        if not ok or not token then notify(callback,"storage");return end
+        if not ok or not token then notify(job,"storage");return end
         body["Attempt"]=Variant(token)
     end
     serial=serial+1
     body["Action"]=Variant(action)
     body["No"]=Variant(serial)
-    pending={seq=serial,action=action,callback=callback,deadline=time.elapsedTime+14}
-    nextSync=time.elapsedTime+20
+    job.seq,job.deadline=serial,time.elapsedTime+14
+    pending=job
     local ok=pcall(function() network:GetServerConnection():SendRemoteEvent("FengShenPilot",true,body) end)
     if not ok then cancel("offline") end
 end
@@ -102,42 +131,45 @@ local function result(data)
     local job=pending
     if not job or not active() or data["No"]:GetInt()~=job.seq then return end
     local status=data["Status"]:GetString()
-    local sent=math.tointeger(data["Sent"]:GetString())
-    if not notices[status] then status="error" end
-    if status=="permit" and job.action~="claim" then status="error" end
-    if status=="delivered" or status=="reserved" or status=="permit" or status=="saved" then
-        if not sent or sent<=0 or not deliver(sent,status=="saved",data) then cancel("error");return end
-        phase=status=="permit" and "reserved" or status
-    elseif status=="expired" or status=="empty" then
-        phase=status
-        Mail.setPilot(nil)
-    elseif status=="checking" then
-        phase=status
-    elseif job.action=="send" then
-        phase="checking"
+    if job.action=="sync" and status=="letter" then
+        local m=readLetter(data)
+        job.letters[m.id]=m
+        return
     end
+    if job.action=="sync" and status=="inbox" then
+        updateInbox(job,data)
+    elseif status=="permit" then
+        assert(job.action=="claim")
+    elseif status=="delivered" then
+        assert(job.action=="send" and data["Id"]:GetString()==job.id)
+    elseif not notices[status] then status="error" end
     pending=nil
-    if job.action~="sync" or status=="error" then print("[mail-pilot] "..job.action.." "..status) end
-    -- 授权仅在这次同步落盘的调用栈中有效，不允许复用或在下一帧直接加物品。
-    permitted=status=="permit"
-    local ok=pcall(notify,job.callback,status)
-    permitted=false
+    if job.action~="sync" or status=="error" then
+        print("[mail-pilot] "..job.action.." "..status.." "..(job.id or table.concat(job.ids,",")))
+    end
+    if job.action~="sync" then nextSync=time.elapsedTime+0.4 end
+    if job.action=="ack" then acks={} end
+    -- 授权仅限这次同步写档的调用栈和本次核准的信件编号。
+    if status=="permit" then
+        permitted={}
+        for _,id in ipairs(job.ids) do permitted[id]=true end
+    end
+    local ok=pcall(notify,job,status)
+    permitted=nil
     if not ok then print("[mail-pilot] client callback failed") end
-    if phase=="checking" or (phase=="reserved" and localClaim()) then nextSync=time.elapsedTime+2 end
 end
-
 function HandleFengShenPilotResult(_,data)
-    if not pcall(result,data) then cancel("error") end
+    if not pcall(result,data) then print("[mail-pilot] invalid response");cancel("error") end
 end
 local function ready(data)
     cancel("offline")
-    local actor=tonumber(Sessions.GetUserId())
-    local eligible=data["MailProtocol"]:GetInt()==2 and data["MailPilot"]:GetBool()
-    if not eligible or actor~=uid then Mail.setPilot(nil);phase="waiting" end
-    uid=eligible and math.tointeger(actor) or nil
-    connected=uid~=nil
+    local actor=math.tointeger(Sessions.GetUserId())
+    if data["MailProtocol"]:GetInt()~=P.protocol or not actor or actor<=0 then actor=nil end
+    if not actor or actor~=uid then clear() end
+    uid,connected=actor,actor~=nil
+    admin=connected and data["MailPilot"]:GetBool()
     nextSync=0
-    print("[mail-pilot] connected access="..tostring(connected))
+    print("[mail-pilot] connected inbox="..tostring(connected).." admin="..tostring(admin))
 end
 function HandleFengShenMailReady()
     Sessions.RequestSnapshot()
@@ -158,52 +190,65 @@ function M.start()
 end
 function M.stop()
     if started then Sessions.Shutdown() end
-    started,connected,uid,pending,permitted=false,false,nil,nil,false
-    Mail.setPilot(nil)
-    phase="waiting"
+    started,connected,admin,uid,pending,permitted=false,false,false,nil,nil,nil
+    clear()
 end
 function M.tick()
-    if not uid then return end
+    if not uid or GD.previewProfile then return end
     local now=time.elapsedTime
     if pending and now>=pending.deadline then
-        if pending.action=="send" then phase="checking" end
         cancel("timeout")
         nextSync=now+1
     end
     if pending or now<nextSync then return end
     nextSync=now+4
-    if not sameUser() then Mail.setPilot(nil);phase="waiting";return end
+    if not sameUser() then clear();return end
     if not active() then return end
-    if phase=="reserved" and localClaim() then request("ack")
-    elseif phase~="saved" and phase~="expired" then request("sync") end
+    if #acks>0 and Cloud.CanSyncMail() then
+        local ids=acks
+        acks={}
+        request("ack",ids)
+        return
+    end
+    local known={}
+    for id in pairs(inbox) do if P.validId(id) then known[#known+1]=id end end
+    request("sync",known)
 end
-function M.claim(callback)
-    request("claim",callback)
+function M.claim(ids,callback)
+    request("claim",ids,callback)
 end
-function M.saved()
-    print("[mail-pilot] local receipt +1")
+function M.saved(ids)
+    local s=GD.main.heroResources
+    for _,id in ipairs(ids) do
+        local parts={}
+        for _,g in ipairs(inbox[id].grants) do
+            local key=tostring(g.itemId)
+            parts[#parts+1]=key.."+"..g.count.." balance="..tostring(s.items[key])
+        end
+        print("[mail-pilot] local receipt "..id.." "..table.concat(parts,","))
+    end
+    acks=ids
     nextSync=time.elapsedTime+0.5
-    Cloud.Push("auto",function(ok) print("[mail-pilot] cloud saved="..tostring(ok)) end)
+    local batch=table.concat(ids,",")
+    Cloud.Push("auto",function(ok) print("[mail-pilot] cloud saved="..tostring(ok).." "..batch) end)
 end
 function M.admin()
-    return sameUser() and not GD.previewProfile
+    return admin and sameUser() and not GD.previewProfile
 end
 function M.recipient()
     return M.admin() and tostring(uid) or nil
 end
 function M.blocked()
     if not M.admin() or not active() then return notices.offline end
-    if phase=="saved" or localClaim() then return notices.saved end
-    if phase=="delivered" or phase=="reserved" then return "已投递，请查看洞府邮箱" end
-    if phase=="expired" then return notices.expired end
-    if pending or phase~="empty" then return notices.checking end
+    if pending then return notices.busy end
 end
 function M.send(draft,callback)
     local reason=M.blocked()
     if reason then callback(false,reason);return end
-    local g=draft.grants[1]
-    if #draft.grants~=1 or not Payload.authorized(draft.to,uid,g.itemId,g.count)
-        or not Payload.textOK(draft.title,draft.body) then callback(false,notices.denied);return end
-    request("send",function(_,msg,status) callback(status=="delivered",msg) end,draft)
+    if P.audience(draft.to)~="one" or not P.pack(draft.grants)
+        or not P.textOK(draft.title,draft.body) then callback(false,notices.denied);return end
+    -- 原确认页超时重试复用单号；新建邮件即使正文相同也独立签收。
+    draft.id=draft.id or string.format("m%08x%08x%08x",os.time(),math.random(0,2147483647),math.random(0,2147483647))
+    request("send",{},callback,draft)
 end
 return M

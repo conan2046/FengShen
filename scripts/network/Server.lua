@@ -177,7 +177,7 @@ function Start()
         scene=Scene(),
         onCreatePlayer=function() return {phase="new",requests=0} end,
         onBuildSnapshot=function(entry,_,snapshot)
-            snapshot["MailProtocol"]=Variant(2)
+            snapshot["MailProtocol"]=Variant(require("hero_mail_payload").protocol)
             snapshot["MailPilot"]=Variant(pilot.allowed(entry))
         end,
     })

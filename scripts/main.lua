@@ -10,6 +10,9 @@ local Audio = require("audio")
 local CloudSave = require("cloudsave")
 local OnlineSession = require("hero_online_session")
 local MailOnline = require("hero_mail_online")
+local Notifications = require("urhox-libs.System.SystemNotification")
+local quietConnection={DisconnectChecking=true,Reconnecting=true,ConnectFailedRetry=true,
+    ConnectInitiateFailed=true,MiddleGameJoinFailed=true}
 local backgroundSince = nil
 local gameReady = false
 local pendingLayer
@@ -143,6 +146,12 @@ local function startGameAfterSaveCheck(source,syncAfterStart)
 end
 
 function Start()
+    -- 临时断线交由平台自动重连。选择、账号异常及终止类通知仍由宿主处理。
+    Notifications.RegisterHandler(function(info)
+        if not quietConnection[info.id] then return false end
+        local view=Notifications.Resolve(info)
+        return view.kind=="error" and not view.exitOnClose and not view.primaryAction
+    end)
     math.randomseed(os.time and os.time() or 1)
 
     -- 必须在 UI.Init 之前注册：字体等资源就在 UI.Init 里发起下载，
@@ -215,6 +224,7 @@ function HandleUpdate(eventType, eventData)
 end
 
 function Stop()
+    Notifications.UnregisterHandler()
     MailOnline.stop()
     require("page_loading").cancel()
     if pendingLayer then pendingLayer:Destroy();pendingLayer=nil end

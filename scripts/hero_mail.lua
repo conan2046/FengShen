@@ -2,6 +2,24 @@
 local catalog={}
 for i,m in ipairs(require("hero_mail_catalog")) do catalog[i]=m end
 local M={capacity=100}
+-- 格子只容纳短数量。较大的数字在确认页和信件正文中同时显示完整值。
+function M.iconGrant(g)
+    local n=g.count
+    if n<100000 then return g end
+    local div,unit=10000,"万"
+    if n>=1000000000000 then div,unit=1000000000000,"兆"
+    elseif n>=100000000 then div,unit=100000000,"亿" end
+    return {itemId=g.itemId,count=(n//div)..unit..(n%div==0 and "" or "+")}
+end
+function M.grantText(grants,largeOnly)
+    local parts={}
+    for _,g in ipairs(grants) do
+        if not largeOnly or g.count>=100000 then
+            parts[#parts+1]=require("hero_reward_view").describe(g.itemId).name.." × "..g.count
+        end
+    end
+    return table.concat(parts,"　")
+end
 local READ,CLAIMED,DELETED=1,2,3
 local function now() return require("hero_gear_battle").now()//1000 end
 
@@ -13,11 +31,14 @@ for _,m in ipairs(catalog) do
     keys[m.id]=true
 end
 
--- 推送仅占一个内存槽，不写随包目录。切换身份或退出时立即撤掉。
-local pilotIndex=#catalog+1
-function M.setPilot(letter)
-    assert(not letter or (not keys[letter.id] and letter.allow),"远端信件编号冲突")
-    catalog[pilotIndex]=letter
+-- 在线快照只替换远端部分。已读、领取、删除状态仍按信件单号持久化。
+local bundled=#catalog
+function M.setInbox(letters)
+    for i=#catalog,bundled+1,-1 do catalog[i]=nil end
+    for _,m in ipairs(letters) do
+        assert(not keys[m.id] and m.allow,"远端信件编号冲突")
+        catalog[#catalog+1]=m
+    end
 end
 
 local function status(state,id)
@@ -77,12 +98,16 @@ function M.find(state,id)
     for _,r in ipairs(M.list(state)) do if r.id==id then return r end end
 end
 
-function M.needsPermit(state,op,id)
-    if op~="claim" and op~="claimAll" then return false end
-    local m=catalog[pilotIndex]
-    if not m or (op=="claim" and m.id~=id) then return false end
-    local r=M.find(state,m.id)
-    return r and not r.claimed and (op=="claimAll" or r.read) or false
+function M.permitIds(state,op,id)
+    local ids={}
+    if op=="claim" or op=="claimAll" then
+        for _,r in ipairs(M.list(state)) do
+            if r.mail.allow and r.attached and not r.claimed and (op=="claimAll" or (id==r.id and r.read)) then
+                ids[#ids+1]=r.id
+            end
+        end
+    end
+    return ids
 end
 
 -- 只允许普通堆叠物品。专属装备、灵宠等需要单独生成实例的奖励不能从此处投递。
@@ -90,7 +115,7 @@ local materials={[100]=true,[101]=true,[102]=true,[103]=true,[105]=true}
 function M.apply(draft,op,id,change)
     local rows=M.list(draft)
     local batch=op=="claimAll" or op=="deleteRead"
-    local nextStatus,grants,pilot={},{},false
+    local nextStatus,grants,remote={},{},{}
     for _,r in ipairs(rows) do
         if batch or r.id==id then
             if op=="read" then
@@ -103,8 +128,8 @@ function M.apply(draft,op,id,change)
             elseif op=="claimAll" or op=="claim" then
                 if r.attached and not r.claimed and (batch or r.read) then
                     if r.mail.allow then
-                        assert(r.mail.allow(),"请联网确认这封邮件的领取资格")
-                        pilot=true
+                        assert(r.mail.allow(r.id),"暂未领取，请稍后再试")
+                        remote[#remote+1]=r.id
                     end
                     for _,item in ipairs(r.mail.grants) do
                         local n=math.tointeger(item.count)
@@ -122,6 +147,6 @@ function M.apply(draft,op,id,change)
     for _,g in ipairs(grants) do change(draft,g.itemId,g.count) end
     draft.mail=draft.mail or {}
     for key,s in pairs(nextStatus) do draft.mail[key]=s end
-    return {grants=grants,pilot=pilot}
+    return {grants=grants,remote=remote}
 end
 return M
