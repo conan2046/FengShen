@@ -53,11 +53,10 @@ local function nicknameFor(rows,key)
     end
     return nil,"未返回本账号资料"
 end
-local function identity(host,powerBar)
+local function identity(host)
     local name=label(host,"home_nickname","",109,9,94,38,23,"#FFFCF2","left",ink)
     local face=Theme.FontFace(nil,"bold")
     local function show(value)
-        -- 保留短昵称的原布局，长昵称向右借用战力栏后的空白。
         local n=23
         local function width() return math.ceil(UI.MeasureTextWidth(value,Theme.FontSize(n*unit),face)/1.5) end
         while n>18 and width()>180 do n=n-1 end
@@ -69,7 +68,6 @@ local function identity(host,powerBar)
         local w=math.max(94,width()+3)
         name:SetStyle{width=w*1.5,fontSize=n*unit}
         name:SetText(value)
-        powerBar:SetStyle{left=(115+w)*1.5}
     end
     local fallback="新手封神助手"
     local uid,nickname,pending,recheck
@@ -165,7 +163,7 @@ local function wallet(root,go,bindPressFeedback)
 end
 
 function M.build(stage,page,go,bindPressFeedback)
-    local profile=at(stage,UI.Panel{id="home_identity",pointerEvents="box-none",visible=false},0,0,560,96)
+    local profile=at(stage,UI.Panel{id="home_identity",pointerEvents="box-none",visible=false},0,0,720,96)
     local portrait=box(profile,0,0,101,96,nil,0,nil,"home_avatar",function() go("profile") end)
     local art=require("hero_profile_art")
     local looks=require("hero_profile")
@@ -182,8 +180,13 @@ function M.build(stage,page,go,bindPressFeedback)
     end
     box(profile,1,6,32,32,"#285554",16,"#FFE293")
     local level=label(profile,"home_level","",1,6,32,32,16,cream)
-    local powerBar=require("hero_dialog").powerBadge(profile,314,18,210,"战力:","home_power")
-    local readIdentity=identity(profile,powerBar)
+    local geo=require("gameui_layout")
+    local right=704
+    if geo.menuLeftInset and geo.menuLeftInset>0 and geo.menuBottomInset>0 and (geo.menuTopInset or 0)<54*1.5 then
+        right=math.min(right,(geo.menuLeftInset-geo.OX)/1.5-8)
+    end
+    local powerBar=require("hero_dialog").powerBadge(profile,right-94,27,188,nil,"home_power")
+    local readIdentity=identity(profile)
     local balance=wallet(profile,go,bindPressFeedback)
     local S=require("hero_scroll_skin")
     local navy="#234C73"

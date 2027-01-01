@@ -160,7 +160,6 @@ local function resolve(path)
         or path:match('^image/evolution/[^/]+%.png$')
         or path:match('^image/equipment_defaults/[^/]+%.png$')
         or path:match('^image/equipment_detail/[^/]+%.png$')
-        or path:match('^image/effects/combat_power/glyphs/[^/]+%.png$')
         or path=='image/guide/hand.png' or path=='image/guide/ring.png'
         or path=='image/skill_tree/skill_point.png' then
         return 'common',(path:gsub('%.png$',''):gsub('/','__'))

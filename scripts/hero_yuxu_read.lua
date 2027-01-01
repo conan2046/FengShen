@@ -67,6 +67,19 @@ local function visit(v)
         v.play("visit",{draws=r.draws,skip=d.p.skip==1})
     end)
 end
+local function nextBookSlot(grid,current)
+    -- 一键研读可能同时读满多本，优先让玩家连续入库。
+    local first
+    for offset=1,#grid-1 do
+        local i=(current+offset-1)%#grid+1
+        local s=grid[i]
+        if s.open and s.book then
+            if s.book.read>=s.book.need then return i end
+            first=first or i
+        end
+    end
+    return first
+end
 local function finish(v,b)
     local d=v.data
     v.commit({op="finish",slot=v.slot,uid=b.uid},function(r)
@@ -77,7 +90,7 @@ local function finish(v,b)
         if r.level>d.lv then seq[#seq+1]={"level",{name=d.lv.." 级  ->  "..r.level.." 级"}} end
         if r.quality>d.q then seq[#seq+1]={"store",{name=d.q.." 级  ->  "..r.quality.." 级"}} end
         v.play("finish",{book=Y.icon(b),name=Y.name(b),rows=rows,stat=Y.attr(a[1]),after=a[2]/100,
-            high=a[3]>=C.localRule[1].highRank},seq)
+            high=a[3]>=C.localRule[1].highRank,slot=nextBookSlot(v.data.grid,v.slot)},seq)
     end)
 end
 local function available(d,i)
