@@ -96,7 +96,7 @@ local function refresh(c,rows)
     c.refreshDot()
 end
 
-local function apply(c,op,id)
+local function submit(c,op,id)
     if current~=c or c.busy or Award.isOpen(c.opt.root) then return false end
     local live=state()
     local last=live and live.sequence and math.tointeger(live.sequence.mail or 0)
@@ -116,11 +116,34 @@ local function apply(c,op,id)
         c.opt.notify(op=="claimAll" and "暂无可领取的邮件" or op=="deleteRead" and "暂无可删除的已读邮件" or "邮件状态已更新")
         return false
     end
+    if receipt.pilot then require("hero_mail_online").saved() end
     if #receipt.grants>0 then
         c.opt.refreshAuto()
         Award.enqueue(c.opt.root,true,receipt)
     end
     return true
+end
+
+local function apply(c,op,id,after)
+    if current~=c or c.busy or Award.isOpen(c.opt.root) then return false end
+    if not Mail.needsPermit(state(),op,id) then
+        local ok=submit(c,op,id)
+        if ok and after then after() end
+        return ok
+    end
+    local detail=c.detail
+    c.busy=true
+    require("hero_mail_online").claim(function(allowed,reason)
+        c.busy=false
+        if current~=c or c.detail~=detail then return end
+        if not allowed then
+            refresh(c)
+            c.opt.notify(reason,"warning")
+            return
+        end
+        if submit(c,op,id) and after then after() end
+    end)
+    return false
 end
 
 local function attachments(c,p,r,y)
@@ -167,8 +190,9 @@ local function showDetail(c,id)
     local button=D.button(p,claim and "mail_claim" or "mail_delete",claim and "领取" or "删除",
         312,h-68,not claim,function()
             if current~=c or c.detail~=owner then return end
-            if not apply(c,claim and "claim" or "delete",id) then return end
-            if claim then showDetail(c,id) else close() end
+            apply(c,claim and "claim" or "delete",id,function()
+                if claim then showDetail(c,id) else close() end
+            end)
         end)
     c.opt.bindPressFeedback(button)
 end
@@ -236,6 +260,7 @@ function M.open(opt,onClose,refreshDot)
             local a,b=rows[i],old[i]
             if not a or not b or a.id~=b.id or a.days~=b.days or a.read~=b.read or a.claimed~=b.claimed then
                 refresh(c,rows)
+                if c.id and a and a.id==c.id and b and a.claimed~=b.claimed then showDetail(c,c.id) end
                 break
             end
         end

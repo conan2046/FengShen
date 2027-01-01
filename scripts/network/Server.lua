@@ -1,5 +1,4 @@
--- 私有收件回执。每个认证身份只接续一封未清理的测试信，无附件或资产操作。
--- 消息 ID、投递内容和记账键均由服务器确定。客户端不能指定账号或修改奖励。
+-- 当前入口只注册 MailPilot 和会话握手。下方旧版无价值回执保留供协议回归。
 local sessions=require("urhox-libs.Network.PlayerSessions").Server
 local incoming,outgoing="FengShenReceiptRequest","FengShenReceiptResult"
 local channel="fs_delivery_v1"
@@ -172,12 +171,17 @@ end
 
 function Start()
     if not IsServerMode() then return end
-    network:RegisterRemoteEvent(incoming)
+    local pilot=require("network.MailPilot")
+    pilot.start()
     sessions.Setup({
+        scene=Scene(),
         onCreatePlayer=function() return {phase="new",requests=0} end,
-        onBuildSnapshot=function(_,_,snapshot) snapshot["MailProtocol"]=Variant(1) end,
+        onBuildSnapshot=function(entry,_,snapshot)
+            snapshot["MailProtocol"]=Variant(2)
+            snapshot["MailPilot"]=Variant(pilot.allowed(entry))
+        end,
     })
-    SubscribeToEvent(incoming,"HandleFengShenReceipt")
+    -- 旧版无价值回执保留源码，不在本轮开放投递与清理事件。
 end
 
 function Stop()

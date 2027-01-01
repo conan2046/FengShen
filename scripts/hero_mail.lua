@@ -1,5 +1,6 @@
 -- 普通邮件。只按固定编号查找内容，操作请求不携带物品、数量或收件人。
-local catalog=require("hero_mail_catalog")
+local catalog={}
+for i,m in ipairs(require("hero_mail_catalog")) do catalog[i]=m end
 local M={capacity=100}
 local READ,CLAIMED,DELETED=1,2,3
 local function now() return require("hero_gear_battle").now()//1000 end
@@ -10,6 +11,13 @@ for _,m in ipairs(catalog) do
     assert(type(m.title)=="string" and type(m.sender)=="string" and type(m.body)=="string"
         and math.tointeger(m.sentAt) and math.tointeger(m.expiresAt) and m.sentAt<m.expiresAt,"邮件内容无效")
     keys[m.id]=true
+end
+
+-- 推送仅占一个内存槽，不写随包目录。切换身份或退出时立即撤掉。
+local pilotIndex=#catalog+1
+function M.setPilot(letter)
+    assert(not letter or (not keys[letter.id] and letter.allow),"远端信件编号冲突")
+    catalog[pilotIndex]=letter
 end
 
 local function status(state,id)
@@ -30,7 +38,8 @@ function M.unread(state)
     end
     local t=now()
     for _,m in ipairs(catalog) do
-        if t>=m.sentAt and t<m.expiresAt and status(state,m.id)==0 then return true end
+        local at=m.clock and m.clock() or t
+        if not m.saved and at>=m.sentAt and at<m.expiresAt and status(state,m.id)==0 then return true end
     end
     return false
 end
@@ -44,9 +53,11 @@ function M.list(state)
     if not state then return rows end
     for _,m in ipairs(catalog) do
         local s=status(state,m.id)
-        if t>=m.sentAt and t<m.expiresAt and s<DELETED then
+        if m.saved and s<CLAIMED then s=CLAIMED end
+        local at=m.clock and m.clock() or t
+        if at>=m.sentAt and at<m.expiresAt and s<DELETED then
             rows[#rows+1]={id=m.id,mail=m,read=s>=READ,claimed=s==CLAIMED,
-                attached=m.grants~=nil and #m.grants>0,days=(m.expiresAt-t+86399)//86400}
+                attached=m.grants~=nil and #m.grants>0,days=(m.expiresAt-at+86399)//86400}
         end
     end
     -- 先固定可见范围，防止满箱时刚打开的邮件因变为已读而被挤到范围外。
@@ -66,12 +77,20 @@ function M.find(state,id)
     for _,r in ipairs(M.list(state)) do if r.id==id then return r end end
 end
 
+function M.needsPermit(state,op,id)
+    if op~="claim" and op~="claimAll" then return false end
+    local m=catalog[pilotIndex]
+    if not m or (op=="claim" and m.id~=id) then return false end
+    local r=M.find(state,m.id)
+    return r and not r.claimed and (op=="claimAll" or r.read) or false
+end
+
 -- 只允许普通堆叠物品。专属装备、灵宠等需要单独生成实例的奖励不能从此处投递。
 local materials={[100]=true,[101]=true,[102]=true,[103]=true,[105]=true}
 function M.apply(draft,op,id,change)
     local rows=M.list(draft)
     local batch=op=="claimAll" or op=="deleteRead"
-    local nextStatus,grants={},{}
+    local nextStatus,grants,pilot={},{},false
     for _,r in ipairs(rows) do
         if batch or r.id==id then
             if op=="read" then
@@ -83,6 +102,10 @@ function M.apply(draft,op,id,change)
                 end
             elseif op=="claimAll" or op=="claim" then
                 if r.attached and not r.claimed and (batch or r.read) then
+                    if r.mail.allow then
+                        assert(r.mail.allow(),"请联网确认这封邮件的领取资格")
+                        pilot=true
+                    end
                     for _,item in ipairs(r.mail.grants) do
                         local n=math.tointeger(item.count)
                         assert(materials[item.itemId] and n and n>0,"邮件附件暂不可领取")
@@ -99,6 +122,6 @@ function M.apply(draft,op,id,change)
     for _,g in ipairs(grants) do change(draft,g.itemId,g.count) end
     draft.mail=draft.mail or {}
     for key,s in pairs(nextStatus) do draft.mail[key]=s end
-    return {grants=grants}
+    return {grants=grants,pilot=pilot}
 end
 return M

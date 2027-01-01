@@ -123,7 +123,7 @@ return function(M, ctx)
     end
 
     -- 列表随个人信息创建和销毁，不创建独立的设置页。
-    function api.mountSettings(parent)
+    function api.mountSettings(parent,owner)
         local function setDropdownTextSize(dropdown, size)
             local renderDropdown = dropdown.Render
             function dropdown:Render(nvg)
@@ -409,6 +409,26 @@ return function(M, ctx)
             local adWatchLabel = UI.Label { text = "激励视频观看（完成/请求）：" .. ctx.speed.adWatchStatsText(),
                 fontSize = 18, fontColor = { 92, 76, 53, 255 }, whiteSpace = "normal", maxLines = 2 }
             content:AddChild(adWatchLabel)
+        end
+        -- 后台权限来自认证会话，与本地 GM 开关无关。快照可能在打开个人信息后才到。
+        local pilot=require("hero_mail_online")
+        if owner then
+            local send=UI.Button{id="pilot_send",text="发奖后台",width="100%",height=68,fontSize=26,
+                flexShrink=0,visible=pilot.admin()==true,backgroundColor=ctx.common.rgba(ctx.common.colors.navy),
+                fontColor=ctx.common.rgba(ctx.common.colors.white),
+                onClick=function() require("hero_mail_compose").open(owner,centerInputText) end}
+            ctx.common.bindPressFeedback(send)
+            content:AddChild(send)
+            local tick,elapsed=content.Update,0.0
+            function content:Update(dt)
+                if tick then tick(self,dt) end
+                elapsed=elapsed+dt
+                if elapsed<0.5 then return end
+                elapsed=0.0
+                local allowed=pilot.admin()==true
+                if send:IsVisible()~=allowed then send:SetVisible(allowed) end
+                if not allowed and owner.mailEditor then require("hero_mail_compose").close(owner) end
+            end
         end
         -- 版本号排在所有动态调试项之后。
         content:AddChild(assert(instance:Find("version_info_row"), "个人设置缺少版本号"))

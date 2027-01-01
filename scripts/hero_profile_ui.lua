@@ -27,6 +27,7 @@ local function effects(p,x,y,v,col)
     text(p,"最终减伤 "..pct(v.hurtDef),x+125,y,235,38,22,col)
 end
 local function unmount(c)
+    if c.mailEditor then require("hero_mail_compose").close(c) end
     if c.release then c.release();c.release=nil end
 end
 function M.active() return current~=nil end
@@ -144,7 +145,7 @@ info=function(c)
     text(p,"伤害数字",120,453,137,44,25,ink)
     damage(p,c)
     local settings=put(p,UI.Panel{pointerEvents="box-none"},318,654,574,304)
-    c.release=c.opt.mountSettings(settings)
+    c.release=c.opt.mountSettings(settings,c)
     D.rect(p,318,815,556,1,"#8EBADA")
     text(p,"外观总加成   "..v.count.."/"..v.total,318,842,500,42,24,ink)
     effects(p,318,882,v,green)

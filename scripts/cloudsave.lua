@@ -278,6 +278,10 @@ function M.IsGM()
     return identityInitialized and isGM
 end
 
+function M.CanSyncMail()
+    return identityInitialized and not syncBlocked and not GD.previewProfile and clientCloud~=nil
+end
+
 function M.IsLocalPreview()
     return identityInitialized and isLocalPreview()
 end

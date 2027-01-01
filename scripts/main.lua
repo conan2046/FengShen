@@ -9,6 +9,7 @@ local AtlasBatch = require("ui_atlas_batch")
 local Audio = require("audio")
 local CloudSave = require("cloudsave")
 local OnlineSession = require("hero_online_session")
+local MailOnline = require("hero_mail_online")
 local backgroundSince = nil
 local gameReady = false
 local pendingLayer
@@ -169,6 +170,7 @@ function Start()
         GD.UsePreviewProfile()
     end
     GD.LoadSaves(CloudSave.IsGM())
+    if not GD.previewProfile and not pcall(MailOnline.start) then print("[mail-pilot] unavailable") end
     checkStartupSave(startGameAfterSaveCheck)
 end
 
@@ -206,12 +208,14 @@ function HandleUpdate(eventType, eventData)
     AtlasBatch.CollectRetired()
     if backgroundSince then return end
     if gameReady then OnlineSession.tick() end
+    if gameReady then MailOnline.tick() end
     local dt = eventData["TimeStep"]:GetFloat()
     if dt > 0.1 then dt = 0.1 end   -- 切后台钳制，避免逻辑跳帧
     GameUI.Update(dt)
 end
 
 function Stop()
+    MailOnline.stop()
     require("page_loading").cancel()
     if pendingLayer then pendingLayer:Destroy();pendingLayer=nil end
     if gameReady and GD.main then
