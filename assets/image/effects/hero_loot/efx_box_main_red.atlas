@@ -1,0 +1,216 @@
+
+efx_box_main_red.png
+size: 921,909
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+images/New_guangqiu_hongse_00000
+  rotate: true
+  xy: 698, 217
+  size: 105, 104
+  orig: 112, 111
+  offset: 3, 2
+  index: -1
+images/New_guangqiu_hongse_00002
+  rotate: false
+  xy: 688, 4
+  size: 104, 104
+  orig: 112, 111
+  offset: 3, 2
+  index: -1
+images/New_guangqiu_hongse_00004
+  rotate: false
+  xy: 711, 430
+  size: 103, 103
+  orig: 112, 111
+  offset: 4, 3
+  index: -1
+images/New_guangqiu_hongse_00006
+  rotate: false
+  xy: 711, 325
+  size: 103, 103
+  orig: 112, 111
+  offset: 4, 4
+  index: -1
+images/New_guangqiu_hongse_00008
+  rotate: false
+  xy: 804, 221
+  size: 102, 102
+  orig: 112, 111
+  offset: 5, 5
+  index: -1
+images/New_guangqiu_hongse_00010
+  rotate: false
+  xy: 816, 430
+  size: 102, 103
+  orig: 112, 111
+  offset: 5, 5
+  index: -1
+images/New_guangqiu_hongse_00012
+  rotate: false
+  xy: 816, 325
+  size: 103, 103
+  orig: 112, 111
+  offset: 5, 5
+  index: -1
+images/New_guangqiu_hongse_00014
+  rotate: false
+  xy: 796, 111
+  size: 104, 104
+  orig: 112, 111
+  offset: 5, 4
+  index: -1
+images/New_guangqiu_hongse_00016
+  rotate: false
+  xy: 590, 217
+  size: 106, 105
+  orig: 112, 111
+  offset: 4, 3
+  index: -1
+images/New_guangqiu_hongse_00018
+  rotate: true
+  xy: 2, 18
+  size: 107, 105
+  orig: 112, 111
+  offset: 4, 2
+  index: -1
+images/New_guangqiu_hongse_00020
+  rotate: false
+  xy: 580, 2
+  size: 106, 105
+  orig: 112, 111
+  offset: 5, 2
+  index: -1
+images/New_guangqiu_hongse_00022
+  rotate: false
+  xy: 580, 109
+  size: 106, 106
+  orig: 112, 111
+  offset: 5, 2
+  index: -1
+images/New_guangqiu_hongse_00024
+  rotate: false
+  xy: 602, 432
+  size: 107, 106
+  orig: 112, 111
+  offset: 4, 2
+  index: -1
+images/New_guangqiu_hongse_00026
+  rotate: false
+  xy: 602, 324
+  size: 107, 106
+  orig: 112, 111
+  offset: 3, 2
+  index: -1
+images/New_guangqiu_hongse_00028
+  rotate: false
+  xy: 688, 110
+  size: 106, 105
+  orig: 112, 111
+  offset: 3, 2
+  index: -1
+images/New_guangzhu_hongse_00000
+  rotate: true
+  xy: 218, 581
+  size: 108, 373
+  orig: 144, 448
+  offset: 21, 9
+  index: -1
+images/New_guangzhu_hongse_00002
+  rotate: true
+  xy: 209, 169
+  size: 108, 369
+  orig: 144, 448
+  offset: 17, 13
+  index: -1
+images/New_guangzhu_hongse_00004
+  rotate: true
+  xy: 209, 60
+  size: 107, 369
+  orig: 144, 448
+  offset: 17, 14
+  index: -1
+images/New_guangzhu_hongse_00006
+  rotate: false
+  xy: 714, 536
+  size: 97, 371
+  orig: 144, 448
+  offset: 19, 14
+  index: -1
+images/New_guangzhu_hongse_00008
+  rotate: false
+  xy: 813, 535
+  size: 95, 372
+  orig: 144, 448
+  offset: 12, 13
+  index: -1
+images/New_guangzhu_hongse_00010
+  rotate: true
+  xy: 218, 691
+  size: 108, 380
+  orig: 144, 448
+  offset: 16, 13
+  index: -1
+images/New_guangzhu_hongse_00012
+  rotate: true
+  xy: 218, 478
+  size: 101, 379
+  orig: 144, 448
+  offset: 22, 13
+  index: -1
+images/New_guangzhu_hongse_00014
+  rotate: false
+  xy: 2, 127
+  size: 104, 385
+  orig: 144, 448
+  offset: 20, 13
+  index: -1
+images/New_guangzhu_hongse_00016
+  rotate: true
+  xy: 218, 801
+  size: 106, 384
+  orig: 144, 448
+  offset: 16, 13
+  index: -1
+images/New_guangzhu_hongse_00018
+  rotate: false
+  xy: 2, 514
+  size: 102, 393
+  orig: 144, 448
+  offset: 26, 13
+  index: -1
+images/New_guangzhu_hongse_00020
+  rotate: false
+  xy: 108, 136
+  size: 99, 388
+  orig: 144, 448
+  offset: 21, 13
+  index: -1
+images/New_guangzhu_hongse_00022
+  rotate: true
+  xy: 209, 380
+  size: 96, 391
+  orig: 144, 448
+  offset: 21, 13
+  index: -1
+images/New_guangzhu_hongse_00024
+  rotate: true
+  xy: 209, 279
+  size: 99, 379
+  orig: 144, 448
+  offset: 19, 14
+  index: -1
+images/New_guangzhu_hongse_00026
+  rotate: false
+  xy: 106, 526
+  size: 110, 381
+  orig: 144, 448
+  offset: 9, 14
+  index: -1
+images/New_guangzhu_hongse_00028
+  rotate: false
+  xy: 604, 540
+  size: 108, 367
+  orig: 144, 448
+  offset: 19, 15
+  index: -1

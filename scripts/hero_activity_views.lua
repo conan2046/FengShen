@@ -98,6 +98,7 @@ local function featureIcon(b,id)
     local side=(id==2 and 66 or (id==18 or id==3) and 76 or 82)
     put(b,node,58,57,side,side)
 end
+M.featureIcon=featureIcon
 local condition="#2D5983"
 local function forecast(offset)
     local p

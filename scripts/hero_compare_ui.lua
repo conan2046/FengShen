@@ -16,17 +16,7 @@ end
 
 local function frame(host,key,q,h)
     local border=q.rim
-    if q.glow then
-        for i=1,3 do
-            local pad=i*4
-            local glow=UI.Panel{position="absolute",left=-pad,top=-pad,width=453+pad*2,height=h+pad*2,
-                borderColor={border[1],border[2],border[3],math.floor(144/i)},borderWidth=5,
-                borderRadius=6+pad,pointerEvents="none"}
-            if glow.Animate then glow:Animate{loop=true,duration=1.65,keyframes={
-                [0]={opacity=0.45},[0.5]={opacity=1},[1]={opacity=0.45}}} end
-            host:AddChild(glow)
-        end
-    end
+    if q.glow then require("hero_loot_fx").edge(host,q,h) end
     local outer=UI.Panel{id=key.."_card",width=453,height=h,backgroundColor=border,
         borderWidth=4,borderRadius=9,borderColor={66,39,32,255},alignItems="center",justifyContent="center"}
     -- 保留装备品质外沿和流光。内卡去掉旧描边后以等量内边距保持属性起点。
@@ -41,7 +31,7 @@ local function line(panel)
     panel:AddChild(UI.Panel{width=379,height=3,backgroundColor={174,124,72,126},marginVertical=10})
 end
 local function header(panel,key,item,q)
-    local head=UI.Row{width=375,height=175,alignItems="center"}
+    local head=UI.Row{width=379,height=175,alignItems="center"}
     local meta=UI.Panel{width=232,gap=3}
     meta:AddChild(text(key.."_name",item.name,232,53,math.min(30,math.floor(168/utf8.len(item.name))),q.fill,nil,q.outline))
     meta:AddChild(text(key.."_quality","【"..item.qualityName.."】",232,40,23,q.fill,nil,q.outline))
@@ -91,16 +81,20 @@ local function attributes(panel,key,item,other,opt,height,content)
     else panel:AddChild(body) end
 end
 return function(opt,view,choose,stage)
-    local width=view.worn and not view.inspect and 924 or 453
+    local gap=66
+    local width=view.worn and not view.inspect and 453*2+gap or 453
     local top=math.max(40,opt.modalTop and opt.modalTop() or 685)
     local layout=stage and require("gameui_layout")
     local limit=(layout and layout.tabsTop or opt.sh)-top-40
-    -- 与来源页同在舞台内，位于页面正文和底栏之间。宝石详情、确认窗仍使用全屏根节点。
+    -- 底栏一起压暗，但留出命中区域，切页后仍可返回原比较卡。
     local overlay=UI.Panel{id="equipment_recommend_overlay",position="absolute",
         left=layout and -layout.OX or 0,top=0,
-        width=opt.sw,height=opt.sh,zIndex=1,backgroundColor={15,9,4,53},onClick=function()choose("keep")end}
+        width=opt.sw,height=opt.sh,zIndex=3,pointerEvents="box-none",
+        backgroundColor=view.inspect and {15,9,4,53} or {0,0,0,179}}
+    overlay:AddChild(UI.Panel{position="absolute",left=0,top=0,width=opt.sw,
+        height=layout and layout.tabsTop or opt.sh,onClick=function()choose("keep")end})
     local box=UI.Row{id="equipment_recommend_panel",position="absolute",left=(opt.sw-width)/2,
-        top=top,width=width,height=0,gap=18,alignItems="flex-start",onClick=function()end}
+        top=top,width=width,height=0,gap=gap,alignItems="flex-start",onClick=function()end}
     -- 左右卡共用同一条上沿、属性起点和下沿。只让属性区滚动。
     local function contentHeight(item)
         return #item.rows*42+(item.hasExtra and 23 or 0)+(item.gems and 84 or 0)

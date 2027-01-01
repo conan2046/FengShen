@@ -1,0 +1,111 @@
+
+efx_box_background_green.png
+size: 523,523
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+images/New_guangqiu_lvse_00000
+  rotate: false
+  xy: 107, 109
+  size: 102, 100
+  orig: 112, 111
+  offset: 4, 4
+  index: -1
+images/New_guangqiu_lvse_00002
+  rotate: false
+  xy: 107, 7
+  size: 101, 100
+  orig: 112, 111
+  offset: 4, 4
+  index: -1
+images/New_guangqiu_lvse_00004
+  rotate: false
+  xy: 210, 7
+  size: 100, 100
+  orig: 112, 111
+  offset: 5, 5
+  index: -1
+images/New_guangqiu_lvse_00006
+  rotate: false
+  xy: 211, 320
+  size: 99, 99
+  orig: 112, 111
+  offset: 6, 6
+  index: -1
+images/New_guangqiu_lvse_00008
+  rotate: true
+  xy: 211, 119
+  size: 98, 99
+  orig: 112, 111
+  offset: 7, 7
+  index: -1
+images/New_guangqiu_lvse_00010
+  rotate: false
+  xy: 211, 219
+  size: 99, 99
+  orig: 112, 111
+  offset: 7, 7
+  index: -1
+images/New_guangqiu_lvse_00012
+  rotate: false
+  xy: 211, 421
+  size: 100, 100
+  orig: 112, 111
+  offset: 7, 7
+  index: -1
+images/New_guangqiu_lvse_00014
+  rotate: false
+  xy: 107, 211
+  size: 102, 101
+  orig: 112, 111
+  offset: 6, 6
+  index: -1
+images/New_guangqiu_lvse_00016
+  rotate: false
+  xy: 107, 314
+  size: 102, 102
+  orig: 112, 111
+  offset: 6, 4
+  index: -1
+images/New_guangqiu_lvse_00018
+  rotate: false
+  xy: 2, 314
+  size: 103, 102
+  orig: 112, 111
+  offset: 6, 3
+  index: -1
+images/New_guangqiu_lvse_00020
+  rotate: false
+  xy: 2, 418
+  size: 103, 103
+  orig: 112, 111
+  offset: 6, 3
+  index: -1
+images/New_guangqiu_lvse_00022
+  rotate: false
+  xy: 2, 210
+  size: 103, 102
+  orig: 112, 111
+  offset: 6, 4
+  index: -1
+images/New_guangqiu_lvse_00024
+  rotate: false
+  xy: 2, 106
+  size: 103, 102
+  orig: 112, 111
+  offset: 6, 4
+  index: -1
+images/New_guangqiu_lvse_00026
+  rotate: false
+  xy: 2, 2
+  size: 103, 102
+  orig: 112, 111
+  offset: 5, 4
+  index: -1
+images/New_guangqiu_lvse_00028
+  rotate: true
+  xy: 107, 418
+  size: 103, 102
+  orig: 112, 111
+  offset: 4, 4
+  index: -1

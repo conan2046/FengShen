@@ -137,6 +137,7 @@ return function(M, ctx)
 
     -- 只清理飞行节点和待播坐标，待比较的实例仍由 hero_compare 管理。
     function M.ClearDropFlights()
+        require("hero_loot_fx").clear(ctx.view)
         M.SkillPointFly.Clear(ctx.view.equipmentFlights)
         ctx.view.pendingEquipmentFlights={}
     end
@@ -342,8 +343,11 @@ return function(M, ctx)
             ctx.view.pendingBattleRewards=nil
             for _,receipt in ipairs(rewards) do ctx.common.showHeroRewards(true,receipt) end
         end
+        local landing=ctx.view.groundLoot and require("hero_loot_fx").update(ctx.view,M.rt,dt,
+            M.rt and ctx.pageShown=="battle" and M.CanShowDrops() and not M.EquipmentUI.ComparingDrop())
         -- 波间才消费掉落，其他页面不抢焦点。手选装备仍逐件确认。
-        if M.EquipmentUI and M.rt and GD.session.mode=='main'
+        if M.EquipmentUI and M.rt and GD.session.mode=='main' and not ctx.view.root.heroUnlockNotice
+            and not landing
             and (M.rt.state=='advance' or M.rt.state=='stageClear' or M.rt.state=='bossReady')
             and M.CanShowDrops() then
             local hero=M.UsesHeroGear()

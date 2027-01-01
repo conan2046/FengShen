@@ -50,10 +50,14 @@ function M.snapshot(st,pet,day,navigation)
         [348]=n>=require("hero_yuxu_config").rules[1].tasks and require("hero_yuxu").unlocked(st),
         [358]=require("hero_tower").unlocked(st),
         [369]=require("hero_duobao").open(st),
-        [601]=level==8,[602]=level==15,[603]=level==25,
+        [161]=require("hero_invasion").unlocked(st),
+        [164]=pet and st.companions and next(st.companions.claimed or {})~=nil,
+        [165]=level>=skill.peak,
+        [166]=level>=skill.level,
         [901]=stage==1 and num(g.room)==0 and n==0,
         [903]=stage==2 and num(g.room)==0
     }
+    for id,sk in pairs(Routes.newSkills) do flags[id]=level>=sk.level end
     for id,key in pairs(Routes.autoOptions) do flags[id]=not auto.lockReason(g,key) end
     -- 阵法与任一灵根均已提升时，存档自身即可证明教学完成。
     local j=g.juling
@@ -67,7 +71,9 @@ function M.snapshot(st,pet,day,navigation)
             flags[339]=not forge.hint(st,day,false)
             flags[934]=not forge.hint(st,day,true)
         end
-        if flags[270] and require("hero_rift").seasonOpen(st,day) then
+        flags[162]=require("hero_rift").seasonOpen(st,day)
+        flags[163]=flags[162]
+        if flags[270] and flags[162] then
             local masteryOpen=require("hero_rift_marks").masteryOpen
             flags[939]=masteryOpen and masteryOpen(st)
         end

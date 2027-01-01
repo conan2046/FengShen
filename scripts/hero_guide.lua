@@ -4,6 +4,7 @@ local GD=require("gamedata")
 local Events=require("hero_guide_events")
 local Routes=require("hero_guide_routes")
 local View=require("hero_guide_view")
+local Unlock=require("hero_unlock_fx")
 local Loading=require("page_loading")
 local M={}
 local session
@@ -18,6 +19,7 @@ local function clear(s)
     s.node,s.layer,s.click,s.id,s.place=nil,nil,nil,nil,nil
 end
 local function newSession(root,main)
+    Unlock.hide(session)
     clear(session)
     session={root=root,main=main,elapsed=0,sleep={},age=0}
     return session
@@ -80,6 +82,7 @@ local function record(s,id,value)
 end
 local function acknowledge(s,id,status)
     clear(s)
+    if s.newGuide==id then s.newGuide=nil end
     if s.current==id then s.current=nil end
     s.follow=nil
     record(s,id,status)
@@ -88,6 +91,7 @@ end
 -- 以入口对应的实际宿主判断切页结果，后续步骤只在该宿主下查找。
 local pages={tab_skill="shentong",tab_town="town",tab_camp="camp",camp_icon_pet="pet"}
 local panels={tab_adventure="adventure_panel",adventure_arena="arena_root",
+    adventure_invasion="invasion_page",adventure_abyss="rift_abyss_page",
     adventure_pasture="pasture_page",adventure_rift="rift_main_page",
     camp_icon_relic="relic_main",camp_icon_gem="hero_gems",camp_icon_power="spirit_main",camp_icon_juling="juling_main",
     camp_icon_mark="rift_marks_page",camp_icon_mount="mount_screen",
@@ -199,6 +203,7 @@ local function refresh(s,api,day,navigation)
     local pet=api.CampPetUnlocked()
     if s.st==st and s.pet==pet and s.day==day and s.age<s.nextCheck then return end
     local flags=Events.snapshot(st,pet,day,navigation)
+    Unlock.observe(s,flags)
     local hunt=st.gear.rift and st.gear.rift.hunt
     if s.st and s.hunt and hunt~=s.hunt and s.root:FindById("rift_hunt_page") then s.hunted=true end
     flags[14]=s.hunted and flags[250]
@@ -340,7 +345,10 @@ local function locate(s,id,row,i,ctx)
     local host=hostFor(s,ctx,row,i)
     if not host or destination(s,ctx,key) then return end
     if (id==310 or id==948) and host:FindById("yx_scroll_attr") then return end
-    if key=="hero_world_upgrade" then
+    if key=="invasion_challenge" and not host:FindById(key) then
+        -- 领取主线奖励先开放入口。未达到首领等级时，页面只有挑战条件和首领详情。
+        key,line="invasion_attributes","点首领查看解锁等级和招式"
+    elseif key=="hero_world_upgrade" then
         local price=require("hero_gear_config").worlds[tonumber(st.gear.world)].cost
         if st.gear.endsAt or (tonumber(st.items[tostring(price[1])]) or 0)<price[2] then return end
     elseif key=="hero_world_speed" then
@@ -364,6 +372,18 @@ local function locate(s,id,row,i,ctx)
         if equipped(st,key=="shentong_1050" and 2 or 1) then return end
     end
     local node,r=find(host,key)
+    if not node and Routes.newSkills[id] and i==3 then
+        local tree=host:FindById("shentong_tree")
+        local target=tree and tree:FindById(key)
+        if target and s.revealed~=target then
+            local a,b=target:GetAbsoluteLayoutForHitTest(),tree:GetAbsoluteLayoutForHitTest()
+            if a.h>0 and b.h>0 and (a.y<b.y or a.y+a.h>b.y+b.h) then
+                local _,y=tree:GetScroll()
+                tree:SetScrollDirect(0,math.max(0,y+a.y+a.h/2-b.y-b.h/2))
+                s.revealed=target
+            end
+        end
+    end
     if not node and key:sub(1,10)=="camp_icon_" and ctx.pageShown=="camp" then
         return campJump(host,key)
     end
@@ -544,6 +564,7 @@ function M.update(api,ctx,dt)
     local s=session
     local root=ctx.view.root
     if not root or not api.rt or not api.UsesHeroGear() then
+        Unlock.hide(s)
         clear(s)
         session=nil
         return
@@ -553,6 +574,7 @@ function M.update(api,ctx,dt)
     end
     -- 点击早于页面回调。等待期间撤掉旧手势，保留点击并暂停计时，结束后再核实去向。
     if Loading.active(root) or not ctx.pageShown or not mounted(root,ctx.view["page_"..ctx.pageShown]) then
+        Unlock.hide(s)
         clear(s)
         return
     end
@@ -584,7 +606,7 @@ function M.update(api,ctx,dt)
     if ctx.pageShown=="shentong" and ctx.view.page_shentong and ctx.view.page_shentong:FindById("rune_results")
         or ctx.dialogs.offlineRewardOverlay or ctx.dialogs.newPlayerGuideOverlay or
         require("hero_reward_ui").isOpen(root) or api.ActivityUI and api.ActivityUI.active()
-        or s.age<(s.cooldown or 0) then clear(s);return end
+        or s.age<(s.cooldown or 0) then Unlock.hide(s);clear(s);return end
     refresh(s,api,require("hero_gear_battle").day(),ctx.navigation)
     s.store=s.main.heroGuide
     if s.age<(s.cooldown or 0) then return end
@@ -592,6 +614,7 @@ function M.update(api,ctx,dt)
     local row=ctx.view.taskRows and ctx.view.taskRows[1]
     local item=row and row.item
     if api.EquipmentUI and api.EquipmentUI.ComparingDrop() then
+        Unlock.hide(s)
         if not automatic(s,110,ctx,api) then clear(s) end
         return
     end
@@ -606,6 +629,18 @@ function M.update(api,ctx,dt)
             if s.age-m.missing<.45 then clear(s);return end
             s.manual=nil
         end
+    end
+    -- 提示后直接从入口开始教，不要求玩家自己先找到该页。暂时缺少目标时不占住后续教学。
+    if not s.newGuide and s.notices[1] and Unlock.tick(s,room and (s.notice or not room.boss)
+        and api.CanShowDrops() and (s.notice or not ctx.view.groundLoot and not require("hero_compare").pending())) then
+        clear(s)
+        return
+    end
+    if s.newGuide then
+        if automatic(s,s.newGuide,ctx,api) then s.missingSince=nil;return end
+        s.missingSince=s.missingSince or s.age
+        if s.age-s.missingSince<.6 then clear(s);return end
+        s.newGuide,s.missingSince=nil,nil
     end
     -- 同时满足的入口按数值 ID 排队。正在做的教学优先续接，任务切换后不追过期目标。
     local task,gate

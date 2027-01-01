@@ -255,6 +255,10 @@ return function(M, ctx)
                 local hero=M.UsesHeroGear()
                 -- 主线掉落先待选。自动穿戴成功时才使用怪物坐标，手选从比较卡飞向装备格。
                 local defer=hero and require("hero_auto").enabled(GD.main.heroResources.gear)
+                if hero and M.rt and ctx.pageShown=="battle" and not ctx.view.activity and M.CanShowDrops() then
+                    -- 整房奖励没有对应的怪物节点，落在金吒前方。
+                    require("hero_loot_fx").drop(ctx.view,M.rt,result.items,origin or {x=ctx.width*.62},defer)
+                end
                 if origin and not hero then
                     local equipment=GD.main and GD.main.equipmentState
                     for _,item in ipairs(result.items) do

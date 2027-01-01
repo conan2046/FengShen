@@ -1,0 +1,216 @@
+
+efx_box_main_orange.png
+size: 990,764
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+images/New_guangqiu_chengse_00000
+  rotate: true
+  xy: 676, 109
+  size: 103, 102
+  orig: 112, 111
+  offset: 4, 3
+  index: -1
+images/New_guangqiu_chengse_00002
+  rotate: false
+  xy: 782, 215
+  size: 102, 102
+  orig: 112, 111
+  offset: 4, 3
+  index: -1
+images/New_guangqiu_chengse_00004
+  rotate: false
+  xy: 886, 322
+  size: 102, 102
+  orig: 112, 111
+  offset: 4, 4
+  index: -1
+images/New_guangqiu_chengse_00006
+  rotate: false
+  xy: 886, 116
+  size: 101, 101
+  orig: 112, 111
+  offset: 5, 5
+  index: -1
+images/New_guangqiu_chengse_00008
+  rotate: false
+  xy: 780, 111
+  size: 100, 101
+  orig: 112, 111
+  offset: 6, 6
+  index: -1
+images/New_guangqiu_chengse_00010
+  rotate: false
+  xy: 779, 6
+  size: 101, 101
+  orig: 112, 111
+  offset: 6, 6
+  index: -1
+images/New_guangqiu_chengse_00012
+  rotate: false
+  xy: 886, 219
+  size: 102, 101
+  orig: 112, 111
+  offset: 6, 6
+  index: -1
+images/New_guangqiu_chengse_00014
+  rotate: true
+  xy: 782, 319
+  size: 103, 102
+  orig: 112, 111
+  offset: 5, 5
+  index: -1
+images/New_guangqiu_chengse_00016
+  rotate: false
+  xy: 676, 319
+  size: 104, 103
+  orig: 112, 111
+  offset: 5, 4
+  index: -1
+images/New_guangqiu_chengse_00018
+  rotate: true
+  xy: 569, 2
+  size: 105, 103
+  orig: 112, 111
+  offset: 5, 3
+  index: -1
+images/New_guangqiu_chengse_00020
+  rotate: true
+  xy: 674, 2
+  size: 105, 103
+  orig: 112, 111
+  offset: 5, 3
+  index: -1
+images/New_guangqiu_chengse_00022
+  rotate: false
+  xy: 569, 321
+  size: 105, 104
+  orig: 112, 111
+  offset: 5, 3
+  index: -1
+images/New_guangqiu_chengse_00024
+  rotate: false
+  xy: 569, 215
+  size: 105, 104
+  orig: 112, 111
+  offset: 5, 3
+  index: -1
+images/New_guangqiu_chengse_00026
+  rotate: false
+  xy: 569, 109
+  size: 105, 104
+  orig: 112, 111
+  offset: 4, 3
+  index: -1
+images/New_guangqiu_chengse_00028
+  rotate: false
+  xy: 676, 214
+  size: 104, 103
+  orig: 112, 111
+  offset: 4, 3
+  index: -1
+images/New_guangzhu_chengse_00000
+  rotate: false
+  xy: 632, 427
+  size: 103, 335
+  orig: 142, 399
+  offset: 28, 6
+  index: -1
+images/New_guangzhu_chengse_00002
+  rotate: false
+  xy: 414, 427
+  size: 110, 335
+  orig: 142, 399
+  offset: 23, 6
+  index: -1
+images/New_guangzhu_chengse_00004
+  rotate: false
+  xy: 526, 427
+  size: 104, 335
+  orig: 142, 399
+  offset: 19, 6
+  index: -1
+images/New_guangzhu_chengse_00006
+  rotate: false
+  xy: 189, 53
+  size: 97, 336
+  orig: 142, 399
+  offset: 27, 5
+  index: -1
+images/New_guangzhu_chengse_00008
+  rotate: false
+  xy: 288, 67
+  size: 94, 336
+  orig: 142, 399
+  offset: 22, 5
+  index: -1
+images/New_guangzhu_chengse_00010
+  rotate: false
+  xy: 384, 76
+  size: 88, 336
+  orig: 142, 399
+  offset: 23, 5
+  index: -1
+images/New_guangzhu_chengse_00012
+  rotate: false
+  xy: 838, 426
+  size: 98, 336
+  orig: 142, 399
+  offset: 19, 5
+  index: -1
+images/New_guangzhu_chengse_00014
+  rotate: false
+  xy: 474, 89
+  size: 93, 336
+  orig: 142, 399
+  offset: 24, 5
+  index: -1
+images/New_guangzhu_chengse_00016
+  rotate: false
+  xy: 737, 424
+  size: 99, 338
+  orig: 142, 399
+  offset: 20, 5
+  index: -1
+images/New_guangzhu_chengse_00018
+  rotate: false
+  xy: 104, 36
+  size: 83, 338
+  orig: 142, 399
+  offset: 31, 5
+  index: -1
+images/New_guangzhu_chengse_00020
+  rotate: false
+  xy: 311, 414
+  size: 101, 348
+  orig: 142, 399
+  offset: 23, 5
+  index: -1
+images/New_guangzhu_chengse_00022
+  rotate: false
+  xy: 207, 405
+  size: 102, 357
+  orig: 142, 399
+  offset: 24, 5
+  index: -1
+images/New_guangzhu_chengse_00024
+  rotate: false
+  xy: 2, 5
+  size: 100, 369
+  orig: 142, 399
+  offset: 21, 5
+  index: -1
+images/New_guangzhu_chengse_00026
+  rotate: false
+  xy: 109, 391
+  size: 96, 371
+  orig: 142, 399
+  offset: 22, 6
+  index: -1
+images/New_guangzhu_chengse_00028
+  rotate: false
+  xy: 2, 376
+  size: 105, 386
+  orig: 142, 399
+  offset: 25, 6
+  index: -1

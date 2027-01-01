@@ -1,0 +1,216 @@
+
+efx_box_main_pink.png
+size: 966,846
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+images/New_guangqiu_fense_00000
+  rotate: false
+  xy: 811, 633
+  size: 104, 104
+  orig: 112, 111
+  offset: 3, 2
+  index: -1
+images/New_guangqiu_fense_00002
+  rotate: false
+  xy: 607, 423
+  size: 104, 102
+  orig: 112, 111
+  offset: 3, 3
+  index: -1
+images/New_guangqiu_fense_00004
+  rotate: true
+  xy: 607, 319
+  size: 102, 103
+  orig: 112, 111
+  offset: 4, 3
+  index: -1
+images/New_guangqiu_fense_00006
+  rotate: false
+  xy: 817, 422
+  size: 101, 103
+  orig: 112, 111
+  offset: 5, 4
+  index: -1
+images/New_guangqiu_fense_00008
+  rotate: false
+  xy: 713, 423
+  size: 102, 102
+  orig: 112, 111
+  offset: 5, 5
+  index: -1
+images/New_guangqiu_fense_00010
+  rotate: true
+  xy: 817, 319
+  size: 101, 102
+  orig: 112, 111
+  offset: 6, 6
+  index: -1
+images/New_guangqiu_fense_00012
+  rotate: true
+  xy: 712, 319
+  size: 102, 103
+  orig: 112, 111
+  offset: 6, 5
+  index: -1
+images/New_guangqiu_fense_00014
+  rotate: false
+  xy: 810, 527
+  size: 104, 104
+  orig: 112, 111
+  offset: 5, 4
+  index: -1
+images/New_guangqiu_fense_00016
+  rotate: false
+  xy: 596, 527
+  size: 105, 104
+  orig: 112, 111
+  offset: 5, 3
+  index: -1
+images/New_guangqiu_fense_00018
+  rotate: false
+  xy: 704, 633
+  size: 105, 104
+  orig: 112, 111
+  offset: 5, 2
+  index: -1
+images/New_guangqiu_fense_00020
+  rotate: false
+  xy: 602, 739
+  size: 106, 105
+  orig: 112, 111
+  offset: 5, 2
+  index: -1
+images/New_guangqiu_fense_00022
+  rotate: false
+  xy: 710, 739
+  size: 106, 105
+  orig: 112, 111
+  offset: 5, 2
+  index: -1
+images/New_guangqiu_fense_00024
+  rotate: false
+  xy: 818, 739
+  size: 106, 105
+  orig: 112, 111
+  offset: 4, 3
+  index: -1
+images/New_guangqiu_fense_00026
+  rotate: false
+  xy: 596, 633
+  size: 106, 104
+  orig: 112, 111
+  offset: 3, 3
+  index: -1
+images/New_guangqiu_fense_00028
+  rotate: false
+  xy: 703, 527
+  size: 105, 104
+  orig: 112, 111
+  offset: 3, 3
+  index: -1
+images/New_guangzhu_fense_00000
+  rotate: false
+  xy: 104, 75
+  size: 108, 374
+  orig: 144, 448
+  offset: 21, 9
+  index: -1
+images/New_guangzhu_fense_00002
+  rotate: true
+  xy: 214, 209
+  size: 108, 370
+  orig: 144, 448
+  offset: 17, 13
+  index: -1
+images/New_guangzhu_fense_00004
+  rotate: true
+  xy: 587, 15
+  size: 102, 370
+  orig: 144, 448
+  offset: 18, 14
+  index: -1
+images/New_guangzhu_fense_00006
+  rotate: true
+  xy: 214, 2
+  size: 95, 371
+  orig: 144, 448
+  offset: 19, 14
+  index: -1
+images/New_guangzhu_fense_00008
+  rotate: true
+  xy: 586, 119
+  size: 97, 372
+  orig: 144, 448
+  offset: 12, 13
+  index: -1
+images/New_guangzhu_fense_00010
+  rotate: true
+  xy: 214, 518
+  size: 108, 380
+  orig: 144, 448
+  offset: 16, 13
+  index: -1
+images/New_guangzhu_fense_00012
+  rotate: true
+  xy: 214, 319
+  size: 100, 379
+  orig: 144, 448
+  offset: 23, 13
+  index: -1
+images/New_guangzhu_fense_00014
+  rotate: true
+  xy: 214, 740
+  size: 104, 386
+  orig: 144, 448
+  offset: 20, 13
+  index: -1
+images/New_guangzhu_fense_00016
+  rotate: false
+  xy: 106, 459
+  size: 106, 385
+  orig: 144, 448
+  offset: 16, 13
+  index: -1
+images/New_guangzhu_fense_00018
+  rotate: false
+  xy: 2, 451
+  size: 102, 393
+  orig: 144, 448
+  offset: 25, 13
+  index: -1
+images/New_guangzhu_fense_00020
+  rotate: false
+  xy: 2, 62
+  size: 100, 387
+  orig: 144, 448
+  offset: 20, 12
+  index: -1
+images/New_guangzhu_fense_00022
+  rotate: true
+  xy: 214, 421
+  size: 95, 391
+  orig: 144, 448
+  offset: 22, 13
+  index: -1
+images/New_guangzhu_fense_00024
+  rotate: true
+  xy: 586, 218
+  size: 99, 378
+  orig: 144, 448
+  offset: 19, 14
+  index: -1
+images/New_guangzhu_fense_00026
+  rotate: true
+  xy: 214, 628
+  size: 110, 380
+  orig: 144, 448
+  offset: 9, 14
+  index: -1
+images/New_guangzhu_fense_00028
+  rotate: true
+  xy: 214, 99
+  size: 108, 368
+  orig: 144, 448
+  offset: 19, 15
+  index: -1

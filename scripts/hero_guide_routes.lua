@@ -41,6 +41,12 @@ add(150,skill,"点这里装配神通","shentong_1050","点开回天剑舞，查�
     "skill_equip","装配回天剑舞","shentong_1010","装上金光斩，攻击回复灵韵",
     "skill_equip","装配基础神通金光斩","shentong_back","返回征战，试试新神通")
 travel(160,"pasture","灵兽牧场","pasture_challenge","点击挑战，守住牧场")
+travel(161,"invasion","天魔入侵","invasion_challenge","挑战天魔，获取灵宠养成材料")
+travel(162,"abyss","归墟深渊","abyss_challenge","查看本层挑战与密钥消耗")
+building(163,camp,"mark","铭印","rift_mark_slot_0","点开铭印位，查看可装备的铭印")
+building(164,camp,"pet","灵宠","pet_tab_3","查看已集齐的灵宠图鉴")
+add(165,skill,"悟道已开放","shentong_tab_2","查看悟道点与加成")
+add(166,skill,"查看神通搭配","skill_plan_open","保存常用的神通方案")
 building(180,camp,"pet","灵宠","pet_slot_1","点选主战位，安排灵宠出战",
     "pet_pick_*","选择一只灵宠","pet_confirm","确认出战阵容","pet_tab_2","在招募页寻找更多灵宠")
 -- 独立记录两段新操作教学。未完成时点击任务也能从当前页面重看。
@@ -63,7 +69,7 @@ building(310,town,"library","藏经楼","yx_library_tab2","到仙师结缘页拜
     "yx_sage*","点选仙师查看结缘条件","yx_invite","满足条件后可邀约仙师","yx_gift1","选择礼物可提升好感")
 building(348,town,"palace","玉虚宫","yx_visit","查看祈愿消耗，获取古籍",
     "yx_goto","前往研读刚获得的古籍","yx_read","研读古籍，积累修为")
-building(358,town,"tower","玲珑塔","tower_points","点击塔印查看可分配的加成",
+building(358,town,"tower","玲珑塔","tower_points","点击天赋查看主修和辅修",
     "tower_cancel","返回玲珑塔","tower_start","准备好后挑战当前层")
 building(369,town,"relic","多宝殿","duobao_card_1","选择开天印","duobao_enter","进入神器修炼")
 add(372,"duobao_card_1","开天印能强化被动神通")
@@ -76,7 +82,17 @@ for _,id in ipairs({381,385}) do
         id==381 and "passive_4" or "passive_1","查看被动神通和装配条件")
 end
 add(389,"passive_1","查看开天印对被动神通的加成")
-for i,level in ipairs({8,15,25}) do add(600+i,skill,"达到"..level.."级，查看新神通") end
+-- 沿用三次新槽位教学的存档键，其他招式以技能编号区分。
+M.newSkills={}
+local slotGuides={[1070]=601,[1090]=602,[1150]=603}
+local skills=require("hero_skill_config")
+for _,sk in ipairs(skills.active) do
+    if sk.level>skills.level then
+        local id=slotGuides[sk.id] or 10000+sk.id
+        M.newSkills[id]=sk
+        add(id,skill,"查看新神通「"..sk.name.."」","shentong_"..sk.id,"点开"..sk.name.."，查看招式与装配条件")
+    end
+end
 for i=1,2 do
     local base=80000001+i*100
     add(base+10,world,"灵晶充足，可以提升天命等级")
