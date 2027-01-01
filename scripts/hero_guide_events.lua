@@ -25,13 +25,14 @@ function M.snapshot(st,pet,day,navigation)
     local w=num(g.world)
     local skill=require("hero_skill_config")
     local tasks=require("hero_main_task")
+    local auto=require("hero_auto")
     local flags={
         [101]=stage==1 and n==0 and num(g.room)==0,
         [104]=st.skills and next(st.skills.active or {})~=nil,
         [109]=n==0,
         [110]=g.pending and g.pending[1] and num(g.pending[1].id)==1,
         [115]=n>=3 and w==1,
-        [123]=n>=4 and not require("hero_auto").enabled(g),
+        [123]=n>=4 and not auto.enabled(g),
         [150]=level>=skill.level,
         [160]=require("hero_pasture").unlocked(st),
         -- 阵位等级只表示可以上阵。领取第 8 关主线的首宠后再主动教上阵。
@@ -53,6 +54,7 @@ function M.snapshot(st,pet,day,navigation)
         [901]=stage==1 and num(g.room)==0 and n==0,
         [903]=stage==2 and num(g.room)==0
     }
+    for id,key in pairs(Routes.autoOptions) do flags[id]=not auto.lockReason(g,key) end
     local b=Routes.bosses[stage]
     if b then flags[b]=true end
     flags[948]=require("hero_scrolls").availability(st,day)>0

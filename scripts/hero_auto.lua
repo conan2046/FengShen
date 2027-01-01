@@ -7,7 +7,6 @@ M.flags={equip=1,boss=2,task=4}
 local options={"low","equip","boss","stop","task"}
 local parent={equip="low",stop="boss"}
 
--- 普通秘境独立于主线和极限试炼。尚无该秘境的通关记录时按 0 层处理。
 function M.lockReason(g,key)
     local rule=assert(cfg.gates[key],"未知自动模式选项")
     if parent[key] then
@@ -16,6 +15,10 @@ function M.lockReason(g,key)
     end
     if rule.world>(tonumber(g.world) or 0) then
         return "天命等级达到"..rule.world.."级解锁","world"
+    end
+    -- 首通上一关即到达下一关。回刷时当前战斗关卡会降低，最高进度不变。
+    if rule.stage>(tonumber(g.cleared) or 0)+1 then
+        return "主线到达"..require("hero_campaign").label(rule.stage).."解锁"
     end
     if rule.rift>0 then
         local floors=g.riftCleared

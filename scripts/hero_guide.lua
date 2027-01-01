@@ -80,6 +80,7 @@ local function record(s,id,value)
 end
 local function acknowledge(s,id,status)
     clear(s)
+    if s.current==id then s.current=nil end
     s.follow=nil
     record(s,id,status)
     s.cooldown=s.age+.65
@@ -113,6 +114,7 @@ end
 local function attach(s,id,row,i,node,r,line)
     if s.node==node and s.id==id and s.i==i and s.line==line then return end
     clear(s)
+    if not s.manual then s.current=id end
     s.node,s.id,s.i,s.line=node,id,i,line
     s.bounds,s.base=r,s.root:GetAbsoluteLayout()
     s.since=s.age
@@ -147,6 +149,8 @@ local function resolveClick(s,ctx)
     clear(s)
     local key=e.row[e.i]
     local st=s.main.heroResources
+    -- 勾选、改次数、保存都由下一次业务快照判定，允许玩家反勾和重选。
+    if Routes.autoOptions[e.id] and e.i>1 then return end
     if e.row.petTask and e.i>=5 then
         -- 详情、材料选择和消耗确认共用一个任务步骤。只有成功写入的业务结果能结束教学。
         local task=e.row.petTask
@@ -203,9 +207,24 @@ local function refresh(s,api,day,navigation)
     if type(s.main.heroGuide)~="table" then
         local store={}
         if (tonumber(g.taskIndex) or 1)>1 or (tonumber(g.cleared) or 0)>0 or tonumber(st.actor.level)>1 then
-            for id,open in pairs(flags) do if open then store[tostring(id)]=OLD end end
+            for id,open in pairs(flags) do
+                if open and not Routes.autoOptions[id] then store[tostring(id)]=OLD end
+            end
         end
         s.main.heroGuide=store
+    end
+    -- 老号已配置过的选项和玩家自行保存的其他选项无需再教。红点已读不等于保存。
+    local store,auto=s.main.heroGuide,require("hero_auto")
+    for id,key in pairs(Routes.autoOptions) do
+        local step=tonumber(store[tostring(id)])
+        if flags[id] and (not step or step>0) and auto.selected(g,key) then
+            if not step and s.current~=id then
+                store[tostring(id)]=OLD
+            elseif auto.enabled(g) and (key~="boss" or tonumber(g.auto.count)==require("hero_auto_config").count)
+                and s.age>=(s.sleep[id] or 0) then
+                if s.current==id then acknowledge(s,id,DONE) else record(s,id,DONE) end
+            end
+        end
     end
 end
 -- 任务点击只提示当前可用目标。保留原有直达页和未开放提示。
@@ -374,6 +393,18 @@ local function petAction(s,id,row,host)
     if node then attach(s,id,row,5,node,r,line);return true end
 end
 local function present(s,id,row,step,ctx,minimum)
+    local option=Routes.autoOptions[id]
+    if option then
+        local modal=destination(s,ctx,"hero_auto")
+        if modal then
+            local key,line=modal:GuideTarget(option)
+            if not key then return end
+            local node,r=find(modal,key)
+            if node then attach(s,id,row,3,node,r,line or row[4]);return true end
+            return
+        end
+        step=1
+    end
     if row.petTask then
         if tonumber(s.st.gear.lessonId)~=row.petTask or (tonumber(s.st.gear.lessonAmount) or 0)>0 then return end
         local page=destination(s,ctx,"camp_icon_pet")
@@ -442,7 +473,7 @@ local function automatic(s,id,ctx,api,minimum)
     return present(s,id,row,step,ctx,minimum)
 end
 
--- 开放条件只负责判定能否执行。征战页一次只选当前任务对应的教学。
+-- 任务教学仍由当前主线决定，独立解锁的教学不依赖任务游标。
 local function focus(s,item,room)
     local task=item and item.task
     if not task or not task.sourceId then return end
@@ -508,8 +539,8 @@ function M.update(api,ctx,dt)
     if not s.clicked and s.age<s.elapsed then return end
     s.elapsed=s.age+.15
     resolveClick(s,ctx)
-    -- 首关待战没有自动推进。保留挑战提示直到操作、主动略过或离开，避免轮播到别的系统。
-    if s.id and s.id~=Routes.bosses[1] and s.id~=150 and s.age-s.since>=9 then
+    -- 自动教学不因等待时间被下一条抢走。手动点任务重看仍有时限。
+    if s.id and s.manual and s.age-s.since>=9 then
         s.sleep[s.id]=s.age+60
         clear(s)
         s.manual=nil
@@ -520,6 +551,7 @@ function M.update(api,ctx,dt)
         or s.age<(s.cooldown or 0) then clear(s);return end
     refresh(s,api,require("hero_gear_battle").day(),ctx.navigation)
     s.store=s.main.heroGuide
+    if s.age<(s.cooldown or 0) then return end
     local room=ctx.pageShown=="battle" and ctx.view.roomProgress
     local row=ctx.view.taskRows and ctx.view.taskRows[1]
     local item=row and row.item
@@ -539,24 +571,26 @@ function M.update(api,ctx,dt)
             s.manual=nil
         end
     end
-    -- 已跟随教学进入二级页面时，允许把操作做完。回到征战后重新看任务，
-    -- 不因为旧档保留了某一步就带玩家跨页。功能内的提示也不能回退到导航入口。
-    local follow=s.follow
-    if follow and (not room or Routes.inside[follow]) then
-        if automatic(s,follow,ctx,api,Routes.inside[follow]) then return end
+    -- 同时满足的入口按数值 ID 排队。正在做的教学优先续接，任务切换后不追过期目标。
+    local task,gate
+    if room then task,gate=focus(s,item,room) end
+    local home=room and not room.boss
+    local autoPage=home or room and destination(s,ctx,"hero_auto")
+    local function candidate(id)
+        return s.flags[id] and (id==task or id==gate or Routes.inside[id]
+            or id==150 and (home or ctx.pageShown=="shentong")
+            or Routes.autoOptions[id] and autoPage
+            or id==s.follow and (not room or destination(s,ctx,Routes.routes[id][1])))
     end
-    s.follow=nil
-    -- 首次装配跟随神通开放，不能依赖某一条短暂的主线任务。
-    if s.flags[150] and ((room and not room.boss) or ctx.pageShown=="shentong")
-        and automatic(s,150,ctx,api) then return end
-    if room then
-        local id,gate=focus(s,item,room)
-        if id and automatic(s,id,ctx,api) then return end
-        if gate and automatic(s,gate,ctx,api) then return end
+    local current=s.current
+    if current and s.flags[current] then
+        if candidate(current) and automatic(s,current,ctx,api,Routes.inside[current]) then return end
+        -- 打开日志、说明或下拉框时先隐藏手势，不能转教另一个勾选项。
+        if Routes.autoOptions[current] then clear(s);return end
     end
+    s.current,s.follow=nil,nil
     for _,id in ipairs(Routes.order) do
-        local minimum=Routes.inside[id]
-        if minimum and automatic(s,id,ctx,api,minimum) then return end
+        if id~=current and candidate(id) and automatic(s,id,ctx,api,Routes.inside[id]) then return end
     end
     clear(s)
 end

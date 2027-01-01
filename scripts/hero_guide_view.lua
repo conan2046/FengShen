@@ -75,15 +75,16 @@ end
 -- 按钮上方的装备属性、材料和确认说明需要保持可读。
 local detailAbove={equipment_recommend_confirm=true,detail_upgrade=true,detail_star=true,
     star_confirm=true,wing_train=true,wing_confirm=true}
-local function layout(r,base,text,move,key)
-    local cx,cy=r.x-base.x+r.w/2,r.y-base.y+r.h/2
+local function layout(r,base,text,move,node)
+    -- 整行可点的复选项将手指对准方框，其他按钮仍居中。
+    local cx,cy=r.x-base.x+r.w*(node.guideAnchorX or .5),r.y-base.y+r.h/2
     local flipped=cy>base.h-176
     move(r,base.w,cx,cy,flipped)
     -- 底栏短提示收窄，洞府上方给相邻的自动按钮留出空间。
     local w=math.min(base.w-36,math.max(flipped and 516 or 600,utf8.len(text)*28+190))
     local h=135
     local right=cx>base.w/2
-    local below=detailAbove[key] and cy+math.max(120,r.h/2+18)+h+18<=base.h
+    local below=detailAbove[node.id] and cy+math.max(120,r.h/2+18)+h+18<=base.h
     local above=not below and r.y-base.y>=h+36
     local x=math.max(18,math.min(base.w-w-18,cx-(right and w-86 or 86)))
     -- 气泡与手腕同侧时从指尖留出手势空间，避免再叠加半个按钮高度。
@@ -121,7 +122,7 @@ function M.show(root,node,text,close)
     layer:AddChild(panel)
     local function place(r,base)
         local x,y,w,h
-        x,y,w,h,right,above=layout(r,base,text,move,node.id)
+        x,y,w,h,right,above=layout(r,base,text,move,node)
         local top=above and 20 or 40
         panel:SetStyle{left=x,top=y,width=w,height=h}
         message:SetStyle{top=top,width=w-190}

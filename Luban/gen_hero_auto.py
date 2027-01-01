@@ -8,7 +8,7 @@ BOOK = ROOT / "Luban/Datas/func/R-自动模式_HeroAuto.xlsx"
 OUT = ROOT / "scripts/hero_auto_config.lua"
 SCHEMA = {"单次消耗": "cost world",
           "自动规则": "id count logSize protectedIds",
-          "勾选条件": "option nameCN featureId world riftId floor"}
+          "勾选条件": "option nameCN featureId world riftId floor stage"}
 OPTIONS = {"low", "equip", "boss", "stop", "task"}
 
 
@@ -19,12 +19,13 @@ def gates(resources, patch):
         return int(re.search(r"世界等级达到\s*(\d+)\s*级", row)[1])
     boss, = next(row[4] for row in patch["OpenFeat"] if row[0] == 150)
     require(boss[:2] == [71, 3001], "自动挑战普通秘境条件")
-    return [["low", "自动分解低战力装备", 0, 0, 0, 0],
-            ["equip", "自动替换高战力装备", 155, world(155), 0, 0],
-            # 单机版跟随自动模式入口开放，不要求先打器灵秘境。
-            ["boss", "自动挑战首领", 150, 0, 0, 0],
-            ["stop", "挑战失败后停止自动模式", 150, 0, 0, 0],
-            ["task", "自动完成任务", 156, world(156), 0, 0]]
+    require((world(155), world(156)) == (12, 14), "源自动换装与任务条件变化")
+    # 封神按天命和主线进度开放。第 6 关是 2-1，失败停止继承首领条件。
+    return [["low", "自动分解低战力装备", 0, 0, 0, 0, 0],
+            ["equip", "自动替换高战力装备", 155, 4, 0, 0, 0],
+            ["boss", "自动挑战首领", 150, 0, 0, 0, 6],
+            ["stop", "挑战失败后停止自动模式", 150, 0, 0, 0, 0],
+            ["task", "自动完成任务", 156, 6, 0, 0, 0]]
 
 
 def snapshot(resources):
@@ -55,10 +56,10 @@ def render(t):
         lines.append(f"{{cost={cost},world={world}}},")
     lines.append("},gates={")
     require({row[0] for row in t["勾选条件"]} == OPTIONS, "自动选项不全")
-    for key, name, feature, world, rift, floor in t["勾选条件"]:
-        require(name and feature >= 0 and world >= 0 and
+    for key, name, feature, world, rift, floor, stage in t["勾选条件"]:
+        require(name and feature >= 0 and world >= 0 and stage >= 0 and
                 ((rift == 3001 and floor > 0) or (rift == floor == 0)), key)
-        lines.append(f"{key}={{feature={feature},world={world},rift={rift},floor={floor}}},")
+        lines.append(f"{key}={{feature={feature},world={world},rift={rift},floor={floor},stage={stage}}},")
     return "\n".join(lines + ["}}", ""])
 
 

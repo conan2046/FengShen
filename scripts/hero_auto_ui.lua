@@ -167,8 +167,24 @@ function M.open(opt)
         remaining=page and 6 or 2
         return true
     end
-    local function locked(key) return showHint(auto.lockReason(g,key)) end
+    local function locked(key) return showHint(auto.lockReason(GD.main.heroResources.gear,key)) end
     local popup,resetArrow
+    -- 教学只读取当前草稿。关窗、反勾和未保存的次数都不能推进实际设置。
+    function curtain:GuideTarget(key)
+        if p.history or self:FindById("auto_stop_confirm") then return end
+        if popup then
+            local targetId="auto_count_"..cfg.count
+            if key=="boss" and a.boss==1 and popup:FindById(targetId) then
+                return targetId,"选择"..cfg.count.."次"
+            end
+            return
+        end
+        if a[key]~=1 then return "auto_"..key end
+        if key=="boss" and a.count~=cfg.count then return "auto_count","点这里设置挑战次数" end
+        local text=key=="boss" and "确认挑战"..cfg.count.."次，" or ""
+        if enabled then return "auto_save",text.."保存设置" end
+        return "auto_start",text.."开始自动"
+    end
     local function hide()
         if popup then popup:Destroy();popup=nil end
         if resetArrow then resetArrow();resetArrow=nil end
@@ -253,6 +269,7 @@ function M.open(opt)
                     hide()
                 end
                 local cell=UI.Panel{id="auto_"..id.."_"..chosen,onClick=choose,width="100%",height=step*1.5,flexShrink=0}
+                if id=="count" then cell.guideAnchorX=.8 end
                 body:AddChild(cell)
                 rect(cell,(w-4)/2,step-1,w-13,1.3,"#5C88AD",nil,0)
                 word(cell,tostring(chosen),(w-4)/2,step/2,w-30,42,27,lock and "#A6BACC" or white)
@@ -274,14 +291,28 @@ function M.open(opt)
     local ticks={}
     local function check(key,txt,x,y,w)
         local hit=put(p,UI.Panel{id="auto_"..key},x+w/2-18,y,w,44)
-        local dim=key=="boss" and auto.lockReason(g,key)
-        rect(hit,18,22,26,26,dim and "#D8E4ED" or "#FBFDFF","#6999BE",5)
+        hit.guideAnchorX=18/w
+        local dim=auto.lockReason(g,key)
+        local box=rect(hit,18,22,26,26,dim and "#D8E4ED" or "#FBFDFF","#6999BE",5)
         local tick=put(hit,require("ui_atlas_images").checkmark(),21,20,28,25)
         ticks[key]=tick
         tick:SetVisible(a[key]==1)
         local flag=auto.flags[key]
         local dot=flag and diamond(hit,29,11,key.."_red")
         if dot then dot:SetVisible(auto.unread(g,key)) end
+        if dim then
+            -- 首通或天命到期可能发生在弹窗打开期间。保留其余草稿，只刷新刚解锁的选项。
+            local world,cleared=g.world,g.cleared
+            function hit:Update()
+                local live=GD.main.heroResources.gear
+                if live.world==world and live.cleared==cleared then return end
+                world,cleared=live.world,live.cleared
+                if auto.lockReason(live,key) then return end
+                box:SetStyle{backgroundColor="#FBFDFF"}
+                if dot then dot:SetVisible(auto.unread(live,key)) end
+                self.Update=nil
+            end
+        end
         hit.props.onClick=function()
             if locked(key) then return end
             if dot and dot:IsVisible() and change{action="autoRead",option=key} then dot:SetVisible(false) end

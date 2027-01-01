@@ -32,6 +32,11 @@ add(903,task,"继续征战，升到2级后领取奖励")
 add(115,world,"提升天命等级，改善装备掉落",
     "hero_world_upgrade","确认灵晶消耗后开始提升","hero_world_speed","可用加速卷轴缩短等待时间")
 add(123,"hero_auto","打开自动设置，选择征战方式","auto_start","核对消耗和选项，再开启自动")
+-- 封神独立教学，紧接原 123–125。选项勾选后按当前草稿指向次数或提交按钮。
+M.autoOptions={[126]="equip",[127]="task",[128]="boss"}
+add(126,"hero_auto","已解锁自动换装，点这里设置","auto_equip","勾选自动替换高战力装备")
+add(127,"hero_auto","已解锁自动任务，点这里设置","auto_task","勾选自动完成任务")
+add(128,"hero_auto","已解锁自动挑战首领，点这里设置","auto_boss","勾选自动挑战首领")
 add(150,skill,"点这里装配神通","shentong_1050","点开回天剑舞，查看招式效果",
     "skill_equip","装配回天剑舞","shentong_1010","装上金光斩，攻击回复灵韵",
     "skill_equip","装配基础神通金光斩","shentong_back","返回征战，试试新神通")
@@ -97,6 +102,7 @@ building(948,town,"library","藏经楼","yx_library_tab3","收集绘卷，集齐
 building(952,camp,"mount","坐骑","mount_tab_bag","到仙乘阁查看坐骑","mount_look_*","选择坐骑查看解锁或升星条件",
     "mount_tab_equip","返回坐骑页","mount_food","喂养可提升坐骑共享等级")
 add(14,"rift_back","已选好猎物，返回秘境","rift_challenge","挑战秘境有机会遇到猎物")
+table.sort(M.order)
 
 -- 主动点击只在本次界面有效，重复查看不受一次性引导影响。
 M.manual={
