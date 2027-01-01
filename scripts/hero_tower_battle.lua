@@ -1,106 +1,102 @@
--- 在独立房间的实际命中、眩晕和创伤状态上判定。每局重新建立计时器。
+-- 镇妖组合机制，破阵依序换招，问心半血换招。每层独立作战。
 local C=require("hero_tower_config")
-local A=require("hero_attributes")
+local names=require("hero_tower_signs").names
 return function(st,petState,v)
     local f=v.f
-    local panel=require("hero_gear").panel(st,nil,nil,nil,petState)
-    for i,t in ipairs(C.talents) do
-        local bp=(v.p.points[tostring(i)] or 0)*t.gainBP
-        local n=panel.values[t.attr]
-        -- 塔内天赋是局内三维来源，灵宠与召唤物也从加成后的基数继承。
-        local key=A.definition(t.attr).key
-        panel.base[key]=math.floor(panel.base[key]*(10000+bp)/10000+.5)
-        panel.values[t.attr]=math.floor(n*(10000+bp)/10000+.5)
-    end
+    local panel=require("hero_gear").towerPanel(st,f.cap,petState)
     local id=1000+f.id
     local role={kind=4,attrs={{4,f.attack,0},{5,f.defense,0},{6,f.hp,0},
         {68,1000,0},{70,15000,0},{7,10000,0},{43,200,0}}}
     local a={roles={[id]=role},panel=panel,seconds=C.seconds,scale={10000,10000,10000},
         bossGoal=true,bossSrc=f.spine,bossName=f.name}
-    local charge=f.rule=="charge" or f.rule=="storm" or f.rule=="expose"
-    local heal=f.rule=="heal" or f.rule=="mirror"
-    local due,casting,exposed,feedback
+    local phase,at,due,second=0,0,{},nil
+    local function switch(core,r,index)
+        phase,at,due=index,core.time,{}
+        local fx=core.towerFx
+        fx.casting=nil
+        local function add(k)
+            if not k or k==0 then return end
+            due[k]=at
+            if k==1 then fx.shield()
+            elseif k==2 then due[k]=at+C.periodMs/1000
+            elseif k==5 then due[k]=at+10 end
+        end
+        add(f.phases[index])
+        if f.chapter==1 then add(f.phases[2])
+        elseif f.chapter==3 then add(f.phases[index+2]) end
+        if not due[1] then fx.shields,r.shields=0,0 end
+        r.phase=index
+    end
     function a.setup(view)
         local core,r=view.core,view.report
-        core.towerFx={shields=f.shields}
-        r.shields,r.interrupts,r.heals,r.prevented,r.heavy,r.broken= f.shields,0,0,0,0,0
-        r.status=f.shields>0 and "护盾 ×"..f.shields or "守将接近"
-        local damage=core.applyDamage
-        function core:applyDamage(target,n,name,fromHero,src,crit,context)
-            if target==self.monsters[1] and target.alive and n>0 then
-                if r.shields>0 then
-                    r.shields=r.shields-1
-                    self.towerFx.shields=r.shields
-                    r.broken=r.broken+1
-                    if r.shields==0 then
-                        exposed=self.time+C.exposedMs/1000
-                        self.towerFx.exposed=exposed
-                        self:emit("onCombatEffect","shatter",target)
-                        r.status="破盾 · 伤害提升"
-                    else r.status="护盾 ×"..r.shields end
-                    return
-                elseif exposed and self.time<exposed then
-                    n=math.floor(n*(10000+C.bonusBP)/10000+.5)
-                end
+        -- 守将进场后，在开场站位内留出模型和血条宽度，避免高频追击把守将推出画面。
+        local rt=view.rt
+        local knockback=rt.knockback
+        function rt:knockback(target,...)
+            local before=target and target.rt and target.rt.wx
+            knockback(self,target,...)
+            if before and target==core.monsters[1] and target.towerEdge then
+                target.rt.wx=math.min(target.rt.wx,math.max(before,self:screenOrigin()+target.towerEdge))
             end
-            return damage(self,target,n,name,fromHero,src,crit,context)
         end
+        core.towerFx={shields=0}
+        r.shields,r.interrupts,r.heals,r.prevented,r.heavy,r.broken=0,0,0,0,0,0
+        r.extra,r.absorbed,r.thunder=0,0,0
+        r.status=names[f.phases[1]]
+        require("hero_tower_effects")(view,v)
+        switch(core,r,1)
     end
     function a.tick(view)
         local core,r=view.core,view.report
-        local t,m=core.time,core.monsters[1]
-        if not m.alive or r.shields>0 then return end
-        if exposed and t<exposed then
-            r.status=(feedback or "破盾").." · 易伤 "..math.ceil(exposed-t).."秒"
-            return
+        local t,m,fx=core.time,core.monsters[1],core.towerFx
+        if not m.alive then return end
+        m.towerEdge=m.towerEdge or m.rt.wx-view.rt:screenOrigin()-150
+        if f.chapter==3 and phase==1 and m.hp<=m.maxHp*.5 then switch(core,r,2)
+        elseif f.chapter~=3 then
+            local nextPhase=f.chapter==1 and 3 or phase+1
+            local k=f.phases[phase]
+            if f.phases[nextPhase] and (k==1 and r.shields==0 or k~=1 and t-at>=10) then
+                switch(core,r,nextPhase)
+            end
         end
-        if not charge and not heal then r.status="护盾已破";return end
-        if not due then
-            due=t+(heal and C.periodMs or C.chargeMs)/1000
-            casting=charge
-            core.towerFx.casting=casting and due or nil
+        fx.iron=due[4] and (t-at)%8<4
+        fx.seal=due[6] and (t-at)%9<3
+        fx.update(m)
+        if not m.alive then return end
+        if due[2] and t+1e-7>=due[2] then fx.regen();due[2]=t+C.periodMs/1000 end
+        if not m.alive then return end
+        if due[5] and t+1e-7>=due[5] then
+            fx.thunder=true
+            core:applyDamage(core.player,math.ceil(core.player.maxHp*.18),"雷罚",false,m,false)
+            fx.thunder=nil
+            r.thunder=r.thunder+1
+            due[5]=t+10
         end
-        if casting and (m.heroStun or 0)>t then
-            r.interrupts=r.interrupts+1
-            core:emit("onCombatEffect","shatter",m)
-            feedback="打断成功"
-        elseif t>=due and casting then
-            if view.rt:monsterSpecialStrike(m,C.heavyBP/10000) then r.heavy=r.heavy+1 end
-            feedback="重击结束"
-        elseif t>=due and heal then
-            local amount=math.min(m.maxHp-m.hp,math.ceil(m.maxHp*C.healBP/10000))
-            if m.heroWound then
-                r.prevented=r.prevented+1
-                core:emit("onCombatEffect","wound",m)
-                r.status="创伤 · 回血已阻止"
+        if due[3] and not fx.casting and t>=due[3] then fx.casting=t+C.chargeMs/1000;fx.cast() end
+        if fx.casting and ((m.heroStun or 0)>t or t>=fx.casting) then
+            if (m.heroStun or 0)>t then
+                r.interrupts=r.interrupts+1
+                core:emit("onCombatEffect","shatter",m)
             else
-                m.hp=m.hp+amount
-                if amount>0 then
-                    r.heals=r.heals+1
-                    core:emit("onCombatEffect","regen",m)
-                end
-                r.status="守将恢复 "..amount.." 生命"
+                fx.heavy=true
+                if view.rt:monsterSpecialStrike(m,C.heavyBP/10000) then r.heavy=r.heavy+1 end
+                fx.heavy=nil
             end
-            due=t+C.periodMs/1000
-            return
-        elseif t>=due then
-            casting=true
-            due=t+C.chargeMs/1000
-            core.towerFx.casting=due
-            r.status="开始蓄力"
-            return
-        else
-            if not heal or due-t<C.periodMs/1000-1.5 or r.status=="守将接近" then
-                r.status=(casting and "重击蓄力 " or heal and "下次回血 " or "下次蓄力 ")..math.ceil(due-t).."秒"
-            end
-            return
+            fx.casting=nil
+            fx.expose(C.bonusBP/100,C.exposedMs/1000)
+            due[3]=t+(C.periodMs+C.exposedMs)/1000
         end
-        casting=false
-        exposed=t+C.exposedMs/1000
-        core.towerFx.casting=nil
-        core.towerFx.exposed=exposed
-        due=exposed+C.periodMs/1000
-        r.status=feedback.." · 易伤"
+        local s=math.ceil(t*10)
+        if second==s then return end
+        second=s
+        local function count(label,stop)return label.." "..math.ceil(stop-t).."秒" end
+        r.status=fx.casting and count("重击蓄力",fx.casting)
+            or due[5] and due[5]-t<=2 and count("雷罚将至",due[5])
+            or r.shields>0 and "护盾 ×"..r.shields
+            or (fx.exposed or 0)>t and count("易伤",fx.exposed)
+            or fx.iron and "铁壁 · 直伤减免" or fx.seal and (fx.sealed and "封灵 · 回能减半" or "清心 · 免疫封灵")
+            or due[2] and count("回春",due[2]) or due[3] and count("下次蓄力",due[3])
+            or due[5] and count("雷罚",due[5]) or "全力进攻"
     end
     function a.run(fight)
         return fight(1,{name=f.name},{id},function()return 0 end)

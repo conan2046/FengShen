@@ -399,7 +399,7 @@ local function town(v)
     end
     if open(v,"tower") then
         local tower=require("hero_tower").view(st)
-        note(v,"tower",tower.free>0 and "有 "..tower.free.." 点塔印未分配" or "已通过 "..tower.p.cleared.." 层",
+        note(v,"tower",tower.free>0 and "有 "..tower.free.." 点天赋未分配" or "已通过 "..tower.p.cleared.." 层",
             tower.free>0 and not tower.done and 35 or nil)
     end
     note(v,"treasure","主城 · 藏宝阁")

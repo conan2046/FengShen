@@ -107,6 +107,33 @@ local function equipmentRows(worn,preview)
     return rows
 end
 
+-- 玲珑塔只沿用职业、主线装备、上阵灵宠、神通及符文。限级按原词条曲线折算，不重掷。
+function M.towerPanel(state,cap,petState)
+    local rows={}
+    local fixed={nextInt=function()return 0 end}
+    for _,item in pairs(state.gear.worn) do
+        local spec=M.item(item.configId)
+        local ratio={}
+        if item.level>cap then
+            for _,id in ipairs({spec.base,spec.main}) do
+                local g=cfg.attributes[id]
+                for _,r in ipairs(g.rows) do
+                    ratio[r[1]]=math.min(1,value(fixed,r,cap,g.scales)/value(fixed,r,item.level,g.scales))
+                end
+            end
+        end
+        for _,r in ipairs(item.attrs) do
+            rows[#rows+1]={type=r[1],up=math.floor(r[2]*(ratio[r[1]] or 1)+.5),uid=item.id}
+        end
+    end
+    local _,_,formation=require("hero_pet_roster").effects(petState,state)
+    local panel=origin.panel(state.actor,{equip=rows,
+        peakLevel=state.skills and require("hero_skill").attributes(state),
+        talentSkill=state.skills and state.skills.runes and require("hero_rune").attributes(state)})
+    panel.formation=formation
+    return panel
+end
+
 function M.panel(state,preview,trace,scoring,petState,arena,context)
     local rows=equipmentRows(state.gear.worn,preview)
     local bonuses,flags

@@ -21,8 +21,10 @@ local function overlay(a,extra)
     for k,v in pairs(extra) do values[k]=A.get(a,k)+v end
     return setmetatable({values=values},{__index=a})
 end
-local function energy(x,a,n)
+local function energy(x,a,n,spent)
     local before=x.energy
+    if x.towerFx and x.towerFx.sealed and n>0 then n=n*.5 end
+    if spent then n=n-spent end
     x.energy=math.max(0,math.min(A.get(a,94),x.energy+n))
     if x.energy>before and x.spirit and x.spirit.flags[1993140] then Rift.marks.gain(x,x.energy-before) end
 end
@@ -349,6 +351,7 @@ function M.rate(core,skillId)
         +(t<x.haste and .5 or 0)+(t<x.boost and .3 or 0)
         +(t<(core.player.petHasteTo or 0) and core.player.petHaste or 0)
         +(core.player.petCommand or 0)*.1)*M.slowFactor(core,core.player,false)
+        *(core.towerFx and core.towerFx.haste and base and base.slot==1 and 1.1 or 1)
 end
 
 -- 同一齐射的所有碰撞共用施法对象。若该组未装配，则沿用当前普攻。
@@ -398,7 +401,8 @@ function M.begin(core,skipBasic)
                     a=Spirit.panel(core,x,require("hero_gear_battle").panel(core))
                 end
             end
-            energy(x,a,restore*math.max(0,1+bonus)+extra-spent)
+            energy(x,a,restore*math.max(0,1+bonus)+extra,spent)
+            if spent>0 and core.towerFx then core.towerFx.spent=true end
             local pet=core.heroGear.petUnit
             if pet and pet.alive and pet.spec.s.item==6030 and pet.args[2] and i>1 then
                 pet.energy=math.min(pet.energyCap,pet.energy+pet.energyCap*pet.args[2])
@@ -530,6 +534,7 @@ local function hit(core,x,s,a,m,scale,action,cast,element,kind,ally,eid)
     end
     c.effectId=eid or (cast and c.kind=="HurtSkill" and s.id*100 or nil)
     if core.invasion then c.basic=not ally and s.slot==1 end
+    if core.towerFx then c.ally=ally~=nil end
     core:applyDamage(m,result.totalHurt,v~=0 and R.name(v) or s.name,true,nil,c.critical,c)
     if c.front then return nil end
     if not ally and not cast and eid~=411 and c.kind=="HurtSkill" then
@@ -1369,7 +1374,7 @@ function M.receive(core,m,dmg,ctx)
     end
     if x.pass[1005] and x.random()<x.pass[1005] then
         local before=x.energy
-        x.energy=math.min(A.get(a,94),x.energy+5)
+        x.energy=math.min(A.get(a,94),x.energy+(core.towerFx and core.towerFx.sealed and 2.5 or 5))
         if x.energy>before then core:emit("onCombatEffect","restore",core.player) end
     end
     if not (ctx and ctx.resolved) and m.alive and A.get(a,74)>0 then

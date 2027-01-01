@@ -222,7 +222,7 @@ function M.new(c,req,opt)
     local function pause()
         if waves then
             local p=opt.modal("战斗暂停",292)
-            D.word(p,"退出本次挑战将不获得奖励",323,109,540,50,28,D.ink)
+            D.word(p,opt.quitHint or "退出本次挑战将不获得奖励",323,109,540,50,28,D.ink)
             action(p,opt.prefix.."_quit","退出挑战",213,210,true,opt.abandon)
             action(p,opt.prefix.."_continue","继续战斗",433,210,false,opt.dismiss)
             return

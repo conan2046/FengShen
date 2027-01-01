@@ -21,6 +21,7 @@ end
 
 function M.Damage(pet, amount, emit)
     if not pet or not pet.alive then return false end
+    if pet.towerGuard then amount=pet.towerGuard(amount) end
     pet.hp=math.max(0,pet.hp-math.max(0,math.floor(amount or 0)))
     if pet.hp==0 then
         pet.alive=false;pet.deaths=pet.deaths+1

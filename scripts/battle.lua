@@ -1536,6 +1536,7 @@ function Battle:applyDamage(target, dmg, srcName, srcIsPlayer, srcMon, critical,
             self.player.lethalSaveOnce = nil
             self:emit("onBattleEvent", "lethal_save", {sourceSkill = lethalSave.sourceSkill, prevented = incomingHpDamage - dmg})
         end
+        if self.towerFx and self.towerFx.rescue then dmg=self.towerFx.rescue(dmg) end
         self.player.hp = self.player.hp - dmg
         if art and art.spirit and dmg>0 then
             local panel=require("hero_spirit_battle").panel(self,art,require("hero_gear_battle").panel(self))

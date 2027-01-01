@@ -1,35 +1,24 @@
-"""玲珑塔首版试配。首次建表引用本项目首领原画，其后从独立 Excel 导出。"""
+"""玲珑塔 V4，规则、天赋、灵签、联动、每层战斗与奖励以 Excel 为准。"""
 import json
-import re
 from hero_workbook import ROOT, generate, require
 
 BOOK = ROOT / "Luban/Datas/func/R-玲珑塔_HeroTower.xlsx"
 OUT = ROOT / "scripts/hero_tower_config.lua"
 SCHEMA = {
-    "规则": "level seconds chargeMs periodMs heavyBP healBP exposedMs bonusBP",
-    "塔印": "attr name gainBP cap",
-    "篇章": "id name last bonus",
-    "守将": "id chapter name spine rule shields attack defense hp drops",
+    "规则": "level seconds chargeMs periodMs heavyBP healBP exposedMs bonusBP last gate step ads cadence costs linkRates auxRates",
+    "篇章": "id name unlock",
+    "流派": "id name icon skills title desc",
+    "灵签": "id school name icon desc plus node weight",
+    "联动": "id left right name desc",
+    "守将": "id chapter floor name spine phases shields cap attack defense hp drops",
+    "成就": "id chapter floor bonus",
 }
+ARRAYS = set("phases cadence costs linkRates auxRates drops bonus".split())
+TEXT = set("name skills title desc plus spine".split())
 
 
 def snapshot(source):
-    bosses = re.findall(r'name="([^"]+)",icon="\d+",spine="([^"]+)"',
-                        (source / "hero_invasion_config.lua").read_text(encoding="utf-8"))
-    floors = []
-    rules = ["shield","charge","heal","expose","storm",
-             "charge","expose","storm","charge","storm",
-             "heal","storm","mirror","storm","mirror"]
-    for i, bid in enumerate([2, 1, 5, 7, 11, 3, 8, 4, 9, 6, 10, 2, 5, 4, 11]):
-        name, spine = bosses[bid-1]
-        chapter = 1 + i//5
-        shield = 2+chapter if rules[i] in ("shield","storm","mirror") else 0
-        floors.append([i+1,chapter,name,spine,rules[i],shield,round(48*1.33**i),
-                       round(6*1.28**i),round(850*1.53**i),[[101,chapter*10],[102,chapter]]])
-    return {"规则":[[3,60,2500,6000,22000,500,3000,5000]],
-            "塔印":[[4,"御剑",500,5],[6,"护身",500,5],[5,"固元",500,5]],
-            "篇章":[[j,name,5*j,[[100,j],[103,10*j]]] for j,name in enumerate(["镇妖","破阵","问心"],1)],
-            "守将":floors}
+    raise ValueError("玲珑塔独立配置，请编辑工作簿并 --apply")
 
 
 def render(data):
@@ -43,24 +32,30 @@ def render(data):
         require(pairs and all(k in (100,101,102,103) and type(n) is int and n>0
                               for k,n in pairs),"奖励配置错误")
     rule, = data["规则"]
-    require(all(x>0 for x in rule) and rule[2]<rule[3] and rule[5]<=10000,"规则范围")
-    require({r[0] for r in data["塔印"]}=={4,5,6} and all(n and b>0 and 0<c<=99
-            for _,n,b,c in data["塔印"]),"塔印配置")
-    last = 0
-    for j,(key,name,end,bonus) in enumerate(data["篇章"],1):
-        require(j==key and name and end>last,"篇章顺序")
+    require(all(x>0 for x in rule[:12]) and rule[2]<rule[3] and rule[5]<=10000,"规则范围")
+    require(rule[8]==350 and rule[12]==[1,2,3,4,5,10,15,20,25,30] and
+            len(rule[13])==6 and sum(rule[13])==10 and min(rule[13])>0 and
+            all(len(a)==7 and min(a)>=0 and max(a)<=100 for a in rule[14:]),"节奏与天赋")
+    for tab,n in zip(list(SCHEMA)[1:],(3,10,58,26,1050,105),strict=True):
+        require([r[0] for r in data[tab]]==list(range(1,n+1)),tab+" 编号或数量")
+    for i,_,unlock in data["篇章"]:
+        require(unlock==(0 if i==1 else rule[9]),"解锁层")
+    for i,s,name,icon,desc,plus,node,weight in data["灵签"]:
+        require(s==((i+3)//4 if i<=40 else 0) and name and desc and icon>0 and
+                node==([1,2,4,5][(i-1)%4] if s else 0) and weight>0,"灵签")
+    require(sorted(x for r in data["联动"][:20] for x in r[1:3])==list(range(1,41)),"联动配对")
+    for i,l,r,_,_ in data["联动"][20:]:
+        require(l==20+i and 1<=r<=40,"破局联动")
+    for i,ch,f,name,path,phases,sh,cap,atk,defense,hp,drops in data["守将"]:
+        require(i==(ch-1)*350+f and 1<=f<=350 and name and (ROOT/"assets"/path).is_file(),"守将层号或模型")
+        require(len(phases)>=2 and all(0<=a<=6 for a in phases) and phases[0]>0 and (ch==1 or phases[1]>0) and
+                (sh>0)==(1 in phases) and min(atk,hp,cap)>0 and defense>=0,"机制或属性")
+        rewards(drops)
+    for i,ch,f,bonus in data["成就"]:
+        require(i==(ch-1)*35+f//10 and f%10==0 and 10<=f<=350,"成就层")
         rewards(bonus)
-        for i in range(last,end):
-            num,chapter,title,path,kind,shield,a,d,h,items=data["守将"][i]
-            require(num==i+1 and chapter==j and title and (ROOT/"assets"/path).is_file(),"守将顺序或模型")
-            require(kind in ("shield","charge","heal","expose","storm","mirror") and
-                    (shield>0)==(kind in ("shield","storm","mirror")) and
-                    min(a,h)>0 and min(d,shield)>=0,"机制或属性")
-            rewards(items)
-        last=end
-    require(len(data["篇章"])==3 and last==len(data["守将"]),"篇章范围")
     lines=["-- 由 R-玲珑塔_HeroTower.xlsx 导出。","return {"+row("规则",rule)+","]
-    for key,field in [("塔印","talents"),("篇章","chapters"),("守将","floors")]:
+    for key,field in zip(list(SCHEMA)[1:],("chapters","schools","cards","links","floors","awards"),strict=True):
         lines.append(field+"={")
         lines.extend("{"+row(key,r)+"}," for r in data[key])
         lines.append("},")
@@ -68,4 +63,4 @@ def render(data):
 
 
 if __name__ == "__main__":
-    generate(BOOK,OUT,SCHEMA,{"bonus","drops"},{"name","spine","rule"},snapshot,render)
+    generate(BOOK,OUT,SCHEMA,ARRAYS,TEXT,snapshot,render)
