@@ -29,6 +29,8 @@ def snapshot(resources):
 
     items = merged("tItem")
     gifts = merged("giftPack")
+    # 试炼金箱继续按使用次数切池，取消原堕天翼保底。
+    gifts[298].update(guarantee=0, guaranteeitem=0)
     goal = merged("OpenFeat")[41]
     condition = next(v for v in goal.values() if isinstance(v, list) and v and isinstance(v[0], list) and v[0][0] == 23)
     require(len(condition) == 1, "小助手条件变化")

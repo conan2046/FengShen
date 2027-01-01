@@ -20,8 +20,8 @@ function M.close()
     current=nil
 end
 
-local function balance()
-    return tonumber(GD.main.heroResources.items[tostring(C.id)] or 0)
+local function balance(currency)
+    return tonumber(GD.main.heroResources.items[tostring(currency)] or 0)
 end
 
 local function buy(view,row,title)
@@ -30,6 +30,8 @@ local function buy(view,row,title)
     if today~=view.day then view.refresh();opt.notify("已刷新今日商品");return end
     local price,left,item,grants=shop.quote(GD.main.heroResources,row.id,today)
     if left==0 then return end
+    local currency=row.currency or C.id
+    local gold=currency==shop.goldId
     local function pay(n)
         if view~=current then return end
         if day()~=today then view.refresh();opt.notify("已刷新今日商品");return end
@@ -42,13 +44,13 @@ local function buy(view,row,title)
             view.refresh()
             require("hero_reward_ui").enqueue(opt.root,true,res)
         end
-        if req.price>0 then require("hero_coupon_online").pay("couponShop",req,done);return end
+        if currency==C.id and req.price>0 then require("hero_coupon_online").pay("couponShop",req,done);return end
         local seq=tonumber(GD.main.heroResources.sequence.couponShop or 0)+1
         done(GD.ChangeHeroResources("couponShop",seq,req))
     end
     if price==0 then pay(1);return end
-    local owned=balance()
-    if owned<price then return require("hero_item_access_ui").coupon(price) end
+    local owned=balance(currency)
+    if owned<price then return require("hero_item_access_ui").show(currency,price) end
     local limit=shop.maxQuantity(row.id,owned,left,item.count)
     local mask=UI.Panel{id="coupon_quantity",position="absolute",left=0,top=0,width="100%",height="100%",
         backgroundColor={16,22,28,170},zIndex=5}
@@ -62,15 +64,15 @@ local function buy(view,row,title)
     end
     mask.props.onClick=close
     local p=Blue.floatingCard(mask,view.layer.props.width/3,view.layer.props.height/3,572,438,"coupon_quantity_card",
-        "确认兑换","coupon_cancel",close,opt.bindPressFeedback)
+        gold and "确认购买" or "确认兑换","coupon_cancel",close,opt.bindPressFeedback)
     local pair=#grants==2
     local cx=pair and 400 or 345
     for i,grant in ipairs(grants) do
         D.reward(mask,p,grant,pair and 80+(i-1)*111 or 113,120,104)
     end
     word(p,pair and title.." · 每份" or title.." × "..item.count.." / 份",cx,94,pair and 280 or 330,45,26,D.ink)
-    word(p,"持有广告券 "..owned,cx,145,300,40,22,"#38623b")
-    require("hero_item_access_ui").hit(p,C.id,cx,145,300,42,price)
+    word(p,(gold and "持有金锭 " or "持有广告券 ")..owned,cx,145,300,40,22,"#38623b")
+    require("hero_item_access_ui").hit(p,currency,cx,145,300,42,price)
     local single=limit==1
     local y=230
     local minusX,plusX=104,353
@@ -85,9 +87,9 @@ local function buy(view,row,title)
     local count
     local function set(n)
         count=math.min(limit,math.max(1,n))
-        setQuantity(single and "兑换 1 份" or count)
+        setQuantity(single and (gold and "购买 1 份" or "兑换 1 份") or count)
         local gain=pair and ("共 "..count.." 份") or ("共得 "..(item.count*count).." 个")
-        total:SetText(gain.."，整单消耗 "..shop.price(row.id,count).." 张广告券")
+        total:SetText(gain.."，整单消耗 "..shop.price(row.id,count)..(gold and " 金锭" or " 张广告券"))
     end
     local function button(id,text,x,y,small,fn)
         local b=D.button(p,"coupon_"..id,text,x,y,id=="return",fn,small)
@@ -103,7 +105,7 @@ local function buy(view,row,title)
     end
     set(1)
     button("return","取消",176,369,false,close)
-    button("confirm","兑换",396,369,false,function()if close() then pay(count) end end)
+    button("confirm",gold and "购买" or "兑换",396,369,false,function()if close() then pay(count) end end)
 end
 
 local giftNames={[1]="灵宠养成",[2]="灵晶金钥",[3]="神通寻访",[6]="丹炉祈珍"}
@@ -144,11 +146,12 @@ local function card(view,line,x,row)
     word(p,use,center,201,208,31,21,"#496886")
     local detail=word(p,"",center,233,214,33,row.limit>=1000 and 19 or 21,"#346637")
     local button=put(p,UI.Panel{id="coupon_offer_"..row.id},center,286,192,57)
-    -- 券图标保留查来源热区，不能覆盖价格按钮中心的购买点击。
+    -- 货币图标保留查来源热区，不能覆盖价格按钮中心的购买点击。
+    local currency=row.currency or C.id
     local ix=64
-    local icon=D.icon(button,C.id,ix,57/2,48)
+    local icon=D.icon(button,currency,ix,57/2,48)
     local caption=put(button,D.label("",25),94,57/2,182,46)
-    local source=require("hero_item_access_ui").hit(button,C.id,ix,57/2,51,51,price)
+    local source=require("hero_item_access_ui").hit(button,currency,ix,57/2,51,51,price)
     view.opt.bindPressFeedback(button)
     local function selectOffer() buy(view,row,title) end
     return function()
@@ -168,7 +171,7 @@ local function card(view,line,x,row)
     end
 end
 
-local tabs={"常用材料","养成材料","秘境材料","限购礼包"}
+local tabs={"常用材料","养成材料","秘境材料","限购礼包",[shop.goldTab]="金锭专区"}
 local skin=require("hero_realm_skin")
 local pitch=340
 
@@ -220,7 +223,8 @@ local function layout(view,onBack,sw,sh,area,selected)
         M.close()
         if onBack then onBack(view.changed) end
     end,bottom-46)
-    local wallet=D.wallet(host,C.id,width-104,top+48,balance(),"treasure_balance")
+    local currency=view.tab==shop.goldTab and shop.goldId or C.id
+    local wallet=D.wallet(host,currency,width-104,top+48,balance(currency),"treasure_balance")
     local tw=(width-24)/#tabs
     for i,name in ipairs(tabs) do
         local b=put(host,UI.Panel{id="coupon_tab_"..i,onClick=function()
@@ -277,7 +281,7 @@ local function layout(view,onBack,sw,sh,area,selected)
     function view.refresh()
         if day()~=view.day then return layout(view,onBack,sw,sh,area) end
         if view.modal then view.modal:Destroy();view.modal=nil end
-        wallet(balance())
+        wallet(balance(currency))
         for tab,dot in pairs(dots) do dot:SetVisible(shop.canClaim(GD.main.heroResources,view.day,tab)) end
         for _,refresh in ipairs(updates) do refresh() end
     end
@@ -287,8 +291,10 @@ local function layout(view,onBack,sw,sh,area,selected)
     footer(view,host,width,bottom,extent)
 end
 
-function M.open(opt,onBack,itemId,aboveSource)
-    local row=itemId and shop.forItem(GD.main.heroResources,itemId,day(),GD.main.bestLayer)
+function M.open(opt,onBack,itemId,aboveSource,gold)
+    local row
+    if gold then row=shop.goldForItem(itemId)
+    elseif itemId then row=shop.forItem(GD.main.heroResources,itemId,day(),GD.main.bestLayer) end
     if itemId and not row then
         opt.notify("该材料暂未上架")
         return

@@ -64,10 +64,19 @@ def render(tables):
     return outputs
 
 
+SHOP_DESCRIPTIONS = {
+    141: "已下架。角色昵称跟随平台账号，无法使用更名简修改。",
+    298: "第20天起可用1把金钥开启，随机获得悟道晶、灵宝残片等奖励。",
+    311: "使用1把金钥开启，随机获得悟道晶、灵宝残片等奖励。",
+}
+
+
 def snapshot(path):
     # 初次导入来自已审核的原创美术清单。重建时不依赖竞品的图片。
     data = json.loads((path/'item-art.json').read_text(encoding='utf-8'))
     for row in data['物品']:
+        if row[0] in SHOP_DESCRIPTIONS:
+            row[3] = SHOP_DESCRIPTIONS[row[0]]
         if row[0] in ARENA_PARTS:
             row[3] = stone_text(row[0])
         if row[0]==316:

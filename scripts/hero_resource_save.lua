@@ -231,7 +231,9 @@ function M.prepareCouponReceipt(main,data)
         for k,v in pairs(old.items) do items[k]=v end
         items[key]=tostring(data.balance+order.cost)
         shadow.heroResources.items=items
-        if (order.kind=="shop" or order.kind=="encounterExchange") and order.day<require("hero_gear_battle").day() then
+        local today=require("hero_gear_battle").day()
+        if (order.kind=="shop" and require("hero_coupon_shop").needsRecovery(order,today))
+            or (order.kind=="encounterExchange" and order.day<today) then
             local restored
             restored,result=R.recoverCoupon(M.read(shadow),order)
             section=M.stage(shadow,restored).heroResources

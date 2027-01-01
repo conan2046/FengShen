@@ -232,6 +232,9 @@ local function supplement(state,item,bestLayer)
     if row then
         add("treasure",row.giftGroup and "藏宝阁·限购礼包" or "藏宝阁",row.numerator==0 and "每日免费" or "广告券兑换")
     end
+    if shop.goldForItem(id) then
+        item.routes[#item.routes+1]={page="treasure",name="藏宝阁·金锭",action="金锭购买",shopGold=true}
+    end
 end
 
 function M.get(state,id,bestLayer)

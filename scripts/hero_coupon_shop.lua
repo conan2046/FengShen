@@ -1,11 +1,29 @@
--- 四个货架共用一份限购账本。黑市与礼包在源表中分别定价，一笔兑换只扣一次券。
+-- 原货架仍是广告券服务的商品白名单。金锭专区复用原币价格和掉落，限购独立。
 local C=require("hero_coupon_config")
-local M={cfg=C,freeId=1,goods=C.market}
+local M={cfg=C,freeId=1,goods={},goldTab=5,goldId=105}
 local listed,legacy,firstByItem,free={},{},{},{}
+local goldRows,goldByItem={},{}
+-- 角色名跟随平台昵称。原始配置只留给已扣券的历史订单补发。
+local unavailable={[141]=true}
+local delisted={}
 for _,row in ipairs(C.market) do
+    if unavailable[row.item] then delisted[row.id]=row
+    else M.goods[#M.goods+1]=row end
+end
+for _,row in ipairs(M.goods) do
     listed[row.id]=row
     if row.numerator==0 then free[#free+1]=row end
     if row.item then firstByItem[row.item]=firstByItem[row.item] or row end
+    if row.sourceToken==M.goldId and row.sourcePrice>0 then
+        local gold={}
+        for k,v in pairs(row) do gold[k]=v end
+        -- 与原货架、旧坊市和已下架的补给编号分开，旧存档无需迁移。
+        gold.id,gold.tab,gold.currency=20000000+row.id,M.goldTab,M.goldId
+        gold.numerator,gold.denominator=row.sourcePrice,1
+        goldRows[#goldRows+1]=gold
+        goldByItem[row.item]=goldByItem[row.item] or gold
+        listed[gold.id]=gold
+    end
 end
 for _,v in ipairs(C.offers) do legacy[v.id]=v end
 
@@ -34,7 +52,7 @@ end
 local indexed,freeByItem=false,{}
 function M.forItem(st,itemId,day)
     if not indexed then
-        for _,row in ipairs(C.market) do
+        for _,row in ipairs(M.goods) do
             if row.giftGroup then
                 for _,item in ipairs(rewards(row)) do
                     firstByItem[item.itemId]=firstByItem[item.itemId] or row
@@ -49,7 +67,12 @@ function M.forItem(st,itemId,day)
     return firstByItem[itemId]
 end
 
+function M.goldForItem(itemId)
+    return goldByItem[itemId]
+end
+
 function M.shelf(st,tab)
+    if tab==M.goldTab then return goldRows end
     local rows={}
     for _,row in ipairs(M.goods) do
         if row.tab==tab then rows[#rows+1]=row end
@@ -81,7 +104,7 @@ function M.canClaim(st,day,tab)
     return false
 end
 
--- 黑市按原币整单折券，礼包沿用每份已折好的券价。
+-- 原货架按整单折券，金锭商品分母为 1，直接按原价乘份数。
 local safe=9007199254740991
 function M.price(id,quantity)
     local row=assert(listed[id],"商品暂未开放")
@@ -117,7 +140,7 @@ function M.validate(st,validDay)
     local function check(counts,period)
         for k,v in pairs(counts) do
             local id=tonumber(k)
-            local row=listed[id]
+            local row=listed[id] or delisted[id]
             local limit=row and row.period==period and key(id)==k and row.limit or retired[period][id]
             -- 兼容下架前保存的周限购记录。
             if period==2 and id==20 then limit=1 end
@@ -144,9 +167,14 @@ local function deliver(st,n,grants,change)
     end
 end
 
--- 服务端昨日已扣券的订单重连时只交付物品，不占用今天的购买次数。
+-- 跨日或已下架的旧订单只补发，不再占用在售限额。
+function M.needsRecovery(order,today)
+    return order.day<today or delisted[order.item]~=nil
+end
+
 function M.recover(st,order,change)
-    local row=assert(listed[order.item])
+    local row=assert(listed[order.item] or delisted[order.item])
+    assert(not row.currency,"金锭商品不能使用广告券补单")
     local grants=rewards(row)
     change(st,C.id,-order.cost)
     deliver(st,order.n,grants,change)
@@ -159,8 +187,9 @@ function M.exchange(st,req,change,bestLayer)
     local total,remaining,_,grants=M.quote(st,req.id,req.day,n)
     local row=listed[req.id]
     assert(not remaining or n<=remaining,"已达限购次数")
-    local balance=st.items[tostring(C.id)] or 0
-    assert(total<=balance,"广告券不足")
+    local currency=row.currency or C.id
+    local balance=st.items[tostring(currency)] or 0
+    assert(total<=balance,currency==M.goldId and "金锭不足" or "广告券不足")
     assert(req.price==total,"商品已变化，请重新确认")
     local x=st.couponShop or {first={},daily={day=req.day,counts={}}}
     assert(req.day>=x.daily.day,"藏宝阁日期无效")
@@ -177,7 +206,7 @@ function M.exchange(st,req,change,bestLayer)
         local k=key(req.id)
         counts[k]=(counts[k] or 0)+n
     end
-    if total>0 then change(st,C.id,-total) end
+    if total>0 then change(st,currency,-total) end
     deliver(st,n,grants,change)
     st.couponShop=x
     return {grants=grants,price=total,id=req.id,quantity=n}

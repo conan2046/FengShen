@@ -357,7 +357,7 @@ local function follow(route,id,opt,selectRoute)
     if page=="treasure" then
         local back
         if route.shopReturn then back=route.shopReturn() else back=shopBack(opt.root) end
-        if back then require("hero_coupon_ui").open(opt,back,route.shopItem or id,true) end
+        if back then require("hero_coupon_ui").open(opt,back,route.shopItem or id,true,route.shopGold) end
         return
     end
     local game=require("gameui")

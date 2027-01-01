@@ -44,6 +44,16 @@ def rift_mythic(rows):
     return rows
 
 
+def trial_gold(rows):
+    # 两个试炼金箱池都不发放堕天翼及残羽包。其余奖项保留原始权重。
+    for row in rows:
+        if row[0] in (298, 302):
+            for field in RANDOM.split():
+                i = SCHEMA["掉落组"].split().index(field)
+                row[i] = [v for v in row[i] if v[2] not in (620001, 620002)]
+    return rows
+
+
 def snapshot(resources):
     def read(index):
         with gzip.open(resources / FILES[index], "rt", encoding="utf-8") as f:
@@ -55,7 +65,7 @@ def snapshot(resources):
                 f"{table} 结构变化")
         return list({r[0]: r for r in base["data"] + read(index + 1)["data"][table]}.values())
 
-    return {"掉落组": rift_mythic(arena_stones(merged(0, "warFalling", "掉落组"))),
+    return {"掉落组": trial_gold(rift_mythic(arena_stones(merged(0, "warFalling", "掉落组")))),
             "掉落内容": merged(2, "tWarFallingContent", "掉落内容"),
             "版本": [[p, hashlib.sha256((resources / p).read_bytes()).hexdigest().upper()] for p in FILES]}
 

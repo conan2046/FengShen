@@ -23,6 +23,10 @@ local function special(v)
 end
 
 -- 固定掉落的第 4 列、随机掉落的第 5 列只在 kind=3 时表示指定等级。
+function M.tracksUses(v)
+    -- 试炼金箱取消保底后仍按前 20 次和后续次数切换掉落组。
+    return v.guarantee>0 or v.personalizationdroptype[1]==0
+end
 local function used(st,v)
     local counts=st and st.gear and st.gear.giftUses
     return tonumber(counts and counts[tostring(v.id)]) or 0
@@ -190,7 +194,7 @@ local function collect(st,info,n,chosen)
                 if left then left=left-1 end
             end
         end
-        if left then
+        if M.tracksUses(v) then
             local uses=st.gear.giftUses or {}
             st.gear.giftUses=uses
             local k=tostring(v.id)

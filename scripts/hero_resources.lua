@@ -267,7 +267,7 @@ local function validate(state)
         if state.gear.giftUses then
             for k,n in pairs(state.gear.giftUses) do
                 local v=require("hero_gift_config").items[tonumber(k)]
-                assert(v and v.guarantee>0 and k==tostring(v.id) and checked(n)>=0,"礼包保底记录无效")
+                assert(v and require("hero_gifts").tracksUses(v) and k==tostring(v.id) and checked(n)>=0,"礼包使用记录无效")
             end
         end
         if state.gear.arenaWins~=nil then checked(state.gear.arenaWins) end

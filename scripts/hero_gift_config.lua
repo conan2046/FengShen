@@ -1,6 +1,6 @@
 -- 由 R-仓库礼包_HeroGifts.xlsx 生成。
 local rows={}
-local function add(id,v3,v2,v1,v7,v14,v15,v12,v4,v9,v16,v5,v6,v11,v8,v10,v13,v17,v18)
+local function add(id,v3,v2,v1,v7,v14,v15,v12,v4,v9,v16,v11,v5,v6,v8,v10,v13,v17,v18)
 rows[id]={id=id,itemType=v1 or 3,type=v2 or 3,content=v3 or 0,consumeitem=v4 or {},guarantee=v5 or 0,guaranteeitem=v6 or 0,usemaxnum=v7 or 0,professions=v8 or {},giftmaxnum=v9 or 0,personalizationdroptype=v10 or {1},PersonalizationDropFactor=v11 or {1},mail=v12 or 0,secondaryconfirmation=v13 or 0,openDay=v14 or 0,Theme_mark=v15 or {""},mounttrinketcheck=v16 or 0,reGuarantee=v17 or 0,reGuaranteeItem=v18 or 0}
 end
 add(131,112,1)
@@ -58,7 +58,7 @@ add(266,246,1)
 add(279,nil,1,23)
 add(280,nil,1,23)
 add(281,295,1,22,200,20,nil,nil,{{279,1}},1)
-add(282,294,1,22,10,20,nil,nil,{{280,1}},1,nil,600,283)
+add(282,294,1,22,10,20,nil,nil,{{280,1}},1,nil,nil,600,283)
 add(283,296,2)
 add(284,245,1,22)
 add(285,246,1,22)
@@ -67,7 +67,7 @@ add(287,246,1,22)
 add(293,295,1,nil,nil,nil,nil,nil,{{279,1}},1)
 add(294,294,1,nil,nil,nil,nil,nil,{{280,1}},1)
 add(295,297,2)
-add(298,298,1,22,10,20,nil,nil,{{280,1}},1,nil,2500,620001,nil,nil,{0,
+add(298,298,1,22,10,20,nil,nil,{{280,1}},1,nil,nil,nil,nil,nil,{0,
 1,
 20,
 302})
@@ -259,7 +259,7 @@ add(1913,854,2)
 add(1914,855,2)
 add(1922,859,1)
 add(1923,860,1)
-add(1924,861,1,22,30,9,nil,nil,{{280,1}},nil,nil,600,1937,nil,nil,nil,nil,50,1937)
+add(1924,861,1,22,30,9,nil,nil,{{280,1}},nil,nil,nil,600,1937,nil,nil,nil,50,1937)
 add(1925,862,1)
 add(1931,916)
 add(1932,857)
@@ -932,29 +932,29 @@ add(2000064,20101202,1)
 add(2000065,20101203,1)
 add(2000068,20101205,2)
 add(2000069,20101206,2)
-add(2000076,20101203,1,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,{0,
+add(2000076,20101203,1,nil,nil,nil,nil,nil,nil,nil,nil,{0,
 15,
 3,
 240,
 5})
-add(2000077,20101202,1,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,{0,
+add(2000077,20101202,1,nil,nil,nil,nil,nil,nil,nil,nil,{0,
 15,
 3,
 240,
 5})
-add(2000078,20101102,1,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,{0,
+add(2000078,20101102,1,nil,nil,nil,nil,nil,nil,nil,nil,{0,
 15,
 3,
 240,
 5})
-add(2000079,20101101,1,nil,nil,nil,nil,nil,nil,nil,nil,nil,nil,{0,
+add(2000079,20101101,1,nil,nil,nil,nil,nil,nil,nil,nil,{0,
 15,
 3,
 240,
 5})
 add(2007301,348,2)
 add(2007302,349,2)
-add(2007009,350,1,22,10,49,nil,nil,{{280,1}},1,nil,600,2007016)
+add(2007009,350,1,22,10,49,nil,nil,{{280,1}},1,nil,nil,600,2007016)
 add(2007010,351,1,22,200,49,nil,nil,{{279,1}},1)
 add(2007011,2007011,nil,22,10,49)
 add(2007012,2007012,nil,22,10,49)
