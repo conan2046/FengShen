@@ -48,8 +48,9 @@ end
 local function initialSlot(grid)
     local slot,best=1,-1
     for i,s in ipairs(grid) do
-        if s.open and s.book and s.energy>best then
-            slot,best=i,s.energy
+        if s.open and s.book then
+            if s.book.read>=s.book.need then return i end
+            if s.energy>best then slot,best=i,s.energy end
         end
     end
     return slot
