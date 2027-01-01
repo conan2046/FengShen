@@ -1122,7 +1122,7 @@ local function bagPanel(bagp,lower)
   if checked then D.selection(frame,48,48,96) end
   if index or checked then
    glyph(frame,45,82,15,30)
-  elseif worn and scores[worn.uid] and scores[v.uid]>scores[worn.uid] then
+  elseif not worn or (scores[worn.uid] and scores[v.uid]>scores[worn.uid]) then
    put(frame,upArrow.Create(42,{id="spirit_up_"..v.uid}),82,17,28,28)
   end
   tap(grid,"bag_"..v.uid,x,y,99,99,function()
