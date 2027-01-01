@@ -1,5 +1,6 @@
 -- 战斗资源账本。每次生成独立候选值，调用方与角色、掉落、任务一起持久化成功后再发布。
 local config=require("hero_resources_config")
+local unavailable=require("hero_drop_config").unavailable
 local rules=config.rules
 ---@class HeroResourceLedger
 local M={}
@@ -43,8 +44,9 @@ local artById=require("hero_item_art_config")
 local displayItems={}
 local coupon=require("hero_coupon_config")
 displayItems[coupon.id]={nameCN="广告券",quality=4,type=2,icon=201,displayDesc="累计在线达标或完整观看激励视频可获得。可兑换永久称号、藏宝阁道具，激活基金超值奖励或解锁每周进阶赏赐。"}
--- 已下架的职业道具只保留旧档原始余额，不能参与新发奖或消费。
+-- 下架的职业道具及无用途奖励只保留旧档余额。
 function M.retiredItem(id)
+    if unavailable[id] then return true end
     local ranges=config.retired
     local lo,hi=1,#ranges
     while lo<=hi do
@@ -267,7 +269,7 @@ local function validate(state)
         if state.gear.giftUses then
             for k,n in pairs(state.gear.giftUses) do
                 local v=require("hero_gift_config").items[tonumber(k)]
-                assert(v and require("hero_gifts").tracksUses(v) and k==tostring(v.id) and checked(n)>=0,"礼包使用记录无效")
+                assert(v and require("hero_gifts").acceptsHistory(v) and k==tostring(v.id) and checked(n)>=0,"礼包使用记录无效")
             end
         end
         if state.gear.arenaWins~=nil then checked(state.gear.arenaWins) end

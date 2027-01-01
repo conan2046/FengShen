@@ -3,7 +3,7 @@ import gzip
 import hashlib
 import json
 
-from hero_workbook import ROOT, compact_rows, generate, require
+from hero_workbook import ROOT, compact_rows, generate, read_book, require
 from lua_table import compact_lua as to_lua
 
 BOOK = ROOT / "Luban/Datas/func/R-掉落组_HeroDrops.xlsx"
@@ -78,6 +78,44 @@ def numeric_array(values):
     return to_lua(values)
 
 
+def unavailable_rewards(rows, positions, excluded):
+    """按单机玩法筛选，旧道具定义仍用于读档。只沿礼包的 content 追溯，不假设组号等于物品号。"""
+    import gen_hero_gifts as gifts
+    import gen_hero_resources as resources
+
+    items = read_book(resources.BOOK, {"物品": resources.SCHEMA["物品"]}, set(), {"name", "nameCN"})["物品"]
+    blocked = {
+        140, 141, 168, 179,  # 矿洞、更名、仙盟次数
+        178, 227, 308, 343, 429, 430, 445, 1907,  # 旧付费券、限时活动及回归礼
+        7903, 7904,  # 灵宝没有凝星露兑换入口
+        400221,  # 旧纪念外观
+    }
+    # 霓裳、旧羽翼和宠物皮肤。现版羽翼靠进阶切换，仙乘阁和仙师信物不属于这三类。
+    blocked.update(i for i, _, kind, *_ in items if kind in (18, 24, 28) and i not in excluded)
+    raw = read_book(gifts.BOOK, {"礼包": gifts.SCHEMA["礼包"]}, gifts.ARRAYS | {"Theme_mark"}, set())
+    packs = [dict(zip(gifts.SCHEMA["礼包"].split(), row, strict=True)) for row in raw["礼包"]
+             if row[1] in (3, 22) and row[0] not in excluded]
+    groups = {r[0]: r for r in rows}
+    fields = SCHEMA["掉落组"].split()
+    cols = [(fields.index(k), pos) for k, pos in positions.items()]
+    pools = {}
+    for pack in packs:
+        group = groups.get(pack["content"])
+        if group and not group[12]:
+            candidates = {v[pos] for col, pos in cols for v in group[col]} - excluded
+            if candidates:
+                pools[pack["id"]] = candidates
+    while True:
+        empty = {i for i, pool in pools.items() if i not in blocked and pool <= blocked}
+        if not empty:
+            break
+        blocked.update(empty)
+    for pack in packs:
+        require(pack["guaranteeitem"] not in blocked and pack["reGuaranteeItem"] not in blocked,
+                f"礼包 {pack['id']} 仍有无效保底")
+    return blocked
+
+
 def render(tables):
     extra = {r[0]: r for r in tables["掉落组"] if 395001 <= r[0] <= 395011}
     require(len(extra) == 11 and all(r[7] == [[1, 100]] and r[12] for r in extra.values()),
@@ -87,11 +125,13 @@ def render(tables):
     # 仅这四列包含物品，位置分别为固定项第二列和随机项第三列。
     positions = {"commonFixedFalling": 1, "fixedFalling": 1,
                  "commonRandomFalling": 2, "randomFalling": 2}
+    blocked = unavailable_rewards(tables["掉落组"], positions, excluded)
+    removed = excluded | blocked
     retired = {}
     header = "-- 由 Luban/gen_hero_drops.py 从 " + BOOK.name + " 生成，禁止手改。\n"
     versions = dict(tables["版本"])
     require(set(versions) == set(FILES), "版本表缺失")
-    outputs, index = {}, {"versions": versions}
+    outputs, index = {}, {"versions": versions, "unavailable": dict.fromkeys(sorted(blocked), True)}
     for sheet, prefix, size in (("掉落组", "groups", 19058), ("掉落内容", "contents", 1972)):
         fields = SCHEMA[sheet].split()
         # 职业 2 使用公共列与无后缀列。单独保留原表的固定奖励校验条件，避免把
@@ -117,7 +157,7 @@ def render(tables):
                 for i, key in columns:
                     if key in positions:
                         pos = positions[key]
-                        filtered[i] = [entry for entry in row[i] if entry[pos] not in excluded]
+                        filtered[i] = [entry for entry in row[i] if entry[pos] not in removed]
                 if not any(filtered.values()) and any(row[i] for i in filtered):
                     require(prefix == "groups" and not row[12] and not row[13], f"请复核空掉落池 {row[0]}")
                     retired[row[0]] = True

@@ -175,7 +175,8 @@ end
 function M.recover(st,order,change)
     local row=assert(listed[order.item] or delisted[order.item])
     assert(not row.currency,"金锭商品不能使用广告券补单")
-    local grants=rewards(row)
+    -- 更名简的掉落组已移除，仅为已扣款的旧订单按原货架快照恢复余额。
+    local grants=delisted[order.item] and {{itemId=row.item,count=row.count}} or rewards(row)
     change(st,C.id,-order.cost)
     deliver(st,order.n,grants,change)
     return grants

@@ -27,6 +27,10 @@ function M.tracksUses(v)
     -- 试炼金箱取消保底后仍按前 20 次和后续次数切换掉落组。
     return v.guarantee>0 or v.personalizationdroptype[1]==0
 end
+-- 曾有外观保底的三种旧箱只读回历史次数，不再计数或触发保底。
+function M.acceptsHistory(v)
+    return M.tracksUses(v) or C.legacyUses[v.id]
+end
 local function used(st,v)
     local counts=st and st.gear and st.gear.giftUses
     return tonumber(counts and counts[tostring(v.id)]) or 0

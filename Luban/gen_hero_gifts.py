@@ -15,6 +15,16 @@ SCHEMA = {"使用": "id giftPackOpenMaxNum assistantProgress",
                 "personalizationdroptype PersonalizationDropFactor mail secondaryconfirmation openDay "
                 "Theme_mark mounttrinketcheck reGuarantee reGuaranteeItem"}
 ARRAYS = {"consumeitem", "professions", "personalizationdroptype", "PersonalizationDropFactor"}
+REMOVED_PITY = {282: 283, 298: 620001, 1924: 1937, 2007009: 2007016}
+
+
+def clear_obsolete_pity(gifts):
+    # 外观箱不再参与首轮或循环保底。298 的前 20 次个性化掉落仍按开箱次数切换。
+    for key, target in REMOVED_PITY.items():
+        g = gifts[key]
+        require(g["guaranteeitem"] in (0, target) and g["reGuaranteeItem"] in (0, target),
+                f"礼包 {key} 保底目标变化，请重新确认")
+        g.update(guarantee=0, guaranteeitem=0, reGuarantee=0, reGuaranteeItem=0)
 
 
 def snapshot(resources):
@@ -29,8 +39,7 @@ def snapshot(resources):
 
     items = merged("tItem")
     gifts = merged("giftPack")
-    # 试炼金箱继续按使用次数切池，取消原堕天翼保底。
-    gifts[298].update(guarantee=0, guaranteeitem=0)
+    clear_obsolete_pity(gifts)
     goal = merged("OpenFeat")[41]
     condition = next(v for v in goal.values() if isinstance(v, list) and v and isinstance(v[0], list) and v[0][0] == 23)
     require(len(condition) == 1, "小助手条件变化")
@@ -52,6 +61,9 @@ def render(tables):
     rows = []
     for raw in tables["礼包"]:
         v = dict(zip(fields, raw, strict=True))
+        if v["id"] in REMOVED_PITY:
+            require(not any(v[k] for k in ("guarantee", "guaranteeitem", "reGuarantee", "reGuaranteeItem")),
+                    f"礼包 {v['id']} 仍有已取消的保底")
         require(v["type"] in (1, 2, 3) and v["content"] >= 0, "礼包类型")
         require(all(len(x) == 2 and min(x) > 0 for x in v["consumeitem"]), "礼包消耗")
         require(v["openDay"] >= 0 and v["usemaxnum"] >= 0 and v["secondaryconfirmation"] in (0, 1), "礼包限制")
@@ -65,7 +77,8 @@ def render(tables):
     require(len(set(gear.values()))==7 and cards[452][1]>0,"装备与期限奖励")
     return ("-- 由 R-仓库礼包_HeroGifts.xlsx 生成。\n" + "\n".join(lines)
             + f"\nreturn {{limit={limit},assistant={target},gear={compact_lua(gear)},cards={compact_lua(cards)},"
-              f"names={compact_lua(names)},items=rows,confirm={compact_lua(confirm)}}}\n")
+              f"names={compact_lua(names)},items=rows,confirm={compact_lua(confirm)},"
+              f"legacyUses={compact_lua(dict.fromkeys(REMOVED_PITY, True))}}}\n")
 
 
 if __name__ == "__main__":
