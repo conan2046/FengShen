@@ -144,7 +144,7 @@ function M.attributes(st,scoring)
 end
 
 -- 仅拷贝变化的三层。装入候选不会写回背包或改变实际装配。
-function M.score(st,v)
+function M.score(st,v,emptyPower)
     local gear,power=require("hero_gear"),require("hero_power")
     local function copy(t)
         local x={}
@@ -159,7 +159,9 @@ function M.score(st,v)
         slots[tostring(v.type)]=uid
         return power.calculate(gear.panel(view,nil,nil,true))
     end
-    local base=calc(nil)
+    -- 同一份角色状态下，同部位候选共用一次空槽战力。
+    local base=emptyPower and emptyPower[v.type] or calc(nil)
+    if emptyPower then emptyPower[v.type]=base end
     return math.max(0,calc(v.uid)-base)
 end
 

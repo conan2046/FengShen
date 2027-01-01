@@ -1015,6 +1015,24 @@ local function fusionPanel(p,shown)
   S.actionLabel(card,"确认合成",468,358,170,40,21,false,true)
  end
 end
+local function sortBag(shown)
+ if #shown<2 then return end
+ -- 筛选和勾选会重绘整页。只在同一份已发布的资源段内复用评分。
+ if c.scoreSource~=GD.main.heroResources then
+  c.scoreSource=GD.main.heroResources
+  c.bagScores={}
+ end
+ local scores,emptyPower=c.bagScores,{}
+ for _,v in ipairs(shown)do
+  scores[v.uid]=scores[v.uid] or Q.score(c.st,v,emptyPower)
+ end
+ table.sort(shown,function(a,b)
+  local x,y=scores[a.uid],scores[b.uid]
+  if x~=y then return x>y end
+  return a.uid>b.uid
+ end)
+end
+
 local function bagPanel(bagp,lower)
  local selected=c.selected
  local filter=c.filter
@@ -1023,6 +1041,7 @@ local function bagPanel(bagp,lower)
  for _,v in ipairs(c.bag)do
   if (not filter or v.type==filter) and (not fusion or Q.canFuse(c.st,v)) then shown[#shown+1]=v end
  end
+ sortBag(shown)
  if fusion then fusionPanel(lower,shown) end
  if selected then
   D.button(bagp,"spirit_cancel","取消",100,52,true,function()c.selected=nil;draw()end,true)
