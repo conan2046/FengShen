@@ -87,6 +87,9 @@ local notices={
 local function notify(job,status)
     if not job.callback then return end
     local msg=notices[status] or notices.error
+    if status=="delivered" and not job.seen then
+        msg="已存入邮箱，暂未检测到对方在同服打开新版"
+    end
     if job.action=="claim" and (status=="offline" or status=="error" or status=="timeout" or status=="busy") then
         msg=retryText
     end
@@ -142,6 +145,8 @@ local function result(data)
         assert(job.action=="claim")
     elseif status=="delivered" then
         assert((job.action=="send" or job.action=="check") and data["Id"]:GetString()==job.id)
+        job.seen=data["MailboxSeen"]:GetBool()
+        print("[mail-pilot] stored "..job.id.." mailboxSeen="..tostring(job.seen))
     elseif not notices[status] then status="error" end
     pending=nil
     if job.action~="sync" or status=="error" then

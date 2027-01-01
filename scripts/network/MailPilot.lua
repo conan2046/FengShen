@@ -3,7 +3,7 @@ local sessions=require("urhox-libs.Network.PlayerSessions").Server
 local P=require("hero_mail_payload")
 local M={}
 local admin=1812170124
-local channel,legacy="fs_mail03","fs_pilot_receipt01"
+local channel,legacy,readyKey="fs_inbox04","fs_pilot_receipt01","fs_box_format04"
 local lifetime=P.days*86400
 -- 已收到发送成功回调但读回未确认的原单，无论来自哪个版本都不得再发。
 local disputed="m6b36faf06929a1657f67673b"
@@ -27,86 +27,24 @@ local function rejectReason(v,uid)
     if not math.tointeger(v.sent) then return "sent_"..type(v.sent) end
 end
 
--- 一份邮件在投递重试及多个会话中始终使用同一编号。重试只能取回原件。
-local function collect(rows,uid)
+local function bodyKey(id) return "b4_"..id end
+local function opened(raw)
+    local value=decode(raw)
+    return value and value.format=="inbox04" or false
+end
+
+-- 正文及附件按收件人和单号独立保存。列表只追加索引，不读改写整份信箱。
+local function headers(rows,who)
     local index={}
     for _,row in ipairs(rows) do
         local v=decode(row.value)
-        if v and not rejectReason(v,uid) then
+        if v and P.validId(v.id) and v.id~=disputed and v.to==tostring(who) and math.tointeger(v.sent) then
             v.sent=math.tointeger(v.sent)
-            if not index[v.id] or index[v.id].sent>v.sent then index[v.id]=v end
+            index[v.id]=v
         end
     end
     return index
 end
-
--- 临时服务端存储检查。仅允许固定的直连身份、目标账号和专用键。
--- 不发业务邮件，不读写玩家主档。只有本次写入且内容吻合的记录可以清理。
-local function storageCheck(op,events,finish)
-    local key="fs_store_probe_0101b"
-    local marker="fsprobe_6b36fdb4"
-    local endpoints={{1931295205,"direct"},{admin,"admin"},{1993049060,"recipient"}}
-    local result={}
-    local function note(s)
-        result[#result+1]=s
-        print("[mail-store] "..s)
-    end
-    local function done()
-        finish("inspected",{Summary=table.concat(result," | ")})
-    end
-    local function matches(raw,tag)
-        local value=decode(raw)
-        return value and value.tag==marker and value.owner==tag
-    end
-    local function inspect(i)
-        if i>#endpoints then done();return end
-        local who,tag=table.unpack(endpoints[i])
-        local function read(after)
-            local query=serverCloud:BatchGet(who)
-            query:Key(key)
-            if who==admin then query:Key(legacy) end
-            query:Fetch(events(tag.." score",function(scores)
-                local score=scores[key]
-                local own=matches(score,tag)
-                if who==admin and not after then
-                    local old=decode(scores[legacy])
-                    note("prior="..tostring(not not (old and old.saved and old.batch=="fs_pilot_mail01")))
-                end
-                serverCloud.list:Get(who,key,events(tag.." list",function(rows)
-                    local list={}
-                    for _,row in ipairs(rows) do
-                        if matches(row.value,tag) and row.list_id then list[#list+1]=row.list_id end
-                    end
-                    local state=own and "ok" or score~=nil and "other" or "empty"
-                    local val=own and decode(score) or {}
-                    local summary=tag.." score="..state.." list="..#list.."/"..#rows..
-                        " id="..tostring(val.to==tostring(who)).." proof="..tostring(val.stamp or "-")
-                    note(summary)
-                    if after or op=="verifyStore" then inspect(i+1);return end
-                    if op=="writeStore" and not score and #rows==0 then
-                        local value={tag=marker,owner=tag,to=tostring(who),stamp=tostring(os.time())}
-                        local tx=serverCloud:BatchCommit("mail storage check")
-                        tx:ScoreSet(who,key,value)
-                        tx:ListAdd(who,key,{tag=marker,owner=tag})
-                        tx:Commit(events(tag.." write",function() read(true) end))
-                    elseif op=="clearStore" and (own or #list>0) then
-                        local tx=serverCloud:BatchCommit("remove mail storage check")
-                        if own then tx:ScoreDelete(who,key) end
-                        for _,id in ipairs(list) do tx:ListDelete(id) end
-                        tx:Commit(events(tag.." delete",function() read(true) end))
-                    else inspect(i+1) end
-                end))
-            end))
-        end
-        read(false)
-    end
-    serverCloud:Get(admin,legacy,events("prior receipt",function(rows)
-        local old=decode(rows[legacy])
-        note("priorGet="..tostring(not not (old and old.saved and old.batch=="fs_pilot_mail01")))
-        inspect(1)
-    end))
-end
-local storageOps={writeStore=true,verifyStore=true,clearStore=true}
 
 local function run(entry,seq,op,token,draft,ids)
     local uid,conn,st=entry.userId,entry.connection,entry.state
@@ -127,9 +65,7 @@ local function run(entry,seq,op,token,draft,ids)
         end
     end
     if not serverCloud then send("error");return end
-    if storageOps[op] then
-        if uid~=1931295205 or os.time()>1798773000 or st.inspected then send("denied");return end
-    elseif op=="send" or op=="check" then
+    if op=="send" or op=="check" then
         if not M.allowed(entry) or P.audience(draft.to)~="one" or not P.validId(draft.id)
             or not P.unpack(draft.items) or not P.textOK(draft.title,draft.body) then
             send("denied");return
@@ -153,29 +89,80 @@ local function run(entry,seq,op,token,draft,ids)
             called=true
             if ok and pcall(fn,...) then return end
             print("[mail-pilot] failed "..stage)
-            finish("error",storageOps[op] and {Summary=stage} or nil)
+            finish("error")
         end
         return {ok=function(...) callback(true,...) end,error=function() callback(false) end}
     end
 
+    -- 版本标记仅表示该账号已在此数据空间打开过新版，不代表当前在线或已读。
+    local function registerMailbox()
+        if st.registered or (st.registerAfter and time.elapsedTime<st.registerAfter) then return end
+        st.registerAfter=time.elapsedTime+60
+        local function failed() print("[mail-pilot] mailbox registration pending") end
+        serverCloud:Get(uid,readyKey,{ok=function(rows)
+            if not active() then return end
+            if opened(rows[readyKey]) then st.registered=true;return end
+            if rows[readyKey]~=nil then failed();return end
+            local tx=serverCloud:BatchCommit("open mailbox")
+            tx:ScoreSet(uid,readyKey,{format="inbox04"})
+            tx:Commit({ok=function() st.registered=true end,error=failed})
+        end,error=failed})
+    end
+
     local function post(target,after)
-        serverCloud.message:Get(target,channel,false,events("delivery lookup",function(rows)
-            local old=collect(rows,target)[draft.id]
-            if old then
-                if old.items~=draft.items or old.title~=draft.title or old.body~=draft.body then
-                    finish("denied")
-                else finish("delivered",{Id=draft.id}) end
-            elseif after or op=="check" or draft.id==disputed or (st.submitted and st.submitted[draft.id]) then
+        local id=draft.id
+        if id==disputed then finish("denied");return end
+        local key=bodyKey(id)
+        local q=serverCloud:BatchGet(target)
+        q:Key(key)
+        q:Key(readyKey)
+        q:Fetch(events("lookup delivery",function(scores)
+            local old=decode(scores[key])
+            if scores[key]~=nil then
+                if not old or old.id~=id or rejectReason(old,target) or old.items~=draft.items
+                    or old.title~=draft.title or old.body~=draft.body then
+                    finish("denied");return
+                end
+                serverCloud.list:Get(target,channel,events("verify index",function(rows)
+                    local indexed=headers(rows,target)[id]
+                    if not indexed or indexed.sent~=math.tointeger(old.sent) then finish("checking");return end
+                    local ready=opened(scores[readyKey])
+                    print("[mail-pilot] stored "..id.." mailboxSeen="..tostring(ready))
+                    finish("delivered",{Id=id,MailboxSeen=ready})
+                end))
+            elseif after or op=="check" then
                 finish("checking")
             else
                 draft.sent,draft.from=os.time(),tostring(uid)
-                st.submitted=st.submitted or {}
-                st.submitted[draft.id]=true
-                serverCloud.message:Send(uid,channel,target,draft,events("delivery",function(code)
-                    if code and code~=0 then finish("error");return end
-                    post(target,true)
-                end))
+                local tx=serverCloud:BatchCommit("deliver mail")
+                -- 与签收配额分离。重复提交同一单号无法插入第二条索引或覆盖附件。
+                tx:QuotaAdd(target,"s4_"..id,1,1)
+                tx:ScoreSet(target,key,draft)
+                tx:ListAdd(target,channel,{id=id,to=draft.to,sent=draft.sent})
+                tx:Commit(events("store delivery",function() post(target,true) end))
             end
+        end))
+    end
+
+    -- 轮询仅下发新正文。领取时即使客户端已有缓存也重新核对服务端原件。
+    local function bodies(index,wanted,nextStep)
+        if #wanted==0 then nextStep();return end
+        local q=serverCloud:BatchGet(uid)
+        for _,id in ipairs(wanted) do
+            if not index[id] then finish("expired");return end
+            q:Key(bodyKey(id))
+        end
+        q:Fetch(events("read letters",function(scores)
+            for _,id in ipairs(wanted) do
+                local v=decode(scores[bodyKey(id)])
+                local reason=rejectReason(v,uid)
+                if reason or v.id~=id or math.tointeger(v.sent)~=index[id].sent then
+                    print("[mail-pilot] invalid letter "..id.." "..(reason or "index"))
+                    finish("error");return
+                end
+                index[id]=v
+            end
+            nextStep()
         end))
     end
 
@@ -253,44 +240,51 @@ local function run(entry,seq,op,token,draft,ids)
             return index[a].sent>index[b].sent
         end)
         receipts(wanted,uid==admin,function(found,old)
-            local names,saved,reserved={},{},{}
-            -- 已收未领优先展示；服务端仍保留其余信件。分封发送正文，轮询只带状态。
-            local function include(id,v,s)
-                names[#names+1]=id
-                if s then
-                    local out=s.saved and saved or reserved
-                    out[#out+1]=id
-                end
-                if not known[id] then
-                    send("letter",{Id=id,Title=v.title,Body=v.body,Items=v.items,Sent=tostring(v.sent)})
-                end
-            end
+            local names,saved,reserved,missing={},{},{},{}
             for _,claimed in ipairs({false,true}) do
                 for _,id in ipairs(wanted) do
                     local r=found[id]
-                    if (r~=nil and r.saved)==claimed and #names<100 then include(id,index[id],r) end
+                    if (r~=nil and r.saved)==claimed and #names<100 then
+                        names[#names+1]=id
+                        if r then
+                            local out=r.saved and saved or reserved
+                            out[#out+1]=id
+                        end
+                        if not known[id] then missing[#missing+1]=id end
+                    end
                 end
             end
-            -- 保留上一轮已经到账的测试信，绝不为它签发新凭证。
-            if old and old.saved and old.batch=="fs_pilot_mail01" and P.textOK(old.title,old.body)
-                and math.tointeger(old.sent) and nowSec<old.sent+lifetime and #names<100 then
-                old.items="103=1"
-                include("pilotStone01",old,old)
-            end
-            finish("inbox",{Ids=table.concat(names,","),Saved=table.concat(saved,","),Reserved=table.concat(reserved,",")})
+            bodies(index,missing,function()
+                if not st.mailLogged then
+                    print("[mail-pilot] mailbox loaded count="..#names.." prior="..tostring(old and old.saved or false))
+                    st.mailLogged=true
+                end
+                for _,id in ipairs(missing) do
+                    local v=index[id]
+                    send("letter",{Id=id,Title=v.title,Body=v.body,Items=v.items,Sent=tostring(v.sent)})
+                end
+                -- 原自投已经签收，保留展示且绝不签发新凭证。
+                if old and old.saved and old.batch=="fs_pilot_mail01" and P.textOK(old.title,old.body)
+                    and math.tointeger(old.sent) and nowSec<old.sent+lifetime and #names<100 then
+                    names[#names+1]="pilotStone01"
+                    saved[#saved+1]="pilotStone01"
+                    send("letter",{Id="pilotStone01",Title=old.title,Body=old.body,Items="103=1",Sent=tostring(old.sent)})
+                end
+                finish("inbox",{Ids=table.concat(names,","),Saved=table.concat(saved,","),Reserved=table.concat(reserved,",")})
+            end)
         end)
     end
 
     local ok=pcall(function()
-        if storageOps[op] then
-            st.inspected=true
-            storageCheck(op,events,finish)
-            return
-        end
         if op=="send" or op=="check" then post(assert(math.tointeger(draft.to)),false);return end
-        serverCloud.message:Get(uid,channel,false,events("inbox",function(rows)
-            local index=collect(rows,uid)
-            if op=="sync" then sync(index) else settle(index) end
+        serverCloud.list:Get(uid,channel,events("inbox",function(rows)
+            local index=headers(rows,uid)
+            if op=="sync" then
+                pcall(registerMailbox)
+                sync(index)
+            else
+                bodies(index,ids,function() settle(index) end)
+            end
         end))
     end)
     if not ok then finish("error") end
@@ -304,9 +298,7 @@ local function handle(data)
     local seq=data["No"]:GetInt()
     if seq<1 then return end
     local token,draft,ids
-    if storageOps[op] then
-        if entry.userId~=1931295205 then return end
-    elseif op=="send" or op=="check" then
+    if op=="send" or op=="check" then
         draft={id=data["Id"]:GetString(),to=data["To"]:GetString(),title=data["Title"]:GetString(),
             body=data["Body"]:GetString(),items=data["Items"]:GetString()}
     elseif op=="claim" or op=="ack" or op=="sync" then
