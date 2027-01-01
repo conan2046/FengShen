@@ -38,17 +38,18 @@ function M.OpenLayerSelect(options)
     local panel=UI.Panel{position='absolute',left=(options.sw-w)/2,top=(options.sh-h)/2,width=w,height=h,
         backgroundColor={29,27,26,255},padding=24,gap=14,borderWidth=2,borderColor={190,157,99,255}}
     panel:AddChild(label('选择已到达的关卡',30))
-    panel:AddChild(label('当前 '..tostring(current)..' 层    最高 '..tostring(best)..' 层',24))
+    local campaign=require("hero_campaign")
+    panel:AddChild(label('当前 '..campaign.label(current)..'    最高 '..campaign.label(best),24))
     panel:AddChild(label('从所选关卡第 1 波开始，最高进度保留。',22))
-    local field=UI.TextField{id='equipment_layer_input',value=tostring(current),placeholder='输入关卡',maxLength=9,
+    local field=UI.TextField{id='equipment_layer_input',value=campaign.label(current),placeholder='输入关卡，如 1-3',maxLength=9,
         width=w-48,height=54,fontSize=26}
     panel:AddChild(field)
     local status=label('',21,{255,170,120,255})
     status.id='equipment_layer_status';status.props.id='equipment_layer_status';panel:AddChild(status)
     local function submit()
-        local text=field:GetValue()
-        if not text or not text:match('^%d+$') then status:SetText('请输入已到达的正整数关卡');return end
-        local ok,message=options.changeLayer(tonumber(text))
+        local layer=campaign.parseLabel(field:GetValue())
+        if not layer then status:SetText('请输入已到达的关卡，如 1-3');return end
+        local ok,message=options.changeLayer(layer)
         if ok then overlay:Destroy();M.layerOverlay=nil else status:SetText(message or '关卡切换失败') end
     end
     field.props.onSubmit=submit

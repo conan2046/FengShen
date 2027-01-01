@@ -16,7 +16,7 @@ function M.gemId(entry)
 end
 
 -- definitions 以 gemId 为键；同类型不同品质也视为同一类型。
-function M.canInsert(slotUnlocked, bestLayer, sockets, gemId, definitions, settings)
+function M.canInsert(slotUnlocked, bestLayer, sockets, gemId, definitions, settings,mode)
     if not slotUnlocked then return false, "技能槽尚未解锁" end
     local gem = definitions[gemId]
     if not gem or not gem.kind then return false, "宝石数据无效" end
@@ -33,12 +33,13 @@ function M.canInsert(slotUnlocked, bestLayer, sockets, gemId, definitions, setti
     local openCount = M.socketCount(bestLayer, settings)
     if count >= openCount then
         settings = settings or DEFAULT_SETTINGS
-        if openCount == 1 then return false, "当前宝石孔已满，第" .. settings.secondSocketLayer .. "层解锁第2孔" end
+        local progress=require("hero_campaign").label
+        if openCount == 1 then return false, "当前宝石孔已满，"..progress(settings.secondSocketLayer,mode).." 解锁第2孔" end
         if openCount == 2 then
             local holes = settings.thirdSocketLayer == settings.fourthSocketLayer and "第3、4孔" or "第3孔"
-            return false, "当前宝石孔已满，第" .. settings.thirdSocketLayer .. "层解锁" .. holes
+            return false, "当前宝石孔已满，"..progress(settings.thirdSocketLayer,mode).." 解锁"..holes
         end
-        if openCount == 3 then return false, "当前宝石孔已满，第" .. settings.fourthSocketLayer .. "层解锁第4孔" end
+        if openCount == 3 then return false, "当前宝石孔已满，"..progress(settings.fourthSocketLayer,mode).." 解锁第4孔" end
         return false, "当前宝石孔已满"
     end
     return true

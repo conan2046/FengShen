@@ -11,6 +11,13 @@ return function(M, ctx)
 
     api.retryCountdown = nil
 
+    local function finishWaveEffects(wave,airborne)
+        local tail={time=ctx.battle.time,wave=wave,swords=airborne}
+        M.rt.waveEnd=tail
+        local hero=ctx.view.heroSpine
+        if hero and hero._skillWindup then hero._skillWindup.tail=tail end
+    end
+
     function M.BindBattleEvents()
         ctx.battle.events.onAttackImpact = function(who, target, critical, action)
             -- 主角受击已有 player_hit，避免同一次碰撞叠两条相近的声音。
@@ -82,12 +89,8 @@ return function(M, ctx)
             M.RefreshTop()
         end
         ctx.battle.events.onWaveClear = function(wave,airborne)
-            -- 只接走已经离开发射队列的飞剑。收尾不再运行发射、碰撞、施法或结算。
             if M.rt and airborne and ctx.battle.heroGear then
-                local tail={time=ctx.battle.time,wave=wave,swords=airborne}
-                M.rt.waveEnd=tail
-                local hero=ctx.view.heroSpine
-                if hero and hero._skillWindup then hero._skillWindup.tail=tail end
+                finishWaveEffects(wave,airborne)
             end
             local rounds = math.max(1, math.floor(tonumber(ctx.battle.waveRound) or 0))
             ctx.autoWaveDamagePerRound = math.floor(ctx.autoWaveDamage / rounds)
@@ -307,10 +310,15 @@ return function(M, ctx)
                 else CloudSave.Push("auto") end
             end
             if not M.rt then
-                M.ShowTips(GD.TXT("clear_title") .. "  " .. GD.TXT("clear_body", newLayer))
+                local body=GD.session.mode=="main" and ("已进入 "..require("hero_campaign").label(newLayer)) or GD.TXT("clear_body", newLayer)
+                M.ShowTips(GD.TXT("clear_title") .. "  " .. body)
             end
         end
         ctx.battle.events.onPlayerDead = function(wave)
+            if M.rt then
+                finishWaveEffects(wave,M.rt:takeFlyingSwords())
+            end
+            M.SkillEffects.FinishCasts(ctx.view.skillEffects)
             -- 先结束碰撞停顿，播放完整死亡动作；监听器会记录动画完成。
             M.ResetImpactFeedback()
             local deathSpine, deathAnimation, deathDuration
@@ -340,7 +348,8 @@ return function(M, ctx)
             GD.SaveNow()
             if GD.session.mode == "main" then GD.UploadCounterRank("deaths"); GD.UploadCounterRank("kills") end
             ctx.settings.refreshAutoStatsHud()
-            local message = string.format("第%d层第%d波战败，即将重新挑战", run.layer, wave)
+            local location=require("hero_campaign").label(run.layer,GD.session.mode)
+            local message = string.format("%s 第%d波战败，即将重新挑战",location,wave)
             if ctx.battle.heroGear and ctx.battle.heroGear.willRecover then
                 message="连续战败，回刷一波后重新挑战"
             elseif ctx.battle.heroGear and ctx.battle.heroGear.automatic then

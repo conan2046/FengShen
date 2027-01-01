@@ -71,11 +71,12 @@ return function(holder,go,feedback)
             if task.kind=="skill" or task.kind=="gem" then
                 name=name:gsub("^佩戴1个","佩戴"):gsub("^镶嵌1颗","镶嵌")
                     :gsub("色或更高品质","色以上"):gsub("色品质","色")
-            elseif name=="达到200层解锁图鉴" then name="200层解锁图鉴" end
+            end
             fit(title,name,taskSize)
             previousTitle=task.description
         end
         local state="("..item.current.."/"..item.total..")"
+        if task.kind=="layer" then state=item.complete and "(1/1)" or "(0/1)" end
         if previousState~=state then
             fit(progress,state,taskSize)
             previousState=state

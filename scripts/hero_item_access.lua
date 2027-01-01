@@ -247,14 +247,14 @@ function M.get(state,id,bestLayer)
         end
         local stage=nextFirstClear(state.actor.profession,g.cleared+1,id)
         if stage then
-            item.routes[#item.routes+1]={name="主线战斗",action="第"..stage.."关首通",page="battle",stage=stage}
+            item.routes[#item.routes+1]={name="主线战斗",action=require("hero_campaign").label(stage).." 首通",page="battle",stage=stage}
         end
         for _,drop in ipairs(require("hero_campaign_drops_config").items) do
             if id==drop.id then
                 local day=require("hero_gear_battle").day()
                 for _,row in ipairs(require("hero_campaign_drops").preview(state,day)) do
                     if row.id==id then
-                        local hint=row.limit and ("今日 "..row.total.."/"..row.limit) or ("第"..row.stage.."关起")
+                        local hint=row.limit and ("今日 "..row.total.."/"..row.limit) or (require("hero_campaign").label(row.stage).." 起")
                         item.routes[#item.routes+1]={name="主线额外掉落",action=hint,page="battle",stage=row.stage}
                         break
                     end

@@ -84,7 +84,7 @@ local dialog,finish,options,deadline,refreshTasks
 local function description(t)
     if t.kind==2 then return "角色等级达到"..t.target.."级" end
     if t.kind==3 then return "天命等级达到"..t.target.."级" end
-    if t.kind==5 then return "通关第"..t.stage.."关" end
+    if t.kind==5 then return "通关 "..require("hero_campaign").label(t.stage) end
     if t.kind==7 then return "消耗"..t.target.."体力" end
     return "击杀"..t.target.."只怪物"
 end

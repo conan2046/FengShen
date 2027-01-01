@@ -3,6 +3,27 @@ local config=require("hero_campaign_config")
 local stage=require("hero_config_pages")(config.pages)
 local M={last=config.pages[#config.pages].last}
 
+-- 显示和选关都用实际章、关序号。每章关数不同，存档、任务和榜单仍保存连续编号。
+function M.label(layer,mode)
+    if mode=="trial" then return "第"..layer.."层" end
+    local row=stage(tonumber(layer) or 0)
+    if not row then return "—" end
+    return (row.chapter-999).."-"..row.sort
+end
+
+function M.parseLabel(text)
+    local chapter,sort=tostring(text):match("^%s*(%d+)%s*%-%s*(%d+)%s*$")
+    if not chapter then return tonumber(tostring(text):match("^%s*(%d+)%s*$") or "") end
+    chapter,sort=tonumber(chapter)+999,tonumber(sort)
+    local lo,hi=1,M.last
+    while lo<=hi do
+        local mid=(lo+hi)//2
+        local row=stage(mid)
+        if row.chapter==chapter and row.sort==sort then return mid end
+        if row.chapter<chapter or row.chapter==chapter and row.sort<sort then lo=mid+1 else hi=mid-1 end
+    end
+end
+
 function M.get(layer)
     local row=assert(stage(layer),"主线房间未配置")
     return row,config.patterns[row.pattern]

@@ -1592,7 +1592,7 @@ function M.ChangeEquipmentLayer(value)
         for _,key in ipairs({'curLayer','bestLayer','bestWave','totalFree','saveUpdatedAt','lastActivityAt'}) do M.main[key]=oldMain[key] end
         return false,'保存失败，关卡未切换'
     end
-    return true,'已从第'..tostring(layer)..'层开始'
+    return true,'已从 '..require("hero_campaign").label(layer)..' 开始'
 end
 
 -- 玩家主动操作必须先写盘；写失败时完整回滚材料与装备实例。
@@ -2228,7 +2228,7 @@ function M.AddCrazyTimeChance() return false end
 function M.canInsertSkillGem(run, entry, slot, socket, expectedSkillId)
     if not run or not slot or slot < 1 or slot > M.skillSlotCount() then return false, "技能槽不存在" end
     if run.mode ~= "main_sim" and not M.SkillGemUnlocked(run) then
-        return false, "达到第" .. M.cfg.gems.settings.unlockLayer .. "层后解锁技能宝石"
+        return false, "达到 "..require("hero_campaign").label(M.cfg.gems.settings.unlockLayer,run.mode).." 后解锁技能宝石"
     end
     local skillId = (run.equip or {})[slot]
     local skill = M.skillsById[skillId]
@@ -2240,7 +2240,7 @@ function M.canInsertSkillGem(run, entry, slot, socket, expectedSkillId)
     if socket and (socket < 1 or socket > count) then return false, "宝石孔尚未解锁" end
     if socket and sockets[socket] and sockets[socket] ~= "" then return false, "请先卸下该孔的宝石" end
     local ok, reason = GemSlots.canInsert(M.isSlotUnlocked(run, slot), run.bestLayer or 1,
-        sockets, entry.gemId, M.gemsById, M.cfg.gems.settings)
+        sockets, entry.gemId, M.gemsById, M.cfg.gems.settings,run.mode)
     if not ok then return false, reason end
     local gem = M.gemsById[entry.gemId]
     if not M.gemAppliesToSkill(gem, skill) then
@@ -2794,7 +2794,7 @@ end
 function M.synthesizeGems(run, quality, rng, once)
     local ok, rule = M.canSynthFrom(quality, run.bestLayer or 1)
     if not rule then return false, "已是最高品质" end
-    if not ok then return false, "达到第" .. rule.unlockLayer .. "层后解锁合成" end
+    if not ok then return false, "达到 "..require("hero_campaign").label(rule.unlockLayer,run.mode).." 后解锁合成" end
     local pool = M.gemPoolByQuality[rule.to]
     if not pool or #pool == 0 then return false, "目标品质没有宝石" end
     local indices = {}

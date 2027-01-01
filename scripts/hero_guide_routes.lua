@@ -23,7 +23,7 @@ add(109,task,"任务已完成，点这里领取奖励")
 local bosses={120,130,140,147,701,703,705,707,709,711}
 M.bosses=bosses
 for stage,id in ipairs(bosses) do
-    add(id,boss,"第"..stage.."关首领已现身，点击挑战")
+    add(id,boss,require("hero_campaign").label(stage).." 首领已现身，点击挑战")
 end
 add(101,task,"征战自动进行，完成主线后点此领奖")
 add(104,"battle_skill_slot_*","神通会自动施放，点此查看招式")
@@ -32,8 +32,8 @@ add(903,task,"继续征战，升到2级后领取奖励")
 add(115,world,"提升天命等级，改善装备掉落",
     "hero_world_upgrade","确认灵晶消耗后开始提升","hero_world_speed","可用加速卷轴缩短等待时间")
 add(123,"hero_auto","打开自动设置，选择征战方式","auto_start","核对消耗和选项，再开启自动")
-add(150,skill,"学会了新神通，前往装配","shentong_1050","点开回天剑舞，查看招式效果",
-    "skill_equip","装配回天剑舞","shentong_1010","金光斩能回复灵韵，供回天剑舞施放",
+add(150,skill,"点这里装配神通","shentong_1050","点开回天剑舞，查看招式效果",
+    "skill_equip","装配回天剑舞","shentong_1010","装上金光斩，攻击回复灵韵",
     "skill_equip","装配基础神通金光斩","shentong_back","返回征战，试试新神通")
 travel(160,"pasture","灵兽牧场","pasture_challenge","点击挑战，守住牧场")
 building(180,camp,"pet","灵宠","pet_slot_1","点选主战位，安排灵宠出战",
@@ -122,7 +122,7 @@ for _,id in ipairs({1057,1666,1667}) do M.tutorials[id]=M.routes[230] end
 -- 首领、首件装备、进阶卡级由主界面根据实际战斗和角色状态判断。
 M.main={
     [1001]=101,[1005]=903,[1006]=115,[1007]=123,
-    [1011]=150,[1012]=104,
+    [1012]=104,
     [1037]=180,[1038]=180, -- 领取首宠后，已达到13级时先领等级任务
     [1052]=220,[1057]=230,[1062]=160,
     [1206]=250,[1207]=270,[1238]=280,

@@ -237,7 +237,7 @@ return function(M, ctx)
                     return
                 end
                 if id=="pet" then
-                    require("hero_item_access_ui").guide("征战达到第"..M.Pets.config.unlockLayer.."层后开启灵宠","battle")
+                    require("hero_item_access_ui").guide("征战达到 "..require("hero_campaign").label(M.Pets.config.unlockLayer).." 后开启灵宠","battle")
                     return
                 end
                 M.ShowWarning("暂未开放",nil,nil,true)
@@ -668,13 +668,13 @@ return function(M, ctx)
         if id == "arena" then
             local need = assert(GD.cfg.arena.unlockLayer, "竞技场缺少解锁层数")
             if (GD.main and GD.main.bestLayer or 0) < need then
-                M.ShowWarning("主线达到第 " .. tostring(need) .. " 层后解锁竞技场。", nil, nil, true)
+                M.ShowWarning("主线达到 "..require("hero_campaign").label(need).." 后解锁竞技场。", nil, nil, true)
                 return
             end
         end
     ]====]
         if id == "rank" and not RankCounters.Unlocked(GD.main and GD.main.bestLayer) then
-            M.ShowWarning("主线达到第 " .. tostring(RankCounters.unlockLayer) .. " 层后解锁排行榜。", nil, nil, true)
+            M.ShowWarning("主线达到 "..require("hero_campaign").label(RankCounters.unlockLayer).." 后解锁排行榜。", nil, nil, true)
             return
         end
         -- 解锁检查通过后才下载，保留原页面，取消/重试时不提前改选中页或清空内容。

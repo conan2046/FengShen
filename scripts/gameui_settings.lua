@@ -324,12 +324,13 @@ return function(M, ctx)
             local function bindInputAction(id, buttonId, initial, apply)
                 local field = assert(instance:Find(id), "GM 设置 UI 缺少 " .. id)
                 local button = assert(instance:Find(buttonId), "GM 设置 UI 缺少 " .. buttonId)
-                field:SetValue(tostring(initial or ""))
+                local campaign=id=="current_layer" and GD.session.mode=="main" and require("hero_campaign")
+                field:SetValue(campaign and campaign.label(initial) or tostring(initial or ""))
                 centerInputText(field)
                 local function submit()
-                    local value = tonumber(field:GetValue())
+                    local value = campaign and campaign.parseLabel(field:GetValue()) or tonumber(field:GetValue())
                     if not value or value < 1 or value % 1 ~= 0 then
-                        ctx.common.gameToast("请输入大于 0 的整数。", { duration = 1.6, variant = 'warning' })
+                        ctx.common.gameToast(campaign and "请输入有效关卡，如 1-3。" or "请输入大于 0 的整数。", { duration = 1.6, variant = 'warning' })
                         return
                     end
                     apply(value, field)
@@ -341,14 +342,15 @@ return function(M, ctx)
             bindInputAction("current_layer", "gm_change_layer", GD.session.run.layer, function(value, field)
                 local run = GD.session.run
                 local ok = pcall(GD.resolveLayer, run.mode or GD.session.mode, value)
-                if not ok then ctx.common.gameToast("该层没有可用的关卡配置。", { duration = 1.6, variant = 'warning' }); return end
+                if not ok then ctx.common.gameToast("没有对应的关卡配置。", { duration = 1.6, variant = 'warning' }); return end
                 run.layer, run.startWave = value, 1
                 if GD.session.mode == "main" then GD.main.curLayer = value end
                 GD.SaveNow()
-                field:SetValue(tostring(value))
+                local label=require("hero_campaign").label(value,GD.session.mode)
+                field:SetValue(GD.session.mode=="main" and label or tostring(value))
                 resetAutoPushStats()
                 M.NewBattle(); M.InitScene(); ctx.actors.rebuildMonsters(); M.RefreshAll()
-                ctx.common.gameToast("已从第" .. tostring(value) .. "层第1波开始。", { duration = 1.8 })
+                ctx.common.gameToast("已从 "..label.." 第1波开始。", { duration = 1.8 })
             end)
             bindInputAction("attr_points", "gm_add_attr", 1, function(value, field)
                 local run = GD.session.run

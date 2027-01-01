@@ -823,6 +823,16 @@ end
 
 function M:updateStep(dt)
     local core = self.core
+    -- 战败后的收势由画面时钟推进，等待重试时不再推进战斗或结算持续伤害。
+    if core.state == "dead" then
+        if self.state ~= "dead" then
+            self.state = "dead"
+            print(string.format("[RT] DEAD layer=%d wave=%d atD=%.0f kills=%d t=%.0fs",
+                core.layer, core.wave, self.distance, core.run.kills or 0, core.time or 0))
+        end
+        return
+    end
+    if self.state == "dead" then return end
     if core.heroGear then
         local room=core.heroGear.combatRoom
         if room and self.state=="combat" and core.state~="dead" then
@@ -873,16 +883,8 @@ function M:updateStep(dt)
         HeroSkills.tick(core)
     end
 
-    -- 死亡：core 玩家血量归零后由 core.playerDead 置 core.state="dead"
-    if core.state == "dead" then
-        if self.state ~= "dead" then
-            self.state = "dead"
-            print(string.format("[RT] DEAD layer=%d wave=%d atD=%.0f kills=%d t=%.0fs",
-                core.layer, core.wave, self.distance, core.run.kills or 0, core.time or 0))
-        end
-        return
-    end
-    if self.state == "dead" then return end
+    -- 本帧的状态或技能也可能造成死亡。
+    if core.state == "dead" or self.state == "dead" then return end
 
     local petTarget,petDistance
     if self.state=='combat' then petTarget,petDistance=self:frontMonster() end
@@ -1123,12 +1125,18 @@ function M:updateCombat(dt)
     self:finishWave()
 end
 
+--- 只交给画面已经发射的剑，未发射的队列和延迟命中随本场结束。
+function M:takeFlyingSwords()
+    local airborne = self.swords.active
+    self.swords = Swords.New(self, self.rules.swordAttack)
+    return airborne
+end
+
 --- 波次结算：最后一波→层末过场；否则继续推进到下一波点。
 function M:finishWave()
     local core = self.core
     if core.heroGear and not require("hero_gear_battle").finishRoom(core) then return end
-    local airborne = self.swords.active
-    self.swords = Swords.New(self, self.rules.swordAttack)
+    local airborne = self:takeFlyingSwords()
     local cleared = core.wave
     core.pendingWaveClear = nil
     -- 复用 core 事件：UI 侧 onWaveClear 绑定负责每波均伤统计与按波云同步，不能漏发。

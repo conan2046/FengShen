@@ -130,7 +130,7 @@ return function(M, ctx)
         if rule.requiresAd then
             M.ShowTips(GD.TXT(rule.lockedText, math.floor(speedDurationSec(rule) / 60), api.speedMultiplierText(rule)), nil, nil, true)
         else
-            M.ShowTips(GD.TXT(rule.lockedText, rule.unlockLayer, api.speedMultiplierText(rule)), nil, nil, true)
+            M.ShowTips("通关 "..require("hero_campaign").label(rule.unlockLayer).." 后解锁 X"..api.speedMultiplierText(rule).." 加速", nil, nil, true)
         end
     end
     local gameAdFinish   -- 前向声明（广告 watchdog 会调用它）

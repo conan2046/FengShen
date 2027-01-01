@@ -45,7 +45,7 @@ local function gate(st,row,bestLayer,today)
         return tasks(st,skill[key])
     elseif key=="pet" or key=="petBook" then
         local pets=require("pets")
-        if not pets.Unlocked(bestLayer) then return false,"主线达到","第 "..pets.config.unlockLayer.." 层","battle" end
+        if not pets.Unlocked(bestLayer) then return false,"主线达到",require("hero_campaign").label(pets.config.unlockLayer),"battle" end
         if key=="pet" then return true end
         local claimed=st.companions and st.companions.claimed
         return claimed~=nil and next(claimed)~=nil,"领取任意一组","灵宠图鉴奖励","petBook"

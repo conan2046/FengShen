@@ -168,7 +168,7 @@ local function paint(p,layer,done,combat,boss,ready)
     local first=math.min(count-visible,math.floor(done/3)*3)
     local w=visible*50
     local x=170-w/2-10
-    label(p,"【普通】封神路 "..(row.chapter-999).."-"..row.sort,157,22,241,21,"#FFCF61","#54270F","hero_room_title")
+    label(p,"【普通】封神路 "..C.label(layer),157,22,241,21,"#FFCF61","#54270F","hero_room_title")
     ornament(p,160,62,w+50,20,function(_,box)
         box(0,3,w+50,14,6,0xb99b76,0x60391e,2)
         local offset=p.slide and Transition.GetValue(p.slide.pool,"translateX") or first*50

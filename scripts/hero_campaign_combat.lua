@@ -19,10 +19,28 @@ local function choose(list,rng,field)
     end
 end
 
+-- 封神即时制扩编后的开局，分别按原房间攻击、生命的百分比修正。
+-- 1-2 可能尚无掉装，1-4 开始有密集精英，2-3 起普通房连续四批，首通后才可领首宠。
+local opening={
+    {85,100},{65,85},{72,82},{60,68},{60,68},  -- 1-1 至 1-5
+    {60,68},{60,68},{52,58},{65,72},{80,86},  -- 2-1 至 2-5
+}
+local function roomRow(core,plan)
+    local rooms=plan.combat
+    local row=rooms[plan.bossRoom and #rooms or core.wave]
+    local scale=opening[core.layer]
+    if not scale then return row end
+    if core.layer==8 and plan.bossRoom then scale={42,48} end
+    -- 配置分页和重复挑战共用原行，不能把修正写回表内。
+    local adjusted={table.unpack(row)}
+    adjusted[1]=(row[1]*scale[1]+50)//100
+    adjusted[3]=(row[3]*scale[2]+50)//100
+    return adjusted
+end
+
 function M.room(core)
     local h=core.heroGear
-    local rooms=h.plan.combat
-    local row=rooms[h.plan.bossRoom and #rooms or core.wave]
+    local row=roomRow(core,h.plan)
     local pool=row[h.plan.bossRoom and 7 or core.waveType=="elite" and 6 or 5]
     if #pool==0 then pool=#row[5]>0 and row[5] or row[6] end
     local rng=require("hero_random")(((core.seed or 1)+core.wave+core.layer*101)%0xffffffff+1)

@@ -302,10 +302,11 @@ return function(M, ctx)
         if M.rt then
             local tail=M.rt.waveEnd
             if tail then
-                if M.rt.state=="combat" or M.rt.core.wave~=tail.wave then
+                -- 致命一击当帧内核先进入 dead，即时战场下一帧才退出 combat。
+                if (M.rt.state=="combat" and M.rt.core.state~="dead") or M.rt.core.wave~=tail.wave then
                     M.rt.waveEnd=nil
                 else
-                    -- 封神石耗尽时战斗时间停在清场帧，已出手的动作仍按画面时间收势。
+                    -- 清场暂停和战败等待时，已出手的动作仍按画面时间收势。
                     tail.time=math.max(M.rt.core.time,tail.time+visualDt)
                     if #tail.swords>0 then require("realtime_swords").FinishFlights(tail.swords,visualDt) end
                 end

@@ -118,8 +118,9 @@ local function mainline(v)
     elseif realm.remind then note(v,"advance","有进阶奖励待领，已领 "..n.."/3",cap and 3 or 16)
     elseif cap then note(v,"advance","已达等级上限，已领 "..n.."/3",4)
     else note(v,"advance",realm.next and "本境界等级上限 "..realm.rank.cap or "已到最高境界") end
-    note(v,"battle","主线已通关 "..g.cleared.." 关")
-    v.title="主线征战  ·  已通关 "..g.cleared.." 关"
+    local cleared=tonumber(g.cleared)>0 and "已通关 "..require("hero_campaign").label(g.cleared) or "尚未通关"
+    note(v,"battle","主线"..cleared)
+    v.title="主线征战  ·  "..cleared
     v.summary=task and task.task.description or "主线任务已全部完成"
     v.detail=task and (task.complete and "任务已完成，回征战点击左下角领奖。" or "完成任务后，回征战点击左下角领奖。") or "可继续检查阵容与养成进度。"
     v.left=title

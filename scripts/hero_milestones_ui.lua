@@ -8,10 +8,7 @@ local campaign=require("hero_campaign")
 local word,put=D.word,D.put
 local art=require("hero_activity_skin")
 
-local function stage(n)
-    local row=campaign.get(n)
-    return (row.chapter-999).."-"..row.sort
-end
+local stage=campaign.label
 
 local function picture(p,path,x,y,w,h)
     put(p,UI.Panel{backgroundImage=path,backgroundFit="fill",pointerEvents="none"},x,y,w,h)
@@ -24,7 +21,7 @@ local function heading(p,story,n)
         require("hero_camp_ui").prefetch()
         picture(image,"image/ui_bg/mist_terrace.jpg",279,202,558,558)
         picture(image,"atlas:hero_camp:power_unlocked",115,58,126,109)
-        subtitle=n>0 and "主线已通关至 "..stage(n) or "尚未通关主线第一关"
+        subtitle=n>0 and "主线已通关至 "..stage(n) or "尚未通关主线 "..stage(1)
     else
         local skin=require("hero_rift_skin")
         skin.prefetch()

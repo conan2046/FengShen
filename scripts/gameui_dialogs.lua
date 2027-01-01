@@ -176,7 +176,7 @@ return function(M, ctx)
                 if not options.trialIntro then add("极限挑战", true) end
                 local trial = GD.cfg.modes.trial
                 local balance = GD.cfg.trialBalance
-                add(string.format("解锁与开局：主线达到第%d层后解锁。每轮新挑战从第1层开始，初始获得%d属性点，使用独立的属性、技能和宝石背包。", unlock, trial.trialBasePoints), false, "rule")
+                add(string.format("主线达到 %s 后解锁。每轮新挑战从第1层开始，初始获得%d属性点，使用独立的属性、技能和宝石背包。", require("hero_campaign").label(unlock), trial.trialBasePoints), false, "rule")
                 add(string.format("战斗与倍速：每层%d波，默认免费%s倍速。极限倍速可独立切换，返回主线时恢复主线自己的倍速。",
                     GD.cfg.layers.trial.base[1].waveCount, ctx.speed.speedMultiplierText(GD.speedByCode[trial.defaultSpeedCode])), false, "rule")
                 if not options.trialIntro then
@@ -206,8 +206,8 @@ return function(M, ctx)
                     add("离线收益最多累积 " .. tostring(OfflineReward.maxPoints) .. " 点属性点。", false, "reward")
                 end
                 add("排行榜", true)
-                add("主线达到第 " .. tostring(RankCounters.unlockLayer) .. " 层后可查看排行榜。")
-                add("主线榜包含层数榜、死亡榜和杀怪榜；死亡与击杀按主线累计次数从高到低排列。")
+                add("主线达到 "..require("hero_campaign").label(RankCounters.unlockLayer).." 后可查看排行榜。")
+                add("主线榜包含关卡榜、死亡榜和杀怪榜。死亡与击杀按主线累计次数从高到低排列。")
                 addTrialRules()
             elseif id == "builds" then
                 add("流派构建", true)

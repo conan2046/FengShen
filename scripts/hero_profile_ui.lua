@@ -166,8 +166,7 @@ local function condition(row)
         local balance=tonumber(GD.main.heroResources.items[tostring(require("hero_coupon_config").id)]) or 0
         return ("广告券  %d / %d　兑换后永久生效"):format(balance,row.price)
     end
-    local stage=require("hero_campaign").get(row.cleared)
-    return ("通关封神路 %d-%d 获得"):format(stage.chapter-999,stage.sort)
+    return "通关封神路 "..require("hero_campaign").label(row.cleared).." 获得"
 end
 local function grid(c,p,v,k,chosen,offset)
     local cols=k=="title" and 2 or k=="frame" and 4 or 5

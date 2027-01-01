@@ -64,7 +64,7 @@ local function measure(st,kind)
     if kind==5 then
         local stage=require("hero_gear").stage(num(g.cleared))
         return stage and stage.chapter*100+stage.sort or 0,
-            stage and ("已通关 "..(stage.chapter-999).."-"..stage.sort) or "尚未通关"
+            stage and ("已通关 "..require("hero_campaign").label(g.cleared)) or "尚未通关"
     end
     if kind==10 then return num(g.rift and g.rift.normal),"普通模式已通关 %d 层" end
     if kind==27 then

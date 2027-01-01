@@ -39,7 +39,7 @@ return function(M, ctx)
             btn.props.onClick = function()
                 local locked, need = trialRankLocked()
                 if md[1] == "trial" and locked then
-                    M.ShowWarning(GD.TXT("trial_locked_body", need), nil, nil, true)
+                    M.ShowWarning("主线达到 "..require("hero_campaign").label(need).." 后即可挑战极限试炼。", nil, nil, true)
                     return
                 end
                 rankMode = md[1]; M.RefreshRank()
@@ -55,7 +55,7 @@ return function(M, ctx)
 
         local metricRow = UI.Row { id = "rank_metric_row", height = 52, gap = 10, alignItems = "center" }
         ctx.view.rankMetricRow, ctx.view.rankMetricTabs = metricRow, {}
-        for _, metric in ipairs({ { "layer", "层数榜" }, { "deaths", "死亡榜" }, { "kills", "杀怪榜" } }) do
+        for _, metric in ipairs({ { "layer", "关卡榜" }, { "deaths", "死亡榜" }, { "kills", "杀怪榜" } }) do
             local id, title = metric[1], metric[2]
             local button = UI.Panel { id = "rank_metric_" .. id, width = 150, height = 48,
                 justifyContent = "center", alignItems = "center" }
@@ -68,7 +68,7 @@ return function(M, ctx)
         end
         page:AddChild(metricRow)
 
-        -- 层数榜为 12/40/24/24；死亡、杀怪榜为 12/60/28，姓名列扩大 50%。
+        -- 关卡榜为 12/40/24/24，死亡、杀怪榜为 12/60/28，姓名列扩大 50%。
         local HDR_COL = Board.ink
         local hdr = UI.Row { height = 36, alignItems = "center", paddingHorizontal = Board.padding,
             backgroundColor = Board.header, borderRadius = 8 }
@@ -135,6 +135,9 @@ return function(M, ctx)
         elseif counterRule then
             local rankText = localOnly and "离线" or (myRank and tostring(myRank) or "未上榜")
             ctx.view.rankSummary:SetText("我的排名：" .. rankText .. "  " .. counterRule.label .. "：" .. GD.fmtNum(myLayer or 0))
+        elseif rankMode=="main" then
+            ctx.view.rankSummary:SetText(("我的排名 %s  最高 %s  战力 %s"):format(myRank or 0,
+                require("hero_campaign").label(myLayer),GD.fmtNum(myPower or 0)))
         else
             ctx.view.rankSummary:SetText(GD.TXT("my_rank_fmt", myRank or 0, myLayer or 0, GD.fmtNum(myPower or 0)))
         end
@@ -184,7 +187,9 @@ return function(M, ctx)
             nameBox:AddChild(UI.Label { text = name, width = math.min(maxNameWidth, math.ceil(nameWidth) + 2), height = 40,
                 fontSize = fontSize, fontColor = txtCol, fontWeight = "bold", whiteSpace = "nowrap", overflow = "hidden" })
             row:AddChild(nameBox)
-            row:AddChild(UI.Label { text = counterRule and GD.fmtNum(r.value or 0) or GD.TXT("layer_fmt", r.layer or 0), width = counterRule and "28%" or "24%", textAlign = "center", fontSize = 19, fontColor = txtCol })
+            local progress=counterRule and GD.fmtNum(r.value or 0)
+                or rankMode=="main" and require("hero_campaign").label(r.layer) or GD.TXT("layer_fmt", r.layer or 0)
+            row:AddChild(UI.Label { text = progress, width = counterRule and "28%" or "24%", textAlign = "center", fontSize = 19, fontColor = txtCol })
             if not counterRule then
                 row:AddChild(UI.Label { text = GD.TXT("rank_power_fmt", GD.fmtNum(r.power or 0)), width = "24%", textAlign = "center", fontSize = 19, fontColor = txtCol, fontWeight = "bold" })
             end
@@ -217,7 +222,7 @@ return function(M, ctx)
         ctx.view.rankHeaderName:SetStyle({ width = counterRule and "60%" or "40%" })
         ctx.view.rankHeaderValue:SetStyle({ width = counterRule and "28%" or "24%" })
         ctx.view.rankHeaderPower:SetVisible(not counterRule)
-        ctx.view.rankHeaderValue:SetText(counterRule and counterRule.label or GD.TXT("rank_col_prog"))
+        ctx.view.rankHeaderValue:SetText(counterRule and counterRule.label or mode=="main" and "最高关卡" or GD.TXT("rank_col_prog"))
         ctx.view.rankHeaderPower:SetText(counterRule and "" or GD.TXT("rank_col_attrs"))
         if counterRule then
             GD.UploadCounterRank(metric)

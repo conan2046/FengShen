@@ -85,7 +85,15 @@ return function(M, ctx)
                 end
             end
             M.rt.events.onStageClear = function(layer)
-                ctx.common.gameToast("第" .. layer .. "关通关，前往第" .. (layer+1) .. "关…", { duration = 1.6 })
+                local campaign=require("hero_campaign")
+                local message
+                if GD.session.mode=="main" then
+                    message="通关 "..campaign.label(layer)
+                    if layer<campaign.last then message=message.."，前往 "..campaign.label(layer+1).."…" end
+                else
+                    message="第"..layer.."层通关，前往第"..(layer+1).."层…"
+                end
+                ctx.common.gameToast(message, { duration = 1.6 })
             end
             M.rt:Begin()
         else

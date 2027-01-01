@@ -73,6 +73,13 @@ function M.visible(tasks, state, bestLayer)
     end
     if not active then return {} end
     local current, total = M.progress(active, state, bestLayer)
+    if active.kind=="layer" then
+        local suffix=active.code=="MAIN_024" and " 解锁图鉴" or active.code=="MAIN_028" and " 解锁灵宠" or ""
+        local display={}
+        for key,value in pairs(active) do display[key]=value end
+        display.description="达到 "..require("hero_campaign").label(active.target)..suffix
+        active=display
+    end
     return {{ task = active, current = current, total = total, complete = current >= total }}
 end
 

@@ -3,7 +3,8 @@ local pages=require("hero_main_task_config")
 local lookup=require("hero_config_pages")(pages)
 local auto=require("hero_auto")
 local M={last=pages[#pages].last}
-local titles={[2]="角色达到%d级",[5]="通关第%d关",[7]="消耗%d个封神石",[8]="击杀%d只怪物",[9]="分解%d件装备"}
+local campaign=require("hero_campaign")
+local titles={[2]="角色达到%d级",[5]="通关 %s",[7]="消耗%d个封神石",[8]="击杀%d只怪物",[9]="分解%d件装备"}
 local function row(g)
     return lookup(tonumber(g.taskIndex) or 1)
 end
@@ -215,7 +216,7 @@ function M.stageHint(st,id)
     local index=stageTasks[id]
     local target=lookup(index)
     local g=st.gear
-    local stage="第"..target[3].."关"
+    local stage=campaign.label(target[3])
     local left=M.remaining(st,index)
     -- 1062 独立于旧档游标。尚未领过 1061 的角色也会接到它。
     local cursor=tonumber(g.taskIndex) or 1
@@ -227,12 +228,12 @@ function M.stageHint(st,id)
     end
     if index>trigger then left=left+math.max(0,2-(tonumber(g.riftTask) or 0)) end
     if progress(st,target)<total(target) then
-        return "还差 "..left.." 条主线任务，需通关"..stage,"通关"..stage
+        return "还差 "..left.." 条主线任务，需通关 "..stage,"通关 "..stage
     end
     if left>1 then
-        return "已通关"..stage.."，还差 "..left.." 条主线任务需完成并领奖","主线差"..left.."条"
+        return "已通关 "..stage.."，还差 "..left.." 条主线任务需完成并领奖","主线差"..left.."条"
     end
-    return "请领取"..stage.."主线任务奖励","领取任务奖励"
+    return "请领取 "..stage.." 的主线任务奖励","领取任务奖励"
 end
 
 local function canAuto(g,r)
@@ -251,7 +252,8 @@ function M.visible(st,pets)
     ---@type {count:integer},{icon:integer,quality:integer}
     local grant,view=rewards[key].grant,rewards[key].view
     local task={code="HERO_"..r[1],sourceId=r[1],kind="hero",target=r[3],rewardSpirit=view.spirit and grant.itemId,
-        description=string.format(titles[r[2]],r[3]),reward=grant.count,rewardIcon=view.icon,rewardItemId=grant.itemId,
+        description=string.format(titles[r[2]],r[2]==5 and campaign.label(r[3]) or r[3]),
+        reward=grant.count,rewardIcon=view.icon,rewardItemId=grant.itemId,
         rewardQuality=view.quality,autoTask=r[5]==1,guideKind=r[2],
         guideId=require("hero_guide_routes").task(r[1],r[2])}
     local count=progress(st,r,pets)

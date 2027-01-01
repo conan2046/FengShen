@@ -290,9 +290,6 @@ local function eligible(s,id,ctx,api)
         return selected~=nil
     end
     if id==389 then return ctx.pageShown=="shentong" end
-    if id==150 and equipped(st,2) then
-        return ctx.pageShown=="shentong"
-    end
     return true
 end
 -- 长屏没有翻页按钮。仅当建筑落点越过滚动视口且箭头指向它时才提示翻页。
@@ -344,6 +341,8 @@ local function locate(s,id,row,i,ctx)
         local skill=lessonSkill(row,i)
         local button=host:FindById(key)
         if not button or button.skillId~=skill.id or equipped(st,skill.slot) then return end
+    elseif id==150 and (key=="shentong_1050" or key=="shentong_1010") then
+        if equipped(st,key=="shentong_1050" and 2 or 1) then return end
     end
     local node,r=find(host,key)
     if not node and key:sub(1,10)=="camp_icon_" and ctx.pageShown=="camp" then
@@ -416,15 +415,26 @@ end
 local function automatic(s,id,ctx,api,minimum)
     local step=tonumber(s.main.heroGuide[tostring(id)]) or 1
     local row=Routes.routes[id]
+    if id==150 then
+        -- 升级前已开放的空栏也能补学，保留玩家主动略过和已完成的记录。
+        if step==OLD then step=1 end
+        if step<=0 then return end
+        local core,basic=equipped(s.st,2),equipped(s.st,1)
+        if core and basic then
+            if ctx.pageShown~="shentong" or s.follow~=id then return end
+            step=11
+        elseif ctx.pageShown=="battle" then
+            step=1
+        else
+            -- 直接进神通、重登或关掉详情后，从当前空位接续。装配按钮须匹配招式。
+            step=core and 9 or 5
+        end
+    end
     -- 旧档停在首领弹窗的第二步时，改由现有入口接续。
     if step==3 and row[1]=="hero_boss_entry" then step=1 end
     if step<=0 or step%2~=1 or step>#row or not s.flags[id]
         or s.age<(s.sleep[id] or 0) or not eligible(s,id,ctx,api) then return end
     if id==115 and s.st.gear.endsAt then step=5 end
-    if id==150 and equipped(s.st,2) then
-        -- 旧档第 7 步原为返回。只在当前教学页补空位，不替换玩家已选的基础神通。
-        step=equipped(s.st,1) and 11 or math.max(step,7)
-    end
     if minimum and minimum>1 then
         if not destination(s,ctx,row[minimum-2]) then return end
         step=math.max(step,minimum)
@@ -499,7 +509,7 @@ function M.update(api,ctx,dt)
     s.elapsed=s.age+.15
     resolveClick(s,ctx)
     -- 首关待战没有自动推进。保留挑战提示直到操作、主动略过或离开，避免轮播到别的系统。
-    if s.id and s.id~=Routes.bosses[1] and s.age-s.since>=9 then
+    if s.id and s.id~=Routes.bosses[1] and s.id~=150 and s.age-s.since>=9 then
         s.sleep[s.id]=s.age+60
         clear(s)
         s.manual=nil
@@ -536,6 +546,9 @@ function M.update(api,ctx,dt)
         if automatic(s,follow,ctx,api,Routes.inside[follow]) then return end
     end
     s.follow=nil
+    -- 首次装配跟随神通开放，不能依赖某一条短暂的主线任务。
+    if s.flags[150] and ((room and not room.boss) or ctx.pageShown=="shentong")
+        and automatic(s,150,ctx,api) then return end
     if room then
         local id,gate=focus(s,item,room)
         if id and automatic(s,id,ctx,api) then return end

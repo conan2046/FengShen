@@ -355,6 +355,22 @@ function M.Cancel(state,cast)
     for i=#state.active,1,-1 do if state.active[i].cast==cast then release(state,i) end end
 end
 
+-- 死亡后施法计时停止。已显示的效果从当前帧独立播完，不触发命中回调。
+function M.FinishCasts(state)
+    if not state then return end
+    for i=#state.active,1,-1 do
+        local e=state.active[i]
+        if e.cast then
+            if not e.shown then
+                release(state,i)
+            else
+                e.elapsed=e.pre and (e.frame-1)*M.clips[e.key].step or e.cast.t
+                e.pre,e.cast=false,nil
+            end
+        end
+    end
+end
+
 -- 演示按钮：完整播放素材，不调用任何战斗结算或改写单位属性。
 function M.Demo(state,family,player,target,onImpact)
     local key=M.families[family]

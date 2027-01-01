@@ -440,7 +440,8 @@ return function(M, ctx)
                 GD.TXT("wave_fmt", displayWave, waveCount, waveTypeLabel(displayWaveType)), battle.waveRound or 0))
         R.waveFill:SetStyle({ width = arenaTestActive and 396 or math.max(6, math.floor(396 * displayWave / waveCount)) })
     ]====]
-        local title = string.format("第%d关  %d/%d波", displayLayer, displayWave, waveCount)
+        local stage=require("hero_campaign").label(displayLayer,run.mode)
+        local title = string.format("%s  %d/%d波", stage, displayWave, waveCount)
         local titleSize = M.IsCutoutScreenLayout() and 24 or 27
         if periodic and ctx.view.waveLabel.props.text==title and ctx.view.measuredTitleSize==titleSize then return end
         ctx.view.waveLabel:SetText(title)
@@ -511,8 +512,8 @@ return function(M, ctx)
                 local text
                 if item.task.kind == "kill" then
                     text = string.format("击杀%d/%d只怪物", item.current, item.total)
-                elseif item.task.code == 'MAIN_028' then
-                    text = string.format("%d/%d层解锁宠物系统", item.current, item.total)
+                elseif item.task.kind=="layer" then
+                    text=item.task.description
                 else
                     text = string.format("%s %d/%d", item.task.description, item.current, item.total)
                 end
