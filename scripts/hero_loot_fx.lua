@@ -37,21 +37,26 @@ function M.play(host,name,anim,loop,sx,sy,dy,tint)
         if l.w<=0 or l.h<=0 then return end
         if tint then
             for _,slot in ipairs(self.tinted) do
-                slot:SetColor(tint[1]/255,tint[2]/255,tint[3]/255,1)
+                local _,_,_,alpha=slot:GetColor()
+                self.tinted[slot]=alpha
+                slot:SetColor(tint[1]/255,tint[2]/255,tint[3]/255,alpha*.68)
             end
         end
         inst:SetScale(sx,-sy)
         inst:SetPosition(l.x+l.w/2,l.y+l.h/2+(dy or 0))
         inst:UpdateWorldTransform()
         nvgSpineRender(nvg,inst)
+        if tint then
+            for _,slot in ipairs(self.tinted) do slot:SetColor(1,1,1,self.tinted[slot]) end
+        end
     end
     host:AddChild(fx)
     return fx
 end
 
 function M.edge(host,q,h)
-    -- 在原卡外各多留约 18 设计像素的光晕，卡片内容和命中尺寸保持原样。
-    M.play(host,edge,edge,true,1.62,(h+36)/540,4,q.fill)
+    -- 按原骨架的 540 基准高度贴合卡框，中心下移 6 个原图像素。
+    M.play(host,edge,edge,true,1.5,h/540,9,q.fill)
 end
 
 local colors={[3]="blue",[4]="purple",[5]="yellow",[6]="red",[7]="pink",[8]="blue",[9]="orange"}

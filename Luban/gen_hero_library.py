@@ -6,7 +6,7 @@ from hero_workbook import ROOT, generate, require
 BOOK = ROOT / "Luban/Datas/func/R-藏经楼_HeroLibrary.xlsx"
 OUT = ROOT / "scripts/hero_library_config.lua"
 SCHEMA = {
-    "规则": "id openNow tasks mirror cap seconds adLimit adAmount tokenSage tokenCount",
+    "规则": "id openNow tasks mirror cap seconds adLimit adAmount days scrollDay scrollTasks tokenSage tokenCount",
     "书格": "id kind weight cost awards",
     "神像": "id weight width height steps awards",
     "仙师": "id name quality unlock gifts attrs passive special maxLevel",
@@ -114,8 +114,8 @@ def snapshot(folder):
         return row[8]
     g={**base["tGlobalConfig"]["data"],**patch.get("tGlobalConfig",{})}
     require(g["LibraryArea"]=={"row":6,"list":5},"棋盘尺寸")
-    rule=[1,1,40,g["LibrarySpiritPointItemId"],g["LibrarySpiritPointMax"],g["LibrarySpiritPointRecoverTime"],
-          g["LibraryAdRecoverTimes"],g["LibraryAdRecoverItemNum"]["count"],54,1]
+    rule=[1,0,40,g["LibrarySpiritPointItemId"],g["LibrarySpiritPointMax"],g["LibrarySpiritPointRecoverTime"],
+          g["LibraryAdRecoverTimes"],g["LibraryAdRecoverItemNum"]["count"],2,15,279,54,1]
     sizes={1:[1,1],4:[2,2],6:[2,3]}
     return {"规则":[rule],"书格":[[*r[:3],*r[4:6]] for r in rows("tSearchLibrary")],
         "神像":[[*r[:2],*sizes[r[4]],*r[5:7]] for r in rows("tStatueGrid")],

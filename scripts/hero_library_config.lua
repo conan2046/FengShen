@@ -1,7 +1,7 @@
 -- 由 Luban/gen_hero_library.py 导出，请修改藏经楼源表。
 return {
 rules={
-[1]={id=1,openNow=1,tasks=40,mirror=162,cap=60,seconds=600,adLimit=2,adAmount=15,tokenSage=54,tokenCount=1},
+[1]={id=1,openNow=0,tasks=40,mirror=162,cap=60,seconds=600,adLimit=2,adAmount=15,days=2,scrollDay=15,scrollTasks=279,tokenSage=54,tokenCount=1},
 },
 cards={
 [1]={id=1,kind=0,weight=2290,cost=1,awards={}},

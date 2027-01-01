@@ -11,8 +11,14 @@ for _,s in ipairs(C.sages) do
 end
 function M.book(s) return "book_"..books[(s.id-1)%#books+1] end
 function M.token(id) return tokens[id] end
-function M.unlocked(st)
-    return st and st.gear and st.actor and (R.openNow==1 or require("hero_main_task").remaining(st,R.tasks)==0)
+function M.unlocked(st,day)
+    if not (st and st.gear and st.actor) then return false end
+    local tasks=require("hero_main_task")
+    return tasks.buildingOpen(st,day,R,"library",54) or tasks.forecastClaimed(st,178)
+        or st.gear.scrolls~=nil
+end
+function M.lockHint()
+    return require("hero_main_task").calendarHint(R.days,R.tasks)
 end
 
 local function pick(rng,rows)
@@ -192,6 +198,7 @@ function M.canInvite(st,s)
 end
 
 function M.dot(st)
+    if not M.unlocked(st) then return false end
     if require("hero_scrolls").dot(st) then return true end
     local p=st.gear.library
     if p then
@@ -278,7 +285,7 @@ local function friend(st,p,req,change,give)
 end
 
 function M.apply(st,req,change)
-    assert(M.unlocked(st),"藏经楼尚未开放")
+    assert(M.unlocked(st,req.day),"藏经楼尚未开放")
     local now,op=req.now//1000,req.op
     local p=st.gear.library
     if not p then

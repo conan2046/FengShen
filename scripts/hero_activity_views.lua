@@ -104,7 +104,7 @@ local function forecast(offset)
     local p
     mask,p=window("功能预告",610,838,"forecast",M.close,420)
     local owner=mask
-    local rows=Activity.forecast(state(),GD.main.bestLayer)
+    local rows=Activity.forecast(state(),GD.main.bestLayer,GD.main.pets)
     local step,scroll=123
     local function bind(cell,row)
         if cell.row==row then return end
@@ -156,7 +156,7 @@ local function forecast(offset)
     scroll=list.scrollView_
     rewardUpdate=function()
         if opt.root.heroItemDetail or Award.isOpen(opt.root) then return end
-        for i,r in ipairs(Activity.forecast(state(),GD.main.bestLayer)) do
+        for i,r in ipairs(Activity.forecast(state(),GD.main.bestLayer,GD.main.pets)) do
             if r.id~=rows[i].id or r.rank~=rows[i].rank then
                 M.open(opt,page,select(2,scroll:GetScroll()))
                 return

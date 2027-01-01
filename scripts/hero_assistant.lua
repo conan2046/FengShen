@@ -48,7 +48,7 @@ local function gates(v)
         v.byKey[t.key],v.rows[t.index]=r,r
         local f=t.feature
         if f then
-            if not conditions[f] then conditions[f]=table.pack(Activity.featureGate(st,f,v.bestLayer,day)) end
+            if not conditions[f] then conditions[f]=table.pack(Activity.featureGate(st,f,v.bestLayer,day,v.pets)) end
             local ok,a,b,pre=table.unpack(conditions[f])
             if not ok then
                 local sep=(b=="" or b=="主线任务" or b=="开启") and "" or " · "
@@ -235,7 +235,7 @@ local function petsCheck(v)
     note(v,"petGrowth","当前持有 "..#view.all.." 只灵宠")
     local upgrades=0
     for _,b in ipairs(view.books) do if b.canUpgrade then upgrades=upgrades+1 end end
-    local canUpgrade=Activity.featureGate(st,153,v.bestLayer,v.day)
+    local canUpgrade=Activity.featureGate(st,153,v.bestLayer,v.day,v.pets)
     note(v,"petBook",view.canClaim and "有图鉴组合奖励待领" or not canUpgrade and "领取首组奖励后开放升级" or "可升级的组合 "..upgrades.." 组",
         view.canClaim and 15 or upgrades>0 and 26 or nil)
 end
@@ -359,6 +359,8 @@ local function town(v)
             if not (p and p.friends[tostring(sage.id)]) and L.canInvite(st,sage) then ready=ready+1 end
         end
         note(v,"sage","可邀约仙师 "..ready.." 位",ready>0 and 30 or nil)
+    end
+    if open(v,"scrolls") then
         local Scroll=require("hero_scrolls")
         local opened=Scroll.availability(st,day)
         local nextVolume=Scroll.cfg.volumes[opened+1]

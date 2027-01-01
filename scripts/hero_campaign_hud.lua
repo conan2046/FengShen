@@ -160,8 +160,9 @@ local function roomStrip(p,x,w,first)
     end
     return strip,base
 end
-local function paint(p,layer,done,combat,boss,ready)
+local function paint(p,layer,done,combat,boss,ready,st)
     p:ClearChildren()
+    p.bossStatus,p.lastHp,p.lastSec=nil,nil,nil
     local row,rooms=C.get(layer)
     local count=#rooms
     local visible=math.min(4,count)
@@ -204,9 +205,29 @@ local function paint(p,layer,done,combat,boss,ready)
     end
     if ready then
         label(p,"挑战首领",gateX,rowY+37,90,17,"#FFE990","#852607","hero_boss_caption")
+        if not p.energyPaused and layer==tonumber(st.gear.cleared)+1 and layer<=5 then
+            local rewards=require("hero_drops").fixed(require("hero_gear").stage(layer).first,tonumber(st.actor.profession))
+            local names={}
+            for _,v in ipairs(rewards) do
+                names[#names+1]=require("hero_resources").item(v.itemId).nameCN.."×"..v.count
+            end
+            label(p,"首通 "..table.concat(names," "),125,rowY+37,238,16,"#FFF2C9","#402013","hero_boss_reward")
+        end
+    elseif boss then
+        p.bossStatus=label(p,"",164,rowY+37,260,19,"#FFF2C9","#822615","hero_boss_status")
     elseif not boss and done<count then
         label(p,math.floor(done/count*100+.5).."%",gateX,rowY+36,60,16,"#FFF2C9","#402013","hero_room_percent")
     end
+end
+local function bossStatus(p,core,session)
+    local target=core.monsters and core.monsters[1]
+    local room=session.combatRoom
+    if not (p.bossStatus and room and target and target.tier=="boss" and target.maxHp>0) then return end
+    local hp=math.ceil(100*math.max(0,target.hp)/target.maxHp)
+    local sec=room.deadline and math.max(0,math.ceil(room.deadline-core.time))
+    if p.lastHp==hp and p.lastSec==sec then return end
+    p.lastHp,p.lastSec=hp,sec
+    p.bossStatus:SetText("首领血量 "..hp.."%"..(sec and "    剩余 "..sec.."秒" or ""))
 end
 function M.create(wave,open)
     local p=put(wave.parent,UI.Panel{id="hero_room_progress",pointerEvents="box-none",visible=false},360,53,340,106)
@@ -242,13 +263,17 @@ function M.create(wave,open)
         local combat=not ready and not boss and rt.state=="combat"
         local paused=rt.autoEnergyPaused==true and not boss and (rt.state=="advance" or rt.state=="bossReady")
         if self.layer==layer and self.done==done and self.combat==combat and self.boss==boss and self.ready==ready
-            and self.energyPaused==paused then return end
+            and self.energyPaused==paused then
+            if boss then bossStatus(self,core,session) end
+            return
+        end
         if self.layer~=layer or done<self.done or ready or boss then
             self.first,self.slide=nil,nil
         end
         self.layer,self.done,self.combat,self.boss,self.ready=layer,done,combat,boss,ready
         self.energyPaused=paused
-        paint(self,layer,done,combat,boss,ready)
+        paint(self,layer,done,combat,boss,ready,session.main.heroResources)
+        if boss then bossStatus(self,core,session) end
     end
     return p
 end

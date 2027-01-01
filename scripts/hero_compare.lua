@@ -173,12 +173,15 @@ function M.tick(opt,affixInfo,selected,inspect)
                 if opt.sourceBack then opt.sourceBack() end
                 return
             end
+            local icon=action~="dismantle" and window:FindById("equipment_recommend_"..(swapped and "worn" or "new").."_icon")
+            local rect=icon and icon:GetAbsoluteLayoutForHitTest()
+            local origin=rect and rect.w>0 and {x=rect.x+rect.w/2,y=rect.y+rect.h/2}
             local ok
             if adapter then ok=change(action,id,oldId,opt.battle)
             else ok=change(action,id,oldId) end
             if ok then
                 close()
-                if opt.changed then opt.changed(action,current) end
+                if opt.changed then opt.changed(action,current,origin) end
                 if opt.sourceBack then opt.sourceBack() end
             end
         end

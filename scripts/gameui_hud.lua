@@ -335,7 +335,9 @@ return function(M, ctx)
             M.powerBattle=ctx.battle; M.powerRun=ctx.battle.run; M.powerLayer=ctx.battle.layer
             M.powerBanner.target=nil
         end
-        M.CombatPowerBanner.SetPower(M.powerBanner,power)
+        -- 征战战力变化放在战斗区下沿，给装备飞入与落格留出完整视野。
+        local home=ctx.pageShown=="battle" and ctx.view.compactHome and M.UsesHeroGear()
+        M.CombatPowerBanner.SetPower(M.powerBanner,power,nil,nil,home and GEO.pageTop-174 or nil)
     end
 
     -- ============================================================================

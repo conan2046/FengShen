@@ -65,14 +65,23 @@ function M.build(cid,level,rng,uid)
     return {id=uid,configId=cid,level=level,attrs=attrs}
 end
 
-function M.roll(world,kind,job,level,rng,uid)
+function M.roll(world,kind,job,level,rng,uid,firstWorn)
     assert(job==mainJob,"未支持的主线职业")
     local ids=assert(cfg.worlds[world].groups[kind],"未配置怪物类型")
     local result={}
     for _,id in ipairs(ids) do
         local group=assert(drops.group(id))
-        if rng:nextInt(10000)<group.probability then
-            local list=group.randomFalling
+        local list=group.randomFalling
+        local tutorial=firstWorn and #result==0
+        if tutorial then
+            -- 首次有效击杀只从本池的空部位中抽取，保留原品质权重与等级偏移。
+            local empty={}
+            for _,e in ipairs(list) do
+                if not firstWorn[M.item(e[3]).slot] then empty[#empty+1]=e end
+            end
+            if #empty>0 then list=empty else tutorial=false end
+        end
+        if rng:nextInt(10000)<group.probability or tutorial then
             local entry=list[pick(rng,list,2,1)]
             assert(entry[1]==4 and entry[4]==1,"主线装备候选无效")
             local range=entry[5]
@@ -314,7 +323,8 @@ function M.kill(draft,req,receipt)
         local kind=mon.roleId and assert(cfg.monsters[mon.roleId],"未知怪物") or mon.kind
         assert(cfg.worlds[g.world].groups[kind],"非法怪物类型")
         for _=1,receipt.gained>0 and (receipt.multiplier or 1) or 0 do
-            for _,item in ipairs(M.roll(g.world,kind,draft.actor.profession,draft.actor.level,rng,g.nextId)) do
+            local first=g.nextId==1 and g.cleared==0 and g.worn
+            for _,item in ipairs(M.roll(g.world,kind,draft.actor.profession,draft.actor.level,rng,g.nextId,first)) do
                 g.nextId=g.nextId+1
                 table.insert(g.pending,item)
                 table.insert(receipt.items,item)

@@ -14,8 +14,11 @@ end
 local function fresh()
     return {affixVersion=1,done=0,serial=0,base={0,0,0},grid={},books={},team={},skip=0,multi=0,auto=0,day=0,ads=0}
 end
-function M.unlocked(st)
-    return st and st.actor and st.gear and (rule.openNow==1 or require("hero_main_task").remaining(st,rule.tasks)==0)
+function M.unlocked(st,day)
+    return require("hero_main_task").buildingOpen(st,day,rule,"yuxu",79)
+end
+function M.lockHint()
+    return require("hero_main_task").calendarHint(rule.days,rule.tasks)
 end
 local function level(done)
     local lo,hi=1,#C.exp
@@ -99,6 +102,7 @@ function M.view(st,now)
     return v
 end
 function M.dot(st)
+    if not M.unlocked(st) then return false end
     local p=st.gear.yuxu
     if p then
         for _,b in pairs(p.books) do if b.reward and tonumber(b.reward)>0 then return true end end
@@ -269,7 +273,7 @@ local function read(s,p,now)
     return gains
 end
 function M.apply(st,req,change)
-    assert(M.unlocked(st),"玉虚宫尚未开放")
+    assert(M.unlocked(st,req.day),"玉虚宫尚未开放")
     local now=req.now//1000
     local v=M.view(st,now)
     local p,op,cap=v.p,req.op,v.exp.localMaxEnergy

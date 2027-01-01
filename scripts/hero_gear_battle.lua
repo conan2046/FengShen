@@ -240,6 +240,32 @@ function M.onDefeat(core)
     return prev.pending
 end
 
+function M.defeatTip(core,st)
+    local h,g=core.heroGear,st.gear
+    if h.willRecover then return "本波未击杀敌人，先回刷一波再挑战" end
+    local active=st.skills and st.skills.active or {}
+    local missing=tonumber(st.actor.level)>=require("hero_skill_config").level
+        and (not tonumber(active["1"]) or not tonumber(active["2"]))
+    if not h.plan.bossRoom then
+        if h.killWave~=core.wave then
+            if missing then return "本波未击杀敌人，去神通补齐招式" end
+            return core.layer>1 and "本波未击杀敌人，可回前一关刷装备" or "本波未击杀敌人，穿上新装备再试"
+        end
+        return
+    end
+    local boss=core.monsters and core.monsters[1]
+    local left=boss and boss.maxHp>0 and math.ceil(100*math.max(0,boss.hp)/boss.maxHp)
+    local reason=left and "首领剩余"..left.."%血量" or "首领挑战失败"
+    local tip=missing and "去神通补齐招式" or not auto.enabled(g) and "点自动可原地刷装"
+        or not auto.canPay(st) and "领取封神石后再刷装备"
+        or left and left<=15 and "再换一件装备试试" or "原地刷装后再挑战"
+    if h.automatic then
+        if not auto.enabled(g) then return "自动模式已停止，调整后手动挑战首领" end
+        reason="本关需手动挑战"
+    end
+    return reason.."，"..tip
+end
+
 function M.start(core,boss)
     local g=GD.main.heroResources.gear
     -- 建立主线会话时预读当前世界的掉落分片，避免首次击杀在命中帧解析大表。

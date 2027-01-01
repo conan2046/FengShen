@@ -20,28 +20,45 @@ end
 for id in pairs(C.packs) do M.packs[#M.packs+1]=id end
 table.sort(M.packs)
 
--- 藏经楼建号即开。沿用初始化时保存的首日，读列表、红点时不改动存档。
-function M.availability(st,day)
-    if not require("hero_library").unlocked(st) then return 0,0 end
-    local first=tonumber(st.gear.rift and st.gear.rift.first)
-    local age=1
-    if first then
-        local today=require("hero_rift").dayNumber(day or require("hero_gear_battle").day())
-        age=math.max(1,today-first+1)
+-- 新档按首卷实际开放日起算。旧档保留原有卷次，单独参与狩猎不提前开放普通卷。
+function M.hasVolumes(p)
+    if not p then return false end
+    if p.tasks or p.daily then return true end
+    for key in pairs(p.cards) do
+        local c=M.byId[tonumber(key)]
+        if c and c.volume<5 then return true end
     end
+    return false
+end
+function M.availability(st,day)
+    local library=require("hero_library")
+    day=day or time and require("hero_gear_battle").day() or st.manual.day
+    if not library.unlocked(st,day) then return 0,0 end
+    local tasks,r,p=require("hero_main_task"),library.rule,st.gear.scrolls
+    local first=p and p.tasks and tonumber(p.tasks.first)
+    if not first and (M.hasVolumes(p) or tasks.forecastClaimed(st,178)) then
+        first=tonumber(st.gear.rift and st.gear.rift.first)
+    end
+    if not first and not tasks.calendarGate(st,day,r.scrollDay,r.scrollTasks) then return 0,0 end
+    local today=require("hero_rift").dayNumber(day)
+    local age=math.max(1,today-(first or today)+1)
     for i=#C.volumes,1,-1 do
         if age>=C.volumes[i].openDay then return i,age end
     end
     return 0,age
 end
 function M.lockText(volume)
+    if volume==1 then
+        local rule=require("hero_library").rule
+        return require("hero_main_task").calendarHint(rule.scrollDay,rule.scrollTasks)
+    end
     local v=C.volumes[volume]
     return v.name.."在绘卷开放第 "..v.openDay.." 天开启"
 end
 
 -- 狩猎绘章不占普通四卷的开放日、登录天数或掉落池。
 function M.huntOpen(st,day)
-    if not require("hero_library").unlocked(st) then return false,"藏经楼尚未开放" end
+    if not require("hero_library").unlocked(st,day) then return false,"藏经楼尚未开放" end
     return require("hero_rift").seasonOpen(st,day or require("hero_gear_battle").day())
 end
 local function checkOpen(st,req,volume,opened)
@@ -246,7 +263,10 @@ function M.quote(st,picks,day)
 end
 function M.apply(st,req,change)
     local opened=M.availability(st,req.day)
-    assert(opened>0,"藏经楼尚未开放")
+    if opened==0 then
+        local row=req.op=="activate" and M.byId[req.id] or req.op=="claim" and M.reward[req.id]
+        assert(row and row.volume==5,M.lockText(1))
+    end
     if req.op=="taskLogin" then
         assert(require("hero_scroll_tasks").login(st,req.day),"今日登录已记录")
         return {}

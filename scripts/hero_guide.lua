@@ -298,6 +298,10 @@ local function eligible(s,id,ctx,api)
         return row and row.item and row.item.task.sourceId==1001 and row.item.complete
     end
     if id==110 then return api.EquipmentUI.ComparingDrop() end
+    if id==166 then
+        -- 先装配第一组招式并返回征战，之后主动再进神通才介绍方案。
+        return tonumber(s.main.heroGuide["150"])==DONE and equipped(st,1) and equipped(st,2)
+    end
     if id==901 and s.flags[101] then return false end
     if id==115 then
         if st.gear.endsAt then return (tonumber(st.items[tostring(require("hero_world_config").itemId)]) or 0)>0 end
@@ -604,7 +608,7 @@ function M.update(api,ctx,dt)
         s.manual=nil
     end
     if ctx.pageShown=="shentong" and ctx.view.page_shentong and ctx.view.page_shentong:FindById("rune_results")
-        or ctx.dialogs.offlineRewardOverlay or ctx.dialogs.newPlayerGuideOverlay or
+        or ctx.view.manualEquipFlight or ctx.dialogs.offlineRewardOverlay or ctx.dialogs.newPlayerGuideOverlay or
         require("hero_reward_ui").isOpen(root) or api.ActivityUI and api.ActivityUI.active()
         or s.age<(s.cooldown or 0) then Unlock.hide(s);clear(s);return end
     refresh(s,api,require("hero_gear_battle").day(),ctx.navigation)

@@ -56,7 +56,7 @@ end
 -- 仅在本次成功领取前置任务时排入。旧档即使停在相同游标，也不回填已错过的教学。
 local lessons,after=pages.lessons,{}
 for id,r in pairs(lessons) do after[r.after]=id end
-titles[1],titles[4],titles[11]="累计获得%d灵晶","进阶至筑基Ⅰ","穿戴%d件蓝装或更好"
+titles[1],titles[4],titles[11]="累计获得%d灵晶","进阶至筑基Ⅰ","穿戴%d件灵品及以上装备"
 titles[27]="参与%d次封神擂台"
 titles[17],titles[18]="羽翼投入%d份材料","羽翼累计投入%d份材料"
 titles[12],titles[13]="上阵%d只灵宠","招募%d只灵宠"
@@ -66,6 +66,30 @@ titles[14],titles[15]="灵宠升级%d次","灵宠升星%d次"
 function M.remaining(st,target)
     local claimed=(tonumber(st.gear.taskIndex) or 1)-1
     return math.max(0,target-claimed)
+end
+
+-- 与秘境共用建号日。界面读档和事务草稿分别可能是字符串和数字。
+function M.calendarGate(st,day,days,tasks)
+    local first=tonumber(st.gear.rift and st.gear.rift.first)
+    local date=day or time and require("hero_gear_battle").day() or st.manual and st.manual.day
+    local age=first and date and require("hero_rift").dayNumber(date)-first+1 or 1
+    local left=M.remaining(st,tasks)
+    return age>=days and left==0,math.max(0,days-age),left
+end
+
+function M.forecastClaimed(st,id)
+    local taken=st.activity and st.activity.forecast
+    return taken and tonumber(taken[tostring(id)])==1 or false
+end
+
+function M.buildingOpen(st,day,rule,key,id)
+    if not (st and st.gear and st.actor) then return false end
+    if rule.openNow==1 or st.gear[key] or M.forecastClaimed(st,id) then return true end
+    return (M.calendarGate(st,day,rule.days,rule.tasks))
+end
+
+function M.calendarHint(days,tasks)
+    return "第"..days.."天且完成"..tasks.."条主线任务后开放"
 end
 
 -- 旧存档使用压缩后的任务序号。独立补做首件链，不移动原任务游标和累计量。
@@ -128,6 +152,8 @@ function M.validate(g)
             prev=lessons[prev].after
         end
         local anchor=lookup(i-1)
+        -- 旧档可能正在做 1061 之后插入的羽翼教学，完成后接回牧场。
+        if g.lessonId==1057 and i==pastureIndex+1 then prev=1061 end
         assert(anchor and anchor[1]==prev and not (g.lessonClaims and g.lessonClaims[tostring(g.lessonId)]),"教学任务顺序无效")
         local amount=g.lessonAmount or 0
         assert(math.tointeger(amount) and amount>=0 and amount<=t[3],"教学任务进度无效")

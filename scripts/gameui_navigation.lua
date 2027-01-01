@@ -153,7 +153,8 @@ return function(M, ctx)
     end
 
     function M.CampPetUnlocked()
-        return GD.session.mode=="main" and M.Pets.Unlocked(GD.main and GD.main.bestLayer)==true
+        if GD.session.mode~="main" or not M.Pets.Unlocked(GD.main and GD.main.bestLayer) then return false end
+        return not M.UsesHeroGear() or require("hero_pet_roster").available(GD.main.pets,GD.main.heroResources)
     end
 
     function api.campOpenState()
@@ -299,8 +300,8 @@ return function(M, ctx)
         panel:ClearChildren()
         local function locked(key)
             if key=="tower" then M.ShowWarning(require("hero_tower").hint(),nil,nil,true);return end
-            if key=="library" then M.ShowWarning("完成 "..require("hero_library").rule.tasks.." 条主线任务后开放",nil,nil,true);return end
-            if key=="palace" then M.ShowWarning("完成 "..require("hero_yuxu").rule.tasks.." 条主线任务后开放",nil,nil,true);return end
+            if key=="library" then M.ShowWarning(require("hero_library").lockHint(),nil,nil,true);return end
+            if key=="palace" then M.ShowWarning(require("hero_yuxu").lockHint(),nil,nil,true);return end
             if key=="relic" then M.ShowWarning(require("hero_arrival").hint(GD.main.heroResources),nil,nil,true);return end
             local left=key=="treasure" and townRemaining()
             local hint=left and ("再完成 "..left.." 条主线任务后开放") or "暂未开放"
@@ -662,7 +663,7 @@ return function(M, ctx)
             end
         end
         if id=='pet' and not M.CampPetUnlocked() then
-            M.ShowWarning("灵宠尚未解锁",nil,nil,true);return
+            M.ShowWarning("通关 2-3 并领取主线首宠后开放",nil,nil,true);return
         end
     --[====[ 竞技场暂时停用（2026-10-31），保留原实现供恢复。
         if id == "arena" then

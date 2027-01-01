@@ -31,9 +31,6 @@ def snapshot(resources):
         goal, = r[4]
         kind = goal[0]
         if r[0] in LESSONS:
-            # 现版羽翼由 1061 解锁。其余教学任务沿用原 nextMission 顺序。
-            if r[0] == 1057:
-                after = 1061
             reward, = r[7]
             lessons.append([r[0], after, kind, goal[-1], goal[1] if kind == 11 else 0,
                             reward, r[14], r[10]])
@@ -88,7 +85,7 @@ def render(tables):
         links[after] = key
         seen.add(key)
         index.append(f"[{key}]={{{key},{kind},{target},{reward},{auto},after={after},guide={guide},quality={quality}}},")
-    require(set(links.values()) == set(LESSONS) and links.get(1061) == 1057, "教学任务缺失或羽翼未开放")
+    require(set(links.values()) == set(LESSONS) and links.get(1056) == 1057, "教学任务缺失或羽翼未开放")
     files[OUT] = head+"\n".join(index)+"\n},\n}\n"
     return files
 

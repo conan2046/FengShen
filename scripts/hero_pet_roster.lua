@@ -116,6 +116,13 @@ function M.eachOwned(state,hero,add)
     return false
 end
 
+function M.available(state,hero)
+    local tasks=require("hero_main_task")
+    if tasks.claimed(hero,1036) or tasks.forecastClaimed(hero,4) then return true end
+    if hero.companions and next(hero.companions.claimed or {}) then return true end
+    return M.eachOwned(state,hero,function() return true end)
+end
+
 function M.hasLevelUp(state,hero)
     local progress=hero.companions and hero.companions.growth
     return M.eachOwned(state,hero,function(s,uid,_,level)

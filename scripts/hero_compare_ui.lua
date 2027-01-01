@@ -16,15 +16,17 @@ end
 
 local function frame(host,key,q,h)
     local border=q.rim
-    if q.glow then require("hero_loot_fx").edge(host,q,h) end
     local outer=UI.Panel{id=key.."_card",width=453,height=h,backgroundColor=border,
         borderWidth=4,borderRadius=9,borderColor={66,39,32,255},alignItems="center",justifyContent="center"}
     -- 保留装备品质外沿和流光。内卡去掉旧描边后以等量内边距保持属性起点。
-    local paper=UI.Panel{width=433,height=h-20,paddingTop=23,paddingBottom=34,alignItems="center"}
+    local paper=UI.Panel{width=433,height=h-20,alignItems="center"}
     require("hero_scroll_skin").art(paper,"qc_bg_02",433/3,(h-20)/3,433/1.5,(h-20)/1.5)
+    if q.glow then require("hero_loot_fx").edge(paper,q,h) end
+    local content=UI.Panel{width=433,height=h-20,paddingTop=23,paddingBottom=34,alignItems="center"}
+    paper:AddChild(content)
     outer:AddChild(paper)
     host:AddChild(outer)
-    return paper
+    return content
 end
 
 local function line(panel)
@@ -38,7 +40,7 @@ local function header(panel,key,item,q)
     meta:AddChild(text(nil,item.slotName,232,35,21,muted))
     meta:AddChild(text(key.."_level",item.level.." 装备等级",232,38,23))
     head:AddChild(meta)
-    head:AddChild(UI.Panel{width=147,height=154,backgroundImage=item.icon,backgroundFit="contain",pointerEvents="none"})
+    head:AddChild(UI.Panel{id=key.."_icon",width=147,height=154,backgroundImage=item.icon,backgroundFit="contain",pointerEvents="none"})
     panel:AddChild(head)
     line(panel)
 end

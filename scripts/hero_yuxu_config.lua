@@ -1,7 +1,7 @@
 -- 由 Luban/gen_hero_yuxu.py 导出，请修改玉虚宫源表。
 return {
 rules={
-[1]={id=1,openNow=1,tasks=80,costItem=182,potionItem=184,cost=1,recovery=300,grid={0,10,20,30,40},pending=40,capacity=200,factor=2,freeLimit=2,freeCount=100},
+[1]={id=1,openNow=0,tasks=80,costItem=182,potionItem=184,cost=1,recovery=300,grid={0,10,20,30,40},pending=40,capacity=200,factor=2,freeLimit=2,freeCount=100,days=3},
 },
 localRule={
 [1]={id=1,progressStep=5,qualityStep=1,highRank=4,partnerCount=3},

@@ -34,7 +34,7 @@ def snapshot(folder):
     for idx,(_,cost,lv,stage,attrs,special,*_) in sorted(raw.items()):
         require([v[0] for v in attrs+special]==[4,5,6,60,61] and all(v[2:]==[0,0,0] for v in attrs+special), f"属性 {idx}")
         levels.append([idx,stage,lv,*(cost if idx<len(raw) else [0,0]),*[v[1] for v in attrs+special]])
-    return {"规则":[[1,1061,1,108,109]], "外观":skins, "本体":levels}
+    return {"规则":[[1,1056,1,108,109]], "外观":skins, "本体":levels}
 
 
 def level_page(rows):
@@ -64,7 +64,7 @@ def level_page(rows):
 def render(data):
     rule, = data["规则"]
     skins, levels = sorted(data["外观"]), sorted(data["本体"])
-    require(rule == [1,1061,1,108,109] and len(skins)==27 and len(levels)==20819, "羽翼入口或行数")
+    require(rule == [1,1056,1,108,109] and len(skins)==27 and len(levels)==20819, "羽翼入口或行数")
     require(len({s[1] for s in skins})==27 and skins[0][3]==0, "套装重名或默认未开放")
     stages = [r[3] for r in skins]
     require(stages == sorted(stages) and set(stages)==set(range(21)) and stages[1]==1, "顺序或进阶激活缺失")

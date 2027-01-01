@@ -1,5 +1,5 @@
 -- 由 Luban/gen_hero_wing.py 从 R-羽翼_HeroWing.xlsx 生成。
-return {rules={id=1,unlockTask=1061,defaultSet=1,feather=108,breath=109},
+return {rules={id=1,unlockTask=1056,defaultSet=1,feather=108,breath=109},
 sets={
 {id=1,nameCN="玄鹤凌风",quality=3,stage=0,sourceId=2,arenaUp=250,arenaDown=250},
 {id=2,nameCN="翠翎含玉",quality=3,stage=1,sourceId=3,arenaUp=250,arenaDown=250},

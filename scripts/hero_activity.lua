@@ -28,7 +28,7 @@ local function riftTask(st,page)
     end
     return false,"征战","领取秘境任务奖励","battle"
 end
-local function gate(st,row,bestLayer,today)
+local function gate(st,row,bestLayer,today,petState)
     local key=row.gate
     local day=today or st.manual.day
     if key=="level" or key=="plan" or key=="peak" then
@@ -46,6 +46,9 @@ local function gate(st,row,bestLayer,today)
     elseif key=="pet" or key=="petBook" then
         local pets=require("pets")
         if not pets.Unlocked(bestLayer) then return false,"主线达到",require("hero_campaign").label(pets.config.unlockLayer),"battle" end
+        if not require("hero_pet_roster").available(petState,st) then
+            return false,"通关 2-3","领取主线首宠","battle"
+        end
         if key=="pet" then return true end
         local claimed=st.companions and st.companions.claimed
         return claimed~=nil and next(claimed)~=nil,"领取任意一组","灵宠图鉴奖励","petBook"
@@ -56,12 +59,16 @@ local function gate(st,row,bestLayer,today)
         local _,hint=(api.lockHint or api.hint)(st)
         if hint=="领取任务奖励" then return false,"已通关","请领取主线奖励","battle" end
         return false,hint,"并领取主线奖励","battle"
-    elseif key=="library" or key=="yuxu" then
-        local api=require(key=="library" and "hero_library" or "hero_yuxu")
-        if api.unlocked(st) then return true end
-        return tasks(st,api.rule.tasks)
-    elseif key=="scrolls" then
-        return require("hero_scrolls").availability(st,day)>0,"藏经楼","首卷开放","library"
+    elseif key=="library" or key=="yuxu" or key=="scrolls" then
+        local api=require(key=="yuxu" and "hero_yuxu" or "hero_library")
+        local days,count=api.rule.days,api.rule.tasks
+        if key=="scrolls" then
+            if require("hero_scrolls").availability(st,day)>0 then return true end
+            days,count=api.rule.scrollDay,api.rule.scrollTasks
+        elseif api.unlocked(st,day) then return true end
+        local _,wait,left=require("hero_main_task").calendarGate(st,day,days,count)
+        if wait>0 then return false,"第 "..days.." 天",left>0 and "主线还差 "..left.." 条" or "开启",left>0 and "battle" or nil end
+        return tasks(st,count)
     elseif key=="mount" then
         local mount=require("hero_mount")
         if mount.open(st,day) then return true end
@@ -116,8 +123,8 @@ local function gate(st,row,bestLayer,today)
 end
 
 -- 助手与预告共用开放条件，已领过预告奖励的功能也要按当前状态检查。
-function M.featureGate(st,id,bestLayer,day)
-    return gate(st,assert(features[id]),bestLayer,day)
+function M.featureGate(st,id,bestLayer,day,pets)
+    return gate(st,assert(features[id]),bestLayer,day,pets)
 end
 
 -- 未开放的预告也算未领，新增配置后旧档会重新显示入口。
@@ -129,13 +136,13 @@ function M.forecastVisible(st)
     return false
 end
 
-function M.forecast(st,bestLayer)
+function M.forecast(st,bestLayer,pets)
     local rows={}
     local claimed=st.activity and st.activity.forecast or {}
     for id,row in pairs(features) do
         local taken=claimed[tostring(id)]
         local open,first,second,page
-        if not taken then open,first,second,page=gate(st,row,bestLayer) end
+        if not taken then open,first,second,page=gate(st,row,bestLayer,nil,pets) end
         local rank=taken and 3 or open and 1 or 2
         rows[#rows+1]={id=id,rank=rank,config=row,first=first,second=second,page=rank==2 and page or nil}
     end
@@ -199,13 +206,13 @@ function M.canRepair(st)
     return tonumber(st.items[tostring(sign.itemId)] or 0)>=sign.cost
 end
 
-function M.red(st,bestLayer)
+function M.red(st,bestLayer,pets)
     local a=st.activity
     if not a then return false,false end
     local hasSign=tonumber(a.claimed)~=tonumber(a.seen) or
         (tonumber(a.seen)~=bit(day(a,tonumber(a.last))+1)-1 and M.canRepair(st))
     for id,row in pairs(features) do
-        if not a.forecast[tostring(id)] and gate(st,row,bestLayer) then return true,hasSign end
+        if not a.forecast[tostring(id)] and gate(st,row,bestLayer,nil,pets) then return true,hasSign end
     end
     return false,hasSign
 end
@@ -284,7 +291,7 @@ function M.apply(st,req,change,balance,bestLayer,pets)
     elseif req.kind=="forecast" then
         local row=assert(features[req.id],"未知预告")
         local key=tostring(math.tointeger(req.id))
-        assert(not a.forecast[key] and gate(st,row,bestLayer),"尚未开启或已领取")
+        assert(not a.forecast[key] and gate(st,row,bestLayer,req.day,pets),"尚未开启或已领取")
         a.forecast[key]=1
         grants={{itemId=row.itemId,count=row.count}}
     else

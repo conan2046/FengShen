@@ -16,13 +16,13 @@ for id,skill in pairs(routes.newSkills) do new[skill.id]=id end
 for _,sk in ipairs(skills.active) do
     if new[sk.id] then add(new[sk.id],nil,sk.name,sk) end
 end
-table.sort(order,function(a,b)return a.skill.level<b.skill.level end)
 for _,v in ipairs({
     {180,4},{220,18},{230,3},{160,6},{161,8},{210,5},{165,11},{310,54},
     {250,15},{270,14},{280,13},{348,79},{952,193},{300,46},{166,82},{339,84},
     {369,88},{164,153},{948,178},{163,123},{162,138},{934,165},{939,166},
     {358,nil,"玲珑塔",nil,"atlas:hero_town:tower_unlocked"}
 }) do add(v[1],v[2],v[3],nil,v[5]) end
+table.sort(order,function(a,b)return a.id<b.id end)
 
 function M.observe(s,flags)
     if not s.opened then
@@ -34,7 +34,8 @@ function M.observe(s,flags)
         local id=v.id
         if flags[id] and not s.opened[id] then
             s.opened[id]=true
-            if (tonumber(s.main.heroGuide[tostring(id)]) or 1)>0 then
+            -- 方案随首个神通开放，保留方案入口的手动教学，不再连播两次。
+            if not (id==166 and flags[150]) and (tonumber(s.main.heroGuide[tostring(id)]) or 1)>0 then
                 s.notices[#s.notices+1]=v
             end
         end

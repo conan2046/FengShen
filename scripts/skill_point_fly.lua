@@ -32,7 +32,7 @@ function M.Play(state,ui,root,sx,sy,tx,ty,onArrive,visual)
     if not layout then return false end
     sx,sy,tx,ty=sx-layout.x,sy-layout.y,tx-layout.x,ty-layout.y
     local f={sx=sx,sy=sy,tx=tx,ty=ty,cx=tx+math.min(110,math.abs(tx-sx)*0.2),
-        cy=math.min(sy,ty)-190,elapsed=0,tail={},onArrive=onArrive}
+        cy=math.min(sy,ty)-190,elapsed=0,tail={},onArrive=onArrive,gear=visual and visual.icon~=nil}
     for i=1,tailCount do
         local size=math.max(7,20-i*2)
         local dot=ui.Panel {position='absolute',left=sx-size/2,top=sy-size/2,
@@ -57,21 +57,23 @@ function M.Update(state,dt)
     for i=#state.items,1,-1 do
         local f=state.items[i]
         f.elapsed=f.elapsed+math.max(0,dt)
-        local t=math.min(1,f.elapsed/duration)
+        local t=math.min(1,f.elapsed/(f.gear and .55 or duration))
         local x,y=position(f,t)
         local shrink=math.max(0,(t-2/3)*3)
-        local scale=1-0.65*shrink
+        -- 装备落格后轻弹一次，保持落点不动，随原飞行队列一起清理。
+        local settle=f.gear and math.max(0,math.min(1,(f.elapsed-.55)/.32)) or 0
+        local scale=f.gear and 1-.16*shrink+.32*math.sin(math.pi*settle) or 1-0.65*shrink
         -- UI 先平移再缩放，位移也会被缩放；补偿后图标中心才沿预定轨迹移动。
-        f.icon:SetStyle {translateX=(x-f.sx)/scale,translateY=(y-f.sy)/scale,scale=scale}
+        f.icon:SetStyle {translateX=(x-f.sx)/scale,translateY=(y-f.sy)/scale,scale=scale,opacity=1-settle*settle}
         for j,dot in ipairs(f.tail) do
             local previous=t-j*0.055
             if previous>0 then
                 local px,py=position(f,previous)
                 dot:SetStyle {translateX=px-f.sx,translateY=py-f.sy,
-                    opacity=math.max(0,(1-j/(tailCount+1))*(1-t*0.35))}
+                    opacity=math.max(0,(1-j/(tailCount+1))*(1-t*0.35))*(1-settle)}
             else dot:SetStyle {opacity=0} end
         end
-        if t>=1 then remove(state,i,true) end
+        if t>=1 and (not f.gear or settle>=1) then remove(state,i,true) end
     end
 end
 

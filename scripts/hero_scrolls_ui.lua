@@ -186,7 +186,12 @@ local function list(v,p)
         text(a,t.story,141,111,244,21,W.paper,"#223854")
         if locked then
             box(a,163,166,283,41,{7,27,52,190},nil,10)
-            gold(a,"第 "..t.openDay.." 天开放 · 还需 "..(t.openDay-v.scrollAge).." 天",163,166,275,20)
+            local msg="第 "..t.openDay.." 天开放 · 还需 "..(t.openDay-v.scrollAge).." 天"
+            if v.openVolumes==0 then
+                local rule=require("hero_library").rule
+                msg=i==1 and ("第"..rule.scrollDay.."天 · 主线"..rule.scrollTasks.."条") or "绘卷开放第"..t.openDay.."天开启"
+            end
+            gold(a,msg,163,166,275,20)
         else
             progress(a,151,164,245,n,81)
             if red or require("hero_scroll_tasks").red(v.st,i) then W.dot(a,625,8) end
@@ -201,6 +206,7 @@ local function list(v,p)
         v.volume=5;v.draw()
     end,ok and "gold" or "off")
     if ok and S.huntDot(v.st,v.scrollDay) then W.dot(p,357,1095) end
+    if v.openVolumes==0 then return end
     btn(p,"scroll_pack","绘卷包",448,1118,139,65,function()trade.packs(v)end,"pale")
     btn(p,"scroll_convert","重复转化",606,1118,151,65,function()trade.convert(v)end)
     if trade.havePack(v.st,v.openVolumes) then W.dot(p,509,1095) end

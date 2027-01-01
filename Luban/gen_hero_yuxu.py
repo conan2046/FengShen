@@ -5,7 +5,7 @@ from hero_workbook import ROOT, generate, require
 BOOK = ROOT / "Luban/Datas/func/R-玉虚宫_HeroYuxu.xlsx"
 OUT = ROOT / "scripts/hero_yuxu_config.lua"
 SCHEMA = {
-    "规则": "id openNow tasks costItem potionItem cost recovery grid pending capacity factor freeLimit freeCount",
+    "规则": "id openNow tasks costItem potionItem cost recovery grid pending capacity factor freeLimit freeCount days",
     "单机补充": "id progressStep qualityStep highRank partnerCount",
     "典籍": "id type weight name finalName initial final plus attr attrQualityPro attrQualityValue npcID",
     "宫殿": "id limit name probability attr award fontColor outlineColor",
@@ -26,9 +26,9 @@ def snapshot(folder):
         return params["LibraryBooks"+k]
     mapping = json.loads((ROOT/"Outputs/GeneratedImages/玉虚宫正式素材/书籍映射.json").read_text(encoding="utf8"))
     art = {row["id"]:row for row in mapping}
-    result = {"规则":[[1,1,80,val("VisitNPCItem"),val("RepairItem")["AddItem"],val("RepairItemNum"),
+    result = {"规则":[[1,0,80,val("VisitNPCItem"),val("RepairItem")["AddItem"],val("RepairItemNum"),
         val("EnergyRecoverTime"),val("GridUnlockLevel"),val("UnCombinedMax"),val("CombinedMax"),
-        val("AttrMaxFactor"),params["LibraryBookAdLimit"],params["LibraryBookAdNum"]]],
+        val("AttrMaxFactor"),params["LibraryBookAdLimit"],params["LibraryBookAdNum"],3]],
         "单机补充":[[1,5,1,4,3]],
         "模拟书友":[[i+1,s] for i,s in enumerate(("青峰散人","碧游居士","云中客","昆仑弟子","朝歌隐士","西岐道人","东海游仙"))]}
     for sheet,suffix in zip(("典籍","宫殿","研读","词条","供奉"),("","Quality","Exp","AttrQuality","Slot")):

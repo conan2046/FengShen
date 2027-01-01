@@ -125,7 +125,7 @@ function M.New(ui,root,width,height)
     return {ui=ui,root=root,width=width,height=height}
 end
 
-function M.SetPower(self,value,previous,zIndex)
+function M.SetPower(self,value,previous,zIndex,centerY)
     local old=previous or self.target
     self.target=value
     if not old or old==value then return end
@@ -135,7 +135,7 @@ function M.SetPower(self,value,previous,zIndex)
     local scale=1080/750
     local w,h=229*1.5*scale,64*1.5*scale
     local panel=self.ui.Panel{id="power_change",position="absolute",left=(self.width-w)/2,
-        top=self.height-317.5*scale-h/2,width=w,height=h,zIndex=zIndex or 550,
+        top=(centerY or self.height-317.5*scale)-h/2,width=w,height=h,zIndex=zIndex or 550,
         pointerEvents="none",overflow="visible"}
     self.root:AddChild(panel)
     self.widget=panel

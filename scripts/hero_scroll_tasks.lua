@@ -62,7 +62,9 @@ function M.login(st,day)
     if not v then return false end
     local p=st.gear.scrolls
     if not p then p={cards={},claimed={}};st.gear.scrolls=p end
+    local new=not S.hasVolumes(p) and not require("hero_main_task").forecastClaimed(st,178)
     local b=ensure(p,v)
+    if new then p.tasks.first=today end
     if require("hero_rift").seasonOpen(st,day) then b.seasons=b.seasons|(1<<b.days) end
     b.days=b.days+1
     p.tasks.last=today
@@ -146,6 +148,7 @@ function M.claim(st,req,opened)
 end
 
 function M.validate(st,t)
+    if t.first then assert(math.tointeger(t.first) and t.first>0 and t.last and t.first<=t.last,"绘卷首日无效") end
     if t.last then assert(math.tointeger(t.last) and t.last>0,"绘卷登录日期无效") end
     for key,b in pairs(t.volumes) do
         local v=tonumber(key)

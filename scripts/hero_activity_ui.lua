@@ -53,15 +53,18 @@ end
 
 -- 先过滤再排版。收起时只判断是否有任一提醒，展开时同一轮计算总入口和全部分项。
 local function badges(st,expanded)
-    local preview,sign=Activity.red(st,GD.main.bestLayer)
+    local preview,sign=Activity.red(st,GD.main.bestLayer,GD.main.pets)
     local day=Battle.day()
     local dots={preview=preview,sign=sign,online=Online.view(st.activity).red,
         manual=Activity.manualReady(st.manual)}
-    local any=preview or sign or dots.online or dots.manual
+    -- 先突出预告和签到，功课开启前在线奖励与秘典只在展开后标注可领。
+    local daily=Progress.unlocked(st)
+    local any=preview or sign or daily and (dots.online or dots.manual)
     if expanded then
         -- false 保留入口且无红点，nil 让后续入口补位。
         if not preview and not Activity.forecastVisible(st) then dots.preview=nil end
-        if not Activity.manualVisible(st.manual) then dots.manual=nil end
+        if not Activity.manualVisible(st.manual) or not daily and not dots.manual then dots.manual=nil end
+        if not daily and not dots.online then dots.online=nil end
     end
     local function check(key,visible,ready)
         if visible and (expanded or not any) then
@@ -69,7 +72,7 @@ local function badges(st,expanded)
             any=any or dots[key]
         end
     end
-    check("task",Progress.unlocked(st),function()return Daily.ready(st)end)
+    check("task",daily,function()return Daily.ready(st)end)
     check("alchemy",Progress.drawUnlocked(st),function()return Progress.drawView(st,day).ready end)
     check("seven",Seven.visible(st),function()return Seven.red(st,GD.main.pets)end)
     check("arrival",Arrival.visible(st),function()return Arrival.red(st)end)

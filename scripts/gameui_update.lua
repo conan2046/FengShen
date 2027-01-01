@@ -139,6 +139,7 @@ return function(M, ctx)
     function M.ClearDropFlights()
         require("hero_loot_fx").clear(ctx.view)
         M.SkillPointFly.Clear(ctx.view.equipmentFlights)
+        ctx.view.manualEquipFlight=nil
         ctx.view.pendingEquipmentFlights={}
     end
 
@@ -347,7 +348,7 @@ return function(M, ctx)
             M.rt and ctx.pageShown=="battle" and M.CanShowDrops() and not M.EquipmentUI.ComparingDrop())
         -- 波间才消费掉落，其他页面不抢焦点。手选装备仍逐件确认。
         if M.EquipmentUI and M.rt and GD.session.mode=='main' and not ctx.view.root.heroUnlockNotice
-            and not landing
+            and not landing and not ctx.view.manualEquipFlight
             and (M.rt.state=='advance' or M.rt.state=='stageClear' or M.rt.state=='bossReady')
             and M.CanShowDrops() then
             local hero=M.UsesHeroGear()
@@ -372,10 +373,17 @@ return function(M, ctx)
                             M.RefreshHeroHome()
                         end
                         ctx.view.pendingEquipmentFlights=ctx.view.pendingEquipmentFlights or {}
-                        ctx.view.pendingEquipmentFlights[#ctx.view.pendingEquipmentFlights+1]={
+                        local flight={
                             x=origin and origin.x or ctx.width/2+(action=='replaceDrop' and 350 or 115),
                             y=origin and origin.y or 805,slot=item.slot,frames=0,
                             visual=M.EquipmentFlightVisual(item)}
+                        if hero and not automatic then
+                            ctx.view.manualEquipFlight=flight
+                            flight.onArrive=function()
+                                if ctx.view.manualEquipFlight==flight then ctx.view.manualEquipFlight=nil end
+                            end
+                        end
+                        ctx.view.pendingEquipmentFlights[#ctx.view.pendingEquipmentFlights+1]=flight
                     end
                     -- 同一批分解共用本帧常规刷新，不逐件重复刷新红点和顶栏。
                     if not automatic then M.RefreshTop() end

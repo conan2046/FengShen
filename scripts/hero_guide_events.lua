@@ -46,9 +46,10 @@ function M.snapshot(st,pet,day,navigation)
         [270]=tasks.claimed(st,1206) and require("hero_spirit").open(st),
         [280]=require("hero_gems").open(st),
         [300]=require("hero_relic").open(st),
-        [310]=n>=require("hero_library_config").rules[1].tasks and require("hero_library").unlocked(st),
-        [348]=n>=require("hero_yuxu_config").rules[1].tasks and require("hero_yuxu").unlocked(st),
-        [358]=require("hero_tower").unlocked(st),
+        [310]=require("hero_library").unlocked(st,day),
+        [348]=require("hero_yuxu").unlocked(st,day),
+        -- 保留 3 级主动登塔，主线首次推到第二章再提示，不挤占第一组神通教学。
+        [358]=require("hero_tower").unlocked(st) and (stage>=6 or g.tower~=nil),
         [369]=require("hero_duobao").open(st),
         [161]=require("hero_invasion").unlocked(st),
         [164]=pet and st.companions and next(st.companions.claimed or {})~=nil,
