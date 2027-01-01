@@ -276,13 +276,13 @@ local function row(c,list,st,s,i)
             if id>0 then badge(r,id,x,49,51)
             else D.symbol(r,"slotPlus",x,52,36) end
             local key=id>0 and "filled_" or "plus_"
-            hot(r,key..s.slot.."_"..pos,x,52,88,88,function() selectPart(pos) end)
+            local b=hot(r,key..s.slot.."_"..pos,x,52,88,88,function() selectPart(pos) end)
+            if hint==pos then dot(b,70,21,"gem_dot_"..s.slot) end
         else
             F.glyph(r,35,x,57,29)
             if pos==1 or G.unlocked(st,s,pos-1) then text(r,s.holes[pos].."",x,36,61,25,15,light,ink) end
         end
     end
-    if hint then dot(r,628,19,"gem_dot_"..s.slot) end
 end
 
 draw=function(c)
