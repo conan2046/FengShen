@@ -7,7 +7,6 @@ local channel,legacy="fs_mail03","fs_pilot_receipt01"
 local lifetime=P.days*86400
 -- 已收到发送成功回调但读回未确认的原单，无论来自哪个版本都不得再发。
 local disputed="m6b36faf06929a1657f67673b"
-local inspectUntil=tonumber(disputed:sub(2,9),16)+3600 -- 原单创建后一小时
 local function decode(v)
     if type(v)=="table" then return v end
     if type(v)=="string" then
@@ -41,56 +40,73 @@ local function collect(rows,uid)
     return index
 end
 
--- 仅限本次 Maker 直连、固定原单及其收件箱。回传统计，不提供按账号查询的通用入口。
-local function inspectOriginal(events,finish)
-    local target=1993049060
-    local report={}
-    local function examine(rows,kind)
-        local n,matched,valid=0,0,0
-        local stats={}
-        local function mark(k) stats[k]=(stats[k] or 0)+1 end
-        for i,row in pairs(rows) do
-            n=n+1
-            local raw=type(row)=="table" and row.value or nil
-            local v=decode(raw)
-            if v and v.id==disputed then
-                matched=matched+1
-                local reason=rejectReason(v,target)
-                if reason then mark(reason) else valid=valid+1 end
-                if reason and math.tointeger(v.to)==target then mark("recipient_numeric_match") end
-                if reason and math.tointeger(v.from)==admin then mark("sender_numeric_match") end
-                if reason and not P.unpack(v.items) then mark("items_invalid") end
-                if reason and not P.textOK(v.title,v.body) then mark("text_invalid") end
-                if reason and not math.tointeger(v.sent) then mark("sent_invalid") end
-                if type(i)~="number" or i<1 or i>#rows then mark("outside_array") end
-            elseif type(raw)=="string" and raw:find(disputed,1,true) then
-                mark("raw_id_"..type(v))
-            elseif not v or not P.validId(v.id) then
-                mark("unrecognized_"..type(row).."_"..type(raw))
-            end
-        end
-        local s=kind.." rows="..n.." array="..#rows.." matched="..matched.." valid="..valid
-        for k,count in pairs(stats) do s=s.." "..k.."="..count end
-        report[#report+1]=s
+-- 临时服务端存储检查。仅允许固定的直连身份、目标账号和专用键。
+-- 不发业务邮件，不读写玩家主档。只有本次写入且内容吻合的记录可以清理。
+local function storageCheck(op,events,finish)
+    local key="fs_store_probe_0101b"
+    local marker="fsprobe_6b36fdb4"
+    local endpoints={{1931295205,"direct"},{admin,"admin"},{1993049060,"recipient"}}
+    local result={}
+    local function note(s)
+        result[#result+1]=s
+        print("[mail-store] "..s)
     end
-    serverCloud.message:Get(target,channel,false,events("inspect unread",function(unread)
-        examine(unread,"unread")
-        serverCloud.message:Get(target,channel,true,events("inspect read",function(read)
-            examine(read,"read")
-            serverCloud:Get(target,receipt(disputed),events("inspect receipt",function(rows)
-                local v=decode(rows[receipt(disputed)])
-                local state="absent"
-                if rows[receipt(disputed)]~=nil then
-                    state=v and v.id==disputed and (v.saved and "saved" or "reserved") or "invalid"
+    local function done()
+        finish("inspected",{Summary=table.concat(result," | ")})
+    end
+    local function matches(raw,tag)
+        local value=decode(raw)
+        return value and value.tag==marker and value.owner==tag
+    end
+    local function inspect(i)
+        if i>#endpoints then done();return end
+        local who,tag=table.unpack(endpoints[i])
+        local function read(after)
+            local query=serverCloud:BatchGet(who)
+            query:Key(key)
+            if who==admin then query:Key(legacy) end
+            query:Fetch(events(tag.." score",function(scores)
+                local score=scores[key]
+                local own=matches(score,tag)
+                if who==admin and not after then
+                    local old=decode(scores[legacy])
+                    note("prior="..tostring(not not (old and old.saved and old.batch=="fs_pilot_mail01")))
                 end
-                report[#report+1]="receipt="..state
-                local summary=table.concat(report," | ")
-                print("[mail-pilot] inspect "..summary)
-                finish("inspected",{Summary=summary})
+                serverCloud.list:Get(who,key,events(tag.." list",function(rows)
+                    local list={}
+                    for _,row in ipairs(rows) do
+                        if matches(row.value,tag) and row.list_id then list[#list+1]=row.list_id end
+                    end
+                    local state=own and "ok" or score~=nil and "other" or "empty"
+                    local val=own and decode(score) or {}
+                    local summary=tag.." score="..state.." list="..#list.."/"..#rows..
+                        " id="..tostring(val.to==tostring(who)).." proof="..tostring(val.stamp or "-")
+                    note(summary)
+                    if after or op=="verifyStore" then inspect(i+1);return end
+                    if op=="writeStore" and not score and #rows==0 then
+                        local value={tag=marker,owner=tag,to=tostring(who),stamp=tostring(os.time())}
+                        local tx=serverCloud:BatchCommit("mail storage check")
+                        tx:ScoreSet(who,key,value)
+                        tx:ListAdd(who,key,{tag=marker,owner=tag})
+                        tx:Commit(events(tag.." write",function() read(true) end))
+                    elseif op=="clearStore" and (own or #list>0) then
+                        local tx=serverCloud:BatchCommit("remove mail storage check")
+                        if own then tx:ScoreDelete(who,key) end
+                        for _,id in ipairs(list) do tx:ListDelete(id) end
+                        tx:Commit(events(tag.." delete",function() read(true) end))
+                    else inspect(i+1) end
+                end))
             end))
-        end))
+        end
+        read(false)
+    end
+    serverCloud:Get(admin,legacy,events("prior receipt",function(rows)
+        local old=decode(rows[legacy])
+        note("priorGet="..tostring(not not (old and old.saved and old.batch=="fs_pilot_mail01")))
+        inspect(1)
     end))
 end
+local storageOps={writeStore=true,verifyStore=true,clearStore=true}
 
 local function run(entry,seq,op,token,draft,ids)
     local uid,conn,st=entry.userId,entry.connection,entry.state
@@ -111,9 +127,8 @@ local function run(entry,seq,op,token,draft,ids)
         end
     end
     if not serverCloud then send("error");return end
-    if op=="inspect" then
-        -- 限定本次诊断窗口，普通玩家及发奖后台均没有额外读权限。
-        if uid~=1931295205 or os.time()>inspectUntil or st.inspected then send("denied");return end
+    if storageOps[op] then
+        if uid~=1931295205 or os.time()>1798773000 or st.inspected then send("denied");return end
     elseif op=="send" or op=="check" then
         if not M.allowed(entry) or P.audience(draft.to)~="one" or not P.validId(draft.id)
             or not P.unpack(draft.items) or not P.textOK(draft.title,draft.body) then
@@ -138,7 +153,7 @@ local function run(entry,seq,op,token,draft,ids)
             called=true
             if ok and pcall(fn,...) then return end
             print("[mail-pilot] failed "..stage)
-            finish("error")
+            finish("error",storageOps[op] and {Summary=stage} or nil)
         end
         return {ok=function(...) callback(true,...) end,error=function() callback(false) end}
     end
@@ -267,9 +282,9 @@ local function run(entry,seq,op,token,draft,ids)
     end
 
     local ok=pcall(function()
-        if op=="inspect" then
+        if storageOps[op] then
             st.inspected=true
-            inspectOriginal(events,finish)
+            storageCheck(op,events,finish)
             return
         end
         if op=="send" or op=="check" then post(assert(math.tointeger(draft.to)),false);return end
@@ -289,8 +304,8 @@ local function handle(data)
     local seq=data["No"]:GetInt()
     if seq<1 then return end
     local token,draft,ids
-    if op=="inspect" then
-        if data["Id"]:GetString()~=disputed then return end
+    if storageOps[op] then
+        if entry.userId~=1931295205 then return end
     elseif op=="send" or op=="check" then
         draft={id=data["Id"]:GetString(),to=data["To"]:GetString(),title=data["Title"]:GetString(),
             body=data["Body"]:GetString(),items=data["Items"]:GetString()}
