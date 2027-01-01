@@ -2,7 +2,9 @@
 local sessions=require("urhox-libs.Network.PlayerSessions").Server
 local P=require("hero_mail_payload")
 local M={}
-local admin=1812170124
+-- 发奖权限只认服务端认证身份。旧版自投凭证仅属于最初的工作台账号。
+local legacyOwner=1812170124
+local senders={[tostring(legacyOwner)]=true,["1931295205"]=true}
 local channel,legacy,readyKey="fs_inbox04","fs_pilot_receipt01","fs_box_format04"
 local lifetime=P.days*86400
 -- 已收到发送成功回调但读回未确认的原单，无论来自哪个版本都不得再发。
@@ -14,14 +16,16 @@ local function decode(v)
         if ok and type(t)=="table" then return t end
     end
 end
-function M.allowed(entry) return entry.userId==admin end
+function M.allowed(entry)
+    return type(entry.userId)=="number" and senders[tostring(entry.userId)]==true
+end
 local function receipt(id) return "r3_"..id end
 
 local function rejectReason(v,uid)
     if not v then return "decode" end
     if not P.validId(v.id) then return "id" end
     if v.to~=tostring(uid) then return "recipient_"..type(v.to) end
-    if v.from~=tostring(admin) then return "sender_"..type(v.from) end
+    if not senders[v.from] then return "sender_"..type(v.from) end
     if not P.unpack(v.items) then return "items_"..type(v.items) end
     if not P.textOK(v.title,v.body) then return "text" end
     if not math.tointeger(v.sent) then return "sent_"..type(v.sent) end
@@ -119,7 +123,7 @@ local function run(entry,seq,op,token,draft,ids)
         q:Fetch(events("lookup delivery",function(scores)
             local old=decode(scores[key])
             if scores[key]~=nil then
-                if not old or old.id~=id or rejectReason(old,target) or old.items~=draft.items
+                if not old or old.id~=id or old.from~=tostring(uid) or rejectReason(old,target) or old.items~=draft.items
                     or old.title~=draft.title or old.body~=draft.body then
                     finish("denied");return
                 end
@@ -239,7 +243,7 @@ local function run(entry,seq,op,token,draft,ids)
             if index[a].sent==index[b].sent then return a<b end
             return index[a].sent>index[b].sent
         end)
-        receipts(wanted,uid==admin,function(found,old)
+        receipts(wanted,uid==legacyOwner,function(found,old)
             local names,saved,reserved,missing={},{},{},{}
             for _,claimed in ipairs({false,true}) do
                 for _,id in ipairs(wanted) do
