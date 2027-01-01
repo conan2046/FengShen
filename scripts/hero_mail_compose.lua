@@ -177,16 +177,16 @@ local function review(c)
             c.opt.notify(msg,ok and "success" or "warning")
         end)
     end)
-    local last
+    local last,submitted
     local function update()
         local why=reason or (c.busy and "正在发送，请稍候") or Online.blocked()
-        if why==last and blocked~=nil then return end
-        last=why
-        status:SetText(why or "请核对玩家 ID 和奖励，发出后无法撤回。")
+        if why==last and submitted==draft.id and blocked~=nil then return end
+        last,submitted=why,draft.id
+        status:SetText(why or (submitted and "投递未确认，只查询原单，请勿重新发信。" or "请核对玩家 ID 和奖励，发出后无法撤回。"))
         blocked=why~=nil
         send:ClearChildren()
         Skin.actionFace(send,95,36,190,72,false,blocked)
-        Skin.actionLabel(send,all and "全服已锁定" or c.busy and "发送中" or "确认发送",95,36,182,54,28,false,blocked)
+        Skin.actionLabel(send,all and "全服已锁定" or c.busy and "处理中" or submitted and "查询原单" or "确认发送",95,36,182,54,28,false,blocked)
     end
     update()
     function p:Update() update() end

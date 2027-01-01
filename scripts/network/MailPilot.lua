@@ -5,6 +5,9 @@ local M={}
 local admin=1812170124
 local channel,legacy="fs_mail03","fs_pilot_receipt01"
 local lifetime=P.days*86400
+-- 已收到发送成功回调但读回未确认的原单，无论来自哪个版本都不得再发。
+local disputed="m6b36faf06929a1657f67673b"
+local inspectUntil=tonumber(disputed:sub(2,9),16)+3600 -- 原单创建后一小时
 local function decode(v)
     if type(v)=="table" then return v end
     if type(v)=="string" then
@@ -15,18 +18,78 @@ end
 function M.allowed(entry) return entry.userId==admin end
 local function receipt(id) return "r3_"..id end
 
+local function rejectReason(v,uid)
+    if not v then return "decode" end
+    if not P.validId(v.id) then return "id" end
+    if v.to~=tostring(uid) then return "recipient_"..type(v.to) end
+    if v.from~=tostring(admin) then return "sender_"..type(v.from) end
+    if not P.unpack(v.items) then return "items_"..type(v.items) end
+    if not P.textOK(v.title,v.body) then return "text" end
+    if not math.tointeger(v.sent) then return "sent_"..type(v.sent) end
+end
+
 -- 一份邮件在投递重试及多个会话中始终使用同一编号。重试只能取回原件。
 local function collect(rows,uid)
     local index={}
     for _,row in ipairs(rows) do
         local v=decode(row.value)
-        if v and P.validId(v.id) and v.to==tostring(uid) and v.from==tostring(admin)
-            and P.unpack(v.items) and P.textOK(v.title,v.body) and math.tointeger(v.sent) then
+        if v and not rejectReason(v,uid) then
             v.sent=math.tointeger(v.sent)
             if not index[v.id] or index[v.id].sent>v.sent then index[v.id]=v end
         end
     end
     return index
+end
+
+-- 仅限本次 Maker 直连、固定原单及其收件箱。回传统计，不提供按账号查询的通用入口。
+local function inspectOriginal(events,finish)
+    local target=1993049060
+    local report={}
+    local function examine(rows,kind)
+        local n,matched,valid=0,0,0
+        local stats={}
+        local function mark(k) stats[k]=(stats[k] or 0)+1 end
+        for i,row in pairs(rows) do
+            n=n+1
+            local raw=type(row)=="table" and row.value or nil
+            local v=decode(raw)
+            if v and v.id==disputed then
+                matched=matched+1
+                local reason=rejectReason(v,target)
+                if reason then mark(reason) else valid=valid+1 end
+                if reason and math.tointeger(v.to)==target then mark("recipient_numeric_match") end
+                if reason and math.tointeger(v.from)==admin then mark("sender_numeric_match") end
+                if reason and not P.unpack(v.items) then mark("items_invalid") end
+                if reason and not P.textOK(v.title,v.body) then mark("text_invalid") end
+                if reason and not math.tointeger(v.sent) then mark("sent_invalid") end
+                if type(i)~="number" or i<1 or i>#rows then mark("outside_array") end
+            elseif type(raw)=="string" and raw:find(disputed,1,true) then
+                mark("raw_id_"..type(v))
+            elseif not v or not P.validId(v.id) then
+                mark("unrecognized_"..type(row).."_"..type(raw))
+            end
+        end
+        local s=kind.." rows="..n.." array="..#rows.." matched="..matched.." valid="..valid
+        for k,count in pairs(stats) do s=s.." "..k.."="..count end
+        report[#report+1]=s
+    end
+    serverCloud.message:Get(target,channel,false,events("inspect unread",function(unread)
+        examine(unread,"unread")
+        serverCloud.message:Get(target,channel,true,events("inspect read",function(read)
+            examine(read,"read")
+            serverCloud:Get(target,receipt(disputed),events("inspect receipt",function(rows)
+                local v=decode(rows[receipt(disputed)])
+                local state="absent"
+                if rows[receipt(disputed)]~=nil then
+                    state=v and v.id==disputed and (v.saved and "saved" or "reserved") or "invalid"
+                end
+                report[#report+1]="receipt="..state
+                local summary=table.concat(report," | ")
+                print("[mail-pilot] inspect "..summary)
+                finish("inspected",{Summary=summary})
+            end))
+        end))
+    end))
 end
 
 local function run(entry,seq,op,token,draft,ids)
@@ -48,7 +111,10 @@ local function run(entry,seq,op,token,draft,ids)
         end
     end
     if not serverCloud then send("error");return end
-    if op=="send" then
+    if op=="inspect" then
+        -- 限定本次诊断窗口，普通玩家及发奖后台均没有额外读权限。
+        if uid~=1931295205 or os.time()>inspectUntil or st.inspected then send("denied");return end
+    elseif op=="send" or op=="check" then
         if not M.allowed(entry) or P.audience(draft.to)~="one" or not P.validId(draft.id)
             or not P.unpack(draft.items) or not P.textOK(draft.title,draft.body) then
             send("denied");return
@@ -84,9 +150,12 @@ local function run(entry,seq,op,token,draft,ids)
                 if old.items~=draft.items or old.title~=draft.title or old.body~=draft.body then
                     finish("denied")
                 else finish("delivered",{Id=draft.id}) end
-            elseif after then finish("checking")
+            elseif after or op=="check" or draft.id==disputed or (st.submitted and st.submitted[draft.id]) then
+                finish("checking")
             else
                 draft.sent,draft.from=os.time(),tostring(uid)
+                st.submitted=st.submitted or {}
+                st.submitted[draft.id]=true
                 serverCloud.message:Send(uid,channel,target,draft,events("delivery",function(code)
                     if code and code~=0 then finish("error");return end
                     post(target,true)
@@ -198,7 +267,12 @@ local function run(entry,seq,op,token,draft,ids)
     end
 
     local ok=pcall(function()
-        if op=="send" then post(assert(math.tointeger(draft.to)),false);return end
+        if op=="inspect" then
+            st.inspected=true
+            inspectOriginal(events,finish)
+            return
+        end
+        if op=="send" or op=="check" then post(assert(math.tointeger(draft.to)),false);return end
         serverCloud.message:Get(uid,channel,false,events("inbox",function(rows)
             local index=collect(rows,uid)
             if op=="sync" then sync(index) else settle(index) end
@@ -215,7 +289,9 @@ local function handle(data)
     local seq=data["No"]:GetInt()
     if seq<1 then return end
     local token,draft,ids
-    if op=="send" then
+    if op=="inspect" then
+        if data["Id"]:GetString()~=disputed then return end
+    elseif op=="send" or op=="check" then
         draft={id=data["Id"]:GetString(),to=data["To"]:GetString(),title=data["Title"]:GetString(),
             body=data["Body"]:GetString(),items=data["Items"]:GetString()}
     elseif op=="claim" or op=="ack" or op=="sync" then

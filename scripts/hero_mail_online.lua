@@ -79,9 +79,9 @@ end
 local retryText="暂未领取，请稍后再试"
 local notices={
     denied="请核对发奖权限、玩家 ID 和附件",delivered="邮件已投递至指定账号",
-    checking="投递结果尚未确认，请在当前确认页重试",saved="该邮件已领取",
+    checking="投递尚未确认，可再次查询，请勿重新发信",saved="该邮件已领取",
     locked="请在原设备继续领取",expired="邮件已过期或不存在",busy="正在处理，请稍后重试",
-    error="操作未确认，请稍后重试",offline="发奖服务暂不可用",timeout="结果未确认，请在当前确认页重试",
+    error="操作未确认，请稍后再试",offline="发奖服务暂不可用",timeout="结果未确认，请在当前确认页查询",
     storage="无法保存领取编号，请检查本机存储",blocked="存档尚未确认，请重新进入后再领",permit="领取已核准",
 }
 local function notify(job,status)
@@ -102,7 +102,7 @@ local function request(action,ids,callback,draft)
     if pending then notify(job,"busy");return end
     if not active() then notify(job,"offline");return end
     local body=VariantMap()
-    if action=="send" then
+    if action=="send" or action=="check" then
         job.id=draft.id
         body["Id"]=Variant(draft.id)
         body["To"]=Variant(draft.to)
@@ -141,7 +141,7 @@ local function result(data)
     elseif status=="permit" then
         assert(job.action=="claim")
     elseif status=="delivered" then
-        assert(job.action=="send" and data["Id"]:GetString()==job.id)
+        assert((job.action=="send" or job.action=="check") and data["Id"]:GetString()==job.id)
     elseif not notices[status] then status="error" end
     pending=nil
     if job.action~="sync" or status=="error" then
@@ -247,8 +247,9 @@ function M.send(draft,callback)
     if reason then callback(false,reason);return end
     if P.audience(draft.to)~="one" or not P.pack(draft.grants)
         or not P.textOK(draft.title,draft.body) then callback(false,notices.denied);return end
-    -- 原确认页超时重试复用单号；新建邮件即使正文相同也独立签收。
+    -- 本确认页只申请一次投递。即使首次回调丢失，后续也只回查。
+    local action=draft.id and "check" or "send"
     draft.id=draft.id or string.format("m%08x%08x%08x",os.time(),math.random(0,2147483647),math.random(0,2147483647))
-    request("send",{},callback,draft)
+    request(action,{},callback,draft)
 end
 return M
