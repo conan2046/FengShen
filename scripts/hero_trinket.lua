@@ -203,20 +203,49 @@ end
 local function value(a,n)
     return a and a[4] and a[4]+n*a[3] or 0
 end
+-- 详情按原始技能属性分栏，战斗才展开被动作用域。
+local function eachAttr(def,n,base,extra)
+    for _,v in ipairs(def.attrs) do
+        base(v[1],value(v[3],n),value(v[4],n))
+    end
+    for _,v in ipairs(def.extra or {}) do
+        if n>=v[1] then extra(v[2],v[3],v[4]) end
+    end
+end
+function T.skillAttributes(slots)
+    local function group()
+        local rows,byType={},{}
+        local function add(k,up,scale)
+            local def=require("hero_attributes").definition(k)
+            if def.isView~=1 then return end
+            local row=byType[k]
+            if not row then
+                row={def=def,up=0,scale=0}
+                rows[#rows+1],byType[k]=row,row
+            end
+            row.up,row.scale=row.up+up,row.scale+scale
+        end
+        return rows,add
+    end
+    local base,addBase=group()
+    local extra,addExtra=group()
+    for i=1,4 do
+        for _,s in ipairs(slots[i] and slots[i].skills or {}) do
+            eachAttr(cfg.skills[s.id],s.level,addBase,addExtra)
+        end
+    end
+    return base,extra
+end
 -- 先解析作用域被动，再参与角色属性合并，防止重复应用同一条加成。
 local function resolve(def,n,arena,emit)
-    for _,v in ipairs(def.attrs) do
-        local key,up,scale=v[1],value(v[3],n),value(v[4],n)
+    eachAttr(def,n,function(key,up,scale)
         if key==145 then
             local p=def.passive
             local dest=cfg.passives[p][arena and "arena" or "pve"]
             if dest< -1 then scale,up,dest=up,0,-dest end
             emit(dest,up,scale,p)
         elseif key~=147 then emit(key,up,scale,0) end
-    end
-    for _,v in ipairs(def.extra or {}) do
-        if n>=v[1] then emit(v[2],v[3],v[4],0) end
-    end
+    end,function(k,up,scale) emit(k,up,scale,0) end)
 end
 function T.attributes(m,arena,attrs)
     local combat={riding=m.riding,entry={},assist={},protect={}}

@@ -1,0 +1,111 @@
+
+Mount_Feeding energy_light.png
+size: 249,249
+format: RGBA8888
+filter: Linear,Linear
+repeat: none
+lg/jntlg_00000
+  rotate: true
+  xy: 2, 246
+  size: 1, 2
+  orig: 135, 15
+  offset: 5, 5
+  index: -1
+lg/jntlg_00001
+  rotate: false
+  xy: 27, 239
+  size: 21, 8
+  orig: 135, 15
+  offset: 3, 3
+  index: -1
+lg/jntlg_00002
+  rotate: false
+  xy: 50, 238
+  size: 39, 9
+  orig: 135, 15
+  offset: 3, 3
+  index: -1
+lg/jntlg_00003
+  rotate: false
+  xy: 91, 238
+  size: 57, 9
+  orig: 135, 15
+  offset: 3, 3
+  index: -1
+lg/jntlg_00004
+  rotate: false
+  xy: 150, 238
+  size: 76, 9
+  orig: 135, 15
+  offset: 3, 3
+  index: -1
+lg/jntlg_00005
+  rotate: false
+  xy: 42, 227
+  size: 92, 9
+  orig: 135, 15
+  offset: 5, 3
+  index: -1
+lg/jntlg_00006
+  rotate: false
+  xy: 2, 216
+  size: 93, 9
+  orig: 135, 15
+  offset: 22, 3
+  index: -1
+lg/jntlg_00007
+  rotate: false
+  xy: 97, 216
+  size: 91, 9
+  orig: 135, 15
+  offset: 40, 3
+  index: -1
+lg/jntlg_00008
+  rotate: false
+  xy: 136, 227
+  size: 74, 9
+  orig: 135, 15
+  offset: 58, 3
+  index: -1
+lg/jntlg_00009
+  rotate: false
+  xy: 190, 216
+  size: 57, 9
+  orig: 135, 15
+  offset: 76, 3
+  index: -1
+lg/jntlg_00010
+  rotate: false
+  xy: 2, 228
+  size: 38, 9
+  orig: 135, 15
+  offset: 95, 3
+  index: -1
+lg/jntlg_00011
+  rotate: false
+  xy: 6, 240
+  size: 19, 7
+  orig: 135, 15
+  offset: 113, 4
+  index: -1
+lg/jntlg_00012
+  rotate: false
+  xy: 1, 1
+  size: 1, 1
+  orig: 135, 15
+  offset: 134, 7
+  index: -1
+lg/jntlg_00013
+  rotate: false
+  xy: 1, 1
+  size: 1, 1
+  orig: 135, 15
+  offset: 134, 7
+  index: -1
+sucai/yf10001
+  rotate: false
+  xy: 228, 234
+  size: 13, 13
+  orig: 25, 25
+  offset: 6, 6
+  index: -1

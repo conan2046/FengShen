@@ -37,6 +37,10 @@ local function percent(n) return ('%g%%'):format(n/100) end
 local function hot(p,id,x,y,w,h,fn)
     return put(p,UI.Panel{id='mount_'..id,onClick=fn},x,y,w,h)
 end
+local function checkmark(p,x,y)
+    rect(p,x,y,28,28,'#FBFDFF','#6999BE',5)
+    return put(p,require('ui_atlas_images').checkmark(),x+3,y-2,30,27)
+end
 local function destroyContents(p)
     local children=p:GetChildren()
     for i=#children,1,-1 do children[i]:Destroy() end
@@ -63,8 +67,8 @@ local function rider(sky,compact)
     local cx,feet,scale=360,330,2.035
     local w,h,ceiling,water=720,534,80,455
     if compact then
-        cx,feet,scale=266,146,.98
-        w,h,ceiling,water=532,252,4,222
+        cx,feet,scale=266,196,1.52
+        w,h,ceiling,water=532,304,4,267
     end
     local stage=put(sky,UI.Panel{pointerEvents='none'},w/2,h/2,w,h)
     local layer=put(stage,UI.Panel{pointerEvents='none'},w/2,h/2,w,h)
@@ -152,8 +156,8 @@ local function transact(c,req,feedback)
     render(c)
     if res.grants then
         require('hero_reward_ui').enqueue(c.root,true,res)
-    elseif req.op=='feed' and c.v.next then
-        train(c,feedback)
+    elseif req.op=='feed' or req.op=='quickFeed' then
+        train(c,req.op=='feed' and req.item or nil)
     else
         c.opt.notify(feedback,'success')
     end
@@ -184,56 +188,131 @@ local function compare(p,label,now,nextLabel,rows)
     end
 end
 
-function train(c,feedback)
+local function trainingFx(card,sky,item)
+    local br=item==1604
+    local path="image/effects/mount/"..(br and "Mount_Breakthrough_light" or "Mount_Feeding energy_light")
+    local fx=UI.Spine{id=br and "mount_break_fx" or "mount_feed_fx",animation="idle",loop=false,
+        defaultMix=0,pma=false,pointerEvents="none"}
+    local width=br and 562 or 505
+    -- 光柱跟随模型区裁切，避免影响标题与属性栏。卡片本身不启用层级重排。
+    if br then put(sky,fx,266,152,532,304)
+    else put(card,fx,305,646,532,30) end
+    -- 预制体挂点相对宿主中心。喂养骨架的原点在进度条上方，不能用包围盒居中。
+    function fx:Render(vg)
+        local inst=self.spineInstance_
+        if not inst then return end
+        local l=self:GetAbsoluteLayout()
+        local k=l.w/width
+        inst:SetScale(k,-k)
+        inst:SetPosition(l.x+l.w/2,l.y+l.h/2+(br and 122.411 or -286.653)*k)
+        inst:UpdateWorldTransform()
+        nvgSpineRender(vg,inst)
+    end
+    local update=fx.Update
+    function fx:Update(dt)
+        if not self:IsLoaded() then
+            if self.ready==nil then
+                self.waited=(self.waited or 0)+dt
+                if self.waited>3 then self:Destroy() end
+                return
+            end
+            if not self.ready or not self:LoadSpine(path..".skel") then self:Destroy() return end
+        end
+        update(self,dt)
+        if self:IsAnimationComplete() then self:Destroy() end
+    end
+    if cache and cache.DownloadResource then
+        cache:DownloadResource(path..".png",function(ok)fx.ready=ok end)
+    else fx.ready=true end
+end
+
+local function levelRows(row)
+    local rows={{"怪物增伤",row.pveUp},{"怪物减伤",row.pveDown}}
+    if row.display>=20 then
+        rows[3],rows[4]={"擂台增伤",row.arenaUp},{"擂台减伤",row.arenaDown}
+    end
+    return rows
+end
+
+local function levelComparison(card,a,b)
+    local box=rect(card,305,485,532,188,'#F4E4C5','#C39764',13)
+    rect(box,264,23,522,38,'#E7C998',nil,9)
+    txt(box,'当前',b and 141 or 264,23,208,38,22,ink)
+    if b then txt(box,'下级',405,23,170,38,22,jade) end
+    local rows,nextRows=levelRows(a),b and levelRows(b)
+    for i,r in ipairs(rows) do
+        local y=46+(i-.5)*136/#rows
+        txt(box,r[1],b and 93 or 162,y,156,34,22,brown)
+        txt(box,percent(r[2]),b and 224 or 365,y,124,34,23,ink)
+        if b then
+            local n=nextRows[i][2]
+            txt(box,'→',310,y,50,34,24,brown)
+            txt(box,percent(n),418,y,159,34,23,n==r[2] and ink or jade)
+        end
+    end
+end
+
+function train(c,used,selected)
     local v,st=c.v,c.st
-    if not v.next then c.opt.notify('坐骑喂养已满级') return end
-    local br=v.next.core>0
+    local br=v.next and v.next.core>0
     local card=popup(c,br and '坐骑突破' or '坐骑升级',962)
     require("hero_item_access_ui").bindShopReturn(card,function()
         render(c)
         train(c)
     end)
-    local sky=put(card,UI.Panel{overflow="hidden"},305,218,532,252)
-    put(sky,UI.Panel{pointerEvents="none",backgroundImage="image/ui_bg/js_bg_01.jpg",backgroundFit="fill"},266,139,532,511)
+    local sky=put(card,UI.Panel{overflow="hidden"},305,230,532,304)
+    put(sky,UI.Panel{pointerEvents="none",backgroundImage="image/ui_bg/js_bg_01.jpg",backgroundFit="fill"},266,152,532,511)
     rider(sky,true)(Mount.riding(st))
-    local p=put(card,UI.Panel{pointerEvents='box-none'},305,618,610,688)
-    txt(p,c.hint or (feedback and (feedback..'  ·  共享等级 '..v.row.display..' 级') or '所有坐骑共享喂养等级'),305,96,510,36,21,jade)
-    local plan=Mount.plan(st,v,c.food,c.batch)
-    local a,b=v.row,Mount.cfg.levels[math.max(v.level+1,plan.level)]
-    compare(p,'喂养属性','当前 '..a.display..' 级',br and '突破后' or b.display..' 级',
-        br and {{'擂台增伤',a.arenaUp,b.arenaUp},{'擂台减伤',a.arenaDown,b.arenaDown}}
-        or {{'怪物增伤',a.pveUp,b.pveUp},{'怪物减伤',a.pveDown,b.pveDown}})
+    levelComparison(card,v.row,v.next)
+    txt(card,'喂养等级 '..v.row.display..'级',305,606,480,40,26,ink)
+    local normal=v.next and not br
+    rect(card,305,646,532,30,'#644732','#51331D',14)
+    local w=524*(normal and v.exp/v.next.exp or 1)
+    if w>0 then rect(card,43+w/2,646,w,24,'#54AA73',nil,12) end
+    D.progressText(caption(card,normal and v.exp..'/'..v.next.exp or 'MAX',305,646,480,30,21,ivory,ink))
+    if used then trainingFx(card,sky,used) end
+    if not v.next then
+        txt(card,'所有坐骑共享喂养等级，已满级',305,780,536,56,25,jade)
+        return
+    end
+    if not selected and Mount.count(st,c.food)==0 then
+        c.food=1601
+        for id=1601,1603 do if Mount.count(st,id)>0 then c.food=id break end end
+    end
+    local plan=Mount.plan(st,v,c.food,v.quick)
+    local have=Mount.count(st,plan.item)
+    local hint='所有坐骑等级共享'
     if br then
-        txt(p,'突破后可继续喂养',305,330,450,45,24,brown)
-        D.reward(p,p,{itemId=1604,count=Mount.count(st,1604)},305,421,98,function()require("hero_item_access_ui").show(1604,plan.count)end)
+        D.reward(card,card,{itemId=1604,count=""},305,731,88,function()
+            require("hero_item_access_ui").show(1604,plan.count)
+        end,'mount_core')
+        txt(card,have..'/'..plan.count,305,796,240,38,23,have>=plan.count and jade or '#B33B27')
+        hint=hint..'，突破后可继续喂养'
     else
-        rect(p,305,324,510,32,'#644732','#51331D',15)
-        local w=502*v.exp/v.next.exp
-        if w>0 then rect(p,54+w/2,324,w,24,'#54AA73',nil,12) end
-        D.progressText(caption(p,'经验  '..v.exp..' / '..v.next.exp,305,324,480,31,21,ivory,ink))
         for i,id in ipairs({1601,1602,1603}) do
-            local x=305+(i-2)*166
-            local size=88
-            D.reward(p,p,{itemId=id,count=Mount.count(st,id)},x,416,size,function()
+            local x,n=305+(i-2)*112,Mount.count(st,id)
+            local cell=D.reward(card,card,{itemId=id,count=n},x,735,88,function()
                 if c.food==id then return require("hero_item_access_ui").show(id,plan.count) end
                 c.food=id
-                train(c)
+                train(c,nil,true)
             end,'mount_food_'..id)
-            if id==c.food then D.selection(p,x,416,size) end
-            txt(p,'经验 +'..Mount.cfg.food[id],x,488,155,40,21,brown)
+            if n==0 then cell:SetStyle{opacity=.5} end
+            if id==c.food then D.selection(card,x,735,88) end
         end
-        plate(p,305,532,218,40,c.batch and '#CAE8CA' or '#FFEFCF','#956D43')
-        txt(p,c.batch and '一键喂养  已开' or '一键喂养  已关',305,532,202,38,20,jade)
-        hot(p,'batch',305,532,225,46,function() c.batch=not c.batch train(c) end)
+        local check=hot(card,'batch',120,846,164,62,function()
+            transact(c,{op='quickFeed',enabled=not v.quick})
+        end)
+        checkmark(check,23,31):SetVisible(v.quick)
+        txt(check,'一键喂养',98,31,116,42,22,ink)
+        local left=Mount.untilBreak(v.level)
+        if left then hint=hint..'，再升级'..left..'级后将突破' end
     end
-    local have=Mount.count(st,plan.item)
-    require("hero_detail_ui").cost(p,plan.item,plan.count,have,305,580,456,38,22)
-    primary(p,'mount_feed_confirm',br and '突破' or '喂养',305,636,192,function()
+    primary(card,'mount_feed_confirm',br and '突破' or '喂养',305,846,186,function()
         if not c.open then c.opt.notify(c.hint) return end
         if have<plan.count then return require("hero_item_access_ui").show(plan.item,plan.count) end
-        transact(c,{op='feed',item=plan.item,count=plan.count,level=v.level,exp=v.exp,batch=c.batch},
-            br and '突破成功' or '喂养成功')
+        transact(c,{op='feed',item=plan.item,count=plan.count,level=v.level,exp=v.exp,batch=v.quick})
     end,not c.open or have<plan.count)
+    txt(card,c.hint or hint,305,913,552,44,22,brown)
 end
 
 function advance(c)
@@ -270,12 +349,29 @@ end
 function details(c,help)
     if not help then
         local v=c.v
-        require("hero_detail_ui").attributes(c.opt,{
-            {title="收集属性  ·  已激活坐骑合计",rows={{"最终增伤",percent(v.up)},{"最终减伤",percent(v.down)}}},
-            {title="喂养属性  ·  "..v.row.display.." 级",rows={
-                {"怪物增伤",percent(v.row.pveUp)},{"怪物减伤",percent(v.row.pveDown)},
-                {"擂台增伤",percent(v.row.arenaUp)},{"擂台减伤",percent(v.row.arenaDown)}}}
-        },function(h)return popup(c,'属性详情',h)end)
+        local groups={}
+        if c.page=='bag' then
+            groups[1]={title="收集属性  ·  已激活坐骑合计",rows={{"最终增伤",percent(v.up)},{"最终减伤",percent(v.down)}}}
+        else
+            local rows=levelRows(v.row)
+            for _,r in ipairs(rows) do r[2]=percent(r[2]) end
+            groups[1]={title="坐骑基础属性",rows=rows}
+            local panel=require("hero_panel_view")
+            local function skills(title,attrs)
+                local cells={}
+                for _,a in ipairs(attrs) do
+                    local k=a.def.key
+                    local name=panel.name(k)
+                    if a.up~=0 then cells[#cells+1]={name,panel.format(k,a.up)} end
+                    if a.scale~=0 then cells[#cells+1]={name.."增幅",percent(a.scale)} end
+                end
+                if #cells>0 then groups[#groups+1]={title=title,rows=cells} end
+            end
+            local base,extra=T.skillAttributes(v.slots)
+            skills("技能基础属性",base)
+            skills("技能额外属性",extra)
+        end
+        require("hero_detail_ui").attributes(c.opt,groups,function(h)return popup(c,'属性详情',h)end)
         return
     end
     require("hero_help_ui").show(c.opt,610,function(h)return popup(c,"坐骑说明",h)end,{
@@ -283,9 +379,10 @@ function details(c,help)
             "紫霞莲台可从狩猎绘章收集奖励获得。解锁后，点击左上方升星，每次消耗一枚，最高五星。",
             "已解锁坐骑的收集属性同时生效。",c.hint or "默认御剑不增加收集属性。"},
         {"喂养与突破","喂养提升共享等级，突破需消耗裂界灵核。",
-            "一键喂养使用所选材料，遇到突破或满级时停止。"},
+            "一键喂养只用所选材料补足本级经验，不足时用完现有数量。"},
         {"骑装与鉴定","骑装可在藏经楼获取，喂养至 0、3、5、7 级依次开启骑装槽。",
             "穿戴后属性生效，神品需先鉴定。","神品每升一星增加一条技能，最高五星。",
+            "勾选品质会同时选中更低品质，可点骑装单独取消。",
             "批量分解会跳过神品、已锁定和穿戴中的骑装。"}
     })
 end
@@ -336,7 +433,7 @@ local function top(c,p,bag)
         Skin.art(sky,'hz_btn_02',601,584,190,75)
         txt(sky,label,601,582,164,58,32,'#A46220')
         hot(sky,'food',601,584,190,75,function() train(c) end)
-        if c.open and (Mount.feedReady(c.st,c.v) or Mount.boxReady(c.st)) then dot(sky,682,553,'mount_feed_ready') end
+        if c.open and Mount.feedReady(c.st,c.v) then dot(sky,682,553,'mount_feed_ready') end
     end
 end
 
@@ -611,36 +708,94 @@ function equipmentSlots(c,sky)
     end
 end
 
-local function equip(c,p)
+-- 选择只属于当前背包视图。切页、换部位、取消或结算后都丢弃。
+local function salvagePicker(c,p,rows,y)
+    local checked,chosen,ticks,marks={},{},{},{}
+    local total=txt(p,'',356,y,278,50,23,blue)
+    local function eligible(row)
+        return row.quality<6 and row.identified==1 and not row.locked
+    end
+    local function refresh()
+        local n=0
+        for _,v in ipairs(rows) do
+            local on=chosen[v.uid]==true
+            if on then n=n+1 end
+            if marks[v.uid] then marks[v.uid]:SetVisible(on) end
+        end
+        for q,tick in pairs(ticks) do tick:SetVisible(checked[q]==true) end
+        total:SetText((parts[c.part] or '全部')..'  ·  已选 '..n..' 件')
+    end
+    for q=2,5 do
+        local hit=hot(p,'quality_'..q,111+(q-2)*166,677,156,62,function()
+            local on=not checked[q]
+            local first=on and 2 or q
+            for k=first,q do checked[k]=on end
+            for _,v in ipairs(rows) do
+                if eligible(v) and v.quality>=first and v.quality<=q then chosen[v.uid]=on end
+            end
+            refresh()
+        end)
+        plate(hit,78,31,151,52,'#F9F0DC','#BD9766')
+        ticks[q]=checkmark(hit,34,31)
+        local style=palette[q]
+        caption(hit,style.name,98,30,85,42,25,style.fill,style.outline)
+    end
+    primary(p,'mount_salvage_cancel','取消',118,y,174,function() render(c) end)
+    primary(p,'mount_salvage_review','确认分解',591,y,194,function()
+        local selected={}
+        for _,v in ipairs(rows) do
+            if chosen[v.uid] and eligible(v) then selected[#selected+1]=v end
+        end
+        if #selected==0 then return c.opt.notify('请先选择要分解的骑装') end
+        recycle(c,selected)
+    end)
+    refresh()
+    return function(view,x,y,row)
+        if eligible(row) then
+            local mark=put(view,UI.Panel{pointerEvents='none'},x,y,96,96)
+            D.selection(mark,48,48,96)
+            checkmark(mark,75,21)
+            mark:SetVisible(false)
+            marks[row.uid]=mark
+        end
+        hot(view,'trinket_'..row.uid,x,y,99,99,function()
+            if not eligible(row) then return c.opt.notify(row.locked and '请先解锁骑装' or '神品骑装请单独分解') end
+            chosen[row.uid]=not chosen[row.uid]
+            refresh()
+        end)
+    end
+end
+
+local function equip(c,p,selecting)
     top(c,p,false)
     local rows,total=Mount.trinkets(c.st,c.part)
-    for i=0,#parts do
-        local x=92+i*134
-        local selected=(c.part or 0)==i
-        local button=hot(p,'filter_'..i,x,677,127,60,function()
-            if selected then return end
-            c.part=i>0 and i or nil
-            render(c)
-        end)
-        Skin.art(button,selected and 'js_btn_02' or 'js_btn_03',63.5,30,126,55)
-        caption(button,parts[i] or '全部',63.5,28,106,45,27,selected and '#AE691D' or '#FFFFFF',not selected and '#247DAB' or nil)
-    end
     local listH=c.height-895
     local listY=716.5+listH/2
     local actionsY=c.height-134
     Skin.art(p,'js_bg_02',360,listY,686,listH)
-    txt(p,'骑装  '..total..' / '..Mount.trinketCapacity,151,actionsY,262,50,26,blue)
-    primary(p,'mount_box','开箱',378,actionsY,173,function() boxes(c,total) end)
-    for id=1690,1694 do
-        if Mount.count(c.st,id)>0 and total<T.limit then dot(p,450,actionsY-22,'mount_box_dot') break end
-    end
-    primary(p,'mount_decompose','批量分解',581,actionsY,190,function()
-        local eligible={}
-        for _,v in ipairs(rows) do
-            if v.quality<6 and not v.locked and v.identified==1 then eligible[#eligible+1]=v end
+    local pick
+    if selecting then
+        pick=salvagePicker(c,p,rows,actionsY)
+    else
+        for i=0,#parts do
+            local x=92+i*134
+            local selected=(c.part or 0)==i
+            local button=hot(p,'filter_'..i,x,677,127,60,function()
+                if selected then return end
+                c.part=i>0 and i or nil
+                render(c)
+            end)
+            Skin.art(button,selected and 'js_btn_02' or 'js_btn_03',63.5,30,126,55)
+            caption(button,parts[i] or '全部',63.5,28,106,45,27,selected and '#AE691D' or '#FFFFFF',not selected and '#247DAB' or nil)
         end
-        recycle(c,eligible)
-    end)
+        txt(p,'骑装  '..total..' / '..Mount.trinketCapacity,151,actionsY,262,50,26,blue)
+        primary(p,'mount_box','开箱',378,actionsY,173,function() boxes(c,total) end)
+        if c.open and Mount.boxReady(c.st) then dot(p,450,actionsY-22,'mount_box_dot') end
+        primary(p,'mount_decompose','批量分解',581,actionsY,190,function()
+            if not c.open then return c.opt.notify(c.hint) end
+            render(c,true)
+        end)
+    end
     if #rows==0 then
         local hint=total==0 and '暂无骑装' or c.part and '暂无该部位骑装' or '暂无未穿戴的骑装'
         D.emptyLink(p,"mount_empty_library",hint.."，可前往藏经楼获取骑装箱，",360,listY,652,function()
@@ -655,10 +810,11 @@ local function equip(c,p)
     for i,row in ipairs(rows) do
         local x,y=59+110*((i-1)%6),61+110*((i-1)//6)
         trinketIcon(view,x,y,96,row)
-        hot(view,'trinket_'..row.uid,x,y,99,99,function() trinketDetail(c,row,false) end)
+        if pick then pick(view,x,y,row)
+        else hot(view,'trinket_'..row.uid,x,y,99,99,function() trinketDetail(c,row,false) end) end
     end
 end
-function render(c)
+function render(c,selecting)
     if c.list then c.offset=select(2,c.list:GetScroll()) c.list=nil end
     -- 整页、弹窗和领奖遮罩分层，避免遮罩排序改变同层文字和底板的绘制顺序。
     -- 先让新页面接手可见图集，避免乘骑或升星时释放后立即重载整屏纹理。
@@ -671,7 +827,7 @@ function render(c)
     c.open,c.hint=Mount.open(c.st,Book.day())
     local page=c.page
     if page=='bag' then bagpage(c,p)
-    else equip(c,p) end
+    else equip(c,p,selecting) end
     if previous then previous:Destroy() end
     S.titlePlate(p,page=='bag' and bagName or '坐骑',360,50,214,35,53)
     Skin.art(p,'phb_btn_01',54,49,46,46)
@@ -689,7 +845,7 @@ function render(c)
             if c.page~=t[1] then c.page=t[1] render(c) end
         end)
         if c.open then
-            local ready=t[1]=='equip' and Mount.feedReady(c.st,c.v)
+            local ready=t[1]=='equip' and (Mount.feedReady(c.st,c.v) or Mount.boxReady(c.st))
             if t[1]=='bag' then
                 for item in pairs(Mount.items) do if Mount.ready(c.st,c.v,item) then ready=true break end end
             end
@@ -718,7 +874,6 @@ function M.open(opt,onClose,part)
         if current==c then current=nil end
         return destroy(self)
     end
-    for id=1601,1603 do if Mount.count(st,id)>0 then c.food=id break end end
     -- 渐变延伸到安全区和宽屏两侧，只有可点击的页签需要内收。
     local fade=UI.Panel{position='absolute',left=0,bottom=0,width='100%',pointerEvents='none',
         backgroundGradient={type='linear',direction='to-bottom',from={162,214,246,0},to={136,196,241,225}}}

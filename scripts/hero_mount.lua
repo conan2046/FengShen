@@ -35,7 +35,7 @@ function M.view(st,skipSlots)
     local m=st.gear.mount or {}
     local level=tonumber(m.level) or 0
     local v={level=level,exp=tonumber(m.exp) or 0,row=cfg.levels[level],next=cfg.levels[level+1],
-        riding=tonumber(m.riding) or 0,stars={},up=0,down=0,claimed=tonumber(m.claimed)==1}
+        riding=tonumber(m.riding) or 0,stars={},up=0,down=0,claimed=tonumber(m.claimed)==1,quick=m.quickFeed==1}
     v.slots={}
     for key,id in pairs(not skipSlots and m.trinkets and m.slots or {}) do
         v.slots[tonumber(key)]=require("hero_trinket").row(m.trinkets[tostring(id)])
@@ -52,6 +52,7 @@ end
 function M.validate(st)
     local m=st.gear.mount
     assert(m.claimed==nil or m.claimed==1,"坐骑领取标记无效")
+    assert(m.quickFeed==nil or m.quickFeed==1,"一键喂养设置无效")
     local row=assert(cfg.levels[m.level],"无效喂养等级")
     local n=cfg.levels[row.level+1]
     assert(math.tointeger(m.exp) and m.exp>=0 and
@@ -131,7 +132,13 @@ function M.red(st,day)
     return M.feedReady(st,v) or M.boxReady(st)
 end
 
--- 一键仅使用选中的材料，最多喂至下个突破点。预览和扣除走相同计算。
+function M.untilBreak(level)
+    for i=level+1,#cfg.levels do
+        if cfg.levels[i].core>0 then return i-level-1 end
+    end
+end
+
+-- 一键只按当前一级的缺口取整。单份材料多出的经验沿用原结算。
 function M.plan(st,v,id,batch)
     if not v.next then return end
     local level,exp=v.level,v.exp
@@ -139,12 +146,7 @@ function M.plan(st,v,id,batch)
     local gain=assert(cfg.food[id],"不支持的喂养材料")
     local limit=1
     if batch then
-        local need=-exp
-        for i=level+1,#cfg.levels do
-            local r=cfg.levels[i]
-            if r.core>0 then break end
-            need=need+r.exp
-        end
+        local need=v.next.exp-exp
         limit=math.min(math.max(1,M.count(st,id)),(need+gain-1)//gain)
     end
     exp=exp+gain*limit
@@ -168,6 +170,9 @@ function M.apply(st,req,change)
         assert(#grants==1 and grants[1].itemId==id and grants[1].count==1,"坐骑开放奖励配置异常")
         change(st,id,grants[1].count)
         m.claimed,result.grants=1,grants
+    elseif req.op=="quickFeed" then
+        assert(type(req.enabled)=="boolean","一键喂养设置无效")
+        m.quickFeed=req.enabled and 1 or nil
     elseif req.op=="feed" then
         assert(v.level==req.level and v.exp==req.exp,"喂养进度已变化")
         local p=assert(M.plan(st,v,id,req.batch),"坐骑已满级")
