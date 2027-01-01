@@ -135,6 +135,24 @@ function M.quote(st,id,day,quantity)
     return M.price(id,quantity),M.left(st,row,day),grants[1],grants
 end
 
+local function deliver(st,n,grants,change)
+    for _,item in ipairs(grants) do
+        assert(n<=safe//item.count,"购买数量无效")
+        item.count=item.count*n
+        change(st,item.itemId,item.count)
+        if st.progress then require("hero_progress").event(st,{type=6,itemId=item.itemId,count=item.count}) end
+    end
+end
+
+-- 服务端昨日已扣券的订单重连时只交付物品，不占用今天的购买次数。
+function M.recover(st,order,change)
+    local row=assert(listed[order.item])
+    local grants=rewards(row)
+    change(st,C.id,-order.cost)
+    deliver(st,order.n,grants,change)
+    return grants
+end
+
 function M.exchange(st,req,change,bestLayer)
     assert(st.gear and M.remaining(st)==0,"藏宝阁尚未开放")
     local n=req.quantity==nil and 1 or req.quantity
@@ -160,12 +178,7 @@ function M.exchange(st,req,change,bestLayer)
         counts[k]=(counts[k] or 0)+n
     end
     if total>0 then change(st,C.id,-total) end
-    for _,item in ipairs(grants) do
-        assert(n<=safe//item.count,"购买数量无效")
-        item.count=item.count*n
-        change(st,item.itemId,item.count)
-        if st.progress then require("hero_progress").event(st,{type=6,itemId=item.itemId,count=item.count}) end
-    end
+    deliver(st,n,grants,change)
     st.couponShop=x
     return {grants=grants,price=total,id=req.id,quantity=n}
 end

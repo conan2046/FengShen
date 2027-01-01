@@ -204,7 +204,7 @@ local function run(entry,seq,op,token,draft,ids)
             end
         end
         receipts(ids,false,function(found)
-            local writes={}
+            local writes,credits={},{}
             for _,id in ipairs(ids) do
                 local r=found[id]
                 if r and r.saved then
@@ -217,10 +217,18 @@ local function run(entry,seq,op,token,draft,ids)
             if #writes==0 then finish(result);return end
             local tx=serverCloud:BatchCommit(done and "mail saved" or "mail reserve")
             for _,id in ipairs(writes) do
-                if not done then tx:QuotaAdd(uid,"q3_"..id,1,1) end
+                if not done then
+                    tx:QuotaAdd(uid,"q3_"..id,1,1)
+                    local grants=assert(P.unpack(index[id].items))
+                    for _,g in ipairs(grants) do
+                        if g.itemId==require("hero_coupon_rules").id then
+                            credits[#credits+1]={id=id,amount=g.count}
+                        end
+                    end
+                end
                 tx:ScoreSet(uid,receipt(id),{id=id,owner=token,saved=done})
             end
-            tx:Commit(events("commit",function()
+            local committed=events("commit",function()
                 receipts(ids,false,function(check)
                     for _,id in ipairs(ids) do
                         local r=check[id]
@@ -228,7 +236,8 @@ local function run(entry,seq,op,token,draft,ids)
                     end
                     finish(result)
                 end)
-            end))
+            end)
+            require("network.CouponBook").mail(tx,uid,credits,function() tx:Commit(committed) end,committed.error)
         end)
     end
 

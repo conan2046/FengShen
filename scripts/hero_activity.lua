@@ -264,7 +264,15 @@ function M.apply(st,req,change,balance,bestLayer,pets)
     end
     local grants
     if req.kind=="onlineClaim" or req.kind=="onlineCarry" then
-        grants=Online.claim(a,req)
+        -- 其他奖励不等联网。券由服务端根据在线时间及本日领取位结算。
+        local coupon=require("hero_coupon_rules").id
+        grants={}
+        for _,g in ipairs(Online.claim(a,req)) do
+            if g.itemId~=coupon then grants[#grants+1]=g end
+        end
+        if req.kind=="onlineCarry" then
+            st.sequence.couponCarry=(st.sequence.couponCarry or 0)+1
+        end
     elseif req.kind=="fundClaim" or req.kind=="fundActivate" then
         grants=require("hero_fund").apply(st,req,change,balance)
     elseif req.kind=="sevenClaim" or req.kind=="sevenAll" or req.kind=="sevenExchange" then

@@ -231,7 +231,8 @@ function M.open(center,opt,ready,confirm,submit,exit)
     function c.take(req)
         if not ready() or not c.tier or c.tier.id~=req.tier then return end
         local pos=select(2,c.list:GetScroll())
-        if submit(req) then c.draw(c.tier,pos) end
+        local function refresh() c.draw(c.tier,pos) end
+        if submit(req,refresh) then refresh() end
     end
     c.draw()
     return back,function()

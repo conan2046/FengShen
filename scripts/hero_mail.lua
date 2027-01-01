@@ -111,7 +111,8 @@ function M.permitIds(state,op,id)
 end
 
 -- 只允许普通堆叠物品。专属装备、灵宠等需要单独生成实例的奖励不能从此处投递。
-local materials={[100]=true,[101]=true,[102]=true,[103]=true,[105]=true}
+local coupon=require("hero_coupon_rules").id
+local materials={[100]=true,[101]=true,[102]=true,[103]=true,[105]=true,[coupon]=true}
 function M.apply(draft,op,id,change)
     local rows=M.list(draft)
     local batch=op=="claimAll" or op=="deleteRead"
@@ -144,7 +145,10 @@ function M.apply(draft,op,id,change)
         end
     end
     if not next(nextStatus) then return {duplicate=true} end
-    for _,g in ipairs(grants) do change(draft,g.itemId,g.count) end
+    -- 广告券已随服务端签收凭证入账。保留展示条目，余额只从服务端刷新。
+    for _,g in ipairs(grants) do
+        if g.itemId~=coupon then change(draft,g.itemId,g.count) end
+    end
     draft.mail=draft.mail or {}
     for key,s in pairs(nextStatus) do draft.mail[key]=s end
     return {grants=grants,remote=remote}

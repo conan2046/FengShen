@@ -173,12 +173,14 @@ function Start()
     if not IsServerMode() then return end
     local pilot=require("network.MailPilot")
     pilot.start()
+    require("network.CouponBook").start()
     sessions.Setup({
         scene=Scene(),
         onCreatePlayer=function() return {phase="new",requests=0} end,
         onBuildSnapshot=function(entry,_,snapshot)
             snapshot["MailProtocol"]=Variant(require("hero_mail_payload").protocol)
             snapshot["MailPilot"]=Variant(pilot.allowed(entry))
+            snapshot["CouponProtocol"]=Variant(1)
         end,
     })
     -- 旧版无价值回执保留源码，不在本轮开放投递与清理事件。

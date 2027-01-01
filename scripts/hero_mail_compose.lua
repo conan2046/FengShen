@@ -69,7 +69,7 @@ local function picker(c,index)
     c.sub=mask(c.root,"ops_picker",82,dismiss)
     local box=put(c.sub,UI.Panel{onClick=noop,backgroundColor="#F7FCFF",borderRadius=17,
         borderColor="#78AACD",borderWidth=4},360,514,550,490)
-    local choices=put(box,UI.Panel{},275,283,518,380)
+    local choices=put(box,UI.Panel{},275,321,518,456)
     local function filter(_,q)
         choices:ClearChildren()
         local n=0
@@ -86,7 +86,7 @@ local function picker(c,index)
                 if used==index then rect(b,259,38,516,74,"#DCF1FD") end
                 prize(b,id,44,38)
                 text(b,name,194,38,205,25,ink)
-                text(b,"ID "..id,375,38,106,22,sub,"right")
+                text(b,"ID "..id,360,38,142,id>99999 and 18 or 22,sub,"right")
                 if used then text(b,used==index and "已选" or "已添加",473,38,86,22,"#1B7562","center") end
                 if n>0 then rect(b,259,0,514,1,"#C3D9E5") end
                 n=n+1
@@ -161,7 +161,8 @@ local function review(c)
     text(p,"每人可领",165,465,242,22,sub)
     text(p,"有效期 30 天",463,465,242,22,sub,"right")
     rect(p,315,541,544,104,"#CBE6F6")
-    for i,g in ipairs(draft.grants) do D.prize(p,Mail.iconGrant(g),101+(i-1)*104,541,80,"ops_gift_"..i) end
+    local pitch=#draft.grants>5 and 89 or 104
+    for i,g in ipairs(draft.grants) do D.prize(p,Mail.iconGrant(g),101+(i-1)*pitch,541,80,"ops_gift_"..i) end
     local reason
     if all then reason="全服发送未开放，请返回填写玩家 ID。" end
     local status=text(p,"",315,632,546,22,warn,"center")
@@ -266,6 +267,86 @@ function M.open(owner,centerInput)
     action(c,p,"ops_cancel","取消",180,992,true,exit)
     action(c,p,"ops_preview","预览发送",450,992,false,function() if not c.sub then review(c) end end)
     rebuild(c)
+end
+-- 复用发奖后台的遮罩、输入、权限退出及关闭路径，只读取服务端流水。
+function M.history(owner,centerInput)
+    if owner.mailEditor or not Online.admin() then return end
+    local book=require("hero_coupon_online")
+    local rule=require("hero_coupon_rules")
+    local c={owner=owner,opt=owner.opt,live=true}
+    owner.mailEditor=c
+    c.root=mask(owner.root,"coupon_history_mask",114)
+    local p=Skin.floatingCard(c.root,360,642,630,1078,"coupon_panel","广告券流水","coupon_close",
+        function() close(c) end,c.opt.bindPressFeedback)
+    text(p,"玩家 ID",158,80,236,24)
+    local field=input(p,"coupon_target",219,143,360,66,"","请输入玩家 ID",19)
+    centerInput(field)
+    local view=put(p,UI.Panel{pointerEvents="box-none"},315,632,630,884)
+    local filter,page,pages,target="all",1,1,nil
+    local query
+    local function amount(v)
+        return tostring(math.tointeger(v))
+    end
+    local function stamp(t) return os.date("!%m-%d  %H:%M:%S",t+28800) end
+    local function render(result,message)
+        view:ClearChildren()
+        rect(view,315,68,552,109,"#DCEFFA",nil,12)
+        D.icon(view,rule.id,95,68,72)
+        text(view,"可用余额",241,47,180,22,sub)
+        text(view,result and amount(result.balance).." 张" or "—",252,88,202,
+            result and result.balance>9999999 and 17 or 31)
+        text(view,"最近更新",454,47,208,21,sub,"right")
+        text(view,result and stamp(result.updated) or "—",454,88,208,21,ink,"right")
+        for i,key in ipairs({"all","gain","cost"}) do
+            local title=({"全部","获得","消耗"})[i]
+            local tab=Skin.action("coupon_"..key,title,174,58,filter~=key,function() query(key,1) end,25)
+            c.opt.bindPressFeedback(put(view,tab,127+188*(i-1),180,174,58))
+        end
+        text(view,"时间与来源",161,252,228,21,sub)
+        text(view,"变化",351,252,140,21,sub,"right")
+        text(view,"结余",499,252,140,21,sub,"right")
+        if message or not result or not result.rows[1] then
+            text(view,message or "暂无流水",315,487,540,24,sub,"center")
+        else
+            for i,row in ipairs(result.rows) do
+                local y=276+81*(i-1)
+                rect(view,315,y,548,1.5,"#B0CCDA")
+                text(view,rule.label(row),176,y+24,256,23)
+                text(view,stamp(row.at),176,y+56,256,19,sub)
+                local delta=(row.delta>0 and "+" or "")..amount(row.delta)
+                text(view,delta,356,y+39,130,#delta>8 and 13 or 25,row.delta>0 and "#187855" or warn,"right")
+                text(view,amount(row.balance),499,y+39,140,row.balance>99999999 and 14 or 24,ink,"right")
+            end
+        end
+        rect(view,315,762,548,1.5,"#B0CCDA")
+        action(c,view,"coupon_prev","上一页",130,818,true,function()
+            if page>1 then query(filter,page-1) end
+        end)
+        text(view,page.." / "..pages,315,818,160,23,ink,"center")
+        action(c,view,"coupon_next","下一页",500,818,true,function()
+            if page<pages then query(filter,page+1) end
+        end)
+    end
+    query=function(k,n)
+        if not c.live or c.busy or not Online.admin() then return end
+        local id=field:GetValue()
+        if P.audience(id)~="one" then render(nil,"请填写有效的玩家 ID");return end
+        UI.ClearFocus()
+        if id~=target then n=1 end
+        c.busy,target,filter,page,pages=true,id,k,n,n
+        render(nil,"查询中…")
+        book.query(id,k,n,function(ok,out)
+            if not c.live then return end
+            c.busy=false
+            if not Online.admin() then close(c);return end
+            if field:GetValue()~=id then render(nil,"玩家 ID 已改变，请重新查询");return end
+            if not ok then page,pages=1,1;render(nil,out);return end
+            page,pages=out.page,out.pages
+            render(out)
+        end)
+    end
+    action(c,p,"coupon_query","查询",503,143,false,function() query(filter,1) end)
+    render(nil,"输入玩家 ID 查询广告券流水")
 end
 function M.close(owner)
     if owner.mailEditor then close(owner.mailEditor) end

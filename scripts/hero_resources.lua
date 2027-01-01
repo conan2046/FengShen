@@ -510,13 +510,17 @@ function M.activity(state,seq,request,bestLayer,pets)
     return draft,require("hero_activity").apply(draft,request,change,M.balance,bestLayer,pets)
 end
 
--- 按完整观看入账，与藏宝阁消费、各入口自身的领取次数分别计序。
-function M.adCoupon(state,seq)
-    local draft=begin(state,"adCoupon",seq)
-    if not draft then return state,{duplicate=true} end
-    local count=checked(require("data").global.adCouponPerWatch)
-    change(draft,coupon.id,count)
-    return draft,{itemId=coupon.id,count=count}
+function M.recoverCoupon(state,order)
+    local draft=begin(state,"couponRecovery",(state.sequence.couponRecovery or 0)+1)
+    if order.kind=="shop" then
+        return draft,{grants=require("hero_coupon_shop").recover(draft,order,change)}
+    end
+    assert(order.kind=="encounterExchange")
+    local event=require("hero_encounter")
+    local grants=event.grants(assert(event.byId[order.item]))
+    change(draft,coupon.id,-order.cost)
+    for _,g in ipairs(grants) do change(draft,g.itemId,g.count) end
+    return draft,{grants=grants}
 end
 
 function M.couponShop(state,seq,request,bestLayer)

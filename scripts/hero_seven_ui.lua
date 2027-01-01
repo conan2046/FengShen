@@ -275,7 +275,8 @@ function M.open(p,opt,ready,exchange,submit,event)
         function c.take(req)
             if not c.active() then return end
             local pos=c.scroll and select(2,c.scroll:GetScroll())
-            if submit(req) then draw(tab,c.day,pos) end
+            local function refresh() draw(tab,c.day,pos) end
+            if submit(req,refresh) then refresh() end
         end
         p:ClearChildren()
         header(c)

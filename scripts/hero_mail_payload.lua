@@ -1,5 +1,5 @@
 -- 编写和服务端共用边界。UID 保留原始字符串，空值与格式错误分别处理。
-local M={titleLimit=30,bodyLimit=500,days=30,item=103,items={103,100,102,101,105},protocol=4}
+local M={titleLimit=30,bodyLimit=500,days=30,item=103,items={103,100,102,101,105,require("hero_coupon_rules").id},protocol=4}
 -- 与 hero_resources 的安全整数范围相同。数量、账号经网络传递时始终是十进制字符串。
 local allowed={}
 for _,id in ipairs(M.items) do allowed[id]=true end
@@ -32,7 +32,7 @@ function M.pack(grants)
     if #out>0 then return table.concat(out,",") end
 end
 function M.unpack(s)
-    if type(s)~="string" or #s>128 or s=="" then return end
+    if type(s)~="string" or #s>160 or s=="" then return end
     local result={}
     for item,n in s:gmatch("(%d+)=(%d+)") do
         result[#result+1]={itemId=math.tointeger(item),count=M.quantity(n)}

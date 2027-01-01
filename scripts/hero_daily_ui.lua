@@ -151,10 +151,14 @@ local function buyWeekly(p,st,owner,period)
         opt.bindPressFeedback(D.button(c,"weekly_back","取消",160,272,true,close))
         opt.bindPressFeedback(D.button(c,"weekly_pay","确认解锁",376,272,false,function()
             if not close() then return end
-            local ok,result=submit("buyWeekly",nil,period,nil,price)
-            if not ok then opt.notify(tostring(result):gsub("^.-:%d+: ",""));return end
-            show(2)
-            if not result.duplicate then opt.notify("本周进阶赏赐已解锁","success") end
+            local req={kind="buyWeekly",period=period,price=price,day=Battle.day(),
+                open={[cfg.daily.feature]=Progress.unlocked(state())}}
+            require("hero_coupon_online").pay("progress",req,function(ok,result)
+                if owner~=curtain then return end
+                if not ok then opt.notify(result);return end
+                show(2)
+                if not result.duplicate then opt.notify("本周进阶赏赐已解锁","success") end
+            end)
         end))
     end
     opt.bindPressFeedback(D.button(p,"weekly_buy","解锁进阶",423,767,false,ask),nil,1.05)

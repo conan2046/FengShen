@@ -33,13 +33,18 @@ local function buy(view,row,title)
     local function pay(n)
         if view~=current then return end
         if day()~=today then view.refresh();opt.notify("已刷新今日商品");return end
+        local req={id=row.id,price=shop.price(row.id,n),day=today,quantity=n}
+        local function done(ok,res)
+            if view~=current then return end
+            if not ok then opt.notify(tostring(res):gsub("^.-:%d+: ",""),"warning");return end
+            view.changed=true
+            opt.refreshAuto()
+            view.refresh()
+            require("hero_reward_ui").enqueue(opt.root,true,res)
+        end
+        if req.price>0 then require("hero_coupon_online").pay("couponShop",req,done);return end
         local seq=tonumber(GD.main.heroResources.sequence.couponShop or 0)+1
-        local ok,res=GD.ChangeHeroResources("couponShop",seq,{id=row.id,price=shop.price(row.id,n),day=today,quantity=n})
-        if not ok then opt.notify(tostring(res):gsub("^.-:%d+: ",""),"warning");return end
-        view.changed=true
-        opt.refreshAuto()
-        view.refresh()
-        require("hero_reward_ui").enqueue(opt.root,true,res)
+        done(GD.ChangeHeroResources("couponShop",seq,req))
     end
     if price==0 then pay(1);return end
     local owned=balance()

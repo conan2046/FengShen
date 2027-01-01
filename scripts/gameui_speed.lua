@@ -250,17 +250,6 @@ return function(M, ctx)
         if request.bypass and granted then M.ShowModal("温馨提示", M.AdPolicy.notice, "continue") end
     end
 
-    -- 单独记账，页面关闭、倒计时结束等情况不会吞掉已完整观看的券。
-    local function grantCoupon()
-        local resources = GD.main and GD.main.heroResources
-        if not resources then return end
-        local seq = tonumber(resources.sequence.adCoupon or 0) + 1
-        local saved, receipt = GD.ChangeHeroResources("adCoupon", seq)
-        if saved and not receipt.duplicate then return receipt end
-        print("[ad] 广告券入账失败: " .. tostring(receipt))
-        M.ShowWarning("广告券保存失败，请检查存储空间", nil, nil, true)
-    end
-
     gameAdFinish = function(result, request)
         if not request or request.finished or activeAdRequest ~= request then return end
         request.finished = true
@@ -282,21 +271,17 @@ return function(M, ctx)
             return
         end
 
-        local coupon
         if not request.bypass then
-            coupon = grantCoupon()
             if request.entry then GD.AdWatchRecordComplete(request.entry) end
+            require("hero_coupon_online").complete(request.ticket,function(saved)
+                if saved and request.account==GD.main then
+                    M.ShowTips("额外获得广告券 ×"..GD.cfg.global.adCouponPerWatch,nil,nil,true)
+                end
+            end)
         end
-        -- 有通用领奖窗时合入同一张回执，其余入口使用独立到账提示。
-        local shown = false
-        local function appendCoupon(receipt)
-            if not coupon or shown or not receipt.grants then return end
-            table.insert(receipt.grants, coupon)
-            shown = true
-        end
-        if request.worldResult then request.worldResult(true, nil, appendCoupon)
+        -- 广告本身提供的主线效果不等待券的网络回执。
+        if request.worldResult then request.worldResult(true, nil, function() end)
         else grantLocalReward(request) end
-        if coupon and not shown then M.ShowTips("额外获得广告券 ×" .. coupon.count, nil, nil, true) end
     end
 
     function M.OnSpeedBtn()
@@ -380,30 +365,31 @@ return function(M, ctx)
         local request = {serial = requestSerial, speedIndex = api.pendingSpeedIndex, action = api.pendingAdAction, entry = adEntry,
             account = GD.main, elapsed = 0, worldResult = worldResult}
         activeAdRequest = request
-        GD.AdWatchRecordRequest(adEntry)
-        Audio.SetAdMuted(true)
-        -- 部分预览端可能同步回调，先等 SDK 确认接受，再结算第一条结果。
-        local waiting, immediate = true, nil
-        local called, accepted = pcall(function()
-            return sdk:ShowRewardVideoAd(function(result)
-                if waiting then
-                    immediate = immediate or result or {success = false}
-                    return
-                end
-                gameAdFinish(result, request)
+        require("hero_coupon_online").watch(function(ok,reply)
+            if request.finished or activeAdRequest~=request then return end
+            if not ok or request.account~=GD.main or not reply.ad then
+                gameAdFinish({success=false,msg="unavailable"},request)
+                return
+            end
+            request.ticket=reply.ad
+            GD.AdWatchRecordRequest(adEntry)
+            Audio.SetAdMuted(true)
+            -- 部分预览端可能同步回调，先等 SDK 确认接受，再结算第一条结果。
+            local waiting,immediate=true,nil
+            local called,accepted=pcall(function()
+                return sdk:ShowRewardVideoAd(function(result)
+                    if waiting then
+                        immediate=immediate or result or {success=false}
+                        return
+                    end
+                    gameAdFinish(result,request)
+                end)
             end)
+            waiting=false
+            if not called or accepted~=true then
+                gameAdFinish({success=false,msg="not accepted"},request)
+            elseif immediate then gameAdFinish(immediate,request) end
         end)
-        waiting = false
-        if not called then
-            print("[ad] 广告请求异常: " .. tostring(accepted))
-            gameAdFinish({ success = false, msg = "request failed" }, request)
-            return
-        end
-        if accepted ~= true then
-            gameAdFinish({ success = false, msg = "not accepted" }, request)
-        elseif immediate then
-            gameAdFinish(immediate, request)
-        end
     end
     M.gameShowAd = api.gameShowAd
     function api.adWatchStatsText()

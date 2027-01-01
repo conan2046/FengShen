@@ -70,7 +70,9 @@ local function claim(owner,req,scroll)
     local ok,result=submit(req)
     if not ok then opt.notify(result);return end
     if result.duplicate then return end
-    if page=="online" then rewardUpdate(state().activity)
+    if page=="online" then
+        require("hero_coupon_online").refresh()
+        rewardUpdate(state().activity)
     else M.open(opt,page,scroll and select(2,scroll:GetScroll()),pageBack) end
     Award.enqueue(opt.root,true,result)
 end
@@ -249,6 +251,16 @@ local function syncDay(day)
     return true
 end
 
+local function pay(owner,req,redraw,event)
+    require("hero_coupon_online").pay("activity",req,function(ok,result)
+        if owner~=mask then return end
+        if not ok then opt.notify(result);return end
+        if event and not event.visible(state()) then exitPage()
+        elseif redraw then redraw() end
+        Award.enqueue(opt.root,true,result)
+    end)
+end
+
 local function submitManual(req)
     req.day=Battle.day()
     local ok,err=syncDay(req.day)
@@ -321,8 +333,9 @@ function M.open(options,name,offset,back)
                 return true
             end
         end
-        close,rewardUpdate=require("hero_fund_ui").open(center,opt,ready,confirm,function(req)
+        close,rewardUpdate=require("hero_fund_ui").open(center,opt,ready,confirm,function(req,redraw)
             req.day=openedDay
+            if req.kind=="fundActivate" then pay(owner,req,redraw);return false end
             local ok,result=submit(req)
             if not ok then opt.notify(tostring(result):gsub("^.-:%d+: ",""),"warning");return false end
             if result.duplicate then return false end
@@ -421,8 +434,9 @@ function M.open(options,name,offset,back)
                 return true
             end
         end
-        sevenUpdate=require("hero_seven_ui").open(p,opt,ready,exchange,function(req)
+        sevenUpdate=require("hero_seven_ui").open(p,opt,ready,exchange,function(req,redraw)
             req.day=openedDay
+            if req.kind==event.prefix.."Exchange" then pay(owner,req,redraw,event);return false end
             local ok,result=submit(req)
             if not ok then opt.notify(result);return false end
             if result.duplicate then return false end

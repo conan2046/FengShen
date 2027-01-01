@@ -1468,12 +1468,21 @@ local function commitHeroResources(prepare, mode, ...)
     if not ok then return false, tostring(section) end
     if type(section) ~= "table" or type(receipt) ~= "table" then return false, "战斗资源回执无效" end
     if receipt.duplicate or section==st.heroResources then return true, receipt end
+    local key=require("hero_coupon_rules").key
+    if tonumber(section.items[key] or 0)~=tonumber(st.heroResources.items[key] or 0)
+        and prepare~=require("hero_resource_save").prepareCouponReceipt then
+        return false,"请通过广告券服务结算"
+    end
     local previous, savedAt, last = st.heroResources, st.saveUpdatedAt, st.lastActivityAt
     st.heroResources = section
     local called, success = pcall(M.SaveNow,mode)
     if called and success then return true, receipt end
     st.heroResources, st.saveUpdatedAt, st.lastActivityAt = previous, savedAt, last
     return false, mainSaveBlocked or "战斗资源保存失败"
+end
+
+function M.ApplyCouponReceipt(data)
+    return commitHeroResources(require("hero_resource_save").prepareCouponReceipt,nil,data)
 end
 
 function M.ChangeHeroResources(kind, sequence, ...)

@@ -259,10 +259,18 @@ wardrobe=function(c,k,chosen,offset,confirm)
             local balance=tonumber(GD.main.heroResources.items[tostring(require("hero_coupon_config").id)]) or 0
             if balance<row.price then return require("hero_item_access_ui").coupon(row.price) end
             if not confirm then wardrobe(c,k,chosen,scroll,true);return end
-            if commit(c,"exchange",k,chosen,row.price) then
+            if c.busy then return end
+            c.busy=true
+            local req={action="profile",op="exchange",kind=k,id=chosen,price=row.price,day=Battle.day(),now=Battle.now()}
+            require("hero_coupon_online").pay("gear",req,function(ok,result)
+                c.busy=false
+                if current~=c then return end
+                if not ok then c.opt.notify(result);return end
+                c.opt.titleChanged()
+                if c.opt.syncPortrait then c.opt.syncPortrait() end
                 c.opt.notify("已永久获得「"..row.nameCN.."」")
                 wardrobe(c,k,chosen,scroll)
-            end
+            end)
             return
         end
         local id=remove and 0 or chosen

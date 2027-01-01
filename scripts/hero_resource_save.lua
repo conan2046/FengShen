@@ -182,7 +182,7 @@ function M.prepare(main,kind,sequence,...)
     elseif kind=="activity" then
         nextState,receipt=R.activity(current,sequence,(...),main.bestLayer,main.pets)
     elseif kind=="adCoupon" then
-        nextState,receipt=R.adCoupon(current,sequence)
+        error("广告券由服务器结算")
     elseif kind=="couponShop" then
         nextState,receipt=R.couponShop(current,sequence,(...),main.bestLayer)
     elseif kind=="companions" then
@@ -215,5 +215,39 @@ function M.prepare(main,kind,sequence,...)
         M.syncOnlineTime(section,live)
     end
     return section,receipt
+end
+-- 每笔消费的本地效果、确认序号和服务端余额一起落盘，保存失败沿用资源回滚。
+function M.prepareCouponReceipt(main,data)
+    local old=main.heroResources
+    local key=require("hero_coupon_rules").key
+    local order=data.pending
+    ---@type table,table
+    local section,result
+    if order and tonumber(old.sequence.couponReceipt or 0)<order.receipt then
+        local kind,req=require("hero_coupon_rules").request(order)
+        local shadow={heroResources={},bestLayer=main.bestLayer,pets=main.pets,heroArena=main.heroArena}
+        for k,v in pairs(old) do shadow.heroResources[k]=v end
+        local items={}
+        for k,v in pairs(old.items) do items[k]=v end
+        items[key]=tostring(data.balance+order.cost)
+        shadow.heroResources.items=items
+        if (order.kind=="shop" or order.kind=="encounterExchange") and order.day<require("hero_gear_battle").day() then
+            local restored
+            restored,result=R.recoverCoupon(M.read(shadow),order)
+            section=M.stage(shadow,restored).heroResources
+        else
+            section,result=M.prepare(shadow,kind,tonumber(old.sequence[kind] or 0)+1,req)
+        end
+        assert(not result.duplicate and tonumber(section.items[key] or 0)==data.balance,"广告券订单金额不符")
+        section.sequence.couponReceipt=tostring(order.receipt)
+    else
+        if tonumber(old.items[key] or 0)==data.balance then return old,{duplicate=true} end
+        section,result={},{}
+        for k,v in pairs(old) do section[k]=v end
+        section.items={}
+        for k,v in pairs(old.items) do section.items[k]=v end
+        section.items[key]=tostring(data.balance)
+    end
+    return section,result
 end
 return M

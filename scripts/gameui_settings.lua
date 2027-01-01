@@ -421,6 +421,12 @@ return function(M, ctx)
                 onClick=function() require("hero_mail_compose").open(owner,centerInputText) end}
             ctx.common.bindPressFeedback(send)
             content:AddChild(send)
+            local history=UI.Button{id="coupon_history",text="广告券流水",width="100%",height=68,fontSize=26,
+                flexShrink=0,visible=pilot.admin()==true,backgroundColor=ctx.common.rgba(ctx.common.colors.navy),
+                fontColor=ctx.common.rgba(ctx.common.colors.white),
+                onClick=function() require("hero_mail_compose").history(owner,centerInputText) end}
+            ctx.common.bindPressFeedback(history)
+            content:AddChild(history)
             local tick,elapsed=content.Update,0.0
             function content:Update(dt)
                 if tick then tick(self,dt) end
@@ -429,6 +435,7 @@ return function(M, ctx)
                 elapsed=0.0
                 local allowed=pilot.admin()==true
                 if send:IsVisible()~=allowed then send:SetVisible(allowed) end
+                if history:IsVisible()~=allowed then history:SetVisible(allowed) end
                 if not allowed and owner.mailEditor then require("hero_mail_compose").close(owner) end
             end
         end

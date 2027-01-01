@@ -173,6 +173,9 @@ local function ready(data)
     if not actor or actor~=uid then clear() end
     uid,connected=actor,actor~=nil
     admin=connected and data["MailPilot"]:GetBool()
+    if data["CouponProtocol"] and data["CouponProtocol"]:GetInt()==1 then
+        require("hero_coupon_online").ready(uid)
+    end
     nextSync=0
     print("[mail-pilot] connected inbox="..tostring(connected).." admin="..tostring(admin))
 end
@@ -181,11 +184,13 @@ function HandleFengShenMailReady()
 end
 function HandleFengShenMailDisconnected()
     connected=false
+    require("hero_coupon_online").disconnected()
     cancel("offline")
 end
 function M.start()
     if started or not network then return end
     network:RegisterRemoteEvent("FengShenPilotResult")
+    require("hero_coupon_online").start()
     SubscribeToEvent("FengShenPilotResult","HandleFengShenPilotResult")
     SubscribeToEvent("ServerReady","HandleFengShenMailReady")
     SubscribeToEvent("ServerDisconnected","HandleFengShenMailDisconnected")
@@ -194,11 +199,13 @@ function M.start()
     started=true
 end
 function M.stop()
+    require("hero_coupon_online").stop()
     if started then Sessions.Shutdown() end
     started,connected,admin,uid,pending,permitted=false,false,false,nil,nil,nil
     clear()
 end
 function M.tick()
+    if connected then require("hero_coupon_online").tick() end
     if not uid or GD.previewProfile then return end
     local now=time.elapsedTime
     if pending and now>=pending.deadline then
@@ -223,12 +230,14 @@ function M.claim(ids,callback)
     request("claim",ids,callback)
 end
 function M.saved(ids)
+    require("hero_coupon_online").refresh()
     local s=GD.main.heroResources
     for _,id in ipairs(ids) do
         local parts={}
         for _,g in ipairs(inbox[id].grants) do
             local key=tostring(g.itemId)
-            parts[#parts+1]=key.."+"..g.count.." balance="..tostring(s.items[key])
+            local suffix=g.itemId==require("hero_coupon_rules").id and " server credit" or " balance="..tostring(s.items[key])
+            parts[#parts+1]=key.."+"..g.count..suffix
         end
         print("[mail-pilot] local receipt "..id.." "..table.concat(parts,","))
     end
