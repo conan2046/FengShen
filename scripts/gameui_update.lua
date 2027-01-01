@@ -5,6 +5,7 @@ local GD = require("gamedata")
 local ConfigPack = require("hero_config_pack")
 local CloudSave = require("cloudsave")
 local Fullscreen = require("hero_fullscreen")
+local Audio = require("audio")
 
 return function(M, ctx)
     local taskRefreshTimer = 0
@@ -92,11 +93,15 @@ return function(M, ctx)
         return ctx.pageShown~="battle" or Fullscreen.hasCover(ctx.view.root)
     end
 
-    function M.CanShowDrops()
-        return not M.MainPageCovered() and not M.BattlePanelOpen() and not require("page_loading").active(ctx.view.root)
+    local function battleInFront(covered,occupied)
+        return not covered and not occupied and not require("page_loading").active(ctx.view.root)
             and not ctx.dialogs.newPlayerGuideOverlay and not ctx.dialogs.offlineRewardOverlay
             and not (M.RiftUI and M.RiftUI.active())
             and not require("hero_reward_ui").isOpen(ctx.view.root)
+    end
+
+    function M.CanShowDrops()
+        return battleInFront(M.MainPageCovered(),M.BattlePanelOpen())
     end
 
     -- 普通房和首领待战共用一次缺石提示。其他窗口占用时等返回征战再弹。
@@ -169,6 +174,7 @@ return function(M, ctx)
         M.UpdateMonsterDeaths(dt)
         M.SkillEffects.Update(ctx.view.skillEffects,dt,M.skillEffectDemo and 1 or ctx.gameSpeed)
         if M.skillEffectDemo then
+            Audio.SetBattleVisible(not M.MainPageCovered())
             local pose=M.SkillEffectPose(ctx.battle and ctx.battle.player)
             if pose then M.ShieldEffect.Update(ctx.view.shieldEffect,ctx.battle.player,ctx.battle.round,
                 pose.x,pose.feet,pose.h,1,ctx.view.heroHpTop) end
@@ -184,6 +190,7 @@ return function(M, ctx)
                 M.DeferBattleView)
         end
         local occupied=M.BattlePanelOpen() or (M.EquipmentUI and M.EquipmentUI.ComparingDrop())
+        Audio.SetBattleVisible(battleInFront(covered,occupied) and not (M.WarehouseUI and M.WarehouseUI.active()))
         -- 普通全屏页只挡住主线的交互。独立历练、仓库、引导和离线结算沿用原暂停规则。
         if (M.RiftUI and M.RiftUI.active()) or (M.WarehouseUI and M.WarehouseUI.active())
             or ctx.dialogs.newPlayerGuideOverlay or ctx.dialogs.offlineRewardOverlay

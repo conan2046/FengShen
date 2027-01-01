@@ -541,7 +541,7 @@ return function(M, ctx)
             if not dur or dur <= 0 then dur = nil end
         end
         if kind == "attack" then
-            -- 碰撞声由 onAttackImpact 在成功命中时播放；起手与闪避不提前播放。
+            -- 碰撞声由受击事件播放，起手与闪避不提前播放。
             local act = ctx.battle and ctx.battle.action
             if act and act.who == who and dur then act.atkDur = dur end
         elseif kind == "skill" then
@@ -555,9 +555,6 @@ return function(M, ctx)
                 local pc = ctx.battle and ctx.battle.pendingCast
                 if pc and not pc.struck and dur then pc.dur = dur end
             end
-        elseif kind == "hurt" and who.__isPlayer then
-            -- 受击音效：仅主角（怪物受击/死亡只有动画，不出声）
-            Audio.PlaySfx("player_hit")
         end
         return dur
     end

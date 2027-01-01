@@ -19,9 +19,8 @@ return function(M, ctx)
     end
 
     function M.BindBattleEvents()
+        local lastHitFrame
         ctx.battle.events.onAttackImpact = function(who, target, critical, action)
-            -- 主角受击已有 player_hit，避免同一次碰撞叠两条相近的声音。
-            if not target.__isPlayer then Audio.PlaySfx("attack_basic") end
             M.PauseImpact(who, target, critical, action)
         end
         ctx.battle.events.onWave = function()
@@ -33,6 +32,12 @@ return function(M, ctx)
         ctx.battle.events.onReinforce = ctx.actors.appendMonsters
         ctx.battle.events.onMonsterHurt = function(m, dmg, sourceName, critical)
             if m._w and m._w:IsVisible() then
+                -- 先送入混音再切受击动作，不等击杀和反击结算。同帧群攻只响一次。
+                local frame = time:GetFrameNumber()
+                if lastHitFrame ~= frame then
+                    lastHitFrame = frame
+                    Audio.PlaySfx("attack_basic")
+                end
                 -- 致命伤紧接着就会切到死亡轨道，跳过会被覆盖的受击和待机动画。
                 if not M.ContinuousMonsterDeath(m) then ctx.feedback.playAct(m, "hurt") end
                 M.StartRealtimeHitFeedback(m, critical)
@@ -146,6 +151,7 @@ return function(M, ctx)
             ctx.view.dodges[target] = 0
         end
         ctx.battle.events.onPlayerHurt = function(dmg, sourceName, critical)
+            Audio.PlaySfx("player_hit")
             ctx.feedback.playAct({ __isPlayer = true }, "hurt")
             M.StartRealtimeHitFeedback(ctx.battle.player, critical)
             M.SpawnCombatFloat(ctx.battle.player, dmg, critical and "hurtCritical" or "hurt")

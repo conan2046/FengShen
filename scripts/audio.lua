@@ -13,6 +13,9 @@ local sfxScene_ = nil
 local sfxSources_ = {}
 local sfxIdx_ = 0
 local sfxBase_ = {}
+local battleVisible_ = false
+local battleSources_ = {}
+local battleSounds = {attack_basic=true, player_hit=true, skill_cast=true}
 local musicBase_ = 0
 local adMuted_ = false
 
@@ -50,6 +53,15 @@ local function audioConfig(code)
     return cfg
 end
 
+-- 边玩边下的 Sound 首次请求可能是静音占位，提前触发下载和热替换。
+local function warmSfx()
+    for code, cfg in pairs(GD.cfg.audio) do
+        if (battleSounds[code] or code == "ui_click") and audioConfig(code) then
+            cache:GetResource("Sound", cfg.path)
+        end
+    end
+end
+
 --- 初始化（Start 时调用一次）：建独立音频场景 + 常驻 BGM 循环
 function M.Init()
     if sfxScene_ then return end
@@ -70,6 +82,7 @@ function M.Init()
     SubscribeToEvent("Update", function(_, eventData)
         sfxScene_:Update(eventData:GetFloat("TimeStep"))
     end)
+    warmSfx()
     M.PlayBgm("bgm_main")
     print("[audio] Init 完成，BGM 通道就绪")
 end
@@ -131,6 +144,7 @@ function M.SetVolume(kind,n)
         M.PreviewVolume(kind,M.Volume(kind))
         return false
     end
+    if kind=="sfx" and n>0 and not enabled then warmSfx() end
     if kind=="music" and n==0 then M.StopBgm()
     elseif kind=="music" and not enabled and bgm_ then M.PlayBgm(bgm_)
     else M.PreviewVolume(kind,n) end
@@ -145,9 +159,23 @@ function M.SetSfxEnabled(enabled)
     return M.SetVolume("sfx",enabled and (GD.main.audioSettings.sfxVolume or 100) or 0)
 end
 
+-- 战斗仍会在后台推进。离开征战只停当前仍归战斗占用的通道。
+function M.SetBattleVisible(visible)
+    if battleVisible_ == visible then return end
+    battleVisible_ = visible
+    if not visible then
+        for src in pairs(battleSources_) do
+            src:Stop()
+            battleSources_[src] = nil
+        end
+    end
+end
+
 --- 播放一次性音效（轮转通道，重叠播放互不打断）
 function M.PlaySfx(code, gain)
     if not sfxScene_ then return end
+    local battleSound = battleSounds[code]
+    if battleSound and not battleVisible_ then return end
     local cfg = audioConfig(code)
     if not cfg then return end
     assert(cfg.mixer == "sfx", code .. " 必须配置为 sfx 混音组")
@@ -155,6 +183,7 @@ function M.PlaySfx(code, gain)
     if not ok or not snd then print("[audio] 音效加载失败: " .. cfg.path) return end
     sfxIdx_ = sfxIdx_ % #sfxSources_ + 1
     local src = sfxSources_[sfxIdx_]
+    battleSources_[src] = battleSound
     sfxBase_[src]=gain or cfg.volume
     local volume = sfxBase_[src]*M.Volume("sfx")/100
     pcall(function() snd:SetLooped(cfg.loop == true) end)
