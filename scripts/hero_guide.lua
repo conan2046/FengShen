@@ -89,7 +89,7 @@ end
 local pages={tab_skill="shentong",tab_town="town",tab_camp="camp",camp_icon_pet="pet"}
 local panels={tab_adventure="adventure_panel",adventure_arena="arena_root",
     adventure_pasture="pasture_page",adventure_rift="rift_main_page",
-    camp_icon_relic="relic_main",camp_icon_gem="hero_gems",camp_icon_power="spirit_main",
+    camp_icon_relic="relic_main",camp_icon_gem="hero_gems",camp_icon_power="spirit_main",camp_icon_juling="juling_main",
     camp_icon_mark="rift_marks_page",camp_icon_mount="mount_screen",
     town_icon_library="library",town_icon_palace="yuxu",town_icon_tower="tower_page",town_icon_relic="duobao",
     hero_world="hero_world_overlay",hero_auto="auto_modal",hero_slot_wing="wing_mask"}
@@ -150,7 +150,7 @@ local function resolveClick(s,ctx)
     local key=e.row[e.i]
     local st=s.main.heroResources
     -- 勾选、改次数、保存都由下一次业务快照判定，允许玩家反勾和重选。
-    if Routes.autoOptions[e.id] and e.i>1 then return end
+    if e.id==1016 or Routes.autoOptions[e.id] and e.i>1 then return end
     if e.row.petTask and e.i>=5 then
         -- 详情、材料选择和消耗确认共用一个任务步骤。只有成功写入的业务结果能结束教学。
         local task=e.row.petTask
@@ -208,7 +208,7 @@ local function refresh(s,api,day,navigation)
         local store={}
         if (tonumber(g.taskIndex) or 1)>1 or (tonumber(g.cleared) or 0)>0 or tonumber(st.actor.level)>1 then
             for id,open in pairs(flags) do
-                if open and not Routes.autoOptions[id] then store[tostring(id)]=OLD end
+                if open and id~=1016 and not Routes.autoOptions[id] then store[tostring(id)]=OLD end
             end
         end
         s.main.heroGuide=store
@@ -392,7 +392,43 @@ local function petAction(s,id,row,host)
     end
     if node then attach(s,id,row,5,node,r,line);return true end
 end
+local function julingGuide(s,id,row,ctx)
+    local state=s.st.gear.juling
+    if ctx.pageShown~="camp" and not state then return end
+    local host=state and mounted(s.root,require("hero_juling_ui").activePage())
+    if not host and ctx.pageShown~="camp" and ctx.pageShown~="battle" then return end
+    -- 同一秒内复用库存推算，但一次成功派工或升级要立即刷新。
+    local at=require("hero_gear_battle").now()//1000
+    if s.farmState~=state or s.farmAt~=at then
+        s.farmState,s.farmAt=state,at
+        s.farmKey,s.farmLine=Routes.julingTarget(state,at)
+    end
+    local key,line=s.farmKey,s.farmLine
+    if not key then return end
+    local node,r
+    if host then
+        if host:FindById("farm_modal") or host:FindById("juling_info") then return end
+        local farm=mounted(host,host:FindById("farm_main"))
+        if not farm and key:sub(1,4)=="farm" then
+            key,line="juling_tab_farm","先到灵田派遣仆役"
+        elseif farm and key:sub(1,7)=="juling_" then
+            line=key=="juling_upgrade" and "材料已齐，返回聚灵阵升级" or "返回聚灵阵，提升灵根"
+            key="juling_tab_array"
+        end
+        node,r=find(host,key)
+    elseif ctx.pageShown=="camp" then
+        node,r,line=locate(s,id,row,1,ctx)
+        if node and node.id==row[1] and key:sub(1,7)=="juling_" then
+            line=key=="juling_upgrade" and "材料已齐，进入聚灵阵升级" or "进入聚灵阵，提升灵根"
+        end
+    elseif key=="juling_upgrade" and ctx.view.roomProgress and not ctx.view.roomProgress.boss then
+        node,r=find(s.root,"tab_camp")
+        line="升阵材料已齐，前往洞府"
+    end
+    if node then attach(s,id,row,1,node,r,line);return true end
+end
 local function present(s,id,row,step,ctx,minimum)
+    if id==1016 then return julingGuide(s,id,row,ctx) end
     local option=Routes.autoOptions[id]
     if option then
         local modal=destination(s,ctx,"hero_auto")

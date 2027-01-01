@@ -55,6 +55,9 @@ function M.snapshot(st,pet,day,navigation)
         [903]=stage==2 and num(g.room)==0
     }
     for id,key in pairs(Routes.autoOptions) do flags[id]=not auto.lockReason(g,key) end
+    -- 阵法与任一灵根均已提升时，存档自身即可证明教学完成。
+    local j=g.juling
+    flags[1016]=not j or num(j.level)<2 or num(j.jin)+num(j.mu)+num(j.shui)+num(j.huo)+num(j.tu)==0
     local b=Routes.bosses[stage]
     if b then flags[b]=true end
     flags[948]=require("hero_scrolls").availability(st,day)>0

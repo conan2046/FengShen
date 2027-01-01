@@ -101,8 +101,45 @@ building(939,camp,"mark","铭印","rift_mark_mastery","打开专精，查看部�
 building(948,town,"library","藏经楼","yx_library_tab3","收集绘卷，集齐领奖")
 building(952,camp,"mount","坐骑","mount_tab_bag","到仙乘阁查看坐骑","mount_look_*","选择坐骑查看解锁或升星条件",
     "mount_tab_equip","返回坐骑页","mount_food","喂养可提升坐骑共享等级")
+add(1016,"camp_icon_juling","进入五行聚灵阵，打理灵田")
 add(14,"rift_back","已选好猎物，返回秘境","rift_challenge","挑战秘境有机会遇到猎物")
 table.sort(M.order)
+
+-- 由真实人数和投影库存决定下一步。离线回来材料已经足够时，直接指向升阵。
+local assignments={
+    {1,"点加号，派一名仆役到兽场产粮"},
+    {2,"派两名仆役去林场采集木材"},
+    {1,"派一名仆役去药园采集灵草"},
+    {1,"派一名仆役去矿场采集玄铁"},
+}
+function M.julingTarget(state,at)
+    if not state or not state.farmAt then return "farm" end
+    local J=require("hero_juling")
+    local v=J.view(state,at)
+    if v.level==1 then
+        if J.ready(v,at) then return "juling_upgrade","升级聚灵阵，提高灵根上限" end
+        local F=require("hero_farm")
+        local cost=J.cfg.levels[1].cost
+        for i,goal in ipairs(assignments) do
+            local n=v["men"..i]
+            if n<goal[1] and (i==1 or J.material(v,i-1)<cost[i-1]) then
+                if F.idle(v)==0 then
+                    for j,other in ipairs(assignments) do
+                        if v["men"..j]>other[1] then return "farm_minus_"..j,"点减号调回一名仆役" end
+                    end
+                    return
+                end
+                return "farm_plus_"..i,n==0 and goal[2] or "再派一名仆役采木"
+            end
+        end
+    end
+    for i in ipairs(J.cfg.roots) do
+        if J.rank(v,i)>0 then return end
+    end
+    if v.qi>=J.cfg.ranks[0].cost then
+        return "juling_root_1","用灵气提升金灵根，增加伤害"
+    end
+end
 
 -- 主动点击只在本次界面有效，重复查看不受一次性引导影响。
 M.manual={
@@ -136,6 +173,7 @@ M.main={
 }
 -- 非主线教学仅在玩家已进入对应功能后，从功能内部接起，不回退到导航栏。
 M.inside={
+    [1016]=1,
     [210]=3,[300]=5,[310]=5,[348]=5,[358]=5,[369]=5,
     [381]=3,[385]=3,[909]=5,[914]=5,[919]=5,[339]=5,[934]=5,[939]=5,[948]=5,[952]=5,
 }

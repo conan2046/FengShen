@@ -49,6 +49,7 @@ local function show(n,s,color,sz)
 end
 
 local active
+function M.activePage() return active end
 function M.open(opt,closed,openFarm)
     if active then return end
     if not state() or not state().farmAt then
