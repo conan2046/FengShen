@@ -5,7 +5,7 @@
     "id": "1931295205"
   },
   "entry": "main.lua",
-  "version": "1.0.17",
+  "version": "1.0.18",
   "taptap_publish": {
     "title": "这一次由我来封神",
     "category": "rpg",
@@ -43,19 +43,19 @@
     "cover_vertical_url": "https://img-tc.tapimg.com/market/images/bda1d8c0d611ca95196c74b3badeaec4.png"
   },
   "metadata": {
-    "updated_at": "2027-01-01T08:27:04.891Z"
+    "updated_at": "2027-01-01T10:37:46.627Z"
   },
   "test_qrcode": {
-    "url": "https://img-tc.tapimg.com/market/images/FhhjwTHUdMo6o5Y6x75YEWNPXuNU.png",
-    "generated_at": "2027-01-01T08:27:04.891Z",
+    "url": "https://img-tc.tapimg.com/market/images/Fjy1_BA_2R6rBQRcSYxo0BDHH9no.png",
+    "generated_at": "2027-01-01T10:37:46.627Z",
     "pending_upload": null,
-    "preview_url": "https://www.taptap.cn/qrcode/miniapp?id=tapmcbdzo7kodi5iaq&type=develop&version_id=1109377",
+    "preview_url": "https://www.taptap.cn/qrcode/miniapp?id=tapmcbdzo7kodi5iaq&type=develop&version_id=1111662",
     "mode": "develop",
-    "game_version": "1.0.17",
-    "map_version": "18",
-    "version_id": "1109377",
+    "game_version": "1.0.18",
+    "map_version": "19",
+    "version_id": "1111662",
     "miniapp_id": "tapmcbdzo7kodi5iaq",
-    "operation_id": "01a2d05a-1899-7da0-8b63-7765993935f2"
+    "operation_id": "01a2d0d1-c4d1-7150-8ff8-142ae41c6a4f"
   },
   "dc_publish_sync": {
     "synced": true,
