@@ -39,8 +39,8 @@ local function description(p,b,x,y,w)
     text(p,table.concat(parts,"　"),x,y,w,19,W.jade)
 end
 local function partner(v,b)
-    local p=W.dialog(v,"选择模拟书友",638)
-    text(p,"单机拼合  ·  由模拟书友提供另一卷",306,90,526,22,W.jade)
+    local p=W.dialog(v,"选择封神书友",638)
+    text(p,"单机拼合  ·  由封神书友提供另一卷",306,90,526,22,W.jade)
     for i,peer in ipairs(Y.partners(b)) do
         local y=181+(i-1)*151
         if i>1 then rect(p,306,y-75,546,1,"#A0C4E1") end
@@ -153,9 +153,9 @@ function M.combine(v)
         },function(h)return W.dialog(v,"古籍统计",h)end)
     end)
     art(p,"request",78,1041,54)
-    text(p,"模拟书友",78,1091,122,18)
+    text(p,"封神书友",78,1091,122,18)
     tap(p,"friends",78,1057,128,121,function()
-        W.info(v,"模拟书友",{"单机版由模拟书友提供另一卷。","点待拼合残卷旁的拼合，选择一位书友。","每本残卷有三位书友，重开后候选不变。","拼合完成后，在已拼合页领取封神石。"})
+        W.info(v,"封神书友",{"单机版由封神书友提供另一卷。","点待拼合残卷旁的拼合，选择一位书友。","每本残卷有三位书友，重开后候选不变。","拼合完成后，在已拼合页领取封神石。"})
     end)
     btn(p,"sort",v.asc and "价值升序" or "价值降序",569,1052,183,58,function()v.asc=not v.asc;v.draw()end,"pale")
     if v.completed then W.check(p,"new","只看新增",237,1051,v.onlyNew,function()v.onlyNew=not v.onlyNew;v.draw()end) end
