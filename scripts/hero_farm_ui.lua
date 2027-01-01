@@ -154,7 +154,8 @@ return function(root,opt,state,now,art,label,show,screen,source)
             {"生产与耗粮","每 "..C.tick.." 秒结算一次，离线期间照常生产。",
                 "兽场每人产 1 食物，招募 1 人消耗 "..C.hire.." 食物。",
                 "每人耗粮为林场 "..C.eat[2].."，药园 "..C.eat[3].."，矿场 "..C.eat[4].."。",
-                "缺粮时先等兽场补足。满仓后停止生产和耗粮。"},
+                "缺粮时三处停工，兽场补足一轮后自动复工。",
+                "已满仓的设施停止生产，不再耗粮。"},
             {"分配与升级","点加号派遣闲置仆役，点减号收回仆役。",
                 "消耗木材升级设施，可扩大仓库、增加工位。","木材、灵草和玄铁可在聚灵阵页直接使用。"}
         })
@@ -207,11 +208,12 @@ return function(root,opt,state,now,art,label,show,screen,source)
     refresh=function(at)
         view,stamp=J.view(state(),at),at
         local remain=C.tick-math.max(0,at-view.farmAt)
-        local use=F.cost(view)
-        local lack=view.food+view.men1<use
+        local lack,use=F.shortage(view)
+        local stopped=lack and view.men1==0
         show(idle,"闲置仆役  "..F.idle(view))
         show(total,"已派遣 "..(view.workers-F.idle(view)).." / "..view.workers)
-        show(clock,remain.." 秒后结算")
+        fill:SetVisible(not stopped)
+        show(clock,stopped and "缺粮停工" or remain..(lack and " 秒后补粮" or " 秒后结算"))
         if not dot then dot=art(footer,"common_redpoint",535,1206,30,30) end
         dot:SetVisible(J.ready(state(),at))
         for i,r in ipairs(rows) do
@@ -230,6 +232,7 @@ return function(root,opt,state,now,art,label,show,screen,source)
             r.wood:SetVisible(not max)
             fit(r.cost,max and "" or tostring(cfg.cost),view.wood<cfg.cost and red or "#365D80",24,96)
             fit(r.info,i==1 and "每轮耗粮 "..(lack and 0 or use).."   食物净产 "..signed(rate-(lack and 0 or use))
+                or lack and n>0 and not full and "本轮停工，不消耗食物"
                 or "每名仆役每轮消耗 "..C.eat[i].." 食物",white,24,366)
             r.bar(stock/cfg.cap)
             fit(r.count,stock.." / "..cfg.cap,white,25,262)
@@ -247,7 +250,7 @@ return function(root,opt,state,now,art,label,show,screen,source)
                 end
             elseif full then status,col="已储满",gold
             elseif net==0 then status,col=(i==1 and "收支平衡" or "停工中"),ice
-            elseif i>1 and lack then status,col="等待补粮",red
+            elseif i>1 and lack then status,col="缺粮停工",red
             else
                 local rounds=(cfg.cap-stock+net-1)//net
                 if i>1 and view.food+rounds*(view.men1-use)<0 then
@@ -259,7 +262,9 @@ return function(root,opt,state,now,art,label,show,screen,source)
         if mask and mask.sync then mask.sync() end
         if not flashAt or at-flashAt>2 then
             local hint=F.idle(view)==view.workers and "点击各处的加号派遣仆役，建议先去兽场产粮"
-                or lack and "食物不足，请将仆役调往兽场" or "木材、灵草、玄铁可直接用于升级聚灵阵"
+                or stopped and "食物不足，请将仆役调往兽场"
+                or lack and "兽场正在产粮，凑齐 "..use.." 食物后自动复工"
+                or "木材、灵草、玄铁可直接用于升级聚灵阵"
             show(notice,hint,lack and "#FFB99D" or white)
         end
     end

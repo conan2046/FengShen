@@ -39,6 +39,11 @@ local function batch(s,remaining)
     return use,n
 end
 function F.cost(s) return (batch(s,1)) end
+-- 满仓不耗粮。只有本轮兽场产粮加上库存足以供应全部材料场时才开工。
+function F.shortage(s)
+    local need=F.cost(s)
+    return s.food+s.men1<need,need
+end
 function F.advance(s,now)
     local left=math.max(0,(now-s.farmAt)//C.tick)
     s.farmAt=s.farmAt+left*C.tick
