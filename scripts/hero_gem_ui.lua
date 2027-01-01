@@ -253,9 +253,12 @@ local function refreshStage(c)
 end
 local function row(c,list,st,s,i)
     local y=52+(i-1)*104
-    local r=hot(list,"row_"..s.slot,330,y,654,104,function()
-        if c.selected~=s and not c.modal then c.selected=s;refreshStage(c) end
-    end)
+    local function selectPart(pos)
+        if active~=c or c.modal or c.busy then return end
+        if c.selected~=s then c.selected=s;refreshStage(c) end
+        if pos then choose(c,pos) end
+    end
+    local r=hot(list,"row_"..s.slot,330,y,654,104,function() selectPart() end)
     if i>1 then rect(r,327,0,598,1,"#99C4E3") end
     local hl=skin.art(r,"bb_bg_01",327,52,642,99)
     hl:SetStyle{imageTint={255,230,161,255}}
@@ -270,7 +273,9 @@ local function row(c,list,st,s,i)
         local opened=G.unlocked(st,s,pos)
         socket(r,x,52,68,opened,id>0)
         if id>0 then badge(r,id,x,49,51)
-        elseif opened then D.symbol(r,"slotPlus",x,52,36)
+        elseif opened then
+            D.symbol(r,"slotPlus",x,52,36)
+            hot(r,"plus_"..s.slot.."_"..pos,x,52,88,88,function() selectPart(pos) end)
         else
             F.glyph(r,35,x,57,29)
             if pos==1 or G.unlocked(st,s,pos-1) then text(r,s.holes[pos].."",x,36,61,25,15,light,ink) end

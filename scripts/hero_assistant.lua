@@ -219,14 +219,12 @@ local function petsCheck(v)
     local st=v.st
     local roster=require("hero_pet_roster")
     local view=roster.read(v.pets,st)
-    local growth=require("hero_pet_growth")
     local active,limit=count(view.slots),0
     for i,level in ipairs(roster.unlock) do
         if view.level>=level then limit=limit+1 end
         local p=view.slots[i]
         if p and not p.pending then
-            local item,cost,n=growth.cost(p,1)
-            if n>0 and balance(st,item)>=cost then note(v,"petGrowth",p.s.name.."可升级",18) end
+            if p.canLevel then note(v,"petGrowth",p.s.name.."可升级",18) end
             if p.canStar then note(v,"petGrowth",p.s.name.."可升星",17) end
         elseif p then note(v,"petGrowth",p.s.name.."有洗练结果待选",15) end
     end

@@ -167,6 +167,12 @@ function Session:popup(title,h)
     Skin.panelClose(p,"secondary_close",close,self.ctx.opt.bindPressFeedback)
     return p,close
 end
+function Session:reload()
+    self.dirty=true
+    self.ctx.view=R.read(GD.main.pets,GD.main.heroResources)
+    self.v=self.ctx.view.index[self.v.uid]
+    require("hero_pet_ui").syncDots(self.ctx)
+end
 function Session:submit(req)
     if self.busy or self.ctx.mask~=self.mask then return end
     req.uid=self.v.uid
@@ -174,9 +180,7 @@ function Session:submit(req)
     local ok,result=self.ctx.trade(req)
     self.busy=false
     if not ok then self:notice(result);return end
-    self.dirty=true
-    self.ctx.view=R.read(GD.main.pets,GD.main.heroResources)
-    self.v=self.ctx.view.index[req.uid]
+    self:reload()
     self.material,self.locks=nil,{}
     if not self.v then self:close() else self:draw() end
     return result
@@ -266,7 +270,9 @@ function Session:draw()
         Skin.art(body,i==self.tab and "jb_btn_02" or "jb_btn_01",x,397,150,i==self.tab and 58 or 56):SetStyle{opacity=locked and .64 or 1}
         local caption=txt(body,name,x,396,108,45,26,i==self.tab and "#92501B" or white)
         caption:SetStyle{textStroke=i~=self.tab and {width=2,color="#315575"} or nil}
-        if i==2 and self.v.canStar then
+        if i==1 and self.v.canLevel then
+            require("hero_auto_fx").diamond(body,x+67,374,"detail_level_dot")
+        elseif i==2 and self.v.canStar then
             require("hero_auto_fx").diamond(body,x+67,374,"detail_star_dot")
         end
         if locked then F.lockedCaption(body,caption,x,397,27) end
@@ -288,9 +294,7 @@ function M.show(ctx,v)
     ctx.mask=c.mask
     require("hero_item_access_ui").bindShopReturn(c.mask,function()
         local awake=c.modal and c.modal:FindById("wake_main")
-        ctx.view=R.read(GD.main.pets,GD.main.heroResources)
-        c.v=ctx.view.index[c.v.uid]
-        c.dirty=true
+        c:reload()
         if not c.v then c:close();return end
         c:draw()
         if awake then require("hero_pet_awaken")(c) end

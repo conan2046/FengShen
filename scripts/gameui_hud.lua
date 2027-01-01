@@ -366,8 +366,10 @@ return function(M, ctx)
         end
     end
 
-    local function petReady()
-        return M.UsesHeroGear() and GD.main.pets and require("hero_companions").canClaim(GD.main.heroResources,GD.main.pets) or false
+    local function petReady(st)
+        if not st or not GD.main.pets or not M.CampPetUnlocked() then return false end
+        return require("hero_companions").canClaim(st,GD.main.pets)
+            or require("hero_pet_roster").hasLevelUp(GD.main.pets,st)
     end
 
     local campChecks={

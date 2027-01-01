@@ -67,14 +67,13 @@ local function card(p,v,x,y,accent,batch,click)
     local icon=actor(p,s,x,y-19,math.min(119,(v.star>0 and 94 or 109)*s.w/s.h))
     if batch then batch:AddIcon(icon) end
     require("hero_pet_detail").seatMark(p,v,x-74,y-102)
-    if v.canStar then dot(p,x+67,y-96,"pet_star_dot_"..v.uid) end
     glyph(p,s.icon,v.slot and x+49 or x-50,v.slot and y-69 or y-77,27)
     if v.star>0 then
         require("hero_pet_detail").stars(p,x,y+39,v.star,19,"pet_stars_"..v.uid)
     else D.rect(p,x,y+45,112,1,accent) end
     text(p,s.name,x,y+62,136,29,21)
     text(p,v.level.."级",x,y+84,112,24,16,brown)
-    tap(p,"card_"..v.uid,x,y,148,205,click)
+    return tap(p,"card_"..v.uid,x,y,148,205,click)
 end
 local function mini(p,v,x,y,chosen)
     local palette=petPalette(v.s)
@@ -167,6 +166,7 @@ end
 
 local function home(c)
     local p,view=c.root,c.view
+    c.cards={}
     c.figures={}
     for i,x in ipairs(slotX) do
         local v=view.slots[i]
@@ -210,7 +210,7 @@ local function home(c)
                 for k=0,count-1 do accents[k]=cardBack(body,rows[i+k],108+168*k,cy) end
                 batch=petRow(body,list,720,cy-19,count)
             end
-            card(body,v,108+168*col,cy,accents[col],batch,function()
+            c.cards[v.uid]=card(body,v,108+168*col,cy,accents[col],batch,function()
                 c.offset=select(2,list:GetScroll())
                 require("hero_pet_detail").show(c,v)
             end)
@@ -223,17 +223,24 @@ local function home(c)
 end
 
 local function tabX(i) return page.tabX(i,3) end
-local function syncTabDots(c)
-    local function markTab(i,active)
-        local node=c.tabDots[i]
-        if active and not node then
-            c.tabDots[i]=dot(c.root,tabX(i)+55,c.bottom-68,"pet_tab_dot_"..i)
-        elseif not active and node then
-            node:Destroy()
-            c.tabDots[i]=nil
+local function syncDot(parent,node,x,y,id)
+    if node and node.props.id==id then return node end
+    if node then node:Destroy() end
+    if id then return dot(parent,x,y,id) end
+end
+function M.syncDots(c)
+    -- 详情遮罩下仍能看见卡片和页签。共享材料变动时一起刷新，不重建滚动列表。
+    if c.cards then
+        for uid,b in pairs(c.cards) do
+            local v=c.view.index[uid]
+            local id=v and (v.canStar and "pet_star_dot_"..uid or v.canLevel and "pet_level_dot_"..uid)
+            b.dot=syncDot(b,b.dot,141,6.5,id)
         end
     end
-    markTab(1,c.view.canStar)
+    local function markTab(i,active)
+        c.tabDots[i]=syncDot(c.root,c.tabDots[i],tabX(i)+55,c.bottom-68,active and "pet_tab_dot_"..i)
+    end
+    markTab(1,c.view.canStar or c.view.canLevel)
     markTab(3,c.view.canClaim)
 end
 local function jadeAmount(p,x,y,amount)
@@ -365,7 +372,7 @@ local function recruit(c)
             if not update(nextView,nextRecord.offers[i]) then return false end
         end
         updateBalance(nextView.jade)
-        syncTabDots(c)
+        M.syncDots(c)
         return true
     end
     c.flash=nil
@@ -606,7 +613,7 @@ function M.openTab(c,i)
 end
 function M.show(c)
     local p=c.root
-    c.updatePurchase,c.tabDots=nil,{}
+    c.updatePurchase,c.cards,c.tabDots=nil,nil,{}
     effects.stop(c)
     if c.list then c.offset=select(2,c.list:GetScroll());c.list=nil end
     p:ClearChildren()
@@ -635,7 +642,7 @@ function M.show(c)
             M.openTab(c,i)
         end)
     end
-    syncTabDots(c)
     pages[tab](c)
+    M.syncDots(c)
 end
 return M

@@ -97,20 +97,31 @@ function M.upgradeBook(old,st,req,change)
     record.bookLevels[tostring(b.g.id)]=b.level+1
 end
 
--- 持有条件和完整阵容共用实例枚举。只数品质、等级、星级时无需生成天赋、属性和图鉴。
+-- 持有条件和完整阵容共用实例枚举。回调返回 true 时提前结束，无需生成天赋、属性和图鉴。
 function M.eachOwned(state,hero,add)
     state=state or {}
     local items=hero and hero.items or {}
     local record=hero and hero.companions
     for _,s in ipairs(M.species) do
         local old=state.pets and state.pets[s.id]
-        if old and old.owned and not (record and record.retired and record.retired[s.id]) then add(s,s.id,0,old.level) end
+        if old and old.owned and not (record and record.retired and record.retired[s.id]) then
+            if add(s,s.id,0,old.level) then return true end
+        end
         local count=tonumber(items[tostring(s.item)]) or 0
         for n=1,math.min(count,200) do
             local i=growth.serial(record,s.item,n)
-            add(s,s.item.."_"..i,i,1)
+            if add(s,s.item.."_"..i,i,1) then return true end
         end
     end
+    return false
+end
+
+function M.hasLevelUp(state,hero)
+    local progress=hero.companions and hero.companions.growth
+    return M.eachOwned(state,hero,function(s,uid,_,level)
+        local saved=progress and progress[uid]
+        return growth.canLevel({s=s,level=tonumber(saved and saved.level or level),pending=saved and saved.pending},hero.items)
+    end)
 end
 
 function M.read(state,hero)
@@ -152,6 +163,8 @@ function M.read(state,hero)
     local highest,counts={},{}
     for _,v in ipairs(view.all) do
         local others=(available[v.s] or 0)-(growth.starMaterial(v) and 1 or 0)
+        v.canLevel=growth.canLevel(v,items)
+        if v.canLevel then view.canLevel=true end
         v.canStar=not v.pending and v.star<v.cap and others>0
         if v.canStar then view.canStar=true end
         highest[v.s.item]=math.max(highest[v.s.item] or 0,v.star)

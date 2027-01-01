@@ -26,8 +26,7 @@ function M.GuideAction(id,picked)
     local view=c.view
     local growth=require("hero_pet_growth")
     local function levelReady(v)
-        local item,cost,count=growth.cost(v,1)
-        return count>0 and not v.pending and (tonumber(GD.main.heroResources.items[tostring(item)]) or 0)>=cost
+        return growth.canLevel(v,GD.main.heroResources.items)
     end
     if c.mask then
         if id==1668 and c.mask.id=="pet_dismiss" then

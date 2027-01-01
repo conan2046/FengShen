@@ -86,6 +86,11 @@ function M.cost(v,n,available)
     end
     return item,total,n
 end
+function M.canLevel(v,items)
+    if v.pending then return false end
+    local item,cost,steps=M.cost(v,1)
+    return steps>0 and (tonumber(items[tostring(item)]) or 0)>=cost
+end
 function M.refund(v,reset,st)
     local s=C.species[v.s.item]
     local rate=reset and s.resetRatio or s.releaseRatio
