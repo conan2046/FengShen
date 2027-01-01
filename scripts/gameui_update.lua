@@ -186,12 +186,13 @@ return function(M, ctx)
         end
         M.CheckAdWatchdog(dt) -- 引导/离线弹窗提前返回时，广告等待也必须能结束。
         local covered=M.MainPageCovered()
+        local comparing=M.EquipmentUI and M.EquipmentUI.ComparingDrop()
         if M.ActivityUI then
             M.ActivityUI.tick(not covered and M.UsesHeroGear() and not ctx.dialogs.newPlayerGuideOverlay
                 and not ctx.dialogs.offlineRewardOverlay and not (M.ProfileUI and M.ProfileUI.active()),
-                M.DeferBattleView)
+                M.DeferBattleView,comparing)
         end
-        local occupied=M.BattlePanelOpen() or (M.EquipmentUI and M.EquipmentUI.ComparingDrop())
+        local occupied=M.BattlePanelOpen() or comparing
         Audio.SetBattleVisible(battleInFront(covered,occupied) and not (M.WarehouseUI and M.WarehouseUI.active()))
         -- 普通全屏页只挡住主线的交互。独立历练、仓库、引导和离线结算沿用原暂停规则。
         if (M.RiftUI and M.RiftUI.active()) or (M.WarehouseUI and M.WarehouseUI.active())
@@ -346,10 +347,13 @@ return function(M, ctx)
         end
         local landing=ctx.view.groundLoot and require("hero_loot_fx").update(ctx.view,M.rt,dt,
             M.rt and ctx.pageShown=="battle" and M.CanShowDrops() and not M.EquipmentUI.ComparingDrop())
-        -- 波间才消费掉落，其他页面不抢焦点。手选装备仍逐件确认。
+        -- 多批房的增援不再产装备，首批清完就可处理已入账的掉落。
+        local session=ctx.battle and ctx.battle.heroGear
+        local midRoom=session and (session.farming or session.crowd and session.crowd.index>1)
+            and #session.queue==0 and M.rt and M.rt.state=="combat"
         if M.EquipmentUI and M.rt and GD.session.mode=='main' and not ctx.view.root.heroUnlockNotice
             and not landing and not ctx.view.manualEquipFlight
-            and (M.rt.state=='advance' or M.rt.state=='stageClear' or M.rt.state=='bossReady')
+            and (midRoom or M.rt.state=='advance' or M.rt.state=='stageClear' or M.rt.state=='bossReady')
             and M.CanShowDrops() then
             local hero=M.UsesHeroGear()
             M.EquipmentUI.TickRecommendations({root=ctx.view.root,sw=ctx.width,sh=ctx.height,confirm=M.ShowChoice,hero=hero,battle=ctx.battle,

@@ -51,7 +51,7 @@ function M.validate(a)
 end
 function M.visible(st)
     local a=st.activity
-    if not a or not a.seven or value(st.gear.taskIndex)<=cfg.gate then return false end
+    if not a or not a.seven or not require("hero_main_task").introReached(st,cfg.gate) then return false end
     local s=a.seven
     if value(s.score)~=63 then return true end
     for d=1,days do if value(s["day"..d])~=1023 then return true end end

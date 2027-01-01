@@ -120,12 +120,14 @@ local function attach(s,id,row,i,node,r,line)
     clear(s)
     if not s.manual then s.current=id end
     s.node,s.id,s.i,s.line=node,id,i,line
+    if id==180 and i>=5 then s.petVisit=true end
     s.bounds,s.base=r,s.root:GetAbsoluteLayout()
     s.since=s.age
     local function dismiss()
         if session==s and s.id==id and s.node==node then acknowledge(s,id,DISMISSED) end
     end
-    s.layer,s.place=View.show(s.root,node,line,dismiss)
+    local manual=id==126 and i==1 and not require("hero_auto").selected(s.st.gear,"equip")
+    s.layer,s.place=View.show(s.root,node,line,dismiss,manual and "先手动" or nil)
     -- 输入回调可能在本帧引导更新之后关闭弹窗。绘制和命中时一并隐藏已退场目标的提示。
     local root,isVisible=s.root,s.layer.IsVisible
     function s.layer:IsVisible()
@@ -441,6 +443,8 @@ local function julingGuide(s,id,row,ctx)
         end
         node,r=find(host,key)
     elseif ctx.pageShown=="camp" then
+        -- 首宠上阵后先回征战试用。主动进聚灵阵仍按上面的实际页面教学。
+        if s.petVisit then return end
         node,r,line=locate(s,id,row,1,ctx)
         if node and node.id==row[1] and key:sub(1,7)=="juling_" then
             line=key=="juling_upgrade" and "材料已齐，进入聚灵阵升级" or "进入聚灵阵，提升灵根"
@@ -504,6 +508,10 @@ local function present(s,id,row,step,ctx,minimum)
     end
 end
 local function automatic(s,id,ctx,api,minimum)
+    -- 掉装或其他弹窗占用时，不能抢先把尚未展示的解锁教学做完。
+    for _,pending in ipairs(s.notices) do
+        if pending.id==id then return end
+    end
     local step=tonumber(s.main.heroGuide[tostring(id)]) or 1
     local row=Routes.routes[id]
     if id==150 then
@@ -615,6 +623,7 @@ function M.update(api,ctx,dt)
     s.store=s.main.heroGuide
     if s.age<(s.cooldown or 0) then return end
     local room=ctx.pageShown=="battle" and ctx.view.roomProgress
+    if room then s.petVisit=nil end
     local row=ctx.view.taskRows and ctx.view.taskRows[1]
     local item=row and row.item
     if api.EquipmentUI and api.EquipmentUI.ComparingDrop() then
@@ -635,10 +644,17 @@ function M.update(api,ctx,dt)
         end
     end
     -- 提示后直接从入口开始教，不要求玩家自己先找到该页。暂时缺少目标时不占住后续教学。
-    if not s.newGuide and s.notices[1] and Unlock.tick(s,room and (s.notice or not room.boss)
-        and api.CanShowDrops() and (s.notice or not ctx.view.groundLoot and not require("hero_compare").pending())) then
-        clear(s)
-        return
+    if not s.newGuide and s.notices[1] then
+        if s.waitingNotice~=s.notices[1] then
+            s.waitingNotice,s.waitSince=s.notices[1],s.age
+        end
+        -- 连续回刷可能始终有待选装备。最多礼让三秒，已打开的比较窗仍由上方分支优先处理。
+        local ready=s.notice or s.age-s.waitSince>=3
+            or not ctx.view.groundLoot and not require("hero_compare").pending()
+        if Unlock.tick(s,room and (s.notice or not room.boss) and api.CanShowDrops() and ready) then
+            clear(s)
+            return
+        end
     end
     if s.newGuide then
         if automatic(s,s.newGuide,ctx,api) then s.missingSince=nil;return end

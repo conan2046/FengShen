@@ -24,13 +24,20 @@ end
 local opening={
     {85,100},{65,85},{72,82},{60,68},{60,68},  -- 1-1 至 1-5
     {60,68},{60,68},{52,58},{65,72},{80,86},  -- 2-1 至 2-5
+    {80,86},{78,82},{70,76},{76,82},         -- 3-1 至 3-4，保留 3-4 的挑战
+    {82,87},{88,92},{94,96},                 -- 3-8 恢复表值
 }
+-- 首领基础生命倍率由 2-5 的 20000 连升至 30000、40000、50000。
+local bosses={[8]={42,48},[11]={78,82},[12]={66,70},[13]={84,88}}
 local function roomRow(core,plan)
     local rooms=plan.combat
     local row=rooms[plan.bossRoom and #rooms or core.wave]
     local scale=opening[core.layer]
     if not scale then return row end
-    if core.layer==8 and plan.bossRoom then scale={42,48} end
+    if plan.bossRoom then
+        if core.layer>=14 then return row end
+        scale=bosses[core.layer] or scale
+    end
     -- 配置分页和重复挑战共用原行，不能把修正写回表内。
     local adjusted={table.unpack(row)}
     adjusted[1]=(row[1]*scale[1]+50)//100

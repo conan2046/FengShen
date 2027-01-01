@@ -237,6 +237,32 @@ local function supplement(state,item,bestLayer)
     end
 end
 
+-- 缺石时把当下可以免费领取的来源放在挑战和兑换前面。
+local function energyRewards(state,list)
+    if not state.activity or not require("hero_progress").activityUnlocked(state) then return end
+    local activity=require("hero_activity")
+    local ready=false
+    for _,row in ipairs(activity.calendar(state)) do
+        if row.status=="ready" then
+            for _,v in ipairs(activity.rewards(state,row)) do
+                if v.itemId==rules.energyItemId then ready=true;break end
+            end
+        end
+        if ready then break end
+    end
+    if require("hero_online").view(state.activity).red then
+        table.insert(list,1,{name="在线奖励·可领",action="领取封神石",page="online"})
+    end
+    if not ready then return end
+    for i,row in ipairs(list) do
+        if row.page=="attendance" then
+            row.name="签到·可领"
+            table.insert(list,1,table.remove(list,i))
+            return
+        end
+    end
+end
+
 function M.get(state,id,bestLayer)
     local item=view.describe(id)
     item.amount=resources.balance(state,id)
@@ -244,6 +270,7 @@ function M.get(state,id,bestLayer)
     local g=state.gear
     if g then
         supplement(state,item,bestLayer)
+        if id==rules.energyItemId then energyRewards(state,item.routes) end
         if id==require("hero_coupon_config").id then return item end
         if id==rules.crystalItemId then
             item.routes[#item.routes+1]={name="主线战斗",action="装备分解",page="pendingGear"}

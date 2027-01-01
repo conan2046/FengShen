@@ -68,6 +68,20 @@ function M.remaining(st,target)
     return math.max(0,target-claimed)
 end
 
+-- 活动、功课与七日目标按实际领奖条数开放。三条前期教学单独落档，不在旧游标中。
+local introLessons={"1008","1016","1030"}
+function M.introReached(st,target)
+    if not (st and st.gear) then return false end
+    local left=M.remaining(st,target)
+    if left==0 then return true end
+    local claims=st.gear.lessonClaims
+    if not claims or left>#introLessons then return false end
+    for _,id in ipairs(introLessons) do
+        if tonumber(claims[id])==1 then left=left-1 end
+    end
+    return left<=0
+end
+
 -- 与秘境共用建号日。界面读档和事务草稿分别可能是字符串和数字。
 function M.calendarGate(st,day,days,tasks)
     local first=tonumber(st.gear.rift and st.gear.rift.first)

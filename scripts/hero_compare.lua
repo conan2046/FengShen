@@ -82,6 +82,12 @@ function M.showPage(id,host)
 end
 function M.active() return overlay~=nil end
 function M.pending() return overlay~=nil or #queue>0 end
+function M.queued(id)
+    for _,entry in ipairs(queue) do
+        if entry.id==id then return true end
+    end
+    return false
+end
 -- 手动保留的物品仍在存档里，但不在待处理队列中。
 function M.pendingId(index)
     if not overlay and index<=batchSize and queue[index] then return queue[index].id end
@@ -97,7 +103,7 @@ function M.enqueue(items,origin)
     end
 end
 
--- 只在波间把编号交给结算层。回执成功才出队，坐标、飞入动画和弹窗只在这里处理。
+-- 波间或首批清完后把编号交给结算层。回执成功才出队，坐标、飞入动画和弹窗只在这里处理。
 local function consumeDrops(opt,adapter)
     local ids={}
     for i=1,math.min(#queue,batchSize) do ids[i]=queue[i].id end

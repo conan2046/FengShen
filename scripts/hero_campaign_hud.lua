@@ -205,7 +205,9 @@ local function paint(p,layer,done,combat,boss,ready,st)
     end
     if ready then
         label(p,"挑战首领",gateX,rowY+37,90,17,"#FFE990","#852607","hero_boss_caption")
-        if not p.energyPaused and layer==tonumber(st.gear.cleared)+1 and layer<=5 then
+        if not p.energyPaused and p.retryHint then
+            label(p,p.retryHint,125,rowY+37,238,16,"#FFF2C9","#402013","hero_boss_retry_hint")
+        elseif not p.energyPaused and layer==tonumber(st.gear.cleared)+1 and layer<=5 then
             local rewards=require("hero_drops").fixed(require("hero_gear").stage(layer).first,tonumber(st.actor.profession))
             local names={}
             for _,v in ipairs(rewards) do
@@ -228,6 +230,12 @@ local function bossStatus(p,core,session)
     if p.lastHp==hp and p.lastSec==sec then return end
     p.lastHp,p.lastSec=hp,sec
     p.bossStatus:SetText("首领血量 "..hp.."%"..(sec and "    剩余 "..sec.."秒" or ""))
+end
+local function retryHint(g,layer)
+    local auto=require("hero_auto")
+    if not auto.enabled(g) or not auto.selected(g,"boss") then return end
+    if tonumber(g.autoBlocked)==layer then return "换好装备，可手动再战" end
+    if not auto.mayChallenge(g,layer) then return "自动次数用完，可手动挑战" end
 end
 function M.create(wave,open)
     local p=put(wave.parent,UI.Panel{id="hero_room_progress",pointerEvents="box-none",visible=false},360,53,340,106)
@@ -262,7 +270,9 @@ function M.create(wave,open)
         else done=tonumber(g.stage)==layer and tonumber(g.replayRoom) or 0 end
         local combat=not ready and not boss and rt.state=="combat"
         local paused=rt.autoEnergyPaused==true and not boss and (rt.state=="advance" or rt.state=="bossReady")
+        local hint=ready and retryHint(g,layer) or nil
         if self.layer==layer and self.done==done and self.combat==combat and self.boss==boss and self.ready==ready
+            and self.retryHint==hint
             and self.energyPaused==paused then
             if boss then bossStatus(self,core,session) end
             return
@@ -271,7 +281,7 @@ function M.create(wave,open)
             self.first,self.slide=nil,nil
         end
         self.layer,self.done,self.combat,self.boss,self.ready=layer,done,combat,boss,ready
-        self.energyPaused=paused
+        self.energyPaused,self.retryHint=paused,hint
         paint(self,layer,done,combat,boss,ready,session.main.heroResources)
         if boss then bossStatus(self,core,session) end
     end

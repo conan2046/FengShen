@@ -21,7 +21,7 @@ local function frame(host,key,q,h)
     -- 保留装备品质外沿和流光。内卡去掉旧描边后以等量内边距保持属性起点。
     local paper=UI.Panel{width=433,height=h-20,alignItems="center"}
     require("hero_scroll_skin").art(paper,"qc_bg_02",433/3,(h-20)/3,433/1.5,(h-20)/1.5)
-    if q.glow then require("hero_loot_fx").edge(paper,q,h) end
+    if q.glow then require("hero_loot_fx").edge(paper,q,453,h,10) end
     local content=UI.Panel{width=433,height=h-20,paddingTop=23,paddingBottom=34,alignItems="center"}
     paper:AddChild(content)
     outer:AddChild(paper)

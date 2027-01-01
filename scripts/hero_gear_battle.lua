@@ -328,7 +328,7 @@ function M.kill(core,mon)
     local queue=session.queue
     local batch=queue[#queue]
     if not batch or batch.action~="kill" then
-        batch={action="kill",monsters={}}
+        batch={action="kill",monsters={},crowdWave=session.crowd and core.wave}
         table.insert(queue,batch)
     end
     if mon._crowdExtra then

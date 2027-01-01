@@ -5,11 +5,11 @@ local Weekly=require("hero_weekly")
 local drops=require("hero_drops")
 local M={}
 function M.activityUnlocked(st)
-    return st.gear and (tonumber(st.gear.taskIndex) or 1)>dailyCfg.activity
+    return require("hero_main_task").introReached(st,dailyCfg.activity)
 end
 
 function M.unlocked(st)
-    return st.gear and (tonumber(st.gear.taskIndex) or 1)>dailyCfg.unlock
+    return require("hero_main_task").introReached(st,dailyCfg.unlock)
 end
 
 -- 与七日目标共用首次活动日。按已同步的自然日判断，不随签到换期或七日目标领完重置。

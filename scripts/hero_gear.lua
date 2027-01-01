@@ -8,6 +8,8 @@ local power=require("hero_power")
 local worldView=require("hero_world_view_config")
 local M={item=pages(cfg.pages),stage=pages(cfg.stages),worlds=cfg.worlds}
 local mainJob=require("hero_skill_config").job
+-- 只保护新号最初十二件的节奏。按有收益的原编制抽取计数，跨波次、读档保留。
+local openingItems,maxMisses=12,7
 
 local function int(n,min,max)
     assert(type(n)=="number" and math.tointeger(n) and n>=min and n<=(max or 9007199254740991),"装备数值越界")
@@ -65,7 +67,7 @@ function M.build(cid,level,rng,uid)
     return {id=uid,configId=cid,level=level,attrs=attrs}
 end
 
-function M.roll(world,kind,job,level,rng,uid,firstWorn)
+function M.roll(world,kind,job,level,rng,uid,firstWorn,protect)
     assert(job==mainJob,"未支持的主线职业")
     local ids=assert(cfg.worlds[world].groups[kind],"未配置怪物类型")
     local result={}
@@ -81,7 +83,7 @@ function M.roll(world,kind,job,level,rng,uid,firstWorn)
             end
             if #empty>0 then list=empty else tutorial=false end
         end
-        if rng:nextInt(10000)<group.probability or tutorial then
+        if rng:nextInt(10000)<group.probability or tutorial or (protect and #result==0 and group.probability>0) then
             local entry=list[pick(rng,list,2,1)]
             assert(entry[1]==4 and entry[4]==1,"主线装备候选无效")
             local range=entry[5]
@@ -244,6 +246,8 @@ function M.validate(state)
         assert((c.remaining==worldView.limit)==(c.nextAt==0),"天命等级充能时间无效")
     end
     int(g.nextId,1)
+    if g.openingMisses~=nil then int(g.openingMisses,1,maxMisses) end
+    if g.openingRoomDrop~=nil then int(g.openingRoomDrop,1,1) end
     if g.jumpTo then assert(g.jumpTo==g.cleared+1 and M.stage(g.jumpTo),"跳关目标无效") end
     if g.poolFactor then
         local allowed=false
@@ -324,7 +328,17 @@ function M.kill(draft,req,receipt)
         assert(cfg.worlds[g.world].groups[kind],"非法怪物类型")
         for _=1,receipt.gained>0 and (receipt.multiplier or 1) or 0 do
             local first=g.nextId==1 and g.cleared==0 and g.worn
-            for _,item in ipairs(M.roll(g.world,kind,draft.actor.profession,draft.actor.level,rng,g.nextId,first)) do
+            local misses=g.openingMisses or 0
+            local opening=g.nextId<=openingItems
+            -- 前三章首次推进多批普通房时，首个有效抽取至少出一件。
+            -- 重试沿用当前房间标记，已经通关的波次和扩编怪不参与。
+            local room=req.crowdWave and not g.openingRoomDrop and g.stage==g.cleared+1
+                and req.crowdWave==(g.room or 0)+1 and M.stage(g.stage).chapter<=1002
+            local items=M.roll(g.world,kind,draft.actor.profession,draft.actor.level,rng,g.nextId,first,
+                room or opening and misses==maxMisses)
+            if room and #items>0 then g.openingRoomDrop=1 end
+            g.openingMisses=opening and #items==0 and math.min(maxMisses,misses+1) or nil
+            for _,item in ipairs(items) do
                 g.nextId=g.nextId+1
                 table.insert(g.pending,item)
                 table.insert(receipt.items,item)

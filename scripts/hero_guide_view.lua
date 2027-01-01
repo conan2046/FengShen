@@ -94,7 +94,7 @@ local function layout(r,base,text,move,node)
     y=math.max(18,math.min(base.h-h-18,y))
     return x,y,w,h,right,above
 end
-function M.show(root,node,text,close)
+function M.show(root,node,text,close,skipText)
     local layer=UI.Panel{id="hero_guide",position="absolute",left=0,top=0,width="100%",height="100%",
         pointerEvents="box-none",zIndex=19000}
     local move=motion(layer)
@@ -117,7 +117,7 @@ function M.show(root,node,text,close)
         text=text,fontColor={81,86,108,255},verticalAlign="middle",textAlign="left",whiteSpace="normal",pointerEvents="none"}
     panel:AddChild(message)
     local skip=UI.Panel{id="guide_skip",position="absolute",right=25,width=126,height=72,onClick=close}
-    label(skip,"知道了",0,120,26,{37,86,140,255})
+    label(skip,skipText or "知道了",0,120,26,{37,86,140,255})
     panel:AddChild(skip)
     layer:AddChild(panel)
     local function place(r,base)

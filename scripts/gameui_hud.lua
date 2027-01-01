@@ -126,9 +126,12 @@ return function(M, ctx)
         waveBlock:AddChild(ctx.view.waveLabel)
         top:AddChild(waveBlock)
         ctx.view.roomProgress=require("hero_campaign_hud").create(waveBlock,function()
-            if M.rt and M.CanShowDrops() and not require("hero_compare").pending() then
-                M.rt:challengeBoss()
+            if not M.rt or not M.CanShowDrops() then return end
+            if require("hero_compare").pending() then
+                ctx.common.gameToast("先处理掉落装备，再挑战首领",{duration=2,variant="warning"})
+                return
             end
+            M.rt:challengeBoss()
         end)
 
         -- 功能按钮与关卡牌顶部对齐。

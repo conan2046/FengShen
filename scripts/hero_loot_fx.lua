@@ -1,8 +1,7 @@
--- 征战掉落、装备比较和功能开启共用原版 Spine。骨架原点由宿主决定，不对透明边做自动裁切。
+-- 战场掉落和功能开启使用 Spine。装备比较的回纹与游光由卡面独立绘制。
 local UI=require("urhox-libs/UI")
 local M={}
 local base="image/effects/hero_loot/"
-local edge="efx_main_zhuangbeipinji_xiyou"
 local ready={}
 local function request(name)
     if ready[name] then return end
@@ -12,7 +11,7 @@ local function request(name)
     else ready[name]=true end
 end
 
-function M.play(host,name,anim,loop,sx,sy,dy,tint)
+function M.play(host,name,anim,loop,sx,sy,dy)
     request(name)
     local fx=UI.Spine{position="absolute",left=0,top=0,width="100%",height="100%",
         animation=anim,loop=loop,pma=false,defaultMix=0,pointerEvents="none"}
@@ -21,12 +20,6 @@ function M.play(host,name,anim,loop,sx,sy,dy,tint)
         if not self.spineInstance_ then
             if ready[name]~=true or self.failed then return end
             if not self:LoadSpine(base..name..".skel") then self.failed=true;return end
-            if tint then
-                self.tinted={}
-                for _,key in ipairs(self:GetSlotNames()) do
-                    self.tinted[#self.tinted+1]=self:FindSlot(key)
-                end
-            end
         end
         update(self,dt)
     end
@@ -35,28 +28,79 @@ function M.play(host,name,anim,loop,sx,sy,dy,tint)
         if not inst then return end
         local l=self:GetAbsoluteLayout()
         if l.w<=0 or l.h<=0 then return end
-        if tint then
-            for _,slot in ipairs(self.tinted) do
-                local _,_,_,alpha=slot:GetColor()
-                self.tinted[slot]=alpha
-                slot:SetColor(tint[1]/255,tint[2]/255,tint[3]/255,alpha*.68)
-            end
-        end
         inst:SetScale(sx,-sy)
         inst:SetPosition(l.x+l.w/2,l.y+l.h/2+(dy or 0))
         inst:UpdateWorldTransform()
         nvgSpineRender(nvg,inst)
-        if tint then
-            for _,slot in ipairs(self.tinted) do slot:SetColor(1,1,1,self.tinted[slot]) end
-        end
     end
     host:AddChild(fx)
     return fx
 end
 
-function M.edge(host,q,h)
-    -- 按原骨架的 540 基准高度贴合卡框，中心下移 6 个原图像素。
-    M.play(host,edge,edge,true,1.5,h/540,9,q.fill)
+-- 以纸底为原点。饰线中心落在外框的品质色带之内，卡高随词条变化。
+function M.edge(host,q,width,height,inset)
+    local w,h=width/1.5,height/1.5
+    local t,d=0,4.8
+    local r,g,b=table.unpack(q.fill)
+    local ink=(q.rim[1]//2<<16)|(q.rim[2]//2<<8)|(q.rim[3]//2)
+    local jade=(r<<16)|(g<<8)|b
+    local corner={d,37,d,17,11,17,11,11,17,11,17,d,37,d}
+    local gem={d,d+4,d+4,d,d+8,d+4,d+4,d+8}
+    local ornament=require("hero_realm_skin").ornament
+    local fx=ornament(host,(width-2*inset)/3,(height-2*inset)/3,w,h,function(path,_,c)
+        local pulse=.5+.5*math.cos(t*2.8)
+        local flash=math.max(0,1-t/.52)
+        local function rim(size,color)
+            nvgBeginPath(c)
+            nvgRoundedRect(c,d,d,w-2*d,h-2*d,3)
+            nvgStrokeWidth(c,size)
+            nvgStrokeColor(c,color)
+            nvgStroke(c)
+        end
+        rim(7,nvgRGBA(r,g,b,math.floor(48+32*pulse+80*flash)))
+        rim(3.4,nvgRGBA(r,g,b,238))
+        rim(1.3,nvgRGBA(255,253,221,math.floor(96+62*pulse+83*flash)))
+        for i=0,3 do
+            local right,bottom=i%2==1,i>=2
+            nvgSave(c)
+            nvgTranslate(c,right and w or 0,bottom and h or 0)
+            nvgScale(c,right and -1 or 1,bottom and -1 or 1)
+            path(corner,nil,ink,4)
+            path(corner,nil,0xffedbe,2)
+            path(gem,jade,ink,1.6)
+            nvgRestore(c)
+        end
+        -- 两束相对的光沿框移动，拖尾渐隐。经过拐角时尾迹分段，避免斜穿正文。
+        local a,bh=w-2*d,h-2*d
+        local span=a+bh
+        local pos=(t*222+a*.22)%span
+        for i=1,2 do
+            nvgSave(c)
+            if i==2 then nvgTranslate(c,w,h);nvgScale(c,-1,-1) end
+            local function trail(lo,hi,x,y,dx,dy)
+                local head,tail=math.min(pos,hi),math.max(pos-78,lo)
+                if head<=tail then return end
+                local function point(s) return x+(s-lo)*dx,y+(s-lo)*dy end
+                local x0,y0=point(pos-78)
+                local x1,y1=point(pos)
+                nvgBeginPath(c)
+                nvgMoveTo(c,point(tail))
+                nvgLineTo(c,point(head))
+                nvgStrokeWidth(c,3.2)
+                nvgStrokePaint(c,nvgLinearGradient(c,x0,y0,x1,y1,nvgRGBA(r,g,b,0),nvgRGBA(255,255,232,255)))
+                nvgStroke(c)
+            end
+            if pos<78 then trail(-bh,0,d,h-d,0,-1) end
+            trail(0,a,d,d,1,0)
+            if pos>a then trail(a,span,w-d,d,0,1) end
+            local x,y=d+math.min(pos,a),d+math.max(0,pos-a)
+            nvgTranslate(c,x,y)
+            local s=3.3+pulse
+            path({0,-s,1,-1,s,0,1,1,0,s,-1,1,-s,0,-1,-1},0xffffed)
+            nvgRestore(c)
+        end
+    end)
+    function fx:Update(dt) t=t+dt end
 end
 
 local colors={[3]="blue",[4]="purple",[5]="yellow",[6]="red",[7]="pink",[8]="blue",[9]="orange"}
@@ -79,7 +123,7 @@ function M.clear(view)
     view.groundLoot=nil
 end
 
-function M.drop(view,rt,items,origin,auto)
+function M.drop(view,rt,items,origin)
     local geo=require("gameui_layout")
     local list=view.groundLoot or {}
     view.groundLoot=list
@@ -100,12 +144,11 @@ function M.drop(view,rt,items,origin,auto)
         M.play(node,ground(q),"animation",true,scale,scale,0)
         node:AddChild(UI.Panel{position="absolute",left=10,top=6,width=76,height=76,
             backgroundImage=require("equipment_icons").Item(item),backgroundFit="contain",pointerEvents="none"})
-        if q>=2 then request(edge) end
-        list[#list+1]={node=node,rt=rt,start=sx,x=x,y=floor,age=0,distance=rt.distance or 0,auto=auto}
+        list[#list+1]={node=node,id=item.id,rt=rt,start=sx,x=x,y=floor,age=0,distance=rt.distance or 0}
     end
 end
 
--- 只在波间等到落地，不改战斗时间、掉落回执或自动换装结果。
+-- 开启低战力分解时仍可能要手选。先播完落地，再让结算层决定展示或自动处理。
 function M.update(view,rt,dt,visible)
     local list=view.groundLoot
     if not list then return end
@@ -119,11 +162,12 @@ function M.update(view,rt,dt,visible)
         local bounce=math.max(0,math.min(1,(t-.5)/.2))
         local height=100*(1-u)^2+800*u*(1-u)+100*bounce*(1-bounce)+20*bounce^2
         local x=v.start+(v.x-v.start)*u-math.max(0,(rt.distance or 0)-v.distance)
-        if v.rt~=rt or v.auto and t>=3 or x<110 or rt.state=="dead" then
+        -- 入队后按实际拾取结果退场。只开启自动分解时，仍待手选的装备不能定时消失。
+        if v.rt~=rt or x<110 or rt.state=="dead" or t>=.83 and not require("hero_compare").queued(v.id) then
             remove(list,i)
         else
-            v.node:SetStyle{left=x-48,top=v.y-height-48,opacity=v.auto and math.min(1,(3-t)*4) or 1}
-            if not v.auto and t<.83 then wait=true end
+            v.node:SetStyle{left=x-48,top=v.y-height-48}
+            if t<.83 then wait=true end
         end
     end
     if #list==0 then view.groundLoot=nil end

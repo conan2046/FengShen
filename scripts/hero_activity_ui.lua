@@ -213,7 +213,7 @@ local function refreshBadges()
     end
 end
 
-function M.tick(visible,defer)
+function M.tick(visible,defer,comparing)
     if not entry then return end
     if returnButton then
         local game=require("gameui")
@@ -241,6 +241,12 @@ function M.tick(visible,defer)
     end
     if syncError then return end
     if Progress.unlocked(state()) then Daily.tick() end
+    -- 活动入口挂在根层，比较窗在征战层。保留计时和跨日同步，只收起遮罩外的亮图标。
+    if comparing and not M.active() then
+        if entry:IsVisible() then entry:SetVisible(false) end
+        observed=nil
+        return
+    end
     if observed==state() and lastPets==GD.main.pets and lastLayer==GD.main.bestLayer
         and (not second or (not menu and lastDay==Battle.day())) then return end
     Views.refreshRewards()

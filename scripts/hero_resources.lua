@@ -893,7 +893,8 @@ function M.gear(state,seq,req,petState,owner)
         local campaign=require("hero_campaign")
         assert(req.run==g.run and g.run>0 and req.stage==g.stage and not g.bossRoom,"普通房间场次不符")
         assert(req.room==campaign.progress(g,g.stage)+1 and req.room<=campaign.count(g.stage),"房间次序错误")
-        if g.stage<=g.cleared then g.replayRoom=req.room else g.room=req.room end
+        if g.stage<=g.cleared then g.replayRoom=req.room
+        else g.room,g.openingRoomDrop=req.room,nil end
         return draft,{room=req.room}
     elseif op=="upgrade" then
         assert(not req.level or req.level==g.world,"天命等级已变化")
