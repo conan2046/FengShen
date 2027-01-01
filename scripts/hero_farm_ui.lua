@@ -50,8 +50,20 @@ return function(root,opt,state,now,art,label,show,screen,source)
     S.actionFace(recruit,62,34,116,50,false)
     put(recruit,D.label("招募",28,"#A35B21"),62,33,108,46)
     art(p,"df_jdt_01",360,198,548,32)
-    local clip=put(p,UI.Panel{overflow="hidden",pointerEvents="none"},360,198,548,32)
-    art(clip,"df_jdt_02",274,16,548,32)
+    local fill=art(p,"df_jdt_02",360,198,548,32)
+    local renderFill=fill.Render
+    -- 只裁切绘制范围，避免每帧修改布局。以结算锚点计时，掉帧或切页后直接对齐。
+    function fill:Render(vg)
+        if not view then return end
+        local elapsed=math.max(0,Battle.now()-view.farmAt*1000)
+        local period=C.tick*1000
+        local fraction=1-(elapsed%period)/period
+        local l=self:GetAbsoluteLayout()
+        nvgSave(vg)
+        nvgIntersectScissor(vg,l.x,l.y,l.w*fraction,l.h)
+        renderFill(self,vg)
+        nvgRestore(vg)
+    end
     local clock=D.progressText(label(p,"",360,198,280,16))
     local dot
     local notice=label(footer,"",360,1171,665,17,gold)
@@ -200,7 +212,6 @@ return function(root,opt,state,now,art,label,show,screen,source)
         show(idle,"闲置仆役  "..F.idle(view))
         show(total,"已派遣 "..(view.workers-F.idle(view)).." / "..view.workers)
         show(clock,remain.." 秒后结算")
-        clip:SetStyle{width=548*1.5*math.min(1,math.max(0,remain/C.tick))}
         if not dot then dot=art(footer,"common_redpoint",535,1206,30,30) end
         dot:SetVisible(J.ready(state(),at))
         for i,r in ipairs(rows) do

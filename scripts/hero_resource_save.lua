@@ -148,17 +148,49 @@ function M.prepareDrops(main,ids,now,day,before,preview)
     return convert(draft,true),result
 end
 
--- 同日在线计时可以连续写入多次（例如玩家停在选门界面）。
+-- 同日在线计时和灵田自然生产可以连续更新（例如玩家停在选门界面）。
 -- 只为这类写入保留相同标记，弱键不会持有历史存档，也不向存档添加字段。
 local clockGroup=setmetatable({},{__mode="k"})
+local function linkClocks(before,after)
+    local group=clockGroup[before] or {}
+    clockGroup[before],clockGroup[after]=group,group
+end
 function M.onlyOnlineTime(before,after)
     return clockGroup[before]~=nil and clockGroup[before]==clockGroup[after]
 end
 
--- 双方使用相同的存档表示。只同步在线时长和序号，保留本局新增的活动进度。
+-- 双方使用相同的存档表示。保留本局新增的活动与战斗进度。
 function M.syncOnlineTime(target,source)
-    target.activity.online=source.activity.online
-    target.sequence.activity=source.sequence.activity
+    if target.sequence.activity~=source.sequence.activity then
+        target.activity.online=source.activity.online
+        target.sequence.activity=source.sequence.activity
+    end
+    if source.gear and source.gear.juling then target.gear.juling=source.gear.juling end
+end
+
+-- 只替换自然生产变化的分支，不占用玩家操作的 gear 序号，也不使进行中的秘境失效。
+local function shallow(t)
+    local copy={}
+    for k,v in pairs(t) do copy[k]=v end
+    return copy
+end
+function M.settleFarm(section,now)
+    local gear=section and section.gear
+    local s=gear and gear.juling
+    if not s or not s.farmAt then return section end
+    local F=require("hero_farm")
+    if now-tonumber(s.farmAt)<F.cfg.tick or
+        (s.men1=="0" and s.men2=="0" and s.men3=="0" and s.men4=="0") then return section end
+    local J=require("hero_juling")
+    local v=J.view(s,now)
+    if v.food==tonumber(s.food) and v.wood==tonumber(s.wood)
+        and v.herb==tonumber(s.herb) and v.iron==tonumber(s.iron) then return section end
+    J.validate(v)
+    local nextSection=shallow(section)
+    nextSection.gear=shallow(gear)
+    nextSection.gear.juling=convert(v,true)
+    linkClocks(section,nextSection)
+    return nextSection
 end
 
 ---@return table section
@@ -207,10 +239,8 @@ function M.prepare(main,kind,sequence,...)
     local req=(...)
     local live=main.heroResources
     if kind=="activity" and req.kind=="onlineTime" and current.manual.day==nextState.manual.day then
-        local group=clockGroup[live] or {}
-        clockGroup[live],clockGroup[section]=group,group
-    elseif kind=="gear" and req.action=="rift" and req.op=="challenge" and req.play
-        and live.sequence.activity~=section.sequence.activity then
+        linkClocks(live,section)
+    elseif kind=="gear" and req.action=="rift" and req.op=="challenge" and req.play then
         -- 秘境每次从协程返回都已核验资源来源。
         M.syncOnlineTime(section,live)
     end

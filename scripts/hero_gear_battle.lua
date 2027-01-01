@@ -7,10 +7,13 @@ local auto=require("hero_auto")
 local M={}
 local lastSection,lastPanel,epoch,lastPets,lastFormation,lastEquipped
 local context,previews
-local function clock()
+local function nowMs()
     local now=math.floor(time:GetElapsedTime()*1000)
     epoch=epoch or os.time()*1000-now
-    local at=epoch+now
+    return epoch+now
+end
+local function clock()
+    local at=nowMs()
     return at,os.date("!%Y-%m-%d",at//1000+28800)
 end
 
@@ -84,7 +87,7 @@ function M.panel(core)
 end
 
 function M.now()
-    return (clock())
+    return nowMs()
 end
 
 function M.day()

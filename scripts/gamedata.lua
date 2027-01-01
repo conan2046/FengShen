@@ -1705,10 +1705,24 @@ function M.ActivateMonsterAtlas(entry)
     return true
 end
 
+-- 生产不依赖灵田窗口或在线奖励的解锁条件。常规存档保存最新余额，
+-- 未落盘的部分可从上一次 farmAt 重算，前后台切换不重置零头。
+local farmSecond
+function M.TickFarm(force)
+    local st=M.main
+    local section=st and st.heroResources
+    if not (section and section.gear and section.gear.juling) then return end
+    local now=require("hero_gear_battle").now()//1000
+    if not force and now==farmSecond then return end
+    farmSecond=now
+    st.heroResources=require("hero_resource_save").settleFarm(section,now)
+end
+
 function M.MarkSessionStarted()
     local st = M.main
     -- 选档完成后与本次登录一起保存，离线天数不补登。前后台切换同日不重复写入。
     local previous=st.heroResources
+    M.TickFarm(true)
     if previous and previous.gear and previous.gear.rift then
         local tasks=require("hero_scroll_tasks")
         local day=require("hero_gear_battle").day()

@@ -1,4 +1,4 @@
--- 灵田与聚灵阵使用同一组余额。只在事务中落盘，查看时按时间差推算。
+-- 灵田与聚灵阵共用余额。主循环、离线补算和操作前结算共用同一时间锚点。
 local C=require("hero_farm_config")
 local F={cfg=C,keys={"food","wood","herb","iron"},names=C.names,goods=C.goods,maxWorkers=0}
 for _,rows in ipairs(C) do F.maxWorkers=F.maxWorkers+rows[#rows].slots end

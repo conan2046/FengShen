@@ -216,8 +216,11 @@ end
 function HandleUpdate(eventType, eventData)
     AtlasBatch.CollectRetired()
     if backgroundSince then return end
-    if gameReady then OnlineSession.tick() end
-    if gameReady then MailOnline.tick() end
+    if gameReady then
+        GD.TickFarm()
+        OnlineSession.tick()
+        MailOnline.tick()
+    end
     local dt = eventData["TimeStep"]:GetFloat()
     if dt > 0.1 then dt = 0.1 end   -- 切后台钳制，避免逻辑跳帧
     GameUI.Update(dt)
