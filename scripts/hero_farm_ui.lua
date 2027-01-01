@@ -143,7 +143,7 @@ return function(root,opt,state,now,art,label,show,screen,source)
                 "兽场每人产 1 食物，招募 1 人消耗 "..C.hire.." 食物。",
                 "每人耗粮为林场 "..C.eat[2].."，药园 "..C.eat[3].."，矿场 "..C.eat[4].."。",
                 "缺粮时先等兽场补足。满仓后停止生产和耗粮。"},
-            {"分配与升级","点减号收回仆役，再点加号派往其他设施。",
+            {"分配与升级","点加号派遣闲置仆役，点减号收回仆役。",
                 "消耗木材升级设施，可扩大仓库、增加工位。","木材、灵草和玄铁可在聚灵阵页直接使用。"}
         })
     end)
@@ -223,7 +223,8 @@ return function(root,opt,state,now,art,label,show,screen,source)
             r.bar(stock/cfg.cap)
             fit(r.count,stock.." / "..cfg.cap,white,25,262)
             local status,col
-            if net<0 then
+            if n==0 and net==0 and not full then status,col="待派遣",ice
+            elseif net<0 then
                 local batches=stock//(-net)
                 if lack then status,col=n>0 and "正在补粮" or "请派人产粮",red
                 else
@@ -246,7 +247,9 @@ return function(root,opt,state,now,art,label,show,screen,source)
         end
         if mask and mask.sync then mask.sync() end
         if not flashAt or at-flashAt>2 then
-            show(notice,lack and "食物不足，请将仆役调往兽场" or "木材、灵草、玄铁可直接用于升级聚灵阵",lack and "#FFB99D" or white)
+            local hint=F.idle(view)==view.workers and "点击各处的加号派遣仆役，建议先去兽场产粮"
+                or lack and "食物不足，请将仆役调往兽场" or "木材、灵草、玄铁可直接用于升级聚灵阵"
+            show(notice,hint,lack and "#FFB99D" or white)
         end
     end
     function p:Update()

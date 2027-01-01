@@ -39,8 +39,8 @@ local function sparkle(host,x,y,size,period,dx,dy)
     o:Animate{loop=true,duration=period,keyframes={[0]={opacity=.15,translateX=0,translateY=0},
         [.58]={opacity=1,translateX=dx*.62,translateY=dy*.62},[1]={opacity=.15,translateX=dx,translateY=dy}}}
 end
-local function claimable(host)
-    local edge=rect(host,88,187,84,84,{255,209,52,18},{255,233,130,255},2)
+local function claimable(host,y)
+    local edge=rect(host,88,y,84,84,{255,209,52,18},{255,233,130,255},2)
     edge:Animate{loop=true,duration=1.32,keyframes={[0]={opacity=.24},[.5]={opacity=1},[1]={opacity=.24}}}
 end
 local function compare(p,offset,a,b)
@@ -159,43 +159,45 @@ function M.open(opt)
         local x=314+(i-2)*188
         local node=put(p,UI.Panel{id="realm_task_"..i},x,544,176,256)
         S.art(node,"qc_bg_02",88,128,176,256)
-        S.art(node,ready and "jb_btn_02" or "jb_btn_01",88,30,152,42)
-        word(node,got and "已领取" or ready and "可领取" or "进行中",88,30,151,41,23,
-            ready and "#914B16" or "#FFFFFF",not ready and "#335987" or nil)
-        word(node,description(t),88,80,160,31,18)
-        local bar=require("hero_progress_bar")(node,88,112,150,29,t.value/t.target)
-        local amount=require("hero_dialog").progressText(word(node,t.value.."/"..t.target,88,112,145,30,26,"#FFFFFF","#153553"))
+        local iconY,barY,actionY=96,168,220
+        word(node,description(t),88,26,160,31,20)
+        local drops=require("hero_drops").fixed(t.rewards,st.actor.profession)
+        local g=drops[1]
+        local reward=view.describe(g.itemId)
+        local red=g.itemId==105
+        rect(node,88,iconY,88,88,red and {106,26,14,255} or {76,48,9,255},{65,34,15,255},1)
+        rect(node,88,iconY,83,83,{0,0,0,0},red and {255,71,27,255} or {255,212,63,255},1)
+        rect(node,88,iconY,77,77,{0,0,0,0},red and {69,19,7,255} or {71,38,5,255},1)
+        put(node,tile("rewards",reward.icon,97.5),88,iconY,65,65)
+        require("hero_item_fx").attach(node,reward,88,88,iconY)
+        if got then
+            rect(node,88,iconY,85,85,{17,7,3,108})
+            put(node,require("ui_atlas_images").checkmark(),87,iconY-4,55,46)
+        elseif ready then
+            claimable(node,iconY)
+        end
+        word(node,tostring(g.count),94,iconY+23,60,31,20,{255,255,255,255},"#2E1505","right")
+        local bar=require("hero_progress_bar")(node,88,barY,150,29,t.value/t.target)
+        local amount=require("hero_dialog").progressText(word(node,t.value.."/"..t.target,88,barY,145,30,26,"#FFFFFF","#153553"))
         function t.update(value)
             t.value=value
             bar(value/t.target)
             amount:SetText(value.."/"..t.target)
         end
-        local drops=require("hero_drops").fixed(t.rewards,st.actor.profession)
-        local g=drops[1]
-        local reward=view.describe(g.itemId)
-        local red=g.itemId==105
-        rect(node,88,187,88,88,red and {106,26,14,255} or {76,48,9,255},{65,34,15,255},1)
-        rect(node,88,187,83,83,{0,0,0,0},red and {255,71,27,255} or {255,212,63,255},1)
-        rect(node,88,187,77,77,{0,0,0,0},red and {69,19,7,255} or {71,38,5,255},1)
-        put(node,tile("rewards",reward.icon,97.5),88,187,65,65)
-        require("hero_item_fx").attach(node,reward,88,88,187)
-        if got then
-            rect(node,88,187,85,85,{17,7,3,108})
-            put(node,require("ui_atlas_images").checkmark(),87,183,55,46)
-        elseif ready then
-            claimable(node)
-        end
-        word(node,tostring(g.count),94,210,60,31,20,{255,255,255,255},"#2E1505","right")
         if ready then
+            S.art(node,"jb_btn_02",88,actionY,152,42)
+            word(node,"可领取",88,actionY,151,41,23,"#914B16")
             put(node,UI.Panel{id="realm_claim_"..i,onClick=function()
                 submit("realmClaim",t.id)
-            end},88,128,176,256)
-        elseif not got then
-            node.props.onClick=function()
+            end},88,actionY,160,56)
+        elseif got then
+            S.art(node,"ui_qiandao_yilingqu2",88,actionY,100,47)
+        else
+            put(node,UI.Panel{id="realm_guide_"..i,onClick=function()
                 if window~=dialog then return end
                 M.close()
                 require("hero_guide").realm(t.kind)
-            end
+            end},88,96,176,192)
         end
     end
     if data.next then

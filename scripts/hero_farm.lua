@@ -3,10 +3,9 @@ local C=require("hero_farm_config")
 local F={cfg=C,keys={"food","wood","herb","iron"},names=C.names,goods=C.goods,maxWorkers=0}
 for _,rows in ipairs(C) do F.maxWorkers=F.maxWorkers+rows[#rows].slots end
 function F.init(s,now)
-    s.farmAt,s.food,s.workers=now,C.initialFood,0
-    for i,n in ipairs(C.initial) do
-        s["field"..i],s["men"..i]=1,n
-        s.workers=s.workers+n
+    s.farmAt,s.food,s.workers=now,C.initialFood,C.initialWorkers
+    for i in ipairs(F.keys) do
+        s["field"..i],s["men"..i]=1,0
     end
 end
 function F.row(s,i) return C[i][s["field"..i]] end

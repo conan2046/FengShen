@@ -1,6 +1,6 @@
 -- 由 R-灵田_HeroFarm.xlsx 导出。
-local C={tick=10,initialFood=1200,hire=600,
-names={"兽场","林场","药园","矿场"},goods={"食物","木材","灵草","玄铁"},eat={0,2,4,4},initial={6,2,1,1},
+local C={tick=10,initialFood=1200,hire=600,initialWorkers=10,
+names={"兽场","林场","药园","矿场"},goods={"食物","木材","灵草","玄铁"},eat={0,2,4,4},
 {},{},{},{}}
 local function add(i,l,c,n,w) C[i][l]={cap=c,slots=n,cost=w} end
 add(1,1,4800,6,120)
