@@ -2,6 +2,7 @@
 local UI=require("urhox-libs/UI")
 local GD=require("gamedata")
 local Q=require("hero_spirit")
+local upArrow=require("ui_up_arrow")
 local Forge=require("hero_forge")
 local function day() return require("hero_gear_battle").day() end
 local cfg=Q.cfg
@@ -1016,7 +1017,6 @@ local function fusionPanel(p,shown)
  end
 end
 local function sortBag(shown)
- if #shown<2 then return end
  -- 筛选和勾选会重绘整页。只在同一份已发布的资源段内复用评分。
  if c.scoreSource~=GD.main.heroResources then
   c.scoreSource=GD.main.heroResources
@@ -1025,12 +1025,17 @@ local function sortBag(shown)
  local scores,emptyPower=c.bagScores,{}
  for _,v in ipairs(shown)do
   scores[v.uid]=scores[v.uid] or Q.score(c.st,v,emptyPower)
+  local worn=c.worn[v.type]
+  if worn and cfg.items[worn.id] then
+   scores[worn.uid]=scores[worn.uid] or Q.score(c.st,worn,emptyPower)
+  end
  end
  table.sort(shown,function(a,b)
   local x,y=scores[a.uid],scores[b.uid]
   if x~=y then return x>y end
   return a.uid>b.uid
  end)
+ return scores
 end
 
 local function bagPanel(bagp,lower)
@@ -1041,7 +1046,7 @@ local function bagPanel(bagp,lower)
  for _,v in ipairs(c.bag)do
   if (not filter or v.type==filter) and (not fusion or Q.canFuse(c.st,v)) then shown[#shown+1]=v end
  end
- sortBag(shown)
+ local scores=sortBag(shown)
  if fusion then fusionPanel(lower,shown) end
  if selected then
   D.button(bagp,"spirit_cancel","取消",100,52,true,function()c.selected=nil;draw()end,true)
@@ -1110,12 +1115,15 @@ local function bagPanel(bagp,lower)
   local index
   if fusion then
    for j,uid in ipairs(fusion)do if uid==v.uid then index=j end end
-   if index then glyph(frame,45,82,15,30)
-   elseif fusion[1] and v.level~=c.all[fusion[1]].level then frame:SetStyle{opacity=.48} end
+   if not index and fusion[1] and v.level~=c.all[fusion[1]].level then frame:SetStyle{opacity=.48} end
   end
-  if selected and selected[v.uid] then
-   D.selection(frame,48,48,96)
+  local checked=selected and selected[v.uid]
+  local worn=c.worn[v.type]
+  if checked then D.selection(frame,48,48,96) end
+  if index or checked then
    glyph(frame,45,82,15,30)
+  elseif worn and scores[worn.uid] and scores[v.uid]>scores[worn.uid] then
+   put(frame,upArrow.Create(42,{id="spirit_up_"..v.uid}),82,17,28,28)
   end
   tap(grid,"bag_"..v.uid,x,y,99,99,function()
    c.offset=select(2,list:GetScroll())
