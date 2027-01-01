@@ -100,17 +100,22 @@ function G.bag(st,only)
     end
     return list
 end
+-- 同一颗库存可用于任一适合的孔，实际镶嵌后再刷新各孔提示。
+function G.bestLevel(st,s)
+    for level=20,1,-1 do
+        if G.count(st,icons.GemId(s.slot,level))>0 then return level end
+    end
+    return 0
+end
 function G.suggest(st,s)
-    local lowest,pos=21
+    local lowest,pos=G.bestLevel(st,s)
     for j=1,3 do
         if G.unlocked(st,s,j) then
             local level=G.current(st,s,j)%1000
             if level<lowest then lowest,pos=level,j end
         end
     end
-    for level=20,lowest+1,-1 do
-        if G.count(st,icons.GemId(s.slot,level))>0 then return pos end
-    end
+    return pos
 end
 function G.red(st)
     if not G.open(st) then return false end

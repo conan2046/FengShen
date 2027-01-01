@@ -231,7 +231,7 @@ local function refreshStage(c)
     image(p,equipment(s),360,109,156,157)
     skin.art(p,"df_ys_16",360,216,300,46)
     text(p,s.part,360,216,122,41,23,light,"#214C73")
-    local hint=G.suggest(st,s)
+    local best=G.bestLevel(st,s)
     for i=1,3 do
         local opened,id=G.unlocked(st,s,i),G.current(st,s,i)
         local x=158+202*(i-1)
@@ -247,7 +247,7 @@ local function refreshStage(c)
             F.glyph(b,35,87,75,54)
             if i==1 or G.unlocked(st,s,i-1) then socketCaption(p,x,s.holes[i].."级解锁","#E6F5FF") end
         end
-        if hint==i then dot(b,136,32,"gem_slot_dot") end
+        if opened and best>id%1000 then dot(b,136,32,"gem_slot_dot_"..i) end
     end
     for spec,highlight in pairs(c.highlights) do highlight:SetVisible(spec==s) end
 end
@@ -266,7 +266,7 @@ local function row(c,list,st,s,i)
     image(r,equipment(s),67,52,66)
     text(r,s.part,150,52,97,44,23)
     rect(r,212,52,1,47,"#99C4E3")
-    local hint=G.suggest(st,s)
+    local best=G.bestLevel(st,s)
     for pos=1,3 do
         local x=293+135*(pos-1)
         local id=G.current(st,s,pos)
@@ -277,7 +277,7 @@ local function row(c,list,st,s,i)
             else D.symbol(r,"slotPlus",x,52,36) end
             local key=id>0 and "filled_" or "plus_"
             local b=hot(r,key..s.slot.."_"..pos,x,52,88,88,function() selectPart(pos) end)
-            if hint==pos then dot(b,70,21,"gem_dot_"..s.slot) end
+            if best>id%1000 then dot(b,70,21,"gem_dot_"..s.slot.."_"..pos) end
         else
             F.glyph(r,35,x,57,29)
             if pos==1 or G.unlocked(st,s,pos-1) then text(r,s.holes[pos].."",x,36,61,25,15,light,ink) end
