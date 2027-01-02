@@ -564,7 +564,7 @@ return function(M, ctx)
             justifyContent="space-around",alignItems="center"}
         local marker
         ctx.view.tabBtns,ctx.view.selectTab,ctx.view.focusTab,marker=HeroHome.navigation(bar,switchTab,ctx.common.bindPressFeedback,A.ui_red_dot)
-        ctx.view.syncBattleKey=require("hero_battle_key_view").attach(bar,ctx.view.tabBtns.battle,marker)
+        ctx.view.syncBattleKey=require("hero_battle_key_view").attach(bar,ctx.view.tabBtns.battle,marker,ctx.view.syncAutoSpin)
         ctx.view.skillRedDot=ctx.view.tabBtns.skill.dot --[[@as Panel]]
         ctx.view.petRedDot=ctx.view.tabBtns.camp.dot --[[@as Panel]]
         ctx.view.tabBar=bar

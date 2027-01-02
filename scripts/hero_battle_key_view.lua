@@ -62,7 +62,7 @@ local function label(root,id,y,size)
         textStroke={width=1.6,color="#432B1E"}},0,y,128,32)
 end
 
-function M.attach(bar,tab,marker)
+function M.attach(bar,tab,marker,syncAutoSpin)
     local b=tab.btn
     local v={t=0,cd=0}
     local root=put(b,UI.Panel{id="hero_battle_key",visible=false},(104/1.5)-64,-41,128,143)
@@ -110,6 +110,7 @@ function M.attach(bar,tab,marker)
         if not show then return end
         local key=control.sync(rt,st)
         v.idle,v.auto,v.short=key.idle,key.auto,key.short
+        if syncAutoSpin then syncAutoSpin(v.auto,v.short) end
         v.t=(v.t+dt)%120
         v.cd=0
         if not v.idle and rt.state=="combat" then

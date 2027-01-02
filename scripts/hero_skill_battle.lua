@@ -926,7 +926,7 @@ local function move(core,x,t)
     if not rt or motion.wave~=core.wave then x.motion=nil;x.leap,x.rush=0,0;return end
     local f=math.min(1,(t-motion.start)/motion.duration)
     rt.distance=motion.origin+motion.delta*f
-    rt.actorOrigin=math.max(rt.actorOrigin or 0,rt.distance-rt.rules.heroScreenMax)
+    -- 车道更新后统一按双方站位跟镜，避免位移技能提前挪动飞剑的世界落点。
     if f>=1 then x.motion=nil end
 end
 

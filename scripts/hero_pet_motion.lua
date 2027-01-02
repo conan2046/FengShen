@@ -16,6 +16,15 @@ function M.heroX(x)
     return HERO_X-ROOM*back/(ROOM+back)
 end
 
+-- 跟进时移动整队的站位基准，御剑漂移与受击后退仍只作用于主角。
+function M.projectFormation(node,rt)
+    local s=node.petMotion
+    if not s then return M.heroX end
+    s.shift=rt and math.min(rt.followOffset or 0,math.max(0,rt:playerScreenOffset())) or 0
+    s.x=REAR_X+s.shift
+    return s.projectHero
+end
+
 -- 复用征战法弹和命中特效的裁切与锚点，不为每次施法创建控件。
 local clips={}
 local function loadClip(key)
@@ -110,6 +119,7 @@ function M.attach(node,def,pet)
         idle=0,x=REAR_X,y=GEO.groundFront-40-lift-h/2,bob=0,dir=1,angle=0,
         alpha=dead and 0 or 1,down=dead and 1 or nil}
     node.petMotion=s
+    s.projectHero=function(x) return M.heroX(x-s.shift)+s.shift end
     node.Render=draw
     place(node,s)
 end

@@ -159,7 +159,6 @@ function M.home(page,go,feedback,makeLegacyFrame,summary)
         local active=source and source.gear
         local auto=require("hero_auto")
         if key=="auto" then
-            spin(active and auto.enabled(active) or false)
             dots[1]:SetVisible(active and auto.remind(active) or false)
         elseif key=="realm" then
             dots[2]:SetVisible(active and require("hero_realm").view(source).remind or false)
@@ -213,7 +212,7 @@ function M.home(page,go,feedback,makeLegacyFrame,summary)
             end
         end
     end
-    return refresh,slots,updateTask,indicator
+    return refresh,slots,updateTask,indicator,spin
 end
 
 local menus={

@@ -106,8 +106,7 @@ return function(M, ctx)
     end
 
     -- ============================================================================
-    -- 即时制横版渲染：战斗时以固定坐标原点映射主角、怪物与飞剑。
-    -- 背景独立匀速滚动，角色移动和击退不会移动镜头。
+    -- 即时制横版渲染：主角、怪物、飞剑与背景共用战斗镜头位移。
     -- 本区不新增文件级 local：常量全部内联到函数体，引擎实例与开关走 M.* 字段。
     -- ============================================================================
 
@@ -248,7 +247,7 @@ return function(M, ctx)
         ctx.view.rtGround = { band = band, a = a, tile = TILE, shadow = shadow }
     end
 
-    -- 远山与前景以不同速度循环，关卡之间保持同一场景。
+    -- 远山与前景同步循环，关卡之间保持同一场景。
     function M.buildRealtimeFar(scene)
         -- 同比缩小远山，将地平线抬高，让战斗发生在远山前上方的云海中。
         local farScale = 0.78
@@ -282,22 +281,25 @@ return function(M, ctx)
             return
         end
         g.band:SetVisible(true)
-        g.backgroundElapsed = (g.backgroundElapsed or 0) + math.max(0, dt or 0)
-        local scroll = M.rt.rules.backgroundOffset(g.backgroundElapsed, g.tile)
+        local travel=M.rt.cameraTravel
+        if M.rt.state~="combat" or travel==nil then
+            g.backgroundElapsed = (g.backgroundElapsed or 0) + math.max(0, dt or 0)
+        end
+        local scroll = M.rt.rules.backgroundOffset(g.backgroundElapsed, g.tile,travel)
         g.a.scrollX = -scroll
         local far = ctx.view.rtFar
         if far then
             far.band:SetVisible(true)
-            local offset = M.rt.rules.backgroundOffset(g.backgroundElapsed, far.tile)
+            local offset = M.rt.rules.backgroundOffset(g.backgroundElapsed, far.tile,travel)
             far.a.scrollX = -offset
-            local seaOffset = M.rt.rules.backgroundOffset(g.backgroundElapsed, far.seaTile)
+            local seaOffset = M.rt.rules.backgroundOffset(g.backgroundElapsed, far.seaTile,travel)
             far.seaA.scrollX = -seaOffset
         end
     end
 
     function M.RenderBattleScene(dt)
         local visualDt = dt * ctx.gameSpeed
-        local projectHero=ctx.view.petMascot and PetMotion.heroX
+        local projectHero=ctx.view.petMascot and PetMotion.projectFormation(ctx.view.petMascot,M.rt)
         require('jinzha_sword_effect').Update(ctx.view.jinzhaEffect,visualDt)
         if M.rt then
             local tail=M.rt.waveEnd

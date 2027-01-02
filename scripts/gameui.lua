@@ -186,7 +186,7 @@ function M.PrepareLayer()
         height=ctx.height-GEO.pageTop-GEO.HOME_SUMMARY_OFFSET,backgroundColor={255,245,221,255},pointerEvents="box-none"}
     ctx.view.homeProfile,ctx.view.syncHome,ctx.view.readIdentity=require("hero_home_hud").build(
         stage,summary,M.OpenHeroDestination,ctx.common.bindPressFeedback)
-    ctx.view.refreshHome,ctx.view.homeSlots,ctx.view.updateHomeTask,ctx.view.homeIndicator=
+    ctx.view.refreshHome,ctx.view.homeSlots,ctx.view.updateHomeTask,ctx.view.homeIndicator,ctx.view.syncAutoSpin=
         HeroHome.home(ctx.view.page_battle,M.OpenHeroDestination,ctx.common.bindPressFeedback,ctx.common.makePageFrame,summary)
     stage:AddChild(ctx.view.page_battle)
     M.ActivityUI=require("hero_activity_ui")

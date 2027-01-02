@@ -79,7 +79,7 @@ function M.task(host,progress)
 end
 
 function M.spin(foot,face,center,arrows)
-    local t,active=0,false
+    local t,enabled,active=0,false,false
     local shine=ornament(foot,32,33,66,66,function(line,box,c)
         nvgBeginPath(c);nvgCircle(c,33,33,31)
         nvgStrokeColor(c,nvgRGBA(255,243,124,math.floor(180+70*math.sin(t*6))))
@@ -93,10 +93,12 @@ function M.spin(foot,face,center,arrows)
         t=(t+dt)%4
         arrows:SetStyle{rotate=t*270%360,transformOrigin="center"}
     end
-    return function(on)
-        if active==on then return end
-        active,t=on,0
-        shine:SetVisible(on)
+    return function(on,short)
+        -- 底色表示自动开关，箭头和流光表示当前可继续出战。
+        local running=on and not short
+        if enabled==on and active==running then return end
+        enabled,active,t=on,running,0
+        shine:SetVisible(running)
         arrows:SetStyle{rotate=0}
         center:SetStyle{backgroundColor=on and "#FFDF84" or "#E8F7FF"}
         face:SetStyle{borderColor=on and "#7C3F15" or "#356D9D",

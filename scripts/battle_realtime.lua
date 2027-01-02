@@ -38,6 +38,9 @@ local EnemyEffects = require("hero_enemy_effects")
 ---@field wx number 世界位置（向左走）
 ---@field engaged boolean 是否已进入交战
 ---@field stopGap number 本帧的停步与普攻距离，不含显示车道偏移
+---@field followFrom number 上帧世界位置，前排还要扣掉尚未跟完的击退距离
+---@field cameraTracked? boolean 已走进跟镜框的怪物才参与取景
+---@field linePushed? boolean 从接敌位置被击退，复位前同排同射程按原槽位排序
 ---@field contactInset? number 怪潮接敌时向射程内错开的距离
 ---@field readySince? number 怪潮普攻就绪且进入射程的时刻
 ---@field crowdCooling? boolean 本次出手在自身冷却结束前占用一个名额
@@ -56,6 +59,8 @@ local EnemyEffects = require("hero_enemy_effects")
 ---@field rules table 参数表（同 M.RULES 引用）
 ---@field events table<string, function|nil> 引擎级回调
 ---@field distance number 主角世界里程
+---@field followOffset number 击退跟进在屏幕上留下的队伍偏移
+---@field cameraTravel number 战斗镜头累计平移，供各层背景同步滚动
 ---@field bossDefeatDistance number 击败 Boss 时的里程
 ---@field state string advance | combat | recovering | bossReady | settling | stageClear | complete | dead
 ---@field stageTimer number stageClear 过场剩余里程
@@ -102,6 +107,12 @@ local function heroMoveMultiplier(core)
     return (speed + (effects and effects.lowHpMoveSpeed or 0) / 10000)*moveFactor
 end
 
+local function heroWalkStep(core,dt)
+    local stats=core.player and core:playerStats()
+    return heroWalkFor(stats and stats.spd) * heroMoveMultiplier(core)
+        * require("hero_timing").walkFactor(stats and stats.heroPanel) * dt
+end
+
 -- 引擎级事件（除 onWave/onKill/onPlayerHurt/onCritical 等沿用 core.events）：
 --   onEngage(mon)                某怪进入交战距离
 --   onPlayerStrike(mon, res)     主角一次普攻命中
@@ -122,7 +133,9 @@ function M.new(core)
     rt.rules = RULES
     rt.events = {}                       -- 引擎级回调，UI 单独注册
     rt.distance = 0.0                    -- 主角世界里程（向右推进）
-    rt.actorOrigin = 0.0                 -- 战斗画面的固定坐标原点
+    rt.actorOrigin = 0.0                 -- 战斗画面的世界坐标原点
+    rt.cameraTravel = 0
+    rt.followOffset = 0
     rt.bossDefeatDistance = 0.0          -- 击败 Boss 时的里程（供 UI 显示击杀距离）
     rt.state = "advance"                 -- advance | combat | stageClear | dead
     rt.stageTimer = 0.0                  -- stageClear 过场剩余里程
@@ -209,6 +222,7 @@ function M:Begin(boss)
     core.monsters = {}
     self.distance = 0.0
     self.actorOrigin = 0.0
+    self.followOffset = 0
     self.state = "advance"
     self._pendingWaveSpawn = false
     self._nextWaveTrigger = 0.0
@@ -346,6 +360,7 @@ function M:spawnCurrentWave(first)
         end
         mon.rt = {
             wx = ahead,                       -- 世界位置（向左走）
+            followFrom = ahead,
             engaged = false,                  -- 是否已进入交战
             stopGap = mon.ranged and RULES.rangedStopGap or RULES.engageGap,
             atkCd = RULES.monsterAtkCadence(monTier, mon.spd,
@@ -417,20 +432,38 @@ function M:frontMonster(includeEntering)
     return best, bestRel
 end
 
+-- 越界时仅平移超出的部分。画面装不下整队时，优先保留金吒左侧空间。
+local function trackCombatCamera(self,ordered,right)
+    local hero=self:playerScreenOffset()
+    local pan=math.min(hero-RULES.cameraLeft,math.max(0,math.max(hero,right)-RULES.cameraRight))
+    if pan==0 then return end
+    self.actorOrigin=self:screenOrigin()+pan
+    self.cameraTravel=self.cameraTravel+pan
+    self.followOffset=math.min(self.followOffset,math.max(0,hero-pan))
+    -- 只变换投影，保留本帧飞剑碰撞和接敌判定共用的世界坐标。
+    for _,m in ipairs(ordered) do m.rt.laneRel=m.rt.laneRel-pan end
+end
+
 -- 车道与飞剑共用位置，接敌时还需检查怪物的真实世界距离。
 function M:updateSwordTargetLanes(dt)
     local ordered={}
     for _,m in ipairs(self.core.monsters or {}) do
         if m.alive and m.rt then ordered[#ordered+1]=m end
     end
+    -- 同排一起被击退时，随机距离差不能让相邻怪来回换位、拖动镜头。
+    local function orderX(rt)
+        return rt.linePushed and self.distance+rt.stopGap or rt.wx
+    end
     table.sort(ordered,function(a,b)
-        if a.rt.wx~=b.rt.wx then return a.rt.wx<b.rt.wx end
+        local ax,bx=orderX(a.rt),orderX(b.rt)
+        if ax~=bx then return ax<bx end
         return (a.slot or 0)<(b.slot or 0)
     end)
     local widths={normal=150,elite=200,strong=220,boss=300}
     local previous,previousWidth={},{}
     local group=self.core.heroGear and self.core.heroGear.crowd
     local formation=self.riftFormation or group and group.rules
+    local right=RULES.cameraRight
     for _,m in ipairs(ordered) do
         local width=(widths[m.tier] or (#ordered==1 and 200 or 150))*(m.rt.bodyScale or 1)
         local row=m.rt.crowdRow or 0
@@ -471,8 +504,13 @@ function M:updateSwordTargetLanes(dt)
             m.rt.entering=m.rt.laneRel>m.rt.entryVisibleAt and m.rt.spawnDt<m.rt.entrySeconds
         end
         m.rt.laneWorldX=origin+m.rt.laneRel
+        if not m.rt.entering then
+            if m.rt.laneRel<=RULES.cameraRight then m.rt.cameraTracked=true end
+            if m.rt.cameraTracked then right=math.max(right,m.rt.laneRel) end
+        end
         previous[row],previousWidth[row]=desired,width
     end
+    if self.state=="combat" then trackCombatCamera(self,ordered,right) end
 end
 
 --- 一次普攻结算（主角→怪 或 怪→主角），复用 core 的伤害公式与受击处理。
@@ -871,6 +909,8 @@ function M:updateStep(dt)
         return
     end
     if self.state == "dead" then return end
+    local art=core.heroGear and core.heroGear.art
+    local forcedMove=core.player.campaignPush or (art and art.motion)
     if core.heroGear then
         local room=core.heroGear.combatRoom
         if room and self.state=="combat" and core.state~="dead" then
@@ -949,7 +989,7 @@ function M:updateStep(dt)
     if self.state == "advance" then
         self:updateAdvance(dt)
     elseif self.state == "combat" then
-        self:updateCombat(dt)
+        self:updateCombat(dt,forcedMove)
     elseif self.state == "stageClear" then
         self:updateStageClear(dt)
     end
@@ -962,12 +1002,12 @@ end
 function M:updateAdvance(dt)
     local core = self.core
     if not self.casting then
-        local stats=core.player and core:playerStats()
-        local step = heroWalkFor(stats and stats.spd) * heroMoveMultiplier(core)
-            * require("hero_timing").walkFactor(stats and stats.heroPanel) * dt
+        local step = heroWalkStep(core,dt)
+        -- 空场时平滑收回跟进产生的屏幕偏移，给下一波留出前移空间。
+        local recover=math.min(self.followOffset or 0,math.max(0,self:playerScreenOffset()),step*.5)
+        self.followOffset=recover>0 and self.followOffset-recover or 0
+        self.actorOrigin = self:screenOrigin() + step + recover
         self.distance = self.distance + step
-        -- 空场推进只增加关卡里程，角色保持当前屏幕位置。
-        self.actorOrigin = self:screenOrigin() + step
         if self._walkLeft then self._walkLeft=self._walkLeft-dt end
     end
 
@@ -1005,6 +1045,22 @@ local function monsterTurn(self, m)
     end
 end
 
+-- 只补前排让出的空间。未走完的距离挂在当前前排，死亡、换波时自然失效。
+local function followKnockback(self,front,previous,dt,forcedMove)
+    if not front or front.wx<=previous or forcedMove or self.casting then return end
+    local core=self.core
+    local art=core.heroGear and core.heroGear.art
+    if core.player.hp<=0 or core.player.campaignPush or (art and art.motion)
+        or (core.abyssStun or 0)>core.time or (core.riftStun or 0)>core.time then return end
+    local space=front.wx-self.distance-math.min(front.stopGap,RULES.engageGap)
+    if space<=0 then return end
+    local step=math.min(front.wx-previous,space,heroWalkStep(core,dt))
+    if step<=0 then return end
+    front.followFrom=previous+step
+    self.distance=self.distance+step
+    self.followOffset=math.max(0,math.min(self:playerScreenOffset(),(self.followOffset or 0)+step))
+end
+
 local function readyFirst(a,b)
     if a.rt.readySince ~= b.rt.readySince then return a.rt.readySince < b.rt.readySince end
     return a.slot < b.slot
@@ -1012,7 +1068,7 @@ end
 
 --- 交战态：主角与怪物同时各自按 CD 出手；技能到点即放（秒制 CD），
 --- 施法动画仅暂停主角自己的走位/普攻，怪物照常逼近与攻击。
-function M:updateCombat(dt)
+function M:updateCombat(dt,forcedMove)
     local core = self.core
     if not core.monsters or #core.monsters == 0 then return end
     local hasMelee = false
@@ -1027,6 +1083,7 @@ function M:updateCombat(dt)
     local frontRanged = not hasMelee and frontMonster
     local frontX = frontMonster and frontMonster.rt.wx
 
+    local previousFront,front=math.huge,nil
     -- 1) 怪物向主角逼近，直到进入各自射程（远程停在较远处，近战贴身）
     for _, m in ipairs(core.monsters) do
         if m.alive and m.rt then
@@ -1034,6 +1091,8 @@ function M:updateCombat(dt)
             if m.seal or m.energyDownTo or m.petWeakTo then EnemyEffects.update(m,core.time) end
             local stop = m.rt.ranged and m ~= frontRanged and RULES.rangedStopGap or RULES.engageGap
             stop=m.rt.reach or stop*(m.rt.bodyScale or 1)
+            if m.rt.openingLine and m.campaignPush and m.campaignPush.left>0
+                and m.rt.wx<=self.distance+stop+1 then m.rt.linePushed=true end
             local pushed=m.guardMoving or m.campaign and require("hero_campaign_combat").move(self,m,dt)
             m.rt.stopGap = stop
             if not pushed and (m.heroStun or 0)<=core.time and (m.rt.wx - self.distance > stop or not canReach(m.rt,self.distance)) then
@@ -1043,8 +1102,16 @@ function M:updateCombat(dt)
                 end
                 m.rt.walkAcc = m.rt.walkAcc + dt
             end
+            -- 用同一批存活且已入场的怪比较前后位置，群攻不能按命中只数累加。
+            if not m.rt.entering then
+                previousFront=math.min(previousFront,m.rt.followFrom or m.rt.wx)
+                if not front or m.rt.wx<front.wx then front=m.rt end
+            end
+            m.rt.followFrom=m.rt.wx
+            if m.rt.linePushed and not pushed and m.rt.wx<=self.distance+stop then m.rt.linePushed=nil end
         end
     end
+    followKnockback(self,front,previousFront,dt,forcedMove)
 
     -- 先推进车道。后排即使已经走到逻辑距离，也要等画面真正进入攻击范围。
     self:updateSwordTargetLanes(dt)
@@ -1083,7 +1150,7 @@ function M:updateCombat(dt)
             if not core.pendingCast then
                 local target, trel = self:frontMonster()
                 if target then
-                    -- 刷波后在原地迎敌，避免角色随战斗倍速突然冲刺。
+                    -- 普攻射程独立于击退跟进，刷波后仍原地迎敌。
                     if trel <= RULES.swordAttack.range then
                         self.playerAtkTimer = math.max(0,self.playerAtkTimer - dt)
                         if self.playerAtkTimer <= 0 and (not self.command or require("hero_battle_key").consume(self,target)) then

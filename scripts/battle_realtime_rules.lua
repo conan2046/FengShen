@@ -84,8 +84,9 @@ M.monsterAtkJitter = { min = 0.85, max = 1.25 }
 -- ---------------------------------------------------------------
 --- 主角行走基准速度（逻辑像素/秒），属性速度按 speedWalk 规则加成。
 M.heroWalkSpeed = 240
--- 固定镜头下的主角活动范围（相对初始站位，逻辑像素）。
-M.heroScreenMin, M.heroScreenMax = -120, 180
+-- 540 宽截图的横向跟镜框 x=82..432，换算为相对主角初始中心 x=260 的逻辑坐标。
+M.cameraLeft, M.cameraRight = 82*2-260, 432*2-260
+M.heroScreenMin = -120  -- 单次受击的后退保护，跟镜另算。
 --- 御剑在主角活动区内缓慢巡游；战斗弹体与表现共用同一偏移。
 function M.heroHoverOffset(time)
     return -50 + 95 * math.sin((time or 0) * 0.8)
@@ -97,10 +98,10 @@ end
 M.monsterWalkSpeed = 70
 --- 受伤击退真实世界位置；短间隔内连续命中不重复叠加位移。
 M.hitKnockback = { monster=40, player=28, repeatInterval=0.18 }
--- 背景所有层以固定速度滚动，与角色位移、攻击和击退无关。
+-- 赶路时匀速滚动，交战时只叠加镜头实际移动的距离。
 M.backgroundScrollSpeed = 72
-function M.backgroundOffset(elapsed, tile)
-    return (math.max(0, elapsed or 0) * M.backgroundScrollSpeed) % tile
+function M.backgroundOffset(elapsed, tile, cameraTravel)
+    return (math.max(0, elapsed or 0) * M.backgroundScrollSpeed + (cameraTravel or 0)) % tile
 end
 --- Boss 移速折算。
 M.monsterWalkSpeedByTier = { boss = 0.7 }
