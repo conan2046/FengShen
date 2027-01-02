@@ -44,6 +44,11 @@ local T = {}
 T.equipmentProgression = GD.Equipment.enabled
 
 -- 此处是即时制独立怪潮规则，回合制和极限试炼保留原出怪。
+function T.UsesRoomFormation(layer,session,tier)
+    local plan=session and session.plan
+    return plan and plan.combat and not plan.bossRoom and layer<RULES.roomCrowd.firstLayer
+end
+
 function T.WaveTargetCount(layer, session, tier)
     local room=RULES.roomCrowd
     if session and not session.plan.bossRoom and tier=='normal' and layer>=room.firstLayer then
@@ -79,6 +84,20 @@ function T.ConfigureWave(battle, monsters)
     end
     local original=#monsters
     if original==0 then return end
+    if T.UsesRoomFormation(battle.layer,battle.heroGear,battle.waveType) then
+        -- 前期以房间已抽出的角色为准，封神波次只提供外观。每个槽位独立结算。
+        local room=battle.heroGear.combatRoom
+        room.sourceFormation=true
+        local n=#room.roles
+        assert(n>0,"主线房间缺少怪物")
+        while #monsters>n do table.remove(monsters) end
+        for i=original+1,n do
+            local source=monsters[(i-1)%original+1]
+            monsters[i]=battle:makeMonster(source.tid,battle.wave,source.tier,i)
+        end
+        campaign.populate(battle,monsters)
+        return
+    end
     local target,room=T.WaveTargetCount(battle.layer,battle.heroGear,battle.waveType)
     if battle.waveType=='normal' then
         while #monsters>target do table.remove(monsters) end

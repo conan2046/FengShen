@@ -217,8 +217,14 @@ return function(M, ctx)
             local target = ctx.battle.heroGear and ctx.battle.heroGear.plan.bossRoom and original
                 or ctx.battle.data.WaveTargetCount and ctx.battle.data.WaveTargetCount(ctx.battle.layer,session,def.type) or original
             local total = original == 0 and 0 or (def.type == 'normal' and target or math.max(original,target))
+            local data=ctx.battle.data
+            local source=data.UsesRoomFormation and data.UsesRoomFormation(ctx.battle.layer,session,def.type)
+            if source then
+                local roles=require("hero_campaign_combat").formation(ctx.battle,nextWave,def.type)
+                total=#roles
+            end
             for slot = offset+1, offset+total do
-                local tier = slot <= original and def.type or 'normal'
+                local tier = (source or slot <= original) and def.type or 'normal'
                 local src = pickSpineSrc(tier, slot, nextWave, ctx.battle.layer)
                 if api.spineUsable(src) then warm.pending[#warm.pending+1] = src end
             end

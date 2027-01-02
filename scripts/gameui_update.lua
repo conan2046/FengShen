@@ -1,6 +1,7 @@
 -- 每帧更新与同帧刷新合并。由 gameui 统一装配。
 local UI = require("urhox-libs/UI")
 local HeroHome = require("hero_home")
+local BattleKey = require("hero_battle_key")
 local GD = require("gamedata")
 local ConfigPack = require("hero_config_pack")
 local CloudSave = require("cloudsave")
@@ -104,7 +105,7 @@ return function(M, ctx)
         return battleInFront(M.MainPageCovered(),M.BattlePanelOpen())
     end
 
-    -- 普通房和首领待战共用一次缺石提示。其他窗口占用时等返回征战再弹。
+    -- 手动和自动共用缺石提示。其他窗口占用时等返回征战再弹。
     local function syncEnergyPause(rt,paused,occupied)
         local root=ctx.view.root
         local wasPaused=rt.autoEnergyPaused
@@ -126,7 +127,7 @@ return function(M, ctx)
         if rt.energyPrompted or occupied or root.heroItemAccess or root.heroItemDetail
             or ctx.view.pendingBattleRewards or not M.CanShowDrops() then return end
         local id=require("hero_resources_config").rules.energyItemId
-        local need=require("hero_auto").energyCost(GD.main.heroResources.gear)
+        local need=BattleKey.need(GD.main.heroResources)
         local overlay=require("hero_item_access_ui").show(id,need,{
             needColor="#C92318",footer="封神石不足，无法继续战斗！"})
         if overlay then
@@ -287,12 +288,12 @@ return function(M, ctx)
             local realtime = M.rt
             local previousDistance = realtime.distance or 0
             local st=M.UsesHeroGear() and GD.main.heroResources
-            local auto=require("hero_auto")
-            local shortage=st and ctx.battle.heroGear and auto.enabled(st.gear) and not auto.canPay(st)
-            local paused=shortage and realtime.state=="advance" and not ctx.battle.heroGear.plan.bossRoom
-                and #ctx.battle.heroGear.queue==0
+            local controlled=st and ctx.battle.heroGear and realtime.command
+            local paused=controlled and BattleKey.paused(realtime,st,
+                not battleInFront(covered,occupied) or ctx.view.manualEquipFlight or ctx.view.root.heroUnlockNotice)
+            local shortage=controlled and controlled.short
             -- 首领待战仍须处理自动挑战和回刷，不能跳过 onBossReady。
-            if paused or (shortage and realtime.state=="bossReady") then
+            if shortage and (paused or realtime.state=="bossReady") then
                 require("hero_skill_battle").tickPausedCooldowns(ctx.battle,dt * ctx.gameSpeed)
             end
             if not paused then
@@ -301,7 +302,7 @@ return function(M, ctx)
                 GD.WithCombatSaveBatch(ctx.battle.run, realtime.Update, realtime, dt * ctx.gameSpeed)
             end
             if M.rt == realtime then
-                local stopped=paused or (shortage and realtime.state=="bossReady") or false
+                local stopped=shortage and (paused or realtime.state=="bossReady") or false
                 syncEnergyPause(realtime,stopped,occupied)
                 -- 交战追赶、波间推进和过关冲刺都按实际位移驱动跑步；施法停步时保持静止。
                 realtime._playerMoving = (realtime.distance or 0) > previousDistance + 0.001
@@ -432,7 +433,16 @@ return function(M, ctx)
         end
         if ctx.view.roomProgress then ctx.view.roomProgress:sync(M.rt) end
         if not queue and ctx.view.compactHome and ctx.view.syncHome then ctx.view.syncHome() end
-        require("hero_guide").update(M,ctx,dt)
+        local guide=require("hero_guide")
+        guide.update(M,ctx,dt)
+        if ctx.view.syncBattleKey then
+            local show=ctx.pageShown=="battle" and M.rt and M.rt.command and M.UsesHeroGear()
+                and not HeroHome.menuActive() or false
+            ctx.view.syncBattleKey(M.rt,GD.main and GD.main.heroResources,show,
+                show and BattleKey.teaching(GD.main.heroResources) and not guide.active()
+                and not M.EquipmentUI.ComparingDrop() and M.CanShowDrops(),dt)
+        end
+
         -- 穿戴与被动已即时生效。连续自动穿戴结束后再用最新状态刷新装备格和战力横幅。
         local reserved=false
         if not equipped then

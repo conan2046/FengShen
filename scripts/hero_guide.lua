@@ -293,6 +293,9 @@ local function taskRoute(task)
         return M.request(4,{"hero_task","先清完本关小怪，再挑战上方首领"})
     end
     if id==1 then
+        if session and task.guideKind~=9 and not require("hero_auto").enabled(session.main.heroResources.gear) then
+            return M.request(1)
+        end
         local line=task.guideKind==9 and "在装备对比中分解不需要的装备" or
             task.guideKind==7 and "继续征战，施放神通会消耗封神石" or
             task.guideKind==2 and "击败敌人积累修为，提升角色等级" or "征战自动施法，击败敌人推进任务"
@@ -373,7 +376,7 @@ local function locate(s,id,row,i,ctx)
     local line=row[i+1]
     if not key then return end
     if key=="hero_boss_entry" and require("hero_compare").pending() then return end
-    if (key=="hero_task" or key=="battle_skill_slot_*" or key=="hero_boss_entry"
+    if (key=="hero_task" or key=="tab_battle" or key=="battle_skill_slot_*" or key=="hero_boss_entry"
         or key=="hero_world" or key=="hero_auto" or key=="hero_advance" or key=="hero_slot_wing")
         and ctx.pageShown~="battle" then return end
     local host=hostFor(s,ctx,row,i)

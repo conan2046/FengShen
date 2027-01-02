@@ -30,7 +30,7 @@ M.bosses=bosses
 for stage,id in ipairs(bosses) do
     add(id,boss,require("hero_campaign").label(stage).." 首领已现身，点击挑战")
 end
-add(101,task,"征战自动进行，完成主线后点此领奖")
+add(101,"tab_battle","点击出战，遇敌后点击攻击")
 add(104,"battle_skill_slot_*","神通会自动施放，点此查看招式")
 add(901,task,"跟随主线征战，任务完成后点此领奖")
 add(903,task,"继续征战，升到2级后领取奖励")
@@ -176,7 +176,7 @@ end
 
 -- 主动点击只在本次界面有效，重复查看不受一次性引导影响。
 M.manual={
-    [1]={"hero_task","自动征战中，施法与斩妖可推进任务"},
+    [1]={"tab_battle","出战后点击攻击，消耗封神石斩妖"},
     [2]={realm,"查看进阶任务和境界奖励"},[3]={world,"查看天命等级与提升条件"},
     [4]={boss,"点击挑战首领，通关后继续征战"},
     [5]={adv,"选择已开放的历练"},[6]={"hero_slot_wing","前往培养羽翼"},

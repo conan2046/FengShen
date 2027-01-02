@@ -45,21 +45,31 @@ local function roomRow(core,plan)
     return adjusted
 end
 
+-- 预热和正式生成共用同一房间种子，不消费战斗、装备的随机序列。
+function M.formation(core,wave,tier)
+    local plan=core.heroGear.plan
+    local row=plan.combat[plan.bossRoom and #plan.combat or wave]
+    local pool=row[plan.bossRoom and 7 or tier=="elite" and 6 or 5]
+    if #pool==0 then pool=#row[5]>0 and row[5] or row[6] end
+    local rng=require("hero_random")(((core.seed or 1)+wave+core.layer*101)%0xffffffff+1)
+    local ids=choose(pool,rng,1)[2]
+    local group=ids[rng:nextInt(#ids)+1]
+    local roles,positions={},{}
+    for _,entry in ipairs(cfg.groups[group].spawns) do
+        local count=entry[1]+rng:nextInt(entry[2]-entry[1]+1)
+        for i=1,count do
+            roles[#roles+1]=choose(entry[3],rng,2)[1]
+            if entry[4] then positions[#roles]={point=entry[4],fraction=(i-1)/count} end
+        end
+    end
+    return roles,group,positions
+end
+
 function M.room(core)
     local h=core.heroGear
     local row=roomRow(core,h.plan)
-    local pool=row[h.plan.bossRoom and 7 or core.waveType=="elite" and 6 or 5]
-    if #pool==0 then pool=#row[5]>0 and row[5] or row[6] end
-    local rng=require("hero_random")(((core.seed or 1)+core.wave+core.layer*101)%0xffffffff+1)
-    local ids=choose(pool,rng,1)[2]
-    local group=ids[rng:nextInt(#ids)+1]
-    local r={row=row,group=group,roles={},panels={},deadline=row[4]>0 and core.time+row[4] or nil}
-    for _,entry in ipairs(cfg.groups[group].spawns) do
-        for _=1,entry[1]+rng:nextInt(entry[2]-entry[1]+1) do
-            r.roles[#r.roles+1]=choose(entry[3],rng,2)[1]
-        end
-    end
-    h.combatRoom=r
+    local roles,group,positions=M.formation(core,core.wave,core.waveType)
+    h.combatRoom={row=row,group=group,roles=roles,positions=positions,panels={},deadline=row[4]>0 and core.time+row[4] or nil}
 end
 
 function M.profile(row,id)

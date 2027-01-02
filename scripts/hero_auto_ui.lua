@@ -115,6 +115,10 @@ function M.open(opt)
     end
     local function save(on)
         if not curtain then return end
+        if on and require("hero_battle_key").teaching(GD.main.heroResources) then
+            opt.notify("先手动攻击，完成消耗3个封神石的教学","info")
+            return
+        end
         ---@type table<string,number>
         local settings={}
         for key,value in pairs(a) do settings[key]=value end
@@ -350,7 +354,7 @@ function M.open(opt)
         local modal=S.titledCard(mask,cx,cy,522,290,nil,"提示","auto_stop_close",function()mask:Destroy()end,56)
         opt.bindPressFeedback(modal:FindById("auto_stop_close"),nil,1.05)
         word(modal,"确定要关闭自动模式吗？",261,88,470,50,28)
-        word(modal,"关闭后，自动换装、挑战和领奖将暂停。",261,142,482,44,23,ink)
+        word(modal,"改为手动攻击，暂停自动换装、挑战和领奖。",261,142,482,44,21,ink)
         btn(modal,"auto_stop_back","取消",145,222,true,function()mask:Destroy()end)
         btn(modal,"auto_stop_ok","确定",377,222,false,function()mask:Destroy();save(false)end)
     end

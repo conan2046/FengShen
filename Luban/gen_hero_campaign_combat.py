@@ -63,6 +63,9 @@ def snapshot(resources):
             seq.append([*scales, r["warTime"], *pools, r["initAtrs"], r["initPass"]])
         stages.append([i, child, boss, seq])
 
+    # 前七关按原出生点分队。不能用列表序号推断位置，10001 只有 1、3 号点。
+    opening_groups = {gid for stage in stages[:7] for room in stage[3][:-1]
+                      for _, ids in room[4] + room[5] for gid in ids}
     group_rows, roles = [], set()
     for r in rows("warMonsterGroup"):
         if r["id"] not in groups:
@@ -72,6 +75,9 @@ def snapshot(resources):
             require(kind == 0 and len(choices) % 3 == 0, r)
             pool = [[rid, weight] for rid, weight in zip(choices[::3], choices[2::3])]
             spawns.append([*amount, pool])
+            if r["id"] in opening_groups:
+                require(len(pos) == 1 and pos[0] in (1, 2, 3), r)
+                spawns[-1].append(pos[0])
             roles.update(choices[::3])
         group_rows.append([r["id"], spawns])
     require(len(group_rows) == len(groups), "怪组存在多条分支")

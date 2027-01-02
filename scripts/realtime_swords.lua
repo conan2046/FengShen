@@ -59,7 +59,10 @@ local function launch(s,volley,index,target,sideAngle)
     local len=math.max(1,math.sqrt(dx*dx+dy*dy))
     local cx,cy
     local angle=sideAngle or Trajectory.Angle(index,cfg.count,core.rng:float(),cfg.angle)
-    if sideAngle then
+    if cfg.line then
+        -- 剑尖到队首时转为水平，贯穿同路，不能从相邻队列抄近路。
+        cx,cy=x0+dx*.45,ty
+    elseif sideAngle then
         -- 侧剑按车道顺序展开，避免近处或同一首领身上的多根弧线被裁到相同角度。
         cx=x0+dx*.5
         cy=y0+math.tan(sideAngle)*dx*.5
@@ -77,7 +80,7 @@ local function launch(s,volley,index,target,sideAngle)
     local flightDuration=cfg.duration/math.max(0.25,impactAt)
     s.serial=s.serial+1
     s.active[#s.active+1]={id=s.serial,index=index,volley=volley,target=target,side=sideAngle~=nil,
-        x=x0,y=y0,x0=x0,y0=y0,cx=cx,hitTargets={},hitCount=0,
+        x=x0,y=y0,x0=x0,y0=y0,cx=cx,hitTargets={},hitCount=0,row=cfg.line and target.rt.crowdRow,
         cy=cy,tx=tx,ty=ty,time=0,angle=0,duration=flightDuration}
     return s.active[#s.active]
 end
@@ -96,7 +99,8 @@ local function spawn(s,volley,index)
     ---@type any[]
     local choices={}
     for _,m in ipairs(core.monsters or {}) do
-        if m.alive and m.rt and (m.rt.laneWorldX or (m.rt.wx+rt.rules.visualCenterOffset))-rt.distance<=cfg.range then
+        if m.alive and m.rt and not (m.rt.openingLine and m.rt.entering)
+            and (m.rt.laneWorldX or (m.rt.wx+rt.rules.visualCenterOffset))-rt.distance<=cfg.range then
             choices[#choices+1]=m
         end
     end
@@ -112,6 +116,13 @@ local function spawn(s,volley,index)
         unassigned=choices
     end
     local target=unassigned[core.rng:range(1,#unassigned)] --[[@as any]]
+    if cfg.line then
+        for _,m in ipairs(choices) do
+            if m.rt.crowdRow==target.rt.crowdRow and (m.rt.laneWorldX or m.rt.wx)<(target.rt.laneWorldX or target.rt.wx) then
+                target=m
+            end
+        end
+    end
     local others
     local skillId=volley.art and volley.art.s.id or volley.visualSkill
     if skillId then
@@ -147,6 +158,7 @@ local function flyOut(p,dt)
     if not p.continue then
         p.continue=true
         p.vx,p.vy=currentVelocity(p)
+        if p.volley.cfg.line then p.vx,p.vy=p.volley.cfg.line.speed,0 end
         p.follow=0
     end
     p.follow=p.follow+dt
@@ -217,7 +229,8 @@ function M.Update(s,dt,onHit)
             if best and not p.target.rt.entering then hit=p.target end
         else
             for _,m in ipairs(core.monsters or {}) do
-                if m.alive and m.rt and not m.rt.entering and not p.hitTargets[m] then
+                if m.alive and m.rt and not m.rt.entering and not p.hitTargets[m]
+                    and (not cfg.line or m.rt.crowdRow==p.row) then
                     local mx=m.rt.laneWorldX or (m.rt.wx+rt.rules.visualCenterOffset)
                     local t=crossing(oldx,oldy,p.x,p.y,mx,m.rt.laneTargetY or -40,cfg.hitRadius*(m.rt.bodyScale or 1))
                     if t and (not best or t<best) then hit,best=m,t end
@@ -231,6 +244,10 @@ function M.Update(s,dt,onHit)
             if cfg.pierce~=nil and p.hitCount<=cfg.pierce then
                 p.x=oldx+dx*best;p.y=oldy+dy*best
                 p.vx,p.vy=currentVelocity(p)
+                if cfg.line then
+                    p.y=hit.rt.laneTargetY
+                    p.vx,p.vy=cfg.line.speed,0
+                end
                 p.continue=true;p.follow=p.follow or 0
             else
                 table.remove(s.active,i)

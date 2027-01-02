@@ -63,6 +63,7 @@ local EnemyEffects = require("hero_enemy_effects")
 ---@field casting boolean 本帧是否处于技能施法动画
 ---@field _waveCount integer 当前层总波数
 ---@field _nextWaveTrigger number 下一波的触发里程
+---@field _walkLeft? number 前七关普通、精英房行进剩余战斗秒
 ---@field _pendingWaveSpawn boolean 进入 combat 后待刷波
 ---@field _cdSnap table<integer, number> 上一帧各槽 cdLeft 快照
 ---@field _cdExpire table<integer, number> 槽位 → 冷却到期时刻（core.time 秒制）
@@ -217,8 +218,19 @@ function M:Begin(boss)
     self.casting = false
     -- 当前层总波数（theme 依赖 core.layer）。第一波点从起步距离起算。
     self:beginStage(boss)
-    print(string.format("[RT] Begin layer=%d waveCount=%d firstTrigger=%.0f secondPerRound=%.2f",
-        core.layer, self._waveCount, self._nextWaveTrigger, RULES.secondPerRound))
+    print(string.format("[RT] Begin layer=%d waveCount=%d firstTrigger=%s secondPerRound=%.2f",
+        core.layer, self._waveCount, self._walkLeft and self._walkLeft.."s" or self._nextWaveTrigger, RULES.secondPerRound))
+end
+
+local function scheduleEncounter(rt,initial)
+    local core=rt.core
+    local plan=core.heroGear and core.heroGear.plan
+    rt._nextWaveTrigger=rt.distance+(initial and RULES.baseStage or RULES.perWave)
+    rt._walkLeft=nil
+    if plan and plan.combat and not plan.bossRoom and core.layer<RULES.roomCrowd.firstLayer then
+        local rule=RULES.openingRoom
+        rt._walkLeft=rule.walk+(initial and core.wave==0 and rule.departure or 0)
+    end
 end
 
 --- 一层（一段路）的开始：解析波数、把波次归零，第一波触发点放在前方一段距离处。
@@ -238,7 +250,7 @@ function M:beginStage(boss)
     core.waveType = ""
     if core.heroGear and completed==self._waveCount then self.state="bossReady" end
     -- 起步先空跑一段，营造「已经在推进」再遇到第一波
-    self._nextWaveTrigger = self.distance + RULES.baseStage
+    scheduleEncounter(self,true)
     self:emit("onLayerBegin", core.layer, self._waveCount)
 end
 
@@ -256,7 +268,7 @@ function M:farmBeforeBoss()
     assert(completed==self._waveCount,"首领待战房间进度不符")
     core.heroGear.farming=true
     core.wave=completed-1
-    self._nextWaveTrigger=self.distance+RULES.perWave
+    scheduleEncounter(self,false)
     self.state="advance"
     return true
 end
@@ -286,6 +298,10 @@ function M:spawnCurrentWave(first)
     local base = self.distance + RULES.spawnAhead
     local tier = core.waveType
     local group = core.heroGear and core.heroGear.crowd
+    local room=core.heroGear and core.heroGear.combatRoom
+    local line=room and room.sourceFormation and RULES.openingLine
+    local entry=line and core.layer<RULES.roomCrowd.firstLayer and RULES.openingRoom
+    local lanes=line and math.ceil(#mons/line.depth)
     local formation = self.riftFormation or group and group.rules or RULES.crowd
     local columns = math.ceil((#mons-(first or 1)+1)/formation.rows)
     local rates = (group or self.riftFormation) and RULES.roomSpeedRates(formation,core.crowdRng)
@@ -305,6 +321,20 @@ function M:spawnCurrentWave(first)
         local groundOffset = crowd and (RULES.crowd.frontOffset-row*RULES.crowd.rowSpacing+jitterY) or 0
         local ahead = base + (crowd and column*formation.columnSpacing
             or (i-1)*RULES.monsterStride)
+        local start,seconds
+        if entry then
+            local pos=room.positions[slot]
+            local point=entry.points[pos.point]
+            start=entry.edge+point[1]-entry.points[1][1]+point[2]*pos.fraction
+            seconds=point[3]
+        end
+        if line then
+            row=(i-1)%lanes
+            column=math.floor((i-1)/lanes)
+            groundOffset=-row*line.laneGap
+            ahead=self.distance+line.start+column*line.spacing+row*28
+            jitterX=0
+        end
         -- 怪物 AI 独立 CD 通道：刷出时随机固化「个体抖动」，此后该怪的出手
         -- 周期 = RULES.monsterAtkCadence(tier, 自身 spd, 抖动)，只随自身属性
         -- 变化；首次出手仍错峰，避免整波同帧齐射。atkCd 一旦算定便不再从
@@ -326,14 +356,16 @@ function M:spawnCurrentWave(first)
             ranged = mon.ranged == true,
             walkSpeed = RULES.monsterWalkFor(monTier)*speedRate,
             spawnDt = 0.0,
-            entryStart = rates and formation.entryStart+(column*formation.columnSpacing+jitterX)*formation.farScale,
-            entrySeconds = rates and (self.reinforceOffset and formation.reinforceSeconds or formation.entrySeconds)/speedRate,
+            entryStart = start or rates and formation.entryStart+(column*formation.columnSpacing+jitterX)*formation.farScale,
+            entrySeconds = seconds or rates and (self.reinforceOffset and formation.reinforceSeconds or formation.entrySeconds)/speedRate,
+            entryVisibleAt = entry and entry.visibleAt or rates and formation.visibleAt,
             walkAcc = 0.0,
             crowdRow = row,
             isCrowd = crowd,
             -- 同一高度的前后排在射程内错开，最后一排最多站在射程边界。
-            contactInset = crowd and (columns-1-column)*RULES.crowd.contactStagger or nil,
-            crowdSpacing = crowd and formation.columnSpacing*0.65 or nil,
+            contactInset = not line and crowd and (columns-1-column)*RULES.crowd.contactStagger or nil,
+            crowdSpacing = line and line.spacing or crowd and formation.columnSpacing*0.65 or nil,
+            openingLine = line,
             crowdOffsetX = jitterX,
             laneGroundOffset = groundOffset,
             laneTargetY = -40+groundOffset,
@@ -342,7 +374,7 @@ function M:spawnCurrentWave(first)
     if core.riftGuard or core.heroGear and core.heroGear.combatRoom then
         for i=first or 1,#mons do require("hero_campaign_combat").setup(mons[i]) end
     end
-    if rates then self:updateSwordTargetLanes(0) end
+    if rates or entry then self:updateSwordTargetLanes(0) end
     if first then return end -- 只初始化增援，保留同一战场原有单位的血量、位置和冷却。
     self:emit("onWaveBegin", core.wave, tier, mons)
     print(string.format("[RT] spawn layer=%d wave=%d/%d tier=%s count=%d atD=%.0f",
@@ -374,10 +406,10 @@ function M:waveCleared()
 end
 
 --- 主角向前最近的一只存活怪（相对距离最小），供出手目标选择。
-function M:frontMonster()
+function M:frontMonster(includeEntering)
     local best, bestRel = nil, math.huge
     for _, m in ipairs(self.core.monsters or {}) do
-        if m.alive and m.rt then
+        if m.alive and m.rt and (includeEntering or not (m.rt.openingLine and m.rt.entering)) then
             local rel = m.rt.wx - self.distance
             if rel < bestRel then bestRel, best = rel, m end
         end
@@ -409,7 +441,7 @@ function M:updateSwordTargetLanes(dt)
             rel=RULES.engageGap+(rel-RULES.engageGap)*formation.farScale
         end
         local desired=math.max(40,rel+RULES.visualCenterOffset)
-        local spacing=m.rt.isCrowd and m.rt.crowdSpacing
+        local spacing=(m.rt.isCrowd or m.rt.openingLine) and m.rt.crowdSpacing
             or ((previousWidth[row] or width)+width)*0.52
         if m.rt.contactInset then
             -- 靠近时逐渐收掉随机偏移和排距，前排不能把后排顶在射程外。
@@ -435,8 +467,8 @@ function M:updateSwordTargetLanes(dt)
             step=math.max(-maxStep,math.min(maxStep,desired-current))
         end
         m.rt.laneRel=current+step
-        if formation and m.rt.entering~=false then
-            m.rt.entering=m.rt.laneRel>formation.visibleAt and m.rt.spawnDt<m.rt.entrySeconds
+        if m.rt.entryVisibleAt and m.rt.entering~=false then
+            m.rt.entering=m.rt.laneRel>m.rt.entryVisibleAt and m.rt.spawnDt<m.rt.entrySeconds
         end
         m.rt.laneWorldX=origin+m.rt.laneRel
         previous[row],previousWidth[row]=desired,width
@@ -458,6 +490,10 @@ function M:strike(attacker, target, attackerIsPlayer, isComboAttack)
         if core.heroGear and not isComboAttack then skill=HeroSkills.begin(core,basicBlocked) end
         if basicBlocked and not skill then return false end
         local volley=Swords.Begin(self.swords)
+        if not skill and target.rt.openingLine then
+            volley.cfg.line=target.rt.openingLine
+            volley.cfg.pierce=volley.cfg.line.depth-1
+        end
         volley.art=skill
         volley.isComboAttack=isComboAttack==true
         -- 选定神通后再通知表现层，沿用本次齐射的实际前摇。
@@ -590,8 +626,10 @@ function M:swordHit(projectile, target)
     local damage=math.floor(full*projectile.index/count)-math.floor(full*(projectile.index-1)/count)
     if damage<=0 then return end
     if result.crit then core:emit('onCritical',core.player,target,damage) end
+    if volley.cfg.line then target.lineHit=projectile end
     core:applyDamage(target,damage,GD.TXT('attack_normal'),true,nil,result.crit==true,
         core.invasion and {kind="HurtAttack",element="Phy"} or nil)
+    target.lineHit=nil
     core:emit('onAttackImpact',core.player,target,result.crit)
     core:healFromDamage(damage,stats,0)
     if not volley.triggered then
@@ -799,7 +837,7 @@ function M:Update(dt)
     if not dt or dt <= 0 then return end
     if not self.core.heroGear then return self:updateStep(dt) end
     local gear=require("hero_gear_battle")
-    if not gear.flush(self.core) then return end
+    if not gear.flush(self.core,self.swords.active) then return end
     if self.state=="recovering" then
         -- 结算成功再回原波，避免丢失回刷击杀或重复发放奖励。
         GD.session.stalledRoom=nil
@@ -818,7 +856,7 @@ function M:Update(dt)
         return
     end
     self:updateStep(dt)
-    gear.flush(self.core)
+    gear.flush(self.core,self.swords.active)
 end
 
 function M:updateStep(dt)
@@ -930,11 +968,14 @@ function M:updateAdvance(dt)
         self.distance = self.distance + step
         -- 空场推进只增加关卡里程，角色保持当前屏幕位置。
         self.actorOrigin = self:screenOrigin() + step
+        if self._walkLeft then self._walkLeft=self._walkLeft-dt end
     end
 
     -- advance 态永远只在中途遭遇「还有一波」；最后一波清完直接走 stageClear，
     -- 不会再回到 advance，因此这里无需处理 wave>=waveCount 的分支。
-    if self.distance >= self._nextWaveTrigger and core.wave < self._waveCount then
+    local arrived=self.distance>=self._nextWaveTrigger
+    if self._walkLeft then arrived=self._walkLeft<=1e-6 end
+    if arrived and core.wave < self._waveCount then
         self.state = "combat"
         self._pendingWaveSpawn = true
     end
@@ -944,7 +985,7 @@ end
 local function canReach(rt, distance)
     local limit = distance + rt.stopGap + 1
     if rt.wx > limit or rt.entering then return false end
-    return not rt.contactInset or (rt.laneWorldX and rt.laneWorldX - RULES.visualCenterOffset <= limit)
+    return not (rt.contactInset or rt.openingLine) or (rt.laneWorldX and rt.laneWorldX - RULES.visualCenterOffset <= limit)
 end
 
 local function monsterTurn(self, m)
@@ -982,7 +1023,7 @@ function M:updateCombat(dt)
         end
     end
     -- 只剩远程怪时，由最近的一只继续靠近，保证站定的主角始终有机会普攻。
-    local frontMonster = self:frontMonster()
+    local frontMonster = self:frontMonster(true)
     local frontRanged = not hasMelee and frontMonster
     local frontX = frontMonster and frontMonster.rt.wx
 
@@ -1044,12 +1085,13 @@ function M:updateCombat(dt)
                 if target then
                     -- 刷波后在原地迎敌，避免角色随战斗倍速突然冲刺。
                     if trel <= RULES.swordAttack.range then
-                        self.playerAtkTimer = self.playerAtkTimer - dt
-                        if self.playerAtkTimer <= 0 then
+                        self.playerAtkTimer = math.max(0,self.playerAtkTimer - dt)
+                        if self.playerAtkTimer <= 0 and (not self.command or require("hero_battle_key").consume(self,target)) then
                             local cast=self:strike(ps, target, true)
                             if cast~=false then
                                 self.playerAtkTimer = RULES.playerAtkBaseSec / playerAtkRate(core:playerStats().spd)
                                     / math.max(.1,HeroSkills.rate(core,cast and cast.s.id))
+                                if self.command then self.command.duration=self.playerAtkTimer end
                                 if core.invasion then self.invasionBasic=self.playerAtkTimer end
                             end
                         end
@@ -1162,9 +1204,9 @@ function M:finishWave()
     else
         -- 还有下一波：继续向前推进，设新触发点
         self.state = "advance"
-        self._nextWaveTrigger = self.distance + RULES.perWave
-        print(string.format("[RT] wave %d cleared at t=%.1fs, advance to %.0f (layer %d)",
-            cleared, core.time, self._nextWaveTrigger, core.layer))
+        scheduleEncounter(self,false)
+        print(string.format("[RT] wave %d cleared at t=%.1fs, nextTrigger=%s (layer %d)",
+            cleared, core.time, self._walkLeft and self._walkLeft.."s" or self._nextWaveTrigger, core.layer))
     end
 end
 
@@ -1199,8 +1241,8 @@ function M:updateStageClear(dt)
         core.state = "fighting"
         self.state = "advance"
         self:beginStage()
-        print(string.format("[RT] LAYER-> %d waveCount=%d trigger=%.0f",
-            core.layer, self._waveCount, self._nextWaveTrigger))
+        print(string.format("[RT] LAYER-> %d waveCount=%d trigger=%s",
+            core.layer, self._waveCount, self._walkLeft and self._walkLeft.."s" or self._nextWaveTrigger))
     end
 end
 

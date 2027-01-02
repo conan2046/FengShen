@@ -156,7 +156,7 @@ local function wallet(root,go,bindPressFeedback)
     return function(state)
         for id,w in pairs(fields) do
             local amount=tonumber(Resources.balance(state,id))
-            set(w,GD.fmtNum(amount),16)
+            set(w,id==rules.energyItemId and require("hero_battle_key").format(amount) or GD.fmtNum(amount),16)
         end
     end
 end

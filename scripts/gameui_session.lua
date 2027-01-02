@@ -96,6 +96,9 @@ return function(M, ctx)
                 ctx.common.gameToast(message, { duration = 1.6 })
             end
             M.rt:Begin()
+            if M.UsesHeroGear() and ctx.battle.heroGear and not ctx.battle.run.riftPanel then
+                require("hero_battle_key").bind(M.rt,GD.main.heroResources)
+            end
         else
             M.rt = nil
         end

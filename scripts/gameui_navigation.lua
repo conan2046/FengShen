@@ -534,6 +534,18 @@ return function(M, ctx)
     end
 
     local function switchTab(key)
+        if key=="battle" and ctx.pageShown=="battle" and M.rt and M.rt.command and M.UsesHeroGear() then
+            if not M.CanShowDrops() or M.EquipmentUI.ComparingDrop() or ctx.view.manualEquipFlight then return end
+            local action=require("hero_battle_key").press(M.rt,GD.main.heroResources)
+            if action=="short" then
+                M.rt.energyPrompted=nil
+            elseif action=="boss" then
+                ctx.view.roomProgress.open()
+            elseif action=="wait" then
+                ctx.common.gameToast("接敌后可攻击",{duration=1})
+            end
+            return
+        end
         local skill=ctx.view.page_shentong
         if ctx.pageShown=="shentong" then
             if key=="skill" or skill:FindById("shentong_modal") then return end
@@ -550,7 +562,9 @@ return function(M, ctx)
             height=GEO.TABS_H+GEO.bottomInset,paddingBottom=GEO.bottomInset,
             backgroundColor={255,239,205,255},
             justifyContent="space-around",alignItems="center"}
-        ctx.view.tabBtns,ctx.view.selectTab,ctx.view.focusTab=HeroHome.navigation(bar,switchTab,ctx.common.bindPressFeedback,A.ui_red_dot)
+        local marker
+        ctx.view.tabBtns,ctx.view.selectTab,ctx.view.focusTab,marker=HeroHome.navigation(bar,switchTab,ctx.common.bindPressFeedback,A.ui_red_dot)
+        ctx.view.syncBattleKey=require("hero_battle_key_view").attach(bar,ctx.view.tabBtns.battle,marker)
         ctx.view.skillRedDot=ctx.view.tabBtns.skill.dot --[[@as Panel]]
         ctx.view.petRedDot=ctx.view.tabBtns.camp.dot --[[@as Panel]]
         ctx.view.tabBar=bar

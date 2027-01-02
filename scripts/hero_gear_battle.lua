@@ -174,12 +174,25 @@ local function publish(core,result,monster)
 end
 
 -- 失败时保留本帧输入，下一次 Update 先处理失败批次，不推进到下一层。
-function M.flush(core)
+function M.flush(core,flights)
     local session=core.heroGear
     if not session then return true end
     if not M.active(core.run) or session.main~=GD.main then return false end
     local queue=session.queue
     if #queue==0 then return true end
+    -- 一剑连续命中可能横跨数帧，等同路穿透结束再一次结算经验、逐怪抽装。
+    -- 后续施法、切房、死亡和显式存档冲刷不延迟，失败仍重试原请求。
+    local line=session.pendingLine
+    if line and flights and #queue==1 and core.state~="dead" and core.player.hp>0 then
+        for _,p in ipairs(flights) do
+            if p==line then
+                for _,m in ipairs(core.monsters) do
+                    if m.alive and m.rt.crowdRow==line.row and not line.hitTargets[m] then return true end
+                end
+            end
+        end
+    end
+    session.pendingLine=nil
     for _,req in ipairs(queue) do
         -- 重试保留原来的结算时点，跨日、升级倒计时和施法冷却不随重试漂移。
         if not req.now then
@@ -354,9 +367,10 @@ function M.kill(core,mon)
     local uuid=core.wave.."/"..assert(mon.slot,"怪物位置缺失")
     local queue=session.queue
     local batch=queue[#queue]
-    if not batch or batch.action~="kill" then
+    if not batch or batch.action~="kill" or session.pendingLine and session.pendingLine~=mon.lineHit then
         batch={action="kill",monsters={},crowdWave=session.crowd and core.wave}
         table.insert(queue,batch)
+        session.pendingLine=mon.lineHit
     end
     if mon._crowdExtra then
         mon.taskRecorded=true
@@ -366,8 +380,13 @@ function M.kill(core,mon)
     end
     mon.equipmentRewarded=true
     batch.source=batch.source or mon
-    local kind=assert(({normal=1,strong=2,elite=3})[mon.tier],"未映射的主线怪物")
-    table.insert(batch.monsters,{uuid=uuid,kind=kind})
+    local room=session.combatRoom
+    if room and room.sourceFormation then
+        table.insert(batch.monsters,{uuid=uuid,roleId=assert(room.roles[mon.slot])})
+    else
+        local kind=assert(({normal=1,strong=2,elite=3})[mon.tier],"未映射的主线怪物")
+        table.insert(batch.monsters,{uuid=uuid,kind=kind})
+    end
 end
 
 function M.finishRoom(core)

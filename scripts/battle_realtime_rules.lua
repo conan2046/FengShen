@@ -155,6 +155,14 @@ end
 -- 金吒普攻：每次发射一把剑，使用完整的一次普攻伤害预算。
 M.swordAttack = { count=1, angle=40, duration=0.85, spacing=0, scale=1.4,
     windup=1.47, hitRadius=36, followSeconds=1.2, range=1200 }
+-- 前七关每路最多四只。普攻命中队首后沿该路平飞，至多再穿三只。
+M.openingLine = { depth=4, laneGap=90, spacing=112, start=450, speed=1300 }
+-- 普通房 10002 行进两秒。首次离营另留起步时间，出生区间按当前屏宽平移到右边界外。
+M.openingRoom = {
+    walk=2, departure=.35, edge=980, visibleAt=600,
+    -- Cocos monsterGetPoint 的相对距离、区间宽度，及封神跑入车道的战斗秒数。
+    points={{600,120,2.1},{800,200,2.7},{1200,240,3.4}},
+}
 -- 三技能样板：剑数为单次释放上限，普攻与其他技能单独计算。
 ---@type table<integer, any>
 M.skillSwords = {

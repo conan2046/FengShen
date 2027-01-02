@@ -336,6 +336,6 @@ function M.navigation(bar,go,feedback,dotImage)
         focus=key
         select(focus or page)
     end
-    return tabs,selectPage,focusTab
+    return tabs,selectPage,focusTab,marker
 end
 return M
