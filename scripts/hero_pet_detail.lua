@@ -117,6 +117,11 @@ local function button(p,id,label,x,y,w,fn,disabled,gold)
     area(p,id,x,y,w,64,fn)
 end
 local colors={{"#D9EEE4","#598A72"},{"#E1E8F4","#6585A0"},{"#F0E2F1","#9C749C"},{"#F8E6C0","#B37A30"}}
+local function formationLevel(p,x,y,level,color,stroke)
+    local label=D.label(tostring(level),21,color,stroke)
+    label:SetStyle{textAlign="right"}
+    put(p,label,x+12,y+18,28,22)
+end
 local function tile(p,v,i,x,y,w,h,ids,onChoose,compact)
     local id=(ids or v.ids)[i]
     if not G.visible(v,i) or not id then
@@ -131,9 +136,9 @@ local function tile(p,v,i,x,y,w,h,ids,onChoose,compact)
     plate(p,x,y,w,h,table.unpack(colors[row.quality]))
     if compact then
         local cut=utf8.offset(row.name,3) or #row.name+1
-        txt(p,row.name:sub(1,cut-1),x-4,y-10,w-10,24,17,ink)
-        txt(p,row.name:sub(cut),x,y+11,w-4,24,17,ink)
-        txt(p,tostring(v.ranks[i]),x+21,y-18,18,19,14,jade)
+        txt(p,row.name:sub(1,cut-1),x,y-17,w-4,21,21,ink)
+        txt(p,row.name:sub(cut),x,y,w-4,21,21,ink)
+        formationLevel(p,x,y,v.ranks[i],jade)
     else
         txt(p,row.name,x,y-h*.25,w-3,26,math.min(19,(w-6)/4),ink)
     end
@@ -200,25 +205,27 @@ end
 function Session:info(k)
     self:notice(skillHint(self.v,k))
 end
-function M.formationSkills(p,v,notify)
-    txt(p,"技能",255,549,125,28,20,white):SetStyle{textStroke={width=2,color="#315575"}}
-    txt(p,"天赋",483,549,260,28,20,white):SetStyle{textStroke={width=2,color="#315575"}}
+function M.formationSkills(p,v,notify,centerY)
+    txt(p,"技能",255,555,125,28,23,white):SetStyle{textStroke={width=2,color="#315575"}}
+    txt(p,"天赋",483,555,260,28,23,white):SetStyle{textStroke={width=2,color="#315575"}}
+    local firstY=centerY-34
     local n=0
     for k=4,1,-1 do
         local skill,level=G.skill(v,k)
         if skill then
-            local x,y=220+n%2*70,598+n//2*68
+            local x,y=220+n%2*70,firstY+n//2*68
             plate(p,x,y,62,60,skillColors[k],"#946D42")
-            glyph(p,skill.icon,x,y,51)
-            if k~=2 then
-                txt(p,tostring(level),x+18,y-18,26,21,16,white):SetStyle{textStroke={width=2,color=ink}}
+            local leveled=k~=2
+            glyph(p,skill.icon,leveled and x-4 or x,leveled and y-4 or y,leveled and 44 or 51)
+            if leveled then
+                formationLevel(p,x,y,level,white,ink)
             end
             area(p,"pet_slot_skill_"..k,x,y,64,62,function()notify(skillHint(v,k))end)
             n=n+1
         end
     end
     for i=1,8 do
-        tile(p,v,i,378+(i-1)%4*70,598+(i-1)//4*68,62,60,nil,nil,true)
+        tile(p,v,i,378+(i-1)%4*70,firstY+(i-1)//4*68,62,60,nil,nil,true)
     end
 end
 function Session:action(i)

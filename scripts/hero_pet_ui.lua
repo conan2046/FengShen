@@ -136,16 +136,22 @@ local function choose(c,slot,pick,offset)
     local mask=put(overlay,UI.Panel{pointerEvents="box-none"},360,c.height/2+35,720,c.height)
     tap(mask,"chooser",360,814+extra/2,628,590+extra,function()end)
     Skin.art(mask,"hz_bg_01",360,814+extra/2,628,590+extra)
-    mini(mask,v,119,628)
-    require("hero_pet_detail").formationSkills(mask,v,c.opt.notify)
-    text(mask,roster.focus(v.s).."    收集加成  三维 +"..("%g%%"):format(v.bonus[1]/100),360,716,568,30,17,jade)
-    Skin.art(mask,"bb_bg_01",360,877+extra/2,574,274+extra)
-    section(mask,765,"可选灵宠")
-    local body,list=scroll(mask,c.opt,"choices",360,894+extra/2,560,220+extra,math.ceil(#view.all/5)*110)
+    -- 头像与两排格子共用中线，首排避开蓝色标题栏。列表下沿固定在确认按钮上方。
+    local detailY=662
+    mini(mask,v,119,detailY)
+    require("hero_pet_detail").formationSkills(mask,v,c.opt.notify,detailY)
+    text(mask,roster.focus(v.s).."    收集加成  三维 +"..("%g%%"):format(v.bonus[1]/100),360,detailY+84,568,30,21,jade)
+    local top,bottom=detailY+108,1014+extra
+    Skin.art(mask,"bb_bg_01",360,(top+bottom)/2,574,bottom-top)
+    section(mask,top+25,"可选灵宠")
+    local listTop,listHeight=top+44,bottom-top-54
+    -- 标准屏保留两行完整头像，长屏沿用原行距。
+    local rowHeight=math.min(110,math.max(95,math.floor(listHeight/2)))
+    local body,list=scroll(mask,c.opt,"choices",360,listTop+listHeight/2,560,listHeight,math.ceil(#view.all/5)*rowHeight)
     for i,item in ipairs(view.all) do
-        local x,y=66+107*((i-1)%5),55+110*((i-1)//5)
+        local x,y=66+107*((i-1)%5),rowHeight*(.5+(i-1)//5)
         mini(body,item,x,y,item==v)
-        tap(body,"pick_"..item.uid,x,y,99,99,function()
+        tap(body,"pick_"..item.uid,x,y,99,math.min(99,rowHeight),function()
             choose(c,slot,item,select(2,list:GetScroll()))
         end)
     end
