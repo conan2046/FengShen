@@ -5,7 +5,7 @@ from hero_workbook import ROOT, generate, require
 BOOK = ROOT / "Luban/Datas/func/R-玲珑塔_HeroTower.xlsx"
 OUT = ROOT / "scripts/hero_tower_config.lua"
 SCHEMA = {
-    "规则": "level seconds chargeMs periodMs heavyBP healBP exposedMs bonusBP last gate step ads cadence costs linkRates auxRates",
+    "规则": "days seconds chargeMs periodMs heavyBP healBP exposedMs bonusBP last gate step ads cadence costs linkRates auxRates openingHpPct dailyBase dailyStepPct dailyMaxStacks",
     "篇章": "id name unlock",
     "流派": "id name icon skills title desc",
     "灵签": "id school name icon desc plus node weight",
@@ -13,7 +13,7 @@ SCHEMA = {
     "守将": "id chapter floor name spine phases shields cap attack defense hp drops",
     "成就": "id chapter floor bonus",
 }
-ARRAYS = set("phases cadence costs linkRates auxRates drops bonus".split())
+ARRAYS = set("phases cadence costs linkRates auxRates openingHpPct drops bonus".split())
 TEXT = set("name skills title desc plus spine".split())
 
 
@@ -35,7 +35,13 @@ def render(data):
     require(all(x>0 for x in rule[:12]) and rule[2]<rule[3] and rule[5]<=10000,"规则范围")
     require(rule[8]==350 and rule[12]==[1,2,3,4,5,10,15,20,25,30] and
             len(rule[13])==6 and sum(rule[13])==10 and min(rule[13])>0 and
-            all(len(a)==7 and min(a)>=0 and max(a)<=100 for a in rule[14:]),"节奏与天赋")
+            all(len(a)==7 and min(a)>=0 and max(a)<=100 for a in rule[14:16]),"节奏与天赋")
+    opening = rule[16]
+    require(len(opening)==4 and all(type(p) is int and 0<p<100 for p in opening)
+            and opening==sorted(opening), "开局四场守将生命百分比")
+    base,step,stacks=rule[17:]
+    require(1<=base<1050 and 1<=step<=100 and 1<=stacks<=1050-base and
+            (1+step/100)**stacks<=100, "当日守将强化参数或倍率超出范围")
     for tab,n in zip(list(SCHEMA)[1:],(3,10,58,26,1050,105),strict=True):
         require([r[0] for r in data[tab]]==list(range(1,n+1)),tab+" 编号或数量")
     for i,_,unlock in data["篇章"]:

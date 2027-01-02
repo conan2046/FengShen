@@ -149,9 +149,14 @@ local function commit(req,reopen)
     if reopen then reopen() end
 end
 local function help()
+    local h=C.openingHpPct
     require("hero_help_ui").show(c.opt,646,function(height)return modal("玲珑塔说明",height)end,{
         {"逐层登塔","三篇各 350 层，前篇通过 100 层开启下一篇。","每层限时 60 秒，战败从该层重新挑战。",
+            ("开局前四场守将生命依次为 %d%%、%d%%、%d%%、%d%%。"):format(h[1],h[2],h[3],h[4]),
             "每日免费一次，另可看两次视频各加一次。","次数三篇共用，零点刷新，续局不扣次数。"},
+        {"每日难度",("三篇合计每天前 %d 层按基础难度挑战。"):format(C.dailyBase),
+            ("之后每层守将攻击和生命再提高 %d%%，逐层相乘，最多叠加 %d 次。"):format(C.dailyStepPct,C.dailyMaxStacks),
+            "重开或换篇保留当日增幅，零点清除。每天通关层数不限。"},
         {"灵签与天赋","前五场各选一次，之后每五场再选一次，最多十次。","灵签持续至战败、离塔或本篇通顶。",
             "主线每过五章得一点，已点天赋永久保留。","主修影响联动补全，辅修提高本系出现机会。","主修第 3 节可设心愿，前三选至少出现一次。"},
         {"塔内养成","沿用境界、限级装备、神通、符文和参战灵宠。","每层首通自动发奖，每十层可领登塔礼。"}
@@ -472,7 +477,7 @@ advance=function()
     Combat.runWaves(c,T.request(v,"fight"),{
         playerLabel="本次第 "..(f.floor-run.start+1).." 场  ·  灵签 "..#run.hand.."  ·  联动 "..count,
         prefix="tower",title="玲珑塔 · 第 "..f.floor.." 层",label=v.ch.name.."篇",
-        guard=f.name,objective=f.name,actor={skills={active=v.slots}},
+        guard=f.name..(v.guardPct>100 and " +"..(v.guardPct-100).."%" or ""),objective=f.name,actor={skills={active=v.slots}},
         quitHint="保留首通，退出将清空本次 "..#v.p.run.hand.." 项灵签",
         modal=modal,dismiss=dismiss,fail=fail,
         abandon=function()commit(T.request(v,"exit"),function()finish("已离塔")end)end,
@@ -563,7 +568,8 @@ draw=function()
     light(p,f.name,553,feet+17,244,23)
     local base=bottom-406
     Blue.art(p,"qc_bg_02",360,base+(h-base)/2,720,h-base)
-    text(p,v.ch.name.."篇  ·  第 "..f.floor.." 层",360,base+44,564,29,blue)
+    local boost=v.playable and v.guardPct>100 and "  ·  攻击、生命 +"..(v.guardPct-100).."%" or ""
+    text(p,v.ch.name.."篇  ·  第 "..f.floor.." 层"..boost,360,base+44,604,29,blue)
     local tip=rules[f.phases[1]][2]
     if f.phases[2]>0 then
         local function phase(i)
@@ -600,7 +606,7 @@ draw=function()
     plate(p,"start",title,360,base+270,282,80,can and "red" or "locked",can and start)
     plate(p,"slots","神通",601,base+270,154,65,a.run and "locked" or "normal",not a.run and function()openSlots()end)
     require("hero_fullscreen").back(p,c.opt,"tower_back",M.close,bottom-50)
-    text(p,"今日免费  "..free.." / 1"..(extra>0 and "    额外 "..extra.." 次" or ""),360,bottom-68,525,22,green)
+    text(p,"今日已过 "..v.today.." 层  ·  免费 "..free.." / 1"..(extra>0 and "  ·  额外 "..extra.." 次" or ""),360,bottom-68,525,22,green)
     text(p,a.run and "本次已选 "..#a.run.hand.." 项灵签，续局不扣次数" or "看视频可额外挑战 "..left.." 次",360,bottom-30,530,20,blue)
     local elapsed=0
     local today=Clock.day()

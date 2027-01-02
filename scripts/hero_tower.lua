@@ -64,9 +64,13 @@ function M.pending(st)
     return false
 end
 function M.unlocked(st)
-    return st~=nil and st.gear~=nil and st.actor~=nil and tonumber(st.actor.level)>=C.level
+    if not (st and st.gear and st.actor) then return false end
+    -- 已玩过的两版存档保留入口，包括还在第一层选签的挑战。
+    local p=st.gear.tower
+    if p and (p.run or (tonumber(p.cleared) or 0)>0 or (tonumber(p.rev) or 0)>0) then return true end
+    return (require("hero_main_task").calendarGate(st,nil,C.days,0))
 end
-function M.hint() return "玩家达到 "..C.level.." 级开放玲珑塔" end
+function M.hint() return "注册第 "..C.days.." 天开放玲珑塔" end
 local function checkSlots(st,slots)
     for key,id in pairs(slots) do
         local s=S.byId[id]
@@ -90,6 +94,8 @@ function M.validate(st)
         total=total+n
     end
     assert(p.cleared==total and p.videos>=0 and p.videos<=C.ads and p.used>=0 and p.used<=1+p.videos,"挑战次数异常")
+    local today=p.todayCleared or 0
+    assert(math.type(today)=="integer" and today>=0 and today<=total,"当日登塔进度异常")
     for k,flag in pairs(p.claimed) do
         local a=award(p,k)
         assert(a and flag==1 and p.floors[a.chapter]>=a.floor,"登塔奖励无效")
@@ -118,6 +124,17 @@ end
 local function date(day)
     return tonumber((day:gsub("%-","")))
 end
+-- 次数和首通使用同一自然日。跨日续局保留灵签，胜利按结算日计。
+local function syncDay(p,day)
+    local d=date(day)
+    assert(d and d>=p.date,"请检查系统日期")
+    if d>p.date then p.date,p.used,p.videos,p.todayCleared=d,0,0,0 end
+end
+function M.daily(p,day)
+    local n=day and date(day)>p.date and 0 or (p.todayCleared or 0)
+    local stacks=math.min(C.dailyMaxStacks,math.max(0,n+1-C.dailyBase))
+    return n,math.floor(100*(1+C.dailyStepPct/100)^stacks+.5)
+end
 function M.quota(p,day)
     local fresh=date(day)>p.date
     local used,videos=fresh and 0 or p.used,fresh and 0 or p.videos
@@ -132,7 +149,9 @@ function M.view(st,selected)
     local slots={}
     for k,id in pairs(p.run and p.run.slots or p.slots or st.skills and st.skills.active or {}) do slots[k]=id end
     slots["1"]=slots["1"] or 1010
-    return {p=p,ch=C.chapters[i],f=floor(p,i),done=p.cleared==#C.floors,
+    local day=time and require("hero_gear_battle").day() or st.manual and st.manual.day
+    local today,guardPct=M.daily(p,day)
+    return {p=p,ch=C.chapters[i],f=floor(p,i),done=p.cleared==#C.floors,today=today,guardPct=guardPct,
         playable=open(p,i) and p.floors[i]<C.last,slots=slots,free=free(st,p)}
 end
 function M.rows(items)
@@ -162,6 +181,8 @@ function M.apply(st,req,change)
         local win=assert(victories[req.result],"未完成挑战")
         assert(r and not r.offer and win.rev==p.rev and win.floor==v.f.id and
             win.seq==st.sequence.gear-1 and win.seed==st.random.gear,"挑战已过期")
+        syncDay(p,req.day)
+        p.todayCleared=(p.todayCleared or 0)+1
         p.floors[r.ch]=v.f.floor
         p.cleared=p.cleared+1
         items=v.f.drops
@@ -187,9 +208,8 @@ function M.apply(st,req,change)
         assert(not r,"本次挑战中无法更改")
         if op=="begin" or op=="video" then
             assert(v.playable,"本章不可挑战")
-            local d=date(req.day)
-            assert(d and d>=p.date,"请检查系统日期")
-            if d>p.date then p.date,p.used,p.videos=d,0,0 end
+            syncDay(p,req.day)
+            local d=p.date
             if op=="video" then
                 local receipt=ads[req.token]
                 assert(receipt and receipt.rev==p.rev and receipt.date==d and p.videos<C.ads,"视频凭据失效或次数已满")

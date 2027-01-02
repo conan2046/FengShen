@@ -5,7 +5,11 @@ return function(st,petState,v)
     local f=v.f
     local panel=require("hero_gear").towerPanel(st,f.cap,petState)
     local id=1000+f.id
-    local role={kind=4,attrs={{4,f.attack,0},{5,f.defense,0},{6,f.hp,0},
+    -- 按本次挑战的场次折算生命，跨日续局不重复减免，配置和首通进度不变。
+    local round=f.floor-v.p.run.start+1
+    local hp=(f.hp*(C.openingHpPct[round] or 100)*v.guardPct+5000)//10000
+    local attack=(f.attack*v.guardPct+50)//100
+    local role={kind=4,attrs={{4,attack,0},{5,f.defense,0},{6,hp,0},
         {68,1000,0},{70,15000,0},{7,10000,0},{43,200,0}}}
     local a={roles={[id]=role},panel=panel,seconds=C.seconds,scale={10000,10000,10000},
         bossGoal=true,bossSrc=f.spine,bossName=f.name}
