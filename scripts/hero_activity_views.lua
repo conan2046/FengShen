@@ -116,12 +116,12 @@ local function forecast(offset)
         art.card(b,271,57.5,542,115)
         featureIcon(b,row.id)
         put(b,D.label(cfg.name,25,ready and "#A55018" or "#255486"),244,30,270,36):SetStyle{textAlign="left"}
-        local split=utf8.len(cfg.desc)>14 and (cfg.desc:find("，") or utf8.offset(cfg.desc,14))
+        local split=utf8.len(cfg.desc)>11 and (cfg.desc:find("，") or utf8.offset(cfg.desc,12))
         if split then
             local last=split+(cfg.desc:sub(split,split+2)=="，" and 2 or -1)
-            word(b,cfg.desc:sub(1,last),244,62,270,26,19,ink,nil,"left")
-            word(b,cfg.desc:sub(last+1),244,87,270,26,19,ink,nil,"left")
-        else word(b,cfg.desc,244,73,270,36,19,ink,nil,"left") end
+            word(b,cfg.desc:sub(1,last),244,60,270,29,25,ink,nil,"left")
+            word(b,cfg.desc:sub(last+1),244,89,270,29,25,ink,nil,"left")
+        else word(b,cfg.desc,244,73,270,36,25,ink,nil,"left") end
         if row.rank==2 then
             if row.page then
                 local function go()

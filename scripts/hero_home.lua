@@ -93,10 +93,10 @@ function M.home(page,go,feedback,makeLegacyFrame,summary)
     manage:AddChild(wings)
     local tag=UI.Panel{gap=6,alignItems="center"}
     tag:AddChild(text(nil,"羽翼",26))
-    tag:AddChild(text(nil,"未开放",20,{133,85,49,255}))
+    tag:AddChild(text(nil,"未开放",25,{133,85,49,255}))
     manage:AddChild(tag)
     local wingStatus=UI.Label{id="hero_level_wing",position="absolute",right=12,bottom=8,width=260,height=38,
-        fontSize=18,fontWeight="bold",textAlign="right",verticalAlign="middle",whiteSpace="nowrap",
+        fontSize=25,fontWeight="bold",textAlign="right",verticalAlign="middle",whiteSpace="nowrap",
         fontColor="#FFFFFF",textStroke={width=3,color="#000000"},pointerEvents="none"}
     manage:AddChild(wingStatus)
     local wingDot=fx.diamond(manage,201,6,"wing_reminder")

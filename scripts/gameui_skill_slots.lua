@@ -135,7 +135,7 @@ return function(M, ctx)
             local cd=ctx.view.slotCd[i]
             cd.overlay:SetStyle{left=(side-mask)/2,top=(side-mask)/2,width=mask,height=mask}
             cd.sweep:SetStyle{width=mask,height=mask}
-            cd.text:SetStyle{fontSize=home and 32 or 40}
+            cd.text:SetStyle{fontSize=home and 30 or 36}
         end
         if M.UsesHeroGear() or ctx.view.shentongBar then M.RefreshEquip() end
     end

@@ -380,12 +380,8 @@ local function tree(ctx)
         for i,attr in ipairs(bonuses) do
             local value=string.format(attr.scale%100==0 and "%.0f%%" or "%.1f%%",attr.scale/100)
             local x=340+(i-2)*171
-            if #value<=5 then
-                word(p,labels[attr.type],x-42,runeY+36,78,62,21)
-                word(p,value,x+39,runeY+36,94,62,21,0x0d806e)
-            else
-                word(p,labels[attr.type].." "..value,x,runeY+36,170,62,16,0x0d806e)
-            end
+            word(p,labels[attr.type],x,runeY+3,164,39,25)
+            word(p,value,x,runeY+46,164,42,26,0x0d806e)
         end
     else
         word(p,v.runeOpen and "暂无加成" or runeHint(v),340,runeY+32,530,68,21,muted)

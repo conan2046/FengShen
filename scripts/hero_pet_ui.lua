@@ -72,7 +72,7 @@ local function card(p,v,x,y,accent,batch,click)
         require("hero_pet_detail").stars(p,x,y+39,v.star,19,"pet_stars_"..v.uid)
     else D.rect(p,x,y+45,112,1,accent) end
     text(p,s.name,x,y+62,136,29,21)
-    text(p,v.level.."级",x,y+84,112,24,16,brown)
+    text(p,v.level.."级",x,y+85,112,26,23,brown)
     return tap(p,"card_"..v.uid,x,y,148,205,click)
 end
 local function mini(p,v,x,y,chosen)
@@ -80,8 +80,10 @@ local function mini(p,v,x,y,chosen)
     plate(p,x,y,88,88,palette.fill,palette.edge)
     local starred=v.star>0
     actor(p,v.s,x,y-(starred and 11 or 4),math.min(78,(starred and 59 or 72)*v.s.w/v.s.h))
-    if starred then require("hero_pet_detail").stars(p,x-14,y+30,v.star,9) end
-    text(p,v.level.."级",x+(starred and 25 or 19),y+30,49,26,starred and 14 or 16,white):SetStyle{textStroke={width=2,color=ink}}
+    if starred then require("hero_pet_detail").stars(p,x,y+12,v.star,10) end
+    local level=D.label(v.level.."级",21,white,ink)
+    level:SetStyle{textAlign="right"}
+    put(p,level,x,y+30,80,24)
     require("hero_pet_detail").seatMark(p,v,x-44,y-44,true)
     if chosen then
         D.selection(p,x,y,88)
@@ -636,7 +638,7 @@ function M.show(c)
     if tab~=2 then page.title(p,"pet",c.top) end
     put(p,UI.Panel{backgroundImage="atlas:hero_pets:cw_ys_04",backgroundFit="contain",pointerEvents="none"},c.helpX,c.top+42,50,50)
     glyph(p,39,c.helpX,c.top+42,44)
-    text(p,"说明",c.helpX,c.top+78,82,30,17,white):SetStyle{textStroke={width=2,color="#274863"}}
+    text(p,"说明",c.helpX,c.top+78,82,30,25,white):SetStyle{textStroke={width=2,color="#274863"}}
     tap(p,"help",c.helpX,c.top+51,84,88,function()
         c.opt.notify(({"主战宠物出击，助战天赋加在主战宠物身上","点击价格招募，刷新会替换全部候选","集齐组合领奖，再升级图鉴获得属性加成"})[tab])
     end)

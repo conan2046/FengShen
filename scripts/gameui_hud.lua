@@ -97,8 +97,8 @@ return function(M, ctx)
             backgroundImage = A.speed_x1, backgroundFit = "contain", pointerEvents = "auto", onClick = click }
         button:SetStyle(api.combatButtonStyle(1))
         ctx.common.bindPressFeedback(button)
-        local value = UI.Label { position='absolute', left=0, bottom=0, width=buttonSize, height=24,
-            text='', fontSize=20, fontColor={255,255,255,255}, fontWeight='bold', textAlign='center',
+        local value = UI.Label { position='absolute', left=0, bottom=-2, width=buttonSize, height=32,
+            text='', fontSize=21, fontColor={255,255,255,255}, fontWeight='bold', textAlign='center',
             textStroke={width=2,color='#4b220e'}, pointerEvents='none' }
         button:AddChild(value)
         return button, value
@@ -171,7 +171,7 @@ return function(M, ctx)
         -- 留足文字与内边距宽度，禁止倒计时在窄屏布局中折行。
         local cdBox = UI.Panel { position = "absolute", left = 0, top = btnY + 84, width = 160,
             alignItems = "center", pointerEvents = "none" }
-        ctx.view.speedCd = UI.Label { text = "00:00", fontSize = 18, fontColor = ctx.common.colors.white, fontWeight = "bold",
+        ctx.view.speedCd = UI.Label { text = "00:00", fontSize = 25, fontColor = ctx.common.colors.white, fontWeight = "bold",
             width = 160, flexShrink = 0, whiteSpace = "nowrap",
             textAlign = "center", backgroundColor = { 0, 0, 0, 150 }, borderRadius = 10,
             paddingLeft = 12, paddingRight = 12, paddingTop = 3, paddingBottom = 3, pointerEvents = "none" }
@@ -300,7 +300,7 @@ return function(M, ctx)
                 width = GEO.CD_MASK_SIZE, height = GEO.CD_MASK_SIZE, pointerEvents = "none" }
             cdOverlay:AddChild(cdSweep)
             -- 冷却剩余回合数（回合制 CD）
-            local cdText = UI.Label { text = "", fontSize = 40, fontWeight = "bold",
+            local cdText = UI.Label { text = "", fontSize = 36, width="100%", textAlign="center", fontWeight = "bold",
                 fontColor = { 255, 255, 255, 235 }, textStroke = { width = 3, color = "#000000" },
                 pointerEvents = "none" }
             cdOverlay:AddChild(cdText)
@@ -532,10 +532,11 @@ return function(M, ctx)
                 local wave = ctx.view.waveBlock and ctx.view.waveBlock.props
                 local available = math.max(80, W - 10 - (wave and (wave.left + wave.width * 1.1 + 10) or 0))
                 if row.lastText ~= text or row.lastAvailable ~= available then
-                    local width = UI.MeasureTextWidth(text, Theme.FontSize(22), Theme.FontFace(nil, "bold"))
+                    local face = Theme.FontFace(nil, "bold")
+                    local fontSize = require("ui_mobile_type").fit(text,25,available-24,face)
+                    local width = UI.MeasureTextWidth(text, Theme.FontSize(fontSize), face)
                     if width > 0 then
-                        local fontSize = math.max(14, math.min(22, math.floor(22 * (available - 24) / width)))
-                        row.panel:SetStyle({width = math.min(available, math.ceil(width * fontSize / 22) + 24)})
+                        row.panel:SetStyle({width = math.min(available, math.ceil(width) + 24)})
                         row.label:SetStyle({fontSize = fontSize})
                         row.lastText = text
                         row.lastAvailable = available

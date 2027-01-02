@@ -46,7 +46,7 @@ return function(M, ctx)
             flexShrink = 0, whiteSpace = "nowrap", fontSize = 26, fontColor = ctx.common.colors.ink, fontWeight = "bold" })
         head:AddChild(heading)
         local right = UI.Row { gap = 10, alignItems = "center" }
-        ctx.view.freeLabel = UI.Label { text = "", fontSize = 20, fontColor = { 152, 104, 22, 255 }, fontWeight = "bold" }
+        ctx.view.freeLabel = UI.Label { text = "", fontSize = 25, fontColor = { 152, 104, 22, 255 }, fontWeight = "bold" }
         right:AddChild(ctx.view.freeLabel)
         -- 洗点按钮：Btn_Reset 图标（蓝底循环箭头自带语义，故不叠文字）
         local resetBtn = UI.Panel { width = 56, height = 56, backgroundImage = A.ui_btn_reset,

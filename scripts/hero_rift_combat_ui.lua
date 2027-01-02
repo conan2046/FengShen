@@ -171,10 +171,10 @@ function M.new(c,req,opt)
     local number=txt(root,crusade and "×0" or "",crusade and 658 or bagX,top+122,80,19)
     local loot=crusade and crusadeLoot(root,number)
     if not waves then
-        rect(root,670.5,top+211,73,63,{255,246,217,200},{205,156,85,225},11)
+        rect(root,666,top+211,87,63,{255,246,217,200},{205,156,85,225},11)
         glyph(root,21,670.5,top+199,34)
     elseif not crusade then bag:SetVisible(false);number:SetVisible(false) end
-    local clue=not waves and caption(root,"暂无线索",670.5,top+228,68,12)
+    local clue=not waves and caption(root,"暂无线索",666,top+228,84,17)
     local status=caption(root,"",311,waves and 192 or top+192,538,19)
     local traits=(not waves or opt.prefix=="abyss" or opt.prefix=="invasion") and caption(root,"",340,top+158,570,19)
     local lastTraits=""

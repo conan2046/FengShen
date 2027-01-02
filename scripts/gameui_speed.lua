@@ -179,7 +179,7 @@ return function(M, ctx)
             end
             -- Yoga 的宽度包含左右内边距；按最宽数字测量，避免每秒改变底框宽度。
             local sample = text:gsub("%d", "8")
-            local fontSize, fontFace = Theme.FontSize(18), Theme.FontFace(nil, "bold")
+            local fontSize, fontFace = Theme.FontSize(ctx.view.speedCd.props.fontSize), Theme.FontFace(nil, "bold")
             local measured = math.max(UI.MeasureTextWidth(sample, fontSize, fontFace), UI.MeasureTextWidth(text, fontSize, fontFace))
             local width = math.max(160, tonumber(ctx.view.speedCd.props.width) or 0, math.ceil(measured) + 32)
             if ctx.view.speedCd.props.width ~= width then

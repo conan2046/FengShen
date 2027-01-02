@@ -76,9 +76,9 @@ local function stage(p,v,c)
   local skill,level=G.skill(v,k)
   glyph(p,skill.icon,505,y-12,43)
   put(p,UI.Panel{backgroundImage="atlas:hero_pets:cw_ys_03",backgroundFit="fill",pointerEvents="none"},549,y-24,47,23)
-  txt(p,({"被动","普攻","主动","光环"})[k],549,y-24,48,24,16,white)
-  txt(p,level.."级",549,y-2,44,25,16,ink)
-  txt(p,skill.name,529,y+20,102,27,19,ink)
+  txt(p,({"被动","普攻","主动","光环"})[k],549,y-24,48,24,21,white)
+  txt(p,level.."级",549,y-2,50,24,21,ink)
+  D.word(p,skill.name,529,y+22,104,26,23,ink)
   area(p,"detail_skill_"..k,529,y,110,78,function() c:info(k) end)
  end
  end
@@ -143,10 +143,10 @@ local function tile(p,v,i,x,y,w,h,ids,onChoose,compact)
         txt(p,row.name,x,y-h*.25,w-3,26,math.min(19,(w-6)/4),ink)
     end
     if not compact and h>=74 then
-        txt(p,attr,x,y+1,w-4,23,16,brown)
+        D.word(p,attr,x,y+1,w-4,23,21,brown)
         txt(p,("%+g%%"):format(value),x,y+22,w-4,26,18,jade)
     elseif not compact then
-        txt(p,v.ranks[i].."级",x,y+h*.21,w-4,25,17,jade)
+        txt(p,v.ranks[i].."级",x,y+h*.21,w-4,25,21,jade)
     end
     area(p,(onChoose and "detail_choice_" or "detail_talent_")..i,x,y,w,h,onChoose or function()
         require("gameui").ShowTips(("%s  %d级  %s%+g%%"):format(row.name,v.ranks[i],attr,value))

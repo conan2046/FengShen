@@ -394,7 +394,7 @@ return function(M, ctx)
         if def.art then
             mascot:SetStyle{zIndex=3}
             PetMotion.attach(mascot,def,activePet)
-        else mascot:AddChild(UI.Label{text=def.name,fontSize=18,fontColor={255,255,255,255},fontWeight='bold'}) end
+        else mascot:AddChild(UI.Label{text=def.name,fontSize=25,fontColor={255,255,255,255},fontWeight='bold'}) end
         ctx.view.petMascot=mascot;ctx.view.scene:AddChild(mascot)
         if activePet then
             -- 立绘居中等比缩放，血条跟随浮动，离画面上缘留 4 个运行像素。
@@ -405,8 +405,8 @@ return function(M, ctx)
             ctx.view.petHpFill=UI.Panel{id='pet_active_hp_fill',position='absolute',left=1,top=1,width=110*activePet.hp/activePet.maxHp,height=10,
                 backgroundColor={80,222,34,255},borderRadius=5,pointerEvents='none'}
             track:AddChild(ctx.view.petHpFill);mascot:AddChild(track)
-            ctx.view.petHpLabel=UI.Label{id='pet_active_state',position='absolute',left=29,top=hpTop-24,width=92,height=22,
-                text=activePet.alive and '' or '复活中',fontSize=17,fontColor={255,224,190,255},pointerEvents='none'}
+            ctx.view.petHpLabel=UI.Label{id='pet_active_state',position='absolute',left=15,top=hpTop-38,width=120,height=36,
+                text=activePet.alive and '' or '复活中',fontSize=25,textAlign='center',verticalAlign='middle',fontColor={255,224,190,255},pointerEvents='none'}
             mascot:AddChild(ctx.view.petHpLabel)
         end
         mascot.props.onClick=function()

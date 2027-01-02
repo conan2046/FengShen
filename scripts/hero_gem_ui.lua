@@ -182,8 +182,8 @@ merge=function(c)
         local tile=skin.art(b,"bb_bg_01",52,51,102,100)
         if ok then tile:SetStyle{imageTint={255,230,161,255}} end
         D.icon(b,id,46,49,65)
-        text(b,item.level.."级",79,19,46,24,16,ink,light)
-        text(b,item.spec.part,29,85,47,23,15,ink,light)
+        text(b,item.level.."级",76,18,51,25,21,ink,light)
+        word(b,item.spec.part,29,85,49,25,21,ink,light)
         word(b,tostring(item.count),79,84,48,29,19,ok and red or ink,light)
         if ok then dot(b,17,17,"gem_can_"..id) end
     end

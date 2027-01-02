@@ -123,7 +123,7 @@ local function expand()
         local b=D.put(panel,UI.Panel{id=id,onClick=activate},x,y,96,102)
         index=index+1
         badge(b,48,36,icon)
-        D.put(b,D.label(name,21,"#FFF9E9","#192E50"),48,86,96,26)
+        D.put(b,D.label(name,24,"#FFF9E9","#192E50"),48,86,96,30)
         host.dots[key]=diamond(b,78,9,id.."_red")
         host.dots[key]:SetVisible(dots[key])
     end
@@ -174,7 +174,7 @@ function M.bind(root,options)
         if returnButton then returnButton:SetStyle{top=(top+109)*1.5} end
     end
     badge(entry,43,iconY,121)
-    D.put(entry,D.label("活动",21,D.white,"#50260F"),43,81,83,27)
+    D.put(entry,D.label("活动",25,D.white,"#50260F"),43,81,83,30)
     entry.red=diamond(entry,73,12,"activity_entry_red")
     entry:SetVisible(false)
 end
@@ -197,7 +197,7 @@ function M.returnToAssistant(back)
     end},entryX,entry.props.top/1.5+161,103,104)
     returnButton=button
     badge(button,51,37,"assistant")
-    D.put(button,D.label("回助手",21,D.white,"#50260F"),51,87,102,26)
+    D.put(button,D.label("回助手",25,D.white,"#50260F"),51,87,102,30)
     opt.bindPressFeedback(button)
 end
 

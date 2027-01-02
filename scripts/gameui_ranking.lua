@@ -1,6 +1,7 @@
 -- 排行榜、榜单行和我的排名。由 gameui 统一装配。
 local UI = require("urhox-libs/UI")
 local Theme = require("urhox-libs/UI/Core/Theme")
+local fit = require("ui_mobile_type").fit
 local GD = require("gamedata")
 local RankCounters = require("rank_counters")
 local A = GD.cfg.assets
@@ -49,7 +50,7 @@ return function(M, ctx)
             tabRow:AddChild(btn)
         end
         tabRow:AddChild(UI.Spacer(1))
-        ctx.view.rankSummary = UI.Label { text = GD.TXT("rank_loading"), fontSize = 18, fontColor = Board.ink }
+        ctx.view.rankSummary = UI.Label { text = GD.TXT("rank_loading"), fontSize = 25, fontColor = Board.ink }
         tabRow:AddChild(ctx.view.rankSummary)
         page:AddChild(tabRow)
 
@@ -59,7 +60,7 @@ return function(M, ctx)
             local id, title = metric[1], metric[2]
             local button = UI.Panel { id = "rank_metric_" .. id, width = 150, height = 48,
                 justifyContent = "center", alignItems = "center" }
-            local label = UI.Label { text = title, fontSize = 20, fontColor = ctx.common.colors.ink, fontWeight = "bold" }
+            local label = UI.Label { text = title, fontSize = 25, fontColor = ctx.common.colors.ink, fontWeight = "bold" }
             button:AddChild(label)
             button.props.onClick = function() rankMetric = id; M.RefreshRank() end
             ctx.common.bindPressFeedback(button)
@@ -70,13 +71,13 @@ return function(M, ctx)
 
         -- 关卡榜为 12/40/24/24，死亡、杀怪榜为 12/60/28，姓名列扩大 50%。
         local HDR_COL = Board.ink
-        local hdr = UI.Row { height = 36, alignItems = "center", paddingHorizontal = Board.padding,
+        local hdr = UI.Row { height = 44, alignItems = "center", paddingHorizontal = Board.padding,
             backgroundColor = Board.header, borderRadius = 8 }
-        hdr:AddChild(UI.Label { text = GD.TXT("rank_col_rank"),  width = "12%", textAlign = "center", fontSize = 17, fontColor = HDR_COL })
-        ctx.view.rankHeaderName = UI.Label { text = GD.TXT("rank_col_name"), width = "40%", textAlign = "center", fontSize = 17, fontColor = HDR_COL }
+        hdr:AddChild(UI.Label { text = GD.TXT("rank_col_rank"),  width = "12%", textAlign = "center", fontSize = 25, fontColor = HDR_COL })
+        ctx.view.rankHeaderName = UI.Label { text = GD.TXT("rank_col_name"), width = "40%", textAlign = "center", fontSize = 25, fontColor = HDR_COL }
         hdr:AddChild(ctx.view.rankHeaderName)
-        ctx.view.rankHeaderValue = UI.Label { text = GD.TXT("rank_col_prog"), width = "24%", textAlign = "center", fontSize = 17, fontColor = HDR_COL }
-        ctx.view.rankHeaderPower = UI.Label { text = GD.TXT("rank_col_attrs"), width = "24%", textAlign = "center", fontSize = 17, fontColor = HDR_COL }
+        ctx.view.rankHeaderValue = UI.Label { text = GD.TXT("rank_col_prog"), width = "24%", textAlign = "center", fontSize = 25, fontColor = HDR_COL }
+        ctx.view.rankHeaderPower = UI.Label { text = GD.TXT("rank_col_attrs"), width = "24%", textAlign = "center", fontSize = 25, fontColor = HDR_COL }
         hdr:AddChild(ctx.view.rankHeaderValue); hdr:AddChild(ctx.view.rankHeaderPower)
         page:AddChild(hdr)
 
@@ -141,6 +142,11 @@ return function(M, ctx)
         else
             ctx.view.rankSummary:SetText(GD.TXT("my_rank_fmt", myRank or 0, myLayer or 0, GD.fmtNum(myPower or 0)))
         end
+        if not destination then
+            local summary = ctx.view.rankSummary
+            -- 两个模式按钮和三处间隔之外，剩余宽度留给动态排名、关卡与战力。
+            summary:SetStyle{fontSize=fit(summary.props.text,25,GEO.PAGE_CONTENT_W-2*176-3*10,Theme.FontFace())}
+        end
         local list=destination or ctx.view.rankList
         list:ClearChildren()
         for i, r in ipairs(rows) do
@@ -164,12 +170,12 @@ return function(M, ctx)
             local name = r.name or GD.TXT("player_fallback", tostring(r.userId or ""))
             -- 按真实字宽缩小，显式限制 Label 宽度，避免自动宽度触发换行。
             local maxNameWidth = math.floor(((destination and Board.listWidth or GEO.PAGE_CONTENT_W) - 2*Board.padding) * nameRatio - 40 - 8 - 4)
-            local fontSize, fontFace = 21, Theme.FontFace(nil, "bold")
+            local fontSize, fontFace = 25, Theme.FontFace(nil, "bold")
             local function measureName(text)
                 return UI.MeasureTextWidth(text, Theme.FontSize(fontSize), fontFace)
             end
             local nameWidth = measureName(name)
-            while nameWidth > maxNameWidth and fontSize > 12 do
+            while nameWidth > maxNameWidth and fontSize > 21 do
                 fontSize = fontSize - 1
                 nameWidth = measureName(name)
             end
@@ -189,9 +195,11 @@ return function(M, ctx)
             row:AddChild(nameBox)
             local progress=counterRule and GD.fmtNum(r.value or 0)
                 or rankMode=="main" and require("hero_campaign").label(r.layer) or GD.TXT("layer_fmt", r.layer or 0)
-            row:AddChild(UI.Label { text = progress, width = counterRule and "28%" or "24%", textAlign = "center", fontSize = 19, fontColor = txtCol })
+            row:AddChild(UI.Label { text = progress, width = counterRule and "28%" or "24%", textAlign = "center", fontSize = 24, fontColor = txtCol })
             if not counterRule then
-                row:AddChild(UI.Label { text = GD.TXT("rank_power_fmt", GD.fmtNum(r.power or 0)), width = "24%", textAlign = "center", fontSize = 19, fontColor = txtCol, fontWeight = "bold" })
+                local power=GD.TXT("rank_power_fmt", GD.fmtNum(r.power or 0))
+                local size=fit(power,24,(GEO.PAGE_CONTENT_W-2*Board.padding)*.24,fontFace)
+                row:AddChild(UI.Label { text = power, width = "24%", textAlign = "center", fontSize = size, fontColor = txtCol, fontWeight = "bold" })
             end
             list:AddChild(row)
         end

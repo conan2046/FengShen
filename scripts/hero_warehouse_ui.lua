@@ -146,7 +146,7 @@ compose=function(c,id,previous)
     D.word(p,info.name,336,82,328,38,31,{142,55,28,255},nil,"left")
     local desc=D.put(p,UI.ScrollView{scrollY=true,showScrollbar=false},367,148,394,96)
     c.opt.setupScroll(desc)
-    desc:AddChild(UI.Label{width=535,fontFamily="sans",fontSize=20,lineHeight=1.19,
+    desc:AddChild(UI.Label{width=535,fontFamily="sans",fontSize=34,lineHeight=1.3,
         text=info.description,whiteSpace="normal",fontColor=D.ink,flexShrink=0,pointerEvents="none"})
     for _,cx in ipairs({126,474}) do D.rect(p,cx,220,176,1.5,{168,118,67,145}) end
     D.word(p,"合成材料",300,220,152,38,26)

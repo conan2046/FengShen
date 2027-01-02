@@ -66,10 +66,10 @@ local function rowCard(c,p,r,y,preview)
     plate(p,x,cy,80,82,slot==4 and "#DDECD9" or slot==3 and "#E7E5F6" or "#D5EBFA","#83ABC3")
     if skill then
         glyph(p,skill.icon,x,cy-10,49)
-        txt(p,(slot==4 and "光环" or "主动")..level.."级",x,cy+24,78,24,16,brown)
+        D.word(p,(slot==4 and "光环" or "主动")..level.."级",x,cy+25,78,24,21,brown)
     else
         glyph(p,35,x,cy-10,42)
-        txt(p,"天赋槽",x,cy+24,80,26,17,brown)
+        txt(p,"天赋槽",x,cy+25,80,26,21,brown)
     end
     local tx=left+95
     label(p,name,tx,cy-36,235,34,22,ink)

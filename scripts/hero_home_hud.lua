@@ -177,8 +177,8 @@ function M.build(stage,page,go,bindPressFeedback)
         art.title(portrait,51,87,104,v.title.wear)
         if v.red then require("hero_auto_fx").diamond(portrait,88,19,"profile_new") end
     end
-    box(profile,1,6,32,32,"#285554",16,"#FFE293")
-    local level=label(profile,"home_level","",1,6,32,32,16,cream)
+    box(profile,1,5,40,35,"#285554",17,"#FFE293")
+    local level=label(profile,"home_level","",1,5,40,35,19,cream)
     local geo=require("gameui_layout")
     local pos=geo.homeHeader()
     local powerBar=require("hero_dialog").powerBadge(profile,pos.right-pos.width/2,
@@ -207,8 +207,8 @@ function M.build(stage,page,go,bindPressFeedback)
     local values={}
     for i,key in ipairs({"hpMax","atk","def","speed"}) do
         local x=37+157*(i-1)
-        label(attrs,nil,({"生命","攻击","防御","速度"})[i],x,3,44,44,17,"#396C95","left")
-        values[key]=label(attrs,"home_"..key,"",x+46,3,100,44,18,navy,"left")
+        label(attrs,nil,({"生命","攻击","防御","速度"})[i],x-5,3,50,44,22,"#396C95","left")
+        values[key]=label(attrs,"home_"..key,"",x+46,3,100,44,22,navy,"left")
     end
     require("hero_realm_skin").ornament(attrs,671,26,30,30,function(path,rect)
         rect(0,0,30,30,15,0x3976A9)
@@ -228,7 +228,7 @@ function M.build(stage,page,go,bindPressFeedback)
             level=tonumber(a.level),experience=tonumber(a.experience)}
         local _,_,limit=require("hero_origin").check(actor)
         local title=require("hero_realm_config").titles[actor.title].name
-        set(level,tostring(actor.level),16)
+        set(level,tostring(actor.level),19)
         set(rank,actor.level.."级 · "..title,22)
         experience(actor.experience/math.max(1,limit))
         set(xp,actor.experience.." / "..limit,16)
@@ -236,7 +236,7 @@ function M.build(stage,page,go,bindPressFeedback)
         previousSection=section
         if panel==previous then return end
         powerBar:SetPower(require("hero_power").calculate(panel))
-        for key,w in pairs(values) do set(w,GD.fmtNum(Attr.get(panel,key)),18) end
+        for key,w in pairs(values) do set(w,GD.fmtNum(Attr.get(panel,key)),22) end
         previous=panel
     end
     return profile,sync,readIdentity

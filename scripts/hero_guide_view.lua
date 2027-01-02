@@ -75,14 +75,14 @@ end
 -- 按钮上方的装备属性、材料和确认说明需要保持可读。
 local detailAbove={equipment_recommend_confirm=true,detail_upgrade=true,detail_star=true,
     star_confirm=true,mount_star_confirm=true,wing_train=true,wing_confirm=true,crusade_challenge=true}
-local function layout(r,base,text,move,node)
+local function layout(r,base,textWidth,move,node)
     -- 整行可点的复选项将手指对准方框，其他按钮仍居中。
     local cx,cy=r.x-base.x+r.w*(node.guideAnchorX or .5),r.y-base.y+r.h/2
     local flipped=cy>base.h-176
     move(r,base.w,cx,cy,flipped)
     -- 底栏短提示收窄，洞府上方给相邻的自动按钮留出空间。
-    local w=math.min(base.w-36,math.max(flipped and 516 or 600,utf8.len(text)*28+190))
-    local h=135
+    local w=math.min(base.w-36,math.max(flipped and 516 or 600,textWidth+212))
+    local h=135+math.max(0,math.ceil(textWidth/math.max(1,w-212))-1)*54
     local right=cx>base.w/2
     local below=detailAbove[node.id] and cy+math.max(120,r.h/2+18)+h+18<=base.h
     local above=not below and r.y-base.y>=h+36
@@ -113,20 +113,21 @@ function M.show(root,node,text,close,skipText)
         nvgRestore(vg)
     end
     panel:AddChild(bg)
-    local message=UI.Label{position="absolute",left=30,height=72,fontSize=28/Theme.FontSize(1),
+    local textWidth=math.ceil(UI.MeasureTextWidth(text,Theme.FontSize(34),Theme.FontFace()))
+    local message=UI.Label{position="absolute",left=30,height=72,fontSize=34,lineHeight=1.15,
         text=text,fontColor={81,86,108,255},verticalAlign="middle",textAlign="left",whiteSpace="normal",pointerEvents="none"}
     panel:AddChild(message)
-    local skip=UI.Panel{id="guide_skip",position="absolute",right=25,width=126,height=72,onClick=close}
-    label(skip,skipText or "知道了",0,120,26,{37,86,140,255})
+    local skip=UI.Panel{id="guide_skip",position="absolute",right=25,width=145,height=72,onClick=close}
+    label(skip,skipText or "知道了",0,145,34,{37,86,140,255})
     panel:AddChild(skip)
     layer:AddChild(panel)
     local function place(r,base)
         local x,y,w,h
-        x,y,w,h,right,above=layout(r,base,text,move,node)
+        x,y,w,h,right,above=layout(r,base,textWidth,move,node)
         local top=above and 20 or 40
         panel:SetStyle{left=x,top=y,width=w,height=h}
-        message:SetStyle{top=top,width=w-190}
-        skip:SetStyle{top=top}
+        message:SetStyle{top=top,width=w-206,height=h-63}
+        skip:SetStyle{top=top+(h-135)/2}
     end
     place(node:GetAbsoluteLayoutForHitTest(),root:GetAbsoluteLayout())
     root:AddChild(layer)

@@ -6,7 +6,7 @@ local Text=require("hero_skill_text")
 local M={}
 local numerals={"一","二","三","四","五","六","七","八","九","十"}
 local ink,accent="#233F55","#A35319"
-local size,lineH,indent=26,37,31
+local size,lineH,indent=34,44,42
 
 -- 每节首项为标题，简短提示传 false。先按实显字宽换行，再确定窗口和内容高度。
 local function layout(sections,width)
@@ -18,7 +18,7 @@ local function layout(sections,width)
             local heading=section[1]
             if #sections>1 and #sections<=#numerals then heading=numerals[i].."、"..heading end
             rows[#rows+1]={title=heading,y=y}
-            y=y+49
+            y=y+54
         end
         for n=2,#section do
             if n>2 then y=y+9 end
@@ -47,7 +47,7 @@ local function layout(sections,width)
 end
 
 local function label(parent,str,x,y,w,h,heading)
-    D.put(parent,UI.Label{text=str,fontSize=heading and 29 or size,fontWeight=heading and "bold" or "normal",
+    D.put(parent,UI.Label{text=str,fontSize=heading and 37 or size,fontWeight=heading and "bold" or "normal",
         fontColor=heading and accent or ink,textAlign="left",verticalAlign="middle",whiteSpace="nowrap",
         pointerEvents="none",lineHeight=1},x+w/2,y+h/2,w,h)
 end

@@ -82,8 +82,8 @@ local rewards=require("hero_reward_ui")
 local M={}
 local dialog,finish,options,deadline,refreshTasks
 local function description(t)
-    if t.kind==2 then return "角色等级达到"..t.target.."级" end
-    if t.kind==3 then return "天命等级达到"..t.target.."级" end
+    if t.kind==2 then return "角色达到"..t.target.."级" end
+    if t.kind==3 then return "天命达到"..t.target.."级" end
     if t.kind==5 then return "通关 "..require("hero_campaign").label(t.stage) end
     if t.kind==7 then return "消耗"..t.target.."体力" end
     return "击杀"..t.target.."只怪物"
@@ -160,7 +160,7 @@ function M.open(opt)
         local node=put(p,UI.Panel{id="realm_task_"..i},x,544,176,256)
         S.art(node,"qc_bg_02",88,128,176,256)
         local iconY,barY,actionY=96,168,220
-        word(node,description(t),88,26,160,31,20)
+        word(node,description(t),88,26,166,35,25)
         local drops=require("hero_drops").fixed(t.rewards,st.actor.profession)
         local g=drops[1]
         local reward=view.describe(g.itemId)

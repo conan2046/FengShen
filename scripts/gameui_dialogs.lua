@@ -288,9 +288,9 @@ return function(M, ctx)
         end
         card:AddChild(UI.Label { text = guide.body, width = width - 88, fontSize = 27,
             fontColor = ctx.common.colors.ink, textAlign = "center", whiteSpace = "normal", maxLines = 3, lineHeight = 1.4 })
-        card:AddChild(UI.Label { text = guide.rewardNote, width = width - 88, fontSize = 20,
+        card:AddChild(UI.Label { text = guide.rewardNote, width = width - 88, fontSize = 25,
             fontColor = { 92, 76, 53, 255 }, textAlign = "center", whiteSpace = "normal", maxLines = 2 })
-        local errorLabel = UI.Label { text = "", fontSize = 20,
+        local errorLabel = UI.Label { text = "", fontSize = 25,
             fontColor = { 180, 55, 45, 255 }, textAlign = "center" }
         local choosing = false
         local function choose(useRecommended)
@@ -345,13 +345,13 @@ return function(M, ctx)
         offlineRewardAmountLabel = UI.Label { text = "离线期间获得 " .. tostring(points) .. " 点属性点", fontSize = 25,
             fontColor = ctx.common.colors.ink, whiteSpace = "normal", textAlign = "center" }
         card:AddChild(offlineRewardAmountLabel)
-        card:AddChild(UI.Label { text = "离线超过 3 分钟后，每分钟 1 点，最多 600 点", fontSize = 20,
+        card:AddChild(UI.Label { text = "离线超过 3 分钟后，每分钟 1 点，最多 600 点", fontSize = 25,
             fontColor = { 92, 76, 53, 255 }, textAlign = "center" })
         local button = UI.Panel { id = "offline_reward_claim", width = 280, height = 66, justifyContent = "center", alignItems = "center" }
         local btnLabel = UI.Label { text = "领取", fontSize = 26, fontColor = ctx.common.colors.ink, fontWeight = "bold" }
         button:AddChild(btnLabel)
         require("hero_scroll_skin").paint(button, false, false, btnLabel)
-        local errorLabel = UI.Label { text = "", fontSize = 20, fontColor = { 180, 55, 45, 255 }, textAlign = "center" }
+        local errorLabel = UI.Label { text = "", fontSize = 25, fontColor = { 180, 55, 45, 255 }, textAlign = "center" }
         local claiming = false
         button.props.onClick = function()
             if claiming then return end

@@ -67,8 +67,8 @@
                 {
                   "type": "Label",
                   "text": "显示帧率",
-                  "height": 32,
-                  "fontSize": 18,
+                  "height": 40,
+                  "fontSize": 25,
                   "fontWeight": "bold",
                   "whiteSpace": "nowrap",
                   "verticalAlign": "middle",
@@ -124,8 +124,8 @@
                 {
                   "type": "Label",
                   "text": "挖孔屏适配",
-                  "height": 32,
-                  "fontSize": 18,
+                  "height": 40,
+                  "fontSize": 25,
                   "fontWeight": "bold",
                   "whiteSpace": "nowrap",
                   "verticalAlign": "middle",

@@ -1,6 +1,8 @@
 local UI=require("urhox-libs/UI")
 local tile=require("hero_icon")
 local View=require("hero_reward_view")
+local Theme=require("urhox-libs/UI/Core/Theme")
+local fit=require("ui_mobile_type").fit
 local M={}
 local gold={255,212,94,255}
 local white={255,245,212,255}
@@ -78,8 +80,8 @@ local function cell(row,index,inspect)
     frame:AddChild(icon)
     if not row.rune then fx.attach(frame,row,100) end
     if row.amount~="" then
-        local number=label("hero_reward_amount_"..index,row.amount,math.min(26,math.floor(138/utf8.len(row.amount))),{255,255,255,255})
-        number:SetStyle{position="absolute",bottom=0,right=5,textStroke={width=1.5,color="#1d0a06"}}
+        local number=label("hero_reward_amount_"..index,row.amount,fit(row.amount,26,136,Theme.FontFace(nil,"bold")),{255,255,255,255})
+        number:SetStyle{position="absolute",bottom=0,right=5,width=136,height=39,textAlign="right",textStroke={width=1.5,color="#1d0a06"}}
         frame:AddChild(number)
     end
     local outer=UI.Panel{width=180,height=row.rune and 222 or 209,alignItems="center",gap=6,pointerEvents="box-none"}
@@ -87,14 +89,29 @@ local function cell(row,index,inspect)
     if row.rune then
         -- 720 宽下每列间隔 122，名称框 116。把所属神通单列，成符与碎片保持同字号。
         local rune=require("hero_rune").cfg.runes[row.rune]
-        local title=label("hero_reward_name_"..index,row.runeGrade>0 and rune.nameCN or row.name,20)
+        local text=row.runeGrade>0 and rune.nameCN or row.name
+        local title=label("hero_reward_name_"..index,text,fit(text,21,174,Theme.FontFace(nil,"bold")))
         title:SetStyle{width=174,height=30}
         outer:AddChild(title)
-        local parent=label("hero_reward_skill_"..index,require("hero_skill").byId[rune.parent].name,18,{255,207,132,255})
-        parent:SetStyle{width=174,height=27}
+        local parent=label("hero_reward_skill_"..index,require("hero_skill").byId[rune.parent].name,21,{255,207,132,255})
+        parent:SetStyle{width=174,height=30}
         outer:AddChild(parent)
     else
-        outer:AddChild(label("hero_reward_name_"..index,row.name,math.min(21,math.floor(125/utf8.len(row.name)))))
+        local face=Theme.FontFace(nil,"bold")
+        local size=fit(row.name,25,174,face)
+        if size<21 then
+            local split=utf8.offset(row.name,math.ceil(utf8.len(row.name)/2)+1)
+            local first,last=row.name:sub(1,split-1),row.name:sub(split)
+            size=math.min(fit(first,21,174,face),fit(last,21,174,face))
+            local name=label("hero_reward_name_"..index,first.."\n"..last,size)
+            name:SetStyle{width=174,height=78,whiteSpace="normal"}
+            outer:SetStyle{height=234}
+            outer:AddChild(name)
+        else
+            local name=label("hero_reward_name_"..index,row.name,size)
+            name:SetStyle{width=174,height=45}
+            outer:AddChild(name)
+        end
     end
     return outer
 end
@@ -156,7 +173,9 @@ local function render(root,rows,preview,advance,inspect,more,heading,info)
         alignItems="center",justifyContent="center",onClick=advance}
     local length=math.ceil(#rows/5)
     local lineHeight=222
-    for _,row in ipairs(rows) do if row.rune then lineHeight=240;break end end
+    for _,row in ipairs(rows) do
+        if row.rune or utf8.len(row.name)>6 then lineHeight=252;break end
+    end
     local card=UI.Panel{id="hero_reward_card",width="100%",height=info and 840 or 120+length*lineHeight+(summary and (summary.note and 124 or 62) or 0),
         borderBottomWidth=3,borderColor={243,176,70,255},
         backgroundGradient={type="linear",direction="to-bottom",from={138,63,16,229},to={59,22,11,219}},

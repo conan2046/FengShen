@@ -9,8 +9,7 @@ local function label(id,x,y,w,h,size,color)
 end
 
 local Theme=require("urhox-libs/UI/Core/Theme")
--- 竞品 27 × 2/3，换算为 1080 设计宽的 27 个布局单位，避免再按 pt 放大。
-local taskSize=27/Theme.FontSize(1)
+local taskSize=33/Theme.FontSize(1)
 local function fit(widget,value,size)
     local face=Theme.FontFace(nil,"bold")
     while size>8 and UI.MeasureTextWidth(value,Theme.FontSize(size),face)>widget.props.width-2 do
@@ -31,13 +30,13 @@ return function(holder,go,feedback)
     local icon=tile("actions",4,80)
     local iconId
     token:AddChild(icon)
-    local amount=label("amount",10,60,76,30,taskSize,{255,255,255,255})
+    local amount=label("amount",4,57,88,36,taskSize,{255,255,255,255})
     amount:SetStyle{textAlign="right",textStroke={width=3,color="#361C0A"}}
     token:AddChild(amount)
     panel:AddChild(token)
     feedback(panel,token)
-    local title=label("title",114,19,210,34,taskSize,{21,54,84,255})
-    local progress=label("progress",114,55,205,34,taskSize,{34,84,127,255})
+    local title=label("title",114,14,237,39,taskSize,{21,54,84,255})
+    local progress=label("progress",114,55,237,39,taskSize,{34,84,127,255})
     panel:AddChild(title)
     panel:AddChild(progress)
     local ready=effect(panel,progress)
@@ -64,7 +63,8 @@ return function(holder,go,feedback)
             token:SetStyle(q==-1 and {backgroundImage="",backgroundColor={0,0,0,0}} or art.frame("helmet",q))
             previous=q
         end
-        amount:SetText(tostring(task.reward))
+        local count=tostring(task.reward)
+        if amount.props.text~=count then fit(amount,count,taskSize) end
         if previousTitle~=task.description then
             -- 数量已在进度行。仅收短这两类单件任务，不改变配置里的达成条件。
             local name=task.description

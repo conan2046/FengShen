@@ -13,6 +13,8 @@ local W = GEO.W
 -- 不改 MeasureTextWidth，避免逐字换行、富文本拼接时每个字都多算 8 像素。
 local Label=UI.Label
 if type(Label)=="table" and not Label.safeWidthInstalled then
+    local typeSize=require("ui_mobile_type").sizeFor
+    local setText=Label.SetText
     Label.safeWidthInstalled=true
     local init,setStyle,setWidth,setAuto=Label.Init,Label.SetStyle,Label.SetWidth,Label.SetWidthAuto
     -- 八向偏移在 720 宽时最多一像素。20 号以下的角标、缩排文字按字号收细。
@@ -28,6 +30,8 @@ if type(Label)=="table" and not Label.safeWidthInstalled then
     end
     function Label:Init(p)
         p=p or {}
+        self.sourceFontSize=p.fontSize
+        p.fontSize=typeSize(p,p.fontSize,p.text,p.width,p.height)
         -- Widget:new 已持有 p，初始化必须在原表里替换描边。
         self.requestedStrokeWidth=p.textStroke and p.textStroke.width
         p.textStroke=fitStroke(p.textStroke,self.requestedStrokeWidth,p.fontSize)
@@ -45,6 +49,19 @@ if type(Label)=="table" and not Label.safeWidthInstalled then
                 setStyle(self,{paddingLeft=0,paddingRight=0})
             end
         end
+        if style.fontSize then self.sourceFontSize=style.fontSize end
+        if style.width or style.height or style.fontSize or style.text~=nil or style.fontWeight then
+            local p=self.props
+            local width=style.width or (self.userSetWidth_ and p.width)
+            local height=style.height or (self.userSetHeight_ and p.height)
+            local size=typeSize(p,self.sourceFontSize,style.text or p.text,width,height,style.fontWeight)
+            if size and size~=(style.fontSize or p.fontSize) then
+                local adjusted={}
+                for k,v in pairs(style) do adjusted[k]=v end
+                adjusted.fontSize=size
+                style=adjusted
+            end
+        end
         local source=style.textStroke
         if source~=nil then
             self.requestedStrokeWidth=source and source.width
@@ -59,6 +76,14 @@ if type(Label)=="table" and not Label.safeWidthInstalled then
             style=copy
         end
         return setStyle(self,style)
+    end
+    function Label:SetText(text)
+        local p=self.props
+        if text~=p.text and self.userSetWidth_ and self.userSetHeight_ then
+            local size=typeSize(p,self.sourceFontSize,text,p.width,p.height)
+            if size and size~=p.fontSize then setStyle(self,{fontSize=size}) end
+        end
+        return setText(self,text)
     end
     function Label:SetWidth(width)
         if self.defaultTextInset and self.autoWidth_ then setStyle(self,{paddingLeft=0,paddingRight=0}) end

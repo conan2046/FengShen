@@ -97,9 +97,9 @@ local function daily(p,st,owner)
         local grantIcon=require("hero_reward_ui").itemIcon(require("hero_reward_view").describe(grant.itemId),55*1.5)
         D.put(row,grantIcon,51,43,55,55)
         word(row,tostring(grant.count),51,80,76,28,22,col)
-        word(row,r.title,201,25,212,37,23,col,nil,"left")
-        word(row,r.desc,212,57,234,34,20,col,nil,"left")
-        word(row,"("..r.val.."/"..r.max..")",358,51,99,43,23,col,nil,"right")
+        word(row,r.title,184,25,178,36,28,col,nil,"left")
+        word(row,r.desc,251,58,312,34,25,col,nil,"left")
+        word(row,"("..r.val.."/"..r.max..")",342,25,130,36,25,col,nil,"right")
         bar(row,251,85,312,r.val/r.max)
         if r.rank==3 then
             row:SetStyle{opacity=.62}

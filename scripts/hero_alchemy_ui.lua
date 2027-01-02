@@ -143,7 +143,7 @@ function M.open(p,opt,alive,shop,rates)
         local b=button(parent,key,112,y,166,54,function() set(key) end)
         D.rect(b,33,27,28,28,"#FAFDFF","#426A96",5)
         if on then put(b,require("ui_atlas_images").checkmark(),33,27,27,27) end
-        word(b,text,101,27,100,40,22,ink)
+        word(b,text,109,27,106,40,25,ink)
     end
     local foot,last
     refresh=function()
