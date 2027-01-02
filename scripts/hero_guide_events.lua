@@ -51,7 +51,8 @@ function M.snapshot(st,pet,day,navigation)
         -- 保留 3 级主动登塔，主线首次推到第二章再提示，不挤占第一组神通教学。
         [358]=require("hero_tower").unlocked(st) and (stage>=6 or g.tower~=nil),
         [369]=require("hero_duobao").open(st),
-        [161]=require("hero_invasion").unlocked(st),
+        [161]=require("hero_invasion").unlocked(st,day),
+        [190]=require("hero_crusade").unlocked(st) and not g.crusade,
         [164]=pet and st.companions and next(st.companions.claimed or {})~=nil,
         [165]=level>=skill.peak,
         [166]=level>=skill.level,

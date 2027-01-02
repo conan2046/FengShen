@@ -1,5 +1,5 @@
 -- 由 gen_hero_invasion.py 从 R-天魔入侵_HeroInvasion.xlsx 导出。
-return {entry=2001,task=1086,free=5,extra=2,seconds=90,
+return {entry=2001,days=30,free=5,extra=2,seconds=90,
 bosses={
 {id=1001,level=100,name="火灵圣母",icon="038",spine="sprites/038_38/hero_3405.json",template=1001,chanceBP=2000,grades={1,2},weights={80,20}},
 {id=1002,level=150,name="寒戟龙将",icon="034",spine="sprites/034_34/hero_3305.json",template=1002,chanceBP=2000,grades={1,2,3},weights={70,25,5}},

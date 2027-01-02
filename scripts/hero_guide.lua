@@ -92,6 +92,7 @@ end
 local pages={tab_skill="shentong",tab_town="town",tab_camp="camp",camp_icon_pet="pet"}
 local panels={tab_adventure="adventure_panel",adventure_arena="arena_root",
     adventure_invasion="invasion_page",adventure_abyss="rift_abyss_page",
+    adventure_crusade="crusade_page",
     adventure_pasture="pasture_page",adventure_rift="rift_main_page",
     camp_icon_relic="relic_main",camp_icon_gem="hero_gems",camp_icon_power="spirit_main",camp_icon_juling="juling_main",
     camp_icon_mark="rift_marks_page",camp_icon_mount="mount_screen",
@@ -352,7 +353,7 @@ local function locate(s,id,row,i,ctx)
     if not host or destination(s,ctx,key) then return end
     if (id==310 or id==948) and host:FindById("yx_scroll_attr") then return end
     if key=="invasion_challenge" and not host:FindById(key) then
-        -- 领取主线奖励先开放入口。未达到首领等级时，页面只有挑战条件和首领详情。
+        -- 天魔到开放日仍有等级门槛，常规首领讨伐无需查看等级。
         key,line="invasion_attributes","点首领查看解锁等级和招式"
     elseif key=="hero_world_upgrade" then
         local price=require("hero_gear_config").worlds[tonumber(st.gear.world)].cost
@@ -669,6 +670,7 @@ function M.update(api,ctx,dt)
     local autoPage=home or room and destination(s,ctx,"hero_auto")
     local function candidate(id)
         return s.flags[id] and (id==task or id==gate or Routes.inside[id]
+            or id==190 and (home or destination(s,ctx,"tab_adventure") or destination(s,ctx,"adventure_crusade"))
             or id==150 and (home or ctx.pageShown=="shentong")
             or Routes.autoOptions[id] and autoPage
             or id==s.follow and (not room or destination(s,ctx,Routes.routes[id][1])))

@@ -12,8 +12,13 @@ local function uint(n)
     assert(math.type(n)=="integer" and n>=0,"入侵进度字段无效")
     return n
 end
-function M.unlocked(st) return task.claimed(st,c.task) end
-function M.lockHint(st) return task.stageHint(st,c.task) end
+function M.unlocked(st,day)
+    return st and st.gear and (task.calendarGate(st,day,c.days,0)) or false
+end
+function M.lockHint()
+    local label="第"..c.days.."天开放"
+    return "注册"..label.."天魔入侵",label
+end
 function M.validate(p)
     uint(p.day)
     assert(uint(p.ads)<=c.extra and uint(p.used)<=c.free+p.ads,"入侵次数异常")
@@ -75,15 +80,7 @@ function M.pick(pool,rng,choice)
     end
     error("宝石权重不完整")
 end
-function M.bars(tiers,damage)
-    uint(damage)
-    local low,high=0,#tiers
-    while low<high do
-        local mid=(low+high+1)//2
-        if damage>=tiers[mid].hp then low=mid else high=mid-1 end
-    end
-    return low
-end
+M.bars=require("hero_layer_boss").bars
 function M.chest(b,n)
     for _,box in ipairs(c.chests) do
         local step=box.step
@@ -168,7 +165,7 @@ function M.view(st,day,selected)
 end
 
 function M.menu(st,day)
-    if not M.unlocked(st) then return {locked=true,label=select(2,M.lockHint(st))} end
+    if not M.unlocked(st,day) then return {locked=true,label=select(2,M.lockHint(st))} end
     local v=M.view(st,day)
     if v.claimable then return {label="昨日奖励",red=true} end
     if v.locked then return {label=v.choice.level.."级可挑战",empty=true} end
@@ -182,45 +179,8 @@ end
 function M.fight(st,v,play,pets)
     assert(M.unlocked(st) and not v.locked and v.left>0,"尚未解锁或次数不足")
     M.pool()
-    local b=v.choice
-    local tiers=c.tiers[b.template]
-    local limit=tiers[#tiers].hp
-    local damage,n=0,0
-    local activity={pets=pets,roles={[b.id]={kind=4,attrs=c.attrs[b.template]}},seconds=c.seconds,
-        scale={10000,10000,10000},bossSrc=b.spine,bossName=b.name}
-    local atk,def
-    local function update(m)
-        local row=tiers[n+1]
-        if not row then m.hp=0;return end
-        local values=m.heroPanel.values
-        values[4]=math.max(1,math.floor(atk*1.0*tonumber(row.attack)/10000+.5))
-        values[5]=math.floor(def*1.0*row.defense/10000+.5)
-        m.atk,m.def=values[4],values[5]
-        m.maxHp=row.hp-(n>0 and tiers[n].hp or 0)
-        m.hp=row.hp-damage
-    end
-    function activity.initMonster(m)
-        atk,def=m.atk,m.def
-        update(m)
-    end
-    function activity.hurt(m,amount,r,core)
-        if amount<=0 then return end
-        damage=damage+math.min(uint(amount),limit-damage)
-        local before=n
-        n=M.bars(tiers,damage)
-        if core then core.invasion:credit(before,n,damage) end
-        if n~=before then
-            update(m)
-            if core and tiers[n+1] then core:emit("onCombatEffect","phase",m) end
-        end
-        r.damage,r.boxes=damage,n
-    end
-    function activity.run(fight,r)
-        r.damage,r.boxes,r.total=0,0,#tiers
-        return fight(1,{name=b.name},{b.id},function()return 0 end)
-    end
-    require("hero_invasion_battle").attach(activity,b,tiers)
-    local _,_,_,report=require("hero_rift_rooms").run(st,b,st.random.gear,nil,play,nil,nil,activity)
+    local damage,report=require("hero_layer_boss").run(st,v.choice,c.seconds,play,pets,
+        require("hero_invasion_battle").attach)
     local token={}
     fights[token]={date=v.date,boss=v.boss,used=v.used,ads=v.ads,damage=damage}
     return token,report
@@ -228,7 +188,7 @@ end
 
 function M.apply(st,req,change)
     local day=req.day
-    assert(M.unlocked(st),"尚未开放")
+    assert(M.unlocked(st,day),"尚未开放")
     local v=M.view(st,day,req.boss)
     local p=v.p
     assert(req.date==v.date and req.boss==v.boss and req.used==p.used and req.ads==p.ads,"请求已过期")

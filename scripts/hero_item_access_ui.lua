@@ -280,7 +280,7 @@ end
 
 local daily={daily=1,weekly=2,story=3,challenge=4}
 local activities={attendance=true,online=true,seven=true,arrival=true,encounter=true,manual=true,alchemy=true,fund=true}
-local gates={arena="arena",pasture="pasture",invasion="invasion",tower="tower",
+local gates={arena="arena",pasture="pasture",crusade="crusade",invasion="invasion",tower="tower",
     palace="yuxu",library="library",sage="library",rift="rift",normal="rift",riftAuto="rift",riftTicket="rift"}
 local petPages={pet=true,petBook=true,petTrain=true}
 local function locked(page,st)
@@ -367,6 +367,12 @@ local function follow(route,id,opt,selectRoute)
     local function open(page,key) game.OpenHeroDestination(page,key,nil,back) end
     -- 背包暂时离开时保留原来的底层页和返回链。
     if route.leave then route.leave();return open(page) end
+    -- 讨伐是独立全屏战斗。保留原灵宠和批量升级选择，回到详情时重读精魄。
+    if page=="crusade" and id==107 and opt.root:FindById("detail_mask") then
+        local refreshPet=shopBack(opt.root)
+        back=back or function() refreshPet(true) end
+        return open(page)
+    end
     -- 以实际挂载的页面为准。仅查 package.loaded 可能漏掉来源弹窗，返回时会露出旧页面。
     if options.root:FindById("mount_screen") then require("hero_mount_ui").closeForSource() end
     if options.root:FindById("relic_main") then require("hero_relic_ui").closeForSource() end
@@ -393,7 +399,7 @@ local function follow(route,id,opt,selectRoute)
         game.WarehouseUI=require("hero_warehouse_ui")
         game.WarehouseUI.open(options,refresh,refresh,nil,page=="compose" and id or nil,route.gift)
     elseif daily[page] then require("hero_daily_ui").open(daily[page],back)
-    elseif activities[page] then game.ActivityUI.fromSource(page,back)
+    elseif activities[page] then game.ActivityUI.fromSource(page,back,route.giftDay)
     elseif page=="equipmentGems" then open(page,"merge")
     elseif page=="normal" then open("rift","normal")
     elseif page=="season" then open("rift","season")
@@ -472,13 +478,21 @@ end
 -- 只限制获得途径，不影响玩法助手和解锁引导返回征战。
 function M.sourceLock(page,state)
     if not page then return end
+    local reason=locked(page,state)
+    if reason then return reason end
+    if page=="crusade" then
+        if require("hero_crusade").view(state,require("hero_gear_battle").day()).left==0 then return "今日挑战次数已用完" end
+    elseif page=="invasion" then
+        local v=require("hero_invasion").view(state,require("hero_gear_battle").day())
+        if v.locked then return v.choice.level.."级解锁挑战" end
+        if v.left==0 and not v.claimable then return "今日挑战次数已用完" end
+    end
     if (page=="battle" or page=="pendingGear") and state and state.gear then
         local auto=require("hero_auto")
         local rules=require("hero_resources_config").rules
         local cost=auto.enabled(state.gear) and auto.energyCost(state.gear) or rules.costPerSkill
         if tonumber(Resources.balance(state,rules.energyItemId))<cost then return "封神石不足，无法继续战斗！" end
     end
-    return locked(page,state)
 end
 
 -- 专属回调只改变前往方式，补充渠道和通用渠道共用开放条件。
@@ -549,6 +563,12 @@ function M.open(opt,id,selectRoute,extraRoutes,need,override)
             backgroundSlice={19,19,19,19},onClick=function()
                 if root.heroItemAccess~=overlay then return end
                 local st=save.read(GD.main)
+                -- 后台主线可在弹窗打开期间打满精魄。点击后复核，避免行在指下换位。
+                if route.essenceDrop and not routes.essenceAvailable(st) then
+                    M.open(opt,item.id,selectRoute,extraRoutes,need,override)
+                    opt.notify("今日主线掉落的灵宠精魄已达上限","info")
+                    return
+                end
                 local reason=M.sourceLock(route.page,st)
                 if reason then
                     if overlay.notice then overlay.notice:Destroy() end
@@ -576,6 +596,7 @@ function M.open(opt,id,selectRoute,extraRoutes,need,override)
             or route.page=="vault" and "乾坤宝阁" or route.name
         D.word(row,name,116,36,186,46,25,D.ink,nil,"left")
         if route.video then require("hero_entry_icons").video(row,235,36,35) end
+        if route.giftDay then D.word(row,route.action,283,36,124,46,20,warm) end
         D.word(row,"前往",340,36,164,46,22,jade,nil,"right")
         require("hero_realm_skin").ornament(row,443,37,18,24,function(path)
             path({3,2,9,2,17,12,9,22,3,22,11,12},0x14745b,0x125a45,1)

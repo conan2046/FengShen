@@ -40,7 +40,7 @@ def snapshot(resources):
                 title = f"累计登录{n}天"
             elif t == 42:
                 require(i in (8504, 8505, 8506) and day == 5, "公会挑战映射")
-                title = f"挑战天魔入侵{n}次"
+                title = f"挑战今日首领{n}次"
             elif t == 38:
                 title = "拥有1只传奇及以上品质灵宠" if cond[2] else title.replace("个", "只").replace("的灵宠", "灵宠")
             elif t == 16:
@@ -70,7 +70,7 @@ def render(tables):
     for i, day, title, cond, group in sorted(tables["目标"]):
         require(1 <= day <= 7 and i//100 == 80+day and 1 <= i%100 <= 6 and group > 0, f"任务 {i}")
         require(cond[0] in kinds and all(type(v) is int and v >= 0 for v in cond), f"条件 {i}")
-        require((cond[0] == 42) == (8504 <= i <= 8506), "天魔入侵范围")
+        require((cond[0] == 42) == (8504 <= i <= 8506), "首领讨伐范围")
         rows.append(dict(id=i, day=day, title=title, cond=cond, group=group))
     require(len(rows) == 42, "七日任务缺失")
     for i, points, group in sorted(tables["积分"]):

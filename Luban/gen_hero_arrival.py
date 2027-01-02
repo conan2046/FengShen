@@ -18,7 +18,7 @@ KINDS = [
     (27, "arena", "参与封神擂台{}次", "arena"),
     (46, "mirror", "在藏经楼消耗{}面寻幽镜", "library"),
     (50, "rift", "挑战器灵秘境{}次", "normal"),
-    (10, "invasion", "挑战天魔入侵{}次", "invasion"),
+    (10, "invasion", "挑战今日首领{}次", "crusade"),
     (55, "keys", "消耗{}把秘境钥匙", "normal"),
 ]
 

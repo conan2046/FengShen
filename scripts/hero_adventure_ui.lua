@@ -6,6 +6,7 @@ local tile=require("hero_icon")
 local entries={
     {"arena","封神擂台",{255,202,145,255}},
     {"pasture","灵兽牧场",{204,228,168,255},"atlas:hero_camp:pet_unlocked"},
+    {"crusade","首领讨伐",{174,215,232,255},"image/monster_atlas_spine/icon/016.png"},
     {"rift","器灵秘境",{255,207,136,255},"atlas:hero_camp:power_unlocked"},
     {"invasion","天魔入侵",{217,198,238,255},"image/monster_atlas_spine/icon/038.png"},
     {"abyss","归墟深渊",{166,209,211,255},"image/monster_atlas_spine/icon/031.png"},

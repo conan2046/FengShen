@@ -4,7 +4,7 @@ return {[2]={order=1,gate="level",name="神通",desc="修习仙法，自行搭�
 [18]={order=3,gate="arena",name="封神擂台",desc="挑战守擂对手，提升擂台排名。",itemId=105,count=20},
 [3]={order=4,gate="wing",name="羽翼",desc="培养羽翼，解锁新外观和属性。",itemId=105,count=20},
 [6]={order=5,gate="pasture",name="灵兽牧场",desc="挑战灵兽，获得大量封神石。",itemId=105,count=20},
-[8]={order=6,gate="invasion",name="天魔入侵",desc="击破首领血条，赢取灵宠养成材料。",itemId=105,count=20},
+[8]={order=6,gate="crusade",name="首领讨伐",desc="击破首领血条，赢取灵宠养成材料。",itemId=105,count=20},
 [5]={order=9,gate="runeTask",name="神通符文",desc="为神通镶嵌符文，变化招式。",itemId=105,count=20},
 [11]={order=10,gate="peak",name="悟道",desc="参悟大道，分配悟道点。",itemId=105,count=20},
 [54]={order=12,gate="library",name="藏经楼",desc="探索藏经楼，结缘仙师。",itemId=105,count=20},

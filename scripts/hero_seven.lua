@@ -14,6 +14,9 @@ local function count(s,r)
     local k,flag=slot(r)
     return value(s[k])&flag~=0 and 1 or 0
 end
+function M.claimed(st,row)
+    return count(st.activity.seven,row)>0
+end
 local function mark(s,r)
     local k,flag=slot(r)
     s[k]=value(s[k])|flag

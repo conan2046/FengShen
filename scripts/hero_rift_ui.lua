@@ -1624,6 +1624,7 @@ function M.menu(game,feedback)
     local st=Save.read(GD.main)
     rows.arena=require("hero_arena").menu(st,GD.main.heroArena,B.day())
     rows.invasion=require("hero_invasion").menu(st,B.day())
+    rows.crusade=require("hero_crusade").menu(st,B.day())
     local open,_,target,reason=Q.seasonOpen(st,B.day())
     rows.abyss=open and require("hero_abyss_ui").menu(st) or {locked=true,
         label=reason=="floor" and "器灵秘境普通"..Q.seasonFloor.."层" or target and "器灵秘境任务" or "暂未开放"}

@@ -14,7 +14,7 @@ local M={sign=sign,fund=require("hero_fund")}
 
 -- 预告读取入口条件，次数、材料、能否立即挑战不影响功能开放。兼容界面字符串档与领奖数字草稿。
 local stages={arena="hero_arena",wing="hero_wing",pasture="hero_pasture",
-    invasion="hero_invasion",rift="hero_rift",gem="hero_gems"}
+    crusade="hero_crusade",rift="hero_rift",gem="hero_gems"}
 local function tasks(st,target)
     local left=require("hero_main_task").remaining(st,target)
     return left==0,"再完成 "..left.." 条","主线任务","battle"

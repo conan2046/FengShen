@@ -204,7 +204,7 @@ function M.PrepareLayer()
             elseif route=="petRecruit" then M.ShowPage("pet","pet")
             elseif route=="pet" then M.ShowPage("pet")
             elseif route=="sage" then M.OpenHeroDestination("library","sage")
-            elseif route=="library" or route=="pasture" or route=="invasion" or route=="rift" then
+            elseif route=="library" or route=="pasture" or route=="invasion" or route=="crusade" or route=="rift" then
                 M.OpenHeroDestination(route)
             elseif route=="skill" then M.ShowPage("skill","runeSummon")
             elseif route=="wing" then M.OpenHeroDestination("wing")

@@ -47,6 +47,49 @@ local function invasionBar(p,x,y,w,h)
         trail=math.max(hp,trail-rate*dt)
     end
 end
+-- 破条计数以战斗回报为准。只复用六个落地宝箱，跨多条时错开起跳。
+local function crusadeLoot(root,number)
+    local icons=require("hero_icon")
+    local slots,shown={},0
+    return function(core,total,dt)
+        local m=core.monsters[1]
+        if total~=shown then
+            number:SetText("×"..total)
+            local x=(m._rtShownX or 600)+(m._lay and m._lay.w/2 or 150)
+            local y=GEO.sceneTop+(m._rtShownY or 80)+(m._lay and m._lay.h or 450)
+            local first=math.max(shown+1,total-5)
+            for n=first,total do
+                local i=(n-1)%6+1
+                local slot=slots[i]
+                if not slot then
+                    local node=put(root,UI.Panel{pointerEvents="none"},0,0,64,64)
+                    -- 光晕只照亮落点，避免多只箱子的光柱挡住人宠和伤害数字。
+                    require("hero_loot_fx").play(node,"efx_box_main_yellow","animation",true,1.45,.24,4)
+                    put(node,icons("rewards",121,84),32,32,56,56)
+                    slot={node=node}
+                    slots[i]=slot
+                end
+                slot.from,slot.floor=x,math.min(y+80+(i%2)*20,GEO.pageTop-88)
+                slot.age=-(n-first)*.065
+                slot.node:SetVisible(false)
+            end
+            shown=total
+        end
+        for i,s in ipairs(slots) do
+            if s.age<.72 then
+                s.age=s.age+dt
+                if s.age>=0 then
+                    s.node:SetVisible(true)
+                    local t=math.min(1,s.age/.5)
+                    local x=s.from+(320+i*96-s.from)*t
+                    local bounce=math.sin(math.min(1,math.max(0,s.age-.5)/.22)*math.pi)*24
+                    local y=s.floor-(1-t)*116-440*t*(1-t)-bounce
+                    s.node:SetStyle{left=x-48,top=y-48}
+                end
+            end
+        end
+    end
+end
 local function clock(t)
     local n=math.max(0,math.ceil(t-1e-8))
     return string.format("%d:%02d",n//60,n%60)
@@ -114,20 +157,23 @@ function M.new(c,req,opt)
     local soul,progress
     if not opt.rival then
         local barY=top+118
-        soul=opt.damageText and invasionBar(root,340,barY,396,30)
+        soul=opt.damageText and opt.prefix~="crusade" and invasionBar(root,340,barY,396,30)
             or bar(root,340,barY,396,30,{50,177,174,255})
         progress=D.progressText(txt(root,"",340,barY,310,18))
     end
     if not waves then glyph(root,14,542,top+114,60) end
     local timer=caption(root,"",opt.rival and 360 or 83,top+116,100,25)
-    local bag=Skin.face(root,655,top+87,66,66)
+    local crusade=opt.prefix=="crusade"
+    local bagX=crusade and 589 or 655
+    local bag=Skin.face(root,bagX,top+(crusade and 114 or 87),66,66)
     part(bag,"cinnabar",33,33)
     put(bag,require("hero_icon")("rewards",121,87),33,33,58,58)
-    local number=txt(root,"",655,top+122,80,19)
+    local number=txt(root,crusade and "×0" or "",crusade and 658 or bagX,top+122,80,19)
+    local loot=crusade and crusadeLoot(root,number)
     if not waves then
         rect(root,670.5,top+211,73,63,{255,246,217,200},{205,156,85,225},11)
         glyph(root,21,670.5,top+199,34)
-    else bag:SetVisible(false);number:SetVisible(false) end
+    elseif not crusade then bag:SetVisible(false);number:SetVisible(false) end
     local clue=not waves and caption(root,"暂无线索",670.5,top+228,68,12)
     local status=caption(root,"",311,waves and 192 or top+192,538,19)
     local traits=(not waves or opt.prefix=="abyss" or opt.prefix=="invasion") and caption(root,"",340,top+158,570,19)
@@ -324,8 +370,11 @@ function M.new(c,req,opt)
             objective:SetText(opt.guard.." · "..r.status)
         elseif opt.damageText then
             local m=core.monsters[1]
-            soul(r.boxes,r.total,m.hp/m.maxHp,elapsed)
-            if core.invasion then
+            if crusade then soul(1-m.hp/m.maxHp) else soul(r.boxes,r.total,m.hp/m.maxHp,elapsed) end
+            if core.crusade then
+                loot(core,r.boxes,elapsed)
+                progress:SetText("累计伤害  "..opt.damageText(r.damage))
+            elseif core.invasion then
                 local s=core.invasion
                 local box=require("hero_invasion").chest(v.floor,s.layer)
                 progress:SetText("第 "..s.layer.." 层 · "..box.." · 已得 "..r.boxes)
@@ -373,12 +422,17 @@ function M.new(c,req,opt)
         end
         local buffs={}
         for id,b in pairs(v.effects) do buffs[#buffs+1]=cfg.altars[id].name.." "..math.ceil(b.untilTime-core.time).."秒" end
-        status:SetText(core.invasion and core.invasion:status(opt.damageText) or table.concat(buffs,"   "))
+        if core.crusade then
+            local s=core.crusade
+            status:SetText(s.fxAt and core.time*1000-s.fxAt<1300 and s.skill or "")
+        else
+            status:SetText(core.invasion and core.invasion:status(opt.damageText) or table.concat(buffs,"   "))
+        end
         if v.map and v.map.kind==12 and kind~="door" then
             local left=v.map.seconds-core.time+v.room.start
             status:SetText(left>0 and "诅咒宝箱  "..clock(left) or "宝箱已超时")
         end
-        stats:SetText(opt.playerLabel or opt.damageText and ("累计伤害  "..opt.damageText(r.damage)) or
+        stats:SetText(opt.playerLabel or core.crusade and ("已击破 "..r.boxes.." 层") or opt.damageText and ("累计伤害  "..opt.damageText(r.damage)) or
             (waves and opt.label or "第 "..v.index.." 房").."   ·   已击败 "..r.kills)
         life(p.hp/p.maxHp)
         hp:SetText(math.floor(p.hp).." / "..math.floor(p.maxHp))

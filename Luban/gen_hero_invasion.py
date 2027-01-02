@@ -7,7 +7,7 @@ from hero_workbook import ROOT, generate, require
 BOOK = ROOT / "Luban/Datas/func/R-天魔入侵_HeroInvasion.xlsx"
 OUT = ROOT / "scripts/hero_invasion_config.lua"
 SCHEMA = {
-    "入口": "entry task free extra seconds",
+    "入口": "entry days free extra seconds",
     "首领": "id level name icon spine template chanceBP grades weights",
     "血条": "id template source hp attack defense drop",
     "首领基础": "id attrs",
@@ -96,7 +96,7 @@ def snapshot(resources):
                 continue
             tiers.append([tid*1000+r[1], tid, r[1], str(int(r[2])), str(int(r[3])), r[6], r[9][0]])
     ranks = [[i, cap, drops[0]] for i, cap, season, drops in rows("tLeaderCrusadeRank") if season == 0]
-    return {"入口": [[2001, 1086, entry[4][1], entry[7][1], 90]], "首领": bosses,
+    return {"入口": [[2001, 30, entry[4][1], entry[7][1], 90]], "首领": bosses,
             "血条": tiers, "首领基础": roles, "日榜奖励": ranks,
             "首领技能": SKILLS, "每层词缀": TRAITS, "首破箱": CHESTS,
             "个人奖励": [[i, bars, 5309-i] for i, bars in enumerate((1, 10, 20, 30, 50), 1)]}
@@ -112,7 +112,7 @@ def render(t):
     def fields(sheet, row):
         return ",".join(k+"="+lua(v) for k, v in zip(SCHEMA[sheet].split(), row, strict=True))
     rule, = t["入口"]
-    require(rule[:2] == [2001, 1086] and min(rule[2], rule[4]) > 0 and rule[3] >= 0, "入口参数")
+    require(rule[0] == 2001 and min(rule[1], rule[2], rule[4]) > 0 and rule[3] >= 0, "入口参数")
     out = ["-- 由 gen_hero_invasion.py 从 " + BOOK.name + " 导出。", "return {"+fields("入口", rule)+",", "bosses={"]
     bosses = sorted(t["首领"])
     require([r[1] for r in bosses] == list(range(100, 601, 50)), "解锁级别")

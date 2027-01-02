@@ -62,6 +62,7 @@ channel("season","蚀梦秘境","免费钥匙",{2000001})
 channel("arena","封神擂台","挑战与排名",{101,105,108,109,111,115})
 channel("arena","封神擂台","周榜前50名",{400100,400101,400102,400103})
 channel("tower","玲珑塔","通关奖励",{100,101,102,103})
+channel("crusade","首领讨伐","挑战今日首领",{103,105,106,107})
 channel("invasion","天魔入侵","挑战与战绩",{103,105,106,107})
 channel("pasture","灵兽牧场","通关与扫荡",{100,103})
 channel("library","藏经楼","探索与回礼",{100,101,102,103,105,106,157,163,164,165,182,184,1604,1690})
@@ -168,6 +169,38 @@ local function videoAction(st,r,day,now)
     if left and left<=0 then return "今日已用完" end
     return label
 end
+-- 精魄的签到是周期奖励，七日礼包只可兑换一次。静态目录不包含本号的领取状态。
+local function essenceActivity(state,item,page)
+    if not state.activity then return end
+    if page=="attendance" then
+        local activity=require("hero_activity")
+        for i,row in ipairs(activity.calendar(state)) do
+            if row.status~="claimed" then
+                for _,grant in ipairs(activity.rewards(state,row)) do
+                    if grant.itemId==item.id then
+                        local label=({ready="可领",makeup="补签"})[row.status] or "第"..i.."天"
+                        item.routes[#item.routes+1]={page=page,name="签到·"..label}
+                        return
+                    end
+                end
+            end
+        end
+    else
+        local seven=require("hero_seven")
+        if not seven.visible(state) then return end
+        for _,row in ipairs(seven.cfg.rows) do
+            if row.cost and not seven.claimed(state,row) then
+                for _,grant in ipairs(seven.grants(row)) do
+                    if grant.itemId==item.id then
+                        item.routes[#item.routes+1]={page=page,name="七日礼包",giftDay=row.day,
+                            action=row.cost>0 and row.cost.."券兑换" or "免费领取"}
+                        return
+                    end
+                end
+            end
+        end
+    end
+end
 local function supplement(state,item,bestLayer)
     local id=item.id
     local function add(page,name,action,video)
@@ -222,7 +255,9 @@ local function supplement(state,item,bestLayer)
     local extra=index(state.actor.profession)[id] or {}
     for _,page in ipairs({"riftShop","hunt","duobao","alchemy","weekly","attendance","seven","arrival","encounter"}) do
         local row=extra[page]
-        if row and (page~="seven" or require("hero_seven").visible(state))
+        if row and id==107 and (page=="attendance" or page=="seven") then
+            essenceActivity(state,item,page)
+        elseif row and (page~="seven" or require("hero_seven").visible(state))
             and (page~="arrival" or require("hero_arrival").visible(state))
             and (page~="encounter" or require("hero_encounter").visible(state)) then add(row.page,row.name,row.action) end
     end
@@ -263,6 +298,16 @@ local function energyRewards(state,list)
     end
 end
 
+local function hasQuota(row)
+    return row.limit and row.total<row.limit
+end
+function M.essenceAvailable(state)
+    for _,row in ipairs(require("hero_campaign_drops").preview(state,require("hero_gear_battle").day())) do
+        if row.id==107 then return hasQuota(row) end
+    end
+    return false
+end
+
 function M.get(state,id,bestLayer)
     local item=view.describe(id)
     item.amount=resources.balance(state,id)
@@ -285,7 +330,17 @@ function M.get(state,id,bestLayer)
                 for _,row in ipairs(require("hero_campaign_drops").preview(state,day)) do
                     if row.id==id then
                         local hint=row.limit and ("今日 "..row.total.."/"..row.limit) or (require("hero_campaign").label(row.stage).." 起")
-                        item.routes[#item.routes+1]={name="主线额外掉落",action=hint,page="battle",stage=row.stage}
+                        local route={name="主线额外掉落",action=hint,page="battle",stage=row.stage}
+                        if id==107 then
+                            -- 首宠开放早于首领。只推荐今天还能打到精魄的主线。
+                            route.essenceDrop=true
+                            if hasQuota(row) then
+                                local first=item.routes[1]
+                                table.insert(item.routes,first and first.page=="crusade" and 2 or 1,route)
+                            end
+                        else
+                            item.routes[#item.routes+1]=route
+                        end
                         break
                     end
                 end

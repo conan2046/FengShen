@@ -282,6 +282,7 @@ local function validate(state)
         if state.gear.profile then require("hero_profile").validate(state.gear) end
         if state.gear.pasture then require("hero_pasture").validate(state.gear.pasture) end
         if state.gear.invasion then require("hero_invasion").validate(state.gear.invasion) end
+        if state.gear.crusade then require("hero_crusade").validate(state.gear.crusade) end
         if state.gear.tower then require("hero_tower").validate(state) end
         if state.gear.yuxu then require("hero_yuxu").validate(state) end
         if state.gear.library then require("hero_library").validate(state) end
@@ -833,6 +834,8 @@ function M.gear(state,seq,req,petState,owner)
         return require("hero_rift").apply(draft,req,change,petState)
     elseif op=="pasture" then
         return require("hero_pasture").apply(draft,req)
+    elseif op=="crusade" then
+        return require("hero_crusade").apply(draft,req,change)
     elseif op=="invasion" then
         return require("hero_invasion").apply(draft,req,change)
     elseif op=="tower" then

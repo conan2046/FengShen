@@ -53,11 +53,7 @@ function M.available(st,id,pets)
     if route=="skill" then return require("hero_rune").open(st) end
     if route=="pet" or route=="petRecruit" then return require("hero_pet_roster").available(pets,st) end
     if route=="pasture" then return require("hero_pasture").unlocked(st) end
-    if route=="invasion" then
-        -- 入口开放后还可能只能预览，首个首领可挑战时才显示功课。
-        local invasion=require("hero_invasion")
-        return invasion.unlocked(st) and (tonumber(st.actor and st.actor.level) or 0)>=invasion.cfg.bosses[1].level
-    end
+    if route=="crusade" then return require("hero_crusade").unlocked(st) end
     if route=="library" or route=="sage" then
         local daily=st.progress and st.progress.daily
         return require("hero_library").unlocked(st,daily and daily.day)

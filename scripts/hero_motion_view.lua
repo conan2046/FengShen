@@ -131,7 +131,7 @@ local function invasion(view,s,x,y,h)
     local state=view.skillEffects
     local fx=state.invasionFx
     if not fx then
-        fx={nodes={},warm={s.k.ultimateFx,s.k.regularFx}}
+        fx={nodes={},warm=s.k.ultimateFx==s.k.regularFx and {s.k.regularFx} or {s.k.ultimateFx,s.k.regularFx}}
         state.invasionFx=fx
     end
     local key=table.remove(fx.warm)
@@ -155,7 +155,8 @@ end
 
 function M.sync(view,rt,x,y,height)
     local state=view.skillEffects
-    if state and rt and rt.core.invasion then invasion(view,rt.core.invasion,x,y,height) end
+    local boss=rt and (rt.core.invasion or rt.core.crusade)
+    if state and boss then invasion(view,boss,x,y,height) end
     if not rt or not state or not state.motions then return end
     for id,fx in pairs(state.motions) do
         if fx.cast then render(fx,id,rt,x,y,height) end

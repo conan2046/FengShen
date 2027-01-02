@@ -74,7 +74,7 @@ local function label(host,text,x,width,size,color)
 end
 -- 按钮上方的装备属性、材料和确认说明需要保持可读。
 local detailAbove={equipment_recommend_confirm=true,detail_upgrade=true,detail_star=true,
-    star_confirm=true,wing_train=true,wing_confirm=true}
+    star_confirm=true,wing_train=true,wing_confirm=true,crusade_challenge=true}
 local function layout(r,base,text,move,node)
     -- 整行可点的复选项将手指对准方框，其他按钮仍居中。
     local cx,cy=r.x-base.x+r.w*(node.guideAnchorX or .5),r.y-base.y+r.h/2

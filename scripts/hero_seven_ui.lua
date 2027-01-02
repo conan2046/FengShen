@@ -106,7 +106,7 @@ local function days(c)
     end
 end
 local destinations={[4]="advance",[5]="battle",[10]="normal",[16]="summon",[27]="arena",
-    [28]="rift",[31]="equipmentGems",[38]="pet",[42]="invasion",[45]="seek"}
+    [28]="rift",[31]="equipmentGems",[38]="pet",[42]="crusade",[45]="seek"}
 local function receive(c,p,row,x,y)
     local r=row.r
     local paid=(r.cost or 0)>0
@@ -258,7 +258,7 @@ local function same(a,b)
     end
     return true
 end
-function M.open(p,opt,ready,exchange,submit,event)
+function M.open(p,opt,ready,exchange,submit,event,giftDay)
     event=event or Seven
     local current
     local function draw(tab,day,offset,refresh)
@@ -287,7 +287,7 @@ function M.open(p,opt,ready,exchange,submit,event)
         if c.encounter then encounterList(c,rows,offset)
         elseif tab==2 then score(c,rows) else list(c,rows,offset) end
     end
-    draw(1)
+    if giftDay and event==Seven then draw(3,giftDay) else draw(1) end
     return function()
         if ready() then draw(current.tab,current.day,current.scroll and select(2,current.scroll:GetScroll()),true) end
     end

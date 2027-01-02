@@ -79,7 +79,7 @@ end
 
 local images={
     [2]="image/fengshen_ui/nav_skill_normal.png",[4]="image/fengshen_ui/pet_turtle.png",
-    [6]="atlas:hero_camp:pet_unlocked",[8]="image/monster_atlas_spine/icon/038.png",
+    [6]="atlas:hero_camp:pet_unlocked",[8]="image/monster_atlas_spine/icon/016.png",
     [13]="atlas:hero_gems:camp_gem_unlocked",[14]="atlas:hero_spirit:weapon_spirit_24",
     [15]="atlas:hero_camp:power_unlocked",[46]="atlas:hero_camp:relic_unlocked",
     [54]="atlas:hero_town:library_unlocked",[79]="atlas:hero_town:palace_unlocked",
@@ -299,7 +299,7 @@ function M.sync()
     return true
 end
 
-function M.open(options,name,offset,back)
+function M.open(options,name,offset,back,giftDay)
     M.close()
     opt,page,openedDay,pageBack=options,name,Battle.day(),back
     if not state().activity or Activity.needsSync(state(),openedDay) then
@@ -444,7 +444,7 @@ function M.open(options,name,offset,back)
             if not event.visible(state()) then exitPage() end
             Award.enqueue(opt.root,true,result)
             return owner==mask
-        end,event)
+        end,event,giftDay)
     elseif name=="manual" then
         if not Activity.manualVisible(state().manual) then return end
         local p

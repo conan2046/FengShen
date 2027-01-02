@@ -42,6 +42,7 @@ add(150,skill,"点这里装配神通","shentong_1050","点开回天剑舞，查�
     "skill_equip","装配基础神通金光斩","shentong_back","返回征战，试试新神通")
 travel(160,"pasture","灵兽牧场","pasture_challenge","点击挑战，守住牧场")
 travel(161,"invasion","天魔入侵","invasion_challenge","挑战天魔，获取灵宠养成材料")
+travel(190,"crusade","首领讨伐","crusade_challenge","挑战首领，破条得灵宠精魄")
 travel(162,"abyss","归墟深渊","abyss_challenge","查看本层挑战与密钥消耗")
 building(163,camp,"mark","铭印","rift_mark_slot_0","点开铭印位，查看可装备的铭印")
 building(164,camp,"pet","灵宠","pet_tab_3","查看已集齐的灵宠图鉴")
@@ -185,6 +186,7 @@ M.main={
     [1012]=104,
     [1037]=180,[1038]=180, -- 领取首宠后，已达到13级时先领等级任务
     [1052]=220,[1057]=230,[1062]=160,
+    [1087]=190,
     [1206]=250,[1207]=270,[1238]=280,
     [1670]=1670,[1671]=1671,
 }

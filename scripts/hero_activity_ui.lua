@@ -179,9 +179,9 @@ function M.bind(root,options)
     entry:SetVisible(false)
 end
 
-function M.fromSource(page,back)
+function M.fromSource(page,back,giftDay)
     M.close()
-    Views.open(getOptions(),page,nil,back)
+    Views.open(getOptions(),page,nil,back,giftDay)
 end
 
 -- 征战没有上一级页面。保留原来的任务热区，跳出当前页时随侧栏清理。

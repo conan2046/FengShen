@@ -434,8 +434,8 @@ return function(M, ctx)
                 if onClose then onClose() end
             end
             M.RiftUI.open(opt,api)
-        elseif (id=="rift" or id=="pasture" or id=="marks" or id=="abyss" or id=="invasion") and M.UsesHeroGear() then
-            M.RiftUI=id=="invasion" and require("hero_invasion_ui") or
+        elseif (id=="rift" or id=="pasture" or id=="marks" or id=="abyss" or id=="invasion" or id=="crusade") and M.UsesHeroGear() then
+            M.RiftUI=id=="crusade" and require("hero_crusade_ui") or id=="invasion" and require("hero_invasion_ui") or
                 id=="pasture" and require("hero_pasture_ui") or require("hero_rift_ui")
             local opt=optionsForPage()
             if id=="rift" or id=="abyss" then opt.onClose=onClose end

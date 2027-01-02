@@ -100,13 +100,15 @@ local function cell(row,index,inspect)
 end
 
 local function render(root,rows,preview,advance,inspect,more,heading)
+    local summary=type(heading)=="table" and heading
+    if summary then heading=summary.title end
     local overlay=UI.Panel{id="hero_reward_sheet",position="absolute",left=0,top=0,
         width="100%",height="100%",zIndex=root.heroShopRaised and 11100 or 620,backgroundColor={0,0,0,190},
         alignItems="center",justifyContent="center",onClick=advance}
     local length=math.ceil(#rows/5)
     local lineHeight=222
     for _,row in ipairs(rows) do if row.rune then lineHeight=240;break end end
-    local card=UI.Panel{id="hero_reward_card",width="100%",height=120+length*lineHeight,
+    local card=UI.Panel{id="hero_reward_card",width="100%",height=120+length*lineHeight+(summary and (summary.note and 124 or 62) or 0),
         borderBottomWidth=3,borderColor={243,176,70,255},
         backgroundGradient={type="linear",direction="to-bottom",from={138,63,16,229},to={59,22,11,219}},
         alignItems="center",justifyContent="center",paddingTop=45,pointerEvents="box-none"}
@@ -125,11 +127,13 @@ local function render(root,rows,preview,advance,inspect,more,heading)
     head:AddChild(tile("rewards",16,68))
     head:AddChild(line())
     card:AddChild(head)
+    if summary then card:AddChild(label("hero_reward_result",summary.result,34,gold)) end
     for r=1,length do
         local line=UI.Row{width=math.min(5,#rows)*183,height=lineHeight,pointerEvents="box-none",gap=3}
         for i=(r-1)*5+1,math.min(r*5,#rows) do line:AddChild(cell(rows[i],i,inspect)) end
         card:AddChild(line)
     end
+    if summary and summary.note then card:AddChild(label("hero_reward_note",summary.note,31,{169,255,170,255})) end
     overlay:AddChild(card)
     overlay.actionHint=bottomHint(overlay,"hero_reward_hint",more and "点击继续" or "点击关闭")
     root:AddChild(overlay)

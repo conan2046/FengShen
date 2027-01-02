@@ -424,7 +424,7 @@ local function activities(v)
         note(v,"arena",info)
     end
     note(v,"pasture","已通关 "..(st.gear.pasture and st.gear.pasture.passed or 0).." 层")
-    note(v,"invasion","历练 · 天魔入侵")
+    note(v,"crusade","历练 · 首领讨伐")
     if open(v,"alchemy") then
         local d=progress.drawView(st,day)
         note(v,"alchemy","免费 "..d.free.." 次，保底还差 "..d.pity.." 次",d.free>0 and d.left>0 and 42 or nil)
