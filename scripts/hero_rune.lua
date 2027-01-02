@@ -26,7 +26,8 @@ function R.item(id)
     return R.name(v.id),R.names[tier.grade].."符文。"..tier.definitionCN,v.id,tier.grade
 end
 function R.tasksRemaining(st)
-    return require("hero_main_task").remaining(st,S.runeTask)
+    -- tGTask 前 136 条从 1001 连续编号，最后一条 1136 同时发放首枚符文。
+    return require("hero_main_task").stageRemaining(st,1000+S.runeTask)
 end
 function R.open(st) return R.tasksRemaining(st)==0 end
 function R.count(st,id) return tonumber(st.items[tostring(id)]) or 0 end

@@ -82,6 +82,7 @@ local function record(s,id,value)
 end
 local function acknowledge(s,id,status)
     clear(s)
+    if s.activityHint==id then s.activityHint=nil end
     if s.newGuide==id then s.newGuide=nil end
     if s.current==id then s.current=nil end
     s.follow=nil
@@ -91,6 +92,7 @@ end
 -- 以入口对应的实际宿主判断切页结果，后续步骤只在该宿主下查找。
 local pages={tab_skill="shentong",tab_town="town",tab_camp="camp",camp_icon_pet="pet"}
 local panels={tab_adventure="adventure_panel",adventure_arena="arena_root",
+    arena_challenge="arena_sub",
     adventure_invasion="invasion_page",adventure_abyss="rift_abyss_page",
     adventure_crusade="crusade_page",
     adventure_pasture="pasture_page",adventure_rift="rift_main_page",
@@ -156,8 +158,15 @@ local function resolveClick(s,ctx)
     clear(s)
     local key=e.row[e.i]
     local st=s.main.heroResources
+    local passiveSlot=Routes.passiveLessons[e.id]
+    if passiveSlot and key=="passive_confirm" then
+        if s.root:FindById(key) or not (st.skills and st.skills.passive and st.skills.passive[tostring(passiveSlot)]) then return end
+    end
     -- 勾选、改次数、保存都由下一次业务快照判定，允许玩家反勾和重选。
     if e.id==1016 or Routes.autoOptions[e.id] and e.i>1 then return end
+    if e.id==952 and e.i==5 then return end
+    -- 进场后等擂台结算落档。缺票、取消、战斗中断都保留挑战步骤。
+    if key=="arena_fight*" then return end
     if e.row.petTask and e.i>=5 then
         -- 详情、材料选择和消耗确认共用一个任务步骤。只有成功写入的业务结果能结束教学。
         local task=e.row.petTask
@@ -165,7 +174,6 @@ local function resolveClick(s,ctx)
             or tonumber(st.gear.lessonId)==task and (tonumber(st.gear.lessonAmount) or 0)>0
         if done then acknowledge(s,e.id,DONE);return end
         if e.manual then
-            e.manual.picked=e.node.id:match("^pet_pick_")~=nil
             e.manual.expires=s.age+manualLifetime
         end
         s.cooldown=s.age+.16
@@ -206,6 +214,14 @@ local function refresh(s,api,day,navigation)
     local pet=api.CampPetUnlocked()
     if s.st==st and s.pet==pet and s.day==day and s.age<s.nextCheck then return end
     local flags=Events.snapshot(st,pet,day,navigation)
+    -- 只指引本次游戏中新开的入口。连续跨档时合并成最新的一条。
+    if s.flags then
+        for _,id in ipairs(Routes.activityHints) do
+            if flags[id] and not s.flags[id] then
+                s.activityHint,s.activityUntil=id,nil
+            end
+        end
+    end
     Unlock.observe(s,flags)
     local hunt=st.gear.rift and st.gear.rift.hunt
     if s.st and s.hunt and hunt~=s.hunt and s.root:FindById("rift_hunt_page") then s.hunted=true end
@@ -223,6 +239,17 @@ local function refresh(s,api,day,navigation)
     end
     -- 老号已配置过的选项和玩家自行保存的其他选项无需再教。红点已读不等于保存。
     local store,auto=s.main.heroGuide,require("hero_auto")
+    if flags[220] then
+        local step=tonumber(store["220"]) or 1
+        if (tonumber(g.arenaChallenges) or 0)>0 then
+            if step>0 and s.age>=(s.sleep[220] or 0) then
+                if s.current==220 or s.newGuide==220 then acknowledge(s,220,DONE) else record(s,220,DONE) end
+            end
+        elseif step==DONE and tonumber(g.lessonId)==1052 then
+            -- 旧版进入对手列表就记完成。仅补未参战的 1052，不覆盖略过。
+            store["220"]=7
+        end
+    end
     for id,key in pairs(Routes.autoOptions) do
         local step=tonumber(store[tostring(id)])
         if flags[id] and (not step or step>0) and auto.selected(g,key) then
@@ -398,7 +425,7 @@ local function locate(s,id,row,i,ctx)
     return node,r,line
 end
 local function petAction(s,id,row,host)
-    local key,line,waiting,list=require("pet_ui").GuideAction(row.petTask,s.manual and s.manual.picked)
+    local key,line,waiting,list=require("pet_ui").GuideAction(row.petTask)
     if waiting then clear(s);return true end
     if not key then return end
     local node,r=find(host,key)
@@ -458,6 +485,38 @@ local function julingGuide(s,id,row,ctx)
 end
 local function present(s,id,row,step,ctx,minimum)
     if id==1016 then return julingGuide(s,id,row,ctx) end
+    if id==952 then
+        local host=destination(s,ctx,"camp_icon_mount")
+        if host then
+            local key,line,last=require("hero_mount_ui").guideAction()
+            if not key then return end
+            local node,r=find(host,key)
+            if node then attach(s,id,row,last and #row-1 or 5,node,r,line);return true end
+            return
+        end
+    end
+    local passiveSlot=Routes.passiveLessons[id]
+    if passiveSlot then
+        local confirm=s.root:FindById("passive_confirm")
+        if confirm then
+            if confirm.passiveSlot~=passiveSlot then return end
+            step=confirm.passiveId and 7 or 5
+            local node,r=find(s.root,row[step])
+            if step==5 and not (node and node.passiveAvailable) then
+                for _,spell in ipairs(require("hero_skill_config").passive) do
+                    node,r=find(s.root,"passive_equip_"..spell.id)
+                    if node and node.passiveAvailable then
+                        attach(s,id,row,step,node,r,"试试"..spell.name.."，也可以选择其他被动神通")
+                        return true
+                    end
+                end
+                return
+            end
+            if node then attach(s,id,row,step,node,r,row[step+1]);return true end
+            return
+        end
+        step=ctx.pageShown=="shentong" and 3 or 1
+    end
     local option=Routes.autoOptions[id]
     if option then
         local modal=destination(s,ctx,"hero_auto")
@@ -481,6 +540,11 @@ local function present(s,id,row,step,ctx,minimum)
     local palace=id==348 and step>=5 and destination(s,ctx,"town_icon_palace")
     if palace then
         local key=require("hero_yuxu_ui").guideAction()
+        if key=="yx_source" then
+            local node,r=find(palace,key)
+            if node then attach(s,id,row,5,node,r,"缺少长明烛，点此查看获取途径");return true end
+            return
+        end
         -- 祈愿结果按钮在动画开始时就挂载，等它真正可操作再继续。
         if not key and mounted(s.root,palace:FindById("yx_goto")) then
             clear(s)
@@ -667,10 +731,24 @@ function M.update(api,ctx,dt)
     local task,gate
     if room then task,gate=focus(s,item,room) end
     local home=room and not room.boss
+    if s.activityHint and s.activityUntil and s.age>=s.activityUntil then
+        if s.id==s.activityHint then clear(s) end
+        s.activityHint=nil
+    end
+    if s.activityHint and home and not room.ready and not s.follow and not task
+        and api.CanShowDrops() and not require("hero_compare").pending() then
+        local id=s.activityHint
+        if automatic(s,id,ctx,api) then
+            s.activityUntil=s.activityUntil or s.age+5
+            return
+        end
+    end
     local autoPage=home or room and destination(s,ctx,"hero_auto")
     local function candidate(id)
         return s.flags[id] and (id==task or id==gate or Routes.inside[id]
+            or id==220 and destination(s,ctx,"adventure_arena")
             or id==190 and (home or destination(s,ctx,"tab_adventure") or destination(s,ctx,"adventure_crusade"))
+            or Routes.passiveLessons[id] and (home and not room.ready or ctx.pageShown=="shentong")
             or id==150 and (home or ctx.pageShown=="shentong")
             or Routes.autoOptions[id] and autoPage
             or id==s.follow and (not room or destination(s,ctx,Routes.routes[id][1])))

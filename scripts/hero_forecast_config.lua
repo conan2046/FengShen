@@ -22,4 +22,6 @@ return {[2]={order=1,gate="level",name="神通",desc="修习仙法，自行搭�
 [123]={order=29,gate="mark",name="铭印",desc="镶嵌蚀梦铭印，提升战斗能力。",itemId=105,count=20},
 [138]={order=30,gate="abyss",name="归墟深渊",desc="逐层挑战深渊，夺取通关奖励。",itemId=105,count=20},
 [165]={order=31,gate="spiritMastery",name="器灵专精",desc="修炼专精，强化器灵效果。",itemId=105,count=20},
-[166]={order=32,gate="markMastery",name="铭印专精",desc="修炼铭印专精，解锁专精技能。",itemId=105,count=20}}
+[166]={order=32,gate="markMastery",name="铭印专精",desc="修炼铭印专精，解锁专精技能。",itemId=105,count=20},
+[38]={order=11,gate="juling",name="五行聚灵阵",desc="派工经营灵田，提升五行灵根。",itemId=105,count=20},
+[87]={order=24,gate="tower",name="玲珑塔",desc="选择灵签挑战塔层，领取登塔礼。",itemId=105,count=20}}

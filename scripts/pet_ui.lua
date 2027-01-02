@@ -19,7 +19,7 @@ function M.OnShown()
 end
 
 -- 主线教学只返回当前界面的真实目标。选择、消耗和二次确认仍由玩家操作。
-function M.GuideAction(id,picked)
+function M.GuideAction(id)
     local c=M.roster
     if not c or not c.view or c.busy then return end
     if c.entry then return nil,nil,true end
@@ -30,7 +30,7 @@ function M.GuideAction(id,picked)
     end
     if c.mask then
         if id==1668 and c.mask.id=="pet_dismiss" then
-            if picked then return "pet_confirm","确认将这只灵宠上阵" end
+            if c.mask.petPicked then return "pet_confirm","确认将这只灵宠上阵" end
             return "pet_pick_*","选择要上阵的灵宠"
         end
         local d=c.mask.petDetail
@@ -64,6 +64,12 @@ function M.GuideAction(id,picked)
                 and (id~=1671 or view.best[species.id]) then
                 return "pet_buy_"..i,"核对引魂玉消耗，点击价格招募"
             end
+        end
+        if id==1669 then
+            for _,offer in ipairs(view.record and view.record.offers or {}) do
+                if tonumber(offer.bought)==0 then return "pet_jade","引魂玉不足，点此查看获取途径" end
+            end
+            return "pet_refresh","本轮已招募完，核对消耗后可刷新"
         end
         return
     end
@@ -107,8 +113,11 @@ function M.Build(options)
         local ok,result=GD.ChangeHeroResources("companions",ctx.view.seq+1,req)
         if not ok then return false,tostring(result):match("([^:]+)$") end
         if result.duplicate then return false,"灵宠数据已更新" end
-        if result.grants then require("hero_reward_ui").enqueue(options.root,true,result) end
-        if result.item then options.notify("获得灵宠 · "..require("hero_companions").items[result.item].name,"success") end
+        if result.grants then
+            require("hero_reward_ui").enqueue(options.root,true,result)
+        elseif req.action=="buy" and result.item then
+            require("hero_reward_ui").enqueue(options.root,true,{grants={{itemId=result.item,count=1}}})
+        end
         options.changed(false)
         return true,result
     end

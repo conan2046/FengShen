@@ -10,6 +10,11 @@ local camp,town,adv,skill="tab_camp","tab_town","tab_adventure","tab_skill"
 local boss="hero_boss_entry"
 local task="hero_task"
 local world="hero_world"
+-- 侧栏只指入口，点开或略过即结束，不强制领取或切页。
+M.activityHints={33,24,48}
+add(33,"activity_entry","点活动，查看功能预告和签到")
+add(24,"activity_entry","点活动，查看每日功课")
+add(48,"activity_entry","点活动，查看七日目标")
 local realm="hero_advance"
 local function travel(id,key,name,...)
     add(id,adv,"点开历练，前往"..name,"adventure_"..key,"进入"..name,...)
@@ -50,16 +55,20 @@ add(165,skill,"悟道已开放","shentong_tab_2","查看悟道点与加成")
 add(166,skill,"查看神通搭配","skill_plan_open","保存常用的神通方案")
 building(180,camp,"pet","灵宠","pet_slot_1","点选主战位，安排灵宠出战",
     "pet_pick_*","选择一只灵宠","pet_confirm","确认出战阵容","pet_tab_2","在招募页寻找更多灵宠")
--- 独立记录两段新操作教学。未完成时点击任务也能从当前页面重看。
-for _,id in ipairs({1670,1671}) do
-    building(id,camp,"pet","灵宠","pet_card_*",id==1670 and "选择要升级的灵宠" or "选择可升星的灵宠")
+-- 后续教学仅在对应任务生效，不提前引导消耗招募材料。
+building(1668,camp,"pet","灵宠","pet_slot_1","点选主战位")
+building(1669,camp,"pet","灵宠","pet_tab_2","进入招募")
+building(1670,camp,"pet","灵宠","pet_card_*","选择要升级的灵宠")
+building(1671,camp,"pet","灵宠","pet_card_*","选择可升星的灵宠")
+for id=1668,1671 do
     M.routes[id].petTask=id
 end
 add(210,skill,"神通符文已开放","shentong_1010","点开金光斩，查看符文",
     "rune_1011","选择符文查看激活条件","rune_activate","消耗同名符文激活",
     "rune_1011","再次查看已激活的符文","rune_bind","装备已激活的符文",
     "shentong_close","返回神通列表","shentong_rune_1","在这里召唤符文")
-travel(220,"arena","封神擂台","arena_challenge","查看可挑战的对手")
+travel(220,"arena","封神擂台","arena_challenge","查看可挑战的对手",
+    "arena_fight*","点击挑战，参与一次封神擂台")
 add(230,"hero_slot_wing","羽翼已开放，查看培养方式","wing_train","核对材料后培养羽翼")
 travel(250,"rift","器灵秘境","rift_challenge","查看门票消耗，开始挑战")
 building(270,camp,"power","器灵","spirit_bag_*","点选背包中的器灵","spirit_equip","装配器灵，激活对应属性")
@@ -87,6 +96,13 @@ add(389,"passive_1","查看开天印对被动神通的加成")
 M.newSkills={}
 local slotGuides={[1070]=601,[1090]=602,[1150]=603}
 local skills=require("hero_skill_config")
+-- 被动只推荐空位。玩家可选别的招式，按实际草稿决定何时提示确认。
+M.passiveLessons={[604]=1,[605]=2}
+for id,slot in pairs(M.passiveLessons) do
+    add(id,skill,"被动神通有空位，点此装配","passive_"..slot,"选择第"..slot.."个被动位",
+        "passive_equip_"..(slot==1 and 1007 or 1002),slot==1 and "试试莲心诀，消耗灵韵回血" or "试试战意诀，持续作战增伤",
+        "passive_confirm","点确认，被动神通才会生效")
+end
 for _,sk in ipairs(skills.active) do
     if sk.level>skills.level then
         local id=slotGuides[sk.id] or 10000+sk.id
@@ -116,7 +132,7 @@ building(339,camp,"power","器灵","spirit_forge","铸造太古器灵，解锁�
 building(934,camp,"power","器灵","spirit_train","洗炼、铸造积累熟练度")
 building(939,camp,"mark","铭印","rift_mark_mastery","打开专精，查看部位与技能效果")
 building(948,town,"library","藏经楼","yx_library_tab3","收集绘卷，集齐领奖")
-building(952,camp,"mount","坐骑","mount_tab_bag","到仙乘阁查看坐骑","mount_look_*","选择坐骑查看解锁或升星条件",
+building(952,camp,"mount","坐骑","mount_tab_bag","进入仙乘阁","mount_unlock","领取并解锁首只坐骑",
     "mount_tab_equip","返回坐骑页","mount_food","喂养可提升坐骑共享等级")
 add(1016,"camp_icon_juling","进入五行聚灵阵，打理灵田")
 add(14,"rift_back","已选好猎物，返回秘境","rift_challenge","挑战秘境有机会遇到猎物")
@@ -165,15 +181,14 @@ M.manual={
     [4]={boss,"点击挑战首领，通关后继续征战"},
     [5]={adv,"选择已开放的历练"},[6]={"hero_slot_wing","前往培养羽翼"},
     [7]={camp,"前往洞府，查看养成入口"},[8]={skill,"前往神通，查看招式"},
-    [9]={task,"查看当前主线任务"},[10]={adv,"打开历练","adventure_arena","进入封神擂台"},
+    [9]={task,"查看当前主线任务"},[10]=M.routes[220],
     [11]={town,"前往主城"}
 }
 M.tutorials={
     [1008]={task,"征战或分解装备可获得灵晶"},
     [1030]={task,"穿戴绿色灵品或更高品质的装备"},
     [1052]=M.routes[220],
-    [1668]={camp,"到洞府安排灵宠上阵","camp_icon_pet","点开灵宠","pet_slot_1","点选主战位",petTask=1668},
-    [1669]={camp,"到洞府招募灵宠","camp_icon_pet","点开灵宠","pet_tab_2","进入招募",petTask=1669},
+    [1668]=M.routes[1668],[1669]=M.routes[1669],
     [1670]=M.routes[1670],[1671]=M.routes[1671],
 }
 for _,id in ipairs({1057,1666,1667}) do M.tutorials[id]=M.routes[230] end
@@ -188,7 +203,7 @@ M.main={
     [1052]=220,[1057]=230,[1062]=160,
     [1087]=190,
     [1206]=250,[1207]=270,[1238]=280,
-    [1670]=1670,[1671]=1671,
+    [1668]=1668,[1669]=1669,[1670]=1670,[1671]=1671,
 }
 -- 非主线教学仅在玩家已进入对应功能后，从功能内部接起，不回退到导航栏。
 M.inside={

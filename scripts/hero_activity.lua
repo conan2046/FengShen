@@ -42,7 +42,14 @@ local function gate(st,row,bestLayer,today,petState)
         if open then return true end
         return tasks(st,skill.artifactTask)
     elseif key=="runeTask" then
-        return tasks(st,skill[key])
+        local left=require("hero_rune").tasksRemaining(st)
+        return left==0,"再完成 "..left.." 条","主线任务","battle"
+    elseif key=="juling" then
+        local array=require("hero_juling")
+        return array.unlocked(st.gear),"通关征战",require("hero_campaign").label(array.unlockStage),"battle"
+    elseif key=="tower" then
+        local tower=require("hero_tower")
+        return tower.unlocked(st,today),"注册第 "..tower.cfg.days.." 天","开启"
     elseif key=="pet" or key=="petBook" then
         local pets=require("pets")
         if not pets.Unlocked(bestLayer) then return false,"主线达到",require("hero_campaign").label(pets.config.unlockLayer),"battle" end

@@ -26,7 +26,7 @@ function M.guideAction()
     end
     local s=v.data.grid[v.slot]
     if s and s.book and s.book.read<s.book.need and s.energy>=Y.rule.cost then return "yx_read" end
-    if v.data.empty>0 and v.data.candles>0 then return "yx_visit" end
+    if v.data.empty>0 then return v.data.candles>0 and "yx_visit" or "yx_source" end
 end
 function M.close()
     local v=current

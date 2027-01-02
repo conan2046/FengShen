@@ -85,6 +85,7 @@ local images={
     [54]="atlas:hero_town:library_unlocked",[79]="atlas:hero_town:palace_unlocked",
     [123]="atlas:hero_camp:mark_unlocked",[138]="image/monster_atlas_spine/icon/031.png",
     [193]="atlas:hero_camp:mount_unlocked",
+    [38]="atlas:hero_camp:juling_unlocked",[87]="atlas:hero_town:tower_unlocked",
 }
 local icons={[82]=17,[84]=96,[88]=123,[153]=7,[165]=148,[166]=414,[178]=78}
 local function featureIcon(b,id)

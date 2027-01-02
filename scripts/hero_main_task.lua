@@ -251,12 +251,10 @@ local function total(r)
     return (r[2]==5 or r[2]==4) and 1 or r[3]
 end
 
--- 仅供尚未开放的历练入口使用。已过关也可能停在前面的主线任务。
-function M.stageHint(st,id)
-    local index=stageTasks[id]
-    local target=lookup(index)
+-- 源表中的通关任务包含穿插的教学，存档游标只数常规任务。
+function M.stageRemaining(st,id)
+    local index=assert(stageTasks[id],"未知通关任务")
     local g=st.gear
-    local stage=campaign.label(target[3])
     local left=M.remaining(st,index)
     -- 1062 独立于旧档游标。尚未领过 1061 的角色也会接到它。
     local cursor=tonumber(g.taskIndex) or 1
@@ -267,6 +265,14 @@ function M.stageHint(st,id)
         left=left+1
     end
     if index>trigger then left=left+math.max(0,2-(tonumber(g.riftTask) or 0)) end
+    return left
+end
+
+-- 仅供尚未开放的历练入口使用。已过关也可能停在前面的主线任务。
+function M.stageHint(st,id)
+    local target=lookup(stageTasks[id])
+    local stage=campaign.label(target[3])
+    local left=M.stageRemaining(st,id)
     if progress(st,target)<total(target) then
         return "还差 "..left.." 条主线任务，需通关 "..stage,"通关 "..stage
     end

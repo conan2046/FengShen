@@ -4,6 +4,7 @@ local M={cfg=C}
 local F=require("hero_farm")
 -- 看主线首通记录，不用当前挑战层或任务领奖游标。
 local unlockStage=29
+M.unlockStage=unlockStage
 function M.unlocked(g)
     return (tonumber(g and g.cleared) or 0)>=unlockStage
 end

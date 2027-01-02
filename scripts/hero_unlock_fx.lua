@@ -21,9 +21,13 @@ for _,v in ipairs({
     {161,nil,"天魔入侵",nil,"image/monster_atlas_spine/icon/038.png"},
     {250,15},{270,14},{280,13},{348,79},{952,193},{300,46},{166,82},{339,84},
     {369,88},{164,153},{948,178},{163,123},{162,138},{934,165},{939,166},
-    {358,nil,"玲珑塔",nil,"atlas:hero_town:tower_unlocked"}
+    {358,87},{1016,38}
 }) do add(v[1],v[2],v[3],nil,v[5]) end
 table.sort(order,function(a,b)return a.id<b.id end)
+
+function M.priority(id)
+    return id==180 or id==220 or id==230
+end
 
 function M.observe(s,flags)
     if not s.opened then
@@ -37,7 +41,19 @@ function M.observe(s,flags)
             s.opened[id]=true
             -- 方案随首个神通开放，保留方案入口的手动教学，不再连播两次。
             if not (id==166 and flags[150]) and (tonumber(s.main.heroGuide[tostring(id)]) or 1)>0 then
-                s.notices[#s.notices+1]=v
+                -- 首宠、擂台和羽翼紧接任务赠品。只提前到未展示的后续神通之前。
+                local pos=#s.notices+1
+                if M.priority(id) then
+                    for i=s.notice and 2 or 1,#s.notices do
+                        if routes.newSkills[s.notices[i].id] then pos=i;break end
+                    end
+                    if routes.newSkills[s.newGuide] and not s.follow then
+                        -- 横幅已播过，等任务教学后只恢复手势。
+                        table.insert(s.notices,pos,{id=s.newGuide,resume=true})
+                        s.newGuide,s.missingSince=nil,nil
+                    end
+                end
+                table.insert(s.notices,pos,v)
             end
         end
     end
@@ -109,6 +125,11 @@ function M.tick(s,canShow)
     if not s.flags[v.id] or (tonumber(s.store[tostring(v.id)]) or 1)<0 then
         M.hide(s)
         table.remove(s.notices,1)
+        return
+    end
+    if v.resume then
+        table.remove(s.notices,1)
+        s.newGuide=v.id
         return
     end
     if not s.notice then show(s,v) end

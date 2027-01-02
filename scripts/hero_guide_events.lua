@@ -26,7 +26,11 @@ function M.snapshot(st,pet,day,navigation)
     local skill=require("hero_skill_config")
     local tasks=require("hero_main_task")
     local auto=require("hero_auto")
+    local progress=require("hero_progress")
     local flags={
+        [33]=progress.activityUnlocked(st),
+        [24]=progress.unlocked(st),
+        [48]=require("hero_seven").visible(st),
         [101]=stage==1 and n==0 and num(g.room)==0,
         [104]=st.skills and next(st.skills.active or {})~=nil,
         [109]=n==0,
@@ -37,6 +41,8 @@ function M.snapshot(st,pet,day,navigation)
         [160]=require("hero_pasture").unlocked(st),
         -- 阵位等级只表示可以上阵。领取第 8 关主线的首宠后再主动教上阵。
         [180]=pet and level>=require("hero_pet_roster").unlock[1] and tasks.claimed(st,1036),
+        [1668]=pet and lesson==1668,
+        [1669]=pet and lesson==1669 and num(g.lessonAmount)==0,
         [1670]=pet and lesson==1670 and num(g.lessonAmount)==0,
         [1671]=pet and lesson==1671 and num(g.lessonAmount)==0,
         [210]=require("hero_rune").open(st),
@@ -48,8 +54,7 @@ function M.snapshot(st,pet,day,navigation)
         [300]=require("hero_relic").open(st),
         [310]=require("hero_library").unlocked(st,day),
         [348]=require("hero_yuxu").unlocked(st,day),
-        -- 保留 3 级主动登塔，主线首次推到第二章再提示，不挤占第一组神通教学。
-        [358]=require("hero_tower").unlocked(st) and (stage>=6 or g.tower~=nil),
+        [358]=require("hero_tower").unlocked(st,day),
         [369]=require("hero_duobao").open(st),
         [161]=require("hero_invasion").unlocked(st,day),
         [190]=require("hero_crusade").unlocked(st) and not g.crusade,
@@ -60,6 +65,10 @@ function M.snapshot(st,pet,day,navigation)
         [903]=stage==2 and num(g.room)==0
     }
     for id,sk in pairs(Routes.newSkills) do flags[id]=level>=sk.level end
+    for id,slot in pairs(Routes.passiveLessons) do
+        flags[id]=level>=skill.gates[slot] and require("hero_skill").slot(st,slot)
+            and not (st.skills and st.skills.passive and st.skills.passive[tostring(slot)])
+    end
     for id,key in pairs(Routes.autoOptions) do flags[id]=not auto.lockReason(g,key) end
     -- 阵法与任一灵根均已提升时，存档自身即可证明教学完成。
     local j=g.juling
@@ -80,10 +89,10 @@ function M.snapshot(st,pet,day,navigation)
             local masteryOpen=require("hero_rift_marks").masteryOpen
             flags[939]=masteryOpen and masteryOpen(st)
         end
-        -- 坐骑由主线角色模块接入。尚未包含坐骑的版本不加载它，也不登记引导进度。
-        if navigation and navigation.campOpenState().mount then
-            flags[952]=require("hero_mount").open(st,day)
-        end
+    end
+    -- 赠骑看日龄和任务数，不要求先通关器灵秘境。
+    if navigation and navigation.campOpenState().mount then
+        flags[952]=require("hero_mount").open(st,day)
     end
     if w==2 or w==3 then
         local base=80000001+(w-1)*100

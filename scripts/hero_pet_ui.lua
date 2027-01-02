@@ -130,6 +130,7 @@ local function choose(c,slot,pick,offset)
     local overlay=put(c.root,UI.Panel{id="pet_dismiss",backgroundColor={31,41,45,186},onClick=dismiss},360,c.height/2,720,c.height)
     local extra=math.max(-60,c.bottom-1280)
     c.mask=overlay
+    overlay.petPicked=pick~=nil
     showSlot(overlay,slot,v)
     -- 主战名称下沿约 543，面板从 554 开始。遮罩仍覆盖整个屏幕。
     local mask=put(overlay,UI.Panel{pointerEvents="box-none"},360,c.height/2+35,720,c.height)

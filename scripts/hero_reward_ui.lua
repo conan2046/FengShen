@@ -99,7 +99,56 @@ local function cell(row,index,inspect)
     return outer
 end
 
-local function render(root,rows,preview,advance,inspect,more,heading)
+-- 单只到账和合成成功沿用领奖队列。只读取回执对应的展示数据，关闭时没有结算动作。
+local function showcase(card,info)
+    local put=require("hero_dialog").put
+    local pet=info.pet
+    local p=put(card,UI.Panel{id=pet and "obtain_pet" or "obtain_relic",pointerEvents="none"},360,280,720,560)
+    local function text(id,value,x,y,width,size,color)
+        put(p,label(id,value,size*1.5,color),x,y,width,46)
+    end
+    local tint=info.color
+    require("hero_realm_skin").ornament(p,360,171,310,310,function(_,_,vg)
+        nvgBeginPath(vg)
+        nvgCircle(vg,155,155,155)
+        nvgFillPaint(vg,nvgRadialGradient(vg,155,155,15,155,
+            nvgRGBA(tint[1],tint[2],tint[3],180),nvgRGBA(103,48,0,0)))
+        nvgFill(vg)
+        nvgBeginPath(vg)
+        nvgEllipse(vg,155,248,93,11)
+        nvgFillColor(vg,nvgRGBA(6,16,36,140))
+        nvgFill(vg)
+    end)
+    local w=pet and math.min(288,pet.w,208*pet.w/pet.h) or 184
+    local h=pet and w*pet.h/pet.w or w
+    local icon=pet and itemIcon(info,w) or info.portrait
+    put(p,icon,360,264-h/2,w,h):Animate{duration=.32,keyframes={[0]={opacity=0,translateY=25},[1]={opacity=1,translateY=0}}}
+    text("hero_reward_name_1",info.name,360,305,620,32,tint)
+    text(nil,pet and "继承比例" or "常驻加成",360,371,500,22,gold)
+    if pet then
+        for i,k in ipairs({1,3,2}) do
+            text("obtain_rate_"..i,("%s +%g%%"):format(({"攻击","生命","防御"})[i],pet.inherit[k]/100),
+                175+(i-1)*185,419,182,24)
+        end
+        local skills={}
+        for slot=1,4 do
+            local skill=require("hero_pet_growth").skill({s=pet,level=1,step=1,aura=1},slot)
+            if skill then skills[#skills+1]=skill end
+        end
+        local span=math.min(188,684/math.max(1,#skills))
+        for i,skill in ipairs(skills) do
+            local x=360+(i-(#skills+1)/2)*span
+            require("hero_fullscreen").glyph(p,skill.icon,x-56,492,48)
+            text("obtain_skill_"..i,skill.name,x+24,492,span-54,math.min(22,math.floor((span-56)/utf8.len(skill.name))))
+        end
+    else
+        for i,value in ipairs(info.attrs) do
+            text("obtain_attr_"..i,value,360,456+(i-(#info.attrs+1)/2)*55,650,25)
+        end
+    end
+end
+
+local function render(root,rows,preview,advance,inspect,more,heading,info)
     local summary=type(heading)=="table" and heading
     if summary then heading=summary.title end
     local overlay=UI.Panel{id="hero_reward_sheet",position="absolute",left=0,top=0,
@@ -108,7 +157,7 @@ local function render(root,rows,preview,advance,inspect,more,heading)
     local length=math.ceil(#rows/5)
     local lineHeight=222
     for _,row in ipairs(rows) do if row.rune then lineHeight=240;break end end
-    local card=UI.Panel{id="hero_reward_card",width="100%",height=120+length*lineHeight+(summary and (summary.note and 124 or 62) or 0),
+    local card=UI.Panel{id="hero_reward_card",width="100%",height=info and 840 or 120+length*lineHeight+(summary and (summary.note and 124 or 62) or 0),
         borderBottomWidth=3,borderColor={243,176,70,255},
         backgroundGradient={type="linear",direction="to-bottom",from={138,63,16,229},to={59,22,11,219}},
         alignItems="center",justifyContent="center",paddingTop=45,pointerEvents="box-none"}
@@ -120,13 +169,14 @@ local function render(root,rows,preview,advance,inspect,more,heading)
     end
     head:AddChild(line())
     head:AddChild(tile("rewards",16,68))
-    local title=label("hero_reward_title",heading or (preview and "奖励预览" or "恭喜获得"),heading and 35 or 55,{255,239,143,255})
+    local title=label("hero_reward_title",heading or (preview and "奖励预览" or "恭喜获得"),info and 51 or heading and 35 or 55,{255,239,143,255})
     if heading then title:SetStyle{maxWidth=760,flexShrink=0} end
     title:SetStyle{textStroke={width=1.5,color="#7A2D00"}}
     head:AddChild(title)
     head:AddChild(tile("rewards",16,68))
     head:AddChild(line())
     card:AddChild(head)
+    if info then showcase(card,info) end
     if summary then card:AddChild(label("hero_reward_result",summary.result,34,gold)) end
     for r=1,length do
         local line=UI.Row{width=math.min(5,#rows)*183,height=lineHeight,pointerEvents="box-none",gap=3}
@@ -163,7 +213,7 @@ local function display(root,queue)
     if page.victory then
         overlay=require("hero_rift_settle_ui")(root,page.rows,advance,inspect,M.itemIcon,page.setupScroll)
     else
-        overlay=render(root,page.rows,page.preview,advance,inspect,page.more,page.heading)
+        overlay=render(root,page.rows,page.preview,advance,inspect,page.more,page.heading,page.showcase)
     end
     if page.autoClose then
         local delay=page.victory and require("hero_rift_config").season[1].autoNextSeconds or 2
@@ -207,8 +257,19 @@ function M.enqueueRiftVictory(root,receipt,setupScroll,nextRun,autoClose)
         autoClose=autoClose or nextRun~=nil,nextRun=nextRun})
 end
 
+function M.relic(root,name,grade,portrait,attrs)
+    push(root,{rows={},heading="灵宝合成成功",showcase={name=name,portrait=portrait,attrs=attrs,
+        color=({{121,204,255,255},{212,147,255,255},{255,180,57,255},{255,152,103,255}})[grade]}})
+end
+
 function M.enqueue(root,ok,receipt,preview,heading)
     local pages=View.pages(ok,receipt)
+    local one=#pages==1 and #pages[1]==1 and pages[1][1]
+    if not preview and not heading and one and one.pet and one.count==1 then
+        push(root,{rows={},heading="获得灵宠",autoClose=receipt.autoClose,
+            showcase={name=one.name,pet=one.pet,color=View.petPalette(one.pet).fill}})
+        return
+    end
     for i,rows in ipairs(pages) do
         push(root,{rows=rows,preview=preview,more=i<#pages,autoClose=receipt.autoClose,heading=heading})
     end

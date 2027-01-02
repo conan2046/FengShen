@@ -275,6 +275,7 @@ local function picker(ctx,slot,resume)
                 offset=0
                 paint()
             end,"passive_equip_"..s.id)
+            cell.passiveAvailable=not locked and not taken
             local unread=not visited[tostring(s.id)] and Rune.unread(st,s)
             passiveIcon(cell,99,77,123,s,locked,active,unread)
             if taken then
@@ -317,9 +318,10 @@ local function picker(ctx,slot,resume)
             local upgrade=button(a,470,1299,145,"神器"..lv.."级",artifact,"passive_artifact")
             if ctx.dots.artifact then dot(upgrade,77,5) end
         end
-        button(a,681,1299,251,"确认",function()
+        local confirm=button(a,681,1299,251,"确认",function()
             commit(ctx,{action="passiveLoadout",slots=draft,powers=powers,read=visited,previous=seq})
         end,"passive_confirm",90)
+        confirm.passiveSlot,confirm.passiveId=slot,current and current.id
     end
     paint()
 end

@@ -441,7 +441,7 @@ local function bagActions(c,p)
     local item=mounts[c.selected].item
     local owned=c.v.stars[item]~=nil
     local riding=owned and c.v.riding==item
-    local label=riding and '乘骑中' or owned and '乘骑' or '解锁'
+    local label=riding and '乘骑中' or owned and '乘骑' or Mount.canClaim(c.v,item) and '领取' or '解锁'
     local button=hot(p,owned and 'ride' or 'unlock',74,34,148,68,function()
         if riding then return end
         if not owned then advance(c) return end
@@ -852,6 +852,30 @@ function render(c,selecting)
             if ready then dot(p,x+67,navY-26,'mount_dot_'..t[1]) end
         end
     end
+end
+
+-- 按实际事务结果继续首骑教学。取消确认、领取失败和手动换外观都不会跳过解锁。
+function M.guideAction()
+    local c=current
+    if not c or c.closed or not c.v or not c.open or c.busy or require("hero_reward_ui").isOpen(c.root) then return end
+    local look=mounts[11]
+    local item=look.item
+    if c.modal then
+        if c.selected==look.id and c.modal:FindById("mount_star_confirm") and not c.v.stars[item]
+            and Mount.ready(c.st,c.v,item) then
+            return "mount_star_confirm","确认消耗本体，解锁"..look.nameCN
+        end
+        return
+    end
+    if c.v.riding>0 then
+        if c.page=="bag" then return "mount_tab_equip","返回坐骑页" end
+        return "mount_food","查看喂养材料和共享等级",true
+    end
+    if c.page~="bag" then return "mount_tab_bag","进入仙乘阁，领取首只坐骑" end
+    if c.selected~=look.id then return "mount_look_"..look.id,"选择"..look.nameCN end
+    if c.v.stars[item] then return "mount_ride","乘骑"..look.nameCN.."，带它出战" end
+    if Mount.canClaim(c.v,item) then return "mount_unlock","领取赠送的"..look.nameCN end
+    if Mount.ready(c.st,c.v,item) then return "mount_unlock","查看解锁消耗" end
 end
 
 function M.closeForSource()

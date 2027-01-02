@@ -271,7 +271,13 @@ local function action(v,op)
     local out=commit({op=op,id=v.id})
     if out then
         detail(v,op=="star" and "star" or "level")
-        c.opt.notify(({compose="已合成",level="升级成功  ",star="升星成功  "})[op]..v.nameCN,"success")
+        if op=="compose" then
+            local rows={}
+            for i,r in ipairs(v.attrs) do rows[i]=describe(Q.attr(r,0)) end
+            require("hero_reward_ui").relic(c.layer,v.nameCN,v.grade,M.portrait(v.id,276),rows)
+        else
+            c.opt.notify((op=="level" and "升级成功  " or "升星成功  ")..v.nameCN,"success")
+        end
     end
 end
 detail=function(v,tab,maximum)

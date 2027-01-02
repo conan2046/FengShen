@@ -63,12 +63,12 @@ function M.pending(st)
     for k,a in pairs(legacyAwards) do if tonumber(p.legacy)>=a.floor and not p.claimed[k] then return true end end
     return false
 end
-function M.unlocked(st)
+function M.unlocked(st,day)
     if not (st and st.gear and st.actor) then return false end
     -- 已玩过的两版存档保留入口，包括还在第一层选签的挑战。
     local p=st.gear.tower
     if p and (p.run or (tonumber(p.cleared) or 0)>0 or (tonumber(p.rev) or 0)>0) then return true end
-    return (require("hero_main_task").calendarGate(st,nil,C.days,0))
+    return (require("hero_main_task").calendarGate(st,day,C.days,0))
 end
 function M.hint() return "注册第 "..C.days.." 天开放玲珑塔" end
 local function checkSlots(st,slots)
