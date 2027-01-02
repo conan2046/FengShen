@@ -7,6 +7,7 @@ local Blue=require("hero_scroll_skin")
 local progressBar=require("hero_progress_bar")
 local A=require("hero_attributes")
 local cfg=require("hero_rift_config")
+local Rules=require("battle_realtime_rules")
 local View=require("hero_reward_view")
 local put,part,rect=D.put,Skin.part,D.rect
 local sky={139,215,244,255}
@@ -115,7 +116,7 @@ function M.new(c,req,opt)
     local function txt(parent,s,x,y,w,n,col)
         return D.word(parent,s,x,y,w,n*1.55,n*1.26,col or D.white,"#211725")
     end
-    local h={root=root,speed=2}
+    local h={root=root}
     local function caption(parent,s,x,y,w,n)
         return D.word(parent,s,x,y,w,n*1.55,n*1.26,D.ink,"#FFF4D9")
     end
@@ -221,8 +222,19 @@ function M.new(c,req,opt)
     Blue.actionLabel(pauseBtn,"暂停",79,35,130,42,31,true)
     local navY=footerH-49
     local doors,rows,dropCount=nil,{},-1
+    local speedBtn,speed
+    function h:playbackSpeed()
+        c.game.CheckSpeedExpiry()
+        local selected=c.game.SelectedBattleSpeed()
+        if selected~=self.speed then
+            self.speed=selected
+            speed:SetText(string.format("×%g",selected))
+        end
+        return Rules.entryPlaybackSpeed(self.view and self.view.rt,selected)
+    end
     local function setSpeed()
-        if field then field:setSpeed((c.mask or h.prompt) and 0 or h.speed) end
+        local rate=h:playbackSpeed()
+        if field then field:setSpeed((c.mask or h.prompt) and 0 or rate) end
     end
     local function finishAnswer(value)
         h.answer=value
@@ -307,14 +319,12 @@ function M.new(c,req,opt)
     require("hero_fullscreen").back(cover,c.opt,"rift_battle_back",function()
         if h.view and c.fighting and not c.mask then pause() end
     end,fieldH+navY)
-    local speedBtn,speed
     speedBtn,speed=c.game.CreateBattleSpeedButton("rift_speed",function()
         if not h.view or not c.fighting or c.mask then return end
-        h.speed=3-h.speed
-        speed:SetText("×"..h.speed)
+        c.game.OnSpeedBtn()
         setSpeed()
     end)
-    speed:SetText("×"..h.speed)
+    setSpeed()
     root:AddChild(speedBtn)
     if not waves then hit(root,"bag",655,top+88,106,110,function()
         local p=opt.modal("局内背包",596)
@@ -355,7 +365,7 @@ function M.new(c,req,opt)
         field:showUnits(fighting)
         hero:SetVisible(not fighting)
         if fighting then
-            field:sync(self.speed)
+            field:sync(self:playbackSpeed())
         end
         local objectiveText=v.hunt and ("狩猎 · "..v.hunt.name) or not v.map and "击败秘境守卫" or v.map.name.." · 消灭守卫的手下"
         if kind=="door" then objectiveText="选择下一间秘境" end
@@ -492,7 +502,7 @@ function M.runWaves(c,req,opt)
     function hud.root:Update(dt)
         if not c.fighting or not opt.valid() then self.Update=nil;return end
         if c.mask then hud.setSpeed();return end
-        budget=math.min(.2,budget+dt*hud.speed)
+        budget=math.min(.2,budget+dt*hud:playbackSpeed())
         if budget<1/30 then hud.setSpeed();return end
         local ok,kind,view
         local elapsed=0

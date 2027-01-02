@@ -256,7 +256,7 @@ local function challenge(c,req)
             if waiting>=2 then hud.respond(Auto.door(hud.view,req.autoPlan.road)) end
         else waiting=0 end
         if c.mask or hud.prompt and hud.answer==nil then hud.setSpeed();return end
-        budget=math.min(.2,budget+dt*hud.speed)
+        budget=math.min(.2,budget+dt*hud:playbackSpeed())
         if hud.view and hud.answer==nil and budget<1/30 then hud.setSpeed();return end
         local ok,kind,v
         repeat

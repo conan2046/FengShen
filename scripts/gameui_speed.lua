@@ -4,6 +4,7 @@ local Theme = require("urhox-libs/UI/Core/Theme")
 local GD = require("gamedata")
 local Audio = require("audio")
 local CloudSave = require("cloudsave")
+local RealtimeRules = require("battle_realtime_rules")
 local SPEED_RULES = GD.cfg.speedRules
 
 return function(M, ctx)
@@ -25,7 +26,7 @@ return function(M, ctx)
     local activeAdRequest = nil  -- 每次请求独立保留账号、奖励来源和回调。
 
     -- ============================================================================
-    -- 战斗加速（X1/X2/X3 单槽循环）+ 激励视频（解锁 X3，60 分钟）
+    -- 倍速键只轮换已开放的档位，限时加速由广告奖励面板单独开启或续时。
     -- 倍率同时作用于：battle 逻辑时钟、Spine 动画播放速度、音效变调（BGM 不变）
     -- ============================================================================
     function api.gameSpineSpeedOn(sp)
@@ -57,15 +58,17 @@ return function(M, ctx)
         end
     end
     function api.gameNormalSpeedIndex()
-        -- 限时倍率到期后使用已解锁的最高常规倍率，不受旧存档或之前选择 X1 影响。
-        local index = 1
-        for candidate, rule in ipairs(SPEED_RULES) do
-            if not rule.requiresAd and (GD.main.bestLayer or 1) >= rule.unlockLayer
-                and rule.multiplier > SPEED_RULES[index].multiplier then
-                index = candidate
-            end
-        end
-        return index
+        local index = GD.main.normalBattleSpeedIndex
+        local rule = SPEED_RULES[index]
+        if rule and not rule.requiresAd and (GD.main.bestLayer or 1)>=rule.unlockLayer then return index end
+        return 1
+    end
+    function M.SelectedBattleSpeed()
+        return SPEED_RULES[GD.session.mode=="trial" and M.TrialSpeedIndex() or api.speedSel].multiplier
+    end
+    local function playbackSpeed()
+        if GD.session.mode=="trial" then return M.SelectedBattleSpeed() end
+        return api.localGmSpeed or RealtimeRules.entryPlaybackSpeed(M.rt,M.SelectedBattleSpeed())
     end
     function api.gameRefreshSpeedBtn()
         local inTrial = GD.session.mode == "trial"
@@ -78,9 +81,8 @@ return function(M, ctx)
         end
     end
     function M.ApplyModeSpeed()
-        -- speedSel和GM倍率仅属于主线；极限倍速只保存在本次挑战的run上。
-        ctx.gameSpeed = GD.session.mode == "trial" and SPEED_RULES[M.TrialSpeedIndex()].multiplier
-            or api.localGmSpeed or SPEED_RULES[api.speedSel].multiplier
+        -- 主线和历练共用选择，极限试炼的档位只保存在本次挑战中。
+        ctx.gameSpeed = playbackSpeed()
         Audio.sfxRate = ctx.gameSpeed
         api.gameApplySpineSpeed()
         api.gameRefreshSpeedBtn()
@@ -155,20 +157,32 @@ return function(M, ctx)
         request.timedOut = true
         gameAdFinish({ success = false, msg = "ad response timeout" }, request)
     end
-    -- X3 时长到期 → 自动恢复最高常规倍率（当前为 X2，每秒检查，Update 驱动）
+    -- 历练中主战场暂停，两个入口都要按现实时间检查。切回常规档后不会重复结算。
+    function M.CheckSpeedExpiry()
+        local rule=SPEED_RULES[api.speedSel]
+        if GD.session.mode=="trial" or not rule.requiresAd or api.gmSpeedOverride
+            or (GD.main.speed3End or 0)>os.time() then return end
+        api.gameSetSpeed(api.gameNormalSpeedIndex())
+        if rule.expiredText then
+            M.ShowTips(GD.TXT(rule.expiredText,api.speedMultiplierText(rule),
+                api.speedMultiplierText(SPEED_RULES[api.speedSel])),nil,nil,true)
+        end
+    end
+    -- 入场阶段只调整播放节奏，不改存档档位或限时加速的现实到期时间。
     local expChkT = 0
     function api.gameTickSpeed(dt)
+        M.CheckSpeedExpiry()
+        local rate=playbackSpeed()
+        if ctx.gameSpeed~=rate then
+            ctx.gameSpeed=rate
+            Audio.sfxRate=rate
+            api.gameApplySpineSpeed()
+        end
         expChkT = expChkT + dt
         if expChkT < GD.cfg.global.speedExpiryCheckSec then return end
         expChkT = 0
         local rule = assert(SPEED_RULES[api.speedSel], "加速档位不存在: " .. tostring(api.speedSel))
-        if GD.session.mode ~= "trial" and rule.requiresAd and not api.gmSpeedOverride and (GD.main.speed3End or 0) <= os.time() then
-            api.gameSetSpeed(api.gameNormalSpeedIndex())
-            if rule.expiredText then
-                M.ShowTips(GD.TXT(rule.expiredText, api.speedMultiplierText(rule),
-                    api.speedMultiplierText(SPEED_RULES[api.speedSel])), nil, nil, true)
-            end
-        elseif GD.session.mode ~= "trial" and rule.requiresAd and not api.gmSpeedOverride and ctx.view.speedCd then
+        if GD.session.mode ~= "trial" and rule.requiresAd and not api.gmSpeedOverride and ctx.view.speedCd then
             -- 剩余 >=1 小时显示 HH:MM:SS；不足 1 小时显示 MM:SS
             local s = math.max(0, (GD.main.speed3End or 0) - os.time())
             local text
@@ -299,25 +313,15 @@ return function(M, ctx)
             api.gameRefreshSpeedBtn()
             api.refreshGmSpeedButtons()
         end
-        -- 当前已是广告加速档时，点击直接续时，不切回普通倍率。
-        if SPEED_RULES[api.speedSel].requiresAd then
-            api.pendingSpeedIndex = api.speedSel
-            M.gameShowAd()
-            return
+        local timed = (GD.main.speed3End or 0)>os.time()
+        for offset=1,#SPEED_RULES-1 do
+            local index=(api.speedSel+offset-1)%#SPEED_RULES+1
+            local rule=SPEED_RULES[index]
+            if (GD.main.bestLayer or 1)>=rule.unlockLayer and (not rule.requiresAd or timed) then
+                api.gameSetSpeed(index)
+                return
+            end
         end
-        local nx = api.speedSel % #SPEED_RULES + 1
-        local rule = assert(SPEED_RULES[nx], "加速档位不存在: " .. tostring(nx))
-        if (GD.main.bestLayer or 1) < rule.unlockLayer then
-            showSpeedLocked(rule)
-            return
-        end
-        if rule.requiresAd and (GD.main.speed3End or 0) <= os.time() then
-            if M.AdPolicy.enabled then showSpeedLocked(rule) end
-            api.pendingSpeedIndex = nx
-            M.gameShowAd()
-            return
-        end
-        api.gameSetSpeed(nx)
     end
     -- 所有新视频入口调用 gameShowAd(done, 入口名)，无需登记或自行发券。
     -- done(ok, reason, appendCoupon) 可在原奖励保存成功后用 appendCoupon(receipt) 合并领奖展示。
@@ -413,6 +417,14 @@ return function(M, ctx)
             { kind = "defense", title = "防御1.5倍", description = "60分钟内防御提升至1.5倍", image = "image/buff_defense_native_20261107.png" },
             { kind = "health", title = "气血1.5倍", description = "60分钟内气血上限提升至1.5倍", image = "image/buff_health_native_20261107.png" },
         }
+        for i,rule in ipairs(SPEED_RULES) do
+            if rule.requiresAd then
+                local duration=math.floor(speedDurationSec(rule)/60)
+                rewards[#rewards+1]={kind="speed",speedIndex=i,image=rule.icon,
+                    title="战斗"..api.speedMultiplierText(rule).."倍速",
+                    description=((GD.main.speed3End or 0)>os.time() and "续时" or "开启")..duration.."分钟，可切换倍速"}
+            end
+        end
         -- 与道具详情共用 720 宽坐标。次数单列，按钮保留图集原始比例。
         local rowW, rowH, gap, inset = 620, 118, 12, 20
         local w = rowW + 2 * inset
@@ -427,7 +439,12 @@ return function(M, ctx)
                 56, rowH / 2, 84, 84)
             D.word(row, entry.title, 260, 40, 296, 42, 30, "#183F68", nil, "left")
             D.word(row, entry.description, 260, 80, 296, 34, 21, "#416C86", nil, "left")
-            local limit, remaining = 10, GD.AdBuffRemainingToday(entry.kind)
+            local limit = entry.speedIndex and (GD.cfg.global.adDailyLimit or 24) or 10
+            local function remainingToday()
+                if entry.speedIndex then return GD.AdRemainingToday() end
+                return GD.AdBuffRemainingToday(entry.kind)
+            end
+            local remaining = remainingToday()
             local exhausted = remaining <= 0
             local button = D.put(row, UI.Row { id = "ad_reward_button_" .. entry.kind, gap = 8,
                 justifyContent = "center", alignItems = "center" }, 512, 45, 183, 72)
@@ -438,8 +455,15 @@ return function(M, ctx)
             D.word(row, string.format("今日已领 %d/%d", limit - remaining, limit), 512, 96, 190, 30, 20, "#416C86")
             button.props.onClick = function()
                 if GD.session.mode ~= "main" then M.ShowWarning("请在主线使用增益", nil, nil, true); return end
-                if GD.AdBuffRemainingToday(entry.kind) <= 0 then M.ShowTips(GD.TXT("ad_limit_reached"), nil, nil, true); return end
-                api.pendingSpeedIndex, api.pendingAdAction = nil, "buff_" .. entry.kind
+                if api.adInFlight then return end
+                if remainingToday() <= 0 then M.ShowTips(GD.TXT("ad_limit_reached"), nil, nil, true); return end
+                if entry.speedIndex then
+                    local rule=SPEED_RULES[entry.speedIndex]
+                    if (GD.main.bestLayer or 1)<rule.unlockLayer then showSpeedLocked(rule);return end
+                    api.pendingSpeedIndex,api.pendingAdAction=entry.speedIndex,nil
+                else
+                    api.pendingSpeedIndex,api.pendingAdAction=nil,"buff_"..entry.kind
+                end
                 overlay:Destroy()
                 M.gameShowAd()
             end

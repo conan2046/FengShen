@@ -114,7 +114,7 @@ M.rangedStopGap = 270
 -- 后排与最前方敌人距离过大时加速追赶，避免长时间落单。
 M.monsterCatchupGap = 120
 M.monsterCatchupSpan = 200
-M.monsterCatchupMaxBonus = 2
+M.monsterCatchupMaxBonus = 0.5
 function M.monsterCatchupMultiplier(position, frontPosition)
     local lag = math.max(0, (position or 0) - (frontPosition or position or 0) - M.monsterCatchupGap)
     return 1 + math.min(M.monsterCatchupMaxBonus, lag / M.monsterCatchupSpan)
@@ -130,7 +130,27 @@ M.crowd = { maxCount=24, countPerLayer=3, normalHpBp=700, rows=8, columnSpacing=
 -- 封神路普通房。各批共用房间进度，列间距按战斗坐标计算。
 -- 1080 宽画布的主角锚点为 260，右边界距锚点 820。整列从屏外跑入，越过边缘才可受击。
 M.roomCrowd = { firstLayer=8, batches=4, size=12, rows=4, columnSpacing=155,
-    farScale=0.5, entryStart=910, entrySeconds=4.0, reinforceSeconds=1.8, visibleAt=740, speedSpread=0.15 }
+    farScale=0.5, entryStart=910, entrySeconds=4.0, reinforceSeconds=3.2, visibleAt=740, speedSpread=0.15 }
+M.entryNormalFraction = 0.65
+
+-- 整批跑入时按实时时间播放，队首完成主要位移后恢复所选档位。
+-- 只在播放端调节每帧推进的战斗时间，离线结算与回放仍走相同的逻辑步长。
+function M.entryPlaybackSpeed(rt,selected)
+    if selected<=1 or not rt or rt.state~="combat" then return selected end
+    local approaching=false
+    for _,m in ipairs(rt.core.monsters or {}) do
+        local lane=m.rt
+        if m.alive and lane then
+            -- 已在场的单位继续交战，增援不拖慢正在进行的攻击和技能。
+            if not lane.entrySeconds or lane.engaged or (m.hp and m.maxHp and m.hp<m.maxHp)
+                or lane.spawnDt>=lane.entrySeconds*M.entryNormalFraction then
+                return selected
+            end
+            approaching=true
+        end
+    end
+    return approaching and 1 or selected
+end
 
 -- 全批速度均值保持为 1。每列各取一档慢、中慢、中快、快，再独立打乱站位。
 function M.roomSpeedRates(rules,rng)
