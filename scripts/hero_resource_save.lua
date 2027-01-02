@@ -230,7 +230,7 @@ function M.prepare(main,kind,sequence,...)
     elseif kind=="reward" then
         nextState,receipt=R.reward(current,sequence,...)
     elseif kind=="progress" then
-        nextState,receipt=R.progress(current,sequence,...)
+        nextState,receipt=R.progress(current,sequence,(...),main.pets)
     else
         nextState,receipt=R.settle(current,kind,sequence,...)
     end

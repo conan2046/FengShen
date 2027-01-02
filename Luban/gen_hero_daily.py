@@ -12,9 +12,17 @@ LABELS = {
     6002: ("初试锋芒", "征战中斩妖%d只", "battle"),
     6003: ("荡尽群妖", "征战中斩妖%d只", "battle"),
     6004: ("熔炼兵甲", "分解兵甲%d件", "pendingGear"),
+    6005: ("招募灵宠", "招募灵宠%d次", "petRecruit"),
+    6006: ("灵宠成长", "灵宠升级%d次", "pet"),
+    6007: ("灵宠升星", "灵宠升星%d次", "pet"),
+    6008: ("灵兽牧场", "通关灵兽牧场%d次", "pasture"),
     6009: ("寻访神符", "召唤神通符文%d次", "skill"),
     6010: ("聚灵成晶", "收集灵晶%d枚", "pendingGear"),
     6011: ("振羽凌霄", "羽翼升级%d次", "wing"),
+    6012: ("天魔入侵", "击退天魔%d次", "invasion"),
+    6013: ("书阁探索", "探索消耗寻幽镜%d面", "library"),
+    6014: ("仙师结缘", "赠予仙师礼物%d份", "sage"),
+    6015: ("秘境历练", "挑战器灵秘境%d次", "rift"),
 }
 
 
@@ -44,7 +52,7 @@ def render(tables):
     require(0 < gates[33] <= gates[24], "入口顺序")
     for key, guide, name, desc, route in tables["功课"]:
         require(key in LABELS and name and desc.count("%d") == 1 and desc.count("%") == 1, "功课文案")
-        require(route in {"battle", "pendingGear", "skill", "wing"}, "前往目标")
+        require(route == LABELS[key][2], f"功课 {key} 前往目标错误")
         rows[key] = dict(guide=guide, name=name, desc=desc, route=route)
     require(set(rows) == set(LABELS), "功课列表不全")
     return "-- 由 R-每日功课_HeroDaily.xlsx 生成。\nreturn " + to_lua(

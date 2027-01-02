@@ -10,15 +10,15 @@ local function building(id,name,x,y,w,h)
     return {id,name,x,y,w,h,x+w/2,y+h+6}
 end
 local entries={
-    building("power","器灵",156,68,256,222),
-    building("mount","坐骑",454,162,232,178),
+    building("warehouse","仓库",182,117,256,173),
+    building("pet","灵宠",478,255,185,151),
     building("mail","邮箱",6,220,174,150),
-    building("warehouse","仓库",51,434,256,173),
-    building("gem","宝石",424,516,256,173),
-    building("pet","灵宠",97,853,185,151),
-    building("juling","五行聚灵阵",508,903,208,192),
-    building("mark","铭印",91,1179,147,166),
-    building("relic","封神灵宝",462,1280,190,191),
+    building("juling","五行聚灵阵",75,415,208,192),
+    building("power","器灵",424,467,256,222),
+    building("mark","铭印",116,838,147,166),
+    building("gem","宝石",454,922,256,173),
+    building("relic","封神灵宝",70,1179,190,191),
+    building("mount","坐骑",441,1293,232,178),
 }
 
 local mapH=1516*1.5

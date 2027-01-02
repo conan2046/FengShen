@@ -70,6 +70,11 @@ local function gates(v)
     if why then lock("recommend",remaining>0 and "再领 "..remaining.." 条主线奖励" or why,"battle") end
     local tower=require("hero_tower")
     if not tower.unlocked(st) then lock("tower",tower.hint(),"battle") end
+    local array=require("hero_juling")
+    if not array.unlocked(st.gear) then
+        lock("juling",array.lockHint(),"battle")
+        lock("farm",array.lockHint(),"battle")
+    end
     local left=require("hero_coupon_shop").remaining(st)
     if left>0 then lock("treasure","再领 "..left.." 条主线奖励","battle") end
     local progress=require("hero_progress")
@@ -424,7 +429,7 @@ local function activities(v)
         local d=progress.drawView(st,day)
         note(v,"alchemy","免费 "..d.free.." 次，保底还差 "..d.pity.." 次",d.free>0 and d.left>0 and 42 or nil)
     end
-    local n=#progress.ready(st,2)+#progress.ready(st,6)
+    local n=#progress.ready(st,2,v.pets)+#progress.ready(st,6)
     note(v,"daily","今日可领 "..n.." 项",n>0 and 46 or nil)
     local m=st.manual
     note(v,"manual",m.level==0 and "秘典尚未激活" or "当前 "..m.level.." 级",Activity.manualReady(m) and 26 or nil)

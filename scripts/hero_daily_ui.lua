@@ -25,13 +25,13 @@ local show,displayed
 local function status(st)
     local w=st.progress.weekly
     local g=st.gear
-    return table.concat({st.progress.daily.day,table.concat(Progress.ready(st,2),","),
+    return table.concat({st.progress.daily.day,table.concat(Progress.ready(st,2,GD.main.pets),","),
         table.concat(Progress.ready(st,6),","),w.score,w.claimed,w.advancedClaimed or "-",
         g.cleared or 0,g.rift and g.rift.normal or 0,Tasks.open(st,Tasks.rift) and 1 or 0,
         st.sequence.progress or 0},"/")
 end
 local function state() return GD.main.heroResources end
-local function todayRed(st) return #Progress.ready(st,2)>0 or #Progress.ready(st,6)>0 end
+local function todayRed(st) return #Progress.ready(st,2,GD.main.pets)>0 or #Progress.ready(st,6)>0 end
 local function submit(kind,group,period,id,price)
     local st=state()
     return GD.ChangeHeroResources("progress",(tonumber(st.sequence.progress) or 0)+1,
@@ -80,7 +80,7 @@ local function daily(p,st,owner)
     end
     local rows={}
     for id,info in pairs(layout.tasks) do
-        if Progress.available(st,id) then
+        if Progress.available(st,id,GD.main.pets) then
             local key=tostring(id)
             local target=cfg.goals[id].target
             local current=tonumber(d.counts[key]) or 0

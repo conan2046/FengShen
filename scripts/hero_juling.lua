@@ -2,6 +2,14 @@
 local C=require("hero_juling_config")
 local M={cfg=C}
 local F=require("hero_farm")
+-- 看主线首通记录，不用当前挑战层或任务领奖游标。
+local unlockStage=29
+function M.unlocked(g)
+    return (tonumber(g and g.cleared) or 0)>=unlockStage
+end
+function M.lockHint()
+    return "通关征战 "..require("hero_campaign").label(unlockStage).." 后开启五行聚灵阵"
+end
 local legacyLimits={}
 for i,row in ipairs(C.levels) do
     local limits={}
@@ -78,6 +86,7 @@ function M.material(v,i) return v[mats[i]] end
 function M.rank(v,i) return v[roots[i]] end
 
 function M.apply(g,req)
+    if not M.unlocked(g) then error(M.lockHint()) end
     local now=req.now//1000
     local old=g.juling
     if req.op=="start" then

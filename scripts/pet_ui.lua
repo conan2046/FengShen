@@ -103,6 +103,7 @@ function M.Build(options)
         destroy(self)
     end
     ctx.trade=function(req)
+        if not req.day then req.day=require("hero_gear_battle").day() end
         local ok,result=GD.ChangeHeroResources("companions",ctx.view.seq+1,req)
         if not ok then return false,tostring(result):match("([^:]+)$") end
         if result.duplicate then return false,"灵宠数据已更新" end

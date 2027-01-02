@@ -3,12 +3,13 @@ local UI=require("urhox-libs/UI")
 local M={}
 local art="atlas:hero_town:"
 M.atlases={"hero_town"}
+-- 按新号常规开放顺序从上往下排列，保留每座建筑的莲台与牌匾偏移。
 local entries={
-    {"tower","玲珑塔",353,-2,371,457,534,360},
-    {"palace","玉虚宫",-7,262,410,408,199,575},
-    {"library","藏经楼",330,454,397,368,526,729},
-    {"treasure","藏宝阁",-7,712,402,397,191,1023},
-    {"relic","多宝殿",367,825,355,316,537,1054},
+    {"treasure","藏宝阁",337,17,402,397,535,328},
+    {"library","藏经楼",0,231,397,368,196,506},
+    {"palace","玉虚宫",326,387,410,408,532,700},
+    {"relic","多宝殿",21,648,355,316,191,877},
+    {"tower","玲珑塔",353,739,371,457,534,1101},
 }
 function M.prefetch()
     require("ui_atlas_images").prefetch(M.atlases)

@@ -279,6 +279,7 @@ local function friend(st,p,req,change,give)
         end
         assert(f.level<cap or exp<item[2],"请减少赠礼数量")
         change(st,item[1],-req.count)
+        require("hero_progress").event(st,{type=47,count=req.count})
         require("hero_encounter").record(st,"gift",req.count,req.day)
         f.exp=exp
     end
@@ -344,6 +345,7 @@ function M.apply(st,req,change)
         if c.left>0 then
             assert(energy>=p.mult,"寻幽镜不足")
             change(st,R.mirror,-p.mult)
+            require("hero_progress").event(st,{type=46,count=p.mult})
             require("hero_arrival").record(st,"mirror",p.mult)
             c.left=c.left-1
             b.flips=b.flips+1

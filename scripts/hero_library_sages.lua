@@ -274,8 +274,13 @@ local function detail(v,pos,story)
                 W.text(card,(arena.lockHint(v.st)),306,615,538,21)
             end
         elseif not ok and s.unlock[1]==40 then
-            target="farm"
-            tip="在灵田招募仆役，已派工和闲置均计入"
+            local array=require("hero_juling")
+            if array.unlocked(v.st.gear) then
+                target="farm"
+                tip="在灵田招募仆役，已派工和闲置均计入"
+            else
+                tip=array.lockHint()
+            end
         end
         if s.special[1]==36 then tip="参悟神像获得信物，邀约后每日领红包，去仓库开金锭" end
         W.text(card,tip or "结缘后可赠礼提升好感，领取回礼",306,633,528,20)

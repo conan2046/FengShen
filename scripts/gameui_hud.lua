@@ -360,12 +360,19 @@ return function(M, ctx)
     end
 
     local function arrayReady()
-        local s=M.UsesHeroGear() and GD.main.heroResources.gear.juling
-        return s and require("hero_juling").ready(s,require("hero_gear_battle").now()//1000) or false
+        local g=M.UsesHeroGear() and GD.main.heroResources.gear
+        if not (g and g.juling) then return false end
+        local J=require("hero_juling")
+        return J.unlocked(g) and J.ready(g.juling,require("hero_gear_battle").now()//1000)
     end
 
     -- 材料按时到账时不必等待战斗掉落或再次进洞府。
     function M.CheckJulingDot()
+        local camp=ctx.view.camp
+        if camp and ctx.pageShown=="camp" and not camp.open.juling and M.UsesHeroGear()
+            and require("hero_juling").unlocked(GD.main.heroResources.gear) then
+            camp.setUnlocked("juling",true)
+        end
         if ctx.view.petRedDot and ctx.view.julingReady~=arrayReady() then
             if not M.DeferBattleView("juling",M.RefreshCampDot) then M.RefreshPetRedDot() end
         end

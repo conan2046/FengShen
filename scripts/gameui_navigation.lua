@@ -159,7 +159,7 @@ return function(M, ctx)
 
     function api.campOpenState()
         return {warehouse=true,mail=true,pet=M.CampPetUnlocked(),mount=M.UsesHeroGear()==true,
-            juling=M.UsesHeroGear() or false,
+            juling=M.UsesHeroGear() and require("hero_juling").unlocked(GD.main.heroResources.gear) or false,
             gem=M.UsesHeroGear() and require("hero_gems").open(GD.main.heroResources) or false,
             relic=require("hero_relic").open(GD.main.heroResources),
             mark=require("hero_rift").seasonOpen(GD.main.heroResources,require("hero_gear_battle").day()),
@@ -168,6 +168,11 @@ return function(M, ctx)
     end
 
     local function openJuling(farm,onClose)
+        local array=require("hero_juling")
+        if not array.unlocked(GD.main.heroResources.gear) then
+            require("hero_item_access_ui").guide(array.lockHint(),"battle")
+            return
+        end
         local J=require("hero_juling_ui")
         local page=ctx.pageShown
         local function enter()
@@ -225,6 +230,7 @@ return function(M, ctx)
                 elseif id=="mark" then M.OpenHeroDestination("marks")
                 elseif id=="pet" then M.OpenHeroDestination(id) end
             end,function(id)
+                if id=="juling" then return openJuling(false) end
                 if id=="gem" and M.UsesHeroGear() then
                     require("hero_item_access_ui").guideLocked("equipmentGems")
                     return

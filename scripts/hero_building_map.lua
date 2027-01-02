@@ -77,10 +77,10 @@ return function(opt,unlocked,onOpen,onLocked,bindPressFeedback)
         paint()
     end
     local root,begin,finish,lift=scene(map)
-    for _,row in ipairs(entries) do
+    for i,row in ipairs(entries) do
         local id,title,x,y,w,h,sx,sy=table.unpack(row)
-        -- 仅差少量高度时把最下方的遗物和牌匾一起上移，保留地图与图标原比例。
-        if lift and id=="relic" then y,sy=y-lift,sy-lift end
+        -- 洞府按纵坐标排列。长屏只差少量高度时，末位建筑和牌匾一起上移。
+        if lift and i==#entries then y,sy=y-lift,sy-lift end
         local function down(ev)
             begin(ev)
             if map.open[id] and ev and ev:IsPrimaryAction() then pressed=id;paint() end

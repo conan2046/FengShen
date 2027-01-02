@@ -45,21 +45,36 @@ function M.drawView(st,day)
         ready=M.drawUnlocked(st) and left>=(ten and g.continuous or 1) and (free>0 or have>=cost[2])}
 end
 
-function M.available(st,id)
+function M.available(st,id,pets)
     local row=dailyCfg.tasks[id]
-    if row and row.route=="wing" then return M.unlocked(st) and require("hero_wing").open(st) end
-    return row and M.unlocked(st) and (row.route~="skill" or require("hero_rune").open(st))
+    if not row or not M.unlocked(st) then return false end
+    local route=row.route
+    if route=="wing" then return require("hero_wing").open(st) end
+    if route=="skill" then return require("hero_rune").open(st) end
+    if route=="pet" or route=="petRecruit" then return require("hero_pet_roster").available(pets,st) end
+    if route=="pasture" then return require("hero_pasture").unlocked(st) end
+    if route=="invasion" then
+        -- 入口开放后还可能只能预览，首个首领可挑战时才显示功课。
+        local invasion=require("hero_invasion")
+        return invasion.unlocked(st) and (tonumber(st.actor and st.actor.level) or 0)>=invasion.cfg.bosses[1].level
+    end
+    if route=="library" or route=="sage" then
+        local daily=st.progress and st.progress.daily
+        return require("hero_library").unlocked(st,daily and daily.day)
+    end
+    if route=="rift" then return require("hero_rift").unlocked(st) end
+    return route=="battle" or route=="pendingGear"
 end
 
 -- 兼容读档后的十进制字符串与事务内的数值。
-function M.ready(st,kind)
+function M.ready(st,kind,pets)
     local d=st.progress and st.progress.daily
     local ids={}
     if d and M.unlocked(st) then
         for id,g in pairs(cfg.goals) do
             local k=tostring(id)
-            if g.kind==kind and (kind==6 or M.available(st,id)) and not d.claimed[k]
-                and tonumber(d.counts[k])==g.target then ids[#ids+1]=id end
+            if g.kind==kind and not d.claimed[k] and tonumber(d.counts[k])==g.target
+                and (kind==6 or M.available(st,id,pets)) then ids[#ids+1]=id end
         end
     end
     table.sort(ids)
@@ -123,8 +138,8 @@ end
 
 -- OfflineTaskProgress.applyOfflineTaskEvent。只消费已验证的业务事件。
 local supported={[6]=true,[7]=true,[8]=true,[9]=true,[10]=true,[13]=true,[14]=true,
-    [15]=true,[16]=true,[17]=true,[46]=true}
-function M.event(draft,event)
+    [15]=true,[16]=true,[17]=true,[46]=true,[47]=true,[150]=true}
+function M.event(draft,event,pets)
     local daily=draft.progress and draft.progress.daily
     if not daily then return end
     local kind=event.type
@@ -135,9 +150,9 @@ function M.event(draft,event)
     elseif kind==16 then check(event.total,event.count) end
     for id,row in pairs(cfg.goals) do
         local g,key=row.goal,tostring(id)
-        if kind==g[1] and (not draft.gear or row.kind==6 or M.available(draft,id))
-            and not daily.claimed[key] and (kind~=6 or event.itemId==g[2])
-            and (kind~=10 or g[2]==event.adventureId and (g[3]==0 or g[3]==event.levelId)) then
+        if kind==g[1] and not daily.claimed[key] and (kind~=6 or event.itemId==g[2])
+            and (kind~=10 or g[2]==event.adventureId and (g[3]==0 or g[3]==event.levelId))
+            and (not draft.gear or row.kind==6 or M.available(draft,id,pets)) then
             local old=daily.counts[key] or 0
             if kind==7 or kind==16 then assert(g[3]==0,"非累加目标") end
             daily.counts[key]=math.min(row.target,old+event.count)
@@ -150,11 +165,11 @@ local function credit(draft,row,change)
     M.event(draft,{type=6,itemId=row.itemId,count=row.count})
 end
 
-local function claim(draft,request,change)
+local function claim(draft,request,change,pets)
     local daily=draft.progress.daily
     local row=assert(cfg.goals[request.id],"进度不存在")
     if draft.gear then
-        assert(M.unlocked(draft) and (row.kind==6 or M.available(draft,request.id)),"功课未开放")
+        assert(M.unlocked(draft) and (row.kind==6 or M.available(draft,request.id,pets)),"功课未开放")
     end
     local key=tostring(math.tointeger(request.id))
     assert(daily.counts[key]==row.target and not daily.claimed[key],"未达成或已领取")
@@ -218,7 +233,7 @@ local function draw(draft,req,change)
     return {grants=grants,pity=d.pity,draws=d.draws}
 end
 
-function M.apply(draft,req,change,balance)
+function M.apply(draft,req,change,balance,pets)
     assert(draft.actor,"缺少角色")
     local open=assert(req.open,"缺少功能状态")
     local alchemy=req.kind=="draw" or req.kind=="drawSetting"
@@ -250,17 +265,17 @@ function M.apply(draft,req,change,balance)
     if req.kind=="claimAll" then
         assert(req.group==2 or req.group==6,"未知功课分类")
         assert(req.day==p.daily.day,"功课日期已变化")
-        local ids=M.ready(draft,req.group)
+        local ids=M.ready(draft,req.group,pets)
         assert(#ids>0,"暂无可领取的赏赐")
         local total,item=0,nil
         for _,id in ipairs(ids) do
-            local grant=claim(draft,{id=id},change).grants[1]
+            local grant=claim(draft,{id=id},change,pets).grants[1]
             item=grant.itemId
             total=total+grant.count
         end
         return {grants={{itemId=item,count=total}},claimed=ids}
     end
-    if req.kind=="claim" then return claim(draft,req,change) end
+    if req.kind=="claim" then return claim(draft,req,change,pets) end
     if req.kind=="event" then
         assert(req.event.type~=7 and req.event.type~=8,"施法和击杀由对应结算登记")
         M.event(draft,req.event)

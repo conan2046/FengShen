@@ -208,6 +208,7 @@ function M.apply(st,req,old,change,rng,out)
         assert(n>0,"灵宠已满级")
         spend(id,total)
         v.level=v.level+n
+        out.levelsGained=n
         require("hero_encounter").record(st,"pet",n,req.day)
     elseif op=="star" then
         local u=assert(view.index[req.material],"请选择同名灵宠")

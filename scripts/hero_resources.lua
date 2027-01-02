@@ -456,12 +456,26 @@ local function begin(state,kind,seq,owner)
     return draft
 end
 
+local function refresh(draft,day)
+    if draft.progress or (day and draft.gear and require("hero_progress").unlocked(draft)) then
+        validDay(day)
+        require("hero_progress").ensure(draft,day,change,M.balance)
+    end
+end
+
 function M.companions(state,seq,request,old)
     local draft=begin(state,"companions",seq)
     if not draft then return state,{duplicate=true} end
-    local result=require("hero_companions").apply(draft,request,change,old)
     local kind=({buy=13,level=14,star=15})[request.action]
-    if kind then require("hero_main_task").record(draft.gear,kind,1) end
+    if kind then
+        local daily=draft.progress and draft.progress.daily
+        refresh(draft,request.day or daily and daily.day or draft.manual.day)
+    end
+    local result=require("hero_companions").apply(draft,request,change,old)
+    if kind then
+        require("hero_main_task").record(draft.gear,kind,1)
+        require("hero_progress").event(draft,{type=kind,count=result.levelsGained or 1},old)
+    end
     return draft,result
 end
 
@@ -533,13 +547,6 @@ function M.couponShop(state,seq,request,bestLayer)
     return draft,require("hero_coupon_shop").exchange(draft,request,change,bestLayer)
 end
 
-local function refresh(draft,day)
-    if draft.progress or (day and draft.gear and require("hero_progress").unlocked(draft)) then
-        validDay(day)
-        require("hero_progress").ensure(draft,day,change,M.balance)
-    end
-end
-
 function M.skills(state,seq,request)
     local draft=begin(state,"skills",seq)
     if not draft then return state,{duplicate=true} end
@@ -554,11 +561,11 @@ function M.skills(state,seq,request)
     return draft,result
 end
 
-function M.progress(state,seq,request)
+function M.progress(state,seq,request,pets)
     local draft=begin(state,"progress",seq)
     if not draft then return state,{duplicate=true} end
     validDay(request.day)
-    return draft,require("hero_progress").apply(draft,request,change,M.balance)
+    return draft,require("hero_progress").apply(draft,request,change,M.balance,pets)
 end
 
 function M.cast(state,seq,now,grant,multiplier,modifier,day,owner)
@@ -822,6 +829,7 @@ function M.gear(state,seq,req,petState,owner)
     elseif op=="gem" then
         return draft,require("hero_gems").apply(draft,req,change)
     elseif op=="rift" then
+        if req.op=="challenge" then refresh(draft,req.day) end
         return require("hero_rift").apply(draft,req,change,petState)
     elseif op=="pasture" then
         return require("hero_pasture").apply(draft,req)
@@ -832,6 +840,7 @@ function M.gear(state,seq,req,petState,owner)
     elseif op=="yuxu" then
         return draft,require("hero_yuxu").apply(draft,req,change)
     elseif op=="library" then
+        if req.op=="cell" or req.op=="gift" then refresh(draft,req.day) end
         return draft,require("hero_library").apply(draft,req,change)
     elseif op=="scrolls" then
         return draft,require("hero_scrolls").apply(draft,req,change)

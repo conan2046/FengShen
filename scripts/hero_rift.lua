@@ -306,6 +306,8 @@ local function challenge(st,req,v,change,pets)
     events.kills,events.doors,events.souls,report=require("hero_rift_rooms").run(
         actor,floor,seed,req.progress,req.play,not v.normal and meet,bag,nil,active and not active.affixVersion,pets,
         active and not active.waveVersion,active and not active.bossVersion,active and not active.balanceVersion)
+    -- 每日任务要求挑战一次，普通与蚀梦都在战斗结算时记一次，倍率不影响次数。
+    require("hero_progress").event(st,{type=150,count=1})
     if not events.kills then return st,{failed=true,report=report} end
     costs[#costs+1]={itemId=v.ticket,count=count}
     if v.normal then r.normal=math.max(floor.level,r.normal)
