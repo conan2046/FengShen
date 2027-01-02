@@ -51,6 +51,8 @@ local EnemyEffects = require("hero_enemy_effects")
 ---@field spawnDt number 出场累计时间
 ---@field entryStart? number 分批怪物从屏外跑入的起点，相对主角锚点
 ---@field entrySeconds? number 该怪物从屏外跑入正常车道的用时
+---@field entrySpeed? number 出生时按排位计算的匀速入场速度，到位后清空
+---@field entryPacing? boolean 此单位尚在本批的原速入场阶段
 ---@field entering? boolean 尚未进入可受击区域
 ---@field walkAcc number 行走累计时间，供 UI 区分走动与车道调整
 
@@ -319,6 +321,15 @@ function M:spawnCurrentWave(first)
     local formation = self.riftFormation or group and group.rules or RULES.crowd
     local columns = math.ceil((#mons-(first or 1)+1)/formation.rows)
     local rates = (group or self.riftFormation) and RULES.roomSpeedRates(formation,core.crowdRng)
+    -- 清组后重新入场。若场内还有怪物，增援沿用当前节奏，避免切换正在进行的战斗。
+    local continuing,paceEntry=false,false
+    for i=1,(first or 1)-1 do
+        local prev=mons[i]
+        if prev.alive then
+            continuing=true
+            if prev.rt and prev.rt.entryPacing then paceEntry=true;break end
+        end
+    end
     -- 波内逻辑秒起点：waveRound 由此折算，供技能波内延迟判断。
     if not first then core.waveStartRound = core.round or 0 end
     for slot=first or 1,#mons do
@@ -389,7 +400,24 @@ function M:spawnCurrentWave(first)
     if core.riftGuard or core.heroGear and core.heroGear.combatRoom then
         for i=first or 1,#mons do require("hero_campaign_combat").setup(mons[i]) end
     end
-    if rates or entry then self:updateSwordTargetLanes(0) end
+    if rates or entry then
+        local stops={}
+        for i=first or 1,#mons do
+            local lane=mons[i].rt
+            local stop=self.distance-M.screenOrigin(self)+(lane.reach or lane.stopGap)
+                +RULES.visualCenterOffset-(lane.contactInset or 0)
+            if lane.openingLine then
+                local prev=stops[lane.crowdRow]
+                if prev then stop=math.max(stop,prev+lane.crowdSpacing) end
+                stops[lane.crowdRow]=stop
+            end
+            -- 只在出生时计算一次，不能对每帧都在靠近的目标位置反复插值。
+            lane.laneRel=lane.entryStart
+            lane.entrySpeed=(lane.entryStart-math.min(stop,lane.entryVisibleAt))/lane.entrySeconds
+            lane.entryPacing=not continuing or paceEntry
+        end
+        self:updateSwordTargetLanes(0)
+    end
     if first then return end -- 只初始化增援，保留同一战场原有单位的血量、位置和冷却。
     self:emit("onWaveBegin", core.wave, tier, mons)
     print(string.format("[RT] spawn layer=%d wave=%d/%d tier=%s count=%d atD=%.0f",
@@ -489,19 +517,16 @@ function M:updateSwordTargetLanes(dt)
             desired=math.max(desired,previous[row]+spacing)
         end
         local current=m.rt.laneRel or desired
-        local maxStep=math.max(180,m.rt.walkSpeed or 0)*math.max(0,dt or 0)
-        local step
-        if m.rt.entrySeconds and m.rt.spawnDt<m.rt.entrySeconds then
-            -- 起步接近匀速，后半程逐渐减速，结束时平滑衔接车道移动。
-            local progress=m.rt.spawnDt/m.rt.entrySeconds
-            local remaining=(1-progress)^2*(1+progress)
-            step=desired+(m.rt.entryStart-desired)*remaining-current
-        else
-            step=math.max(-maxStep,math.min(maxStep,desired-current))
-        end
+        local speed=m.rt.entrySpeed or math.max(180,m.rt.walkSpeed or 0)
+        local maxStep=speed*math.max(0,dt or 0)
+        local step=math.max(-maxStep,math.min(maxStep,desired-current))
         m.rt.laneRel=current+step
+        if m.rt.entrySpeed and math.abs(desired-current)<=maxStep
+            and m.rt.wx<=self.distance+m.rt.stopGap+1 then
+            m.rt.entrySpeed,m.rt.entryPacing=nil,nil
+        end
         if m.rt.entryVisibleAt and m.rt.entering~=false then
-            m.rt.entering=m.rt.laneRel>m.rt.entryVisibleAt and m.rt.spawnDt<m.rt.entrySeconds
+            m.rt.entering=m.rt.laneRel>m.rt.entryVisibleAt and m.rt.entrySpeed~=nil
         end
         m.rt.laneWorldX=origin+m.rt.laneRel
         if not m.rt.entering then
